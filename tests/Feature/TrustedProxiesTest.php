@@ -86,3 +86,32 @@ describe('the address of the person behind Cloudflare', function (): void {
         $this->get('/__throttle-probe', ['X-Forwarded-For' => '172.64.10.20', 'CF-Connecting-IP' => '203.0.113.7'])->assertTooManyRequests();
     });
 });
+
+describe('the hosts the site answers to', function (): void {
+    /** Whether a request for that host would be answered, under the hosts the app trusts in production. */
+    function trustsHost(string $host): bool
+    {
+        $middleware = collect(app(Illuminate\Contracts\Http\Kernel::class)->getGlobalMiddleware())->contains(Illuminate\Http\Middleware\TrustHosts::class);
+        Request::setTrustedHosts(app(Illuminate\Http\Middleware\TrustHosts::class)->hosts());
+
+        try {
+            return $middleware && Request::create("http://{$host}/admin")->getHost() !== '';
+        } catch (Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException) {
+            return false;
+        } finally {
+            Request::setTrustedHosts([]);
+        }
+    }
+
+    it('answers its own domain and its subdomains, and the container health check', function (string $host): void {
+        config(['app.url' => 'https://humetria.com']);
+
+        expect(trustsHost($host))->toBeTrue();
+    })->with(['humetria.com', 'www.humetria.com', '127.0.0.1:8080', 'localhost']);
+
+    it('refuses any other host, so a forged one never makes the links the app builds', function (string $host): void {
+        config(['app.url' => 'https://humetria.com']);
+
+        expect(trustsHost($host))->toBeFalse();
+    })->with(['evil.test', 'humetria.com.evil.test', 'evilhumetria.com']);
+});

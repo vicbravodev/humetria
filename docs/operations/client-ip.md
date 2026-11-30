@@ -40,3 +40,10 @@ Cloudflare publica sus rangos en <https://www.cloudflare.com/ips> y casi nunca c
 cubeta del borde, nunca que alguien pueda elegir su IP.
 
 Si algún día el sitio deja Cloudflare, no hay que tocar nada: sin bordes de Cloudflare el encabezado nunca se usa.
+
+## Hosts que la app contesta
+
+Fuera de local y de los tests, `bootstrap/app.php` (`trustHosts`) solo contesta el dominio de `APP_URL` y sus subdominios, más
+`127.0.0.1` y `localhost` para el healthcheck del contenedor (`compose.production.yaml`). Un `Host` o `X-Forwarded-Host`
+distinto recibe 400, así nunca arma enlaces con un dominio ajeno. Si algún día se agrega un dominio propio por empresa (página
+de empleos), hay que sumarlo ahí.

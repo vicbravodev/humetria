@@ -44,6 +44,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // After TrustProxies (global stack): the person's address behind Cloudflare, before any throttle reads it.
         $middleware->append(TrustCloudflare::class);
 
+        // Outside local and tests, only the domain of APP_URL (and its subdomains) is answered: a forged Host or X-Forwarded-Host
+        // never makes the links the app builds. Plus the container's own health check (compose.production.yaml: 127.0.0.1:8080/up).
+        $middleware->trustHosts(at: ['^127\.0\.0\.1$', '^localhost$']);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         // A guest who opens a page of a company's panel goes to that company's own sign-in (M4), which brings them back to the
