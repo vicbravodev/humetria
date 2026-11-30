@@ -123,6 +123,21 @@ it('does not give back the charges of another request, nor what is not a charge'
         ->and(LeaveEntry::query()->where('kind', EntryKind::Adjustment)->count())->toBe(1);
 });
 
+it('gives back only what a request still holds: the days a departure already gave back are not given twice', function (): void {
+    $request = anasRequest('taken', ['starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 2]);
+    chargeToLedger($request);
+    // The departure shortened it and gave back, as TrimRequestsAfter does, the extra 2 and the 3 of the newer period.
+    LeaveEntry::factory()->of($this->b)->create(['kind' => EntryKind::Adjustment, 'days' => 3, 'leave_request_id' => $request->id, 'recorded_by' => null, 'note' => null]);
+    LeaveEntry::factory()->of($this->a)->create(['kind' => EntryKind::Adjustment, 'tranche' => Tranche::Extra, 'days' => 2, 'leave_request_id' => $request->id, 'recorded_by' => null, 'note' => null]);
+    expect(anasBalance())->toBe([[[0, 2], [14, 0]], -1]);
+
+    cancelAs(Decider::hr($this->rh->id), $request);
+
+    expect(anasBalance())->toBe([[[12, 2], [14, 0]], 0])
+        ->and(LeaveEntry::query()->where('leave_request_id', $request->id)->sum('days'))->toBe(0)
+        ->and(AuditEntry::query()->sole()->metadata['days_returned'] ?? null)->toBe(13);
+});
+
 it('does not let the person cancel an approved request from the day it starts, but RH can', function (string $state, string $startsOn): void {
     $request = anasRequest($state, ['starts_on' => $startsOn]);
     chargeToLedger($request);
