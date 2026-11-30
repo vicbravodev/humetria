@@ -18,6 +18,7 @@ use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
 use App\Modules\Tenancy\Contracts\MemberLookup;
 use App\Modules\Tenancy\Contracts\Members;
+use App\Modules\Tenancy\Contracts\PendingCounts;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Support\CompanyAccessReader;
@@ -68,6 +69,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->scoped(ModuleStates::class);
         // One instance per request, so the menu and Pendientes count each source once; ResolveTenant drops its memo.
         $this->app->scoped(PendingInbox::class);
+        $this->app->scoped(PendingCounts::class, fn (Application $app): PendingInbox => $app->make(PendingInbox::class));
         $this->app->tag([ScreeningsPendingWork::class], PendingWork::TAG);
         $this->app->bind(CompanyModules::class, CompanyModuleAccess::class);
         $this->app->bind(CompanyLimits::class, CompanyLimitCounters::class);

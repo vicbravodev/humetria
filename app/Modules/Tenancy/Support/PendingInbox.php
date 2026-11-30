@@ -9,6 +9,7 @@ use App\Data\PendingItem;
 use App\Models\User;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\Tenancy\Contracts\PendingCounts;
 use Illuminate\Container\Attributes\Tag;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -17,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * then the oldest, a page at a time. A source counts only when the company has its module and it applies to the person.
  * One instance per request: the menu and the page share the counts of a person, and a new request forgets them.
  */
-final class PendingInbox
+final class PendingInbox implements PendingCounts
 {
     public const int PER_SOURCE = 200; // ponytail: techo por fuente al unir; paginar cada fuente en la base si alguna lo rebasa
 
