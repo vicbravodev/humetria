@@ -115,6 +115,10 @@ const NOTICES = new Map<string, { title: string; body: string }>([
             body: 'Respondieron su solicitud de corrección',
         },
     ],
+    [
+        'survey_pending',
+        { title: 'Humetría', body: 'Tiene una encuesta pendiente' },
+    ],
 ]);
 
 /** The notice for the data of a push event: the browser has already decrypted it; `NOTICE` when there is none or it is not JSON. */
@@ -139,10 +143,14 @@ export function noticeOf(payload: unknown): { title: string; body: string } {
     return (typeof kind === 'string' ? NOTICES.get(kind) : undefined) ?? NOTICE;
 }
 
-/** The screen each kind of notice is about, under the scope: the week, where a reviewed mark and an answered correction are seen. */
+/**
+ * The screen each kind of notice is about, as a path under the scope: the week, where a reviewed mark and an answered correction are
+ * seen; the start of the app, which lists the surveys pending.
+ */
 const NOTICE_SCREENS = new Map<string, string>([
-    ['mark_reviewed', 'week'],
-    ['correction_resolved', 'week'],
+    ['mark_reviewed', '/week'],
+    ['correction_resolved', '/week'],
+    ['survey_pending', ''],
 ]);
 
 /**
@@ -162,7 +170,7 @@ export function noticeTarget(
 
     return screen === undefined || typeof kind !== 'string'
         ? { tag: 'notice', url: punchUrl(scope) }
-        : { tag: kind, url: `${scope}/${screen}` };
+        : { tag: kind, url: `${scope}${screen}` };
 }
 
 /** Where the icon opens and where a tap on a notice goes. */

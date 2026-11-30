@@ -210,7 +210,7 @@ it('opens the editor of a new role with every permission the company can hand ou
                 'name' => 'view-dashboard', 'label' => 'Ver el tablero', 'description' => 'Abrir el tablero con el resumen de la empresa.',
                 'sensitive' => false, 'enabled' => false, 'unavailableReason' => null, 'source' => null,
             ])
-            ->where('groups', fn ($groups): bool => collect($groups)->pluck('label')->all() === ['General', 'NOM-035', 'NOM-037', 'Ley Silla', 'Quejas', 'Asistencia', 'Vacaciones', 'Gastos', 'Organigrama', 'Pulso', 'Clima', 'Compensación', 'Reclutamiento', 'Ingresos']
+            ->where('groups', fn ($groups): bool => collect($groups)->pluck('label')->all() === ['General', 'NOM-035', 'NOM-037', 'Ley Silla', 'Quejas', 'Asistencia', 'Vacaciones', 'Gastos', 'Organigrama', 'Pulso', 'Clima', 'Encuestas', 'Compensación', 'Reclutamiento', 'Ingresos']
                 // The owner's own permission is never a switch.
                 && toggleOf($groups->toArray(), 'manage-members') === null
                 && toggleOf($groups->toArray(), 'view-vacations')['unavailableReason'] === 'Tu plan no incluye Vacaciones.'

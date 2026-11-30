@@ -68,8 +68,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Survey answers never go back into the session, even from a submission that fails validation (criterio C-22).
-        $exceptions->dontFlash(['answers', 'comments']);
+        // Survey answers never go back into the session, even from a submission that fails validation (criterio C-22), nor
+        // the name written on an identified open link.
+        $exceptions->dontFlash(['answers', 'comments', 'respondent_name']);
 
         // Before the callbacks below, which stop the chain (return false): a failed query or mail is exactly what must reach
         // PostHog's error tracking, by class and trace only (App\Support\PostHogExceptions). Laravel only calls it for what it reports.
@@ -124,13 +125,23 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // A survey left open longer than the session expires its page: back to the survey instead of the panel's 419,
-        // with a word in "usted". The answers wait on the person's device, so sending again is all it takes.
+        // with a word in "usted". A personal link keeps the answers on the person's device, so sending again is all it takes;
+        // an open link or a tablet keeps nothing (a shared phone or tablet must leave nothing behind): it is opened again.
         $exceptions->render(function (HttpException $exception, Request $request): ?RedirectResponse {
-            if ($exception->getStatusCode() !== 419 || ! $request->routeIs('survey.*', 'engagement.survey.*')) {
+            if ($exception->getStatusCode() !== 419 || ! $request->routeIs('survey.*', 'engagement.survey.*', 'surveys.kiosk.*', 'surveys.respond.*', 'surveys.open.*')) {
                 return null;
             }
 
-            Inertia::flash('toast', ['type' => 'info', 'message' => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.']);
+            Inertia::flash('toast', ['type' => 'info', 'message' => match (true) {
+                // Nothing is kept on that device, but the answers are still on screen: sending again goes through.
+                $request->routeIs('surveys.open.*', 'surveys.kiosk.*') => 'Su sesión venció. Toque «Enviar respuestas» de nuevo.',
+                default => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.',
+            }]);
+
+            // A custom survey (its links and modo tableta), left open past its session: the same survey, at the same address.
+            if ($request->routeIs('surveys.kiosk.*', 'surveys.respond.*', 'surveys.open.*')) {
+                return redirect()->to($request->url());
+            }
 
             return redirect()->route($request->routeIs('engagement.survey.*') ? 'engagement.survey.show' : 'survey.show', Arr::only($request->route()?->parameters() ?? [], 'token'));
         });

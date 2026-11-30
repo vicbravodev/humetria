@@ -20,6 +20,9 @@ export type TenantCan = {
     manage_climate: boolean;
     view_pulse: boolean;
     manage_pulse: boolean;
+    view_surveys: boolean;
+    manage_surveys: boolean;
+    view_all_surveys: boolean;
     manage_seating: boolean;
     assess_seating: boolean;
     view_compensation: boolean;

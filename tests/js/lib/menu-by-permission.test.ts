@@ -38,7 +38,7 @@ describe('the menu of each template', () => {
                 'Configuración',
             ],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Quejas', 'Clima', 'Pulso'],
+            listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
             operations: [
                 'Vacaciones',
                 'Gastos',
@@ -52,7 +52,7 @@ describe('the menu of each template', () => {
         expect(menu(acme('hr', 'hr'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Quejas', 'Clima', 'Pulso'],
+            listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
             operations: [
                 'Vacaciones',
                 'Gastos',
@@ -66,7 +66,7 @@ describe('the menu of each template', () => {
         expect(menu(acme('viewer', 'viewer'))).toEqual({
             main: ['Panel', 'Centros de trabajo', 'Accesos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Clima', 'Pulso'],
+            listening: ['Clima', 'Pulso', 'Encuestas'],
             operations: [
                 'Vacaciones',
                 'Gastos',

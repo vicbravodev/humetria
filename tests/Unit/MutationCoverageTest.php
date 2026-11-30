@@ -31,6 +31,9 @@ function mutationExemptClasses(): array
         'Lista fija de preguntas de la revisión de calidad de Humi: la lógica que las usa se muta en QualityAssistant.' => [
             'App\Modules\Assistant\Support\QualityQuestions',
         ],
+        'Las plantillas de inicio de Encuestas, texto fijo en código: HumetriaTemplatesTest fija su forma y que cada una vale en su modo.' => [
+            'App\Modules\Surveys\Support\Templates\HumetriaTemplates',
+        ],
         'Arma las rutas del panel a las que enlazan las respuestas, sin decidir nada: los tests de cada herramienta fijan el enlace.' => [
             'App\Modules\Assistant\Support\PanelLinks',
         ],

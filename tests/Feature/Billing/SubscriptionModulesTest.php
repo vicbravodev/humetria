@@ -45,13 +45,13 @@ it('limits a company to the modules of the plan it is given, on the day the plan
     expect(companyModulesNow($tenant))->toBe(['nom035', 'nom037', 'seating', 'complaints', 'pulse', 'climate', 'recruitment', 'onboarding']);
 });
 
-it('gives a trial every module, whatever the plan it is trying', function (): void {
+it('gives a trial every module of the plans, whatever the plan it is trying, and never one that is only granted', function (): void {
     $this->travelTo('2026-12-10 12:00:00');
     [$tenant] = paidCompany();
 
     resolve(SetSubscription::class)->handle($tenant->id, planOnDay(Plan::Jornada, '2026-12-01', SubscriptionStatus::Trial));
 
-    expect(companyModulesNow($tenant))->toBe(array_map(fn (Module $module): string => $module->value, Module::cases()));
+    expect(companyModulesNow($tenant))->toBe(array_values(array_map(fn (Module $module): string => $module->value, array_filter(Module::cases(), fn (Module $module): bool => $module !== Module::CustomSurveys))));
 });
 
 it('enables what a bigger plan adds at once, and keeps what a smaller one takes away until the change takes effect', function (): void {

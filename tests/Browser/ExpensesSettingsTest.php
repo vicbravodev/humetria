@@ -56,13 +56,29 @@ it('turns off the notices of the caps of the LISR, which are on by default, and 
         ->assertSee('Topes de la ley del ISR')
         ->assertAttribute('[role=switch][aria-labelledby=isr_cap_warnings]', 'aria-checked', 'true')
         ->click('[role=switch][aria-labelledby=isr_cap_warnings]')
-        ->assertSee('Cambiaste los topes de la ley del ISR.')
+        ->assertSee('Cambiaste «Topes de la ley del ISR».')
         ->press('Guardar cambios')
         ->waitForText('Ajustes guardados.')
         ->assertNoJavaScriptErrors();
 
     expect(ExpenseSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->isr_cap_warnings)->toBeFalse();
 });
+
+it('keeps the last card whole above the save bar at the bottom, and the bar inside the column of the form', function (int $width): void {
+    [, $url] = expensesBrowserCompany();
+
+    $page = resizeTo(visitPage('expenses/settings', "{$url}/settings", true), $width)
+        ->click('[role=switch][aria-labelledby=isr_cap_warnings]')
+        ->assertSee('Cambiaste «Topes de la ley del ISR».')
+        ->assertScript('() => { window.scrollTo(0, 1e6); document.querySelectorAll("main, [data-slot=sidebar-inset]").forEach((box) => box.scrollTo(0, 1e6)); return true; }', true)
+        ->assertScript(settled(), true);
+
+    // The bar floats over the form: with the scroll at its end the last card ends above it, its description whole.
+    $page->assertScript(eventually('() => document.querySelector("section[aria-label=Contabilidad]").getBoundingClientRect().bottom <= document.querySelector("[data-test=save-bar]").closest("div.sticky").getBoundingClientRect().top'), true)
+        // As wide as the column of the settings, not over «Así quedaría».
+        ->assertScript(eventually('() => { const bar = document.querySelector("[data-test=save-bar]").closest("div.sticky").getBoundingClientRect(); const column = document.querySelector("section[aria-label=Contabilidad]").parentElement.getBoundingClientRect(); return bar.left >= column.left - 0.5 && bar.right <= column.right + 0.5; }'), true)
+        ->assertNoJavaScriptErrors();
+})->with([375, 1350]);
 
 it('shows the way of a request as the rules move, says what changed and saves it', function (): void {
     [$tenant, $url] = expensesBrowserCompany();
@@ -71,7 +87,7 @@ it('shows the way of a request as the rules move, says what changed and saves it
         ->assertSee('Solicitud: Cualquier monto')
         ->click('button[aria-label="Subir niveles de aprobación"]')
         ->assertValue('#approval_levels', '2')
-        ->assertSee('Cambiaste los niveles de aprobación.')
+        ->assertSee('Cambiaste «Niveles de aprobación».')
         ->type('#threshold', '10000')
         ->assertSee('Solicitud: Hasta $10,000.00')
         ->assertSee('Solicitud: Más de $10,000.00')

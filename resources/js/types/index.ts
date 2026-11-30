@@ -71,3 +71,5 @@ export type * from './attendance-panel';
 export type * from './worker-access';
 export type * from './worker-access-panel';
 export type * from './engagement-panel';
+export type * from './surveys';
+export type * from './surveys-results';

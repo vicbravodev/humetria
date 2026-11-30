@@ -1,10 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AccountCompanyDetails from '@/components/billing/account-company-details';
 import CompanyDialogs from '@/components/billing/company-dialogs';
 import Initials from '@/components/humetria/initials';
 import RowMenu from '@/components/humetria/row-menu';
-import { withMxnCode } from '@/lib/mxn';
 import type { RowMenuItem } from '@/components/humetria/row-menu';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { companyLine } from '@/lib/billing-account';
 import type {
@@ -47,46 +48,39 @@ export default function AccountCompanyItem({
     ];
 
     return (
-        <li className="flex items-center gap-3 px-6 py-3.5">
+        <li className="flex items-start gap-3 px-6 py-3.5">
             <Initials name={company.trade_name} kind="company" />
-            <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{company.trade_name}</p>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <p
+                        data-test="company-name"
+                        className="font-medium break-words"
+                    >
+                        {company.trade_name}
+                    </p>
+                    {subscription?.quote.requires_quotation === true && (
+                        <Badge variant="warning">Requiere cotización</Badge>
+                    )}
+                </div>
+                <p
+                    data-test="company-plan"
+                    className="text-sm text-muted-foreground"
+                >
                     {companyLine(company)}
                 </p>
-                {company.previous_payer !== null && (
-                    <p className="text-caption text-muted-foreground">
-                        Antes la pagaba {company.previous_payer}
-                    </p>
-                )}
-                {subscription?.scheduled != null && (
-                    <p
-                        data-test="plan-scheduled"
-                        className="text-caption text-muted-foreground"
-                    >
-                        El {subscription.scheduled.effective_on}:{' '}
-                        {subscription.scheduled.summary}
-                    </p>
-                )}
-            </div>
-            {subscription === null ? (
-                auth.isSuperadmin && (
+                <AccountCompanyDetails company={company} />
+                {subscription === null && auth.isSuperadmin && (
                     <Button
                         variant="outline"
                         size="sm"
+                        className="self-start"
                         onClick={() => setDialog('plan')}
                         aria-label={`Asignar plan de ${company.trade_name}`}
                     >
                         Asignar plan
                     </Button>
-                )
-            ) : (
-                <span className="font-medium tabular-nums">
-                    {subscription.quote.requires_quotation
-                        ? 'Requiere cotización'
-                        : withMxnCode(subscription.quote.subtotal)}
-                </span>
-            )}
+                )}
+            </div>
             {auth.isSuperadmin && (
                 <>
                     <RowMenu

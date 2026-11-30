@@ -302,6 +302,12 @@ return [
             'tenant.telework.notices.evidence' => $noFile,
             'tenant.telework.trainings.evidence' => $noFile,
         ];
+        // Custom surveys are only had by grant: the demo does not have the module, so every page of it is a 404.
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            if (str_starts_with((string) $route->getName(), 'tenant.surveys.')) {
+                $left[(string) $route->getName()] = 'custom surveys are only had by grant, and the demo has no grant';
+            }
+        }
         [$pages, $unsupplied] = demoPanelPages($tenant, $values, $byRoute, $left);
 
         expect($unsupplied)->toBe([])

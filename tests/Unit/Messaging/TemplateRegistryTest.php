@@ -49,6 +49,19 @@ it('gives the invitations their three buttons: the link, the privacy notice and 
 })->with([
     ['survey_invite_v1', 'survey.show'],
     ['engagement_invite_v1', 'engagement.survey.show'],
+    ['custom_survey_invite_anonymous_v1', 'surveys.respond.show'],
+    ['custom_survey_invite_identified_v1', 'surveys.respond.show'],
+]);
+
+it('picks the template of a survey invitation by its mode, with the company and the last day as its variables', function (string $type, string $key): void {
+    $template = (new TemplateRegistry)->forInvitation($type);
+
+    expect($template->key)->toBe($key)
+        ->and($template->bodyVariables())->toBe(['empresa', 'fecha_limite'])
+        ->and($template->header)->toBeNull();
+})->with([
+    ['survey_invitation_anonymous', 'custom_survey_invite_anonymous_v1'],
+    ['survey_invitation_identified', 'custom_survey_invite_identified_v1'],
 ]);
 
 it('throws for a template it does not know', function (): void {
@@ -60,8 +73,8 @@ it('has a template for each invitation type the modules register', function (): 
     $registry = new TemplateRegistry;
 
     // A notice of the portal has one template per notice: its reference always names it, so it has no template of its type.
-    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'worker_access_link', 'worker_portal_notice'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 3)))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'worker_invite_v1'])
+    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link', 'worker_portal_notice'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 5)))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v1'])
         ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class);
 });
 
@@ -110,6 +123,8 @@ function catalog(): array
         'worker_invite_v1' => [null, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', ['Crear mi acceso']],
         'access_link_v1' => [null, 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', ['Entrar al portal']],
         'key_registered_v1' => [null, 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', ['No fui yo']],
+        'custom_survey_invite_anonymous_v1' => [null, "{$hello} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", ['Contestar ahora', 'Aviso de privacidad', $stop]],
+        'custom_survey_invite_identified_v1' => [null, "{$hello} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", ['Contestar ahora', 'Aviso de privacidad', $stop]],
         // Submitted on 2026-11-28 (`2026-11-28-whatsapp-plantillas-levantamiento.md`, A and C), as Meta holds them.
         'engagement_invite_v2' => [null, 'Hola, buen día. {{empresa}} le envió una encuesta anónima de clima laboral. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y nadie verá sus respuestas individuales.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
         'seating_invite_v2' => [null, 'Hola, buen día. {{empresa}} le envió la encuesta de Ley Silla sobre los asientos y las pausas de su puesto. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y solo sirve una vez.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
@@ -143,7 +158,7 @@ function portalNotices(): array
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(30);
+        ->and(count((new TemplateRegistry)->all()))->toBe(32);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -227,8 +242,8 @@ it('models the proof code as the authentication template of Meta: fixed text, a 
 it('feeds the invitation templates the variables the modules fill, in the order they fill them', function (): void {
     $registry = new TemplateRegistry;
 
-    // Campaigns and Engagement pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
-    $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
+    // Campaigns, Engagement and Surveys pass [company trade name, last day], WorkerAccess [company trade name]; the definition names them by order.
+    $filled = ['campaign_participant' => ['empresa', 'fecha_limite'], 'engagement_invitation' => ['empresa', 'fecha_limite'], 'survey_invitation_anonymous' => ['empresa', 'fecha_limite'], 'survey_invitation_identified' => ['empresa', 'fecha_limite'], 'worker_access_link' => ['empresa']];
 
     foreach (collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->filter(fn ($links): bool => isset($filled[$links->type()])) as $links) {
         expect($registry->forInvitation($links->type())->bodyVariables())->toBe($filled[$links->type()]);

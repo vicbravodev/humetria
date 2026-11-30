@@ -48,6 +48,7 @@ final class AuditPages
         'nom035' => 'NOM-035', // @pest-mutate-ignore: RemoveArrayItem
         'disclosure' => 'Difusión', // @pest-mutate-ignore: RemoveArrayItem
         'engagement' => 'Clima', // @pest-mutate-ignore: RemoveArrayItem
+        'surveys' => 'Encuestas', // @pest-mutate-ignore: RemoveArrayItem
         'seating' => 'Ley Silla', // @pest-mutate-ignore: RemoveArrayItem
         'telework' => 'Teletrabajo', // @pest-mutate-ignore: RemoveArrayItem
         'attendance' => 'Asistencia', // @pest-mutate-ignore: RemoveArrayItem
@@ -264,12 +265,16 @@ final class AuditPages
         'member_user_id' => 'Integrante', // @pest-mutate-ignore: RemoveArrayItem
         'active_until' => 'Activa hasta', // @pest-mutate-ignore: RemoveArrayItem
         'cut' => 'Corte', // @pest-mutate-ignore: RemoveArrayItem
+        'field' => 'Campo', // @pest-mutate-ignore: RemoveArrayItem
         'view' => 'Vista', // @pest-mutate-ignore: RemoveArrayItem
         'waves' => 'Olas', // @pest-mutate-ignore: RemoveArrayItem
         'item' => 'Elemento', // @pest-mutate-ignore: RemoveArrayItem
         'manager_id' => 'Jefe directo', // @pest-mutate-ignore: RemoveArrayItem
         'automatic' => 'Automático', // @pest-mutate-ignore: RemoveArrayItem
         'survey_id' => 'Encuesta', // @pest-mutate-ignore: RemoveArrayItem
+        'question' => 'Pregunta', // @pest-mutate-ignore: RemoveArrayItem
+        'entry' => 'Entrada', // @pest-mutate-ignore: RemoveArrayItem
+        'min_group' => 'Mínimo por grupo', // @pest-mutate-ignore: RemoveArrayItem
         'group' => 'Grupo', // @pest-mutate-ignore: RemoveArrayItem
         'created' => 'Alta nueva', // @pest-mutate-ignore: RemoveArrayItem
         'commitments' => 'Compromisos', // @pest-mutate-ignore: RemoveArrayItem

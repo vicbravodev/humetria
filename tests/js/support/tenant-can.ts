@@ -6,6 +6,29 @@ export const coverage = {
     view_telework: true,
 };
 
+/** The tools beyond compliance, all off: for tests that look only at the compliance pages. */
+export const noTools = {
+    view_attendance: false,
+    manage_attendance: false,
+    view_org_chart: false,
+    manage_org_chart: false,
+    view_vacations: false,
+    manage_vacations: false,
+    view_expenses: false,
+    manage_expenses: false,
+    approve_expenses: false,
+    view_climate: false,
+    manage_climate: false,
+    view_pulse: false,
+    manage_pulse: false,
+    view_surveys: false,
+    manage_surveys: false,
+    view_all_surveys: false,
+    view_recruitment: false,
+    manage_candidate_privacy: false,
+    view_onboarding: false,
+};
+
 /** What a role may do in a company, as the server shares it with every page (`tenant.can`). */
 export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_organization,
@@ -39,6 +62,9 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
     manage_climate: manage_organization,
     view_pulse: manage_organization,
     manage_pulse: manage_organization,
+    view_surveys: manage_organization,
+    manage_surveys: manage_organization,
+    view_all_surveys: manage_members,
     view_worker_access: true,
     manage_worker_access: manage_organization,
     view_recruitment: manage_organization,
@@ -51,7 +77,10 @@ export const can = (manage_organization: boolean, manage_members: boolean) => ({
 const TEMPLATES: Record<string, string[]> = {
     owner: Object.keys(can(true, true)),
     hr: Object.keys(can(true, false)).filter(
-        (key) => key !== 'manage_members' && key !== 'approve_expenses',
+        (key) =>
+            key !== 'manage_members' &&
+            key !== 'view_all_surveys' &&
+            key !== 'approve_expenses',
     ),
     viewer: [
         'use_assistant',
@@ -67,6 +96,7 @@ const TEMPLATES: Record<string, string[]> = {
         'view_recruitment',
         'view_onboarding',
         'view_seating',
+        'view_surveys',
         'view_telework',
         'view_vacations',
         'view_work_centers',
@@ -100,24 +130,4 @@ export const templateCan = (template: string, extra: string[] = []): Can => {
     }
 
     return result;
-};
-
-/** The tools beyond compliance, all off: the palette tests look at the compliance pages. */
-export const noTools = {
-    view_attendance: false,
-    manage_attendance: false,
-    view_org_chart: false,
-    manage_org_chart: false,
-    view_vacations: false,
-    manage_vacations: false,
-    view_expenses: false,
-    manage_expenses: false,
-    approve_expenses: false,
-    view_climate: false,
-    manage_climate: false,
-    view_pulse: false,
-    manage_pulse: false,
-    view_recruitment: false,
-    manage_candidate_privacy: false,
-    view_onboarding: false,
 };

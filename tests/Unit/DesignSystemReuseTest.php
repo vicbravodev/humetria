@@ -183,9 +183,11 @@ it('marks a chosen option with a piece of the design system, not a card of its o
             'figure-one-result.tsx',
             // The landing draws its own pills, outside the panel.
             'demo-pill.tsx',
-            // The surveys have their own pieces: SurveyQuestion (NOM-035) and the 0 to 10 scale of clima, filled in primary.
+            // The surveys have their own pieces: SurveyQuestion (NOM-035) and the 0 to 10 scale of clima, filled in primary,
+            // drawn the same in a custom survey (a module does not import another's piece).
             'survey-question.tsx',
             'recommend-question.tsx',
+            'recommend-answer.tsx',
         ],
     )))->toBe([]);
 });
