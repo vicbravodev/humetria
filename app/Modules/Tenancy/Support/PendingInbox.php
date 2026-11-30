@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Support;
+
+use App\Contracts\PendingWork;
+use App\Data\PendingItem;
+use App\Models\User;
+use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Contracts\CurrentTenant;
+use Illuminate\Container\Attributes\Tag;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/**
+ * The inbox of Pendientes: what every tool of the company says waits for the person, joined, the soonest due first and
+ * then the oldest, a page at a time. A source counts only when the company has its module and it applies to the person.
+ */
+final readonly class PendingInbox
+{
+    public const int PER_SOURCE = 200; // ponytail: techo por fuente al unir; paginar cada fuente en la base si alguna lo rebasa
+
+    public const int PER_PAGE = 25;
+
+    /** The tool of the rows of each module's source: the same key, except the two norms that name what they ask for. */
+    public const array TOOLS = [
+        'vacations' => 'vacations',
+        'expenses' => 'expenses',
+        'attendance' => 'attendance',
+        'onboarding' => 'onboarding',
+        'recruitment' => 'recruitment',
+        'complaints' => 'complaints',
+        'nom037' => 'telework',
+        'nom035' => 'screenings',
+    ];
+
+    /**
+     * @param  iterable<PendingWork>  $sources
+     */
+    public function __construct(
+        #[Tag(PendingWork::TAG)] private iterable $sources,
+        private CompanyModules $modules,
+        private CurrentTenant $tenant,
+    ) {}
+
+    /** Whether some source of a module the company has applies to the person. */
+    public function applies(User $user): bool
+    {
+        return $this->sourcesFor($user, null) !== [];
+    }
+
+    /**
+     * @return array<string, int> tool => count, only of the sources that apply and whose module the company has
+     */
+    public function counts(User $user): array
+    {
+        $counts = [];
+
+        foreach ($this->sourcesFor($user, null) as $source) {
+            $tool = self::toolOf($source);
+            $counts[$tool] = ($counts[$tool] ?? 0) + $source->count($user);
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, PendingItem>
+     */
+    public function page(User $user, ?string $tool, int $page): LengthAwarePaginator
+    {
+        $items = [];
+
+        foreach ($this->sourcesFor($user, $tool) as $source) {
+            array_push($items, ...$source->items($user, self::PER_SOURCE));
+        }
+
+        $items = array_values(array_filter($items, fn (PendingItem $item): bool => $tool === null || $item->tool === $tool));
+        usort($items, self::soonestFirst(...));
+
+        return new LengthAwarePaginator(
+            array_slice($items, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
+            count($items),
+            self::PER_PAGE,
+            $page,
+        );
+    }
+
+    /**
+     * @return list<PendingWork>
+     */
+    private function sourcesFor(User $user, ?string $tool): array
+    {
+        $tenantId = $this->tenant->id();
+        $sources = [];
+
+        foreach ($this->sources as $source) {
+            if (($tool === null || self::toolOf($source) === $tool) && $this->modules->enabled($tenantId, $source->module()) && $source->appliesTo($user)) {
+                $sources[] = $source;
+            }
+        }
+
+        return $sources;
+    }
+
+    private static function toolOf(PendingWork $source): string
+    {
+        return self::TOOLS[$source->module()] ?? $source->module();
+    }
+
+    /** What is due goes first, the soonest first; then what has no due day; each tie, the oldest first. */
+    private static function soonestFirst(PendingItem $a, PendingItem $b): int
+    {
+        return [$a->dueOn === null, $a->dueOn, $a->since] <=> [$b->dueOn === null, $b->dueOn, $b->since];
+    }
+}

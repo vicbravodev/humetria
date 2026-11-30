@@ -1599,3 +1599,58 @@ function memberHolding(Tenant $tenant, array $permissions): User
 
     return $user;
 }
+
+/** A row of the inbox of Pendientes for a test: of `$tool`, waiting since `$since`, due on `$dueOn` (none when null). */
+function pendingRow(string $tool, string $since, ?string $dueOn = null, string $title = 'Solicitud'): App\Data\PendingItem
+{
+    return new App\Data\PendingItem($tool, $title, 'Mariana López', 'Planta Apodaca', $since, $dueOn, "/admin/acme/{$tool}", 'Revisar');
+}
+
+/**
+ * A source of Pendientes for a test: of the company module `$module`, that applies to everyone or no one, with `$items`.
+ * It keeps every `$limit` it was asked for in `asked`.
+ *
+ * @param  list<App\Data\PendingItem>  $items
+ */
+function pendingWorkSource(string $module, array $items, bool $applies = true): App\Contracts\PendingWork
+{
+    return new class($module, $items, $applies) implements App\Contracts\PendingWork
+    {
+        /** @var list<int> */
+        public array $asked = [];
+
+        /** @param  list<App\Data\PendingItem>  $rows */
+        public function __construct(private readonly string $key, private readonly array $rows, private readonly bool $applies) {}
+
+        public function module(): string
+        {
+            return $this->key;
+        }
+
+        public function appliesTo(User $user): bool
+        {
+            return $this->applies;
+        }
+
+        public function count(User $user): int
+        {
+            return count($this->rows);
+        }
+
+        public function items(User $user, int $limit): array
+        {
+            $this->asked[] = $limit;
+
+            return array_slice($this->rows, 0, $limit);
+        }
+    };
+}
+
+/** Makes `$sources` what the inbox of Pendientes reads, as a module's provider tags its source. */
+function tagPendingWork(App\Contracts\PendingWork ...$sources): void
+{
+    foreach ($sources as $index => $source) {
+        app()->instance("tests.pending.{$index}", $source);
+        app()->tag(["tests.pending.{$index}"], App\Contracts\PendingWork::TAG);
+    }
+}

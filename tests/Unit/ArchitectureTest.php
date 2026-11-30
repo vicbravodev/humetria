@@ -111,13 +111,23 @@ arch('form requests live only in Http\Requests namespaces')
  */
 $moduleInternals = array_merge([], ...array_map(internalNamespacesOf(...), modules()));
 
-foreach (['App\Models', 'App\Http', 'App\Actions', 'App\Concerns', 'App\Providers'] as $sharedNamespace) {
+foreach (['App\Models', 'App\Http', 'App\Actions', 'App\Concerns', 'App\Providers', 'App\Contracts', 'App\Data'] as $sharedNamespace) {
     if ($moduleInternals !== []) {
         arch("{$sharedNamespace} does not depend on module internals")
             ->expect($sharedNamespace)
             ->not->toUse($moduleInternals);
     }
 }
+
+// The kernel's own contracts and data (the inbox of Pendientes, the geolocation of an address) keep the modules' rules.
+arch('kernel contracts are interfaces')
+    ->expect('App\Contracts')
+    ->toBeInterfaces();
+
+arch('kernel data objects are readonly')
+    ->expect('App\Data')
+    ->classes()
+    ->toBeReadonly();
 
 foreach (modules() as $module) {
     arch("{$module} contracts are interfaces")
