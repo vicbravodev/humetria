@@ -56,3 +56,14 @@ it('centers the count of Pendientes on its row in the sidebar, on a short screen
     visit('/admin/acme/pending')->resize(1350, $height)
         ->assertScript('() => { const badge = document.querySelector(\'[data-sidebar="sidebar"] [data-sidebar="menu-badge"]\').getBoundingClientRect(); const row = document.querySelector(\'[data-sidebar="sidebar"] a[href$="/pending"]\').getBoundingClientRect(); return Math.abs((badge.top + badge.height / 2) - (row.top + row.height / 2)) <= 1; }', true);
 })->with([800, 1000]);
+
+it('names the tool above what waits while the screen is too narrow for its own column', function (): void {
+    signInToPanel();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28', title: 'Solicitud de 5 días (15 al 19 dic)')]));
+
+    visit('/admin/acme/pending')->resize(1024, 900)
+        ->assertScript('() => getComputedStyle(document.querySelector("main thead th")).display', 'none')
+        ->assertSeeIn('main tbody tr:first-child td:nth-child(2)', 'Vacaciones')
+        ->resize(1440, 900)
+        ->assertScript('() => getComputedStyle(document.querySelector("main thead th")).display', 'table-cell');
+});

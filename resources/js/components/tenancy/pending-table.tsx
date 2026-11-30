@@ -35,7 +35,9 @@ export default function PendingTable({
                 <TableCaption className="sr-only">Pendientes</TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Herramienta</TableHead>
+                        <TableHead className="max-xl:hidden">
+                            Herramienta
+                        </TableHead>
                         <TableHead>Qué espera</TableHead>
                         <TableHead>De quién</TableHead>
                         <TableHead>Desde</TableHead>
