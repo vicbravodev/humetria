@@ -46,7 +46,9 @@ return [
 
     // Past the daily cap a complaint is received but held until the next day; this bounds how many are held per channel per day.
     'held_cap' => (int) env('COMPLAINTS_HELD_CAP', 1000),
-    'ticket' => ['min_seconds' => 3, 'max_seconds' => 7200],
+    // The form's ticket (TicketSigner): a day, not two hours, because nothing of the draft is kept in the browser and
+    // someone who writes slowly, or leaves the page and comes back, would lose what they wrote on reloading.
+    'ticket' => ['min_seconds' => 3, 'max_seconds' => 86400],
 
     /*
     |--------------------------------------------------------------------------

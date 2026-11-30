@@ -208,13 +208,18 @@ it('asks for the ticket the page gave, for this channel, at the right age', func
 
             return $issued;
         })(),
-        'exactly 2 h' => (function () use ($issued) {
-            Carbon::setTestNow('2026-11-20 12:00:00');
+        'back from lunch (3 h)' => (function () use ($issued) {
+            Carbon::setTestNow('2026-11-20 13:00:00');
 
             return $issued;
         })(),
-        'past 2 h' => (function () use ($issued) {
-            Carbon::setTestNow('2026-11-20 12:00:01');
+        'exactly 24 h' => (function () use ($issued) {
+            Carbon::setTestNow('2026-11-21 10:00:00');
+
+            return $issued;
+        })(),
+        'past 24 h' => (function () use ($issued) {
+            Carbon::setTestNow('2026-11-21 10:00:01');
 
             return $issued;
         })(),
@@ -224,7 +229,7 @@ it('asks for the ticket the page gave, for this channel, at the right age', func
     $valid ? $response->assertCreated() : $response->assertUnprocessable()->assertJsonValidationErrors('ticket');
 })->with([
     ['missing', false], ['garbage', false], ['tampered', false], ['another channel', false],
-    ['too soon (2 s)', false], ['exactly 3 s', true], ['exactly 2 h', true], ['past 2 h', false],
+    ['too soon (2 s)', false], ['exactly 3 s', true], ['back from lunch (3 h)', true], ['exactly 24 h', true], ['past 24 h', false],
 ]);
 
 it('answers a filled honeypot as if it worked, and saves nothing', function (): void {

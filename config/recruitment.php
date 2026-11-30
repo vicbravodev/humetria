@@ -42,8 +42,8 @@ return [
 
     /*
     | The signed ticket of the application form, in place of the session's forgery token (ApplicationTicket): sent sooner
-    | than a person could fill the form, or a day after the page opened, it is refused. A day, not two hours as the
-    | complaints channel: a candidate leaves the page open and comes back to it.
+    | than a person could fill the form, or a day after the page opened, it is refused. A day, as the complaints channel:
+    | a candidate leaves the page open and comes back to it.
     */
     'ticket' => ['min_seconds' => 3, 'max_seconds' => 86400],
 ];
