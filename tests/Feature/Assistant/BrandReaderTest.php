@@ -21,6 +21,12 @@ beforeEach(function (): void {
     $this->owner = ownerOf($this->tenant);
 });
 
+/** The sentence that gives the owner the address of the company's own sign-in (M4). */
+function signInLine(Tenant $tenant): string
+{
+    return 'La entrada al panel con tu marca, para compartirla con tu equipo, es '.route('company.login', $tenant->slug).'.';
+}
+
 /** @return array<string, string>|null the brand line of the overview for `$user`, null when it is not told */
 function brandLine(Tenant $tenant, User $user): ?array
 {
@@ -36,7 +42,7 @@ it('tells the owner a company with no brand of its own yet, and that the app\'s 
         'state' => 'not_applicable',
         'stateLabel' => 'Informativo',
         'link' => "/admin/{$this->tenant->slug}/brand",
-        'summary' => 'Sin logo ni color propio: tus páginas y correos muestran tu nombre y el verde de Humetría. La app de tu gente usa el ícono de Humetría: súbelo antes de que la instalen (en iPhone el ícono no cambia después). Las respuestas a tus correos llegan a Humetría.',
+        'summary' => 'Sin logo ni color propio: tus páginas y correos muestran tu nombre y el verde de Humetría. La app de tu gente usa el ícono de Humetría: súbelo antes de que la instalen (en iPhone el ícono no cambia después). Las respuestas a tus correos llegan a Humetría. '.signInLine($this->tenant),
     ]);
 });
 
@@ -48,7 +54,7 @@ it('tells the owner what of the brand is in place, without a file nor an address
 
     $line = brandLine($this->tenant, $this->owner);
 
-    expect($line['summary'] ?? '')->toBe('Tienes logo (también para modo oscuro) y color propio. La app de tu gente lleva tu ícono. Las respuestas a tus correos llegan a la dirección que confirmaste.')
+    expect($line['summary'] ?? '')->toBe('Tienes logo (también para modo oscuro) y color propio. La app de tu gente lleva tu ícono. Las respuestas a tus correos llegan a la dirección que confirmaste. '.signInLine($this->tenant))
         ->not->toContain('rh@acme.mx')
         ->not->toContain('logos/');
 });
@@ -57,7 +63,15 @@ it('tells the owner an address for replies still waits for its link', function (
     $this->tenant->forceFill(['logo_path' => 'logos/a.png', 'reply_to' => 'rh@acme.mx'])->save();
 
     expect(brandLine($this->tenant, $this->owner)['summary'] ?? '')
-        ->toBe('Tienes logo; sin color propio, el verde de Humetría. La app de tu gente usa el ícono de Humetría: súbelo antes de que la instalen (en iPhone el ícono no cambia después). La dirección para respuestas espera que alguien abra su enlace: mientras, llegan a Humetría.');
+        ->toBe('Tienes logo; sin color propio, el verde de Humetría. La app de tu gente usa el ícono de Humetría: súbelo antes de que la instalen (en iPhone el ícono no cambia después). La dirección para respuestas espera que alguien abra su enlace: mientras, llegan a Humetría. '.signInLine($this->tenant));
+});
+
+it('tells the owner the full address of the company\'s own sign-in, to share with the people of the panel', function (): void {
+    $this->tenant->forceFill(['slug' => 'acme'])->save();
+
+    expect(brandLine($this->tenant, $this->owner)['summary'] ?? '')
+        ->toEndWith('La entrada al panel con tu marca, para compartirla con tu equipo, es '.url('/admin/acme/login').'.')
+        ->toContain('://');
 });
 
 it('tells only the owner, who is the one that can change it', function (): void {

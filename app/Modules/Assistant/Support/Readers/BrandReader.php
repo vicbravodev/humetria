@@ -13,7 +13,8 @@ use App\Modules\Tenancy\Data\CompanySummary;
 
 /**
  * «Marca», to the owner (who changes it): what of the company's own face is in place: a logo (and its dark version), an
- * accent, the icon of its people's app and an address for replies. States only, never a file nor an address.
+ * accent, the icon of its people's app and an address for replies; and where its people sign in with it (M4), to share. States
+ * and the company's own address only, never a file nor an email address.
  */
 final readonly class BrandReader implements ComplianceReader
 {
@@ -33,6 +34,7 @@ final readonly class BrandReader implements ComplianceReader
                 $company->replyToPending => 'La dirección para respuestas espera que alguien abra su enlace: mientras, llegan a Humetría.',
                 default => 'Las respuestas a tus correos llegan a Humetría.',
             },
+            'La entrada al panel con tu marca, para compartirla con tu equipo, es '.route('company.login', $company->slug).'.',
         ]), $this->links->brand());
     }
 
