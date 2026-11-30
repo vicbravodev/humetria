@@ -48,3 +48,11 @@ it('lets the time and the action of a row with no one named start at the edge of
     visit('/admin/acme/pending')->on()->mobile()
         ->assertScript('() => { const cells = [...document.querySelectorAll("main tbody tr:first-child td")]; return Math.abs(cells[3].getBoundingClientRect().left - cells[1].getBoundingClientRect().left) < 1; }', true);
 });
+
+it('centers the count of Pendientes on its row in the sidebar, on a short screen too', function (int $height): void {
+    signInToPanel();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
+
+    visit('/admin/acme/pending')->resize(1350, $height)
+        ->assertScript('() => { const badge = document.querySelector(\'[data-sidebar="sidebar"] [data-sidebar="menu-badge"]\').getBoundingClientRect(); const row = document.querySelector(\'[data-sidebar="sidebar"] a[href$="/pending"]\').getBoundingClientRect(); return Math.abs((badge.top + badge.height / 2) - (row.top + row.height / 2)) <= 1; }', true);
+})->with([800, 1000]);

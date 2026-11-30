@@ -80,10 +80,11 @@ export function AppSidebar() {
             </SidebarHeader>
 
             {/* No scrollbar: the list fades where it continues. On a short screen the rows tighten to 36 px so it fits more often,
-                each still touched 44 px tall (`touch-hit`, unclipped while the sidebar is open: folded, a row is 44 px anyway). */}
+                each still touched 44 px tall (`touch-hit`, unclipped while the sidebar is open: folded, a row is 44 px anyway),
+                and a row's count rises with it to stay centered (8 px from the top of 36, as 12 from the top of 44). */}
             <SidebarContent
                 ref={nav}
-                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
+                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-badge]]:top-2! [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
             >
                 {/* The daily pages go without a heading; each area of HR under its name (each entry has its icon), the console's groups with theirs. */}
                 {sections.map((section) =>
