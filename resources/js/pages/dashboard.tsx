@@ -14,6 +14,7 @@ import type {
     Urgency,
     WeekItem,
 } from '@/types';
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 type Props = {
     /** "Viernes 30 de octubre", in Mexico City. */
@@ -32,7 +33,8 @@ type Props = {
  * and the week at the side; the side drops below the content under 1240 px.
  */
 export default function Dashboard(props: Props) {
-    const { auth, pending, tenant } = usePage().props;
+    const { auth, tenant } = usePage().props;
+    const pending = usePendingCount();
 
     return (
         <>
@@ -49,7 +51,7 @@ export default function Dashboard(props: Props) {
                             <DashboardUrgencies
                                 items={props.urgencies}
                                 more={
-                                    pending == null || tenant == null
+                                    pending === null || tenant === null
                                         ? undefined
                                         : pendingIndex(tenant.slug)
                                 }

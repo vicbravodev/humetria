@@ -257,6 +257,21 @@ it('folds the menu into a bottom bar on a phone: Panel, Pendientes with its coun
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps Pendientes and its count on the bar while the next page brings its own', function (): void {
+    $url = panelCompany();
+    $page = visit($url)->on()->mobile();
+    $tab = 'nav[aria-label="Menú principal"] a[href$="/pending"]';
+
+    $page->assertSeeIn($tab, '2')
+        // From here on, any moment the tab or its count is missing is remembered.
+        ->assertScript("() => { window.lostPending = false; new MutationObserver(() => { if (! document.querySelector('{$tab}')?.textContent.includes('2')) { window.lostPending = true; } }).observe(document.body, { subtree: true, childList: true, characterData: true }); return true; }", true)
+        ->click('Ver ruta')
+        ->assertScript("() => ! location.pathname.endsWith('/admin/acme')", true)
+        ->assertSeeIn($tab, '2')
+        ->assertScript('() => window.lostPending', false)
+        ->assertNoJavaScriptErrors();
+});
+
 it('leaves room between each label of the bottom bar and the edge of its pill, even «Pendientes»', function (): void {
     $url = panelCompany();
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]));

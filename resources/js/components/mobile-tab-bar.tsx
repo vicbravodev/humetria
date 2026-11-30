@@ -5,6 +5,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { currentTab, mobileTabs } from '@/lib/mobile-tabs';
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 /**
  * The phone's menu: a bar of frosted glass floating at the bottom with Panel, Pendientes (with its count) and Más, as
@@ -13,11 +14,12 @@ import { currentTab, mobileTabs } from '@/lib/mobile-tabs';
  * glides to the next one, as the landing's sections do.
  */
 export function MobileTabBar() {
-    const { auth, pending } = usePage().props;
+    const { auth } = usePage().props;
+    const pending = usePendingCount();
     const tenant = useNavTenant();
     const { setOpenMobile } = useSidebar();
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
-    const tabs = mobileTabs(tenant, auth.isStaff, pending?.count ?? null);
+    const tabs = mobileTabs(tenant, auth.isStaff, pending);
     const here = currentTab(
         tabs,
         (url) => isCurrentUrl(url),

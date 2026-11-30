@@ -21,9 +21,11 @@ import { useScrollEdges } from '@/hooks/use-scroll-edges';
 import { navSections } from '@/lib/nav-sections';
 import { dashboard } from '@/routes';
 import { dashboard as tenantDashboard } from '@/routes/tenant';
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 export function AppSidebar() {
-    const { auth, inCourse, pending } = usePage().props;
+    const { auth, inCourse } = usePage().props;
+    const pending = usePendingCount();
     const tenant = useNavTenant();
     const nav = useScrollEdges<HTMLDivElement>();
     const { setOpenMobile } = useSidebar();
@@ -35,7 +37,7 @@ export function AppSidebar() {
         isStaff: auth.isStaff,
         isSuperadmin: auth.isSuperadmin,
         inCourse: inCourse?.count ?? 0,
-        pending: pending?.count ?? null,
+        pending,
     });
 
     return (
