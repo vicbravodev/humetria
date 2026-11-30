@@ -115,6 +115,10 @@ su resultado:
 - **Nuestro:** las condicionantes a, b, c, e y g describen el puesto y el área; la d y la f son de la persona. El
   formulario hereda las del puesto y la persona evaluadora las confirma o corrige para cada persona. El resultado sigue
   siendo individual.
+- **Nuestro:** de lo que contestó la persona (d y f) se toma su última respuesta solo si la dio dentro del plazo de
+  reevaluación (12 meses, contados hasta el día en que se abre la evaluación; 12 meses exactos cuentan). Una más vieja no
+  describe su calzado ni sus malestares de hoy: la evaluación empieza como si no hubiera contestado (f en 1, d vacía) y
+  dice que no hay información de la persona, para que la Comisión se la pida.
 
 **C-08. Asiento adecuado.** *(Fuente: Disposiciones, Quinta E y F.)* Cuatro tipos «por ejemplo»: banco alto o tipo
 perchero (de pie con apoyo ocasional), silla alta con respaldo medio (alternar posturas), silla ergonómica ajustable

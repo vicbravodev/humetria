@@ -11,6 +11,7 @@ use App\Modules\Seating\Models\PersonInput;
 use App\Modules\Seating\Models\PositionAssignment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Seating\Support\AssessmentTerm;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,8 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Opens the assessment of a person who works standing, so that answering it is confirming it (criterio C-07): it starts with
- * the conditions their position gives (a, b, c, e, g) and the person's own latest answers (d, f). Without an answer on
- * discomfort the condition f is 1, and the assessment says so. A person has one draft at a time.
+ * the conditions their position gives (a, b, c, e, g) and the person's own latest answers (d, f), while they are within the
+ * term of an assessment. Without such an answer on discomfort the condition f is 1, and the assessment says so. A person has one draft at a time.
  */
 final readonly class StartAssessment
 {
@@ -50,7 +51,9 @@ final readonly class StartAssessment
                 return $draft->position_id === $position->id ? $draft : $this->follow($draft, $position, $workCenterId);
             }
 
+            // An answer older than the term of an assessment does not tell of the person today (criterio C-07).
             $input = PersonInput::query()->where('employee_id', $employeeId)->latest('submitted_at')->first();
+            $input = $input === null || AssessmentTerm::overdue($input->submitted_at) ? null : $input;
             $defaults = [
                 'standing_time' => $position->default_standing_time,
                 'posture_change' => $position->default_posture_change,

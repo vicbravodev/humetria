@@ -78,6 +78,24 @@ it('uses the latest answer of the person, not the first', function (): void {
     expect(RiskAssessment::query()->sole()->scores)->toMatchArray(['footwear' => 3, 'discomfort' => 2]);
 });
 
+// C-07 and C-18: what the person answered counts while it is as recent as an assessment in force; an older answer is not
+// theirs today, so the assessment starts as without it and says so.
+it('uses the answer of the person only while it is within the term of an assessment', function (string $submittedAt, bool $counts): void {
+    PersonInput::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id, 'footwear' => 3, 'discomfort' => 3, 'submitted_at' => $submittedAt]);
+    $this->actingAs($this->cora);
+
+    startFor($this->ana->id)->assertSessionHasNoErrors();
+
+    $draft = RiskAssessment::query()->sole();
+    expect($draft->person_provided_health_data)->toBe($counts)
+        ->and($draft->scores['discomfort'])->toBe($counts ? 3 : 1)
+        ->and(array_key_exists('footwear', $draft->scores))->toBe($counts);
+})->with([
+    'twelve months exactly' => ['2025-03-01 12:00:00', true],
+    'a second older' => ['2025-03-01 11:59:59', false],
+    'years ago' => ['2023-06-01 12:00:00', false],
+]);
+
 it('leaves a condition empty when the position gave no default for it', function (): void {
     $this->position->forceFill(['default_surface' => null])->save();
     $this->actingAs($this->cora);
