@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Notification;
 mutates(BalanceController::class, BalancePages::class);
 
 /** The queries of the list of balances, whatever the number of people on the page (the session and the panel frame included). */
-const LEAVE_BALANCES_QUERIES = 31;
+// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
+const LEAVE_BALANCES_QUERIES = 33;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));

@@ -16,7 +16,8 @@ use Inertia\Testing\AssertableInertia;
 mutates(AttendanceController::class, AttendancePages::class);
 
 /** The queries of the page of centers, however many centers, people, zones or screens. */
-const CENTERS_PAGE_QUERIES = 19;
+// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
+const CENTERS_PAGE_QUERIES = 21;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
