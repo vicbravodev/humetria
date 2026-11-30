@@ -48,7 +48,7 @@ declare module '@inertiajs/core' {
             tenants: { data: TenantSummary[]; total: number };
             /** The company's campaigns in course and how close the soonest is to its last day; null outside a company. */
             inCourse: InCourse | null;
-            /** How many things wait for the person in Pendientes: only inside a company (absent elsewhere, so Node's SSR contract keeps its keys), null when no tool sends them anything. */
+            /** How many things wait for the person in Pendientes: only inside a company (absent elsewhere, so Node's SSR contract keeps its keys), and loaded after the page (absent until it arrives: read it with usePendingCount); null when no tool sends them anything. */
             pending?: PendingCount | null;
             /** The owner's guided tour of the company; null for anyone else, outside a company, once finished or when switched off. */
             firstSteps: FirstSteps | null;

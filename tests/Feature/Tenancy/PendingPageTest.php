@@ -204,6 +204,17 @@ it('loads the count without opening the page again, so a page that is audited wh
     expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(1);
 });
 
+it('still opens the page for a reload that asks for anything besides the count', function (): void {
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
+    $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
+        ->get(route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]))
+        ->assertInertia(fn (Assert $page) => $page->reloadOnly('pending,counts', fn (Assert $reload) => $reload->where('pending', ['count' => 1])->has('counts')));
+
+    expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(2);
+});
+
 it('shares nothing of Pendientes outside a company', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
 
