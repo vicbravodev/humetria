@@ -98,6 +98,12 @@ final readonly class AccessController
         abort_if($outcome->status === InvitationOutcome::UNAVAILABLE, 404);
         $name = $this->people->find($employeeId)->name ?? '';
 
+        if ($outcome->status === InvitationOutcome::HAS_KEY) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => "{$name} ya tiene una llave. Si la perdió, reemite su acceso: sus llaves dejan de servir y verás el enlace nuevo."]);
+
+            return back();
+        }
+
         if ($outcome->url === null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => str_replace(':name', $name, $sent)]);
         } else {

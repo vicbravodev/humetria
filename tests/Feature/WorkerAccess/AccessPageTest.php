@@ -283,6 +283,19 @@ describe('inviting a person', function (): void {
         $this->get(accessUrl())->assertInertia(fn (AssertableInertia $page) => $page->missingFlash('accessLink'));
     });
 
+    it('never hands RH a link for a person without email who has a key in use: RH would add a key of its own beside theirs', function (): void {
+        WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->bob->id]);
+        $this->actingAs($this->hr);
+
+        $this->from(accessUrl())->post(route('tenant.worker-access.invite', 'acme'), ['employee_id' => $this->bob->id])
+            ->assertRedirect(accessUrl())
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Bob Díaz ya tiene una llave. Si la perdió, reemite su acceso: sus llaves dejan de servir y verás el enlace nuevo.'])
+            ->assertSessionMissing('inertia.flash_data.accessLink');
+
+        expect(WorkerAccessLink::query()->count())->toBe(0)
+            ->and(AuditEntry::query()->where('event', 'worker_access.link_issued')->count())->toBe(0);
+    });
+
     it('answers 404 for a person who left, of another company or unknown, and 422 without one', function (): void {
         $left = EmployeeFactory::new()->deactivated()->create(['tenant_id' => $this->tenant->id]);
         $foreign = EmployeeFactory::new()->create();

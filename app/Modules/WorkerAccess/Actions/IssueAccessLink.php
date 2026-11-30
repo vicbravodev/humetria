@@ -13,6 +13,7 @@ use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Data\InvitationOutcome;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Notifications\WorkerInvitation;
+use App\Modules\WorkerAccess\Support\KeyAllowance;
 use App\Modules\WorkerAccess\Support\PortalPeople;
 use App\Modules\WorkerAccess\Support\PortalPerson;
 use Carbon\CarbonImmutable;
@@ -63,6 +64,11 @@ final readonly class IssueAccessLink
 
         if ($byRh && ! $handOver) {
             return new InvitationOutcome(InvitationOutcome::UNREACHABLE);
+        }
+
+        // RH may not hold a link that adds a key beside the person's own: with one in use, only a reissue (which stops it) does.
+        if ($byRh && KeyAllowance::hasKey($person->id)) {
+            return new InvitationOutcome(InvitationOutcome::HAS_KEY);
         }
 
         [$link, $url] = DB::transaction(function () use ($person, $issuedBy, $byRh): array {
