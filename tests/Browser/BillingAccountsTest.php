@@ -69,6 +69,63 @@ it('creates an account from the list and lands on its page', function (): void {
     expect(BillingAccount::query()->sole()->kind->value)->toBe('consultant');
 });
 
+it('creates an account with every field filled, its fiscal row side by side without overlapping or leaving the panel', function (int $width): void {
+    signInAsSuperadmin();
+    // Each field of the fiscal row stays inside the panel and none covers another.
+    $fits = <<<'JS'
+        () => {
+            const panel = document.querySelector('[data-slot="sheet-content"]').getBoundingClientRect();
+            const boxes = ['billing-tax_regime', 'billing-postal_code', 'billing-cfdi_use'].map((id) => document.getElementById(id).getBoundingClientRect());
+            const inside = boxes.every((box) => box.left >= panel.left && box.right <= panel.right);
+            const apart = boxes.every((a, i) => boxes.every((b, j) => i === j || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+            return inside && apart;
+        }
+        JS;
+
+    visit('/admin/billing/accounts')->resize($width, 900)
+        ->click('Nueva cuenta')
+        ->click('Consultor')
+        ->fill('legal_name', 'Consultores Nuevos S.C.')
+        ->fill('rfc', 'CNU010101AB1')
+        ->fill('contact_name', 'Marta Ruiz')
+        ->fill('#billing-contact_phone', '55 1234 5678')
+        ->fill('contact_email', 'marta@nuevos.mx')
+        ->click('#billing-tax_regime')
+        ->click('[role="option"]:has-text("601 ·")')
+        ->fill('postal_code', '06600')
+        ->click('#billing-cfdi_use')
+        ->click('[role="option"]:has-text("G03 ·")')
+        ->assertScript($fits, true)
+        ->press('Guardar cuenta')
+        ->assertSee('Cuenta creada.')
+        ->assertNoJavaScriptErrors();
+
+    expect(BillingAccount::query()->sole())
+        ->contact_email->toBe('marta@nuevos.mx')
+        ->tax_regime->toBe('601')
+        ->postal_code->toBe('06600')
+        ->cfdi_use->toBe('G03');
+})->with([375, 768, 1350]);
+
+it('shows the whole example of the contact phone in the panel', function (int $width): void {
+    signInAsSuperadmin();
+    // The example the field shows fits in it: measured with its own font, against its width without padding.
+    $fits = <<<'JS'
+        () => {
+            const input = document.getElementById('billing-contact_phone');
+            const style = getComputedStyle(input);
+            const context = document.createElement('canvas').getContext('2d');
+            context.font = style.font;
+            const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return input.placeholder !== '' && context.measureText(input.placeholder).width <= room;
+        }
+        JS;
+
+    visit('/admin/billing/accounts')->resize($width, 900)
+        ->click('Nueva cuenta')
+        ->assertScript($fits, true);
+})->with([375, 768, 1350]);
+
 it('shows an account with the companies it pays, none of them with a plan yet', function (bool $dark, bool $mobile): void {
     signInAsSuperadmin();
     $account = BillingAccount::factory()->consultant()->create(['legal_name' => 'Consultores Asociados S.C.', 'rfc' => 'CAS010101AB1', 'contact_name' => 'Laura Pérez', 'contact_email' => 'laura@consultores.mx']);
@@ -144,6 +201,31 @@ it('shows a consultant\'s portfolio: each company with its plan and cost, and wh
         ->click('[aria-label="Acciones de Cliente 1"]')
         ->assertSee('Editar plan');
 })->with($looks);
+
+it('shows a company the account pays with its whole name, its plan in at most two lines and its state as a pill, inside the card', function (bool $dark): void {
+    signInAsSuperadmin();
+    $account = BillingAccount::factory()->create();
+    planFor($account, ['plan' => Plan::Integral, 'profile' => Profile::Direct, 'seats' => 300, 'centers' => 3], Tenant::factory()->create(['trade_name' => 'IDHY Ingeniería y Desarrollo Hidráulico S.A. de C.V.']));
+    $row = <<<'JS'
+        () => {
+            const card = document.querySelector('[aria-labelledby="account-companies"]').getBoundingClientRect();
+            const name = document.querySelector('[data-test="company-name"]');
+            const plan = document.querySelector('[data-test="company-plan"]');
+            const lines = Math.round(plan.getBoundingClientRect().height / parseFloat(getComputedStyle(plan).lineHeight));
+            const whole = name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight;
+            const inside = [...document.querySelectorAll('[aria-labelledby="account-companies"] li *')].every((element) => {
+                const box = element.getBoundingClientRect();
+                return box.width === 0 || (box.left >= card.left && box.right <= card.right);
+            });
+            const pill = document.querySelector('[aria-labelledby="account-companies"] li [data-slot="badge"]')?.textContent;
+            return `${whole} ${lines <= 2} ${inside} ${pill}`;
+        }
+        JS;
+
+    visitPage('billing/account', "/admin/billing/accounts/{$account->id}", $dark)->resize(1350, 900)
+        ->assertSee('IDHY Ingeniería y Desarrollo Hidráulico S.A. de C.V.')
+        ->assertScript($row, 'true true true Requiere cotización');
+})->with(['light' => false, 'dark' => true]);
 
 it('shows the centers a company may really have, not the ones it contracted below the plan', function (): void {
     signInAsSuperadmin();
