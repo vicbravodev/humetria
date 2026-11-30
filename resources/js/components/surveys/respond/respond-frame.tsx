@@ -1,6 +1,7 @@
 import { Lock, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PublicFrame from '@/components/public-frame';
+import type { SealSurface } from '@/lib/seal';
 import type { SurveyMode } from '@/lib/survey-definition';
 import { cn } from '@/lib/utils';
 
@@ -8,7 +9,8 @@ import { cn } from '@/lib/utils';
  * The frame of a survey the person answers (PublicFrame, board Contestar): whose company asks and, in place of
  * «Confidencial», whether it keeps their name. A screen of state is `centered` in the free space. It never reloads by
  * itself: a half answered survey lives only in memory. On a tablet in modo tableta (`kiosk`, the survey's title) it says
- * so, takes the wider screen and tells how to get back to the panel (board Tableta).
+ * so, takes the wider screen and tells how to get back to the panel (board Tableta). The seal links to the landing only
+ * once the survey was answered (`seal`); in the middle of it, and on the tablet, it is the image alone.
  */
 export default function RespondFrame({
     company,
@@ -16,6 +18,7 @@ export default function RespondFrame({
     actions,
     centered = false,
     kiosk,
+    seal,
     children,
 }: {
     company: string;
@@ -23,6 +26,7 @@ export default function RespondFrame({
     actions?: ReactNode;
     centered?: boolean;
     kiosk?: string | undefined;
+    seal?: SealSurface | undefined;
     children: ReactNode;
 }) {
     const Icon = mode === 'anonymous' ? Lock : UserRound;
@@ -32,6 +36,7 @@ export default function RespondFrame({
             company={company}
             centered={centered}
             actions={actions}
+            seal={seal}
             aside={
                 <div className="flex min-w-0 items-center gap-3">
                     {kiosk !== undefined && (

@@ -68,7 +68,9 @@ it('welcomes with what the anonymous survey keeps and the fields of the applicat
         ->assertSee('Seguridad en almacén')
         ->assertSee('Laura Pérez')
         ->assertSee('Empezar')
-        ->assertDontSee('mínimo de personas');
+        ->assertDontSee('mínimo de personas')
+        // In the middle of a survey the seal is the image alone.
+        ->assertScript('() => document.querySelectorAll("footer img[src*=humetria-sello]").length > 0 && document.querySelector("footer a") === null', true);
 })->with($looks);
 
 it('welcomes an identified survey with the name it keeps and RH reads', function (bool $dark, bool $mobile): void {
@@ -126,6 +128,8 @@ it('answers on a 375 px phone: choosing never moves on, the hidden section never
         ->click('Enviar respuestas')
         ->assertSee('Gracias por contestar')
         ->assertSee('No se guardó su nombre ni la hora.')
+        // Once answered the seal takes to the landing, measured as the end of a survey and sending no referrer.
+        ->assertPresent('footer a[href="/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=encuesta-fin"][rel="noopener noreferrer"]')
         ->assertNoJavaScriptErrors();
 
     expect(AnonymousResponse::query()->sole()->answers)->toEqual(['q_complete' => 'no', 'q_format01' => 'Presencial'])
