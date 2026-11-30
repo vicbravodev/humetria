@@ -33,7 +33,8 @@ se puede activar SSO; si se quita el último, se apaga. Cambiar de proveedor no 
    **verificado de esa empresa**, de alguien que **ya es miembro**. Nunca crea cuentas y nunca deja entrar al personal de Humetría.
    Todo fallo es la misma pantalla («No pudimos iniciar tu sesión con SSO…»); el motivo solo va al log (`sso.sign_in_failed`,
    `reason`), sin correo.
-5. Entra sin pasar por la contraseña, el segundo factor ni las llaves: el proveedor es quien autentica. La sesión recuerda las
+5. Entra sin pasar por la contraseña, el segundo factor ni las llaves: el proveedor es quien autentica. Decisión de Victor
+   (2026-11-30): no se pide además el 2FA de Humetría; el MFA es del proveedor, y la sesión queda confinada a sus empresas. La sesión recuerda las
    empresas por las que esa persona entró (`sso.user_id`, `sso.tenants`) y, si fue el SSO quien abrió la sesión, la **confina**
    a esas empresas (`sso.confined`; `Tenancy\Support\ReachableCompanies` en `ResolveTenant` y en `/admin`): cualquier otra empresa de la cuenta responde 404 y no se lista hasta entrar con contraseña y 2FA (el
    proveedor de A habla por A, nunca por B). Una sesión ya abierta con contraseña que pasa por el SSO no se estrecha. Otros módulos preguntan si la sesión entró por SSO
