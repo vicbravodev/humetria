@@ -24,6 +24,8 @@ final class PendingController extends Controller
             'items' => $rows->present($inbox->page($user, $request->tool(), $request->pageNumber())->withQueryString()),
             'counts' => $inbox->counts($user),
             'tool' => $request->tool(),
+            // Its counts are already in hand: the menu's comes with the page instead of after it.
+            'pending' => $inbox->menuCount($user),
         ]);
     }
 }

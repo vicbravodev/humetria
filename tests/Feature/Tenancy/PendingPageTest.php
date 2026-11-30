@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
+use App\Modules\Campaigns\Models\Campaign;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Http\Controllers\PendingController;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\PendingRows;
 use Carbon\CarbonImmutable;
@@ -169,23 +173,35 @@ it('answers 404 for a company the person is not in', function (): void {
     $this->actingAs($this->person)->get(route('tenant.pending.index', 'other'))->assertNotFound();
 });
 
-it('shares the count of what waits on every page of the panel', function (): void {
-    tagPendingWork(
-        pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28'), pendingRow('vacations', '2026-11-27')]),
-        pendingWorkSource('expenses', [pendingRow('expenses', '2026-11-28')]),
-    );
+it('loads the count of what waits after every page of the panel, so the page itself asks no source', function (): void {
+    $vacations = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28'), pendingRow('vacations', '2026-11-27')]);
+    tagPendingWork($vacations, pendingWorkSource('expenses', [pendingRow('expenses', '2026-11-28')]));
 
     $this->actingAs($this->person)
         ->get(route('tenant.work-centers.index', $this->tenant))
-        ->assertInertia(fn (Assert $page) => $page->where('pending', ['count' => 3])->etc());
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('pending')
+            ->tap(fn () => expect($vacations->counted)->toBe(0))
+            ->loadDeferredProps('pending', fn (Assert $reload) => $reload->where('pending', ['count' => 3])));
 });
 
-it('shares no count to whoever no source applies to', function (): void {
+it('loads no count for whoever no source applies to', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')], applies: false));
 
     $this->actingAs($this->person)
         ->get(route('tenant.work-centers.index', $this->tenant))
-        ->assertInertia(fn (Assert $page) => $page->where('pending', null)->etc());
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('pending', fn (Assert $reload) => $reload->where('pending', null)));
+});
+
+it('loads the count without opening the page again, so a page that is audited when seen is audited once', function (): void {
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
+    $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
+        ->get(route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]))
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('pending', fn (Assert $reload) => $reload->where('pending', ['count' => 1])));
+
+    expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(1);
 });
 
 it('shares nothing of Pendientes outside a company', function (): void {

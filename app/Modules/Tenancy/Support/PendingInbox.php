@@ -69,6 +69,16 @@ final class PendingInbox implements PendingCounts
     }
 
     /**
+     * @return array{count: int}|null how many things wait in all, for the menu; null when no source applies to the person
+     */
+    public function menuCount(User $user): ?array
+    {
+        $counts = $this->counts($user);
+
+        return $counts === [] ? null : ['count' => array_sum($counts)];
+    }
+
+    /**
      * @return array<string, int>
      */
     private function count(User $user): array
