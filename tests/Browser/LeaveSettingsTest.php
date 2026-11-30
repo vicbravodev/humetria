@@ -79,11 +79,11 @@ it('asks before closing a side panel with changes, and keeps them when the perso
         ->assertPresent(FORM_SHEET)
         ->assertScript('() => document.activeElement?.textContent', 'Seguir editando')
         ->keys(':focus', 'Escape')
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[data-slot="dialog-content"]\') === null && document.querySelector("#holiday-name")?.value), 400))', 'Día de la fundación')
+        ->assertScript(eventually('() => document.querySelector(\'[data-slot="dialog-content"]\') === null && document.activeElement?.id === "holiday-name" && document.activeElement.value === "Día de la fundación"'), true)
         ->click(FORM_SHEET.' button:has-text("Cancelar")')
         ->assertSee('¿Descartar los cambios?')
         ->click('[data-slot="dialog-content"] button:has-text("Descartar")')
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[data-slot="sheet-content"]\') === null), 500))', true)
+        ->assertScript(eventually('() => document.querySelector(\'[data-slot="sheet-content"]\') === null'), true)
         ->press('Nuevo día festivo')
         ->type('#holiday-date', '24122026')
         ->keys('#holiday-date', 'Tab')
@@ -98,5 +98,38 @@ it('adds a leave type from its dialog', function (): void {
         ->fill('#type-name', 'Matrimonio')
         ->press('Guardar')
         ->assertSee('Matrimonio')
+        ->assertNoJavaScriptErrors();
+});
+
+// The question takes the focus a moment before it listens to Escape (Radix adds its listener once it is the top layer, a
+// render later): an Escape in that moment reaches the panel. It answers the question all the same, as «Seguir editando»
+// does, instead of asking again and being lost (it failed the CI on a busy runner).
+it('keeps the changes when Escape reaches the side panel the moment the question appears', function (): void {
+    visit(leaveSettingsBrowserSetup().'?tab=holidays')
+        ->press('Nuevo día festivo')
+        ->type('#holiday-name', 'Día de la fundación')
+        ->assertScript(runOnce(<<<'JS'
+            () => new Promise((resolve) => {
+                const escape = (element) => element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+                escape(document.querySelector('#holiday-name'));
+                const pressAgain = () => {
+                    if (document.activeElement?.textContent !== 'Seguir editando') {
+                        setTimeout(pressAgain, 0);
+
+                        return;
+                    }
+                    escape(document.activeElement);
+                    const start = performance.now();
+                    const check = () => {
+                        const answered = document.querySelector('[data-slot="dialog-content"]') === null;
+                        answered || performance.now() - start > 10000 ? resolve(answered) : requestAnimationFrame(check);
+                    };
+                    check();
+                };
+                pressAgain();
+            })
+            JS), true)
+        ->assertPresent(FORM_SHEET)
+        ->assertValue('#holiday-name', 'Día de la fundación')
         ->assertNoJavaScriptErrors();
 });

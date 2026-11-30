@@ -223,7 +223,7 @@ it('asks before «Cancelar» throws away the reason Ana wrote, and closes at onc
         ->assertSee('Lo que escribió se pierde si cierra ahora.')
         ->press('Seguir editando')
         ->assertValue('#dispute-reason', 'El martes salí a las 20:00.')
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelectorAll("[role=dialog]").length), 400))', 1)
+        ->assertScript(eventually('() => document.querySelectorAll("[role=dialog]").length === 1'), true)
         ->press('Cancelar')
         ->press('Descartar')
         ->assertMissing('[data-bottom-sheet]')
