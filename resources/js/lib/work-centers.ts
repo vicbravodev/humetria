@@ -62,6 +62,14 @@ export function evaluationStanding(
               };
     }
 
+    if (evaluation.outgrown !== undefined) {
+        return {
+            badge: `Creció: le toca la Guía ${evaluation.outgrown}`,
+            variant: 'warning',
+            next: 'Por programar',
+        };
+    }
+
     const day = evaluation.day ?? '';
     const standings: Record<
         WorkCenterEvaluationStanding['state'],

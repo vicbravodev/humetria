@@ -262,6 +262,25 @@ it('says where each work center stands with its NOM-035 evaluations', function (
             ]));
 });
 
+// C-58: the card does not call «al día» the evaluation of a center that grew past the guides it applied.
+it('says which guide a center owes since it grew past the guides of its evaluation', function (int $people, array $applied, ?string $owed): void {
+    $this->travelTo('2026-11-03 18:00:00');
+    $tenant = Tenant::factory()->create();
+    $center = WorkCenter::factory()->for($tenant)->create();
+    Employee::factory()->count($people)->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id]);
+    Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'instruments' => $applied, 'closed_at' => '2026-10-29 18:00:00']);
+
+    $this->actingAs(ownerOf($tenant))
+        ->get(route('tenant.work-centers.index', $tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('workCenters.data.0.evaluation.state', 'due')
+            ->where('workCenters.data.0.evaluation', fn ($evaluation): bool => ($evaluation['outgrown'] ?? null) === $owed));
+})->with([
+    'from 15 to 16' => [16, ['nom035.guide-i'], 'II'],
+    'from 50 to 51' => [51, ['nom035.guide-i', 'nom035.guide-ii'], 'III'],
+    'still 15' => [15, ['nom035.guide-i'], null],
+]);
+
 it('keeps saying the last evaluation is overdue while the next one is only a draft (C-26)', function (): void {
     $this->travelTo('2026-11-03 18:00:00');
     $tenant = Tenant::factory()->create();
