@@ -70,8 +70,8 @@ it('brings a pending correction: the day of the mark in the person\'s center, wh
     )])->and($this->source->count($this->hr))->toBe(1);
 });
 
-it('brings a mark made without a connection that nobody reviewed, not a reviewed nor a rejected one', function (): void {
-    offlineMarkOf($this->ana, '2026-11-02 03:00:00');
+it('brings a mark made without a connection that nobody reviewed, opened in its queue, not a reviewed nor a rejected one', function (): void {
+    $pending = offlineMarkOf($this->ana, '2026-11-02 03:00:00');
     MarkReviewFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'mark_id' => offlineMarkOf($this->ana)->mark_id]);
     AttendanceOfflineMarkFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id]);
 
@@ -82,7 +82,7 @@ it('brings a mark made without a connection that nobody reviewed, not a reviewed
         'Planta Apodaca',
         '2026-11-01',
         null,
-        '/admin/acme/attendance/corrections?status=offline',
+        "/admin/acme/attendance/corrections?status=offline&request={$pending->mark_id}",
         'Revisar',
     )])->and($this->source->count($this->hr))->toBe(1);
 });

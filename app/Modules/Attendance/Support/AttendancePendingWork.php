@@ -80,7 +80,7 @@ final readonly class AttendancePendingWork implements PendingWork
                 $request->created_at,
                 ['status' => 'pending', 'request' => $request->id],
             ))->all(),
-            ...$marks->map(fn (AttendanceOfflineMark $mark): array => $item($mark->employee_id, 'Marca sin conexión por revisar', $mark->received_at, ['status' => 'offline']))->all(),
+            ...$marks->map(fn (AttendanceOfflineMark $mark): array => $item($mark->employee_id, 'Marca sin conexión por revisar', $mark->received_at, ['status' => 'offline', 'request' => $mark->mark_id]))->all(),
         ];
         usort($rows, fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
