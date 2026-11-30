@@ -86,7 +86,7 @@ it('says why modo tableta stays shut for whoever came in with single sign-on, wi
 
     visitPage('surveys/application', tabletApplicationPage($application), $dark, $mobile)
         ->assertSee('Modo tableta')
-        ->assertSee('El modo tableta se inicia desde una sesión con contraseña: quien entra con el proveedor de tu empresa podría volver a entrar sin escribirla.')
+        ->assertSee('Para abrir la tableta, entra con tu contraseña.')
         ->assertDontSee('Abrir modo tableta');
 })->with([
     'light desktop' => [false, false],
@@ -186,7 +186,7 @@ it('takes a submission whose session expired overnight back to the same survey, 
     });
 
     $page->click('Enviar respuestas')
-        ->assertSee('La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.')
+        ->assertSee('Su sesión venció. Toque «Enviar respuestas» de nuevo.')
         ->assertPathIs("/s/k/acme/{$application->id}")
         ->assertValue('#answer-q_long0001', 'ZZ-tableta-noche')
         ->click('Enviar respuestas')
