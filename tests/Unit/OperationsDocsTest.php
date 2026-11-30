@@ -218,3 +218,19 @@ it('gives in the PWA manual the figures the code has', function (): void {
         expect(str_contains($manual, $figure))->toBeTrue("The PWA manual does not say «{$figure}»");
     }
 });
+
+it('documents in the storage manual every variable of R2 and every disk it moves, and the volume points to it', function (): void {
+    $manual = repoFile('docs/operations/storage.md');
+    preg_match_all("/env\\('((?:R2_[A-Z_]+)|(?:[A-Z_]+_DISK))'/", repoFile('config/filesystems.php'), $variables);
+
+    $variables = array_unique($variables[1]);
+
+    expect($variables)->toHaveCount(16); // the default disk, the nine of the modules and the six of R2
+
+    foreach ($variables as $variable) {
+        expect(str_contains($manual, $variable))->toBeTrue("The storage manual does not mention {$variable}");
+    }
+
+    expect($manual)->toContain('humetria-storage')->toContain('rclone')->toContain('geoip')
+        ->and(repoFile('compose.production.yaml'))->toContain('docs/operations/storage.md');
+});
