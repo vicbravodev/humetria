@@ -692,3 +692,11 @@ it('does not tell the disclosure to a company without NOM-035', function (): voi
 
     expect(overviewLine($this, 'disclosure'))->toBeNull();
 });
+
+it('says the results are not shown under the minimum the last survey froze, not the platform’s', function (): void {
+    $this->a->update(['min_group' => 5]);
+    humiSurveyAnsweredBy(Survey::factory()->closed()->create(['tenant_id' => $this->a->id, 'closed_at' => '2026-11-10 18:00:00', 'min_group' => 8]), 7);
+    workIn($this->a);
+
+    expect(overviewLine($this, 'climate')['summary'])->toBe('La última encuesta de clima cerró el 10 de noviembre con menos de 8 respuestas: sus resultados no se muestran.');
+});
