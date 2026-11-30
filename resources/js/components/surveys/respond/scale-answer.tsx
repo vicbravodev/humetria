@@ -3,7 +3,7 @@ import type { Answer } from '@/lib/survey-answers';
 
 /**
  * A scale of five points as full-width rows, its two ends named; a yes or no the same way, side by side when there is room.
- * The tones are the accent's, never the colors of risk. Choosing only marks it.
+ * The tones are the accent's, never the colors of risk. Choosing only marks it. `phone` stacks them whatever the window.
  */
 export default function ScaleAnswer({
     name,
@@ -12,6 +12,7 @@ export default function ScaleAnswer({
     answer,
     onAnswer,
     describedBy,
+    phone = false,
 }: {
     name: string;
     legend: string;
@@ -19,6 +20,7 @@ export default function ScaleAnswer({
     answer: Answer | undefined;
     onAnswer: (value: Answer) => void;
     describedBy: string | undefined;
+    phone?: boolean;
 }) {
     const numeric = options.every((option) => /^\d$/.test(option.value));
 
@@ -28,7 +30,7 @@ export default function ScaleAnswer({
             legend={legend}
             shown={false}
             multiple={false}
-            columns={numeric ? 1 : 2}
+            columns={numeric || phone ? 1 : 2}
             options={options}
             describedBy={describedBy}
             value={answer === undefined ? null : String(answer)}

@@ -38,16 +38,27 @@ function textOf(answer: Answer | undefined): string {
     return typeof answer === 'string' ? answer : '';
 }
 
-/** The field a question is answered with, by its type. */
+/** What a field reads and writes of the answers: the survey's, or the builder's preview. */
+export type Answering = Pick<
+    SurveyResponse,
+    'answers' | 'others' | 'answer' | 'writeOther'
+>;
+
+/**
+ * The field a question is answered with, by its type. `phone` draws it as on a phone whatever the window: the preview of the
+ * builder, a phone inside a wide screen.
+ */
 export default function AnswerInput({
     question,
     response,
     describedBy,
+    phone = false,
 }: {
     question: Question;
-    response: SurveyResponse;
+    response: Answering;
     /** The id of its error, while it has one. */
     describedBy: string | undefined;
+    phone?: boolean;
 }) {
     const { key } = question;
     const answer = response.answers[key];
@@ -92,6 +103,7 @@ export default function AnswerInput({
                     name={key}
                     title={question.title}
                     describedBy={describedBy}
+                    phone={phone}
                     value={numberOf(answer)}
                     onChange={onAnswer}
                 />
@@ -105,6 +117,7 @@ export default function AnswerInput({
                     answer={answer}
                     onAnswer={onAnswer}
                     describedBy={describedBy}
+                    phone={phone}
                 />
             );
         default:

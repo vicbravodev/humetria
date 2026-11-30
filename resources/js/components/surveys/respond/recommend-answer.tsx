@@ -4,7 +4,8 @@ const SCALE = Array.from({ length: 11 }, (_, number) => number);
 
 /**
  * How likely they would recommend it, 0 to 10 (board ContestarIndice): two rows on a phone and one on a computer, cells of
- * 52 px, both ends named, and a line that echoes the number chosen. Native radios: the arrows move between them.
+ * 52 px, both ends named, and a line that echoes the number chosen. Native radios: the arrows move between them. `phone`
+ * keeps the two rows whatever the window.
  */
 export default function RecommendAnswer({
     name,
@@ -12,12 +13,14 @@ export default function RecommendAnswer({
     value,
     onChange,
     describedBy,
+    phone = false,
 }: {
     name: string;
     title: string;
     describedBy: string | undefined;
     value: number | undefined;
     onChange: (value: number) => void;
+    phone?: boolean;
 }) {
     return (
         <div className="flex flex-col gap-3">
@@ -32,7 +35,12 @@ export default function RecommendAnswer({
                     <strong className="font-semibold text-foreground">0</strong>{' '}
                     Nada probable
                 </p>
-                <div className="grid grid-cols-6 gap-2 md:grid-cols-11">
+                <div
+                    className={cn(
+                        'grid grid-cols-6 gap-2',
+                        !phone && 'md:grid-cols-11',
+                    )}
+                >
                     {SCALE.map((number) => (
                         <label
                             key={number}
