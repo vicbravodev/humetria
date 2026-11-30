@@ -1,4 +1,5 @@
 import Combobox from '@/components/humetria/combobox';
+import DatePicker from '@/components/humetria/date-picker';
 import InputError from '@/components/humetria/input-error';
 import PhoneField from '@/components/phone-field';
 import RosterArea from '@/components/telework/roster-area';
@@ -10,14 +11,17 @@ import type { HomeAddress } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
-/** The data of numeral 5.1 that RH gives to move an aspirant into the roster; the job profile is the employee's own job title. */
+/** The data of numeral 5.1 that RH gives to move an aspirant into the roster, from the real day the person started; the job profile is the employee's own job title. */
 export default function RosterFields({
     jobTitle,
+    today,
     home,
     states,
     errors,
 }: {
     jobTitle: string;
+    /** The company's today: the default and the latest start day. */
+    today: string;
     /** The first workplace validated: the home starts from it. */
     home: HomeAddress | null;
     states: Record<string, string>;
@@ -45,6 +49,23 @@ export default function RosterFields({
                         message={errors['marital_status']}
                     />
                 </div>
+            </div>
+            <div className="grid gap-2 sm:max-w-80">
+                <Label htmlFor="roster-started">
+                    Fecha de alta en el teletrabajo
+                </Label>
+                <DatePicker
+                    id="roster-started"
+                    name="started_on"
+                    defaultValue={today}
+                    max={today}
+                    invalid={errors['started_on'] !== undefined}
+                    describedBy="roster-started-error"
+                />
+                <InputError
+                    id="roster-started-error"
+                    message={errors['started_on']}
+                />
             </div>
             <RosterArea
                 name="activities"

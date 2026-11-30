@@ -144,7 +144,9 @@ condición de segregación o discriminación» [RC, promovente 23, l. 1953].
 ### C-05. El padrón se actualiza con cada alta y baja, y guarda su historia · Norma
 
 **Qué hacemos.** Cada vez que una persona entra o sale del teletrabajo, el padrón queda con la fecha. Se puede consultar
-el padrón vigente y su historial.
+el padrón vigente y su historial. La fecha de alta es la **real**: RH la captura al dar de alta (hoy por omisión, nunca
+futura ni anterior al fin del periodo previo de la misma persona), para que una empresa que llega con gente que ya
+teletrabajaba cargue su historia y el listado del 5.1 no muestre como alta el día de la carga.
 
 **Qué dice la norma.** «La actualización del listado (…) se da cuando una nueva persona trabajadora se incorpora a
 esta modalidad, o cuando una de las que ya están en el listado deja de estarlo.» [DOF, 10.3, obs. a 5.1]
@@ -707,7 +709,7 @@ marca en ningún caso. «No aplica» nunca marca. Los criterios usados:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
-| 1.3 | 2026-11-30 | Decisión del dueño tras la auditoría (A2): C-22, la justificación de RH no cubre el 5.7. |
+| 1.3 | 2026-11-30 | Decisiones del dueño tras la auditoría (A2, A3): C-22, la justificación de RH no cubre el 5.7; C-05, la fecha de alta real. |
 | 1.2 | 2026-11-05 | C-19, C-21, C-23: la política y los documentos también se escriben con preguntas (decisión A3 del rediseño, `docs/rediseno/PREGUNTAS-FRONT-BACK.md`); la redacción va marcada `TODO-LEGAL` hasta que la valide un abogado. |
 | 1.1 | 2026-10-30 | C-23: la información de riesgos es un PDF de la empresa, como la política (sin texto base). |
 | 1 | 2026-10-30 | Aprobado: el usuario aprueba la tabla del anexo como valor inicial de la respuesta favorable. |

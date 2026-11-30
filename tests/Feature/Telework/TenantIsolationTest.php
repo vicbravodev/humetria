@@ -195,7 +195,7 @@ function isolationRoutes(Tenant $tenant, array $b, int $reviewer): array
             ['GET', $panel('teleworkers.show', $b[Teleworker::class]->id)],
             ['POST', $panel('teleworkers.workplaces.store', $b[Teleworker::class]->id), $address],
             ['POST', $panel('teleworkers.equipment.store', $b[Teleworker::class]->id), ['kind' => 'chair', 'description' => 'Silla', 'delivered_on' => now(config()->string('app.display_timezone'))->toDateString()]],
-            ['POST', $panel('teleworkers.join', $b[Teleworker::class]->id), ['marital_status' => 'single', 'activities' => 'Captura', 'contact_phone' => '4421234567', ...$address]],
+            ['POST', $panel('teleworkers.join', $b[Teleworker::class]->id), ['marital_status' => 'single', 'activities' => 'Captura', 'contact_phone' => '4421234567', ...$address, 'started_on' => now(config()->string('app.display_timezone'))->toDateString()]],
             ['POST', $panel('teleworkers.end', $b[Teleworker::class]->id), ['reason' => 'other', 'ended_on' => now(config()->string('app.display_timezone'))->toDateString()]],
         ],
         TeleworkProfile::class => [['GET', $panel('applies.show', $center)], ['PUT', $panel('applies.update', $center), ['has_teleworkers' => true]], ['GET', $panel('certificate', $center)]],

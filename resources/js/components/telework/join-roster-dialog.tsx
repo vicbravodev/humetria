@@ -41,6 +41,7 @@ export default function JoinRosterDialog({
                 <>
                     <RosterFields
                         jobTitle={teleworker.jobTitle}
+                        today={teleworker.today}
                         home={teleworker.homeDefault}
                         states={states}
                         errors={errors}

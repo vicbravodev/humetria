@@ -251,7 +251,7 @@ describe('joining the roster (5.1 k)', function (): void {
 
     function joinData(?string $reason): RosterData
     {
-        return new RosterData(MaritalStatus::Single, 'Atención.', 'Analista', '4421234567', new AddressData('Calle Reforma', '12', null, 'Centro', '76000', 'Querétaro', 'QUE'), $reason);
+        return new RosterData(MaritalStatus::Single, 'Atención.', 'Analista', '4421234567', new AddressData('Calle Reforma', '12', null, 'Centro', '76000', 'Querétaro', 'QUE'), $reason, Carbon\CarbonImmutable::now());
     }
 
     it('joins with equipment registered and no reason', function (): void {
@@ -283,6 +283,7 @@ describe('joining the roster (5.1 k)', function (): void {
         $form = [
             'marital_status' => 'single', 'activities' => 'Atención.', 'contact_phone' => '4421234567',
             'street' => 'Calle Reforma', 'exterior_number' => '12', 'neighborhood' => 'Centro', 'postal_code' => '76000', 'municipality' => 'Querétaro', 'state' => 'QUE',
+            'started_on' => Carbon\CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
         ];
         EquipmentItemFactory::new()->create(['tenant_id' => $this->tenant->id, 'teleworker_id' => $this->aspirant->id]);
 

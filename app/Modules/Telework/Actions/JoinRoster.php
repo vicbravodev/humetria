@@ -49,7 +49,7 @@ final readonly class JoinRoster
             $home = $data->home;
             $current->update([
                 'status' => TeleworkerStatus::Active,
-                'started_at' => now(),
+                'started_at' => $data->startedAt,
                 'marital_status' => $data->maritalStatus,
                 'activities' => $data->activities,
                 'job_profile' => $data->jobProfile,
