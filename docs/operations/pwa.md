@@ -153,8 +153,9 @@ en su edad al entregar.
 - La versión de la caché es `app-revision` (`APP_REVISION`, la `GIT_SHA` de la imagen): `humetria-pwa-{slug}-{revision}`. Cada
   empresa tiene su caché y un despliegue nuevo no borra la de otra empresa instalada en el mismo teléfono.
 - Un teléfono con el worker viejo y el servidor nuevo sigue entregando (reto `v1`, boleto `v1`).
-- El esquema solo avanza: las migraciones son aditivas y no se borran columnas, así que volver a una imagen anterior no pierde
-  marcas.
+- Volver a una imagen anterior no deshace el esquema, y no toda migración es aditiva (p. ej.
+  `2027_01_25_100000_drop_position_from_seat_reports` borra una columna): antes de un rollback revisa las migraciones de en medio
+  y, si alguna borró o cambió algo, restaura la base (`docs/operations/despliegue.md`).
 - El worker se compila con `npm run build:sw`, que corre en shell POSIX (Linux y macOS); `npm run build` ya lo incluye.
 - Reversa por función, sin desplegar: las tres variables de la sección 3.
 
