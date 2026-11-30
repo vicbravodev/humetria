@@ -92,6 +92,8 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     Route::delete('admin/{tenant:slug}/brand/logo-dark', [CompanyBrandController::class, 'destroyDarkLogo'])->where('tenant', $notReserved)->name('tenant.brand.logo-dark.destroy');
     Route::put('admin/{tenant:slug}/brand/color', [CompanyBrandController::class, 'color'])->where('tenant', $notReserved)->name('tenant.brand.color.update');
     Route::put('admin/{tenant:slug}/brand/app', [CompanyBrandController::class, 'app'])->where('tenant', $notReserved)->name('tenant.brand.app.update');
+    Route::put('admin/{tenant:slug}/brand/mail', [CompanyBrandController::class, 'mail'])->where('tenant', $notReserved)->name('tenant.brand.mail.update');
+    Route::post('admin/{tenant:slug}/brand/reply-to/resend', [CompanyBrandController::class, 'resendReplyTo'])->where('tenant', $notReserved)->middleware('throttle:6,1')->name('tenant.brand.reply-to.resend');
     Route::delete('admin/{tenant:slug}/brand/app-icon', [CompanyBrandController::class, 'destroyAppIcon'])->where('tenant', $notReserved)->name('tenant.brand.app-icon.destroy');
 
     require __DIR__.'/organization.php';

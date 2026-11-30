@@ -24,8 +24,17 @@ final readonly class CompanySummary
      * @param  list<string>|null  $modules  the keys of the modules it may use; null, all of them.
      * @param  CompanyAppIcon|null  $appIcon  The icon of its app; null keeps Humetría's.
      * @param  string|null  $appShortName  The name it gave its app's icon; null cuts its trade name (shortName()).
+     * @param  string|null  $senderName  The name its emails go out in; null is its trade name (sender()).
+     * @param  string|null  $replyTo  Where its people's replies go: only an address someone confirmed; null, to the platform.
+     * @param  bool  $replyToPending  Whether an address for replies waits for someone to open its link.
      */
-    public function __construct(public string $id, public string $tradeName, public string $slug, public bool $blocked, public ?CompanyLogo $logo = null, public TenantType $type = TenantType::Company, public bool $readOnly = false, public ?array $modules = null, public ?string $brandColor = null, public ?CompanyLogo $darkLogo = null, public ?CompanyAppIcon $appIcon = null, public ?string $appShortName = null) {}
+    public function __construct(public string $id, public string $tradeName, public string $slug, public bool $blocked, public ?CompanyLogo $logo = null, public TenantType $type = TenantType::Company, public bool $readOnly = false, public ?array $modules = null, public ?string $brandColor = null, public ?CompanyLogo $darkLogo = null, public ?CompanyAppIcon $appIcon = null, public ?string $appShortName = null, public ?string $senderName = null, public ?string $replyTo = null, public bool $replyToPending = false) {}
+
+    /** The name its emails go out in: the one it gave, or its trade name. */
+    public function sender(): string
+    {
+        return $this->senderName ?? $this->tradeName;
+    }
 
     /** The name under its app's icon: the one it gave, or its trade name cut to 12 characters (the manifest, the shell, iOS). */
     public function shortName(): string

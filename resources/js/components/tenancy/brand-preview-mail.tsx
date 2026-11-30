@@ -16,10 +16,19 @@ export default function BrandPreviewMail({
         <div className="light flex flex-col overflow-hidden rounded-lg border bg-card text-foreground">
             <div className="flex flex-col gap-0.5 border-b bg-muted px-3 py-2 text-caption text-muted-foreground">
                 <span>
-                    <strong className="text-foreground">{name}</strong> ·
-                    dirección de Humetría
+                    <strong className="text-foreground">
+                        {page.senderName ?? name}
+                    </strong>{' '}
+                    · dirección de Humetría
                 </span>
-                <span>Responder a: Humetría</span>
+                <span className="ph-mask">
+                    Responder a:{' '}
+                    {page.replyTo === null
+                        ? 'Humetría'
+                        : page.replyToConfirmed
+                          ? page.replyTo
+                          : `Humetría, hasta que confirmes ${page.replyTo}`}
+                </span>
             </div>
             <div className="flex flex-col gap-2 p-3">
                 <BrandPreviewLogo

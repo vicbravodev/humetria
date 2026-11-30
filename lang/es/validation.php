@@ -511,6 +511,8 @@ return [
         'app_icon' => 'ícono de la app',
         'icon_background' => 'fondo del ícono',
         'short_name' => 'nombre corto',
+        'sender_name' => 'nombre del remitente',
+        'reply_to' => 'correo de respuesta',
         'main_activity' => 'actividad principal',
         'timezone' => 'zona horaria',
         'member_ids' => 'integrantes',

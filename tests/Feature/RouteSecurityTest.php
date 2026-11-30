@@ -40,6 +40,8 @@ function publicRouteNames(): array
         'passkey.login', // guest: passkey sign-in submit
         'passkey.login-options', // guest: passkey sign-in challenge
         'well-known.passkeys', // spec-mandated discovery document for password managers
+        'reply-to.show', // guest: quien lee la dirección de respuesta que pidió una empresa puede no tener cuenta; la firma (7 días, ligada a esa dirección) es la credencial; abrirlo no confirma nada; throttled
+        'reply-to.confirm', // guest: confirma esa dirección con un clic; la misma firma, que muere si la dirección cambia; throttled
         'invitations.show', // guest: invitation link from the email; the token is the credential
         'invitations.accept', // guest: accepts the invitation; throttled, single-use token
         'survey.show', // guest: survey link from the email; the token is the credential; throttled

@@ -47,3 +47,37 @@ it('keeps the platform as the sender of an email of no company', function (): vo
 
     expect(lastSender()->getName())->toBe('Humetría');
 });
+
+/** The reply-to addresses of the last email the array mailer delivered. */
+function lastReplyTo(): array
+{
+    $messages = app('mailer')->getSymfonyTransport()->messages();
+    $email = $messages[count($messages) - 1]->getOriginalMessage();
+
+    return $email instanceof Email ? array_map(fn (Address $address): string => $address->getAddress(), $email->getReplyTo()) : throw new RuntimeException('No email was delivered.');
+}
+
+it('sends in the sender name the company gave, and its people\'s replies to the address it confirmed', function (): void {
+    $company = new CompanySummary('t', 'Autopartes Demo', 'autopartes', false, senderName: 'RH Autopartes', replyTo: 'rh@autopartes.mx');
+
+    Notification::route('mail', 'ana@autopartes.mx')->notifyNow(new SeatingDigest($company, 'Ana', ['Una línea'], 'https://humetria.test/admin/autopartes'));
+
+    expect(lastSender()->getName())->toBe('RH Autopartes')
+        ->and(lastSender()->getAddress())->toBe('avisos@humetria.mx')
+        ->and(lastReplyTo())->toBe(['rh@autopartes.mx']);
+});
+
+it('adds no reply-to while the company has none confirmed', function (): void {
+    Notification::route('mail', 'ana@autopartes.mx')->notifyNow(new SeatingDigest($this->company, 'Ana', ['Una línea'], 'https://humetria.test/admin/autopartes'));
+
+    expect(lastReplyTo())->toBe([]);
+});
+
+it('keeps the platform\'s sender and no reply-to on what the platform tells a company', function (): void {
+    $company = new CompanySummary('t', 'Autopartes Demo', 'autopartes', false, senderName: 'RH Autopartes', replyTo: 'rh@autopartes.mx');
+
+    Notification::route('mail', 'ana@autopartes.mx')->notifyNow(new CompanyRestricted($company, TenantRestriction::ReadOnly, 'Falta de pago', null));
+
+    expect(lastSender()->getName())->toBe('Humetría')
+        ->and(lastReplyTo())->toBe([]);
+});

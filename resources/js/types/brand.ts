@@ -42,4 +42,9 @@ export type BrandPage = {
     /** The name it gave the icon; null while it keeps its trade name cut to 12 (`shortNameDefault`). */
     shortName: string | null;
     shortNameDefault: string;
+    /** The name its emails go out in; null while it is its trade name. */
+    senderName: string | null;
+    /** The address its people's replies should reach; used only once `replyToConfirmed`. */
+    replyTo: string | null;
+    replyToConfirmed: boolean;
 };

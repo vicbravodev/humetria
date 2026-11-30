@@ -7,6 +7,8 @@ namespace App\Modules\Tenancy\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Tenancy\Actions\RemoveTenantAppIcon;
 use App\Modules\Tenancy\Actions\RemoveTenantLogo;
+use App\Modules\Tenancy\Actions\SendReplyToConfirmation;
+use App\Modules\Tenancy\Actions\SetCompanyMailIdentity;
 use App\Modules\Tenancy\Actions\SetTenantAppIcon;
 use App\Modules\Tenancy\Actions\SetTenantAppShortName;
 use App\Modules\Tenancy\Actions\SetTenantBrandColor;
@@ -17,6 +19,7 @@ use App\Modules\Tenancy\Data\CompanySummary;
 use App\Modules\Tenancy\Http\Requests\UpdateCompanyAppRequest;
 use App\Modules\Tenancy\Http\Requests\UpdateCompanyBrandColorRequest;
 use App\Modules\Tenancy\Http\Requests\UpdateCompanyLogosRequest;
+use App\Modules\Tenancy\Http\Requests\UpdateCompanyMailRequest;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +48,9 @@ final class CompanyBrandController extends Controller
             'iconBackground' => $tenant->app_icon_background ?? '#ffffff',
             'shortName' => $tenant->app_short_name,
             'shortNameDefault' => CompanySummary::shortNameOf($tenant->trade_name),
+            'senderName' => $tenant->mail_sender_name,
+            'replyTo' => $tenant->reply_to,
+            'replyToConfirmed' => $tenant->reply_to_confirmed_at !== null,
         ]);
     }
 
@@ -101,6 +107,26 @@ final class CompanyBrandController extends Controller
         $removeIcon->handle($tenant);
 
         return $this->saved($tenant, 'Ícono quitado.');
+    }
+
+    public function mail(UpdateCompanyMailRequest $request, Tenant $tenant, SetCompanyMailIdentity $setIdentity): RedirectResponse
+    {
+        $sent = $setIdentity->handle($tenant, $request->senderName(), $request->replyTo());
+
+        return $this->saved($tenant, $sent ? 'Correo guardado. Te mandamos un enlace para confirmar la dirección de respuesta.' : 'Correo guardado.');
+    }
+
+    public function resendReplyTo(Tenant $tenant, SendReplyToConfirmation $sendConfirmation): RedirectResponse
+    {
+        Gate::authorize('manage-members');
+
+        if ($tenant->reply_to === null || $tenant->reply_to_confirmed_at !== null) {
+            return back()->withErrors(['reply_to' => 'No hay una dirección esperando confirmación.']);
+        }
+
+        $sendConfirmation->handle($tenant);
+
+        return $this->saved($tenant, 'Te mandamos el enlace otra vez.');
     }
 
     private function saved(Tenant $tenant, string $message): RedirectResponse

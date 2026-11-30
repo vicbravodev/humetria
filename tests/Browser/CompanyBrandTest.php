@@ -71,3 +71,33 @@ it('links «Marca» from the owner\'s Configuración only', function (): void {
 
     visit('/admin/acme')->assertDontSee('Marca');
 });
+
+it('tells the owner the address for replies waits for its link, and offers it again', function (bool $dark, bool $mobile): void {
+    Illuminate\Support\Facades\Notification::fake();
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'reply_to' => 'rh@grupoaltamar.mx']);
+    test()->actingAs(ownerOf($tenant));
+
+    visitPage('tenancy/brand', '/admin/acme/brand', $dark, $mobile)
+        ->assertSee('Nombre del remitente')
+        ->assertSee('Pendiente de confirmar')
+        ->assertSee('Mientras nadie lo abra, las respuestas siguen llegando a Humetría.')
+        ->assertSee('Responder a: Humetría, hasta que confirmes rh@grupoaltamar.mx')
+        ->click('Reenviar enlace')
+        ->assertSee('Te mandamos el enlace otra vez.');
+})->with($looks);
+
+it('lets whoever reads the address confirm it, without an account', function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'reply_to' => 'rh@grupoaltamar.mx']);
+    $link = Illuminate\Support\Facades\URL::temporarySignedRoute('reply-to.show', now()->addDay(), [
+        'tenant' => $tenant->id,
+        'for' => App\Modules\Tenancy\Actions\SendReplyToConfirmation::fingerprint('rh@grupoaltamar.mx'),
+    ]);
+
+    visitPage('tenancy/reply-to-confirm', $link, $dark, $mobile)
+        ->assertSee('Confirma el correo de respuesta')
+        ->assertSee('Grupo Altamar quiere que las respuestas de su gente')
+        ->click('Confirmar dirección')
+        ->assertSee('Dirección confirmada');
+
+    expect($tenant->refresh()->reply_to_confirmed_at)->not->toBeNull();
+})->with($looks);

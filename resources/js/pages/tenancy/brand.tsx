@@ -6,6 +6,7 @@ import PageHeader from '@/components/humetria/page-header';
 import BrandAppCard from '@/components/tenancy/brand-app-card';
 import BrandColorCard from '@/components/tenancy/brand-color-card';
 import BrandLogoCard from '@/components/tenancy/brand-logo-card';
+import BrandMailCard from '@/components/tenancy/brand-mail-card';
 import BrandPreview from '@/components/tenancy/brand-preview';
 import BrandSealCard from '@/components/tenancy/brand-seal-card';
 import type { BrandPage } from '@/types';
@@ -37,6 +38,7 @@ export default function Brand(props: BrandPage) {
                     />
                     <BrandColorCard color={props.color} accent={props.accent} />
                     <BrandAppCard page={props} />
+                    <BrandMailCard page={props} />
                     <BrandSealCard />
                 </div>
                 <BrandPreview name={name} page={props} />

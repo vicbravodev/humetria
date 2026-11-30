@@ -22,7 +22,9 @@ export default function BrandPreviewHomeRow({
                     {index === 1 ? (
                         <img src={src} alt="" className={`size-10 ${shape}`} />
                     ) : (
-                        <span className={`size-10 bg-muted-foreground ${shape}`} />
+                        <span
+                            className={`size-10 bg-muted-foreground ${shape}`}
+                        />
                     )}
                     <span className="w-full truncate text-center">{label}</span>
                 </span>
