@@ -38,7 +38,9 @@ final readonly class GrantEntitlement
         $period = DB::transaction(function () use ($employeeId, $years, $anniversary, $terms, &$capped): ?LeaveEntitlement {
             EmployeeLock::of($employeeId);
 
-            if (LeaveEntitlement::query()->where('employee_id', $employeeId)->where('years_of_service', $years)->exists()) {
+            // That year of the current relation (one of an earlier relation came before its start), or that very day.
+            if (LeaveEntitlement::query()->where('employee_id', $employeeId)->where(fn ($query) => $query->where('anniversary_on', $anniversary->toDateString())
+                ->orWhere(fn ($query) => $query->where('years_of_service', $years)->where('anniversary_on', '>', $anniversary->subYearsNoOverflow($years)->toDateString())))->exists()) {
                 return null;
             }
 

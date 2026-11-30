@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Leave\Actions\GrantEntitlement;
 use App\Modules\Leave\Actions\GrantEntitlements;
 use App\Modules\Leave\Enums\EntryKind;
@@ -9,12 +10,14 @@ use App\Modules\Leave\Enums\PolicyScope;
 use App\Modules\Leave\Enums\Tranche;
 use App\Modules\Leave\Enums\WorkWeek;
 use App\Modules\Leave\Listeners\GrantOnHire;
+use App\Modules\Leave\Listeners\VoidTerminationOnReactivation;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeavePolicy;
 use App\Modules\Leave\Models\LeavePolicyAssignment;
 use App\Modules\Leave\Models\LeavePolicyRow;
 use App\Modules\Leave\Models\LeaveSetting;
+use App\Modules\Leave\Models\LeaveTermination;
 use App\Modules\Leave\Support\PolicyTerms;
 use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Organization\Events\EmployeeCreated;
@@ -23,10 +26,11 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 
-mutates(GrantEntitlement::class, GrantEntitlements::class, GrantOnHire::class);
+mutates(GrantEntitlement::class, GrantEntitlements::class, GrantOnHire::class, VoidTerminationOnReactivation::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();
@@ -363,4 +367,107 @@ it('gives the periods back to a person who is reactivated', function (): void {
     event(new EmployeeReactivated($this->tenant->id, $ana->id, 'any-center'));
 
     expect(array_column(periodsOf($ana), 'years'))->toBe([2]);
+});
+
+describe('who comes back', function (): void {
+    /** A departure on 30 June 2026 whose days RH already settled: the relation ended there. */
+    function settledDeparture(Employee $person, ?string $returnedOn = null): LeaveTermination
+    {
+        return LeaveTermination::factory()->create([
+            'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'terminated_on' => '2026-06-30',
+            'settled_at' => '2026-07-03 18:00:00', 'settled_by' => User::factory()->create()->id, 'returned_on' => $returnedOn,
+        ]);
+    }
+
+    /** @return list<string> the anniversaries of the periods of the person, oldest first */
+    function anniversariesOf(Employee $person): array
+    {
+        return LeaveEntitlement::query()->withoutGlobalScopes()->where('employee_id', $person->id)->orderBy('anniversary_on')->pluck('anniversary_on')->map->toDateString()->all();
+    }
+
+    it('starts again from the first year whoever comes back with a new hire date: the periods of before stay with their relation', function (): void {
+        workIn($this->tenant);
+        $ana = hired($this->tenant, '2025-03-15');
+        LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $ana->id, 'years_of_service' => 1, 'anniversary_on' => '2023-06-01', 'statutory_days' => 12]);
+
+        expect(resolve(GrantEntitlements::class)->handle())->toBe(1)
+            ->and(LeaveEntitlement::query()->where('anniversary_on', '2026-03-15')->sole()->years_of_service)->toBe(1)
+            ->and(anniversariesOf($ana))->toBe(['2023-06-01', '2026-03-15']);
+    });
+
+    it('does not grant the anniversaries of the time away of who comes back after a settled departure, and grants the next ones', function (): void {
+        $this->travelTo('2027-09-01 18:00:00');
+        workIn($this->tenant);
+        $maria = hired($this->tenant, '2024-02-01');
+        LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $maria->id, 'years_of_service' => 2, 'anniversary_on' => '2026-02-01', 'statutory_days' => 14]);
+        $departure = settledDeparture($maria);
+        Context::add('user_id', User::factory()->create()->id);
+
+        event(new EmployeeReactivated($this->tenant->id, $maria->id, 'any-center'));
+
+        expect(anniversariesOf($maria))->toBe(['2026-02-01'])
+            ->and($departure->refresh()->returned_on?->toDateString())->toBe('2027-09-01');
+
+        $this->travelTo('2027-09-02 18:00:00');
+        expect(resolve(GrantEntitlements::class)->handle())->toBe(0);
+
+        $this->travelTo('2028-02-01 18:00:00');
+        expect(resolve(GrantEntitlements::class)->handle())->toBe(1)
+            ->and(periodsOf($maria))->toBe([
+                ['years' => 2, 'anniversary_on' => '2026-02-01', 'statutory_days' => 14],
+                ['years' => 4, 'anniversary_on' => '2028-02-01', 'statutory_days' => 18],
+            ]);
+    });
+
+    it('counts the day of the return as time away: an anniversary that falls on it is not granted', function (string $returnedOn, array $anniversaries): void {
+        $this->travelTo('2027-03-01 18:00:00');
+        workIn($this->tenant);
+        $maria = hired($this->tenant, '2024-02-01');
+        settledDeparture($maria, $returnedOn);
+
+        resolve(GrantEntitlements::class)->handle();
+
+        expect(anniversariesOf($maria))->toBe($anniversaries);
+    })->with([
+        'back on the anniversary' => ['2027-02-01', ['2026-02-01']],
+        'back the day before it' => ['2027-01-31', ['2026-02-01', '2027-02-01']],
+    ]);
+
+    it('grants the anniversary that fell on the day of the departure: that year was completed', function (): void {
+        $this->travelTo('2027-03-01 18:00:00');
+        workIn($this->tenant);
+        $maria = hired($this->tenant, '2023-06-30');
+        settledDeparture($maria, '2027-01-10');
+
+        resolve(GrantEntitlements::class)->handle();
+
+        expect(anniversariesOf($maria))->toBe(['2026-06-30']);
+    });
+
+    it('gives the anniversaries of the time away to whoever comes back from a departure not yet settled: it is undone', function (): void {
+        $this->travelTo('2027-09-01 18:00:00');
+        workIn($this->tenant);
+        $maria = hired($this->tenant, '2024-02-01');
+        LeaveTermination::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $maria->id, 'terminated_on' => '2026-06-30']);
+        Context::add('user_id', User::factory()->create()->id);
+
+        event(new EmployeeReactivated($this->tenant->id, $maria->id, 'any-center'));
+
+        expect(anniversariesOf($maria))->toBe(['2026-02-01', '2027-02-01']);
+    });
+
+    it('reads only the departures of its own company', function (): void {
+        $this->travelTo('2027-09-01 18:00:00');
+        workIn($this->tenant);
+        $maria = hired($this->tenant, '2024-02-01');
+        $other = Tenant::factory()->create();
+        LeaveSetting::factory()->create(['tenant_id' => $other->id, 'tracking_since' => '2026-01-01']);
+        workIn($other);
+        $stranger = hired($other, '2024-02-01');
+        settledDeparture($stranger, '2027-09-01');
+
+        resolve(GrantEntitlements::class)->handle();
+
+        expect(anniversariesOf($maria))->toBe(['2026-02-01', '2027-02-01']);
+    });
 });
