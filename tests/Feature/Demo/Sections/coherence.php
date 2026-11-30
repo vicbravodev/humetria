@@ -49,6 +49,7 @@ use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\Tenancy\Support\ToolSettings;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\DemoClock;
 use Database\Seeders\Demo\DemoRoster;
@@ -268,6 +269,7 @@ return [
             'tenant.telework.documents.acknowledgements.index' => ['document' => [$teleworkPolicy]],
             'tenant.telework.documents.file' => ['document' => [$teleworkPolicy]],
             'tenant.telework.writing.show' => ['kind' => array_map(fn (TeleworkDocumentKind $kind): string => $kind->value, TeleworkDocumentKind::cases())],
+            'tenant.tool-settings.show' => ['tool' => array_keys(ToolSettings::PERMISSIONS)],
         ];
         $noFile = 'downloads a file the demo never uploads';
         $left = [
