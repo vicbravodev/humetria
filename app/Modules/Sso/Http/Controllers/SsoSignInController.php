@@ -11,6 +11,7 @@ use App\Modules\Sso\Actions\OpenSsoSignIn;
 use App\Modules\Sso\Exceptions\SsoSignInFailed;
 use App\Modules\Sso\Support\OidcProviders;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\CompanySignIn;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final class SsoSignInController extends Controller
 {
     private const string GENERIC = 'No pudimos iniciar tu sesión con SSO. Si el problema sigue, pide ayuda a quien administra tu cuenta.';
 
-    public function discover(Request $request, FindSsoCompany $find, OidcProviders $providers): RedirectResponse|Response
+    public function discover(Request $request, FindSsoCompany $find, OidcProviders $providers, CompanyRegistry $companies): RedirectResponse|Response
     {
         $email = $request->string('email')->toString();
 
@@ -39,7 +40,7 @@ final class SsoSignInController extends Controller
 
         $slug = $find->handle($email);
 
-        return $slug === null ? $this->refused('unknown_domain', null) : Inertia::location(route('sso.start', $slug));
+        return $slug === null ? $this->refused('unknown_domain', null, $request, $companies) : Inertia::location(route('sso.start', $slug));
     }
 
     public function start(Request $request, #[RouteParameter('tenant')] string $company, CompanyRegistry $companies, OpenSsoSignIn $open, OidcProviders $providers): RedirectResponse
@@ -53,7 +54,7 @@ final class SsoSignInController extends Controller
         try {
             $redirect = $providers->for($connection, $request, $nonce)->redirect();
         } catch (SsoSignInFailed $failed) {
-            return $this->refused($failed->reason, $brief->id);
+            return $this->refused($failed->reason, $brief->id, $request, $companies);
         }
 
         $request->session()->put(['sso.tenant_id' => $brief->id, 'sso.nonce' => $nonce]);
@@ -67,21 +68,21 @@ final class SsoSignInController extends Controller
         $nonce = $request->session()->pull('sso.nonce');
 
         if (! is_string($tenantId) || ! is_string($nonce)) {
-            return $this->refused('no_sign_in_started', null);
+            return $this->refused('no_sign_in_started', null, $request, $companies);
         }
 
         $connection = $open->handle($tenantId);
 
         if ($connection === null) {
-            return $this->refused('not_available', $tenantId);
+            return $this->refused('not_available', $tenantId, $request, $companies);
         }
 
         try {
             $user = $complete->handle($tenantId, $providers->for($connection, $request, $nonce)->identity());
         } catch (SsoSignInFailed $failed) {
-            return $this->refused($failed->reason, $tenantId);
+            return $this->refused($failed->reason, $tenantId, $request, $companies);
         } catch (InvalidStateException) {
-            return $this->refused('invalid_state', $tenantId);
+            return $this->refused('invalid_state', $tenantId, $request, $companies);
         }
 
         Auth::login($user);
@@ -100,10 +101,14 @@ final class SsoSignInController extends Controller
         $request->session()->put(['sso.user_id' => $userId, 'sso.tenants' => array_values(array_unique([...$tenants, $tenantId]))]);
     }
 
-    private function refused(string $reason, ?string $tenantId): RedirectResponse
+    /** Back to the sign-in it started from: the company's own when it was this company's (M4), the general one otherwise. */
+    private function refused(string $reason, ?string $tenantId, Request $request, CompanyRegistry $companies): RedirectResponse
     {
         Log::info('sso.sign_in_failed', ['tenant_id' => $tenantId, 'reason' => $reason]);
 
-        return to_route('login')->withErrors(['sso' => self::GENERIC]);
+        $slug = CompanySignIn::slug($request->session());
+        $own = $slug !== null && $tenantId !== null && $companies->find($tenantId)?->slug === $slug;
+
+        return ($own ? to_route('company.login', $slug) : to_route('login'))->withErrors(['sso' => self::GENERIC]);
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\CompanyRegistry;
 use App\Support\CompanySignIn;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -73,7 +75,17 @@ final class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
+        Fortify::twoFactorChallengeView(function (Request $request) {
+            // A sign-in started at a company's own keeps its brand; it says nothing of whether the person belongs to it.
+            $slug = CompanySignIn::slug($request->session());
+            $company = $slug === null ? null : app(CompanyRegistry::class)->findBySlug($slug);
+
+            if ($company !== null && ! $company->withdrawn) {
+                app(Companies::class)->enter($company->id);
+            }
+
+            return Inertia::render('auth/two-factor-challenge');
+        });
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }

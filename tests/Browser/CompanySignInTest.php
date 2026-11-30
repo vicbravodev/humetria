@@ -37,3 +37,29 @@ it('offers the single sign-on of a company that has it', function (bool $dark, b
     visitPage('sso/company-login', '/admin/acme/login', $dark, $mobile)
         ->assertSee('Continuar con SSO');
 })->with($looks);
+
+it('keeps the company\'s name on the 2FA challenge of a sign-in started there', function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'brand_color' => '#1f3a8a']);
+    $member = memberOf($tenant, TenantRole::Hr);
+    $member->forceFill(['two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()])->save();
+
+    visitPage('sso/company-login', '/admin/acme/login', $dark, $mobile)
+        ->fill('#email', $member->email)
+        ->fill('#password', 'password')
+        ->click('Iniciar sesión')
+        ->assertPathIs('/admin/two-factor-challenge')
+        ->assertSee('Entra a Grupo Altamar')
+        ->assertSee('Código de verificación')
+        ->assertScript('() => document.querySelectorAll("a[href*=\"utm_content=login\"]").length', 1)
+        ->assertScript('() => document.querySelectorAll("img[src*=\"humetria-horizontal\"]").length', 0);
+})->with($looks);
+
+it('brings a refused single sign-on back to the company\'s sign-in, with what went wrong', function (): void {
+    ssoReady('acme');
+    idpAnswers(discovery: ['issuer' => 'https://otro.test']);
+
+    visitPage('sso/company-login', '/admin/acme/login')
+        ->click('Continuar con SSO')
+        ->assertPathIs('/admin/acme/login')
+        ->assertSee('No pudimos iniciar tu sesión con SSO.');
+});

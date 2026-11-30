@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Tenancy\Enums\TenantRestriction;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\CompanySignIn;
@@ -175,4 +176,59 @@ it('keeps, on the general sign-in, the page of the panel that sent a guest there
 
     $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
         ->assertRedirect(url('/admin/acme/complaints'));
+});
+
+it('keeps the company\'s brand on the 2FA challenge of a sign-in started there, whoever signs in', function (bool $ofTheCompany): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar']);
+    $user = $ofTheCompany ? memberOf($tenant, TenantRole::Hr) : User::factory()->create();
+    $user->forceFill(['two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()])->save();
+
+    $this->get('/admin/acme/login');
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
+
+    $this->get(route('two-factor.login'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('auth/two-factor-challenge')
+        ->where('brand.name', 'Grupo Altamar')
+        ->where('tenant', null)
+        ->where('auth.user', null));
+})->with(['of the company' => true, 'of nobody' => false]);
+
+it('leaves the 2FA challenge of the general sign-in, and of a company withdrawn meanwhile, as it was', function (bool $withdrawn): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    $user = User::factory()->withTwoFactor()->create();
+
+    if ($withdrawn) {
+        $this->get('/admin/acme/login');
+        $tenant->forceFill(['restriction' => TenantRestriction::Suspended, 'restriction_reason' => 'Suspendida', 'restricted_at' => now()])->save();
+    } else {
+        $this->get('/admin/acme/login');
+        $this->get(route('login'));
+    }
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+    $this->get(route('two-factor.login'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('auth/two-factor-challenge')
+        ->where('brand', null));
+})->with(['the general sign-in' => false, 'a company suspended meanwhile' => true]);
+
+it('brings a refused single sign-on started at the company\'s sign-in back to it, with the same words', function (): void {
+    [$tenant] = ssoReady();
+    idpAnswers(['email' => 'nadie@acme.mx']);
+
+    $this->get('/admin/acme/login');
+
+    ssoCallback($tenant)
+        ->assertRedirect(route('company.login', 'acme'))
+        ->assertSessionHasErrors(['sso' => 'No pudimos iniciar tu sesión con SSO. Si el problema sigue, pide ayuda a quien administra tu cuenta.']);
+});
+
+it('sends a refusal of another company\'s single sign-on to the general sign-in, as before', function (): void {
+    [$tenant] = ssoReady('beta', 'beta.mx', 'https://idp.acme.test');
+    Tenant::factory()->create(['slug' => 'acme']);
+    idpAnswers(['email' => 'nadie@beta.mx']);
+
+    $this->get('/admin/acme/login');
+
+    ssoCallback($tenant)->assertRedirect(route('login'))->assertSessionHasErrors('sso');
 });
