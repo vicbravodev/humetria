@@ -38,7 +38,8 @@ final readonly class CompanyEngagementStanding implements EngagementStanding
             $open->invited ?? 0,
             $open === null ? 0 : self::answered($open),
             $last?->closed_at?->setTimezone(config()->string('app.display_timezone'))->toDateString(),
-            $last !== null && $this->thresholds->met(self::answered($last)),
+            $last !== null && $this->thresholds->of($last)->met(self::answered($last)),
+            $last?->groupMinimum(),
         );
     }
 

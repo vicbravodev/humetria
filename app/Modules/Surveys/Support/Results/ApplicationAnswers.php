@@ -24,7 +24,7 @@ use LogicException;
 final readonly class ApplicationAnswers
 {
     /**
-     * @param  list<array{answers: array<string, mixed>, group: string|null}>  $rows
+     * @param  list<array{answers: array<string, mixed>, cell: array<string, string|null>}>  $rows
      * @param  array<string, int>|null  $texts  anonymous: the texts of each question; identified: they are in the answers
      */
     private function __construct(
@@ -78,7 +78,7 @@ final readonly class ApplicationAnswers
     }
 
     /**
-     * @param  list<array{answers: array<string, mixed>, group: string|null}>  $rows
+     * @param  list<array{answers: array<string, mixed>, cell: array<string, string|null>}>  $rows
      * @return list<mixed>
      */
     public static function valuesIn(array $rows, string $key): array
@@ -119,16 +119,24 @@ final readonly class ApplicationAnswers
     }
 
     /**
+     * Under a cut, each response carries its whole cell (work center, area and tenure band, by CutAttribute value): a cut
+     * generalizes the cells before grouping by one of them, so no two cuts can be subtracted (ResultsBuilder).
+     *
      * @param  list<string>  $ids
-     * @return array<string, list<array{answers: array<string, mixed>, group: string|null}>>
+     * @return array<string, list<array{answers: array<string, mixed>, cell: array<string, string|null>}>>
      */
     private static function anonymousRows(array $ids, ?CutAttribute $cut): array
     {
-        $columns = $cut === null ? ['application_id', 'answers'] : ['application_id', 'answers', $cut->column()];
+        $attributes = $cut === null ? [] : CutAttribute::cases();
+        $columns = ['application_id', 'answers', ...array_map(fn (CutAttribute $attribute): string => $attribute->column(), $attributes)];
         $rows = [];
         foreach (AnonymousResponse::query()->whereIn('application_id', $ids)->get($columns) as $response) {
-            $group = $cut === null ? null : $response->getAttribute($cut->column());
-            $rows[$response->application_id][] = ['answers' => $response->answers, 'group' => is_string($group) ? $group : null];
+            $cell = [];
+            foreach ($attributes as $attribute) {
+                $value = $response->getAttribute($attribute->column());
+                $cell[$attribute->value] = is_string($value) ? $value : null;
+            }
+            $rows[$response->application_id][] = ['answers' => $response->answers, 'cell' => $cell];
         }
 
         return $rows;
@@ -136,13 +144,13 @@ final readonly class ApplicationAnswers
 
     /**
      * @param  list<string>  $ids
-     * @return array<string, list<array{answers: array<string, mixed>, group: null}>>
+     * @return array<string, list<array{answers: array<string, mixed>, cell: array{}}>>
      */
     private static function identifiedRows(array $ids): array
     {
         $rows = [];
         foreach (IdentifiedResponse::query()->whereIn('application_id', $ids)->get(['application_id', 'answers']) as $response) {
-            $rows[$response->application_id][] = ['answers' => $response->answers, 'group' => null];
+            $rows[$response->application_id][] = ['answers' => $response->answers, 'cell' => []];
         }
 
         return $rows;

@@ -12,13 +12,15 @@ use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\Definition\Question;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
+use App\Support\CellGeneralizer;
 
 /**
  * What the applications of a survey say, question by question (see ApplicationAnswers for what is read and when). Each
  * question goes through the minimum its application froze, counted on the people who answered that question.
  *
- * Under a cut (anonymous roster applications only, one attribute at a time) each question is grouped by the people who answered it, and
- * Results' complementary suppression decides which groups are shown. The answers with no group (a person with no center or area) are a rest
+ * Under a cut (anonymous roster applications only, one attribute at a time) each question is grouped by the people who answered it, their
+ * cells generalized first so that no two cuts differ by fewer than the minimum, and Results' complementary suppression decides which groups
+ * are shown. The answers with no group (a person with no center or area) are a rest
  * that takes part in the suppression and is never shown. Texts are never cut.
  *
  * A sum or a trend follows the questions of the survey's last launched version. An application enters a question only
@@ -29,6 +31,9 @@ use App\Modules\Surveys\Support\Definition\SurveyDefinition;
 final class ResultsBuilder
 {
     private const string REST = '__rest';
+
+    /** The fields a cell drops while it is under the minimum, the finest and least useful to act on first. */
+    private const array GENERALIZE = [CutAttribute::TenureBand->value, CutAttribute::Area->value, CutAttribute::WorkCenter->value]; // @pest-mutate-ignore: RemoveArrayItem
 
     /** @return list<QuestionResult> every question of the application's version in order, info blocks left out */
     public static function forApplication(Application $application, ?CutAttribute $cut = null): array
@@ -44,7 +49,7 @@ final class ResultsBuilder
         $results = [];
         foreach (self::asked($answers->definition) as $question) {
             $result = $answers->result($question);
-            $results[] = $cut === null || $result->hidden || $result->textCount !== null ? $result : self::cut($result, $question, $answers);
+            $results[] = $cut === null || $result->hidden || $result->textCount !== null ? $result : self::cut($result, $question, $answers, $cut);
         }
 
         return $results;
@@ -91,13 +96,24 @@ final class ResultsBuilder
         return $points;
     }
 
-    private static function cut(QuestionResult $result, Question $question, ApplicationAnswers $answers): QuestionResult
+    /**
+     * Only the people who answered the question are cut, and their cells are generalized first (tenure, then area, then
+     * center go while a cell is under the minimum): a cut's group of 8 and another cut's group of 6 can never differ by
+     * the 2 people of one small cell, for this question or any other.
+     */
+    private static function cut(QuestionResult $result, Question $question, ApplicationAnswers $answers, CutAttribute $by): QuestionResult
     {
-        $byGroup = [];
-        foreach ($answers->rows as $row) {
+        $answered = [];
+        foreach ($answers->rows as $index => $row) {
             if (($row['answers'][$question->key] ?? null) !== null) {
-                $byGroup[$row['group'] ?? self::REST][] = $row;
+                $answered["r{$index}"] = $row;
             }
+        }
+
+        $byGroup = [];
+        $cells = CellGeneralizer::generalize(array_map(fn (array $row): array => $row['cell'], $answered), self::GENERALIZE, $answers->thresholds->met(...));
+        foreach ($cells as $id => $cell) {
+            $byGroup[$cell[$by->value] ?? self::REST][] = $answered[$id];
         }
 
         $shown = [];
