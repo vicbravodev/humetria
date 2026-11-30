@@ -51,7 +51,7 @@ if (root instanceof HTMLElement) {
     createRoot(root).render(
         <AppErrorBoundary>
             {company === undefined || homeUrl === undefined ? (
-                <OfflineApp company="Humetría" homeUrl="/" queue={null} />
+                <OfflineApp company="" homeUrl="/" queue={null} />
             ) : (
                 <OfflineApp
                     company={company}

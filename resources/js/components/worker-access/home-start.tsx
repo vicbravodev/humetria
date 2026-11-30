@@ -53,7 +53,7 @@ export default function HomeStart({
                 label="Sus herramientas"
             />
             <PushOffer slug={slug} />
-            <InstallGuide />
+            <InstallGuide company={company} />
         </>
     );
 }

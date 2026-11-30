@@ -239,7 +239,7 @@ it('shows an iPhone the steps to add the app to its home screen, as the last thi
     $pending = visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent(SAFARI_IPHONE);
 
     accessible(anaStartOn($dark ? $pending->inDarkMode() : $pending->inLightMode())
-        ->assertSee('Instale la app en su teléfono')
+        ->assertSee('Instale la app de Acme')
         ->assertSee('Toque Compartir')
         ->assertSee('Agregar a pantalla de inicio')
         ->assertSee('El ícono abre Marcar.')
@@ -253,7 +253,7 @@ it('shows an iPhone the steps to add the app to its home screen, as the last thi
 
 it('shows an Android phone how to install the app', function (): void {
     accessible(anaStartOn(visit('/me/acme/link/install-token')->on()->pixel8()->withUserAgent(CHROME_ANDROID)->inLightMode())
-        ->assertSee('Instale la app en su teléfono')
+        ->assertSee('Instale la app de Acme')
         ->assertSee('El ícono abre Marcar.')
         ->assertDontSee('Agregar a pantalla de inicio')
         ->assertScript(settled(), true), 1);
@@ -270,7 +270,7 @@ it('asks to open the link in Safari or Chrome from the browser inside another ap
 
 it('does not show the install guide on a computer', function (): void {
     anaStartOn(visit('/me/acme/link/install-token')->inLightMode())
-        ->assertDontSee('Instale la app en su teléfono')
+        ->assertDontSee('Instale la app de Acme')
         ->assertDontSee('Ábralo en Safari o Chrome');
 });
 
