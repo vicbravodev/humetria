@@ -128,7 +128,8 @@ it('counts in one query', function (): void {
 it('reaches the inbox of Pendientes of a company with Ingreso', function (): void {
     fileToReview($this->tenant, ['2026-11-19 15:00:00']);
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['onboarding'], CarbonImmutable::now(config()->string('app.display_timezone')));
-    workIn($this->tenant);
+    // Reloaded: the company in memory still says it has no module rows, which would give it every module.
+    workIn($this->tenant->refresh());
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toHaveKey('onboarding', 1);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['onboarding' => 1]);
 });

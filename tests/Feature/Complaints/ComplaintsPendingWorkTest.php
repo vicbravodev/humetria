@@ -102,7 +102,8 @@ it('counts in one query', function (): void {
 it('reaches the inbox of Pendientes of a company with the complaints channel', function (): void {
     complaintHeldBy($this->tenant, $this->hr);
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['complaints'], CarbonImmutable::now(config()->string('app.display_timezone')));
-    workIn($this->tenant);
+    // Reloaded: the company in memory still says it has no module rows, which would give it every module.
+    workIn($this->tenant->refresh());
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toHaveKey('complaints', 1);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['complaints' => 1]);
 });

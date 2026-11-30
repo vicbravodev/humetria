@@ -198,7 +198,8 @@ it('counts in one query', function (): void {
 it('reaches the inbox of Pendientes of a company with Reclutamiento', function (): void {
     RequisitionFactory::new()->createOne(['tenant_id' => $this->tenant->id]);
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['recruitment'], CarbonImmutable::now(config()->string('app.display_timezone')));
-    workIn($this->tenant);
+    // Reloaded: the company in memory still says it has no module rows, which would give it every module.
+    workIn($this->tenant->refresh());
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toHaveKey('recruitment', 1);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['recruitment' => 1]);
 });
