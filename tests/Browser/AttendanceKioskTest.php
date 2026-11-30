@@ -7,10 +7,10 @@ use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Database\Factories\Tenancy\WorkCenterFactory;
 
-/** The link RH hands to the QR screen of «Planta Norte» of Acme. */
-function kioskLink(): string
+/** The link RH hands to the QR screen of «Planta Norte» of Acme (or of the company `$company` describes). */
+function kioskLink(array $company = []): string
 {
-    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme', ...$company]);
     workIn($tenant);
     $token = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id);
 
@@ -136,3 +136,11 @@ it('opens from a link tapped on another site, as in an email or a chat', functio
         ->assertSee('Planta Norte')
         ->assertNoJavaScriptErrors();
 });
+
+it('wears the brand of the company at its head: its mark and its accent, on the screen on the wall', function (bool $dark): void {
+    visitPage('attendance/kiosk', kioskLink(['trade_name' => 'Acme Industrial', 'brand_color' => '#e91e63']), $dark)
+        ->waitForText('Conectada')
+        ->assertSee('Acme Industrial')
+        ->assertScript('() => [...document.querySelectorAll("header span[aria-hidden]")].some((mark) => mark.textContent.trim() === "AI")', true)
+        ->assertScript('() => document.querySelectorAll("#brand-accent").length', 1);
+})->with([[false], [true]]);
