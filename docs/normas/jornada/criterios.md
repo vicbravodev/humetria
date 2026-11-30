@@ -77,7 +77,8 @@ mientras está por verificar.
 
 **2.5 Día de descanso y prima dominical** · Norma · art. 69 («por cada seis días de trabajo [...] por lo menos, un día
 de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un veinticinco por ciento, por lo menos»).
-Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
+Un horario se guarda solo con **al menos un día de descanso** (0 horas) a la semana: el formulario rechaza uno de siete días
+de trabajo. Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
 domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Las horas de ese día se cuentan
 como dice 2.9.
 
@@ -366,3 +367,4 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     extra, para corrección (D1).
   - **2.1**: una semana que cruza el 1 de enero toma los límites del año de su domingo.
   - **2.5 y 2.9**: el reporte señala el domingo trabajado (prima dominical, art. 71) y el festivo trabajado (art. 75).
+  - **2.5**: un horario sin día de descanso no se guarda (art. 69).
