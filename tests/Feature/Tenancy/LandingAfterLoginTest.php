@@ -77,6 +77,15 @@ it('sends whoever recruits to the new people\'s files, first of their pages in t
     $this->actingAs($recruiter)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.onboarding.index', $tenant));
 });
 
+it('sends Contabilidad, which has no panel, to Gastos, from /admin and from the panel', function (): void {
+    $tenant = Tenant::factory()->create();
+    $accounting = memberOf($tenant, TenantRole::Accounting);
+
+    expect(app(StartRoute::class)->for($accounting, $tenant))->toBe('tenant.expenses.index');
+    $this->actingAs($accounting)->get(route('dashboard'))->assertRedirect(route('tenant.expenses.index', $tenant));
+    $this->actingAs($accounting)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.expenses.index', $tenant));
+});
+
 it('sends whoever only recruits to the vacancies', function (): void {
     $tenant = Tenant::factory()->create();
 
