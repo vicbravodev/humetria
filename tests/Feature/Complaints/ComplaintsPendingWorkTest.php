@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Data\PendingItem;
 use App\Models\User;
+use App\Modules\Complaints\Contracts\ComplaintsToAcknowledge;
+use App\Modules\Complaints\Data\ComplaintToAcknowledge;
 use App\Modules\Complaints\Enums\ComplaintStatus;
 use App\Modules\Complaints\Enums\ComplaintType;
 use App\Modules\Complaints\Models\Complaint;
@@ -106,4 +108,30 @@ it('reaches the inbox of Pendientes of a company with the complaints channel', f
     workIn($this->tenant->refresh());
 
     expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['complaints' => 1]);
+});
+
+it('skips a complaint purged between the count and its rows, and still lists the rest', function (): void {
+    $kept = complaintHeldBy($this->tenant, $this->hr, ['reference' => 'KEPT0001', 'received_on' => '2026-11-18']);
+    workIn($this->tenant);
+    app()->instance(ComplaintsToAcknowledge::class, new class($kept->id) implements ComplaintsToAcknowledge
+    {
+        public function __construct(private string $kept) {}
+
+        public function count(int $userId): int
+        {
+            return 2;
+        }
+
+        public function soonest(int $userId, int $limit): array
+        {
+            return [
+                new ComplaintToAcknowledge('00000000-0000-4000-8000-000000000000', 'Una denuncia espera acuse de recibo', '2026-11-20'),
+                new ComplaintToAcknowledge($this->kept, 'Una denuncia espera acuse de recibo', '2026-11-21'),
+            ];
+        }
+    });
+
+    $items = resolve(ComplaintsPendingWork::class)->items($this->hr, 10);
+
+    expect(array_map(fn (PendingItem $item): string => $item->subject, $items))->toBe(['Folio KEPT0001']);
 });
