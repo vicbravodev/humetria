@@ -9,14 +9,19 @@ use App\Modules\Billing\Exceptions\InvalidPayment;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\Statement;
+use App\Modules\Tenancy\Contracts\CompanyTerm;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 /**
  * Applies part of a payment to issued statements of its own account, without passing what is left of the payment or the
- * balance of any statement. The database refuses the same, but a person gets the message. Call it inside a transaction.
+ * balance of any statement. The database refuses the same, but a person gets the message. A statement it leaves paid in full
+ * gives its company access to the end of that month (D2), through Tenancy. Call it inside a transaction.
  */
 final readonly class PaymentAllocator
 {
+    public function __construct(private CompanyTerm $term) {}
+
     /**
      * @param  array<string, int>  $allocations  cents, by statement id.
      *
@@ -51,7 +56,17 @@ final readonly class PaymentAllocator
 
         foreach ($allocations as $statementId => $cents) {
             $payment->allocations()->create(['statement_id' => $statementId, 'amount_cents' => $cents]);
+
+            if ($cents === $statements[$statementId]->balance_cents) {
+                $this->term->extendTo($statements[$statementId]->tenant_id, $this->endOf($statements[$statementId]));
+            }
         }
+    }
+
+    /** The end of the statement's month: its exclusive last day, at midnight of the panel's time zone (not UTC's). */
+    private function endOf(Statement $statement): CarbonImmutable
+    {
+        return CarbonImmutable::parse($statement->period_end->toDateString(), config()->string('app.display_timezone'))->utc();
     }
 
     /**

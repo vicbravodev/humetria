@@ -18,8 +18,8 @@ final readonly class ApplyPayment
 
     /**
      * Applies what is left of a recorded payment to issued statements of its account, with the same limits as when it was
-     * recorded: not more than is left of the payment, nor than the balance of a statement. It changes nothing of any company's
-     * access.
+     * recorded: not more than is left of the payment, nor than the balance of a statement. A statement it pays in full gives
+     * its company access to the end of that month (D2).
      *
      * @param  array<string, int>  $allocations  cents, by statement id.
      *
