@@ -193,7 +193,7 @@ it('logs and audits a new icon and one taken off, never the file', function (): 
 
     Log::shouldHaveReceived('info')->with('tenant.app_icon_updated', ['tenant_id' => $this->tenant->id]);
     Log::shouldHaveReceived('info')->with('tenant.app_icon_removed', ['tenant_id' => $this->tenant->id]);
-    expect(AuditEntry::query()->where('subject_id', $this->tenant->id)->orderBy('created_at')->pluck('event')->all())
+    expect(AuditEntry::query()->where('subject_id', $this->tenant->id)->orderBy('created_at')->orderBy('id')->pluck('event')->all())
         ->toBe(['tenant.app_icon_updated', 'tenant.app_icon_removed']);
 });
 
