@@ -58,8 +58,8 @@ final readonly class ComplianceRows
             $this->r9($facts, $current),
             $this->r10($facts),
             $this->r11($facts, $eligible),
-            $this->row('r12', $facts->hasDiagnosis ? 0 : 1),
-            $this->row('r13', $facts->hasCommittee ? 0 : 1),
+            $this->row('r12', $facts->hasDiagnosis ? 0 : 1, notApplicable: $this->askedNothing($facts)),
+            $this->row('r13', $facts->hasCommittee ? 0 : 1, notApplicable: $this->askedNothing($facts)),
         ];
     }
 
@@ -87,13 +87,19 @@ final readonly class ComplianceRows
         $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => ! array_key_exists($assignment->employee_id, $current));
         $due = array_filter($current, fn (RiskAssessment $assessment): bool => $assessment->reassessment_due || ($assessment->signed_at !== null && AssessmentTerm::overdue($assessment->signed_at)));
 
-        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->assignments->isEmpty() && ! ($facts->positions->isEmpty() && $this->declaredNobody($facts)), notApplicable: $facts->positions->isEmpty());
+        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->assignments->isEmpty() && ! $this->askedNothing($facts), notApplicable: $facts->positions->isEmpty());
     }
 
     /** The center declared that nobody works standing: its position-bound requirements do not apply. */
     private function declaredNobody(ComplianceFacts $facts): bool
     {
         return $facts->profile !== null && $facts->profile->no_standing_positions;
+    }
+
+    /** The center declared that nobody works standing and has no position: nothing more is asked of it (criterio C-03). */
+    private function askedNothing(ComplianceFacts $facts): bool
+    {
+        return $facts->positions->isEmpty() && $this->declaredNobody($facts);
     }
 
     private function r3(ComplianceFacts $facts): ComplianceRow
@@ -194,6 +200,10 @@ final readonly class ComplianceRows
     private function r10(ComplianceFacts $facts): ComplianceRow
     {
         $regulation = $facts->regulation;
+
+        if ($this->askedNothing($facts)) {
+            return $this->row('r10', 0, notApplicable: true);
+        }
 
         if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || $regulation->status === RegulationStatus::Draft) {
             return $this->row('r10', 1);

@@ -217,6 +217,18 @@ it('says «No aplica» for the rest seat and the pauses where every position has
         ->where('rows', fn ($rows): bool => collect($rows)->doesntContain(fn (array $row): bool => $row['state'] === 'not_applicable')));
 });
 
+it('says why each requirement does not apply where the center declared nobody stands', function (): void {
+    SeatingProfile::factory()->create($this->where + ['no_standing_positions' => true]);
+    CommitteeAssignment::query()->delete();
+
+    $rows = collect($this->actingAs($this->hr)->get($this->url)->viewData('page')['props']['rows'])->keyBy('key');
+
+    foreach (['r2', 'r4', 'r10', 'r12', 'r13'] as $key) {
+        expect($rows[$key]['state'])->toBe('not_applicable')
+            ->and($rows[$key]['lines'])->toBe([['text' => 'No aplica: el centro declaró que nadie trabaja de pie', 'date' => null]]);
+    }
+});
+
 it('prints the Figura 1 result of each position by its letter', function (): void {
     SeatingProfile::factory()->create($this->where);
     StandingPosition::factory()->create($this->where + ['name' => 'Cajera']);

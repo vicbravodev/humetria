@@ -484,3 +484,15 @@ it('says R2 and R4 do not apply where the center declared nobody stands', functi
 
     expect(collect(resolve(ComplianceRows::class)->for($empty->id))->whereIn('key', ['r2', 'r4'])->pluck('state')->all())->toBe([RowState::NotApplicable, RowState::NotApplicable]);
 });
+
+// C-03: a center without people standing, registered with its date, is asked nothing more: no regulation clause, diagnosis or Comisión.
+it('says R10, R12 and R13 do not apply where the center declared nobody stands, and asks them again once it has positions', function (): void {
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    SeatingProfile::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id, 'no_standing_positions' => true]);
+    $states = fn (): array => collect(resolve(ComplianceRows::class)->for($empty->id))->whereIn('key', ['r10', 'r12', 'r13'])->pluck('state')->all();
+
+    expect($states())->toBe([RowState::NotApplicable, RowState::NotApplicable, RowState::NotApplicable]);
+
+    StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id]);
+    expect($states())->toBe([RowState::Missing, RowState::Missing, RowState::Missing]);
+});

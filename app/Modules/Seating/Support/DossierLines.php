@@ -47,7 +47,7 @@ final class DossierLines
 
         return $lines !== [] ? $lines : [self::line(match ($state) {
             'met' => 'Sin pendientes',
-            'not_applicable' => 'No aplica: ningún puesto con resultado B o C',
+            'not_applicable' => in_array($key, ['r5', 'r11'], true) ? 'No aplica: ningún puesto con resultado B o C' : 'No aplica: el centro declaró que nadie trabaja de pie',
             'pending' => 'Sin registros',
             default => 'Falta',
         })];
@@ -94,7 +94,7 @@ final class DossierLines
     {
         $people = $facts->signed->pluck('employee_id')->unique()->count();
         $lines = $people === 0 ? [] : [self::line("{$people} ".($people === 1 ? 'persona con evaluación firmada' : 'personas con evaluación firmada'), $facts->signed->last()?->signed_at)];
-        $state !== 'met' && $lines[] = self::line(($state === 'missing' ? 'Sin evaluación vigente: ' : 'Por reevaluar: ').$count);
+        in_array($state, ['missing', 'warning'], true) && $lines[] = self::line(($state === 'missing' ? 'Sin evaluación vigente: ' : 'Por reevaluar: ').$count);
 
         return $lines;
     }
