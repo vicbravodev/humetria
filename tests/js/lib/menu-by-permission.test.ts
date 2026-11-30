@@ -45,12 +45,12 @@ describe('the menu of each template', () => {
         expect(menu(acme('owner', 'owner'))).toEqual({
             ...company,
             company: ['Centros de trabajo', 'Configuración'],
-            tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
+            tabs: ['Panel', 'Más'],
         });
         expect(menu(acme('hr', 'hr'))).toEqual({
             ...company,
             company: ['Centros de trabajo'],
-            tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
+            tabs: ['Panel', 'Más'],
         });
         expect(menu(acme('viewer', 'viewer'))).toEqual({
             main: ['Panel'],
@@ -61,7 +61,7 @@ describe('the menu of each template', () => {
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla'],
             listening: ['Clima', 'Pulso', 'Encuestas'],
             company: ['Centros de trabajo'],
-            tabs: ['Panel', 'Normas', 'Operación', 'Más'],
+            tabs: ['Panel', 'Más'],
         });
     });
 
@@ -69,7 +69,7 @@ describe('the menu of each template', () => {
         expect(menu(acme('committee', 'committee'))).toEqual({
             compliance: ['NOM-037', 'Ley Silla'],
             listening: ['Quejas'],
-            tabs: ['Normas', 'Quejas', 'Más'],
+            tabs: ['Más'],
         });
         expect(menu(acme('complaints', 'complaints'))).toEqual({
             main: ['Casos', 'Cómo se atiende'],
@@ -77,7 +77,7 @@ describe('the menu of each template', () => {
         });
         expect(menu(acme('accounting', 'accounting'))).toEqual({
             pay: ['Gastos'],
-            tabs: ['Operación', 'Más'],
+            tabs: ['Más'],
         });
         expect(menu(acme('recruiter', 'recruiter'))).toEqual({
             people: ['Ingresos'],

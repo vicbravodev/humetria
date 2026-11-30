@@ -211,13 +211,19 @@ it('fills the width up to 1440 px and centers the page beyond it', function (boo
 })->with(['light' => false, 'dark' => true]);
 
 // Board 40 (V4-Menu-Roles): on a phone the menu becomes a bar at the bottom with Panel, Normas, Quejas and Más.
-it('folds the menu into a bottom bar on a phone, role-aware like the sidebar', function (): void {
-    $page = visit(panelCompany())->on()->mobile();
+it('folds the menu into a bottom bar on a phone: Panel, Pendientes with its count, and Más', function (): void {
+    $url = panelCompany();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20'), pendingRow('vacations', '2026-11-21')]));
+    $page = visit($url)->on()->mobile();
 
     $chip = '() => document.querySelector(\'nav[aria-label="Menú principal"] [data-chip="current"]\')?.parentElement.textContent';
 
     $page->assertSeeIn('nav[aria-label="Menú principal"]', 'Panel')
-        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Quejas')
+        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Pendientes')
+        ->assertDontSeeIn('nav[aria-label="Menú principal"]', 'Normas')
+        ->assertDontSeeIn('nav[aria-label="Menú principal"]', 'Quejas')
+        // What waits, counted on the tab.
+        ->assertSeeIn('nav[aria-label="Menú principal"] a[href$="/pending"]', '2')
         // «Más» opens the whole menu, so the top bar carries no second menu button.
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-sidebar="trigger"]\')).display', 'none')
         // A bar of frosted glass over the page, with a chip under the tab of where the person is.
@@ -225,21 +231,21 @@ it('folds the menu into a bottom bar on a phone, role-aware like the sidebar', f
         ->assertScript($chip, 'Panel')
         // Moving to another page cross-fades only its content: the bar and Humi are their own layers, so the content never covers them.
         ->assertScript('() => [getComputedStyle(document.querySelector(\'nav[aria-label="Menú principal"]\')).viewTransitionName, getComputedStyle(document.querySelector(\'button[aria-label="Abrir a Humi"]\')).viewTransitionName].join(" ")', 'tab-bar humi')
-        ->click('Normas')
-        ->click('[role="menu"] a[href$="/seating"]')
-        ->assertScript(pathBecomes('/admin/acme/seating'), true)
-        ->assertPathIs('/admin/acme/seating')
-        // Ley Silla is one of the standards: the chip glides to Normas.
-        ->assertScript($chip, 'Normas')
+        ->click('nav[aria-label="Menú principal"] a[href$="/pending"]')
+        ->assertScript(pathBecomes('/admin/acme/pending'), true)
+        // The chip glides to Pendientes.
+        ->assertScript("() => ({$chip})().includes('Pendientes')", true)
         ->click('Más')
-        // The whole menu, with the group of the page open.
-        ->assertSeeIn('[data-mobile="true"]', 'Ley Silla')
+        ->assertSeeIn('[data-mobile="true"]', 'Personas')
         ->assertNoJavaScriptErrors();
 });
 
-it('leaves room between each label of the bottom bar and the edge of its pill, even «Operación»', function (): void {
-    visit(panelCompany())->on()->mobile()
-        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Operación')
+it('leaves room between each label of the bottom bar and the edge of its pill, even «Pendientes»', function (): void {
+    $url = panelCompany();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]));
+
+    visit($url)->on()->mobile()
+        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Pendientes')
         ->assertScript(<<<'JS'
             () => [...document.querySelectorAll('nav[aria-label="Menú principal"] a, nav[aria-label="Menú principal"] button')].every((tab) => {
                 const range = document.createRange();
