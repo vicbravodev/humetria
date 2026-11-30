@@ -14,6 +14,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { pendingToolLabel } from '@/lib/pending';
+import { cn } from '@/lib/utils';
 import type { PendingRow } from '@/types';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -42,7 +43,15 @@ export default function PendingTableRow({ row }: { row: PendingRow }) {
             <TableCell className="font-medium whitespace-normal max-md:w-full">
                 {row.title}
             </TableCell>
-            <TableCell className="whitespace-normal">
+            {/* On a phone a row is a card: with no one named, the cell takes no place and «Desde» starts at its edge (important: StackedTable shows every cell). */}
+            <TableCell
+                className={cn(
+                    'whitespace-normal',
+                    row.subject === null &&
+                        row.detail === null &&
+                        'max-md:hidden!',
+                )}
+            >
                 <span className="flex flex-col">
                     {row.subject !== null && <span>{row.subject}</span>}
                     {row.detail !== null && (

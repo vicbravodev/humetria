@@ -39,3 +39,12 @@ it('says that nothing waits, and that what arrives shows here', function (bool $
         ->assertSee('No tienes pendientes.')
         ->assertSee('Lo nuevo aparece aquí en cuanto llegue.');
 })->with($looks);
+
+it('lets the time and the action of a row with no one named start at the edge of its card on a phone', function (): void {
+    signInToPanel();
+    tagPendingWork(pendingWorkSource('recruitment', [new App\Data\PendingItem('recruitment', 'Oferta: Analista de nómina', null, null, '2026-11-28', null, '/admin/acme/recruitment', 'Revisar')]));
+
+    // The empty «De quién» takes no place: «Desde» lines up under the title, not one gap to its right.
+    visit('/admin/acme/pending')->on()->mobile()
+        ->assertScript('() => { const cells = [...document.querySelectorAll("main tbody tr:first-child td")]; return Math.abs(cells[3].getBoundingClientRect().left - cells[1].getBoundingClientRect().left) < 1; }', true);
+});
