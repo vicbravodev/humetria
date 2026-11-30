@@ -113,25 +113,6 @@ describe('evaluationStanding', () => {
         ).toBe('Al día');
     });
 
-    it('does not call up to date the evaluation of a center that grew past its guides (C-58)', () => {
-        expect(
-            evaluationStanding(
-                {
-                    state: 'due',
-                    day: '29 oct 2028',
-                    answered: 14,
-                    target: 14,
-                    outgrown: 'II',
-                },
-                16,
-            ),
-        ).toEqual({
-            badge: 'Creció: le toca la Guía II',
-            variant: 'warning',
-            next: 'Por programar',
-        });
-    });
-
     it('says when the next one was due and is overdue', () => {
         expect(
             evaluationStanding(
@@ -160,6 +141,40 @@ describe('evaluationStanding', () => {
             badge: 'Sin personal',
             variant: 'secondary',
             next: 'Al cargar personas',
+        });
+    });
+});
+
+describe('evaluationStanding of an evaluation in force that does not count', () => {
+    it('does not call up to date the evaluation of a center that grew past its guides (C-58)', () => {
+        expect(
+            evaluationStanding(
+                {
+                    state: 'due',
+                    day: '29 oct 2028',
+                    answered: 14,
+                    target: 14,
+                    outgrown: 'II',
+                },
+                16,
+            ),
+        ).toEqual({
+            badge: 'Creció: le toca la Guía II',
+            variant: 'warning',
+            next: 'Por programar',
+        });
+    });
+
+    it('does not call up to date an evaluation that closed with no answers (C-57)', () => {
+        expect(
+            evaluationStanding(
+                { state: 'due', day: '29 oct 2028', answered: 0, target: 30 },
+                30,
+            ),
+        ).toEqual({
+            badge: 'Cerró sin respuestas',
+            variant: 'warning',
+            next: 'Por programar',
         });
     });
 });

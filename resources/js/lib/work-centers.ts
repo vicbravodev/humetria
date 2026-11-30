@@ -62,12 +62,10 @@ export function evaluationStanding(
               };
     }
 
-    if (evaluation.outgrown !== undefined) {
-        return {
-            badge: `Creció: le toca la Guía ${evaluation.outgrown}`,
-            variant: 'warning',
-            next: 'Por programar',
-        };
+    const owed = owedEvaluation(evaluation);
+
+    if (owed !== null) {
+        return { badge: owed, variant: 'warning', next: 'Por programar' };
     }
 
     const day = evaluation.day ?? '';
@@ -98,6 +96,22 @@ export function evaluationStanding(
     };
 
     return standings[evaluation.state];
+}
+
+/** Why an evaluation in force does not count: the center grew past its guides (C-58) or it closed with no answers (C-57). */
+function owedEvaluation(
+    evaluation: WorkCenterEvaluationStanding,
+): string | null {
+    if (evaluation.outgrown !== undefined) {
+        return `Creció: le toca la Guía ${evaluation.outgrown}`;
+    }
+
+    return evaluation.state === 'due' &&
+        evaluation.answered === 0 &&
+        evaluation.target !== null &&
+        evaluation.target > 0
+        ? 'Cerró sin respuestas'
+        : null;
 }
 
 /** «Al día», and when not everyone answered the evaluation it closed with, how many did (C-57). */
