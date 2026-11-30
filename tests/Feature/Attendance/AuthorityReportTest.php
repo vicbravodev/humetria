@@ -214,6 +214,27 @@ it('reads a week that crosses the year with the limits of its Sunday: 46 h in 20
         ->and(TeamWeek::withDays([$this->ana->id], WeekPeriod::ofDate(CarbonImmutable::parse('2026-12-28'), 'America/Mexico_City'))[0][$this->ana->id]->overtimeMinutes)->toBe(120);
 });
 
+it('flags a Sunday worked, for its prima dominical (art. 71), and a holiday worked (art. 75), each apart and in the CSV', function (): void {
+    // Friday 1 January 2027 is a holiday of art. 74; Sunday the 3rd is Ana's rest day.
+    reportDay($this->ana, '2027-01-01 08:00', '2027-01-01 16:00');
+    reportDay($this->ana, '2027-01-03 08:00', '2027-01-03 12:00');
+    reportDay($this->ana, '2027-01-04 08:00', '2027-01-04 16:00');
+
+    expect(authorityRows($this->plant, '2026-12-28', '2027-01-04'))->sequence(
+        fn ($row) => $row->localDate->toBe('2027-01-01')->flags->toBe([BuildAuthorityReport::HOLIDAY_WORKED]),
+        fn ($row) => $row->localDate->toBe('2027-01-03')->flags->toBe([BuildAuthorityReport::SUNDAY_WORKED]),
+        fn ($row) => $row->localDate->toBe('2027-01-04')->flags->toBe([]),
+    )->and(BuildAuthorityReport::HOLIDAY_WORKED)->toBe('Trabajó en día festivo (art. 75)')
+        ->and(BuildAuthorityReport::SUNDAY_WORKED)->toBe('Trabajó en domingo (prima dominical, art. 71)');
+});
+
+it('does not flag a Sunday or a holiday with no minutes worked', function (): void {
+    reportMark($this->ana, MarkType::Start, '2027-01-01 08:00');
+    reportMark($this->ana, MarkType::Start, '2027-01-03 08:00');
+
+    expect(array_map(fn (AuthorityRow $row): array => $row->flags, authorityRows($this->plant, '2027-01-01', '2027-01-03')))->toBe([['Sin marca de fin'], ['Sin marca de fin']]);
+});
+
 it('keeps a night from Sunday 22:00 to Monday 06:00 on Sunday, a rest day of the schedule', function (): void {
     reportDay($this->ana, '2027-01-10 22:00', '2027-01-11 06:00');
 
@@ -670,8 +691,8 @@ it('streams hundreds of people in chunks, every row in order, in the same querie
     $names = array_map(fn (AuthorityRow $row): string => $row->personName, authorityRows($this->plant, '2027-01-04', '2027-01-10'));
 
     expect($names)->toBe(array_map(fn (int $index): string => sprintf('Persona %03d', $index), range(0, 449)))
-        // Who has days and their order, the center's zone, then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and who was away among them).
-        ->and(count(DB::getQueryLog()))->toBe(3 + 3 * 9);
+        // Who has days and their order, the center's zone, the company's holidays once, then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and who was away among them).
+        ->and(count(DB::getQueryLog()))->toBe(4 + 3 * 9);
 });
 
 it('holds at most a thousand person-weeks of marks at once, so a long period takes fewer people per chunk', function (string $to, int $perChunk): void {

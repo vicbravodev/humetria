@@ -71,6 +71,12 @@ final readonly class BuildAuthorityReport
     /** A day the person marked while away with approved vacations or leave. */
     public const string MARKED_WHILE_AWAY = 'Marcó durante una ausencia';
 
+    /** A day worked on a holiday of the company (art. 74 and its own): paid double besides the salary (art. 75). */
+    public const string HOLIDAY_WORKED = 'Trabajó en día festivo (art. 75)';
+
+    /** A Sunday worked, rest day or not: its prima dominical of at least 25 % (art. 71, criterio 2.5). */
+    public const string SUNDAY_WORKED = 'Trabajó en domingo (prima dominical, art. 71)';
+
     /** A day with a mark made without a connection, or one RH corrected that was; the key that signed it goes after. */
     public const string OFFLINE = 'Marcó sin conexión';
 
@@ -161,8 +167,11 @@ final readonly class BuildAuthorityReport
         $size = max(1, min(config()->integer('attendance.report.chunk_size'), intdiv(self::PERSON_WEEKS, $count)));
 
         return LazyCollection::make(function () use ($employeeIds, $workCenterId, $period, $weeks, $size) {
+            // The company's holidays of the weeks, once for every chunk: a day worked on one is flagged (art. 75).
+            $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()));
+
             foreach (array_chunk($employeeIds, $size) as $chunk) {
-                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks) as $row) {
+                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays) as $row) {
                     yield $row;
                 }
             }
@@ -173,9 +182,10 @@ final readonly class BuildAuthorityReport
      * @param  list<string>  $employeeIds
      * @param  array{string, string}  $period  its first and last local dates
      * @param  array{WeekPeriod, WeekPeriod}  $weeks  the weeks of those dates
+     * @param  array<string, int>  $holidays  the company's holidays of the weeks, by Y-m-d
      * @return list<AuthorityRow>
      */
-    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks): array
+    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays): array
     {
         $schedules = ScheduleTimeline::of($employeeIds);
         $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
@@ -222,7 +232,7 @@ final readonly class BuildAuthorityReport
                     if (($marks !== [] || $dayVoids !== []) && $date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'));
+                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), isset($holidays[$date]));
                     }
                 }
             }
@@ -321,7 +331,7 @@ final readonly class BuildAuthorityReport
      * @param  list<string>  $voidIds  the corrections that voided a mark of the day
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline  by mark id: see offlineMarks()
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, bool $holiday): AuthorityRow
     {
         $first = $marks[0] ?? null;
         $last = $marks === [] ? null : $marks[count($marks) - 1];
@@ -353,7 +363,13 @@ final readonly class BuildAuthorityReport
                 default => 'sin confirmar',
             },
             weekDigest: $confirmed ? ($answer->digest ?? '') : '',
-            flags: [...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline), ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : [])],
+            flags: [
+                ...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline),
+                ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : []),
+                // What the law pays apart, for RH to pay it (criterios 2.5 and 2.9): the hours stay where 2.9 counts them.
+                ...($holiday && $day->workedMinutes > 0 ? [self::HOLIDAY_WORKED] : []),
+                ...($day->date->isSunday() && $day->workedMinutes > 0 ? [self::SUNDAY_WORKED] : []),
+            ],
             lateMinutes: $day->lateMinutes,
             timezone: self::zoneOf($first, $ended ? $last : null),
             absence: $absence,

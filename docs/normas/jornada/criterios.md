@@ -77,6 +77,9 @@ mientras está por verificar.
 
 **2.5 Día de descanso y prima dominical** · Norma · art. 69 («por cada seis días de trabajo [...] por lo menos, un día
 de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un veinticinco por ciento, por lo menos»).
+Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
+domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Las horas de ese día se cuentan
+como dice 2.9.
 
 **2.6 Distribución del horario por acuerdo** · Norma · art. 58, segundo párrafo: la jornada «podrá ser distribuida de
 común acuerdo». El horario de cada persona es un dato propio, no uno por empresa.
@@ -119,6 +122,9 @@ redondear:
 - El tiempo extra de un día es lo trabajado **por encima de lo programado ese día**. Un día corto no se compensa con el
   extra de otro.
 - Lo trabajado en un **día de descanso** se cuenta aparte (para el pago del art. 73) y no es tiempo extra.
+- Lo trabajado en un **día festivo** (los del art. 74 y los que la empresa agregó en Vacaciones y permisos) se cuenta como
+  cualquier día de su horario, porque el salario de ese día ya lo cubre, y el reporte lo señala («Trabajó en día festivo
+  (art. 75)») para que RH pague el doble del art. 75.
 - En el turno **diurno**, lo programado es ordinario aunque un día pase de 8 h, porque el horario se distribuye por
   acuerdo (2.6). Pero si la suma de lo ordinario de la semana rebasa el **máximo semanal del año** (2.1), el exceso pasa
   a tiempo extra, del día en que se cruza el máximo en adelante.
@@ -359,3 +365,4 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **5.2**: se agrega «Salida olvidada»: tras 16 h abierta, la jornada admite una entrada nueva y queda sin salida, sin horas
     extra, para corrección (D1).
   - **2.1**: una semana que cruza el 1 de enero toma los límites del año de su domingo.
+  - **2.5 y 2.9**: el reporte señala el domingo trabajado (prima dominical, art. 71) y el festivo trabajado (art. 75).

@@ -23,6 +23,12 @@ final readonly class ReportPages
 {
     private const int PER_PAGE = 25; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
+    /** The flags of a day that only inform: they never count the person among those with warnings. */
+    private const array INFORMATIVE = [
+        BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED,
+        BuildAuthorityReport::SUNDAY_WORKED, BuildAuthorityReport::HOLIDAY_WORKED,
+    ];
+
     public function __construct(private BuildAuthorityReport $report, private Roster $roster, private Timezones $timezones) {}
 
     /**
@@ -125,9 +131,9 @@ final readonly class ReportPages
 
             $totals['toVerify'] += in_array(BuildAuthorityReport::TO_VERIFY, $row->flags, true) ? 1 : 0;
 
-            // A day still going, one marked in the field, one marked without a connection (it carries the key that signed it) and
-            // one RH verified only inform: what waits for RH's review does mark the person.
-            if (array_filter($row->flags, fn (string $flag): bool => ! in_array($flag, [BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED], true) && ! str_starts_with($flag, BuildAuthorityReport::OFFLINE)) !== []) {
+            // A day still going, one marked in the field, one marked without a connection (it carries the key that signed it), one
+            // RH verified and a Sunday or a holiday worked (for RH to pay) only inform: what waits for RH's review does mark the person.
+            if (array_filter($row->flags, fn (string $flag): bool => ! in_array($flag, self::INFORMATIVE, true) && ! str_starts_with($flag, BuildAuthorityReport::OFFLINE)) !== []) {
                 $flagged[$row->employeeId] = true;
             }
             if ($row->confirmation === 'sin confirmar') {
