@@ -10,7 +10,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * The rows of Pendientes as the page shows them: how long each has waited («hoy», «ayer», «hace 3 días») and when it falls
- * due («Vence mañana», «Vence el 3 dic»), in the company's day.
+ * due («Vence mañana», «Vence el 3 dic»), in the day of app.display_timezone, the zone most sources date their rows in.
  */
 final readonly class PendingRows
 {
@@ -36,7 +36,9 @@ final readonly class PendingRows
 
     private static function waited(CarbonImmutable $today, string $since): string
     {
-        $days = (int) CarbonImmutable::parse($since, $today->timezone)->diffInDays($today);
+        // Asistencia dates a row in the company's own zone (it never reads the display one): east of Mexico City that day
+        // can already be tomorrow here, and a row that arrived today never waited «hace -1 días».
+        $days = max(0, (int) CarbonImmutable::parse($since, $today->timezone)->diffInDays($today));
 
         return match ($days) {
             0 => 'hoy',

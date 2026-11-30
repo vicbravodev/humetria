@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Campaigns\Models\Campaign;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Http\Controllers\PendingController;
 use App\Modules\Tenancy\Http\Middleware\AnswerPendingCount;
@@ -73,6 +75,21 @@ it('says how long a row has waited and when it falls due, in the company\'s day'
     'a month, no due day' => ['2026-10-29', null, 'hace 31 días', null],
     'next year' => ['2026-11-29', '2027-01-04', 'hoy', 'Vence el 4 ene 2027'],
 ]);
+
+it('never says a row waited a negative time when Asistencia dates it in a company east of Mexico City', function (): void {
+    // 23:30 in Mexico City is already 00:30 of the 30th in Cancún, the day Asistencia gives the request.
+    $this->travelTo(CarbonImmutable::parse('2026-11-29 23:30', 'America/Mexico_City'));
+    $company = Tenant::factory()->create(['slug' => 'cancun'])->forceFill(['timezone' => 'America/Cancun']);
+    $company->save();
+    $hr = memberHolding($company, ['view-attendance', 'manage-attendance']);
+    $center = WorkCenter::factory()->create(['tenant_id' => $company->id, 'timezone' => 'America/Cancun']);
+    $person = Employee::factory()->create(['tenant_id' => $company->id, 'work_center_id' => $center->id]);
+    CorrectionRequest::factory()->create(['tenant_id' => $company->id, 'employee_id' => $person->id, 'created_at' => now()]);
+
+    $this->actingAs($hr)
+        ->get(route('tenant.pending.index', ['tenant' => $company, 'tool' => 'attendance']))
+        ->assertInertia(fn (Assert $page) => $page->where('items.data.0.since', 'hoy')->etc());
+});
 
 it('counts each source once for the page and the menu together', function (): void {
     $source = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]);
