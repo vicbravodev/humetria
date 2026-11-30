@@ -42,4 +42,15 @@ final readonly class Nom035Facts
         public ?string $sharedOn = null,
         public ?string $outgrown = null,
     ) {}
+
+    /**
+     * The evaluation in force when it closed with no answers of the people it invited: it measured nothing, so it is not met
+     * (criterio C-57). One that invited nobody (every invitation cancelled) is left as it was.
+     *
+     * @return array{closedOn: string|null, answered: int, target: int}|null
+     */
+    public function unanswered(): ?array
+    {
+        return $this->standing === 'up_to_date' && $this->closed !== null && $this->closed['target'] > 0 && $this->closed['answered'] === 0 ? $this->closed : null;
+    }
 }

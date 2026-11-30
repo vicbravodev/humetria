@@ -147,8 +147,9 @@ final readonly class Nom035Rows
     private function evaluation(string $tenantSlug, Nom035Facts $facts, ?string $evaluation): array
     {
         $title = 'Evaluación de los factores de riesgo, vigente';
+        $unanswered = $facts->unanswered();
 
-        if ($facts->standing === 'up_to_date' && $evaluation !== null && $facts->outgrown === null) {
+        if ($facts->standing === 'up_to_date' && $evaluation !== null && $facts->outgrown === null && $unanswered === null) {
             // Met, but never without saying with how many answers it closed (C-57).
             $row = $this->row(2, '7.1 y 7.9', $title, null, 'manage-campaigns', route('tenant.campaigns.results', [$tenantSlug, $evaluation]), 'Ver resultados');
 
@@ -159,11 +160,12 @@ final readonly class Nom035Rows
             $facts->running !== null => "{$facts->running['answered']} de {$facts->running['target']} contestaron; la evaluación sigue abierta",
             $facts->standing === 'overdue' => "Venció el {$facts->until}: toca evaluar de nuevo",
             $facts->outgrown !== null => "Tu centro creció: hoy le toca la Guía {$facts->outgrown}",
+            $unanswered !== null => "Cerrada el {$unanswered['closedOn']} sin respuestas: contestaron 0 de {$unanswered['target']}",
             default => 'El centro no se ha evaluado',
         };
         $row = $this->row(2, '7.1 y 7.9', $title, $detail, 'manage-campaigns', route('tenant.campaigns.index', $tenantSlug), $facts->running === null ? 'Evaluar' : 'Ver la evaluación');
 
-        return $facts->running === null && $facts->outgrown === null ? $row : [...$row, 'state' => 'partial'];
+        return $facts->running === null && $facts->outgrown === null && $unanswered === null ? $row : [...$row, 'state' => 'partial'];
     }
 
     /**

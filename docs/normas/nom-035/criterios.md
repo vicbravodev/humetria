@@ -1,6 +1,6 @@
 # Criterios de aplicación de la NOM-035-STPS-2018 en Humetría
 
-Versión 1.11 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
+Versión 1.12 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
 instrumento en el sistema: `dof-2018-10-23`).
 
 Este documento explica **cómo aplica Humetría la NOM-035 y por qué**. Cada criterio dice qué hace la plataforma, qué
@@ -785,6 +785,11 @@ dejamos en la bitácora (`acknowledged_shortfall`) y mostramos «contestaron X d
 evaluación está vigente (ruta, inspección, tarjeta del centro y método del informe 7.7). Las Guías I pendientes de quien
 sí contestó la Guía II o III se avisan aparte: no se mezclan con la muestra.
 
+Una evaluación que cerró **sin ninguna respuesta** de las personas que invitó no midió nada: no la damos por vigente. La
+ruta, la hoja de inspección y el tablero la dejan en ámbar («Cerrada el 2 nov 2026 sin respuestas: contestaron 0 de 30»)
+hasta que se evalúe de nuevo. Con al menos una respuesta sigue vigente: no fijamos otro umbral, porque la norma no lo
+tiene. Una evaluación sin nadie invitado (todas las invitaciones canceladas, «0 de 0») queda como estaba.
+
 **Qué dice la norma.** 7.9: la evaluación se repite al menos cada dos años; II.2 c) y III.2 c): se aplica a todos los
 trabajadores o a la muestra. No existe un umbral de participación.
 
@@ -861,7 +866,7 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-55 | `tests/Feature/Disclosure/PageLinkTest.php`, `PageLinkPageTest.php`, `WorkersPageTest.php` (el mismo 404 por toda causa, sin sesión ni cookies, encabezados, límites), `PrivacyTest.php`, `tests/Browser/DisclosureTest.php` |
 | C-56 | `tests/Feature/Disclosure/BoardResultsTest.php` (D9) |
 | C-58 | `tests/Feature/Instruments/Nom035GuidesTest.php` (16 con la Guía I, 51 con la II, 15, 50, se achicó), `tests/Unit/Tenancy/Nom035StagesTest.php`, `tests/Feature/Tenancy/Nom035RoutePageTest.php`, `Nom035DossierTest.php` y `TenantDashboardTest.php` (ámbar, lo que sigue espera, vencida), `tests/Feature/Assistant/ComplianceOverviewToolTest.php` y `PendingActionsToolTest.php` (Humi) |
-| C-57 | `tests/Feature/Campaigns/CloseCampaignTest.php` (cerrar con faltantes exige confirmar), `CampaignPagesTest.php` (Guía I pendiente), `tests/Feature/Tenancy/Nom035RoutePageTest.php` y `tests/Feature/Results/ReportTest.php` («contestaron X de Y») |
+| C-57 | `tests/Feature/Campaigns/CloseCampaignTest.php` (cerrar con faltantes exige confirmar), `CampaignPagesTest.php` (Guía I pendiente), `tests/Feature/Tenancy/Nom035RoutePageTest.php` y `tests/Feature/Results/ReportTest.php` («contestaron X de Y»; sin respuestas, en ámbar), `tests/Unit/Tenancy/Nom035StagesTest.php` |
 
 C-20 (sin ficha de la Guía V) se cumple por ausencia.
 
@@ -906,3 +911,4 @@ un centro certificado puede publicar el texto de 5.7 d y listo.
 | 1.9 | 2026-11-18 | C-23 (y C-47): el mínimo por grupo es decisión de Humetría, no de la norma ni de la LFT. Decisión del dueño de Humetría: 5 por omisión, configurable por empresa de 1 a 50 solo por su dueño, congelado al lanzar cada evaluación o encuesta; con 1 los textos advierten que un grupo muy pequeño podría permitir identificar respuestas. La supresión complementaria no cambia. |
 | 1.10 | 2026-11-30 | Nuevo C-58: la vigencia de una evaluación no sobrevive a un cambio de tramo (15/16, 50/51); la evaluación queda en ámbar hasta aplicar la guía que hoy le toca al centro. |
 | 1.11 | 2026-11-30 | C-28: quién espera canalización se cuenta en toda campaña del centro con Guía I (abierta, anterior o por acontecimiento) y sin quien se dio de baja. |
+| 1.12 | 2026-11-30 | C-57: una evaluación que cerró sin ninguna respuesta no está vigente; queda en ámbar hasta evaluar de nuevo (hallazgo N35-4). |

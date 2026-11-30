@@ -80,3 +80,10 @@ it('asks again for the evaluation of a center that grew past the guides it appli
         ->and(Nom035Stages::from(nom035(outgrown: $guide, toChannel: 2))->done)->toBe([true, false, false, false, false, false])
         ->and(Nom035Stages::from(nom035(outgrown: $guide, draft: true))->status)->toBe('lanza la evaluación');
 })->with(['II', 'III']);
+
+// N35-4 (criterio C-57): an evaluation that closed with no answers is not in force; what follows it is read as before.
+it('asks again for an evaluation that closed with no answers', function (): void {
+    expect(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 30])))->toEqual(new RouteProgress(true, [true, false, true, true, true, true], 'tu evaluación cerró sin respuestas: evalúa de nuevo'))
+        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 1, 'target' => 30]))->done[1])->toBeTrue()
+        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 0]))->done[1])->toBeTrue();
+});

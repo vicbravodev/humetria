@@ -95,7 +95,7 @@ final readonly class RoutePage
 
         if ($evaluated !== null) {
             // The row's own detail already says how many answered and, in the third, how many answered the Guía I.
-            $facts->until !== null && $facts->outgrown === null && $printed[2] = "Vigente hasta el {$facts->until} (evaluación cada 2 años)";
+            $facts->until !== null && $facts->outgrown === null && $facts->unanswered() === null && $printed[2] = "Vigente hasta el {$facts->until} (evaluación cada 2 años)";
             $seesScreenings && $facts->toChannel === 0 && $printed[3] = 'Nadie espera valoración clínica';
 
             $facts->sharedOn !== null && $printed[4] = "Resultados publicados el {$facts->sharedOn}";

@@ -11,7 +11,8 @@ use App\Modules\Tenancy\Data\RouteProgress;
  * needs it, sharing the results, acting on the risks and the report. What follows the evaluation is read from the latest
  * one closed within the cycle, so it waits while none is; a center of up to 15 people has no chapter 7 to meet (num. 2 a),
  * so sharing, the Programa and the report are done for it. An evaluation that missed the guide the center owes since it grew
- * is not in force (criterio C-58). With every stage done the line says until when, the cycle.
+ * is not in force (criterio C-58), nor one that closed with no answers (C-57). With every stage done the line says until
+ * when, the cycle.
  */
 final class Nom035Stages
 {
@@ -22,7 +23,7 @@ final class Nom035Stages
         $small = $facts->onlyGuideOne;
         $stages = [
             $facts->policy,
-            $evaluated,
+            $evaluated && $facts->unanswered() === null,
             $closed && $facts->toChannel === 0,
             $evaluated && ($small || $facts->shared),
             $evaluated && ($small || $facts->program === null || $facts->program === 'done'),
@@ -57,6 +58,7 @@ final class Nom035Stages
             $facts->draft => 'lanza la evaluación',
             $facts->outgrown !== null => "tu centro creció: hoy le toca la Guía {$facts->outgrown}",
             $facts->standing === 'overdue' => "toca evaluar de nuevo: venció el {$facts->until}",
+            $facts->unanswered() !== null => 'tu evaluación cerró sin respuestas: evalúa de nuevo',
             default => 'evalúa a tu personal',
         };
     }

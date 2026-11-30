@@ -110,6 +110,28 @@ it('says with how many answers the evaluation closed, in the route and in the in
     'everyone' => [20, 20],
 ]);
 
+// N35-4 (criterio C-57): an evaluation that closed with no answers measured nothing; it stays in amber until one is answered.
+it('does not take as in force an evaluation that closed with no answers', function (): void {
+    foreach (range(1, 10) as $ignored) {
+        ParticipantInstrument::factory()->create(['participant_id' => Participant::factory()->create(['campaign_id' => $this->closed->id])->id, 'instrument' => 'nom035.guide-ii']);
+    }
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route()->assertInertia(fn (Assert $page) => $page
+        ->where('route.done.1', false)
+        ->where('rows.1', [
+            'numeral' => '7.1 y 7.9',
+            'title' => 'Evaluación de los factores de riesgo, vigente',
+            'detail' => 'Cerrada el 2 nov 2026 sin respuestas: contestaron 0 de 10',
+            'state' => 'partial',
+            'stage' => 2,
+            'href' => route('tenant.campaigns.index', $this->tenant),
+            'action' => 'Evaluar',
+        ]));
+    $this->get(route('tenant.nom035.inspection', [$this->tenant, $this->center->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('ready', fn ($rows): bool => ! collect($rows)->contains('numeral', '7.1 y 7.9')));
+});
+
 // R2-nom035-01: who has not answered the Guía I stays visible after closing, amber while it is under everyone.
 it('keeps who has not answered the Guía I visible after closing, in amber below everyone', function (int $answered, int $invited, string $state): void {
     foreach (range(1, $invited) as $index) {
