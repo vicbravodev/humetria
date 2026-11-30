@@ -84,7 +84,7 @@ Tipos de la primera versión, cada uno visible solo para quien hoy puede resolve
 | Ingresos | Documentos por revisar | quien revisa expedientes hoy |
 | Reclutamiento | Requisición por aprobar; oferta por aprobar; solicitud ARCO por vencer | quien las resuelve hoy |
 | Quejas | Caso asignado por acusar recibo | la persona designada (`ComplaintsToAcknowledge`) |
-| NOM-037 | Accidente sin revisar | `review_workplaces` |
+| NOM-037 | Accidente sin revisar | `review-workplaces` (RH, todos los centros; la Comisión, solo los suyos) |
 | NOM-035 | Canalización de Guía I pendiente | `view_trauma_screenings` |
 
 **Solo el panel.** La bandeja es de quien trabaja en `/admin` (RH, Contabilidad, el dueño, quien atiende quejas). Los
@@ -112,7 +112,11 @@ Orden: lo que vence antes primero; sin vencimiento, lo más antiguo primero.
 - Paginación: cada fuente entrega a lo más 200 filas ya ordenadas y la bandeja las une y pagina en memoria, con «Todo» o
   con una herramienta elegida (marca `ponytail:` con el techo; si una fuente lo rebasa, se pagina esa fuente en la base). Sin
   búsqueda de texto: el filtro es por herramienta (se exime en `PaginatedListsTest` con su razón).
-- El conteo del menú se pide en cada página: barato (conteos, no filas) y sin N+1; carga diferida si hace falta.
+- El conteo del menú es una prop diferida (`ResolveTenant` la comparte así): llega en una recarga parcial tras cada
+  página, que contesta `AnswerPendingCount`, el último middleware del grupo de la empresa, sin volver a abrir la página
+  (ni sus consultas ni su bitácora); los candados de un grupo o ruta anidados (`BlockWhileImpersonating`,
+  `AllowAssistant`) corren después y no lo detienen, porque es el conteo de la persona en la empresa. Ninguna página
+  paga por las fuentes; cada fuente cuenta con una consulta y una vez por petición.
 - Humi al corriente: un lector con los conteos por tipo («tienes 4 solicitudes de vacaciones por atender»), nunca filas
   con personas.
 
@@ -123,7 +127,8 @@ Orden: lo que vence antes primero; sin vencimiento, lo más antiguo primero.
   salen Normas y Operación.
 - Roles y permisos (`permission-areas-data.ts`, `permission-areas-hiring.ts`): permisos agrupados con los grupos del menú.
 - Configuración › Por herramienta (`settings-tools.ts`): agrupada por los grupos del menú, con las entradas nuevas.
-- Página de inicio por rol (`StartRoute.php`): copia el orden nuevo del menú.
+- Página de inicio por rol (`StartRoute.php`): copia el orden nuevo del menú. Como Ingresos va antes que Reclutamiento
+  (Personas antes que Talento), quien ve los dos (la plantilla de reclutador) ahora entra a Ingresos.
 - ⌘K (`palette-commands.ts`) y su lista por grupos.
 - Íconos de grupo en el menú (`familyIcons`): los grupos nuevos no llevan ícono; el ícono va en cada entrada.
 - Tests que afirman los textos viejos; `docs/design-system/` (Sidebar, design-system.md) y `DESIGN.md` si aplica.
