@@ -59,3 +59,11 @@ it('records the accent it had and the one it has', function (): void {
         ['event' => 'tenant.brand_color_updated', 'metadata' => ['from' => '#1f3a8a', 'to' => null]],
     ]);
 });
+
+it('records nothing when the accent stays as it was (the console saves it with every logo)', function (): void {
+    resolve(SetTenantBrandColor::class)->handle($this->tenant, '#1f3a8a');
+    resolve(SetTenantBrandColor::class)->handle($this->tenant->refresh(), '#1F3A8A');
+    resolve(SetTenantBrandColor::class)->handle(Tenant::factory()->create(), null);
+
+    expect(AuditEntry::query()->where('event', 'tenant.brand_color_updated')->count())->toBe(1);
+});

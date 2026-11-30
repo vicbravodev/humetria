@@ -16,7 +16,14 @@ final readonly class SetTenantBrandColor
     public function handle(Tenant $tenant, ?string $color): Tenant
     {
         $from = $tenant->brand_color;
-        $tenant->update(['brand_color' => $color === null ? null : strtolower($color)]);
+        $to = $color === null ? null : strtolower($color);
+
+        // The console saves the accent with every logo: an accent that stays as it was is no change to record.
+        if ($from === $to) {
+            return $tenant;
+        }
+
+        $tenant->update(['brand_color' => $to]);
 
         Log::info('tenant.brand_color_updated', ['tenant_id' => $tenant->id]);
         $this->audit->handle('tenant.brand_color_updated', $tenant, ['from' => $from, 'to' => $tenant->brand_color]);
