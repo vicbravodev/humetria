@@ -39,6 +39,24 @@ final readonly class CancelRequest
     }
 
     /**
+     * What a request still holds of each period and tranche, in days: its charges less what a departure already gave back
+     * when it shortened it. Only what it holds: a period and tranche it took nothing from, or got all back, is not here.
+     *
+     * @return list<array{entry: LeaveEntry, days: int}> one entry of that period and tranche, and the days it holds
+     */
+    public static function held(string $requestId): array
+    {
+        $held = [];
+
+        foreach (LeaveEntry::query()->where('leave_request_id', $requestId)->whereIn('kind', [EntryKind::Taken, EntryKind::Adjustment])->get() as $entry) {
+            $key = ($entry->leave_entitlement_id ?? '').'|'.$entry->tranche->value;
+            $held[$key] = ['entry' => $entry, 'days' => ($held[$key]['days'] ?? 0) - $entry->days];
+        }
+
+        return array_values(array_filter($held, fn (array $line): bool => $line['days'] > 0));
+    }
+
+    /**
      * @throws AlreadyDecided when it is no longer theirs to cancel; nothing changes
      * @throws ModelNotFoundException<LeaveRequest> when it is not theirs
      */
@@ -59,22 +77,12 @@ final readonly class CancelRequest
 
             $returned = 0;
 
-            // What the request still holds of each period and tranche: its charges less what a departure already gave back.
-            $held = [];
-
-            foreach (LeaveEntry::query()->where('leave_request_id', $request->id)->whereIn('kind', [EntryKind::Taken, EntryKind::Adjustment])->get() as $entry) {
-                $key = ($entry->leave_entitlement_id ?? '').'|'.$entry->tranche->value;
-                $held[$key] = ['entry' => $entry, 'days' => ($held[$key]['days'] ?? 0) + $entry->days];
-            }
-
-            foreach ($held as ['entry' => $charge, 'days' => $days]) {
-                if ($days < 0) {
-                    LeaveEntry::query()->create([
-                        'tenant_id' => $charge->tenant_id, 'employee_id' => $charge->employee_id, 'leave_entitlement_id' => $charge->leave_entitlement_id, 'kind' => EntryKind::Adjustment,
-                        'tranche' => $charge->tranche, 'days' => -$days, 'leave_request_id' => $request->id, 'recorded_by' => $by->userId,
-                    ]);
-                    $returned -= $days;
-                }
+            foreach (self::held($request->id) as ['entry' => $charge, 'days' => $days]) {
+                LeaveEntry::query()->create([
+                    'tenant_id' => $charge->tenant_id, 'employee_id' => $charge->employee_id, 'leave_entitlement_id' => $charge->leave_entitlement_id, 'kind' => EntryKind::Adjustment,
+                    'tranche' => $charge->tranche, 'days' => $days, 'leave_request_id' => $request->id, 'recorded_by' => $by->userId,
+                ]);
+                $returned += $days;
             }
 
             $request->update(['status' => RequestStatus::Cancelled, 'cancelled_at' => now()]);

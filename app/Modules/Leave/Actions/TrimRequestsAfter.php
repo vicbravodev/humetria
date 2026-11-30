@@ -84,23 +84,24 @@ final readonly class TrimRequestsAfter
         return WorkingDays::count($from, $to, $week, Holidays::between($from, $to));
     }
 
-    /** Takes the days off the charges of the request, the newest period first and the extra tranche before the statutory one. */
+    /**
+     * Takes the days off what the request still holds, the newest period first and the extra tranche before the statutory
+     * one: a vacation shortened twice gives back only what each period still holds of it.
+     */
     private function giveBack(LeaveRequest $request, int $days): void
     {
-        $charges = LeaveEntry::query()->where('leave_request_id', $request->id)->where('kind', EntryKind::Taken)->get();
+        $held = CancelRequest::held($request->id);
         $age = [];
 
         foreach (Balances::of([$request->employee_id])[$request->employee_id] ?? [] as $period) {
             $age[$period->entitlementId] = $period->anniversaryOn->getTimestamp();
         }
 
-        $ordered = $charges->sortBy([
-            fn (LeaveEntry $left, LeaveEntry $right): int => ($age[$right->leave_entitlement_id ?? ''] ?? 0) <=> ($age[$left->leave_entitlement_id ?? ''] ?? 0),
-            fn (LeaveEntry $left, LeaveEntry $right): int => ($left->tranche === Tranche::Extra ? 0 : 1) <=> ($right->tranche === Tranche::Extra ? 0 : 1),
-        ]);
+        usort($held, fn (array $left, array $right): int => [$age[$right['entry']->leave_entitlement_id ?? ''] ?? 0, $left['entry']->tranche === Tranche::Extra ? 0 : 1]
+            <=> [$age[$left['entry']->leave_entitlement_id ?? ''] ?? 0, $right['entry']->tranche === Tranche::Extra ? 0 : 1]);
 
-        foreach ($ordered as $charge) {
-            $back = min($days, -$charge->days);
+        foreach ($held as ['entry' => $charge, 'days' => $holds]) {
+            $back = min($days, $holds);
 
             if ($back > 0) {
                 LeaveEntry::query()->create([

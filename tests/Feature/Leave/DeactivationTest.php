@@ -144,6 +144,23 @@ it('gives the days of a trimmed vacation back to the newest period first', funct
     ]);
 });
 
+it('gives back, when a vacation is shortened a second time, only from what each period still holds of it', function (): void {
+    $old = LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->boss->id, 'years_of_service' => 1, 'anniversary_on' => '2025-01-01', 'statutory_days' => 12]);
+    $new = LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->boss->id, 'years_of_service' => 2, 'anniversary_on' => '2026-01-01', 'statutory_days' => 14, 'extra_days' => 2]);
+    $request = requestOf($this->boss, 'approved', ['starts_on' => '2026-10-26', 'ends_on' => '2026-11-06', 'working_days' => 10, 'approver_employee_id' => null]);
+    LeaveEntry::factory()->of($old)->taken(6)->create(['leave_request_id' => $request->id]);
+    LeaveEntry::factory()->of($new)->taken(3)->create(['leave_request_id' => $request->id]);
+    LeaveEntry::factory()->of($new)->taken(1, Tranche::Extra)->create(['leave_request_id' => $request->id]);
+
+    // A departure on Friday 30 October keeps 5 days; undone, and a second one on Tuesday 27 keeps 2.
+    resolve(TrimRequestsAfter::class)->handle($this->boss->id, CarbonImmutable::parse('2026-10-30'));
+    resolve(TrimRequestsAfter::class)->handle($this->boss->id, CarbonImmutable::parse('2026-10-27'));
+
+    $held = fn (LeaveEntitlement $period): int => (int) LeaveEntry::query()->where('leave_request_id', $request->id)->where('leave_entitlement_id', $period->id)->sum('days');
+    expect($request->refresh()->working_days)->toBe(2)
+        ->and([$held($old), $held($new)])->toBe([-2, 0]);
+});
+
 it('leaves the requests of everybody else as they are', function (): void {
     $colleague = Employee::factory()->reportingTo($this->boss)->create();
     $theirs = requestOf($colleague);
