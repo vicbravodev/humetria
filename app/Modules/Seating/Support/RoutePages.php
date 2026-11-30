@@ -41,7 +41,9 @@ final readonly class RoutePages
 
     /** What is behind a requirement with nothing registered to judge it by (pending): it is not met, and it is not missing yet. */
     private const array PENDING = [
+        'r2' => 'Aún no hay personas asignadas a los puestos', // @pest-mutate-ignore: RemoveArrayItem
         'r3' => 'Aún no hay evaluaciones firmadas', // @pest-mutate-ignore: RemoveArrayItem
+        'r4' => 'Aún no hay puestos registrados', // @pest-mutate-ignore: RemoveArrayItem
         'r5' => 'Aún no hay puestos clasificados', // @pest-mutate-ignore: RemoveArrayItem
         'r6' => 'Aún no hay asientos registrados', // @pest-mutate-ignore: RemoveArrayItem
         'r7' => 'Aún no hay evaluaciones firmadas', // @pest-mutate-ignore: RemoveArrayItem

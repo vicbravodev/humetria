@@ -62,6 +62,18 @@ it('keeps what has nothing registered out of «Lo puedes mostrar», with what is
         ]));
 });
 
+it('says what R2 waits for while the positions have nobody assigned, and R2 and R4 while there are no positions', function (): void {
+    PositionAssignment::query()->delete();
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    seatingInspection()->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('missing', fn ($missing): bool => collect($missing)->firstWhere('numeral', 'R2')['detail'] === 'Aún no hay personas asignadas a los puestos'));
+
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    seatingInspection($empty)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('missing', fn ($missing): bool => collect($missing)->whereIn('numeral', ['R2', 'R4'])->pluck('detail', 'numeral')->all() === ['R4' => 'Aún no hay puestos registrados', 'R2' => 'Aún no hay personas asignadas a los puestos']));
+});
+
 it('shows a viewer what is missing without the ways to fix it nor the dossier', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 
