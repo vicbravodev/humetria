@@ -63,6 +63,15 @@ describe('the next amount', function (): void {
         });
     });
 
+    it('quotes the plan the company will have at the cut: a reduction that waits for it counts', function (): void {
+        statementCompany(['starts_on' => '2026-09-01', 'seats' => 100, 'pending_seats' => 80, 'pending_effective_on' => '2026-12-01']);
+
+        resolve(SendBillingNotices::class)->handle();
+
+        // 80 people × $49.00 = $3,920.00, plus 16 % of VAT; not the $5,684.00 of the 100 it has today.
+        Notification::assertSentOnDemand(NextAmountNotice::class, fn (NextAmountNotice $notice): bool => str_contains(noticeText($notice), Mxn::withCode(454_720)));
+    });
+
     it('waits for its day: the day before the window opens nothing is sent', function (): void {
         $this->travelTo('2026-11-25 15:00:00');
         statementCompany(['starts_on' => '2026-09-01']);

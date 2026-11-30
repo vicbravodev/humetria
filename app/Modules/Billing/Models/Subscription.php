@@ -59,6 +59,42 @@ final class Subscription extends Model
         return $this->negotiated_valid_until === null || $day->lessThanOrEqualTo($this->negotiated_valid_until) ? $this->negotiated_price_cents : null;
     }
 
+    /**
+     * Makes the reduction that waits the plan, in memory: the plan the company has from that day on. A row with nothing pending
+     * stays as it is. The caller saves it (the cut) or only reads it (a quote of a month the reduction is in force for).
+     */
+    public function applyPending(): void
+    {
+        if ($this->pending_effective_on === null) {
+            return;
+        }
+
+        $this->fill([
+            'plan' => $this->pending_plan ?? $this->plan,
+            'profile' => $this->pending_profile ?? $this->profile,
+            'seats' => $this->pending_seats ?? $this->seats,
+            'centers' => $this->pending_centers ?? $this->centers,
+            'pending_plan' => null,
+            'pending_profile' => null,
+            'pending_seats' => null,
+            'pending_centers' => null,
+            'pending_effective_on' => null,
+        ]);
+    }
+
+    /** The plan in force on that day: the reduction that waits counts once its day has come; nothing is saved. */
+    public function asOf(CarbonImmutable $day): self
+    {
+        if ($this->pending_effective_on === null || $this->pending_effective_on->greaterThan($day)) {
+            return $this;
+        }
+
+        $future = clone $this;
+        $future->applyPending();
+
+        return $future;
+    }
+
     /** The centers the company may have: what it contracted, and never fewer than its plan includes (the cap SetSubscription sets). */
     public function allowedCenters(): int
     {

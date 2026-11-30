@@ -44,17 +44,8 @@ final readonly class ApplyScheduledChanges
         }
 
         $effectiveOn = $subscription->pending_effective_on;
-        $subscription->fill([
-            'plan' => $subscription->pending_plan ?? $subscription->plan,
-            'profile' => $subscription->pending_profile ?? $subscription->profile,
-            'seats' => $subscription->pending_seats ?? $subscription->seats,
-            'centers' => $subscription->pending_centers ?? $subscription->centers,
-            'pending_plan' => null,
-            'pending_profile' => null,
-            'pending_seats' => null,
-            'pending_centers' => null,
-            'pending_effective_on' => null,
-        ])->save();
+        $subscription->applyPending();
+        $subscription->save();
 
         $this->modules->syncPlan($subscription->tenant_id, Catalog::current()->modules($subscription->plan), $today);
         $this->limits->sync($subscription->tenant_id, [

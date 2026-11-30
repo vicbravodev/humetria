@@ -42,7 +42,8 @@ final readonly class BuildStatement
         $start = $month->startOfMonth()->startOfDay();
         $end = $start->addMonth();
 
-        $subscription = Subscription::query()->where('tenant_id', $tenantId)->first() ?? throw new InvalidStatement('company', 'Asigna un plan a la empresa antes de hacerle un estado de cuenta.');
+        // A month on or after the day a reduction takes effect is quoted at the reduced plan, even before the cut applies it.
+        $subscription = (Subscription::query()->where('tenant_id', $tenantId)->first() ?? throw new InvalidStatement('company', 'Asigna un plan a la empresa antes de hacerle un estado de cuenta.'))->asOf($start);
         $link = AccountCompany::query()->covering($start, $end)->where('tenant_id', $tenantId)->orderByDesc('starts_on')->first() ?? throw new InvalidStatement('company', 'Vincula la empresa a una cuenta antes de hacerle un estado de cuenta.');
         $this->guard($subscription, $end);
 

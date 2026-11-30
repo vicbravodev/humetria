@@ -55,7 +55,7 @@ final readonly class IssueStatement
     private function stale(Statement $statement): bool
     {
         $id = $statement->snapshot['subscription_id'] ?? null;
-        $subscription = is_string($id) ? Subscription::query()->whereKey($id)->first() : null;
+        $subscription = is_string($id) ? Subscription::query()->whereKey($id)->first()?->asOf($statement->period_start) : null;
 
         if ($subscription === null) {
             return false;
