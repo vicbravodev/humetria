@@ -51,7 +51,9 @@ texto aceptado y su versión, y la **conformidad semanal** del registro.
 **2.1 Jornada ordinaria semanal máxima, por año** · Norma · art. 59 y transitorio segundo
 
 48 h en 2026, 46 en 2027, 44 en 2028, 42 en 2029 y 40 en 2030, «a partir del 1 de enero del año que corresponda».
-Es una **tabla por año**, no una constante.
+Es una **tabla por año**, no una constante. Una semana (de lunes a domingo, 5.2) que cruza el 1 de enero toma los límites del año de su
+**domingo**: el máximo ordinario menor, la lectura más favorable a la persona trabajadora (art. 18). Así, la semana del lunes
+28 de diciembre de 2026 al domingo 3 de enero de 2027 ya se cuenta con 46 h y el tope de horas extra de 2027.
 
 **2.2 Jornada diaria máxima** · Norma · art. 61: 8 h diurna, 7 h nocturna, 7.5 h mixta.
 
@@ -356,3 +358,4 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     Se quita el «pendiente» de 2.9 sobre los turnos nocturno y mixto.
   - **5.2**: se agrega «Salida olvidada»: tras 16 h abierta, la jornada admite una entrada nueva y queda sin salida, sin horas
     extra, para corrección (D1).
+  - **2.1**: una semana que cruza el 1 de enero toma los límites del año de su domingo.

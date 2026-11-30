@@ -80,7 +80,7 @@ final class PersonWeek
             ];
         }
 
-        $summary = HoursCalculator::week($hours, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, $week->start()->year);
+        $summary = HoursCalculator::week($hours, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, LegalLimits::yearOfWeek($week->start()));
         // Of each day's minutes, how many were overtime (for the bar of the week): the calculator's, never a second count.
         $days = array_map(fn (array $day): array => [...$day, 'overtimeMinutes' => $summary->overtimeByDay[$day['date']] ?? 0], $days);
         $answer = WeeklyConfirmation::query()->where('employee_id', $employeeId)->where('week_start', $week->start()->toDateString())->first();

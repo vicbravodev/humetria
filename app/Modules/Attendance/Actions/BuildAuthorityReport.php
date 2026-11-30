@@ -205,9 +205,10 @@ final readonly class BuildAuthorityReport
                     fn (int $offset): DayHours => WorkedDay::hours($date = CarbonImmutable::parse($monday)->addDays($offset), $days[$date->toDateString()] ?? [], $schedules->on($id, $date), $tolerance, isset($away[$id][$date->toDateString()])),
                     range(0, 6),
                 );
-                $summary = HoursCalculator::week($hours, $schedules->on($id, CarbonImmutable::parse($monday)->addDays(6))->shift_type ?? ShiftType::Day, CarbonImmutable::parse($monday)->year);
+                $year = LegalLimits::yearOfWeek(CarbonImmutable::parse($monday));
+                $summary = HoursCalculator::week($hours, $schedules->on($id, CarbonImmutable::parse($monday)->addDays(6))->shift_type ?? ShiftType::Day, $year);
                 $answer = $answers->get("{$id} {$monday}");
-                $doubleLeft = LegalLimits::weeklyOvertimeCapMinutes(CarbonImmutable::parse($monday)->year);
+                $doubleLeft = LegalLimits::weeklyOvertimeCapMinutes($year);
 
                 foreach ($hours as $day) {
                     $date = $day->date->toDateString();

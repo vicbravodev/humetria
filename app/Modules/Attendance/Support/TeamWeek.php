@@ -51,7 +51,7 @@ final class TeamWeek
                 fn (int $offset) => WorkedDay::hours($date = $week->start()->addDays($offset), $byPerson[$employeeId][$date->toDateString()] ?? [], $schedules->on($employeeId, $date)),
                 range(0, 6),
             );
-            $summaries[$employeeId] = HoursCalculator::week($days, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, $week->start()->year);
+            $summaries[$employeeId] = HoursCalculator::week($days, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, LegalLimits::yearOfWeek($week->start()));
             $worked[$employeeId] = array_map(fn (DayHours $day): int => $day->workedMinutes, $days);
         }
 

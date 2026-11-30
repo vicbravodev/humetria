@@ -16,6 +16,9 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CorrectionHistory;
+use App\Modules\Attendance\Support\PersonWeek;
+use App\Modules\Attendance\Support\TeamWeek;
+use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Organization\Models\Employee;
@@ -198,6 +201,17 @@ it('puts a night shift entered after midnight, late, on the night it belongs to,
             ->doubleMinutes->toBe(0)->flags->toBe([]),
         fn ($row) => $row->localDate->toBe('2027-01-05')->workedMinutes->toBe(420)->lateMinutes->toBe(0)->doubleMinutes->toBe(0),
     )->and(array_map(fn (AuthorityRow $row): string => $row->localDate, authorityRows($this->plant, '2027-01-04', '2027-01-04')))->toBe(['2027-01-04']);
+});
+
+it('reads a week that crosses the year with the limits of its Sunday: 46 h in 2027, so 6 days of 8 h have 2 h of overtime', function (): void {
+    AttendanceSchedule::query()->update(['minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 480, 7 => 0]]);
+    foreach (['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'] as $date) {
+        reportDay($this->ana, "{$date} 08:00", "{$date} 16:00");
+    }
+
+    expect(array_sum(array_map(fn (AuthorityRow $row): int => $row->doubleMinutes, authorityRows($this->plant, '2026-12-28', '2027-01-03'))))->toBe(120)
+        ->and(PersonWeek::of($this->ana->id, 'Ana López', WeekPeriod::ofDate(CarbonImmutable::parse('2026-12-28'), 'America/Mexico_City'), 'acme')['summary']['overtimeMinutes'])->toBe(120)
+        ->and(TeamWeek::withDays([$this->ana->id], WeekPeriod::ofDate(CarbonImmutable::parse('2026-12-28'), 'America/Mexico_City'))[0][$this->ana->id]->overtimeMinutes)->toBe(120);
 });
 
 it('keeps a night from Sunday 22:00 to Monday 06:00 on Sunday, a rest day of the schedule', function (): void {
