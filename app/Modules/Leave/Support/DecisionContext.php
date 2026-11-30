@@ -55,11 +55,13 @@ final readonly class DecisionContext
     private function coverage(array $waiting): array
     {
         $vacations = array_values(array_filter($waiting, fn (LeaveRequest $request): bool => $request->leave_type_id === null));
-        $periods = Balances::of(array_values(array_unique(array_map(fn (LeaveRequest $request): string => $request->employee_id, $vacations))));
+        $people = array_values(array_unique(array_map(fn (LeaveRequest $request): string => $request->employee_id, $vacations)));
+        $periods = Balances::of($people);
+        $advanced = Balances::advanced($people);
         $coverage = [];
 
         foreach ($vacations as $request) {
-            $approval = Approval::assess($periods[$request->employee_id] ?? [], $request->working_days);
+            $approval = Approval::assess($periods[$request->employee_id] ?? [], $request->working_days, $advanced[$request->employee_id] ?? 0);
             $coverage[$request->id] = ['fits' => $approval->fits(), 'leftAfter' => $approval->leftAfter];
         }
 

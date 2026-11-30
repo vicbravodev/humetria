@@ -281,7 +281,9 @@ prescribir o de caducar) y deja claro qué periodo cubre cada solicitud.
 
 **Qué hacemos.** Una solicitud por más días de los que la persona tiene se puede enviar, pero solo se aprueba si su
 política permite adelantar vacaciones (apagado por defecto). Los días adelantados quedan como saldo negativo explícito,
-con el nombre de quien los autorizó y registro en la bitácora.
+con el nombre de quien los autorizó y registro en la bitácora. Los días adelantados ya están usados: mientras se deban,
+de lo que tengan los periodos solo cubre una solicitud lo que pase de ellos. Si a quien debe 5 días le llega un periodo
+de 12, puede pedir 7 sin adelanto; una solicitud de 12 adelanta 5 más, con su autorización y su registro.
 
 **Por qué.** La ley no prohíbe dar vacaciones antes del aniversario ni obliga a darlas. Como el derecho aún no nació
 (C-03), tiene que quedar claro que fue una decisión de la empresa y de quién.
@@ -372,6 +374,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-11-30 · C-17.** Los días adelantados cuentan como usados al aprobar: antes, al llegar el periodo nuevo, una
+  solicitud que solo cabía en él se aprobaba sin pasar por la política ni dejar quién la autorizó (auditoría VAC-M1).
 
 - **2026-11-21 · C-07.** La baja cuenta a su fecha efectiva: anula con ajuste los periodos posteriores, devuelve los días
   laborables posteriores de una vacación que la cruza y avisa si al liquidar el saldo no es el registrado. Es la lectura
