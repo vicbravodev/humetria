@@ -91,7 +91,7 @@ it('lets the person finish what they asked for after their center switched Gasto
     expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
 
     $rejected = anaRejected();
-    $this->post(route('portal.expenses.lines.receipt', [$this->slug, $rejected->id, rejectedOf($rejected)->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.jpg', 'ticket.jpg', null, null, true)])->assertSessionHasNoErrors();
+    $this->post(route('portal.expenses.lines.receipt', [$this->slug, $rejected->id, rejectedOf($rejected)->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/photo.png', 'ticket.png', null, null, true)])->assertSessionHasNoErrors();
     expect(ExpenseLine::query()->where('request_id', $rejected->id)->where('status', LineStatus::Rejected)->exists())->toBeFalse();
 
     $waiting = anaAdvance(RequestStatus::AwaitingAccounting);
@@ -242,10 +242,11 @@ it('keeps why an expense went past the policy, and nothing of it for one within'
 it('takes what the company wallet paid without invoice past the caps without invoice, never asking why, nor counting it', function (): void {
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00, 'no_invoice_request_cap_cents' => 2_000_00]);
     $advance = anaAdvance();
-    $store = fn (string $amount, string $paidWith) => $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'paid_with' => $paidWith]]]));
+    // Two tickets: the same one twice is refused (money M6).
+    $store = fn (string $amount, string $paidWith, string $photo) => $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'paid_with' => $paidWith]], 'receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/'.$photo, $photo, null, null, true)]));
 
-    $store('1800', 'company_wallet')->assertSessionHasNoErrors();
-    $store('1000', 'own')->assertSessionHasNoErrors();
+    $store('1800', 'company_wallet', 'photo.jpg')->assertSessionHasNoErrors();
+    $store('1000', 'own', 'photo.png')->assertSessionHasNoErrors();
 
     expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->orderBy('amount_cents')->get()->map->only(['amount_cents', 'exceeds_policy', 'overrun_reason'])->all())->toBe([
         ['amount_cents' => 1_000_00, 'exceeds_policy' => false, 'overrun_reason' => null],

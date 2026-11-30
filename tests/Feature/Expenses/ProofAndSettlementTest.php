@@ -429,9 +429,16 @@ it('sends the proof once, and only of the person\'s own advance', function (): v
         ->and(fn () => submitProof(released(), Employee::factory()->create(['tenant_id' => $this->tenant->id])->id))->toThrow(ModelNotFoundException::class);
 });
 
+/** The photo of a ticket, a different one each time: the same file never proves two lines (money M6). */
 function proofPhoto(): string
 {
-    return __DIR__.'/../../Fixtures/photo.jpg';
+    static $tickets = 0;
+    $image = imagecreatetruecolor(4, 4);
+    imagesetpixel($image, 0, 0, ++$tickets);
+    $path = tempnam(sys_get_temp_dir(), 'ticket') ?: throw new RuntimeException('No temporary file.');
+    imagepng($image, $path);
+
+    return $path;
 }
 
 it('sends no proof with a line still without its receipt', function (): void {

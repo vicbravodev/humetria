@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $photo_path
  * @property SatStatus|null $sat_status
  * @property CarbonImmutable|null $sat_checked_at
+ * @property string|null $receipt_sha256
  * @property CarbonImmutable|null $voided_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

@@ -99,7 +99,7 @@ final readonly class AttachReceipt
 
     /**
      * @throws RequestRefused receipt_missing, line_estimate, receipt_unreadable, receipt_too_large, invoice_unreadable (the
-     *                        UnreadableCfdi as its previous), invoice_other_company, invoice_used or invoice_short
+     *                        UnreadableCfdi as its previous), invoice_other_company, invoice_used, invoice_short or receipt_used
      */
     public function handle(string $lineId, ?string $xml, ?string $pdf, ?string $photo): ExpenseLine
     {
@@ -117,16 +117,19 @@ final readonly class AttachReceipt
         // Read once: what is stored is exactly what the reader checked.
         $xml = $xml === null ? null : ReceiptFiles::bytesOf($xml);
         $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
+        $fingerprint = $invoice === null ? hash('sha256', ReceiptFiles::bytesOf($photo ?? $pdf ?? '')) : null;
         $stored = [];
         // Where the SAT is switched off it is never asked: the invoice stays «no consultado» (null), never pending forever.
         $asksSat = config()->boolean('expenses.sat_enabled');
 
         try {
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
-            $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
+            $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $fingerprint, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
                 $xmlPath = $xml === null ? null : $stored[] = $this->files->keepXml($xml, $line->tenant_id);
                 $pdfPath = $pdf === null ? null : $stored[] = $this->files->keepPdf($pdf, $line->tenant_id);
                 $photoPath = $photo === null ? null : $stored[] = $this->files->keepPhoto($photo, $line->tenant_id);
+                // Once its content proved it is a receipt: what it is wins over whether it was used.
+                $fingerprint === null ?: $this->refuseUsed($line, $fingerprint);
 
                 $line->forceFill([
                     'xml_path' => $xmlPath,
@@ -139,6 +142,7 @@ final readonly class AttachReceipt
                     'exceeds_policy' => $line->exceeds_policy || ($invoice === null && $this->aboveNoInvoiceCap($line, $employeeId)),
                     // A receipt that replaces an invoice keeps nothing of it.
                     'cfdi_uuid' => $invoice?->uuid,
+                    'receipt_sha256' => $fingerprint,
                     'issuer_rfc' => $invoice?->issuerRfc,
                     'issuer_name' => $invoice?->issuerName,
                     'receiver_rfc' => $invoice?->receiverRfc,
@@ -157,7 +161,11 @@ final readonly class AttachReceipt
             // request's) is already rolled back, so the request's can still answer. Any other index is not this.
             $this->files->delete(...$stored);
 
-            throw $violation->index === 'expense_lines_cfdi_once' ? new RequestRefused('invoice_used') : $violation;
+            throw match ($violation->index) {
+                'expense_lines_cfdi_once' => new RequestRefused('invoice_used'),
+                'expense_lines_receipt_once' => new RequestRefused('receipt_used'),
+                default => $violation,
+            };
         } catch (Throwable $failure) {
             $this->files->delete(...$stored);
 
@@ -199,6 +207,20 @@ final readonly class AttachReceipt
         }
 
         return $invoice;
+    }
+
+    /**
+     * The same receipt without invoice (its SHA-256 as it came; a photo is re-encoded after) never proves two live lines of
+     * the company: the same ticket never pays twice (money M6). The photo speaks for the line when both come.
+     * ponytail: exact bytes only; another photo of the same ticket is a new file, left to whoever reviews it.
+     *
+     * @throws RequestRefused receipt_used
+     */
+    private function refuseUsed(ExpenseLine $line, string $fingerprint): void
+    {
+        if (ExpenseLine::query()->where('receipt_sha256', $fingerprint)->whereNull('voided_at')->whereKeyNot($line->id)->exists()) {
+            throw new RequestRefused('receipt_used');
+        }
     }
 
     /**

@@ -38,6 +38,7 @@ final class PortalExpenseRequest extends FormRequest
         'project_unavailable' => ['project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
         'receipt_missing' => ['receipt_{n}', 'Cada gasto necesita su comprobante.'],
         'receipt_unreadable' => ['receipt_{n}', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+        'receipt_used' => ['receipt_{n}', 'Este comprobante ya se presentó en otro gasto.'],
         'invoice_other_company' => ['invoice_{n}', 'La factura no está a nombre de la empresa.'],
         'invoice_used' => ['invoice_{n}', 'Esta factura ya se usó.'],
         'invoice_short' => ['invoice_{n}', 'El monto de este gasto pasa del total de la factura.'],
