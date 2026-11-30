@@ -1,6 +1,6 @@
 # Criterios de aplicación de la NOM-037-STPS-2023 en Humetría
 
-Versión 1.4 · 30 de noviembre de 2026 · Norma base: NOM-037-STPS-2023, DOF del 8 de junio de
+Versión 1.5 · 30 de noviembre de 2026 · Norma base: NOM-037-STPS-2023, DOF del 8 de junio de
 2023, en vigor desde el 5 de diciembre de 2023 (versión de la lista de verificación en el sistema: `dof-2023-06-08`).
 
 Este documento explica **cómo aplica Humetría la NOM-037 y por qué**. Cada criterio dice qué hace la plataforma, qué
@@ -444,9 +444,12 @@ teletrabajadora y de cada integrante de la Comisión. Desde la decisión A3 (202
 
 ### C-24. Capacitación al menos una vez al año · Norma
 
-**Qué hacemos.** Registro de cada capacitación: fecha, modalidad, temas y asistentes. Humetría avisa cuando a una
-persona del padrón le faltan menos de 30 días para cumplir 12 meses sin capacitación. Al registrarla, RH marca los
-temas del 8.1 que cubrió, y Humetría señala los que faltan.
+**Qué hacemos.** Registro de cada capacitación: fecha, modalidad, temas y asistentes. Humetría avisa desde un mes de
+calendario antes de que la persona del padrón cumpla 12 meses sin capacitación: el mismo día del mes anterior al
+vencimiento (vence el 10 de enero, avisa desde el 10 de diciembre; si ese día no existe, el último del mes). La norma no
+fija con cuánta anticipación avisar [DOF, 5.9]; contamos en meses, como el vencimiento, para que el aviso caiga en la
+misma fecha del calendario y no se corra con los meses de 28 o 31 días. Al registrarla, RH marca los temas del 8.1 que
+cubrió, y Humetría señala los que faltan.
 
 Para el 5.9 cuenta toda capacitación del centro a la que asistió la persona **desde 12 meses antes de su alta**, aunque
 sea anterior a ella (12 meses exactos cuentan; uno más, no), y los 12 meses corren desde la última. Así una empresa que
@@ -723,6 +726,7 @@ marca en ningún caso. «No aplica» nunca marca. Los criterios usados:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.5 | 2026-11-30 | C-24: el aviso de capacitación llega un mes de calendario antes del vencimiento, como ya lo hacía la plataforma, no «menos de 30 días» (hallazgo B9). |
 | 1.4 | 2026-11-30 | C-14 y C-26 ya no se contradicen sobre el nuevo domicilio (6.7): se valida con la Sección II si la persona ya está en el padrón y con la Sección I si es aspirante (hallazgo B8). El encabezado dice la versión vigente. |
 | 1.3 | 2026-11-30 | Decisiones del dueño tras la auditoría (A2, A3): C-22, la justificación de RH no cubre el 5.7; C-05, la fecha de alta real; C-24, cuentan las capacitaciones del centro desde 12 meses antes del alta. |
 | 1.2 | 2026-11-05 | C-19, C-21, C-23: la política y los documentos también se escriben con preguntas (decisión A3 del rediseño, `docs/rediseno/PREGUNTAS-FRONT-BACK.md`); la redacción va marcada `TODO-LEGAL` hasta que la valide un abogado. |
