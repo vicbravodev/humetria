@@ -24,8 +24,9 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(RectifyCandidateData::class, CancelCandidateData::class, RectifyCandidateDataRequest::class, CancelCandidateDataRequest::class);
+mutates(RectifyCandidateData::class, CancelCandidateData::class, RectifyCandidateDataRequest::class, CancelCandidateDataRequest::class, App\Modules\Recruitment\Support\PrivacyPage::class);
 
 // «Corregir datos» and «Cancelar sus datos» (C-09, decided 2026-11-30): RH attends a rectification by correcting the name and
 // the phone, never the email (the key of the person's link); an erasure, or an opposition to everything, blocks the person
@@ -169,4 +170,36 @@ it('cancels only through an open erasure or opposition of the company, for whoev
 
     $this->actingAs(memberOf($this->a, TenantRole::Viewer));
     cancelData(rightsRequest($this, DataRequestType::Opposition))->assertForbidden();
+});
+
+it('«Privacidad» shows what each person asked in their words and offers what each kind takes', function (): void {
+    $rectification = rightsRequest($this, DataRequestType::Rectification, ['details' => 'Mi teléfono cambió.', 'due_on' => '2026-12-01']);
+    $opposition = rightsRequest($this, DataRequestType::Opposition, ['details' => 'Solo para esta vacante.', 'due_on' => '2026-12-02']);
+    $luis = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Luis Pérez Gómez', 'email' => 'luis@example.com']);
+    Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $luis->id, 'vacancy_id' => $this->vacancy->id, 'disposition' => Disposition::Hired, 'disposed_at' => now()->subYear()]);
+    $works = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $luis->id, 'type' => DataRequestType::Cancellation, 'status' => 'open', 'due_on' => '2026-12-03']);
+    $gone = Candidate::factory()->create(['tenant_id' => $this->a->id, 'blocked_at' => now()]);
+    DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $gone->id, 'type' => DataRequestType::Rectification, 'status' => 'open', 'details' => 'Algo privado', 'due_on' => '2026-12-04']);
+
+    $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('requests.data.0.details', 'Mi teléfono cambió.')
+        ->where('requests.data.0.person', ['name' => 'Rogelio Cantú Villareal', 'mobile' => '+528112345678'])
+        ->where('requests.data.0.rectifyUrl', route('tenant.recruitment.privacy.rectify', ['acme', $rectification->id]))
+        ->where('requests.data.0.cancelUrl', null)
+        ->where('requests.data.1.details', 'Solo para esta vacante.')
+        ->where('requests.data.1.person', null)
+        ->where('requests.data.1.rectifyUrl', null)
+        ->where('requests.data.1.cancelUrl', route('tenant.recruitment.privacy.cancel', ['acme', $opposition->id]))
+        ->where('requests.data.1.works', false)
+        ->where('requests.data.2.cancelUrl', null)
+        ->where('requests.data.2.works', true)
+        ->where('requests.data.3.details', null)
+        ->where('requests.data.3.rectifyUrl', null));
+
+    // Once answered, what they asked stays to read, and nothing is offered again.
+    $rectification->update(['status' => 'answered', 'answered_at' => now(), 'delivered_at' => now()]);
+    $this->get(route('tenant.recruitment.privacy.index', ['acme', 'tab' => 'answered']))->assertInertia(fn (Assert $page) => $page
+        ->where('requests.data.0.details', 'Mi teléfono cambió.')
+        ->where('requests.data.0.rectifyUrl', null)
+        ->where('requests.data.0.person', null));
 });
