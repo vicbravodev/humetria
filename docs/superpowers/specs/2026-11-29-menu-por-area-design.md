@@ -109,8 +109,8 @@ Orden: lo que vence antes primero; sin vencimiento, lo más antiguo primero.
 - La página vive en `Tenancy` (junto a `DashboardPage`) y une las fuentes, ordena y pagina.
 - El Panel conserva su tarjeta de los 5 más urgentes y suma «Ver todos» a Pendientes; idealmente la tarjeta sale de las
   mismas fuentes para no tener dos lógicas.
-- Paginación: con «Todo», cada fuente entrega a lo más un tope de filas ya ordenadas y se unen y paginan en memoria
-  (marca `ponytail:` con el techo); con una herramienta elegida, la lista se pagina en la base con `->paginate()`. Sin
+- Paginación: cada fuente entrega a lo más 200 filas ya ordenadas y la bandeja las une y pagina en memoria, con «Todo» o
+  con una herramienta elegida (marca `ponytail:` con el techo; si una fuente lo rebasa, se pagina esa fuente en la base). Sin
   búsqueda de texto: el filtro es por herramienta (se exime en `PaginatedListsTest` con su razón).
 - El conteo del menú se pide en cada página: barato (conteos, no filas) y sin N+1; carga diferida si hace falta.
 - Humi al corriente: un lector con los conteos por tipo («tienes 4 solicitudes de vacaciones por atender»), nunca filas
