@@ -48,7 +48,7 @@ final class SeatingDigest extends Notification implements MailBag, ShouldQueue
             $mail->line($line);
         }
 
-        return $mail->action('Abrir Humetría', $this->url);
+        return $mail->action('Abrir el panel', $this->url);
     }
 
     public function mailBag(): string

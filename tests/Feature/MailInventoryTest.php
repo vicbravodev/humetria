@@ -159,3 +159,22 @@ it('speaks to the worker as usted under the button too', function (Closure $make
     'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'attendance week to confirm', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
     'onboarding document rejected',
 ]))));
+
+it('opens the panel from the button of an email a company sends, never «Abrir Humetría»', function (Closure $make, bool $companys): void {
+    $notification = $make();
+    $mail = $notification->toMail(new AnonymousNotifiable);
+
+    // What the platform itself tells a company (Tenancy) may name it: the button opens Humetría's login.
+    $speaksForTheCompany = $companys && ! str_starts_with($notification::class, 'App\\Modules\\Tenancy\\');
+
+    expect($speaksForTheCompany ? $mail->actionText : null)->not->toBe('Abrir Humetría');
+})->with(inventory());
+
+it('names the panel in the button of the digests', function (Closure $make): void {
+    expect($make()->toMail(new AnonymousNotifiable)->actionText)->toBe('Abrir el panel');
+})->with([
+    'disclosure' => [fn () => new DisclosureDigest(inventoryCompany(), ['1 centro sin política.'], 'https://humetria.test/x', ['confirmed' => 1, 'total' => 3, 'pending' => 0], 'https://humetria.test/x')],
+    'program' => [fn () => new ProgramDigest(inventoryCompany(), 'Olga', ['1 acción vencida.'], 'https://humetria.test/x')],
+    'seating' => [fn () => new SeatingDigest(inventoryCompany(), 'Olga', ['1 puesto sin evaluar.'], 'https://humetria.test/x')],
+    'telework' => [fn () => new TeleworkDigest(inventoryCompany(), 'Olga', ['1 lista por revisar.'], 'https://humetria.test/x')],
+]);
