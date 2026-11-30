@@ -330,7 +330,7 @@ describe('a link left open past the session', function (): void {
             ->assertRedirect($url)
             ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => [
                 'type' => 'info',
-                'message' => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.',
+                'message' => 'Su sesión venció. Toque «Enviar respuestas» de nuevo.',
             ]]);
 
         expect(AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(0);

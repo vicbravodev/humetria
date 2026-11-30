@@ -158,3 +158,17 @@ it('takes a submission whose session expired back to the same survey, with the a
 
     expect(AnonymousComment::query()->sole()->body)->toBe('ZZ-enlace-noche');
 });
+
+it('shows the whole line of the pending surveys card on a 375 px phone, wrapped and never cut off', function (): void {
+    personalLinkInvitation();
+    $invitation = Invitation::query()->sole();
+    $slug = App\Modules\Tenancy\Models\Tenant::query()->findOrFail($invitation->tenant_id)->slug;
+
+    $page = visit("/me/{$slug}")->resize(375, 812);
+    enteringTo($invitation->employee_id, 'Encuestas pendientes')($page);
+
+    $line = "[...document.querySelectorAll('a span')].find((span) => span.textContent === 'Contéstelas antes de que cierren')";
+    $page->assertSee('Contéstelas antes de que cierren')
+        ->assertScript("() => { const line = {$line}; return line.scrollWidth <= line.clientWidth && getComputedStyle(line).textOverflow !== 'ellipsis'; }", true)
+        ->assertNoJavaScriptErrors();
+});

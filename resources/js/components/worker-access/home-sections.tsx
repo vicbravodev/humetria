@@ -6,7 +6,7 @@ import { sectionIcon } from '@/lib/worker-access/sections';
 import type { WorkerSection } from '@/types';
 import { Badge } from '@/components/ui/badge';
 
-/** The tools the person has, one big card each (at least 64 px tall, for a thumb), one line each, with what waits in it. */
+/** The tools the person has, one big card each (at least 64 px tall, for a thumb), with what waits in it; a long line wraps, never cut off. */
 export default function HomeSections({
     sections,
     label,
@@ -39,7 +39,7 @@ export default function HomeSections({
                             <span className="text-base font-semibold">
                                 {section.label}
                             </span>
-                            <span className="truncate text-base text-muted-foreground">
+                            <span className="text-base text-muted-foreground">
                                 {section.description}
                             </span>
                         </span>
