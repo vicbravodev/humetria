@@ -241,6 +241,13 @@ describe('the quota', function (): void {
         expect(resolve(UsageQuota::class)->for($tenant->id, TOKENS, now()->startOfMonth()->toImmutable()))->toBe($quota);
     })->with([['jornada', 250_000], ['cumplimiento', 500_000], ['integral', 2_000_000]]);
 
+    it('is nothing for a company whose plan ended: no more WhatsApp, Humi or campaign mail nobody bills', function (string $meter): void {
+        [, $account] = paidCompany();
+        $tenant = planFor($account, ['plan' => Plan::Integral, 'status' => App\Modules\Billing\Enums\SubscriptionStatus::Ended]);
+
+        expect(resolve(UsageQuota::class)->for($tenant->id, $meter, now()->startOfMonth()->toImmutable()))->toBe(0);
+    })->with([UsageMeter::WHATSAPP, UsageMeter::ASSISTANT_TOKENS, UsageMeter::EMAIL_CAMPAIGN]);
+
     it('is the Integral quota for a company without a plan', function (): void {
         $tenant = Tenant::factory()->create();
 
