@@ -22,7 +22,8 @@ use App\Modules\Tenancy\Models\WorkCenter;
 mutates(RequestController::class, RequestPages::class);
 
 /** The queries of the queue, whatever the number of requests, people or filters (the session and the panel frame included). */
-const LEAVE_REQUESTS_QUERIES = 30;
+// One more since the menu counts what waits in Vacaciones for whoever manages it (Pendientes).
+const LEAVE_REQUESTS_QUERIES = 31;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));

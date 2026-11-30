@@ -19,7 +19,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 mutates(VacationsController::class, SummaryPages::class);
 
 /** The queries of the overview, whatever the number of people, requests or periods. */
-const LEAVE_SUMMARY_QUERIES = 44;
+// One more since the menu counts what waits in Vacaciones for whoever manages it (Pendientes).
+const LEAVE_SUMMARY_QUERIES = 45;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
