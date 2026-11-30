@@ -51,9 +51,8 @@ final readonly class DashboardPage
         $names = $this->names();
         $current = $this->campaigns->current();
         $latest = $ids === [] ? [] : $this->campaigns->latestClosedEvaluations($ids);
-        // Any launched campaign may have Guía I to channel, a Guía I by event included.
-        $launched = array_filter($current, fn (CampaignRecord $campaign): bool => $campaign->launchedOn !== null);
-        $evaluations = array_values(array_unique(array_map(fn (CampaignRecord $campaign): string => $campaign->id, [...array_values($latest), ...$launched])));
+        $channelable = Nom035Route::channelable($latest, $current);
+        $evaluations = array_map(fn (CampaignRecord $campaign): string => $campaign->id, $channelable);
         $toChannel = $seesScreenings && $evaluations !== [] ? $this->nom035->toChannel($evaluations) : [];
         $sees = array_fill_keys($norms, true);
         $routes = array_intersect_key($ids === [] ? ['nom035' => [], 'nom037' => [], 'seating' => []] : [
@@ -63,7 +62,7 @@ final readonly class DashboardPage
         ], $sees);
         $urgencies = [
             ...($reviewsNotices ? array_map(fn (UnreviewedAccidents $accidents): array => $this->urgencies->accident($accidents, $names, $tenantSlug), $this->telework->accidents()) : []),
-            ...$this->urgencies->screenings($toChannel, [...array_values($latest), ...$launched], $names, $tenantSlug),
+            ...$this->urgencies->screenings($toChannel, $channelable, $names, $tenantSlug),
             ...($managesVacations ? $this->urgencies->vacations($this->requests->waiting(), $tenantSlug) : []),
             ...($handlesComplaints ? array_map(fn (ComplaintToAcknowledge $complaint): array => $this->complaint($complaint, $tenantSlug), $this->complaints->soonest($userId, self::URGENCIES)) : []),
         ];
