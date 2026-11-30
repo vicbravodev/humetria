@@ -123,7 +123,7 @@ describe('complianceNavItems', () => {
             ['Documentos', '/admin/acme/telework/documents'],
             ['Capacitación', '/admin/acme/telework/trainings'],
             ['Avisos', '/admin/acme/telework/notices'],
-            ['Configuración', '/admin/acme/telework/settings'],
+            ['Ajustes', '/admin/acme/settings/tools/nom037'],
         ]);
         expect(subLinks(acme(false, false, 'viewer'))).toEqual([
             ['Centros', '/admin/acme/telework'],
@@ -131,7 +131,7 @@ describe('complianceNavItems', () => {
         ]);
     });
 
-    it('lists the NOM-035 sub-links for who may read each: evaluations, Programas, policy and disclosure', () => {
+    it('lists the NOM-035 sub-links for who may read each: evaluations, Programas and the Ajustes with its policy and disclosure', () => {
         const subLinks = (tenant: ReturnType<typeof acme>) =>
             (
                 complianceNavItems(tenant).find(
@@ -147,11 +147,11 @@ describe('complianceNavItems', () => {
         expect(subLinks(tenant)).toEqual([
             ['Evaluaciones', '/admin/acme/campaigns'],
             ['Programas', '/admin/acme/programs'],
-            ['Política y difusión', '/admin/acme/disclosure'],
+            ['Ajustes', '/admin/acme/settings/tools/nom035'],
         ]);
         expect(subLinks(without({ view_interventions: false }))).toEqual([
             ['Evaluaciones', '/admin/acme/campaigns'],
-            ['Política y difusión', '/admin/acme/disclosure'],
+            ['Ajustes', '/admin/acme/settings/tools/nom035'],
         ]);
         expect(subLinks(without({ view_disclosure: false }))).toEqual([
             ['Evaluaciones', '/admin/acme/campaigns'],

@@ -31,7 +31,7 @@ describe('Gastos in the sidebar', () => {
         ).toBeUndefined();
     });
 
-    it('offers the requests to whoever views it, and Ajustes, Políticas and Catálogos only to whoever manages it', () => {
+    it('offers the requests to whoever views it, and its Ajustes only to whoever manages it', () => {
         const children = (role: 'owner' | 'viewer' | 'accounting') =>
             gastos(acme(role))?.children?.map((child) => [
                 child.title,
@@ -41,9 +41,7 @@ describe('Gastos in the sidebar', () => {
         expect(children('owner')).toEqual([
             ['Resumen', '/admin/acme/expenses'],
             ['Solicitudes', '/admin/acme/expenses/requests'],
-            ['Ajustes', '/admin/acme/expenses/settings'],
-            ['Políticas', '/admin/acme/expenses/policies'],
-            ['Catálogos', '/admin/acme/expenses/catalogs'],
+            ['Ajustes', '/admin/acme/settings/tools/expenses'],
         ]);
 
         for (const role of ['viewer', 'accounting'] as const) {

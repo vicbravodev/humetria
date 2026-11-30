@@ -38,11 +38,11 @@ describe('the vacations in the sidebar', () => {
             ['Solicitudes', '/admin/acme/vacations/requests'],
             ['Calendario', '/admin/acme/vacations/calendar'],
             ['Saldos', '/admin/acme/vacations/balances'],
-            ['Políticas', '/admin/acme/vacations/policies'],
+            ['Ajustes', '/admin/acme/settings/tools/vacations'],
         ]);
     });
 
-    it('keeps the settings and the import for whoever manages them', () => {
+    it('gathers the policies, the settings and the import in one Ajustes, the same for whoever manages them', () => {
         expect(
             (vacations(true)?.children ?? []).map((item) => [
                 item.title,
@@ -53,9 +53,7 @@ describe('the vacations in the sidebar', () => {
             ['Solicitudes', '/admin/acme/vacations/requests'],
             ['Calendario', '/admin/acme/vacations/calendar'],
             ['Saldos', '/admin/acme/vacations/balances'],
-            ['Políticas', '/admin/acme/vacations/policies'],
-            ['Configuración', '/admin/acme/vacations/settings'],
-            ['Importar', '/admin/acme/vacations/import'],
+            ['Ajustes', '/admin/acme/settings/tools/vacations'],
         ]);
     });
 
@@ -74,6 +72,17 @@ describe('the vacations in the sidebar', () => {
         ).toBe('Solicitudes');
         expect(
             activeChild(children, '/admin/acme/vacations/import')?.title,
-        ).toBe('Importar');
+        ).toBe('Ajustes');
+        expect(
+            activeChild(children, '/admin/acme/vacations/policies/7/edit')
+                ?.title,
+        ).toBe('Ajustes');
+        expect(
+            activeChild(children, '/admin/acme/settings/tools/vacations')
+                ?.title,
+        ).toBe('Ajustes');
+        expect(
+            activeChild(children, '/admin/acme/vacations/requests/9')?.title,
+        ).toBe('Solicitudes');
     });
 });

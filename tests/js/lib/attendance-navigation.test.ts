@@ -36,7 +36,7 @@ describe('the registro de jornada in the sidebar', () => {
             ['Centros y zonas', '/admin/acme/attendance/centers'],
             ['Correcciones', '/admin/acme/attendance/corrections'],
             ['Horarios', '/admin/acme/attendance/schedules'],
-            ['Política', '/admin/acme/attendance/policy'],
+            ['Ajustes', '/admin/acme/settings/tools/attendance'],
         ]);
     });
 
@@ -59,7 +59,7 @@ describe('the registro de jornada in the sidebar', () => {
         ).toBe('Correcciones');
     });
 
-    it('lights the schedules and the policy on their own pages', () => {
+    it('lights the schedules on their page, and Ajustes on the policy', () => {
         const tenant = acme(false, false, 'viewer');
         const children =
             timeNavItems({
@@ -72,7 +72,7 @@ describe('the registro de jornada in the sidebar', () => {
         ).toBe('Horarios');
         expect(
             activeChild(children, '/admin/acme/attendance/policy')?.title,
-        ).toBe('Política');
+        ).toBe('Ajustes');
     });
 
     it('offers the report for the authority, lit on its page, only to whoever may manage the registro', () => {
@@ -82,8 +82,8 @@ describe('the registro de jornada in the sidebar', () => {
                 ?.children ?? [];
         const viewer = acme(false, false, 'viewer');
 
-        expect(children.at(-1)?.title).toBe('Reporte para la autoridad');
-        expect(toUrl(children.at(-1)?.href ?? '')).toBe(
+        expect(children.at(-2)?.title).toBe('Reporte para la autoridad');
+        expect(toUrl(children.at(-2)?.href ?? '')).toBe(
             '/admin/acme/attendance/report',
         );
         expect(

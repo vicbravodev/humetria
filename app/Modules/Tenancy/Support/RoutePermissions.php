@@ -45,6 +45,9 @@ final class RoutePermissions
         'tenant.roles.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.plan' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.settings.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
+        // The «Ajustes» of one tool: every permission any tool's settings are seen with (ToolSettings); its FormRequest
+        // narrows it to the tool asked for.
+        'tenant.tool-settings.show' => ['view-onboarding', 'view-recruitment', 'manage-candidate-privacy', 'view-attendance', 'manage-attendance', 'view-vacations', 'manage-vacations', 'manage-expenses', 'view-disclosure', 'manage-telework', 'manage-complaint-channel'], // @pest-mutate-ignore: RemoveArrayItem
         'tenant.privacy.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.sso.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.first-steps.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem

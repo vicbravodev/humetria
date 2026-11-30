@@ -91,6 +91,18 @@ describe('peopleNavItems', () => {
         ]);
     });
 
+    it('lists the files of the new people, then their Ajustes', () => {
+        expect(
+            links(
+                peopleNavItems(acme()).find((item) => item.title === 'Ingresos')
+                    ?.children ?? [],
+            ),
+        ).toEqual([
+            ['Expedientes', '/admin/acme/onboarding'],
+            ['Ajustes', '/admin/acme/settings/tools/onboarding'],
+        ]);
+    });
+
     it('calls a union’s people its members, with no org chart, files or access', () => {
         expect(links(peopleNavItems(union))).toEqual([
             ['Agremiados', '/admin/acme/employees'],
@@ -112,17 +124,18 @@ describe('peopleNavItems', () => {
 });
 
 describe('talentNavItems', () => {
-    it('lists the pages of Reclutamiento under it, Métricas after the offers and Privacidad for whoever attends it', () => {
+    it('lists the pages of Reclutamiento under it, Métricas after the offers, then its Ajustes', () => {
         const pages = (tenant: ReturnType<typeof acme>) =>
             talentNavItems(tenant).find(
                 (item) => item.title === 'Reclutamiento',
             )?.children ?? [];
 
-        expect(links(pages(acme())).slice(0, 4)).toEqual([
+        expect(links(pages(acme()))).toEqual([
             ['Vacantes', '/admin/acme/recruitment/vacancies'],
             ['Requisiciones', '/admin/acme/recruitment/requisitions'],
             ['Ofertas', '/admin/acme/recruitment/offers'],
             ['Métricas', '/admin/acme/recruitment/metrics'],
+            ['Ajustes', '/admin/acme/settings/tools/recruitment'],
         ]);
         expect(talentNavItems(union)).toEqual([]);
     });

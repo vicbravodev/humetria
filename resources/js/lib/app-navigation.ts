@@ -163,17 +163,24 @@ export const navTrail = (
 
 /**
  * Which child of a sidebar entry is lit on a page: the one that is that page or claims it (`also`), or else the closest
- * one it hangs from (the dossier of a center lights "Centros"). One at most, so only one pill shows.
+ * one it, or a page it claims, hangs from (the dossier of a center lights "Centros", a policy's form lights "Ajustes").
+ * One at most, so only one pill shows.
  */
 export const activeChild = (
     children: NavItem[],
     path: string,
-): NavItem | undefined =>
-    children.find((child) =>
-        [child.href, ...(child.also ?? [])].some(
-            (href) => toPath(href) === path,
-        ),
-    ) ??
-    children
-        .filter((child) => path.startsWith(`${toPath(child.href)}/`))
-        .toSorted((a, b) => toPath(b.href).length - toPath(a.href).length)[0];
+): NavItem | undefined => {
+    const claims = (child: NavItem) =>
+        [child.href, ...(child.also ?? [])].map((href) => toPath(href));
+
+    return (
+        children.find((child) => claims(child).includes(path)) ??
+        children
+            .flatMap((child) =>
+                claims(child)
+                    .filter((url) => path.startsWith(`${url}/`))
+                    .map((url) => ({ child, url })),
+            )
+            .toSorted((a, b) => b.url.length - a.url.length)[0]?.child
+    );
+};
