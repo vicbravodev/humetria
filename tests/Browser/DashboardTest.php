@@ -57,6 +57,23 @@ function panelCompany(): string
     return '/admin/acme';
 }
 
+it('offers no «Ver todos» in «Atiende primero» to whoever has no inbox', function (): void {
+    visit(panelCompany())
+        ->assertSeeIn('[aria-labelledby="urgent"]', 'Atiende primero')
+        ->assertMissing('[aria-labelledby="urgent"] a[href$="/pending"]');
+});
+
+it('sends from «Atiende primero» to the whole of Pendientes', function (): void {
+    $url = panelCompany();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]));
+
+    visit($url)
+        ->assertSeeIn('[aria-labelledby="urgent"] a[href$="/pending"]', 'Ver todos')
+        ->click('[aria-labelledby="urgent"] a[href$="/pending"]')
+        ->assertScript(pathBecomes('/admin/acme/pending'), true)
+        ->assertNoJavaScriptErrors();
+});
+
 // Rediseño v2 (board V2-Panel): what is urgent, where each route goes by center, the next step and the week.
 it('shows the panel as the redesign draws it, in both themes and on a phone', function (bool $dark, bool $mobile): void {
     visitPage('dashboard', panelCompany(), $dark, $mobile)
