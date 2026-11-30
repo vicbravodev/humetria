@@ -49,6 +49,7 @@ final class ResolveTenant
         // A new request starts without the people of the last one's company (a long-lived process serves many).
         resolve(CompanyMembers::class)->forget();
         resolve(ModuleStates::class)->forget();
+        resolve(PendingInbox::class)->forget();
         $slug = $request->route('tenant');
 
         // Implicit route binding only runs when the action type-hints the model; this middleware must not depend on that.

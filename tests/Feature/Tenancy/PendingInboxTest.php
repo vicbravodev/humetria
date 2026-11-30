@@ -134,6 +134,23 @@ it('asks each source for at most 200 rows', function (): void {
     expect($source->asked)->toBe([200]);
 });
 
+it('counts each source once per person, until it is told to forget', function (): void {
+    $source = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]);
+    $inbox = inboxOf($source);
+    $other = User::factory()->create();
+
+    $inbox->counts($this->user);
+    $inbox->counts($this->user);
+    expect($source->counted)->toBe(1)
+        ->and($inbox->counts($other))->toBe(['vacations' => 1])
+        ->and($source->counted)->toBe(2);
+
+    $inbox->forget();
+    $inbox->counts($this->user);
+
+    expect($source->counted)->toBe(3);
+});
+
 it('reads the sources the modules tag', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]));
 

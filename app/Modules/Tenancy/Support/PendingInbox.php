@@ -15,8 +15,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 /**
  * The inbox of Pendientes: what every tool of the company says waits for the person, joined, the soonest due first and
  * then the oldest, a page at a time. A source counts only when the company has its module and it applies to the person.
+ * One instance per request: the menu and the page share the counts of a person, and a new request forgets them.
  */
-final readonly class PendingInbox
+final class PendingInbox
 {
     public const int PER_SOURCE = 200; // ponytail: techo por fuente al unir; paginar cada fuente en la base si alguna lo rebasa
 
@@ -34,14 +35,23 @@ final readonly class PendingInbox
         'nom035' => 'screenings',
     ];
 
+    /** @var array<string, array<string, int>> "tenant|user" => the counts of that person there */
+    private array $counted = [];
+
     /**
      * @param  iterable<PendingWork>  $sources
      */
     public function __construct(
-        #[Tag(PendingWork::TAG)] private iterable $sources,
-        private CompanyModules $modules,
-        private CurrentTenant $tenant,
+        #[Tag(PendingWork::TAG)] private readonly iterable $sources,
+        private readonly CompanyModules $modules,
+        private readonly CurrentTenant $tenant,
     ) {}
+
+    /** Drops the counts kept, for a new request in a long-lived process. */
+    public function forget(): void
+    {
+        $this->counted = [];
+    }
 
     /** Whether some source of a module the company has applies to the person. */
     public function applies(User $user): bool
@@ -53,6 +63,14 @@ final readonly class PendingInbox
      * @return array<string, int> tool => count, only of the sources that apply and whose module the company has
      */
     public function counts(User $user): array
+    {
+        return $this->counted[$this->tenant->id().'|'.$user->id] ??= $this->count($user);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function count(User $user): array
     {
         $counts = [];
 

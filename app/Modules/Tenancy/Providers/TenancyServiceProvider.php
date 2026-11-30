@@ -32,6 +32,7 @@ use App\Modules\Tenancy\Support\CompanyWorkCenters;
 use App\Modules\Tenancy\Support\DemoCompanyRegistry;
 use App\Modules\Tenancy\Support\EloquentCompanyChannels;
 use App\Modules\Tenancy\Support\ModuleStates;
+use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\TenantContext;
 use App\Modules\Tenancy\Support\TenantRegistry;
 use Illuminate\Auth\Access\Response as AccessResponse;
@@ -63,6 +64,8 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->bind(MemberLookup::class, CompanyMemberLookup::class);
         // One instance per request, so the modules of a company are read once; whoever changes them drops the memo.
         $this->app->scoped(ModuleStates::class);
+        // One instance per request, so the menu and Pendientes count each source once; ResolveTenant drops its memo.
+        $this->app->scoped(PendingInbox::class);
         $this->app->bind(CompanyModules::class, CompanyModuleAccess::class);
         $this->app->bind(CompanyLimits::class, CompanyLimitCounters::class);
         $this->app->bind(CompanyAccess::class, CompanyAccessReader::class);

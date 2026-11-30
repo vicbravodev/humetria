@@ -1608,7 +1608,7 @@ function pendingRow(string $tool, string $since, ?string $dueOn = null, string $
 
 /**
  * A source of Pendientes for a test: of the company module `$module`, that applies to everyone or no one, with `$items`.
- * It keeps every `$limit` it was asked for in `asked`.
+ * It keeps every `$limit` it was asked for in `asked`, and how many times it was counted in `counted`.
  *
  * @param  list<App\Data\PendingItem>  $items
  */
@@ -1618,6 +1618,9 @@ function pendingWorkSource(string $module, array $items, bool $applies = true): 
     {
         /** @var list<int> */
         public array $asked = [];
+
+        /** How many times it was counted. */
+        public int $counted = 0;
 
         /** @param  list<App\Data\PendingItem>  $rows */
         public function __construct(private readonly string $key, private readonly array $rows, private readonly bool $applies) {}
@@ -1634,6 +1637,8 @@ function pendingWorkSource(string $module, array $items, bool $applies = true): 
 
         public function count(User $user): int
         {
+            $this->counted++;
+
             return count($this->rows);
         }
 

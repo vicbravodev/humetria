@@ -68,6 +68,27 @@ it('says how long a row has waited and when it falls due, in the company\'s day'
     'next year' => ['2026-11-29', '2027-01-04', 'hoy', 'Vence el 4 ene 2027'],
 ]);
 
+it('counts each source once for the page and the menu together', function (): void {
+    $source = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]);
+    tagPendingWork($source);
+
+    $this->actingAs($this->person)
+        ->get(route('tenant.pending.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('pending', ['count' => 1])->where('counts', ['vacations' => 1])->etc());
+
+    expect($source->counted)->toBe(1);
+});
+
+it('counts again on the next request', function (): void {
+    $source = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]);
+    tagPendingWork($source);
+
+    $this->actingAs($this->person)->get(route('tenant.pending.index', $this->tenant))->assertOk();
+    $this->actingAs($this->person)->get(route('tenant.pending.index', $this->tenant))->assertOk();
+
+    expect($source->counted)->toBe(2);
+});
+
 it('lists only the tool chosen', function (): void {
     tagPendingWork(
         pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]),
