@@ -73,7 +73,8 @@ it('stops the device keys of the person too: a phone that someone else set up no
     resolve(RevokeCredential::class)->handle($device->id);
 
     expect($phoneKey->refresh())->revoked_reason->toBe('revoked_by_hr')->revoked_at->not->toBeNull()
-        ->and($otherKey->refresh()->revoked_at)->toBeNull();
+        ->and($otherKey->refresh()->revoked_at)->toBeNull()
+        ->and(AuditEntry::query()->where('event', 'worker_access.credential_revoked')->sole()->metadata)->toBe(['employee_id' => $this->ana->id, 'device_keys_revoked' => 1]);
 });
 
 it('ends every session of the person, also one opened with RH\'s link that registered the key, so it cannot register another', function (EntryVia $via): void {

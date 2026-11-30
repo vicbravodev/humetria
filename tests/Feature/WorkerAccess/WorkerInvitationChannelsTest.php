@@ -281,3 +281,12 @@ describe('a person without email but with a mobile', function (): void {
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('people.data.0.reachableByWhatsApp', false));
     });
 });
+
+it('leaves for RH, in the center batch, who has no email while the template is off, though they have a mobile', function (): void {
+    config(['whatsapp.templates.worker_invite_v1' => false]);
+    $this->ana->update(['email' => null]);
+    Illuminate\Support\Facades\Queue::fake([App\Modules\WorkerAccess\Jobs\SendWorkerInvitation::class]);
+
+    expect(resolve(App\Modules\WorkerAccess\Actions\InviteCenter::class)->handle($this->ana->work_center_id, $this->rh->id))->toMatchArray(['sent' => 0, 'without_email' => 1]);
+    Illuminate\Support\Facades\Queue::assertNothingPushed();
+});

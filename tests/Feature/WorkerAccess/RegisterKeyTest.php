@@ -108,7 +108,10 @@ it('asks a session opened with a key for a recent proof before it adds another: 
     config(['worker_access.max_keys' => 3]);
     $first = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     enteredAs($this->ana->id, EntryVia::Key, $first->id);
-    $this->travel(6)->minutes();
+    // The entry is the proof: it counts for less than 5 minutes, and not at the fifth.
+    $this->travel(4)->minutes();
+    $this->get(route('worker.key.show', 'acme'))->assertOk();
+    $this->travel(1)->minutes();
 
     $this->get(route('worker.key.show', 'acme'))->assertRedirect(route('worker.proof.show', 'acme'));
     $this->postJson(route('worker.key.options', 'acme'))->assertForbidden()->assertJson(['proofRequired' => true]);

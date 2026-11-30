@@ -227,9 +227,12 @@ it('leaves no link that opens when the email fails, so the retry sends a new one
     Notification::clearResolvedInstance(Illuminate\Notifications\ChannelManager::class);
     config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
     $job = new SendWorkerInvitation($this->tenant->id, $this->ana->id, $this->hr->id);
+    Log::spy();
 
     expect(fn () => app()->call($job->handle(...)))->toThrow(Symfony\Component\Mailer\Exception\TransportException::class)
         ->and(WorkerAccessLink::issuedWaiting([$this->ana->id]))->toBe([]);
+    $revoked = WorkerAccessLink::query()->sole();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_revoked_unsent' && $context === ['link_id' => $revoked->id, 'employee_id' => $this->ana->id])->once();
 
     // The mail server is back by the retry: the person gets a link that opens.
     Notification::fake();

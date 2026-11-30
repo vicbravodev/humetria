@@ -332,6 +332,9 @@ return [
         'incisos' => 'incisos',
         'incisos.*' => 'inciso',
         'file' => 'archivo',
+        // Importar empleados: las personas dadas de baja que vuelven con el archivo.
+        'reactivate' => 'personas a reactivar',
+        'reactivate.*' => 'persona a reactivar',
         'to' => 'paso',
         'signed_on' => 'fecha de firma',
         'deposited_on' => 'fecha de depósito',
