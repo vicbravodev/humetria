@@ -1,0 +1,8 @@
+/** What a company's brand writes to the audit trail (Configuración › Marca), as the trail reads it (spread into lib/audit.ts). */
+export const BRAND_AUDIT_LABELS: Record<string, string> = {
+    'tenant.logo_updated': 'Logo cambiado',
+    'tenant.logo_removed': 'Logo quitado',
+    'tenant.logo_dark_updated': 'Logo oscuro cambiado',
+    'tenant.logo_dark_removed': 'Logo oscuro quitado',
+    'tenant.brand_color_updated': 'Acento cambiado',
+};

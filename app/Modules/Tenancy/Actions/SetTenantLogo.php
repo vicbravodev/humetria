@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Actions;
 
+use App\Actions\RecordAudit;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Support\LogoBounds;
 use Illuminate\Support\Facades\Log;
@@ -21,6 +22,8 @@ final readonly class SetTenantLogo
     private const int HEIGHT = 80; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     private const int MAX_WIDTH = 400; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
+    public function __construct(private RecordAudit $audit) {}
 
     /** @param  bool  $dark  the version for dark mode, kept beside the one for light */
     public function handle(Tenant $tenant, string $imagePath, bool $dark = false): Tenant
@@ -58,7 +61,9 @@ final readonly class SetTenantLogo
             $disk->delete($previous);
         }
 
-        Log::info($dark ? 'tenant.logo_dark_updated' : 'tenant.logo_updated', ['tenant_id' => $tenant->id]);
+        $event = $dark ? 'tenant.logo_dark_updated' : 'tenant.logo_updated';
+        Log::info($event, ['tenant_id' => $tenant->id]);
+        $this->audit->handle($event, $tenant);
 
         return $tenant;
     }
