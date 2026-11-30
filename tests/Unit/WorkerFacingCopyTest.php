@@ -21,6 +21,8 @@ it('names no platform in the copy a worker or a complainant reads', function (st
     'resources/js/components/attendance/punch-plan-b.tsx',
     'resources/js/components/attendance/qr-denied.tsx',
     'resources/js/components/worker-access/device-key-card.tsx',
+    'resources/js/components/worker-access/push-offer.tsx',
+    'resources/js/lib/pwa/sw-rules.ts',
     'resources/js/components/complaints-public/story-category-field.tsx',
     'resources/js/offline.tsx',
     'app/Modules/Disclosure/Support/Writing/ComplaintTemplate.php',

@@ -204,8 +204,8 @@ describe('caches', () => {
 describe('NOTICE', () => {
     it('is the text a push shows when it says nothing it knows: also what an old or unreadable push shows', () => {
         expect(NOTICE).toEqual({
-            title: 'Humetría',
-            body: 'Tiene un aviso en Humetría',
+            title: 'Tiene un aviso nuevo',
+            body: 'Abra la app para verlo',
         });
     });
 });
@@ -213,11 +213,11 @@ describe('NOTICE', () => {
 describe('noticeOf', () => {
     it('shows a text of its own for each of the two kinds, and nothing of the person, the mark or the decision', () => {
         expect(noticeOf({ kind: 'mark_reviewed' })).toEqual({
-            title: 'Humetría',
+            title: 'Registro de jornada',
             body: 'Recursos Humanos revisó una de sus marcas',
         });
         expect(noticeOf({ kind: 'correction_resolved' })).toEqual({
-            title: 'Humetría',
+            title: 'Registro de jornada',
             body: 'Respondieron su solicitud de corrección',
         });
     });

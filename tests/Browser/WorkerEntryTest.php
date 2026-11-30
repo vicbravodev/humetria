@@ -347,7 +347,7 @@ it('offers the notices after a first mark, saying what they will say before the 
     accessible(reopenStart($page)
         ->assertSee('¿Le avisamos?')
         ->assertSee('¿Le avisamos cuando Recursos Humanos revise sus marcas sin internet o responda sus correcciones?')
-        ->assertSee('Tiene un aviso en Humetría')
+        ->assertSee('El aviso solo dirá «Registro de jornada» y qué pasó, sin nombres ni horas.')
         ->assertSee('Sí, avisarme')
         ->assertSee('Ahora no')
         ->assertScript(spilledOut(), '')

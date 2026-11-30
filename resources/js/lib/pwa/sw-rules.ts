@@ -72,11 +72,12 @@ export function shellUrl(scope: string): string {
 
 /**
  * What a push shows when it says nothing the app knows (an old push, one that does not decrypt, an unknown kind). iOS revokes a
- * subscription whose push shows nothing, so a push always shows something.
+ * subscription whose push shows nothing, so a push always shows something. Fixed here, never read from the network: the phone
+ * may have none when the push arrives. No name in it, not even the platform's: the app on the phone is the company's.
  */
 export const NOTICE = {
-    title: 'Humetría',
-    body: 'Tiene un aviso en Humetría',
+    title: 'Tiene un aviso nuevo',
+    body: 'Abra la app para verlo',
 } as const;
 
 /**
@@ -87,13 +88,16 @@ const NOTICES = new Map<string, { title: string; body: string }>([
     [
         'mark_reviewed',
         {
-            title: 'Humetría',
+            title: 'Registro de jornada',
             body: 'Recursos Humanos revisó una de sus marcas',
         },
     ],
     [
         'correction_resolved',
-        { title: 'Humetría', body: 'Respondieron su solicitud de corrección' },
+        {
+            title: 'Registro de jornada',
+            body: 'Respondieron su solicitud de corrección',
+        },
     ],
 ]);
 

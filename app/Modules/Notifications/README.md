@@ -7,12 +7,16 @@ módulo con su carpeta `Notifications/` y WhatsApp sale solo por `Messaging`.
 
 El aviso lleva un cuerpo cifrado a las llaves del teléfono (RFC 8291, `aes128gcm`) con una sola palabra: `{"kind": "mark_reviewed"}` o
 `{"kind": "correction_resolved"}` (`PushKind`). El servicio push (Apple, Google, Mozilla) y quien esté en el camino ven solo texto cifrado.
-El service worker (`resources/js/sw/sw.ts`) lo lee y muestra el texto fijo de ese tipo (`noticeOf` de `resources/js/lib/pwa/sw-rules.ts`):
+El service worker (`resources/js/sw/sw.ts`) lo lee y muestra el texto fijo de ese tipo (`noticeOf` de `resources/js/lib/pwa/sw-rules.ts`),
+con el título «Registro de jornada»:
 
 - `mark_reviewed`: «Recursos Humanos revisó una de sus marcas».
 - `correction_resolved`: «Respondieron su solicitud de corrección».
-- Cualquier otra cosa (un aviso viejo, un cuerpo que no se lee, un tipo desconocido): «Tiene un aviso en Humetría». Un aviso que no muestra
-  nada hace que iOS revoque la suscripción, así que siempre se muestra algo.
+- Cualquier otra cosa (un aviso viejo, un cuerpo que no se lee, un tipo desconocido): «Tiene un aviso nuevo» («Abra la app para verlo»).
+  Un aviso que no muestra nada hace que iOS revoque la suscripción, así que siempre se muestra algo.
+
+Ningún texto nombra a la plataforma: la app del teléfono es la de la empresa. El texto vive en el service worker y nunca se pide a la red al
+llegar el aviso (el teléfono puede no tenerla). El ícono sigue siendo el de Humetría hasta que haya ícono por empresa.
 
 El aviso nunca lleva nombre, hora, empresa, id ni el resultado (verificada o incorrecta, aprobada o rechazada): el detalle se ve en Mi
 semana al abrir la app. `PushNotifier::notify($employeeId, PushKind $kind)` recibe a la persona y el tipo, un enum cerrado; no hay por
