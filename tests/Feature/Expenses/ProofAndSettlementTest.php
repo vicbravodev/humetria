@@ -59,8 +59,8 @@ beforeEach(function (): void {
     config(['filesystems.expense_files' => 'fake-expense_files']);
     Storage::fake('fake-expense_files');
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana Solís', 'email' => 'ana@acme.test']);
-    $this->carla = memberOf($this->tenant, TenantRole::Accounting);
-    $this->owner = ownerOf($this->tenant);
+    $this->carla = accountantOf($this->tenant);
+    $this->owner = inRoster(ownerOf($this->tenant), $this->tenant);
     $this->hotel = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Hospedaje']);
     $this->taxi = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Transporte']);
 });
@@ -151,7 +151,7 @@ it('keeps a reimbursement in review while a receipt is rejected', function (): v
 it('lets one accountant review a receipt: the second one is told it was answered', function (): void {
     $request = inReview();
     reviewLine(lineOf($request, $this->hotel), true);
-    $other = Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id);
+    $other = Decider::accountant(accountantOf($this->tenant)->id);
 
     reviewLine(lineOf($request, $this->taxi), true);
 
@@ -594,7 +594,7 @@ it('settles an advance once when two accountants accept its last receipt at once
     reviewLine($last, true);
 
     // The second waits for the first, and finds the advance settled.
-    expect(fn () => reviewLine($last, true, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id)))->toThrow(AlreadyDecided::class);
+    expect(fn () => reviewLine($last, true, Decider::accountant(accountantOf($this->tenant)->id)))->toThrow(AlreadyDecided::class);
     expect(ExpenseRequest::query()->where('parent_request_id', $advance->id)->count())->toBe(1);
 });
 
@@ -705,7 +705,7 @@ it('confirms no return of a reimbursement', function (): void {
 it('never lets an accountant confirm the return of what they asked for themself', function (): void {
     $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
     $advance = proven(4_200_00);
-    acceptAll($advance, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id));
+    acceptAll($advance, Decider::accountant(accountantOf($this->tenant)->id));
 
     expect(fn () => confirmReturn($advance))->toThrow(AuthorizationException::class);
     expect($advance->refresh()->status)->toBe(RequestStatus::Approved);

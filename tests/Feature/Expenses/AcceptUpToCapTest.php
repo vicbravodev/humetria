@@ -31,8 +31,8 @@ beforeEach(function (): void {
     $this->travelTo('2026-11-20 18:00:00');
     Queue::fake();
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana Solís', 'email' => 'ana@acme.test']);
-    $this->carla = memberOf($this->tenant, TenantRole::Accounting);
-    $this->owner = ownerOf($this->tenant);
+    $this->carla = accountantOf($this->tenant);
+    $this->owner = inRoster(ownerOf($this->tenant), $this->tenant);
     $this->meals = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Alimentos']);
     $this->taxi = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Transporte']);
     $this->policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id]);
