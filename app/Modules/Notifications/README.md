@@ -11,7 +11,7 @@ El service worker (`resources/js/sw/sw.ts`) lo lee y muestra el texto fijo de es
 
 - `mark_reviewed`: «Recursos Humanos revisó una de sus marcas», con el título «Registro de jornada».
 - `correction_resolved`: «Respondieron su solicitud de corrección», con el título «Registro de jornada».
-- `survey_pending`: «Tiene una encuesta pendiente». Nunca dice cuál encuesta; al tocarlo abre el inicio del portal (`/me/{slug}`), que
+- `survey_pending`: «Tiene una encuesta pendiente», con el título «Encuestas». Nunca dice cuál encuesta; al tocarlo abre el inicio del portal (`/me/{slug}`), que
   lista lo pendiente. Los otros dos abren Mi semana.
 - Cualquier otra cosa (un aviso viejo, un cuerpo que no se lee, un tipo desconocido): «Tiene un aviso nuevo» («Abra la app para verlo»).
   Un aviso que no muestra nada hace que iOS revoque la suscripción, así que siempre se muestra algo.

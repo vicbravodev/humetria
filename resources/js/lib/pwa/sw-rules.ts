@@ -117,7 +117,7 @@ const NOTICES = new Map<string, { title: string; body: string }>([
     ],
     [
         'survey_pending',
-        { title: 'Humetría', body: 'Tiene una encuesta pendiente' },
+        { title: 'Encuestas', body: 'Tiene una encuesta pendiente' },
     ],
 ]);
 

@@ -220,7 +220,7 @@ describe('noticeOf', () => {
             body: 'Respondieron su solicitud de corrección',
         });
         expect(noticeOf({ kind: 'survey_pending' })).toEqual({
-            title: 'Humetría',
+            title: 'Encuestas',
             body: 'Tiene una encuesta pendiente',
         });
     });
