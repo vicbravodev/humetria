@@ -59,7 +59,7 @@ export default function Comments({
                     view="comments"
                     privacy={{
                         icon: Lock,
-                        text: 'Sin quién lo escribió · se muestran con 10 o más',
+                        text: 'Sin quién lo escribió · se muestran desde 10 personas',
                     }}
                 />
                 <h2 className="text-h3">Comentarios sobre la empresa</h2>
@@ -111,8 +111,9 @@ export default function Comments({
                         {commentsState === 'few' && (
                             <p className="flex items-center gap-1.5 text-muted-foreground">
                                 <Lock aria-hidden className="size-4 shrink-0" />
-                                Hay menos de 10 comentarios: no se muestran para
-                                proteger a quien escribió.
+                                Escribieron menos de 10 personas: sus
+                                comentarios no se muestran para proteger a quien
+                                escribió.
                             </p>
                         )}
                     </>

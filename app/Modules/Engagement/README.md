@@ -17,11 +17,11 @@ resultados agregados. Este módulo existe sobre una promesa: **nadie en la empre
   encuesta (`Thresholds::of($survey)`), con un solo atributo de corte a la vez y supresión complementaria. Ese mínimo es
   el de la empresa (`Tenancy\Contracts\GroupMinimums`: 5 por omisión, de 1 —sin mínimo— a 50) y **se congela al lanzar**
   en `engagement_surveys.min_group`, porque la invitación se lo prometió a quien contesta; un borrador sigue el vivo. Con 1
-  ningún texto promete ocultar: avisa que el resultado de un grupo muy pequeño podría permitir identificar respuestas. Los comentarios exigen 10 (`ENGAGEMENT_MIN_COMMENTS`) y el
+  ningún texto promete ocultar: avisa que el resultado de un grupo muy pequeño podría permitir identificar respuestas. Los comentarios exigen 10 personas que escribieron (`ENGAGEMENT_MIN_COMMENTS`; cada persona escribe a lo más un texto por pregunta, así que se cuenta la pregunta con más textos, sin ligar un comentario con otro) y el
   índice de recomendación y las tendencias 30 (`ENGAGEMENT_MIN_TREND`); esas dos llaves no pueden bajar de su piso.
   Nunca se muestra el conteo exacto de un grupo oculto, y los resultados solo existen con la encuesta cerrada.
 - **El jefe nunca lee comentarios.** Recibe únicamente el resumen de IA, generado una vez al cierre. Si la IA falla o
-  está apagada, no hay resumen: jamás se cae al texto original. RH lee los originales solo desde 10 comentarios, y quien
+  está apagada, no hay resumen: jamás se cae al texto original. RH lee los originales solo desde 10 personas que escribieron, y quien
   tiene el rol `viewer` solo ve el resumen.
 - **Nada en logs ni bitácora.** Ninguna línea de log ni fila de `audit_entries` lleva respuestas, comentarios ni temas;
   `RedactSensitiveData` borra esas llaves. Un test envía una respuesta con comentarios por el flujo real y revisa los
@@ -37,11 +37,11 @@ La métrica de recomendación se llama siempre «índice de recomendación».
 
 ## Qué sale al proveedor de IA
 
-Solo en `SummarizeComments`, y solo si hay comentarios suficientes (10 o más) en el grupo:
+Solo en `SummarizeComments`, y solo si en el grupo escribieron suficientes personas (10 o más):
 
 1. **Filtro de acoso o violencia** (`CommentScreener`): recibe el bloque de comentarios y devuelve los números de los que
    describen acoso o violencia; el código los saca antes de resumir, marca la encuesta y avisa por correo a quien
-   atiende el canal de denuncias. Si tras el filtro quedan menos de 10 comentarios, no hay resumen.
+   atiende el canal de denuncias. Si tras el filtro quedan menos de 10 personas, no hay resumen.
 2. **Resumen** (`CommentSummarizer`): recibe los comentarios restantes y devuelve temas con su conteo. `SummaryGuard`
    descarta temas con menos de 3 comentarios que los respalden y citas que no estén en los comentarios.
 

@@ -70,7 +70,7 @@ final class Engagement
                     'bullets' => [
                         'Un corte a la vez, para no reconstruir grupos chicos',
                         'El mínimo se aplica después de cada filtro',
-                        'Los comentarios solo se leen con 10 o más',
+                        'Los comentarios solo se leen si los escribieron 10 personas o más',
                     ],
                     'shot' => 'engagement-03-climate-groups',
                     'alt' => 'Mapa de calor de temas por área',
@@ -139,7 +139,7 @@ final class Engagement
                     ],
                     [
                         'title' => 'Comentarios con mínimo',
-                        'text' => 'RH lee los comentarios originales solo cuando hay 10 o más; el jefe nunca los lee.',
+                        'text' => 'RH lee los comentarios originales solo cuando los escribieron 10 personas o más; el jefe nunca los lee.',
                     ],
                     [
                         'title' => 'Nadie ve una respuesta',
@@ -162,7 +162,7 @@ final class Engagement
                 ],
                 [
                     'question' => '¿Quién lee los comentarios?',
-                    'answer' => 'RH lee los comentarios originales solo cuando hay 10 o más. El jefe nunca los lee.',
+                    'answer' => 'RH lee los comentarios originales solo cuando los escribieron 10 personas o más. El jefe nunca los lee.',
                 ],
                 [
                     'question' => '¿Puedo comparar con la medición anterior?',

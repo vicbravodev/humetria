@@ -9,7 +9,8 @@ declare(strict_types=1);
 */
 return [
     /*
-    | Comments a group needs before its comments (or their summary) are shown.
+    | People who wrote in a group before its comments (or their summary) are shown: each writes at most one text per
+    | question, so the question with the most texts counts them.
     */
     'min_comments' => max(10, (int) env('ENGAGEMENT_MIN_COMMENTS', 10)),
 
