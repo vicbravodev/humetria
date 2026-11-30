@@ -82,7 +82,7 @@ it('opens the page of a candidate from their card on the board', function (): vo
     visitPage('recruitment/vacancy', "/admin/acme/recruitment/vacancies/{$vacancy->id}?stage=screening")
         ->click('Óscar Medina Ruiz')
         ->assertSee('Candidato · Técnico de mantenimiento eléctrico')
-        ->assertScript('() => window.history.state.page.component', 'recruitment/candidate')
+        ->assertScript(currentInertiaComponent('recruitment/candidate'), 'recruitment/candidate')
         ->assertScript('() => window.location.pathname', "/admin/acme/recruitment/candidates/{$candidate->id}")
         ->assertNoJavaScriptErrors();
 });

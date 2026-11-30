@@ -32,6 +32,7 @@ const MODULE_PAGES = [
     'compensation' => 'tenant.compensation.index',
     'expenses' => 'tenant.expenses.index',
     'sso' => 'tenant.sso.show',
+    'custom_surveys' => 'tenant.surveys.index',
     'recruitment' => 'tenant.recruitment.vacancies.index',
     'onboarding' => 'tenant.onboarding.index',
 ];

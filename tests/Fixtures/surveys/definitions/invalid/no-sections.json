@@ -1,0 +1,18 @@
+{
+    "mode": "anonymous",
+    "definition": {
+        "sections": [],
+        "fields": [
+            {
+                "key": "f_course01",
+                "label": "Curso"
+            },
+            {
+                "key": "f_teacher1",
+                "label": "Instructor"
+            }
+        ]
+    },
+    "path": "sections",
+    "message": "Agrega al menos una sección."
+}

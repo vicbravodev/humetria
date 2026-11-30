@@ -25,7 +25,7 @@ final class ErrorPage
 
     /** What a throttled response says about trying again, kept on the page that replaces it. */
     /** The pages whoever is not in the panel opens with their own link, spoken to as «usted». */
-    public const array WORKER_ROUTES = ['survey.*', 'engagement.survey.*', 'complaints.public.*', 'complaints.follow-up.*', 'portal.*', 'attendance.device.*', 'worker.*', 'workers.*']; // @pest-mutate-ignore: RemoveArrayItem
+    public const array WORKER_ROUTES = ['survey.*', 'engagement.survey.*', 'complaints.public.*', 'complaints.follow-up.*', 'portal.*', 'attendance.device.*', 'worker.*', 'workers.*', 'surveys.kiosk.*', 'surveys.respond.*', 'surveys.open.*']; // @pest-mutate-ignore: RemoveArrayItem
 
     private const array KEPT_HEADERS = ['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset']; // @pest-mutate-ignore: RemoveArrayItem
 

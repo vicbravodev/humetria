@@ -241,6 +241,7 @@ return [
     ],
 
     'attributes' => [
+        'respondent_name' => 'nombre',
         // Ingreso: a document of the catalog.
         'required' => 'obligatorio',
         'active' => 'activo',
@@ -452,6 +453,10 @@ return [
         'activities' => 'actividades principales',
         'area' => 'área',
         'closes_on' => 'fecha de cierre',
+        'opens_on' => 'fecha de apertura',
+        'field_values' => 'campos de la aplicación',
+        'expected_count' => 'personas esperadas',
+        'entry' => 'entrada',
         'code' => 'código',
         'message_id' => 'mensaje',
         'reason' => 'motivo',
@@ -562,6 +567,8 @@ return [
         'trade_name' => 'nombre comercial',
         'type' => 'tipo de cuenta',
         'user_id' => 'integrante',
+        'template' => 'plantilla',
+        'definition' => 'encuesta',
         'visit_authorization_id' => 'autorización de la visita',
         'visited_on' => 'fecha de la visita',
         'whatsapp' => 'WhatsApp',

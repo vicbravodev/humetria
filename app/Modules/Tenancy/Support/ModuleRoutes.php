@@ -30,6 +30,7 @@ final class ModuleRoutes
             'recruitment' => ['tenant.recruitment.*'],
             'onboarding' => ['tenant.onboarding.*'],
             'sso' => ['tenant.sso.*'],
+            'custom_surveys' => ['tenant.surveys.*'],
         ];
     }
 

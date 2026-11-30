@@ -15,6 +15,13 @@ describe('noticeTarget', () => {
         });
     });
 
+    it('sends a pending survey to the start of the app, where the portal lists what is pending', () => {
+        expect(noticeTarget({ kind: 'survey_pending' }, scope)).toEqual({
+            tag: 'survey_pending',
+            url: 'https://h/me/acme',
+        });
+    });
+
     it.each([
         ['no body at all', undefined],
         ['a kind it does not know', { kind: 'something_else' }],
