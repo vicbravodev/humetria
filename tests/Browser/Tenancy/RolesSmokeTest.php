@@ -56,7 +56,7 @@ it('opens the editor of a new role', function (bool $dark, bool $mobile): void {
     visitPage('tenancy/role-editor', '/admin/acme/roles/create', $dark, $mobile)
         ->assertSee('Nuevo rol')
         ->assertSee('Empezar desde')
-        ->assertSee('Cumple la norma')
+        ->assertSee('Cumplimiento')
         ->assertSee('Vacaciones')
         ->assertSee('Sensible')
         ->assertSee('Quien tenga este rol no tiene acceso a ninguna área.')

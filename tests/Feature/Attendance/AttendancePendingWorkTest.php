@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Contracts\PendingWork;
+use App\Data\PendingItem;
+use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Support\AttendancePendingWork;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
+use Database\Factories\Attendance\MarkReviewFactory;
+
+mutates(AttendancePendingWork::class);
+
+beforeEach(function (): void {
+    workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
+    $this->travelTo('2026-11-04 18:00:00');
+    $this->hr = memberHolding($this->tenant, ['manage-attendance', 'view-attendance']);
+    $this->center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Planta Apodaca', 'timezone' => 'America/Tijuana']);
+    $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'name' => 'Ana Solís']);
+    $this->source = resolve(AttendancePendingWork::class);
+});
+
+/** @param  array<string, mixed>  $attributes */
+function correctionOf(Employee $person, array $attributes = []): CorrectionRequest
+{
+    return CorrectionRequest::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, ...$attributes]);
+}
+
+/** An accepted mark made without a connection by `$person`, received at `$receivedAt` (now when null). */
+function offlineMarkOf(Employee $person, ?string $receivedAt = null): AttendanceOfflineMark
+{
+    $now = now();
+    test()->travelTo($receivedAt ?? $now);
+    $delivery = AttendanceOfflineMarkFactory::new()->accepted()->createOne(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id]);
+    test()->travelTo($now);
+
+    return $delivery;
+}
+
+it('is one of the sources of Pendientes, of Asistencia', function (): void {
+    expect(array_map(fn (PendingWork $source): string => $source::class, [...app()->tagged(PendingWork::TAG)]))->toContain(AttendancePendingWork::class)
+        ->and($this->source->module())->toBe('attendance');
+});
+
+it('applies only to whoever manages attendance', function (): void {
+    expect($this->source->appliesTo($this->hr))->toBeTrue()
+        ->and($this->source->appliesTo(memberOf($this->tenant, TenantRole::Committee)))->toBeFalse();
+});
+
+it('brings a pending correction: the day of the mark in the person\'s center, who asked, their center and where to answer it', function (): void {
+    // 05:00 UTC on the 3rd is still the 2nd in Tijuana; the request arrived at 03:00 UTC on the 4th, the 3rd in Mexico City.
+    $request = correctionOf($this->ana, ['proposed_at' => '2026-11-03 05:00:00', 'created_at' => '2026-11-04 03:00:00']);
+    correctionOf($this->ana, ['status' => CorrectionStatus::Rejected, 'resolved_by' => $this->hr->id, 'resolved_at' => '2026-11-04 10:00:00', 'note' => 'Sin evidencia.']);
+
+    expect($this->source->items($this->hr, 10))->toEqual([new PendingItem(
+        'attendance',
+        'Corrección de marca del 2 nov',
+        'Ana Solís',
+        'Planta Apodaca',
+        '2026-11-03',
+        null,
+        "/admin/acme/attendance/corrections?status=pending&request={$request->id}",
+        'Revisar',
+    )])->and($this->source->count($this->hr))->toBe(1);
+});
+
+it('brings a mark made without a connection that nobody reviewed, opened in its queue, not a reviewed nor a rejected one', function (): void {
+    $pending = offlineMarkOf($this->ana, '2026-11-02 03:00:00');
+    MarkReviewFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'mark_id' => offlineMarkOf($this->ana)->mark_id]);
+    AttendanceOfflineMarkFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id]);
+
+    expect($this->source->items($this->hr, 10))->toEqual([new PendingItem(
+        'attendance',
+        'Marca sin conexión por revisar',
+        'Ana Solís',
+        'Planta Apodaca',
+        '2026-11-01',
+        null,
+        "/admin/acme/attendance/corrections?status=offline&request={$pending->mark_id}",
+        'Revisar',
+    )])->and($this->source->count($this->hr))->toBe(1);
+});
+
+it('hands the one that has waited longest first, of both kinds, up to the limit, and counts them all', function (): void {
+    offlineMarkOf($this->ana, '2026-11-03 18:00:00');
+    correctionOf($this->ana, ['created_at' => '2026-11-01 18:00:00']);
+    offlineMarkOf($this->ana, '2026-11-02 18:00:00');
+    correctionOf($this->ana, ['created_at' => '2026-11-04 17:00:00']);
+
+    $since = fn (int $limit): array => array_map(fn (PendingItem $item): string => $item->since, $this->source->items($this->hr, $limit));
+
+    expect($since(1))->toBe(['2026-11-01'])
+        ->and($since(3))->toBe(['2026-11-01', '2026-11-02', '2026-11-03'])
+        ->and($since(10))->toBe(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04'])
+        ->and($this->source->count($this->hr))->toBe(4);
+});
+
+it('never brings the corrections nor the marks of another company', function (): void {
+    $other = Tenant::factory()->create();
+    $stranger = Employee::factory()->create(['tenant_id' => $other->id]);
+    correctionOf($stranger);
+    offlineMarkOf($stranger);
+
+    expect($this->source->items($this->hr, 10))->toBe([])
+        ->and($this->source->count($this->hr))->toBe(0);
+});
+
+it('counts both kinds in one query', function (): void {
+    correctionOf($this->ana);
+    offlineMarkOf($this->ana);
+
+    // Its roles and permissions, which a panel page has already read.
+    $this->source->appliesTo($this->hr);
+
+    $this->expectsDatabaseQueryCount(1);
+    expect($this->source->count($this->hr))->toBe(2);
+});
+
+it('reads its rows in the same queries whatever their number', function (): void {
+    foreach (range(1, 3) as $ignored) {
+        $person = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+        correctionOf($person);
+        offlineMarkOf($person);
+    }
+
+    // Its roles and permissions, which a panel page has already read.
+    $this->source->appliesTo($this->hr);
+
+    // The corrections, the marks, the people and their areas, the work centers, their zones, the company's zone and its slug.
+    $this->expectsDatabaseQueryCount(8);
+    expect($this->source->items($this->hr, 10))->toHaveCount(6);
+});
+
+it('needs the page it links to: whoever may resolve but not view attendance gets nothing', function (): void {
+    workIn($company = Tenant::factory()->create());
+    $blind = memberHolding($company, ['manage-attendance']);
+    $person = Employee::factory()->create(['tenant_id' => $company->id]);
+    correctionOf($person);
+    offlineMarkOf($person);
+
+    expect($this->source->appliesTo($blind))->toBeFalse()
+        ->and($this->source->count($blind))->toBe(0)
+        ->and($this->source->items($blind, 10))->toBe([]);
+});

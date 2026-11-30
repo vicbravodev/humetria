@@ -6,6 +6,7 @@ const WHAT: Record<string, string> = {
     ListPendingActions: 'los pendientes',
     SearchRegulations: 'la normativa',
     GetFirstSteps: 'tus primeros pasos',
+    GetMyPending: 'tus pendientes',
 };
 
 /** What Humi is looking at, in a line over the answer: «Consultando…» while it runs, «Consulté…» once it is done. */

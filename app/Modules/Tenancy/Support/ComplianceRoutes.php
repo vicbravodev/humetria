@@ -39,8 +39,12 @@ final class ComplianceRoutes
             'tenant.sso.*',
             'tenant.channels.*',
             'tenant.settings.*',
+            // The «Ajustes» of the tools above; a union has none of them.
+            'tenant.tool-settings.*',
             'tenant.recruitment.*',
             'tenant.onboarding.*',
+            // Pendientes gathers what the tools above send; a union has none of them.
+            'tenant.pending.*',
         ];
     }
 }

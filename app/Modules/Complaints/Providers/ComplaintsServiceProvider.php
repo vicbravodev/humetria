@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Complaints\Providers;
 
+use App\Contracts\PendingWork;
 use App\Modules\Complaints\Contracts\ComplaintActivity;
 use App\Modules\Complaints\Contracts\ComplaintChannels;
 use App\Modules\Complaints\Contracts\ComplaintsToAcknowledge;
@@ -14,6 +15,7 @@ use App\Modules\Complaints\Support\AddressKey;
 use App\Modules\Complaints\Support\CompanyComplaintActivity;
 use App\Modules\Complaints\Support\CompanyComplaintChannels;
 use App\Modules\Complaints\Support\CompanyComplaintsToAcknowledge;
+use App\Modules\Complaints\Support\ComplaintsPendingWork;
 use App\Modules\Complaints\Support\ComplaintsWorkerSection;
 use App\Modules\Complaints\Support\RandomReferenceSource;
 use App\Modules\Complaints\Support\ReferenceSource;
@@ -42,6 +44,7 @@ final class ComplaintsServiceProvider extends ServiceProvider
         $this->app->bind(ComplaintsToAcknowledge::class, CompanyComplaintsToAcknowledge::class);
         $this->app->bind(ReferenceSource::class, RandomReferenceSource::class);
         $this->app->tag([ComplaintsWorkerSection::class], 'worker.sections');
+        $this->app->tag([ComplaintsPendingWork::class], PendingWork::TAG);
     }
 
     public function boot(): void

@@ -124,6 +124,8 @@ it('takes RH from the sidebar to Accesos, lighting it', function (): void {
     $url = accessPanel();
 
     visit($url)
+        // Accesos is under «Personas», folded until it is opened.
+        ->click('[data-sidebar="group-label"] >> text=Personas')
         ->click('[data-sidebar="sidebar"] >> text=Accesos')
         ->waitForText('Invítala para que cree la suya')
         ->assertPathIs("{$url}/access")

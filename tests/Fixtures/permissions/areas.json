@@ -15,8 +15,23 @@
         "extraLabels": {}
     },
     {
-        "key": "organization",
+        "key": "assistant",
         "section": "general",
+        "label": "Humi, el asistente",
+        "levels": {
+            "none": [],
+            "use": ["use-assistant"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "use": "Usar"
+        },
+        "extras": [],
+        "extraLabels": {}
+    },
+    {
+        "key": "organization",
+        "section": "people",
         "label": "Centros de trabajo y empleados",
         "levels": {
             "none": [],
@@ -32,8 +47,43 @@
         "extraLabels": {}
     },
     {
+        "key": "org-chart",
+        "section": "people",
+        "label": "Organigrama",
+        "levels": {
+            "none": [],
+            "view": ["view-org-chart"],
+            "manage": ["view-org-chart", "manage-org-chart"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": [],
+        "extraLabels": {}
+    },
+    {
+        "key": "onboarding",
+        "section": "people",
+        "label": "Ingreso",
+        "levels": {
+            "none": [],
+            "view": ["view-onboarding"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver"
+        },
+        "extras": ["review-onboarding-documents", "manage-onboarding-settings"],
+        "extraLabels": {
+            "review-onboarding-documents": "Revisar los documentos de cada persona nueva (aceptar o rechazar)",
+            "manage-onboarding-settings": "Configurar los documentos que se piden al ingresar"
+        }
+    },
+    {
         "key": "worker-access",
-        "section": "general",
+        "section": "people",
         "label": "Acceso de trabajadores",
         "levels": {
             "none": [],
@@ -49,19 +99,103 @@
         "extraLabels": {}
     },
     {
-        "key": "assistant",
-        "section": "general",
-        "label": "Humi, el asistente",
+        "key": "recruitment",
+        "section": "talent",
+        "label": "Reclutamiento",
         "levels": {
             "none": [],
-            "use": ["use-assistant"]
+            "view": ["view-recruitment"],
+            "manage": ["view-recruitment", "manage-vacancies"]
         },
         "levelLabels": {
             "none": "Sin acceso",
-            "use": "Usar"
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": [
+            "review-candidates",
+            "approve-requisitions",
+            "approve-offers",
+            "manage-recruitment-settings",
+            "manage-candidate-privacy"
+        ],
+        "extraLabels": {
+            "review-candidates": "Revisar candidatos (su CV y su ficha)",
+            "approve-requisitions": "Aprobar requisiciones de personal",
+            "approve-offers": "Aprobar ofertas antes de enviarlas",
+            "manage-recruitment-settings": "Configurar reclutamiento (aviso de privacidad, retención y plantillas)",
+            "manage-candidate-privacy": "Atender la privacidad de candidatos (solicitudes ARCO)"
+        }
+    },
+    {
+        "key": "attendance",
+        "section": "time",
+        "label": "Asistencia",
+        "levels": {
+            "none": [],
+            "view": ["view-attendance"],
+            "manage": ["view-attendance", "manage-attendance"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
         },
         "extras": [],
         "extraLabels": {}
+    },
+    {
+        "key": "vacations",
+        "section": "time",
+        "label": "Vacaciones",
+        "levels": {
+            "none": [],
+            "view": ["view-vacations"],
+            "manage": ["view-vacations", "manage-vacations"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": [],
+        "extraLabels": {}
+    },
+    {
+        "key": "compensation",
+        "section": "pay",
+        "label": "Compensación",
+        "levels": {
+            "none": [],
+            "view": ["view-compensation"],
+            "manage": ["view-compensation", "manage-compensation"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": [],
+        "extraLabels": {}
+    },
+    {
+        "key": "expenses",
+        "section": "pay",
+        "label": "Gastos",
+        "levels": {
+            "none": [],
+            "view": ["view-expenses"],
+            "manage": ["view-expenses", "manage-expenses"]
+        },
+        "levelLabels": {
+            "none": "Sin acceso",
+            "view": "Ver",
+            "manage": "Administrar"
+        },
+        "extras": ["approve-expenses-accounting"],
+        "extraLabels": {
+            "approve-expenses-accounting": "Aprobar como contabilidad"
+        }
     },
     {
         "key": "nom035",
@@ -132,23 +266,6 @@
         }
     },
     {
-        "key": "complaints",
-        "section": "compliance",
-        "label": "Canal de quejas",
-        "levels": {
-            "none": [],
-            "handle": ["handle-complaints"],
-            "manage": ["handle-complaints", "manage-complaint-channel"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "handle": "Atender",
-            "manage": "Administrar"
-        },
-        "extras": [],
-        "extraLabels": {}
-    },
-    {
         "key": "climate",
         "section": "listening",
         "label": "Clima laboral",
@@ -202,137 +319,20 @@
         }
     },
     {
-        "key": "attendance",
-        "section": "operations",
-        "label": "Asistencia",
+        "key": "complaints",
+        "section": "listening",
+        "label": "Canal de quejas",
         "levels": {
             "none": [],
-            "view": ["view-attendance"],
-            "manage": ["view-attendance", "manage-attendance"]
+            "handle": ["handle-complaints"],
+            "manage": ["handle-complaints", "manage-complaint-channel"]
         },
         "levelLabels": {
             "none": "Sin acceso",
-            "view": "Ver",
+            "handle": "Atender",
             "manage": "Administrar"
         },
         "extras": [],
         "extraLabels": {}
-    },
-    {
-        "key": "vacations",
-        "section": "operations",
-        "label": "Vacaciones",
-        "levels": {
-            "none": [],
-            "view": ["view-vacations"],
-            "manage": ["view-vacations", "manage-vacations"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "view": "Ver",
-            "manage": "Administrar"
-        },
-        "extras": [],
-        "extraLabels": {}
-    },
-    {
-        "key": "expenses",
-        "section": "operations",
-        "label": "Gastos",
-        "levels": {
-            "none": [],
-            "view": ["view-expenses"],
-            "manage": ["view-expenses", "manage-expenses"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "view": "Ver",
-            "manage": "Administrar"
-        },
-        "extras": ["approve-expenses-accounting"],
-        "extraLabels": {
-            "approve-expenses-accounting": "Aprobar como contabilidad"
-        }
-    },
-    {
-        "key": "org-chart",
-        "section": "operations",
-        "label": "Organigrama",
-        "levels": {
-            "none": [],
-            "view": ["view-org-chart"],
-            "manage": ["view-org-chart", "manage-org-chart"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "view": "Ver",
-            "manage": "Administrar"
-        },
-        "extras": [],
-        "extraLabels": {}
-    },
-    {
-        "key": "compensation",
-        "section": "operations",
-        "label": "Compensación",
-        "levels": {
-            "none": [],
-            "view": ["view-compensation"],
-            "manage": ["view-compensation", "manage-compensation"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "view": "Ver",
-            "manage": "Administrar"
-        },
-        "extras": [],
-        "extraLabels": {}
-    },
-    {
-        "key": "recruitment",
-        "section": "operations",
-        "label": "Reclutamiento",
-        "levels": {
-            "none": [],
-            "view": ["view-recruitment"],
-            "manage": ["view-recruitment", "manage-vacancies"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "view": "Ver",
-            "manage": "Administrar"
-        },
-        "extras": [
-            "review-candidates",
-            "approve-requisitions",
-            "approve-offers",
-            "manage-recruitment-settings",
-            "manage-candidate-privacy"
-        ],
-        "extraLabels": {
-            "review-candidates": "Revisar candidatos (su CV y su ficha)",
-            "approve-requisitions": "Aprobar requisiciones de personal",
-            "approve-offers": "Aprobar ofertas antes de enviarlas",
-            "manage-recruitment-settings": "Configurar reclutamiento (aviso de privacidad, retención y plantillas)",
-            "manage-candidate-privacy": "Atender la privacidad de candidatos (solicitudes ARCO)"
-        }
-    },
-    {
-        "key": "onboarding",
-        "section": "operations",
-        "label": "Ingreso",
-        "levels": {
-            "none": [],
-            "view": ["view-onboarding"]
-        },
-        "levelLabels": {
-            "none": "Sin acceso",
-            "view": "Ver"
-        },
-        "extras": ["review-onboarding-documents", "manage-onboarding-settings"],
-        "extraLabels": {
-            "review-onboarding-documents": "Revisar los documentos de cada persona nueva (aceptar o rechazar)",
-            "manage-onboarding-settings": "Configurar los documentos que se piden al ingresar"
-        }
     }
 ]

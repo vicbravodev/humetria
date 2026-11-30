@@ -101,7 +101,7 @@ it('tells anyone else only what they themselves can do, area by area, with what 
 
     expect($line['link'])->toBe("/admin/{$this->a->slug}")
         ->and($line['summary'])->toStartWith('Tu acceso: Panel: Ver; NOM-035: Ver, y ve los tamizajes de la Guía I; Clima laboral: Administrar.')
-        ->and($line['summary'])->toContain('Sin acceso: Centros de trabajo y empleados, ')
+        ->and($line['summary'])->toContain('Sin acceso: Humi, el asistente, Centros de trabajo y empleados, ')
         ->and($line['summary'])->toContain('Pulso')
         ->and($line['summary'])->not->toContain('roles propios')
         ->and($line['summary'])->not->toContain('Auditoría');

@@ -26,33 +26,21 @@ final class PermissionAreas
 
         return [
             'dashboard' => ['label' => 'Panel', 'levels' => ['none' => self::NONE, 'view' => ['label' => 'Ver', 'permissions' => ['view-dashboard']]], 'extras' => []],
+            'assistant' => ['label' => 'Humi, el asistente', 'levels' => ['none' => self::NONE, 'use' => ['label' => 'Usar', 'permissions' => ['use-assistant']]], 'extras' => []],
             'organization' => ['label' => 'Centros de trabajo y empleados', 'levels' => [
                 'none' => self::NONE,
                 'view' => ['label' => 'Ver', 'permissions' => ['view-work-centers']],
                 'manage' => ['label' => 'Administrar', 'permissions' => ['view-work-centers', 'manage-organization']],
             ], 'extras' => []],
-            'worker-access' => self::ladder('Acceso de trabajadores', 'worker-access'),
-            'assistant' => ['label' => 'Humi, el asistente', 'levels' => ['none' => self::NONE, 'use' => ['label' => 'Usar', 'permissions' => ['use-assistant']]], 'extras' => []],
-            'nom035' => ['label' => 'NOM-035', 'levels' => [
-                'none' => self::NONE,
-                'view' => ['label' => 'Ver', 'permissions' => $nom035],
-                'manage' => ['label' => 'Administrar', 'permissions' => [...$nom035, 'manage-campaigns', 'manage-interventions', 'manage-disclosure']],
-            ], 'extras' => ['view-trauma-screenings' => 've los tamizajes de la Guía I']],
-            'telework' => self::ladder('NOM-037, teletrabajo', 'telework', ['review-workplaces' => 'revisa espacios de teletrabajo']),
-            'seating' => self::ladder('Ley Silla', 'seating', ['assess-seating' => 'evalúa el riesgo de Ley Silla']),
-            'complaints' => ['label' => 'Canal de quejas', 'levels' => [
-                'none' => self::NONE,
-                'handle' => ['label' => 'Atender', 'permissions' => ['handle-complaints']],
-                'manage' => ['label' => 'Administrar', 'permissions' => ['handle-complaints', 'manage-complaint-channel']],
-            ], 'extras' => []],
-            'climate' => self::ladder('Clima laboral', 'climate'),
-            'pulse' => self::ladder('Pulso', 'pulse'),
-            'surveys' => self::ladder('Encuestas', 'surveys', ['view-all-surveys' => 've todas las encuestas']),
-            'attendance' => self::ladder('Asistencia', 'attendance'),
-            'vacations' => self::ladder('Vacaciones', 'vacations'),
-            'expenses' => self::ladder('Gastos', 'expenses', ['approve-expenses-accounting' => 'aprueba gastos como contabilidad']),
             'org-chart' => self::ladder('Organigrama', 'org-chart'),
-            'compensation' => self::ladder('Compensación', 'compensation'),
+            'onboarding' => ['label' => 'Ingreso', 'levels' => [
+                'none' => self::NONE,
+                'view' => ['label' => 'Ver', 'permissions' => ['view-onboarding']],
+            ], 'extras' => [
+                'review-onboarding-documents' => 'revisa los documentos de ingreso',
+                'manage-onboarding-settings' => 'configura los documentos que se piden al ingresar',
+            ]],
+            'worker-access' => self::ladder('Acceso de trabajadores', 'worker-access'),
             'recruitment' => ['label' => 'Reclutamiento', 'levels' => [
                 'none' => self::NONE,
                 'view' => ['label' => 'Ver', 'permissions' => ['view-recruitment']],
@@ -64,13 +52,25 @@ final class PermissionAreas
                 'manage-recruitment-settings' => 'configura reclutamiento',
                 'manage-candidate-privacy' => 'atiende la privacidad de candidatos',
             ]],
-            'onboarding' => ['label' => 'Ingreso', 'levels' => [
+            'attendance' => self::ladder('Asistencia', 'attendance'),
+            'vacations' => self::ladder('Vacaciones', 'vacations'),
+            'compensation' => self::ladder('Compensación', 'compensation'),
+            'expenses' => self::ladder('Gastos', 'expenses', ['approve-expenses-accounting' => 'aprueba gastos como contabilidad']),
+            'nom035' => ['label' => 'NOM-035', 'levels' => [
                 'none' => self::NONE,
-                'view' => ['label' => 'Ver', 'permissions' => ['view-onboarding']],
-            ], 'extras' => [
-                'review-onboarding-documents' => 'revisa los documentos de ingreso',
-                'manage-onboarding-settings' => 'configura los documentos que se piden al ingresar',
-            ]],
+                'view' => ['label' => 'Ver', 'permissions' => $nom035],
+                'manage' => ['label' => 'Administrar', 'permissions' => [...$nom035, 'manage-campaigns', 'manage-interventions', 'manage-disclosure']],
+            ], 'extras' => ['view-trauma-screenings' => 've los tamizajes de la Guía I']],
+            'telework' => self::ladder('NOM-037, teletrabajo', 'telework', ['review-workplaces' => 'revisa espacios de teletrabajo']),
+            'seating' => self::ladder('Ley Silla', 'seating', ['assess-seating' => 'evalúa el riesgo de Ley Silla']),
+            'climate' => self::ladder('Clima laboral', 'climate'),
+            'pulse' => self::ladder('Pulso', 'pulse'),
+            'surveys' => self::ladder('Encuestas', 'surveys', ['view-all-surveys' => 've todas las encuestas']),
+            'complaints' => ['label' => 'Canal de quejas', 'levels' => [
+                'none' => self::NONE,
+                'handle' => ['label' => 'Atender', 'permissions' => ['handle-complaints']],
+                'manage' => ['label' => 'Administrar', 'permissions' => ['handle-complaints', 'manage-complaint-channel']],
+            ], 'extras' => []],
         ];
     }
 

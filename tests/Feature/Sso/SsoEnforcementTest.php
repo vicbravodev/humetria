@@ -29,6 +29,17 @@ it('does it for a page that loads by script too, by telling Inertia where to go'
     $this->actingAs($member)->get(route('tenant.dashboard', $tenant), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertStatus(409)->assertHeader('X-Inertia-Location', route('sso.start', 'acme'));
 });
 
+it('tells no count of Pendientes to a member who came in with a password, not even the one loaded after the page', function (): void {
+    [$tenant, , $member] = ssoEnforced();
+
+    $this->actingAs($member)->get(route('tenant.dashboard', $tenant), [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data' => 'pending',
+    ])->assertStatus(409)->assertHeader('X-Inertia-Location', route('sso.start', 'acme'));
+});
+
 it('lets in the member who signed in through the company provider', function (): void {
     [$tenant, , $member] = ssoEnforced();
 

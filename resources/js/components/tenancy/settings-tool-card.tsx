@@ -1,21 +1,23 @@
 import { Link } from '@inertiajs/react';
-import { Receipt } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
 import ToolIcon from '@/components/humetria/tool-icon';
 import type { SettingsTool } from '@/lib/settings-tools';
 import { toPath } from '@/lib/utils';
 
-/** One tool in «Por herramienta»: its icon and name, what is set there, and the way into each of its settings pages. */
+/**
+ * One tool in «Por herramienta»: its icon (its own drawing, or its menu entry's icon where it has none: Gastos,
+ * Reclutamiento, Ingresos) and name, what is set there, and the way into each of its settings pages.
+ */
 export default function SettingsToolCard({ tool }: { tool: SettingsTool }) {
     return (
         <section className="flex flex-col gap-3 card p-6">
             <h3 className="flex items-center gap-3 text-card-title">
                 <IconTile
                     mark={
-                        tool.tool === 'expenses' ? (
-                            <Receipt aria-hidden className="size-5" />
+                        typeof tool.mark === 'string' ? (
+                            <ToolIcon tool={tool.mark} className="size-5" />
                         ) : (
-                            <ToolIcon tool={tool.tool} className="size-5" />
+                            <tool.mark aria-hidden className="size-5" />
                         )
                     }
                 />

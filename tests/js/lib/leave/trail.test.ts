@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import { leaveTrail } from '@/lib/leave/trail';
 
 describe('leaveTrail', () => {
-    it('opens with the family and Vacaciones, then the page', () => {
+    it('opens with its group, Tiempo, and Vacaciones, then the page', () => {
         expect(leaveTrail('Resumen')).toEqual([
-            { title: 'Ordena tu operación' },
+            { title: 'Tiempo' },
             { title: 'Vacaciones' },
             { title: 'Resumen' },
         ]);
@@ -18,7 +18,7 @@ describe('leaveTrail', () => {
                 'Sra. Sara Gutiérrez',
             ),
         ).toEqual([
-            { title: 'Ordena tu operación' },
+            { title: 'Tiempo' },
             { title: 'Vacaciones' },
             { title: 'Saldos', href: '/admin/acme/vacations/balances' },
             { title: 'Sra. Sara Gutiérrez' },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { activeChild, mainNavItems } from '@/lib/app-navigation';
 import { handlesCasesOnly } from '@/lib/complaints-navigation';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
+import { listeningNavItems, timeNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { coverage, templateCan } from '../support/tenant-can';
 import type { CurrentTenant } from '@/types';
@@ -64,7 +64,7 @@ const tenant = (
 });
 
 describe('the complaints in the navigation', () => {
-    it('offers whoever handles and manages them the cases first, then the channel and who handles it', () => {
+    it('offers whoever handles and manages them the cases first, then the Ajustes with the channel and who handles it', () => {
         const quejas = listeningNavItems(tenant('owner', true, true)).find(
             (item) => item.title === 'Quejas',
         );
@@ -74,8 +74,7 @@ describe('the complaints in the navigation', () => {
             quejas?.children?.map((child) => [child.title, toUrl(child.href)]),
         ).toEqual([
             ['Casos', '/admin/acme/complaints'],
-            ['Canal', '/admin/acme/complaints/channel'],
-            ['Quiénes atienden', '/admin/acme/complaints/handlers'],
+            ['Ajustes', '/admin/acme/settings/tools/complaints'],
         ]);
     });
 
@@ -88,8 +87,7 @@ describe('the complaints in the navigation', () => {
             '/admin/acme/complaints/channel',
         );
         expect(quejas?.children?.map((child) => child.title)).toEqual([
-            'Canal',
-            'Quiénes atienden',
+            'Ajustes',
         ]);
     });
 
@@ -135,16 +133,18 @@ describe('the complaints in the navigation', () => {
         expect(listeningNavItems(handler)).toEqual([]);
     });
 
-    it('lights Canal on the poster and the evidence of the channel, and Casos on a case', () => {
+    it('lights Ajustes on the channel, its poster and evidence and who handles it, and Casos on a case', () => {
         const children =
             listeningNavItems(tenant('owner', true, true)).find(
                 (item) => item.title === 'Quejas',
             )?.children ?? [];
         const lit = (path: string) => activeChild(children, path)?.title;
 
-        expect(lit('/admin/acme/complaints/poster')).toBe('Canal');
-        expect(lit('/admin/acme/complaints/evidence')).toBe('Canal');
-        expect(lit('/admin/acme/complaints/channel')).toBe('Canal');
+        expect(lit('/admin/acme/complaints/poster')).toBe('Ajustes');
+        expect(lit('/admin/acme/complaints/evidence')).toBe('Ajustes');
+        expect(lit('/admin/acme/complaints/channel')).toBe('Ajustes');
+        expect(lit('/admin/acme/complaints/handlers')).toBe('Ajustes');
+        expect(lit('/admin/acme/settings/tools/complaints')).toBe('Ajustes');
         expect(lit('/admin/acme/complaints/cases/9')).toBe('Casos');
         expect(lit('/admin/acme/complaints')).toBe('Casos');
     });
@@ -185,7 +185,7 @@ describe("a role of the company's own that handles complaints", () => {
             templateCan('complaints', ['view_vacations']),
         );
 
-        expect(operationsNavItems(custom).map((item) => item.title)).toContain(
+        expect(timeNavItems(custom).map((item) => item.title)).toContain(
             'Vacaciones',
         );
     });

@@ -82,6 +82,8 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.offers.index', 'tenant.recruitment.metrics',
         // Ingresos: the files and the catalog, read only.
         'tenant.onboarding.index', 'tenant.onboarding.files.show', 'tenant.onboarding.settings.show',
+        // The «Ajustes» of each tool: a page of links to the settings pages above, only those the person sees.
+        'tenant.tool-settings.show',
     ]],
     // Comisión: inside its three tools, what its Gates let it do; the panel only to be sent on to NOM-037.
     'committee' => ['committee', [
@@ -142,6 +144,8 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.vacancies.ai.opportunities', 'tenant.recruitment.applications.assess',
         // and follows the onboarding of whoever it hires, without opening their documents.
         'tenant.onboarding.index', 'tenant.onboarding.files.show', 'tenant.onboarding.settings.show',
+        // The «Ajustes» of Reclutamiento and Ingresos: links to the settings pages above.
+        'tenant.tool-settings.show',
     ]],
 ]);
 
@@ -150,7 +154,7 @@ it('keeps the Comisión, the handlers of complaints and the recruiter inside the
 })->with([
     'committee' => ['committee', ['tenant.telework.*', 'tenant.seating.*', 'tenant.complaints.*', 'tenant.dashboard']],
     'complaints' => ['complaints', ['tenant.complaints.*', 'tenant.dashboard']],
-    'recruiter' => ['recruiter', ['tenant.recruitment.*', 'tenant.onboarding.index', 'tenant.onboarding.files.show', 'tenant.onboarding.settings.show']],
+    'recruiter' => ['recruiter', ['tenant.recruitment.*', 'tenant.onboarding.index', 'tenant.onboarding.files.show', 'tenant.onboarding.settings.show', 'tenant.tool-settings.show']],
 ]);
 
 it('lets the owner open every company route and hr all but the owner\'s', function (): void {
