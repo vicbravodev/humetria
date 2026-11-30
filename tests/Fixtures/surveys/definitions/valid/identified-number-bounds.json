@@ -1,0 +1,47 @@
+{
+    "mode": "identified",
+    "definition": {
+        "sections": [
+            {
+                "key": "s_person01",
+                "title": "",
+                "visibleWhen": null,
+                "questions": [
+                    {
+                        "key": "q_number01",
+                        "type": "number",
+                        "title": "¿Cuántos hijos tiene?",
+                        "required": false,
+                        "min": 3,
+                        "max": 3
+                    },
+                    {
+                        "key": "q_number02",
+                        "type": "number",
+                        "title": "¿Cuántos años tiene?",
+                        "required": false,
+                        "min": 18,
+                        "max": null
+                    },
+                    {
+                        "key": "q_number03",
+                        "type": "number",
+                        "title": "¿Cuánto mide?",
+                        "required": false,
+                        "min": null,
+                        "max": 2.5
+                    }
+                ]
+            }
+        ],
+        "fields": [],
+        "mainQuestionKey": null,
+        "goal": null
+    },
+    "visibility": [
+        {
+            "answers": {},
+            "visible": ["s_person01"]
+        }
+    ]
+}

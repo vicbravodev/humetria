@@ -95,7 +95,7 @@ it('opens the process at a stage from the number of the vacancies list', functio
         ->click('[aria-label="1 en Entrevista"]')
         ->assertSee('Daniel Rocha Garza')
         ->assertScript('() => new URL(window.location.href).searchParams.get("stage")', 'interview')
-        ->assertScript('() => window.history.state.page.component', 'recruitment/vacancy')
+        ->assertScript(currentInertiaComponent('recruitment/vacancy'), 'recruitment/vacancy')
         ->assertNoJavaScriptErrors();
 });
 

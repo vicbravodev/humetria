@@ -36,7 +36,7 @@ final readonly class PlanPage
                 'centers' => $tenant->isUnion() ? null : $this->use($tenant->id, CompanyLimits::CENTERS),
                 'people' => $this->use($tenant->id, CompanyLimits::SEATS),
             ],
-            'tools' => $tenant->isUnion() ? [] : array_map(fn (ModuleRow $row): array => ['label' => $row->label, 'active' => $row->enabled, 'endsOn' => $row->endsOn], array_values(array_filter($this->modules->list($tenant->id), fn (ModuleRow $row): bool => $row->existsInCode && ($row->enabled || $row->key !== Module::Sso->value)))),
+            'tools' => $tenant->isUnion() ? [] : array_map(fn (ModuleRow $row): array => ['label' => $row->label, 'active' => $row->enabled, 'endsOn' => $row->endsOn], array_values(array_filter($this->modules->list($tenant->id), fn (ModuleRow $row): bool => $row->existsInCode && ($row->enabled || Module::from($row->key)->keptWithoutPlan())))),
             'support' => ['email' => $this->supportEmail()],
         ];
     }

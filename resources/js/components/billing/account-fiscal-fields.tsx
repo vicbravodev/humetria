@@ -21,7 +21,8 @@ export default function AccountFiscalFields({
 }) {
     return (
         <>
-            <div className="grid gap-4 sm:grid-cols-3">
+            {/* The panel is 520 px from the tablet up: the regime beside the postal code, the long CFDI use on its own row. */}
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
                 <AccountCatalogField
                     name="tax_regime"
                     label="Régimen fiscal"
@@ -37,14 +38,14 @@ export default function AccountFiscalFields({
                     defaultValue={account?.postal_code ?? ''}
                     error={errors['postal_code']}
                 />
-                <AccountCatalogField
-                    name="cfdi_use"
-                    label="Uso de CFDI"
-                    options={cfdiUses}
-                    defaultValue={account?.cfdi_use ?? ''}
-                    error={errors['cfdi_use']}
-                />
             </div>
+            <AccountCatalogField
+                name="cfdi_use"
+                label="Uso de CFDI"
+                options={cfdiUses}
+                defaultValue={account?.cfdi_use ?? ''}
+                error={errors['cfdi_use']}
+            />
             <div className="grid gap-2">
                 <Label htmlFor="billing-notes">Notas del contrato</Label>
                 <Textarea

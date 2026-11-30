@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /** The tables where an anonymous answer lives: nothing in them may name a channel, a message, a link or a phone. */
-const ANSWER_TABLES = ['anonymous_responses', 'engagement_responses', 'engagement_comments', 'engagement_comment_summaries'];
+const ANSWER_TABLES = ['anonymous_responses', 'engagement_responses', 'engagement_comments', 'engagement_comment_summaries', 'survey_responses', 'survey_comments'];
 
 it('has no column in the answers that looks like a channel, a message, a token or a phone', function (string $table): void {
     expect(Schema::hasTable($table))->toBeTrue();
@@ -38,7 +38,8 @@ it('has no foreign key between the answers and the messaging tables, in either d
 
 it('keeps the channel only in the invitations', function (): void {
     expect(Schema::hasColumn('campaign_participants', 'invited_via'))->toBeTrue()
-        ->and(Schema::hasColumn('engagement_invitations', 'invited_via'))->toBeTrue();
+        ->and(Schema::hasColumn('engagement_invitations', 'invited_via'))->toBeTrue()
+        ->and(Schema::hasColumn('survey_invitations', 'invited_via'))->toBeTrue();
 });
 
 it('puts no per-person delivery data in the props of the pages RH sees', function (): void {

@@ -139,6 +139,9 @@ final class ResolveTenant
                 'manage_climate' => $user->can('manage-climate'),
                 'view_pulse' => $user->can('view-pulse'),
                 'manage_pulse' => $user->can('manage-pulse'),
+                'view_surveys' => $user->can('view-surveys'),
+                'manage_surveys' => $user->can('manage-surveys'),
+                'view_all_surveys' => $user->can('view-all-surveys'),
                 'view_worker_access' => $user->can('view-worker-access'),
                 'manage_worker_access' => $user->can('manage-worker-access'),
                 // The pages every template opens, which a role of the company's own may not: the menu hides what would answer 403.

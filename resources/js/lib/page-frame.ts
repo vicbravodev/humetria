@@ -15,6 +15,10 @@ const STANDALONE_NAMES = new Set([
     'campaigns/survey',
     // The climate and pulse survey of the person's emailed link: the same frame, no account.
     'engagement/survey',
+    // A custom survey answered by its open link: its own frame, no account.
+    'surveys/respond',
+    // The same survey on a tablet in modo tableta: its own frame, no account.
+    'surveys/kiosk',
     // The feedback a manager reads in their portal: their own link, no account.
     'engagement/portal-feedback',
     // «Nos dijeron / Haremos» in the person's portal: their own link, no account.

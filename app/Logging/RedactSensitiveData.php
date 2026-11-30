@@ -106,6 +106,8 @@ final class RedactSensitiveData implements ProcessorInterface
         'reporter_name', // @pest-mutate-ignore: RemoveArrayItem
         'respondent_kind', // @pest-mutate-ignore: RemoveArrayItem
         'respondent_text', // @pest-mutate-ignore: RemoveArrayItem
+        // Encuestas: the name a person writes on an identified open link is a person's.
+        'respondent_name', // @pest-mutate-ignore: RemoveArrayItem
         'ticket', // @pest-mutate-ignore: RemoveArrayItem
         // Registro de jornada, marks made without a connection: the list of tickets a phone keeps.
         'tickets', // @pest-mutate-ignore: RemoveArrayItem

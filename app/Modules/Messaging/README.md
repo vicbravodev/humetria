@@ -2,21 +2,21 @@
 
 Solo **transporte**: el gateway hacia WhatsApp (Cloud API de Meta, un número central de Humetria, plantillas UTILITY, solo
 salida), los webhooks de Meta y de Resend, el registro de plantillas, el consentimiento y el historial de estados de cada
-mensaje. El módulo que manda un aviso (Campaigns, Engagement…) sigue eligiendo sus canales en su propio `via()`. Diseño completo:
+mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue eligiendo sus canales en su propio `via()`. Diseño completo:
 `docs/superpowers/specs/2026-11-18-whatsapp-channel.md`.
 
 ## API pública (solo `Contracts`, `Events` y `Data`)
 
-| Contrato             | Para qué                                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `WhatsAppGateway`    | `send(OutboundMessage)` y `sendText(to, body)`: `SendOutcome` (Cloud API, nulo con `WHATSAPP_ENABLED=false`, falso en pruebas)  |
-| `ChannelConsent`     | `canSend(tenantId, channel, phone)`: canal activo con opt-in vigente y sin baja                                                 |
-| `ChannelPicker`      | un solo canal por persona (el de menor preferencia entre los activos con dato de contacto); en la demo, todos los que sirven    |
-| `TracksDelivery`     | la notificación dice a qué invitación pertenece, para seguir su entrega                                                         |
-| `InvitationLinks`    | cada módulo entrega el enlace y los parámetros de su plantilla (Campaigns, Engagement, WorkerAccess y sus avisos del portal)    |
-| `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5)                                                                     |
-| `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                               |
-| `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas |
+| Contrato             | Para qué                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `WhatsAppGateway`    | `send(OutboundMessage)` y `sendText(to, body)`: `SendOutcome` (Cloud API, nulo con `WHATSAPP_ENABLED=false`, falso en pruebas)        |
+| `ChannelConsent`     | `canSend(tenantId, channel, phone)`: canal activo con opt-in vigente y sin baja                                                       |
+| `ChannelPicker`      | un solo canal por persona (el de menor preferencia entre los activos con dato de contacto); en la demo, todos los que sirven          |
+| `TracksDelivery`     | la notificación dice a qué invitación pertenece, para seguir su entrega                                                               |
+| `InvitationLinks`    | cada módulo entrega el enlace y los parámetros de su plantilla (Campaigns, Engagement, Surveys, WorkerAccess y sus avisos del portal) |
+| `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5)                                                                           |
+| `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                                     |
+| `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas       |
 
 Los contratos se agregan en el commit que los usa; el diseño fija sus firmas.
 
@@ -41,6 +41,13 @@ alta; RH nunca reactiva. Sin baja previa, ALTA no cambia nada. Cada una recibe u
 texto libre dentro de la ventana de 24 h que abre su mensaje) por `SendWhatsAppServiceReply`: cola `whatsapp`, 3 intentos, payload
 cifrado (lleva el teléfono), sin medidor ni cobro, y con la pausa y `WHATSAPP_ENABLED`. Un mensaje se procesa una sola vez
 (`message:{id}`). El alta deja `messaging.opt_out_lifted` en logs y en la bitácora, sin teléfono ni hash.
+
+## Encuestas personalizadas (Surveys)
+
+Un tipo de invitación por modo (`survey_invitation_anonymous`, `survey_invitation_identified`), cada uno con su plantilla
+(`custom_survey_invite_anonymous_v1`, `custom_survey_invite_identified_v1`), y la aplicación como origen (`survey_application`).
+La plantilla dice solo la empresa y el último día: nunca el nombre de la encuesta, de la aplicación ni sus preguntas. Los
+recordatorios van solo por correo. Si WhatsApp falla para siempre, Surveys rota el enlace y lo manda por correo (`FallBackToMail`).
 
 ## Privacidad (invariante)
 

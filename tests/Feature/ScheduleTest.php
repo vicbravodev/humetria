@@ -44,6 +44,8 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'recruitment:delete-candidates' => '10 3 * * *',
         'recruitment:remind-talent-pool' => '0 10 * * *',
         'engagement:close-expired' => '0 * * * *',
+        'surveys:open-due' => '0 * * * *',
+        'surveys:close-expired' => '0 * * * *',
         'engagement:launch-pulses' => '0 8 * * *',
         'engagement:announce-pulses' => '10 8 * * *',
         'messaging:reconcile-unknown' => '0 * * * *',

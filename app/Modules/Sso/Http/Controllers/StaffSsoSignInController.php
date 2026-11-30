@@ -55,6 +55,8 @@ final class StaffSsoSignInController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        // Marked as a single sign-on session (Contracts/SsoSession), with no company: the provider of the platform opens none.
+        $request->session()->put(['sso.user_id' => $user->id, 'sso.tenants' => []]);
 
         return redirect()->intended(route('home'));
     }
