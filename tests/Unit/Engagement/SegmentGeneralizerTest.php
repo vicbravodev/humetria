@@ -159,3 +159,7 @@ it('leaves the company cell empty or at the minimum in any group of people', fun
     $rest = count(array_filter($result, fn (Segment $segment): bool => $segment->key() === $company));
     expect($rest === 0 || $rest >= 5)->toBeTrue("{$rest} people alone with the company");
 })->with(range(1, 25));
+
+it('gives nothing back for nobody', function (): void {
+    expect(SegmentGeneralizer::generalize([], atLeastFive()))->toBe([]);
+});
