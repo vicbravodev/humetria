@@ -21,7 +21,8 @@ use Inertia\Testing\AssertableInertia;
 mutates(ScheduleController::class, ScheduleRequest::class, BulkScheduleRequest::class, SchedulePages::class, SaveSchedules::class);
 
 /** The queries of the schedules page, whatever the number of people or schedules (one: the company's zone, for the year). */
-const SCHEDULES_PAGE_QUERIES = 19;
+// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
+const SCHEDULES_PAGE_QUERIES = 21;
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
