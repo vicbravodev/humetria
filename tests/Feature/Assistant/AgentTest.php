@@ -105,6 +105,14 @@ it('tells Humi when to ask with buttons and to leave the detail to the cards', f
     });
 });
 
+it('answers «¿qué tengo pendiente?» with what waits for the person, without asking which module', function (): void {
+    HumiAssistant::fake(['Hola.']);
+    HumiAssistant::make(scope: $this->scope)->prompt('¿Qué tengo pendiente?');
+
+    HumiAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains(instructionsOf($prompt), '«¿qué tengo pendiente?»')
+        && str_contains(instructionsOf($prompt), '`GetMyPending`'));
+});
+
 it('asks for each link as a markdown link with a short label, never as a bare path', function (): void {
     HumiAssistant::fake(['Hola.']);
     HumiAssistant::make(scope: $this->scope)->prompt('¿Dónde veo las quejas?');
