@@ -113,7 +113,7 @@ it('is the same neutral 404 for every reason the link or the center does not ope
     expect(inactiveFingerprint($response))->toEqual(inactiveFingerprint($reference))
         ->and($response->status())->toBe(404)
         ->and($kind)->toBeString();
-    $response->assertInertia(fn (Assert $page) => $page->component('disclosure-public/inactive')->missing('company'));
+    $response->assertInertia(fn (Assert $page) => $page->component('disclosure-public/inactive')->missing('company')->where('brand', null));
 })->with([
     'a made-up link' => [fn ($test) => [route('workers.show', str_repeat('b', 43)), 'link']],
     'a rotated link' => [function ($test) {
@@ -199,7 +199,7 @@ it('hands the page nothing of a person: no names, emails, ids, tokens of others 
     $json = json_encode($props) ?: '';
 
     expect($json)->not->toContain($this->hr->email)->not->toContain($this->hr->name)->not->toContain($this->tenant->id)
-        ->and(array_keys($props))->toEqualCanonicalizing(['name', 'token', 'company', 'center', 'others', 'policy', 'blocks', 'measures', 'channel', 'results']);
+        ->and(array_keys($props))->toEqualCanonicalizing(['name', 'brand', 'token', 'company', 'center', 'others', 'policy', 'blocks', 'measures', 'channel', 'results']);
 });
 
 it('hands the list of centers only their names and ids', function (): void {
@@ -207,7 +207,7 @@ it('hands the list of centers only their names and ids', function (): void {
     $json = json_encode($props) ?: '';
 
     expect($json)->not->toContain($this->hr->email)->not->toContain($this->hr->name)->not->toContain($this->tenant->id)
-        ->and(array_keys($props))->toEqualCanonicalizing(['name', 'token', 'company', 'centers', 'filters'])
+        ->and(array_keys($props))->toEqualCanonicalizing(['name', 'brand', 'token', 'company', 'centers', 'filters'])
         ->and($props['centers']['data'])->each->toHaveKeys(['id', 'name']);
 });
 
@@ -238,4 +238,15 @@ it('reads its limits from the configuration', function (): void {
     expect(Route::getRoutes()->getByName('workers.show')?->gatherMiddleware())->toContain('throttle:workers-page')
         ->and(Route::getRoutes()->getByName('workers.center')?->gatherMiddleware())->toContain('throttle:workers-page')
         ->and(Illuminate\Support\Facades\RateLimiter::limiter('workers-page'))->not->toBeNull();
+});
+
+it('wears the brand of the company of the link: its name, logo and accent, and nothing of a person', function (): void {
+    $this->tenant->update(['brand_color' => '#e91e63', 'logo_path' => 'logos/acme/a.png', 'logo_width' => 120, 'logo_height' => 40]);
+    workersPolicy([$this->north]);
+
+    $response = $this->get(route('workers.center', [$this->token, $this->north->id]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('brand.name', 'Acme')->where('brand.logo.width', 120)->has('brand.css'));
+
+    expect(array_keys(json_decode((string) json_encode($response->viewData('page')['props']['brand']), true)))->toBe(['name', 'initials', 'logo', 'darkLogo', 'css'])
+        ->and((string) $response->getContent())->toContain('<style id="brand-accent"');
 });
