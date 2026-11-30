@@ -5,30 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { dateSpan } from '@/lib/leave/format';
+import { startDateConsequence } from '@/lib/leave/start-date';
 import { confirm } from '@/routes/tenant/vacations/start-date-reviews';
 import type { LeaveStartDateReview } from '@/types';
 
 const day = (on: string): string => dateSpan(on, on);
-
-/** «El periodo del 1 jun 2025 pasa del año 5 al 6 y suma 2 días»: what confirming does, for its dialog. */
-function consequence(review: LeaveStartDateReview): string {
-    const moved = review.periods.filter(
-        (period) => period.toYears !== period.fromYears,
-    );
-    const lines = moved.map((period) => {
-        const delta = period.toDays - period.fromDays;
-        const days =
-            delta === 0
-                ? ''
-                : ` y ${delta > 0 ? 'suma' : 'resta'} ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'día' : 'días'}`;
-
-        return `El periodo del ${day(period.anniversaryOn)} pasa del año ${period.fromYears} al ${period.toYears}${days}.`;
-    });
-
-    return lines.length === 0
-        ? 'Ningún periodo cambia de año. Queda en la bitácora.'
-        : `${lines.join(' ')} La diferencia queda como un ajuste a tu nombre y su constancia se emite de nuevo para que la firme. Queda en la bitácora.`;
-}
 
 /**
  * A start date that changed after periods were granted with the earlier one (criterio C-21): what confirming it does to
@@ -89,7 +70,7 @@ export default function StartDateCard({
                             </Button>
                         }
                         title={`¿Confirmar el ${day(review.startOn)} como fecha de ingreso de ${name}?`}
-                        description={consequence(review)}
+                        description={startDateConsequence(review.periods)}
                         confirmLabel="Confirmar y reacomodar"
                         dismissLabel="Volver"
                         destructive={false}

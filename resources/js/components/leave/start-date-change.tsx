@@ -1,3 +1,4 @@
+import { dayDelta } from '@/lib/leave/start-date';
 import type { LeaveStartDatePeriod } from '@/types';
 
 /** The year and the days one period takes once the date is confirmed, or that it stays as it is. */
@@ -6,7 +7,7 @@ export default function StartDateChange({
 }: {
     period: LeaveStartDatePeriod;
 }) {
-    const delta = period.toDays - period.fromDays;
+    const delta = dayDelta(period.fromDays, period.toDays);
 
     if (period.toYears === period.fromYears) {
         return (
@@ -28,11 +29,8 @@ export default function StartDateChange({
             </span>
             <span className="tabular-nums md:text-right">
                 {period.fromDays} → <strong>{period.toDays}</strong> días
-                {delta !== 0 && (
-                    <span className="text-primary">
-                        {' '}
-                        ({delta > 0 ? `+${delta}` : `−${-delta}`})
-                    </span>
+                {delta !== null && (
+                    <span className="text-primary"> ({delta})</span>
                 )}
             </span>
         </>
