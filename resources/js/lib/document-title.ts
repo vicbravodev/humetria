@@ -29,7 +29,8 @@ function companyOf(props: unknown): string | null {
 /**
  * The text of the tab of a page: inside a company, the title and then the company («Asistencia · Acme»), so the tab and a
  * document saved as PDF are the company's; on a page of no company, and on a public page made for search engines (it
- * carries `seo`, and its title is what Google reads), the app's name as before.
+ * carries `seo`, and its title is what Google reads), the app's name as before. A title that already starts or ends with
+ * the company («Entra a Acme», «Planta Norte · Acme») is the whole title.
  */
 export function pageTitle(title: string, props: unknown, app: string): string {
     const company = companyOf(props);
@@ -44,5 +45,7 @@ export function pageTitle(title: string, props: unknown, app: string): string {
         return company;
     }
 
-    return title.startsWith(company) ? title : `${title} · ${company}`;
+    return title.startsWith(company) || title.endsWith(company)
+        ? title
+        : `${title} · ${company}`;
 }

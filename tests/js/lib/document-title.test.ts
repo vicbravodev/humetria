@@ -41,6 +41,15 @@ describe('pageTitle', () => {
         );
     });
 
+    it('does not name the company twice when the title already ends with it', () => {
+        expect(pageTitle('Entra a Acme', acme, 'Humetría')).toBe(
+            'Entra a Acme',
+        );
+        expect(pageTitle('Planta Norte · Acme', acme, 'Humetría')).toBe(
+            'Planta Norte · Acme',
+        );
+    });
+
     it("keeps the app's name on a page of no company", () => {
         expect(pageTitle('Entrar', { brand: null }, 'Humetría')).toBe(
             'Entrar - Humetría',
