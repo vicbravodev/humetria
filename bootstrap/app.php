@@ -113,13 +113,19 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // A survey left open longer than the session expires its page: back to the survey instead of the panel's 419,
-        // with a word in "usted". The answers wait on the person's device, so sending again is all it takes.
+        // with a word in "usted". A personal link keeps the answers on the person's device, so sending again is all it takes;
+        // an open link or a tablet keeps nothing (a shared phone or tablet must leave nothing behind): it is opened again.
         $exceptions->render(function (HttpException $exception, Request $request): ?RedirectResponse {
             if ($exception->getStatusCode() !== 419 || ! $request->routeIs('survey.*', 'engagement.survey.*', 'surveys.kiosk.*', 'surveys.respond.*', 'surveys.open.*')) {
                 return null;
             }
 
-            Inertia::flash('toast', ['type' => 'info', 'message' => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.']);
+            Inertia::flash('toast', ['type' => 'info', 'message' => match (true) {
+                $request->routeIs('surveys.open.*') => 'Su sesión venció. Vuelva a abrir el enlace para contestar.',
+                // Whoever answers on a tablet never opened a link: RH opened the survey on it.
+                $request->routeIs('surveys.kiosk.*') => 'Su sesión venció. Vuelva a abrir la encuesta para contestar.',
+                default => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.',
+            }]);
 
             // A custom survey (its links and modo tableta), left open past its session: the same survey, at the same address.
             if ($request->routeIs('surveys.kiosk.*', 'surveys.respond.*', 'surveys.open.*')) {

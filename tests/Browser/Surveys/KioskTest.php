@@ -186,7 +186,7 @@ it('takes a submission whose session expired overnight back to the same survey, 
     });
 
     $page->click('Enviar respuestas')
-        ->assertSee('La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.')
+        ->assertSee('Su sesión venció. Vuelva a abrir la encuesta para contestar.')
         ->assertPathIs("/s/k/acme/{$application->id}")
         ->assertValue('#answer-q_long0001', 'ZZ-tableta-noche')
         ->click('Enviar respuestas')
