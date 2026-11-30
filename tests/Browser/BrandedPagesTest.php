@@ -39,7 +39,9 @@ it('dresses the panel and the report with the accent of the company, readable in
     // A yellow this light is nudged until it reads: visitPage runs axe on the page.
     visitPage('results/report', "/admin/acme/campaigns/{$campaign->id}/report", $dark, $mobile)
         ->assertScript('() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() !== "#0b7a6f"', true)
-        ->assertSee('Acme');
+        ->assertSee('Acme')
+        // The tab (and a report saved as PDF) is the company's: «Página · Acme», not «Página - Humetría».
+        ->assertScript('() => document.title.endsWith(" · Acme") && !document.title.includes("Humetría")', true);
 })->with($looks);
 
 it('puts the company, not Humetría, at the head of a report opened by link, with Humetría as the seal', function (bool $dark, bool $mobile): void {

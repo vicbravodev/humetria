@@ -1,7 +1,7 @@
 import { createInertiaApp, resetLayoutProps, router } from '@inertiajs/react';
 import AppErrorBoundary from '@/components/app-error-boundary';
 import MotionProvider from '@/components/humetria/motion-provider';
-import { documentTitle } from '@/lib/document-title';
+import { pageTitle } from '@/lib/document-title';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import RecentProofDialog from '@/components/worker-access/recent-proof-dialog';
@@ -91,7 +91,7 @@ if (typeof document !== 'undefined') {
 }
 
 void createInertiaApp({
-    title: (title) => documentTitle(title, appName),
+    title: (title, page) => pageTitle(title, page.props, appName),
     layout: frameFor,
     strictMode: true,
     defaults: {
