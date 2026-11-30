@@ -155,6 +155,13 @@ es un ejemplo de la Disposición: ni la Disposición ni la LFT fijan número ni 
   canalización con fecha y nota; el detalle de salud no se copia al resto de la plataforma (C-18). Cuenta para la
   evaluación vigente solo la canalización con fecha igual o posterior a su verificación: una anterior respondió a otros
   signos.
+- **Nuestro:** pide canalización solo la condicionante f con 3 puntos, «dolor lumbar frecuente, hinchazón y/o calambres».
+  La Quinta J no fija el umbral («signos o síntomas … que puedan estar relacionados»). Lo frecuente, la hinchazón y los
+  calambres son signos de afectación que ya pide valorar un médico; lo ocasional de la opción 2 («eventual fatiga…; dolor
+  y/o pesadez ocasional») es lo que esperan las medidas del puesto (asiento, pausas, piso, calzado; C-10), y por eso esa
+  evaluación sale de riesgo Medio o Alto y pide su medida (R7). Si la molestia ocasional se vuelve frecuente, la persona lo
+  reporta, la evaluación se marca por reevaluar (C-07) y la nueva pide la canalización. Nada impide a RH canalizar con 1 o
+  2 puntos: el registro se acepta igual.
 
 **C-12. Lo que le toca a la persona.** *(Fuente: Disposiciones, Sexta.)* Aportar la información para elegir el asiento,
 capacitarse en su uso, usarlo y cuidarlo, revisar su estado, **avisar de anomalías a través de la Comisión**, mantener
