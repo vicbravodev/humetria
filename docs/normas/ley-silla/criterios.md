@@ -108,7 +108,9 @@ su resultado:
 - Las Disposiciones **no** dicen qué medida corresponde a cada nivel («con base en el resultado», Quinta F). **Nuestro:**
   la plataforma sugiere medidas por nivel, rotuladas «sugerencia de Humetría», y nunca bloquea ni califica de «apto».
 - La Disposición no fija cada cuánto se reevalúa. **Nuestro:** al menos una vez al año, o antes si cambia el puesto, el
-  calzado, el piso, las pausas o se reporta un malestar; RH puede cambiar el plazo.
+  calzado, el piso, las pausas o se reporta un malestar. El plazo de 12 meses lo fija la plataforma para todas las
+  empresas (`config/seating.php`, `reassessment_months`); RH no lo cambia. Los cambios que piden reevaluar antes marcan a
+  cada persona por su lado.
 - Ninguna otra condicionante se agrega al puntaje: las preguntas extra de Humetría (C-19) no suman.
 - **Nuestro:** las condicionantes a, b, c, e y g describen el puesto y el área; la d y la f son de la persona. El
   formulario hereda las del puesto y la persona evaluadora las confirma o corrige para cada persona. El resultado sigue
