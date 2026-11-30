@@ -170,7 +170,7 @@ it('opens a frozen version to read, with «Crear versión nueva»', function ():
         ->assertSee('Esta versión ya se lanzó y se lee, no se edita.')
         ->assertDontSee('Descartar cambios')
         ->assertDontSee('Agregar sección')
-        ->assertScript('[...document.querySelectorAll("main input:not([name^=preview-]), main textarea")].every((field) => field.disabled)', true)
+        ->assertScript('[...document.querySelectorAll("main input, main textarea")].every((field) => field.disabled || field.closest("[data-slot=preview-phone]") !== null)', true)
         ->click('button:has-text("Crear versión nueva")')
         ->waitForText('Versión nueva creada.')
         ->assertSee('Versión 2 · Borrador')
