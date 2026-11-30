@@ -93,7 +93,7 @@ pasada, para corregir un registro, y entonces la bitácora guarda el horario que
 que firmó y el reporte de esas semanas); la primera fecha posible es el lunes siguiente a la última semana confirmada u
 objetada, y las semanas sin responder sí se pueden corregir. Un lote de personas empieza todo en una sola fecha. Los
 horarios que existían antes de las fechas de inicio valen «desde siempre». Un día anterior al primer horario de una persona
-no tiene horario (se cuenta como quien no lo tiene: 8 h diarias sin descanso). Un turno que cruza la medianoche el día del
+no tiene horario (se cuenta como quien no lo tiene: 8 h diarias y el domingo de descanso). Un turno que cruza la medianoche el día del
 cambio pertenece al día en que empezó, y se lee con el horario de ese día. **Fuera de la vigencia**, por ahora: la
 tolerancia de retardo y la política de la empresa (4.1), que se leen siempre con su valor de hoy. El tipo de turno de una
 semana con cambio a mitad se toma del horario vigente su domingo, y fija el máximo ordinario de cada día de esa semana (2.9).
@@ -143,6 +143,9 @@ redondear:
   Si el triple pasa de 4 h a la semana, se avisa: esos minutos siguen contando como triple, porque trabajados se pagan.
 - Se avisa también cuando un día pasa de 12 h trabajadas (incluso en descanso), cuando un día tiene más de 4 h extra y
   cuando hay extra en más de 4 días de la semana.
+- Quien **no tiene horario** vigente se cuenta con 8 h cada día (la jornada diurna del art. 61) y el **domingo de descanso**
+  (art. 69: «se procurará que el día de descanso semanal sea el domingo»): un domingo trabajado es día de descanso trabajado
+  (art. 73), no tiempo extra. Decisión del dueño, 2026-11-30.
 - Un **día sin cubrir** (5.2) no es un día corto ni cambia el cálculo del extra: solo impide confirmar la semana. Quien no
   tiene horario vigente ese día (ninguno, o un día anterior a su primer horario, 2.6) no tiene días sin cubrir.
 
@@ -375,3 +378,5 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **5.4**: Recursos Humanos puede **agregar** una marca que falta, sin solicitud previa y siempre con su nota (también a
     quien se dio de baja, que ya no puede pedirla): es una marca nueva de corrección, a la hora local de su centro, que no
     deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
+  - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
+    Se resuelve el «pendiente» de v0.3 sobre «Sin horario».

@@ -16,7 +16,7 @@ use LogicException;
  * One day of a person from its marks (EffectiveMarks::byDay): the minutes worked net of the breaks, only between marks
  * (a stretch still open counts nothing, nobody closes it for the person), against the minutes their schedule set for its
  * weekday. A weekday the schedule leaves at 0 is a rest day. A person with no schedule yet is held to the legal daily
- * maximum of a day shift every day (art. 61), with no rest day: only the law's limits split their hours.
+ * maximum of a day shift (art. 61) and rests on Sunday (art. 69): a Sunday they work is a rest day worked (art. 73).
  *
  * The lateness is informational (criterios 2.6): the minutes between the schedule's start time for the weekday and the day's
  * first start mark, once the company's tolerance (inclusive) has passed; 0 within it, null with no start time, no start
@@ -32,8 +32,13 @@ final class WorkedDay
      */
     public static function hours(CarbonImmutable $date, array $marks, ?AttendanceSchedule $schedule, int $lateTolerance = 0, bool $away = false): DayHours
     {
-        $scheduled = $schedule === null ? LegalLimits::dailyOrdinaryMinutes(ShiftType::Day) : $schedule->minutes_by_weekday[$date->isoWeekday()] ?? 0;
-        $rest = $schedule !== null && $scheduled === 0;
+        // With no schedule: the legal day shift, and Sunday as the rest day (art. 69; decision of the owner, 2026-11-30).
+        $scheduled = match (true) {
+            $schedule !== null => $schedule->minutes_by_weekday[$date->isoWeekday()] ?? 0,
+            $date->isSunday() => 0,
+            default => LegalLimits::dailyOrdinaryMinutes(ShiftType::Day),
+        };
+        $rest = $scheduled === 0;
         $late = $schedule === null || $rest || $away ? null : self::lateMinutes($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $lateTolerance);
 
         return new DayHours($date, self::minutes($marks), $scheduled, $rest, $late);

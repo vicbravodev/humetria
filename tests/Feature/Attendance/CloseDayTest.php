@@ -130,12 +130,16 @@ describe('a day', function (): void {
         Event::assertNotDispatched(DayClosed::class);
     });
 
-    it('takes the legal daily maximum of a day shift as the schedule of a person with none', function (): void {
+    // Decision of the owner, 2026-11-30 (ASI-M3): a person with no schedule rests on Sunday (art. 69); a Sunday worked is a rest day worked (art. 73).
+    it('takes the legal daily maximum of a day shift as the schedule of a person with none, and Sunday as their rest day', function (): void {
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
         closeMark($bob, MarkType::Start, '2026-11-08 09:00');
         closeMark($bob, MarkType::End, '2026-11-08 10:00');
+        closeMark($bob, MarkType::Start, '2026-11-09 09:00');
+        closeMark($bob, MarkType::End, '2026-11-09 10:00');
 
-        expect(closeDay($bob, '2026-11-08'))->workedMinutes->toBe(60)->scheduledMinutes->toBe(480)->restDay->toBeFalse();
+        expect(closeDay($bob, '2026-11-08'))->workedMinutes->toBe(60)->scheduledMinutes->toBe(0)->restDay->toBeTrue()
+            ->and(closeDay($bob, '2026-11-09'))->workedMinutes->toBe(60)->scheduledMinutes->toBe(480)->restDay->toBeFalse();
     });
 
     it('gives the same day when closed twice', function (): void {
