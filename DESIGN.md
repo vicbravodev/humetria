@@ -309,7 +309,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 ### Navigation
 
-- **Marca:** `CompanyMark` (el logo de la empresa o sus iniciales; nunca `Logo` directo). Humetría solo como el sello «hecho con humetría» (`Seal`; con `link`, enlace medido a la landing con `noreferrer`).
+- **Marca:** `CompanyMark` (el logo de la empresa o sus iniciales; nunca `Logo` directo). Humetría solo como el sello «hecho con humetría» (`Seal`; con `link`, enlace medido a la landing con `noreferrer`; con `tone`, fijo a un modo dentro de una miniatura del otro).
 - **Sidebar:** marco del panel; la página se levanta en un panel con radio 14px y Raised. Arriba la marca de la empresa y su tarjeta; los grupos, en este orden: uno sin título (Panel, Centros, Empleados, Accesos), Administración, Cumple la norma, Escucha a tu gente y Ordena tu operación, cada uno plegable con ícono.
 - **Activo:** fondo `card` con anillo de 1 px en `sidebar-border`, texto en 500, ícono en `sidebar-primary`; hover en `secondary`. Se pliega a íconos (⌘B).
 - **Barra superior:** fija al desplazar, con divisor al pasar contenido por debajo; migas a la izquierda, ⌘K y tema a la derecha.
