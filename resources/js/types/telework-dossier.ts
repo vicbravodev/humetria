@@ -22,7 +22,13 @@ export type DossierRow = {
 /** The active people of the roster; the three personal fields come only for whoever manages NOM-037. */
 export type DossierPerson = {
     name: string;
+    /** 5.1 b), as the list words it: «Mujer», «Hombre» or «Otro». */
+    gender: string;
     jobTitle: string;
+    /** 5.1 e): the profile of the job, besides its title. */
+    jobProfile: string | null;
+    /** 5.1 d): the activities the person carries out in telework. */
+    activities: string | null;
     percentage: number;
     startedOn: string | null;
     maritalStatus?: string | null;

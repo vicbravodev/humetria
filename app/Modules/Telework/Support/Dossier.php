@@ -48,6 +48,9 @@ final readonly class Dossier
 {
     private const int TRAINING_MONTHS = 12;
 
+    /** The gender as the 5.1 list words it; the Roster says it as female, male or other. */
+    private const array GENDERS = ['female' => 'Mujer', 'male' => 'Hombre', 'other' => 'Otro'];
+
     public function __construct(
         private ComplianceRows $rows,
         private WorkCenters $workCenters,
@@ -118,7 +121,11 @@ final readonly class Dossier
 
             return [
                 'name' => $entry->name,
+                // 5.1 b), d) and e): what the roster asks of each person besides the title of the job.
+                'gender' => self::GENDERS[$entry->gender] ?? $entry->gender,
                 'jobTitle' => $entry->jobTitle,
+                'jobProfile' => $person->job_profile,
+                'activities' => $person->activities,
                 'percentage' => $person->telework_percentage,
                 'startedOn' => $person->started_at === null ? null : $this->day($person->started_at),
                 ...($personal ? [
