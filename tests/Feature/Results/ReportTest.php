@@ -103,6 +103,9 @@ it('builds the 7.7 report of a closed evaluation, with what the platform knows a
 
 it('says the evaluation was for everyone, with Guía II', function (): void {
     $everyone = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'workers' => 30, 'launched_at' => '2026-11-02 16:00:00', 'closed_at' => '2026-11-19 18:00:00']);
+    foreach (range(1, 30) as $ignored) {
+        ParticipantInstrument::factory()->create(['participant_id' => Participant::factory()->create(['campaign_id' => $everyone->id])->id, 'instrument' => 'nom035.guide-ii']);
+    }
 
     $this->actingAs($this->hr)
         ->get(route('tenant.campaigns.report', [$this->tenant, $everyone->id]))
@@ -125,6 +128,28 @@ it('says in the method how many of those invited answered', function (): void {
     $this->actingAs($this->hr)
         ->get(route('tenant.campaigns.report', [$this->tenant, $everyone->id]))
         ->assertInertia(fn (Assert $page) => $page->where('report.method', fn (string $method): bool => str_contains($method, 'Se invitó a las 20 personas del centro; contestaron 10.') && ! str_contains($method, 'todos los trabajadores')));
+});
+
+it('says in the method who was really invited: people invited after the launch count, cancelled ones do not', function (): void {
+    // Launched with 20; 3 people joined and were invited later, and 2 left before answering.
+    $everyone = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'workers' => 20, 'launched_at' => '2026-11-02 16:00:00', 'closed_at' => '2026-11-19 18:00:00']);
+    foreach (range(1, 23) as $index) {
+        ParticipantInstrument::factory()->create([
+            'participant_id' => Participant::factory()->create(['campaign_id' => $everyone->id])->id,
+            'instrument' => 'nom035.guide-ii',
+            ...match (true) {
+                $index <= 12 => ['status' => InstrumentStatus::Completed, 'completed_at' => now()],
+                $index <= 14 => ['status' => InstrumentStatus::Cancelled, 'cancelled_at' => now()],
+                default => [],
+            },
+        ]);
+    }
+
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.report', [$this->tenant, $everyone->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('report.participation', ['invited' => 21, 'answered' => 12])
+            ->where('report.method', fn (string $method): bool => str_contains($method, 'Se invitó a las 21 personas del centro; contestaron 12.')));
 });
 
 it('says in the method how many people answered the Guía I, as the route and the inspection do', function (): void {
