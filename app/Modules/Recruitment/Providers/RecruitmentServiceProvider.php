@@ -28,8 +28,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Reclutamiento. Its contracts are bound here, with «Contratación» in the person's start, what waits for approval in Pendientes, Google's Indexing API and the
- * limits of the public careers pages.
+ * Reclutamiento. Its contracts are bound here, with «Contratación» in the person's start, what waits for approval in
+ * Pendientes, Google's Indexing API and the limits of the public careers pages.
  */
 final class RecruitmentServiceProvider extends ServiceProvider
 {

@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use UnexpectedValueException;
 
 /**
  * What waits in Reclutamiento, each kind for whoever may resolve it: the requisitions to approve, the offers to approve and
@@ -144,11 +145,17 @@ final readonly class RecruitmentPendingWork implements PendingWork
 
         return array_values($offers->map(function (Offer $offer) use ($applications, $names, $jobs, $slug): array {
             $application = $applications->get($offer->application_id);
-            $job = $jobs[$application->vacancy_id ?? ''] ?? '';
+            $job = $jobs[$application->vacancy_id ?? ''] ?? null;
+
+            // An offer belongs to an application and that to a vacancy (foreign keys): a missing title is a broken invariant.
+            if (! is_string($job)) {
+                throw new UnexpectedValueException('An offer always has the vacancy of its application.');
+            }
+
             $name = $names[$application->candidate_id ?? ''] ?? null;
 
             return [new PendingItem(
-                'recruitment', 'Oferta: '.(is_string($job) ? $job : ''), is_string($name) ? $name : null, null, self::day($offer->created_at), null,
+                'recruitment', "Oferta: {$job}", is_string($name) ? $name : null, null, self::day($offer->created_at), null,
                 route('tenant.recruitment.offers.index', [$slug, 'tab' => 'pending', 'offer' => $offer->id], false), 'Aprobar',
             ), $offer->created_at];
         })->all());
