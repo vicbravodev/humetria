@@ -398,7 +398,7 @@ describe('a tablet left on overnight', function (): void {
             ->assertRedirect(tabletUrl($application))
             ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => [
                 'type' => 'info',
-                'message' => 'Su sesión venció. Vuelva a abrir la encuesta para contestar.',
+                'message' => 'Su sesión venció. Toque «Enviar respuestas» de nuevo.',
             ]]);
 
         expect(App\Modules\Surveys\Models\AnonymousResponse::query()->withoutGlobalScopes()->count())->toBe(0);

@@ -121,9 +121,8 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             Inertia::flash('toast', ['type' => 'info', 'message' => match (true) {
-                $request->routeIs('surveys.open.*') => 'Su sesión venció. Vuelva a abrir el enlace para contestar.',
-                // Whoever answers on a tablet never opened a link: RH opened the survey on it.
-                $request->routeIs('surveys.kiosk.*') => 'Su sesión venció. Vuelva a abrir la encuesta para contestar.',
+                // Nothing is kept on that device, but the answers are still on screen: sending again goes through.
+                $request->routeIs('surveys.open.*', 'surveys.kiosk.*') => 'Su sesión venció. Toque «Enviar respuestas» de nuevo.',
                 default => 'La página se actualizó por seguridad. Sus respuestas siguen guardadas en este dispositivo: envíelas de nuevo.',
             }]);
 
