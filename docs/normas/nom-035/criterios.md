@@ -789,7 +789,7 @@ que hoy le toca al centro por su plantilla actual (C-02). Si el centro pasó de 
 aplicó la Guía II ni la III, o pasó de 50 o menos a 51 o más y no aplicó la Guía III, la ruta y la inspección muestran la
 evaluación en ámbar con «Tu centro creció: hoy le toca la Guía II» (o III): el 7.1 y el 7.9 no salen como «Cumple», lo que
 sigue a la evaluación (resultados, Programa e informe) espera a la nueva, y el Programa no dice que los resultados no lo
-piden. La Guía III cubre a la II: un centro que se achicó no debe nada. Una evaluación ya
+piden. Humi lo cuenta como pendiente. La Guía III cubre a la II: un centro que se achicó no debe nada. Una evaluación ya
 vencida pide repetirse de todos modos, con su propio aviso.
 
 **Por qué.** El num. 2 define las obligaciones por el número de trabajadores del centro (a: hasta 15; b: de 16 a 50;
@@ -854,7 +854,7 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-54 | `tests/Feature/Disclosure/ResultsForPeopleTest.php` (4 contra 5, solo `areaId = null`, publicar y retirar), `BoardResultsTest.php` (D7), `PrivacyTest.php` |
 | C-55 | `tests/Feature/Disclosure/PageLinkTest.php`, `PageLinkPageTest.php`, `WorkersPageTest.php` (el mismo 404 por toda causa, sin sesión ni cookies, encabezados, límites), `PrivacyTest.php`, `tests/Browser/DisclosureTest.php` |
 | C-56 | `tests/Feature/Disclosure/BoardResultsTest.php` (D9) |
-| C-58 | `tests/Feature/Instruments/Nom035GuidesTest.php` (16 con la Guía I, 51 con la II, 15, 50, se achicó), `tests/Unit/Tenancy/Nom035StagesTest.php`, `tests/Feature/Tenancy/Nom035RoutePageTest.php`, `Nom035DossierTest.php` y `TenantDashboardTest.php` (ámbar, lo que sigue espera, vencida) |
+| C-58 | `tests/Feature/Instruments/Nom035GuidesTest.php` (16 con la Guía I, 51 con la II, 15, 50, se achicó), `tests/Unit/Tenancy/Nom035StagesTest.php`, `tests/Feature/Tenancy/Nom035RoutePageTest.php`, `Nom035DossierTest.php` y `TenantDashboardTest.php` (ámbar, lo que sigue espera, vencida), `tests/Feature/Assistant/ComplianceOverviewToolTest.php` y `PendingActionsToolTest.php` (Humi) |
 | C-57 | `tests/Feature/Campaigns/CloseCampaignTest.php` (cerrar con faltantes exige confirmar), `CampaignPagesTest.php` (Guía I pendiente), `tests/Feature/Tenancy/Nom035RoutePageTest.php` y `tests/Feature/Results/ReportTest.php` («contestaron X de Y») |
 
 C-20 (sin ficha de la Guía V) se cumple por ausencia.

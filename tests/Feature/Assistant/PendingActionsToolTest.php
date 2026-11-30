@@ -65,6 +65,28 @@ it('lists a center never evaluated and one overdue, with where to act', function
         ->and($card['rows'][1]['link'])->toBe("/admin/{$this->a->slug}/campaigns");
 });
 
+// N35-1 (criterio C-58): a center that grew past the guides of its evaluation owes the one its size asks for today.
+it('lists a center that grew past the guides its evaluation applied, and not one that did not', function (int $people, array $applied, ?string $detail): void {
+    $center = pendingCenter($this->a, 'Creció');
+    Employee::factory()->count($people)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'instruments' => $applied]);
+
+    $card = toolCard(ListPendingActions::class, $this->scope);
+
+    expect($card['rows'])->toBe($detail === null ? [] : [[
+        'kind' => 'evaluation_outgrown',
+        'title' => 'Evaluar NOM-035 en Creció',
+        'detail' => $detail,
+        'due' => null,
+        'link' => "/admin/{$this->a->slug}/campaigns",
+    ]]);
+})->with([
+    '15 with the Guía I' => [15, ['nom035.guide-i'], null],
+    '16 with the Guía I' => [16, ['nom035.guide-i'], 'El centro creció: hoy le toca la Guía II.'],
+    '50 with the Guía II' => [50, ['nom035.guide-i', 'nom035.guide-ii'], null],
+    '51 with the Guía II' => [51, ['nom035.guide-i', 'nom035.guide-ii'], 'El centro creció: hoy le toca la Guía III.'],
+]);
+
 it('lists a draft to launch and a campaign about to close, with what is missing', function (): void {
     Campaign::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => pendingCenter($this->a, 'Borrador')->id]);
     Campaign::factory()->active(now()->addDays(3)->toDateString())->create(['tenant_id' => $this->a->id, 'work_center_id' => pendingCenter($this->a, 'Por cerrar')->id]);
