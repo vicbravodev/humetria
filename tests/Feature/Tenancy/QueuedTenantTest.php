@@ -19,8 +19,13 @@ final class ReadWorkCentersJob implements ShouldQueue
     /** @var list<string>|string|null */
     public static array|string|null $seen = null;
 
+    /** The Spatie team the job ran with: the company roles and permissions are read in. */
+    public static mixed $team = null;
+
     public function handle(): void
     {
+        self::$team = resolve(Spatie\Permission\PermissionRegistrar::class)->getPermissionsTeamId();
+
         try {
             self::$seen = WorkCenter::query()->orderBy('name')->pluck('name')->all();
         } catch (NoCurrentTenant) {
@@ -36,6 +41,7 @@ final class ReadWorkCentersJob implements ShouldQueue
 function runQueued(): void
 {
     ReadWorkCentersJob::$seen = null;
+    ReadWorkCentersJob::$team = null;
     dispatch(new ReadWorkCentersJob)->onConnection('database');
     app()->forgetScopedInstances();
 
@@ -59,4 +65,23 @@ it('leaves a job queued outside any company without one', function (): void {
     runQueued();
 
     expect(ReadWorkCentersJob::$seen)->toBe('no company');
+});
+
+it('reads roles and permissions inside the company of the job, never the one a previous job left', function (): void {
+    $tenant = Tenant::factory()->create();
+    workIn($tenant);
+    // What the last job of this worker left behind.
+    resolve(Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId((string) Illuminate\Support\Str::uuid());
+
+    runQueued();
+
+    expect(ReadWorkCentersJob::$team)->toBe($tenant->id);
+});
+
+it('runs a job queued outside any company with no team at all', function (): void {
+    resolve(Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId((string) Illuminate\Support\Str::uuid());
+
+    runQueued();
+
+    expect(ReadWorkCentersJob::$team)->toBeNull();
 });
