@@ -89,7 +89,7 @@ final class ManagerResultsController extends Controller
     }
 
     /**
-     * The original comments of the group, only for who manages climate and only from the minimum of comments.
+     * The original comments of the group, only for who manages climate and only from the minimum of people who wrote.
      *
      * @return array{state: string, page: LengthAwarePaginator<int, array{body: string}>|null}
      */
@@ -102,7 +102,11 @@ final class ManagerResultsController extends Controller
         // By id, a random UUID: neither the order of arrival nor of the people shows. Only the text is read.
         $query = Comment::query()->where('survey_id', $survey->id)->where('comment_group_id', $manager)->whereIn('item_key', ['manager.keep', 'manager.change'])->orderBy('id');
 
-        if (! $this->thresholds->of($survey)->comments($query->count())) {
+        // Each person writes at most one text per question: the question with the most counts the people who wrote, without
+        // linking one comment with another. Someone who wrote in both counts once.
+        $writers = (clone $query)->reorder()->groupBy('item_key')->selectRaw('count(*) as writers')->toBase()->pluck('writers')->max() ?? 0;
+
+        if (! $this->thresholds->of($survey)->comments(is_int($writers) ? $writers : 0)) {
             return ['state' => 'few', 'page' => null];
         }
 
