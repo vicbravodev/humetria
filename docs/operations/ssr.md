@@ -244,6 +244,11 @@ landing que se difunda (anuncios, correos, publicaciones, firma) lleva `utm_sour
 guiones; `utm_term` y `utm_content` los pone Google Ads con su sufijo de URL final. Solo esas llegan a PostHog
 (`Analytics::pageLocation`). Una solicitud de prueba lleva `utm_medium=test` para poder excluirla de los números.
 
+El sello «hecho con humetría» de las páginas de cada empresa y de sus correos enlaza a la landing con `utm_source=sello`,
+`utm_medium=producto` (o `correo`), `utm_campaign=hecho-con` y `utm_content` = la superficie (`portal`, `encuesta-fin`, `empleos`,
+`reporte`, `denuncias`, `correo`); nunca la empresa. Abre en otra pestaña con `rel="noopener noreferrer"`: la dirección de una encuesta o
+de un reporte no llega a PostHog como referente (`tests/Unit/SealLinkTest.php`).
+
 ### Conversiones para Google Ads
 
 Google Ads aprende de las demos por importación de clics fuera de línea, sin etiqueta de Google en la landing:
