@@ -87,7 +87,7 @@ final readonly class ComplianceRows
         $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => ! array_key_exists($assignment->employee_id, $current));
         $due = array_filter($current, fn (RiskAssessment $assessment): bool => $assessment->reassessment_due || ($assessment->signed_at !== null && AssessmentTerm::overdue($assessment->signed_at)));
 
-        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->positions->isEmpty() && ! $this->declaredNobody($facts), notApplicable: $facts->positions->isEmpty());
+        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->assignments->isEmpty() && ! ($facts->positions->isEmpty() && $this->declaredNobody($facts)), notApplicable: $facts->positions->isEmpty());
     }
 
     /** The center declared that nobody works standing: its position-bound requirements do not apply. */

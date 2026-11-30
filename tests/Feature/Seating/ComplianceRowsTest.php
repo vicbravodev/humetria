@@ -131,6 +131,13 @@ it('r2: needs a current signed assessment for each person of an eligible positio
     expect(row($this, 'r2')->state)->toBe(RowState::Met);
 });
 
+// C-07: positions registered with nobody assigned leave nobody to assess yet: never «Cumple».
+it('r2: is pending while the positions have nobody assigned', function (): void {
+    PositionAssignment::query()->update(['ends_on' => '2026-10-15']);
+
+    expect(row($this, 'r2')->state)->toBe(RowState::Pending)->and(row($this, 'r2')->count)->toBe(0);
+});
+
 it('r2: warns when a signed assessment is due again or a year old', function (): void {
     $assessment = assess($this);
     RiskAssessment::query()->whereKey($assessment->id)->update(['reassessment_due' => true]);
