@@ -213,6 +213,16 @@ it('does not load a period that came in between the plan and the import', functi
         ->and(LeaveEntry::query()->where('days', 4)->count())->toBe(0);
 });
 
+it('does not load a period on an anniversary that already has one, whatever year it says', function (): void {
+    // The period of 10 May 2025 came in as a fourth year before RH corrected the hire date.
+    LeaveEntitlement::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'years_of_service' => 4, 'anniversary_on' => '2025-05-10']);
+    $ready = [['line' => 2, 'employeeId' => $this->ana->id, 'years' => 3, 'anniversary' => '2025-05-10', 'days' => 4]];
+
+    expect(resolve(PlanOpeningBalances::class)->handle([openingRow('A-001', '2025', '4')])['rejected'])->toBe([['line' => 2, 'reason' => 'already_loaded']])
+        ->and(resolve(ImportOpeningBalances::class)->handle($ready, $this->user->id))->toBe(0)
+        ->and(LeaveEntitlement::query()->count())->toBe(1);
+});
+
 it('does not plan with the people or the periods of another company', function (): void {
     $other = Tenant::factory()->create();
     LeaveSetting::factory()->create(['tenant_id' => $other->id, 'tracking_since' => '2026-01-01']);
