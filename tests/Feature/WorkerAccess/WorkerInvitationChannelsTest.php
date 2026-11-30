@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 mutates(FallBackToMail::class, WorkerInvitationLinks::class);
 
 /*
- * The invitation to the portal goes through the company's channels like a survey invitation: WhatsApp (`worker_invite_v1`) when
+ * The invitation to the portal goes through the company's channels like a survey invitation: WhatsApp (`worker_invite_v2`) when
  * the company puts it first, behind the switch Victor turns on once Meta approves the template; the mail takes over when WhatsApp
  * fails, without a second link.
  */
@@ -70,7 +70,7 @@ it('sends the portal invitation by WhatsApp when the company can', function (): 
         ->and($this->gateway->sent())->toHaveCount(1);
     $message = $this->gateway->sent()[0];
     expect($message->to)->toBe('+528186875700')
-        ->and($message->template)->toBe('worker_invite_v1')
+        ->and($message->template)->toBe('worker_invite_v2')
         ->and($message->bodyParameters)->toBe(['Acme'])
         ->and(WorkerAccessLink::findPending($message->buttonSuffix)?->id)->toBe($link->id)
         // WhatsApp first: the mail does not go too, and the message took its place from a hold of the company's quota.

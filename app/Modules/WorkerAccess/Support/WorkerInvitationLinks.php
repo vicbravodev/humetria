@@ -19,7 +19,7 @@ use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 final readonly class WorkerInvitationLinks implements InvitationLinks
 {
     /** The template this invitation is registered under in Messaging (TemplateRegistry, kept in step by its test). */
-    private const string TEMPLATE = 'worker_invite_v1';
+    private const string TEMPLATE = 'worker_invite_v2';
 
     public function __construct(private Roster $roster, private Companies $companies) {}
 
