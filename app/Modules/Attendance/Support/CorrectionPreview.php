@@ -47,8 +47,8 @@ final class CorrectionPreview
             'day' => [
                 'date' => $date->toDateString(),
                 'marks' => array_map(fn (AttendanceMark $mark): array => self::point($mark->type, ($mark->marked_at ?? $asked)->setTimezone($mark->timezone), $date), $marks),
-                // Asked on the person's clock, in their center's zone (AskCorrectionRequest).
-                'asked' => self::point($request->type, $asked->setTimezone($timezone), $date),
+                // Asked at the hour where the mark was taken, or the center's for a mark added (CorrectionRequestController).
+                'asked' => self::point($request->type, $asked->setTimezone($original->timezone ?? $timezone), $date),
             ],
             'effect' => [
                 'sequenceOk' => CorrectedSequence::follows($employee, $original, $request->type, $asked),

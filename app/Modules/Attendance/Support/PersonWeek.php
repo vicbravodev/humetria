@@ -175,6 +175,11 @@ final class PersonWeek
     private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone): array
     {
         $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $marks);
+        // A request of a mark is shown at the hour where the mark was taken, as it was asked; one of a mark added, the week's.
+        $zones = [];
+        foreach ($marks as $mark) {
+            $zones[$mark->corrects_mark_id ?? $mark->id] = $zones[$mark->id] = $mark->timezone;
+        }
 
         return array_values(CorrectionRequest::query()->where('employee_id', $employeeId)
             ->where(fn (Builder $query) => $query->whereBetween('proposed_at', [$week->startUtc(), $week->nextStartUtc()->subMicrosecond()])->orWhereIn('mark_id', $ids))
@@ -184,8 +189,8 @@ final class PersonWeek
                 'id' => $request->id,
                 'markId' => $request->mark_id,
                 'type' => $request->type->value,
-                'date' => $request->proposed_at->setTimezone($timezone)->toDateString(),
-                'time' => $request->proposed_at->setTimezone($timezone)->format('H:i'),
+                'date' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->toDateString(),
+                'time' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->format('H:i'),
                 'status' => $request->status->value,
                 'note' => $request->note,
             ])->all());
