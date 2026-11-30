@@ -198,8 +198,9 @@ it('takes an account out of what is to collect when a credit leaves its statemen
 it('never shows a negative balance when a credit is larger than what was left to pay', function (): void {
     $account = BillingAccount::factory()->create();
     $statement = agedStatement($account, 10_000, 50);
-    paidOn($statement, 8_000);
-    creditOn($statement, -5_000); // -$5,800, more than the $2,000 left
+    // The credit first: since AdjustStatement refuses one beyond what is left to pay, this is the order such a row can still arise in.
+    creditOn($statement, -5_000); // -$5,800
+    paidOn($statement, 8_000); // more than the $4,200 the credit left
     agedStatement($account, 1_000, 5);
 
     $this->actingAs(superadmin())->get(route('billing.accounts.show', $account))->assertInertia(fn (Assert $page) => $page

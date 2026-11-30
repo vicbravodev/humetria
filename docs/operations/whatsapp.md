@@ -62,7 +62,9 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
 Cuando llega la factura de Meta: `billing:whatsapp-reconcile 2026-11`. Imprime, por empresa, los mensajes cobrados, los
 que nunca se entregaron y el crédito sugerido en centavos, y el costo total de la plataforma del mes para compararlo con la
 factura. El crédito lo aplica el operador con el ajuste del estado de cuenta (`AdjustStatement`), con la razón
-«Crédito WhatsApp {mes}». Lo que Meta cobre de más lo absorbe Humetría. Cada noche `billing:release-holds` libera las
+«Crédito WhatsApp {mes}». Un crédito no puede pasar de lo que falta por pagar del estado: si ya se pagó, se revierte el
+pago, se emite el crédito y se vuelve a registrar el pago (con la misma referencia); lo que sobre queda sin aplicar, a favor,
+para el siguiente estado de cuenta. Lo que Meta cobre de más lo absorbe Humetría. Cada noche `billing:release-holds` libera las
 reservas que nadie usó.
 
 ## 6. Calidad del número
