@@ -65,6 +65,29 @@ it('keeps where the person was already going, such as an invitation', function (
         ->assertRedirect('/admin/invitations/abc');
 });
 
+it('lands in the company whose sign-in the person used last, not in one whose sign-in they opened before', function (): void {
+    Tenant::factory()->create(['slug' => 'acme']);
+    $member = memberOf(Tenant::factory()->create(['slug' => 'beta']), TenantRole::Hr);
+
+    $this->get('/admin/acme/login')->assertOk();
+    $this->get('/admin/beta/login')->assertOk();
+
+    $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertRedirect(route('tenant.dashboard', 'beta'));
+});
+
+it('keeps an invitation over the sign-in of one company and then of another', function (): void {
+    Tenant::factory()->create(['slug' => 'acme']);
+    $member = memberOf(Tenant::factory()->create(['slug' => 'beta']), TenantRole::Hr);
+    redirect()->setIntendedUrl('/admin/invitations/abc');
+
+    $this->get('/admin/acme/login')->assertOk();
+    $this->get('/admin/beta/login')->assertOk();
+
+    $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertRedirect('/admin/invitations/abc');
+});
+
 it('sends whoever is already signed in into the company', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
 

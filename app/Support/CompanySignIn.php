@@ -9,7 +9,7 @@ use Illuminate\Contracts\Session\Session;
 /**
  * That this session's sign-in started at a company's own (M4, `company.login`): its 2FA challenge and its SSO refusals stay
  * in the company's name. Leaving for the general sign-in forgets the company and the destination only it set, so whoever
- * signs in there lands where the general sign-in sends them.
+ * signs in there lands where the general sign-in sends them; opening another company's sign-in forgets them as well.
  */
 final class CompanySignIn
 {

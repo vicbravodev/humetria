@@ -38,6 +38,9 @@ final class CompanySignInController extends Controller
             return redirect()->to($page ?? route('tenant.dashboard', $brief->slug));
         }
 
+        // What an earlier company's sign-in set is not where the person was going: this company's sign-in replaces it.
+        CompanySignIn::leave($request->session());
+
         // Where the person was already going (an invitation, a page of the panel) wins over the company, not over the link.
         $intended = $page !== null || ! $request->session()->has('url.intended') ? $page ?? route('tenant.dashboard', $brief->slug) : null;
 
