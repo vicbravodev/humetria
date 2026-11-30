@@ -6,6 +6,7 @@ namespace App\Modules\Recruitment\Http\Controllers\Public;
 
 use App\Modules\Recruitment\Actions\AnswerOffer;
 use App\Modules\Recruitment\Actions\FileDataRequest;
+use App\Modules\Recruitment\Actions\LeaveTalentPool;
 use App\Modules\Recruitment\Actions\OpposeAi;
 use App\Modules\Recruitment\Actions\RenewTalentPool;
 use App\Modules\Recruitment\Actions\WithdrawApplication;
@@ -112,6 +113,12 @@ final readonly class CandidateStatusController
     public function renewTalentPool(Request $request, string $company, RenewTalentPool $renew): RedirectResponse
     {
         return $this->asCandidate($request, $company, $renew->handle(...));
+    }
+
+    /** «Salir de la bolsa de talento»: at once, with no step of RH. */
+    public function leaveTalentPool(Request $request, string $company, LeaveTalentPool $leave): RedirectResponse
+    {
+        return $this->asCandidate($request, $company, $leave->handle(...));
     }
 
     /** The same answer whether the email is a candidate's or not: the link, if any, leaves by the queue. */

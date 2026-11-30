@@ -81,6 +81,7 @@ final class CandidateStatusPage
             ),
             'opposesAi' => $candidate->opposesAi(),
             'talentPool' => $this->talentPool($candidate, $company),
+            'talentPoolLeftOn' => $this->leftTalentPool($candidate),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
             'urls' => ['data' => route('careers.status.data', $company->slug), 'ai' => route('careers.status.ai', $company->slug)],
         ];
@@ -91,7 +92,7 @@ final class CandidateStatusPage
      * whether the data is erased when it ends: only when the pool is what keeps it (Retention), never for someone still in
      * a process or whose company's period runs longer. Null when they never joined it or revoked it.
      *
-     * @return array{until: string, renewUrl: string, erasesAtEnd: bool}|null
+     * @return array{until: string, renewUrl: string, leaveUrl: string, erasesAtEnd: bool}|null
      */
     private function talentPool(Candidate $candidate, CompanySummary $company): ?array
     {
@@ -105,8 +106,18 @@ final class CandidateStatusPage
         return [
             'until' => self::day(CarbonImmutable::parse($given)->addMonthsNoOverflow($setting->talent_pool_months)),
             'renewUrl' => route('careers.status.pool', $company->slug),
+            'leaveUrl' => route('careers.status.pool.leave', $company->slug),
             'erasesAtEnd' => $this->retention->poolKeepsData($setting, $candidate->id),
         ];
+    }
+
+    /** The day they left the talent pool, while they are out of it; null when they never joined it or are in it. */
+    private function leftTalentPool(Candidate $candidate): ?string
+    {
+        $pool = CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::TalentPool);
+        $left = (clone $pool)->whereNull('revoked_at')->exists() ? null : $pool->max('revoked_at');
+
+        return is_string($left) ? self::day(CarbonImmutable::parse($left)) : null;
     }
 
     private function state(Disposition $disposition): string

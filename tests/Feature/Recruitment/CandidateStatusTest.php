@@ -42,7 +42,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
-mutates(CandidateLinks::class, CandidateStatusPage::class, CandidateStatusController::class, App\Modules\Recruitment\Http\Requests\CandidateDataRequestRequest::class, WithdrawApplication::class, FileDataRequest::class, OpposeAi::class, App\Modules\Recruitment\Jobs\SendCandidateLink::class);
+mutates(CandidateLinks::class, CandidateStatusPage::class, CandidateStatusController::class, App\Modules\Recruitment\Http\Requests\CandidateDataRequestRequest::class, WithdrawApplication::class, FileDataRequest::class, OpposeAi::class, App\Modules\Recruitment\Actions\LeaveTalentPool::class, App\Modules\Recruitment\Jobs\SendCandidateLink::class);
 
 // A candidate without an account follows their applications from a personal link: the email's link is good once and opens a
 // cookie of an hour, only under its own address; from there they withdraw, ask for their data or oppose the AI.
@@ -117,6 +117,7 @@ it('the status addresses resolve to the status routes, not to the vacancy page',
     ['POST', '/empleos/acme/seguimiento/datos', 'careers.status.data'],
     ['POST', '/empleos/acme/seguimiento/ia', 'careers.status.ai'],
     ['POST', '/empleos/acme/seguimiento/bolsa', 'careers.status.pool'],
+    ['POST', '/empleos/acme/seguimiento/bolsa/salir', 'careers.status.pool.leave'],
     ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/aceptar', 'careers.status.offers.accept'],
     ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/declinar', 'careers.status.offers.decline'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace', 'careers.status.link'],
@@ -135,6 +136,7 @@ it('a company without Reclutamiento answers 404 on every status address', functi
     ['POST', '/empleos/acme/seguimiento/datos'],
     ['POST', '/empleos/acme/seguimiento/ia'],
     ['POST', '/empleos/acme/seguimiento/bolsa'],
+    ['POST', '/empleos/acme/seguimiento/bolsa/salir'],
     ['POST', '/empleos/acme/seguimiento/ofertas/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/aceptar'],
     ['POST', '/empleos/acme/seguimiento/0b4f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b/retirar'],
     ['POST', '/empleos/acme/seguimiento/nuevo-enlace'],
@@ -515,7 +517,7 @@ it('renews the talent pool from the link: a new consent of the current notice, a
     App\Modules\Recruitment\Models\RecruitmentSetting::query()->update(['privacy_notice_version' => 3]);
     CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths(23)]);
     $cookie = signedIn($this->candidate);
-    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', ['until' => '27 de diciembre de 2026', 'renewUrl' => route('careers.status.pool', 'acme'), 'erasesAtEnd' => false]));
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', ['until' => '27 de diciembre de 2026', 'renewUrl' => route('careers.status.pool', 'acme'), 'leaveUrl' => route('careers.status.pool.leave', 'acme'), 'erasesAtEnd' => false]));
 
     statusPost('/empleos/acme/seguimiento/bolsa', $cookie)->assertRedirect('/empleos/acme/seguimiento');
 
@@ -524,6 +526,43 @@ it('renews the talent pool from the link: a new consent of the current notice, a
         ->and($renewal?->only(['purpose', 'notice_version', 'revoked_at', 'renewal_reminded_at']))->toBe(['purpose' => ConsentPurpose::TalentPool, 'notice_version' => 3, 'revoked_at' => null, 'renewal_reminded_at' => null])
         ->and($renewal?->given_at->toIso8601String())->toBe(now()->toIso8601String());
     statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool.until', '27 de noviembre de 2028'));
+});
+
+it('leaves the talent pool from the link at once: the data goes back to the company\'s period and the page says since when', function (): void {
+    $setting = App\Modules\Recruitment\Models\RecruitmentSetting::query()->firstOrFail();
+    $this->application->update(['disposition' => Disposition::Rejected, 'disposed_at' => now()->subMonths(22)]);
+    foreach ([23, 1] as $months) {
+        CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths($months)]);
+    }
+    $retention = resolve(App\Modules\Recruitment\Support\Retention::class);
+    expect($retention->expired($setting)->whereKey($this->candidate->id)->exists())->toBeFalse();
+    $cookie = signedIn($this->candidate);
+    Log::spy();
+
+    statusPost('/empleos/acme/seguimiento/bolsa/salir', $cookie)->assertRedirect('/empleos/acme/seguimiento');
+
+    expect(CandidateConsent::query()->withoutGlobalScopes()->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')->exists())->toBeFalse()
+        ->and(CandidateConsent::query()->withoutGlobalScopes()->where('purpose', ConsentPurpose::TalentPool)->pluck('revoked_at')->map->toIso8601String()->unique()->all())->toBe([now()->toIso8601String()])
+        ->and($retention->expired($setting)->whereKey($this->candidate->id)->exists())->toBeTrue();
+    expect(App\Models\AuditEntry::query()->where('event', 'recruitment.talent_pool_left')->sole()->only(['tenant_id', 'subject_id', 'metadata']))
+        ->toBe(['tenant_id' => $this->tenant->id, 'subject_id' => $this->candidate->id, 'metadata' => []]);
+    Log::shouldHaveReceived('info')->with('recruitment.talent_pool_left', ['candidate_id' => $this->candidate->id])->once();
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', null)->where('talentPoolLeftOn', '27 de noviembre de 2026'));
+
+    // Leaving again changes nothing and records nothing more.
+    statusPost('/empleos/acme/seguimiento/bolsa/salir', $cookie)->assertRedirect('/empleos/acme/seguimiento');
+    expect(App\Models\AuditEntry::query()->where('event', 'recruitment.talent_pool_left')->count())->toBe(1);
+});
+
+it('says nothing of leaving the talent pool to whom never joined it, and leaves nobody without their link', function (): void {
+    $cookie = signedIn($this->candidate);
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPoolLeftOn', null));
+
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonth()]);
+    statusPost('/empleos/acme/seguimiento/bolsa/salir', null)->assertRedirect('/empleos/acme/seguimiento');
+    statusPost('/empleos/acme/seguimiento/bolsa/salir', $cookie, [], 'cross-site')->assertForbidden();
+
+    expect(CandidateConsent::query()->withoutGlobalScopes()->whereNull('revoked_at')->count())->toBe(1);
 });
 
 it('says the data is erased when the talent pool ends only when the pool is what keeps it', function (): void {
