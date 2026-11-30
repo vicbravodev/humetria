@@ -1,16 +1,24 @@
-import ReportCorrectSheet from '@/components/attendance/report-correct-sheet';
+import ReportDayActions from '@/components/attendance/report-day-actions';
 import ReportDayNotes from '@/components/attendance/report-day-notes';
 import ReportEvidence from '@/components/attendance/report-evidence';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { confirmationBadge, dayHours, endText } from '@/lib/attendance/report';
+import { dayHours, endText } from '@/lib/attendance/report';
 import { lateLabel } from '@/lib/attendance/late';
 import { absenceLabel, dayTitle, duration } from '@/lib/attendance/week-text';
-import type { ReportDay } from '@/types';
+import type { ReportDay, ReportPerson } from '@/types';
 
-/** One day of a person: its local start and end, breaks, hours as the law pays them, evidence, corrections and answer. */
-export default function ReportDayRow({ day }: { day: ReportDay }) {
-    const badge = confirmationBadge(day.confirmation);
+/**
+ * One day of a person: its local start and end, breaks, hours as the law pays them, evidence, corrections and answer; a day
+ * without its end lets whoever manages attendance add it (ASI-M6).
+ */
+export default function ReportDayRow({
+    day,
+    person,
+}: {
+    day: ReportDay;
+    person: Pick<ReportPerson, 'id' | 'name' | 'jobTitle' | 'active'>;
+}) {
     const late = lateLabel(day.lateMinutes);
     const away = absenceLabel(day.absence ?? null);
 
@@ -44,15 +52,7 @@ export default function ReportDayRow({ day }: { day: ReportDay }) {
                 <ReportDayNotes day={day} />
             </TableCell>
             <TableCell>
-                <div className="flex flex-col items-start gap-2">
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                    {(day.marks ?? []).length > 0 && (
-                        <ReportCorrectSheet
-                            date={day.date}
-                            marks={day.marks ?? []}
-                        />
-                    )}
-                </div>
+                <ReportDayActions day={day} person={person} />
             </TableCell>
         </TableRow>
     );

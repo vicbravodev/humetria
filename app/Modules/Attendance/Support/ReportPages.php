@@ -174,6 +174,8 @@ final readonly class ReportPages
                 'id' => $person->id,
                 'name' => $person->name,
                 'jobTitle' => $person->jobTitle,
+                // Who left can no longer ask for a correction: only RH closes their days (ASI-M6).
+                'active' => $person->active,
                 'days' => $days[$person->id] ?? [],
             ]),
             'generatedAt' => [

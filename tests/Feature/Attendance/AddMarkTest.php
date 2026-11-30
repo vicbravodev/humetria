@@ -141,7 +141,11 @@ describe('from the report', function (): void {
         $this->actingAs($this->hr);
 
         $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'nap', 'at' => '5 nov', 'note' => 'Ya'])
-            ->assertSessionHasErrors(['type', 'at', 'note']);
+            ->assertSessionHasErrors([
+                'type' => 'El tipo de marca seleccionado no es válido.',
+                'at' => 'El campo hora debe tener el formato Y-m-d H:i.',
+                'note' => 'El campo nota debe tener al menos 10 caracteres.',
+            ]);
     });
 
     it('does not let a viewer add a mark', function (): void {

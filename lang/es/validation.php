@@ -241,6 +241,7 @@ return [
     ],
 
     'attributes' => [
+        'at' => 'hora',
         // Pendientes: the tool chosen and the page of the list.
         'tool' => 'herramienta',
         'page' => 'página',

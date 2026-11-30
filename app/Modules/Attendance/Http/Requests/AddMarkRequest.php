@@ -29,6 +29,16 @@ final class AddMarkRequest extends FormRequest
         ];
     }
 
+    /**
+     * `type` is «tipo de cuenta» elsewhere: here it is the kind of mark.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['type' => 'tipo de marca'];
+    }
+
     public function type(): MarkType
     {
         return MarkType::from($this->string('type')->toString());

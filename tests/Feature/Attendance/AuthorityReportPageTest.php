@@ -168,6 +168,17 @@ describe('the page', function (): void {
             ->where('people.data.0.days.0.flags', ['Trabajó en domingo (prima dominical, art. 71)']));
     });
 
+    it('says who left the company, so RH knows only it can close their last day', function (): void {
+        pageDay($this->ana, '2027-01-26 08:00', null);
+        pageDay($this->bob, '2027-01-26 08:00', '2027-01-26 16:00');
+        $this->ana->update(['deactivated_at' => now(), 'terminated_on' => '2027-01-26']);
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.name', 'Ana López')->where('people.data.0.active', false)
+            ->where('people.data.1.active', true));
+    });
+
     it('neither counts nor lists a person whose only start is the day after the period, by a day shift', function (): void {
         pageDay($this->ana, '2027-02-01 08:00', '2027-02-01 12:00');
         $this->actingAs($this->hr);
