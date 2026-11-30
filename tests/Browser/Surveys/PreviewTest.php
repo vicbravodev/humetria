@@ -37,6 +37,43 @@ function longPreviewBuilder(): string
     return "/admin/acme/surveys/{$survey->id}/builder/{$version->id}";
 }
 
+/** A script that measures the phone of the preview against the window: what a test asserts of its frame. */
+function phoneMeasures(): string
+{
+    return <<<'JS'
+        () => {
+            const phone = document.querySelector('[data-slot="preview-phone"]');
+            const screen = document.querySelector('[data-slot="preview-screen"]');
+            const next = [...phone.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Siguiente');
+            const frame = phone.getBoundingClientRect();
+            const foot = next.getBoundingClientRect();
+            return JSON.stringify({
+                shorterThanTheWindow: frame.height <= window.innerHeight,
+                scrollsInside: screen.scrollHeight > screen.clientHeight,
+                footOutsideTheScroll: ! screen.contains(next),
+                footAtTheBottom: foot.bottom <= frame.bottom && frame.bottom - foot.bottom < 40,
+            });
+        }
+        JS;
+}
+
+it('keeps the phone of a long section within the window, scrolling inside its screen with its buttons at the foot', function (): void {
+    $page = visitPage('surveys/builder', longPreviewBuilder());
+    resizeTo($page, 1350, 900);
+    $fits = '{"shorterThanTheWindow":true,"scrollsInside":true,"footOutsideTheScroll":true,"footAtTheBottom":true}';
+
+    $inSight = '() => { const frame = document.querySelector(\'[data-slot="preview-phone"]\').getBoundingClientRect(); return frame.top >= 0 && frame.bottom <= window.innerHeight; }';
+
+    // At the top of the page, and down among the questions of the editor, where the whole phone stays in sight.
+    $page->assertScript(phoneMeasures(), $fits)
+        ->assertScript('() => { window.scrollTo(0, 1500); return new Promise((done) => requestAnimationFrame(() => done(true))); }', true)
+        ->assertScript(phoneMeasures(), $fits)
+        ->assertScript($inSight, true)
+        ->assertScript('() => { const screen = document.querySelector(\'[data-slot="preview-screen"]\'); screen.scrollTop = screen.scrollHeight; return true; }', true)
+        ->assertScript(phoneMeasures(), $fits)
+        ->assertNoJavaScriptErrors();
+});
+
 it('previews each type of question with the fields the person answers with', function (): void {
     $count = fn (string $selector): string => "document.querySelectorAll('[data-slot=\"preview-screen\"] {$selector}').length";
 
@@ -75,3 +112,10 @@ it('answers in the preview without sending anything, and stops at its ends', fun
 
     expect(SurveyVersion::query()->sole()->definition['sections'][0]['questions'])->toHaveCount(13);
 });
+
+it('shows the preview on a phone as the screen itself, without a phone drawn around it', function (bool $dark): void {
+    visitPage('surveys/builder', longPreviewBuilder(), $dark, mobile: true)
+        ->assertScript("getComputedStyle(document.querySelector('[data-slot=\"preview-phone\"]')).borderTopWidth", '1px')
+        ->assertScript("(() => { const screen = document.querySelector('[data-slot=\"preview-screen\"]'); return screen.scrollHeight > screen.clientHeight && document.querySelector('[data-slot=\"preview-phone\"]').getBoundingClientRect().height <= window.innerHeight; })()", true)
+        ->assertNoJavaScriptErrors();
+})->with(['light' => false, 'dark' => true]);

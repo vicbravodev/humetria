@@ -5,7 +5,8 @@ import type { SurveyDefinition } from '@/lib/survey-definition';
 
 /**
  * «Vista previa en celular»: the survey as the person sees it, one section per screen, only the sections its rules show
- * for the answers given here. It follows every change.
+ * for the answers given here. It follows every change. Beside the editor (`lg`) it stays in sight as the page scrolls:
+ * the card never grows past the window, the phone gives up height first.
  */
 export default function BuilderPreview({
     definition,
@@ -18,7 +19,7 @@ export default function BuilderPreview({
 
     return (
         <section
-            className="flex flex-col gap-4 card p-5"
+            className="flex flex-col gap-4 card p-5 lg:max-h-[calc(100dvh-7rem)]"
             aria-labelledby="vista-previa"
         >
             <div className="flex flex-col gap-1">
@@ -43,9 +44,7 @@ export default function BuilderPreview({
                     onChange={preview.go}
                 />
             )}
-            <div className="flex justify-center">
-                <PreviewPhone preview={preview} identified={identified} />
-            </div>
+            <PreviewPhone preview={preview} identified={identified} />
         </section>
     );
 }

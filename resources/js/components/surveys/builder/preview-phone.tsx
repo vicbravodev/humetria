@@ -6,7 +6,11 @@ import PreviewQuestion from '@/components/surveys/builder/preview-question';
 import RespondNavigation from '@/components/surveys/respond/respond-navigation';
 import type { useSurveyPreview } from '@/hooks/use-survey-preview';
 
-/** The phone of the preview: the company, the privacy of the survey, the section on screen and the way through it. */
+/**
+ * The phone of the preview: the company, the privacy of the survey, the section on screen and the way through it. It keeps
+ * the size of a phone: the section scrolls inside its screen and the buttons stay at its foot, as in the survey. On a
+ * phone (below `sm`) it is the screen itself, without a phone drawn around it.
+ */
 export default function PreviewPhone({
     preview,
     identified,
@@ -30,11 +34,11 @@ export default function PreviewPhone({
         // What the editor has not saved is in no prop: masked in recordings.
         <div
             data-slot="preview-phone"
-            className="ph-mask flex w-full max-w-[320px] flex-col gap-5 overflow-hidden rounded-device border-[6px] border-foreground bg-background p-4 shadow-raised"
+            className="ph-mask flex h-[min(43rem,calc(100dvh-12rem))] min-h-0 w-full flex-col self-center overflow-hidden rounded-lg border bg-background text-lg leading-7 sm:max-w-[320px] sm:rounded-device sm:border-[6px] sm:border-foreground sm:shadow-raised lg:h-[43rem]"
         >
-            <div className="flex items-center justify-between gap-2 border-b pb-3">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-card px-4 py-3">
                 <span className="text-sm font-semibold">{company}</span>
-                <span className="flex items-center gap-1 text-sm font-medium text-primary">
+                <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-primary">
                     {identified ? (
                         <User aria-hidden className="size-4" />
                     ) : (
@@ -44,15 +48,16 @@ export default function PreviewPhone({
                 </span>
             </div>
             {section === undefined ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="p-4 text-sm text-muted-foreground">
                     Agrega una sección y sus preguntas para verla aquí.
                 </p>
             ) : (
                 <>
                     <div
+                        // A new section starts at the top of the screen.
                         key={section.key}
                         data-slot="preview-screen"
-                        className="flex flex-col gap-6"
+                        className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4"
                     >
                         <FlowProgress
                             label={`Sección ${at + 1} de ${visible.length}`}
@@ -76,7 +81,7 @@ export default function PreviewPhone({
                             />
                         ))}
                     </div>
-                    <div>
+                    <div className="shrink-0 border-t bg-background px-4 pt-3 pb-4">
                         <RespondNavigation
                             welcome={false}
                             last={at >= visible.length - 1}
