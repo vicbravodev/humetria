@@ -16,4 +16,15 @@ final readonly class SessionSsoSession implements SsoSession
     {
         return $this->session->get('sso.user_id') === $userId;
     }
+
+    public function confinedTo(int $userId): ?array
+    {
+        if (! $this->signedIn($userId) || $this->session->get('sso.confined') !== true) {
+            return null;
+        }
+
+        $tenants = $this->session->get('sso.tenants');
+
+        return is_array($tenants) ? array_values(array_filter($tenants, is_string(...))) : [];
+    }
 }

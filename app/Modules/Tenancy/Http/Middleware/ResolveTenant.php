@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Http\Middleware;
 
-use App\Http\Impersonation;
 use App\Modules\Announcements\Contracts\PlatformNotices;
 use App\Modules\Assistant\Contracts\AiAccess;
 use App\Modules\Tenancy\Actions\ListUserTenants;
@@ -16,6 +15,7 @@ use App\Modules\Tenancy\Support\CompanyMembers;
 use App\Modules\Tenancy\Support\CompanyRoles;
 use App\Modules\Tenancy\Support\ModuleStates;
 use App\Modules\Tenancy\Support\PendingInbox;
+use App\Modules\Tenancy\Support\ReachableCompanies;
 use App\Modules\Tenancy\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ final class ResolveTenant
         private readonly CompanyRoles $companyRoles,
         private readonly CompanyModules $modules,
         private readonly AiAccess $ai,
-        private readonly Impersonation $impersonation,
+        private readonly ReachableCompanies $reachable,
         private readonly PlatformNotices $notices,
     ) {}
 
@@ -58,13 +58,14 @@ final class ResolveTenant
         $tenant = is_string($slug) ? Tenant::query()->where('slug', $slug)->first() : $slug;
 
         $user = $request->user();
-        // An impersonated owner works in the company the superadmin entered from, and that is the only one that exists for them.
-        $only = $this->impersonation->tenantId();
+        // An impersonated owner works in the company the superadmin entered from, and a session a company's single sign-on
+        // opened works in the companies it vouched for: for them, those are the only ones that exist.
+        $only = $user === null ? null : $this->reachable->only($user->id);
 
         abort_unless(
             $tenant instanceof Tenant
             && $user !== null
-            && ($only === null || $only === $tenant->id)
+            && ($only === null || in_array($tenant->id, $only, true))
             && TenantMembership::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->exists(),
             404,
         );

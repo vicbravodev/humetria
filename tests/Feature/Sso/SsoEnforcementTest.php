@@ -6,6 +6,9 @@ use App\Modules\Sso\Models\SsoConnection;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\TenantMembership;
 use App\Modules\Tenancy\Models\TenantModule;
+use App\Modules\Tenancy\Support\ReachableCompanies;
+
+mutates(ReachableCompanies::class);
 
 /** A company that requires single sign-on of everyone but its owner. */
 function ssoEnforced(string $slug = 'acme', string $domain = 'acme.mx'): array
@@ -130,4 +133,16 @@ it('keeps the narrowing when the same person signs in again through the provider
 
     expect(session('sso.confined'))->toBeTrue();
     $this->get(route('tenant.dashboard', $third))->assertNotFound();
+});
+
+it('shows a confined session only the companies it may open, at /admin and in the switcher', function (): void {
+    [$tenant, , $member] = ssoReady();
+    [$other] = ssoReady('beta', 'beta.mx');
+    TenantMembership::factory()->for($other)->for($member)->role(TenantRole::Hr)->create();
+    idpAnswers();
+
+    ssoCallback($tenant)->assertRedirect();
+
+    expect($this->get(route('dashboard'))->assertRedirect()->headers->get('Location'))->toContain('/admin/acme');
+    $this->get(route('tenant.dashboard', $tenant))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('tenants.total', 1)->where('tenants.data.0.slug', 'acme'));
 });

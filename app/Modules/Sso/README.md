@@ -35,7 +35,7 @@ se puede activar SSO; si se quita el último, se apaga. Cambiar de proveedor no 
    `reason`), sin correo.
 5. Entra sin pasar por la contraseña, el segundo factor ni las llaves: el proveedor es quien autentica. La sesión recuerda las
    empresas por las que esa persona entró (`sso.user_id`, `sso.tenants`) y, si fue el SSO quien abrió la sesión, la **confina**
-   a esas empresas (`sso.confined`): cualquier otra empresa de la cuenta responde 404 hasta entrar con contraseña y 2FA (el
+   a esas empresas (`sso.confined`; `Tenancy\Support\ReachableCompanies` en `ResolveTenant` y en `/admin`): cualquier otra empresa de la cuenta responde 404 y no se lista hasta entrar con contraseña y 2FA (el
    proveedor de A habla por A, nunca por B). Una sesión ya abierta con contraseña que pasa por el SSO no se estrecha. Otros módulos preguntan si la sesión entró por SSO
    con `Contracts/SsoSession` (Encuestas no abre el Modo tableta desde una: el proveedor dejaría entrar a la siguiente persona
    sin contraseña).

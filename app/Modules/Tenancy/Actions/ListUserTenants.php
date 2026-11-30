@@ -12,19 +12,20 @@ use Illuminate\Pagination\Paginator;
 final class ListUserTenants
 {
     /**
-     * The companies the user belongs to, by trade name, a page at a time; `$only` narrows them to one company (the one an
-     * impersonation started from).
+     * The companies the user belongs to, by trade name, a page at a time; `$only` narrows them to the ones the session may
+     * open (ReachableCompanies: the one an impersonation started from, or those a company's single sign-on vouched for).
      *
      * One row more than the page is asked for: when it does not come, the first page already holds them all and its size is
      * the total, so a person with a few companies costs one query, not two.
      *
+     * @param  list<string>|null  $only
      * @return LengthAwarePaginator<int, Tenant>
      */
-    public function handle(int $userId, int $perPage = 25, ?string $only = null): LengthAwarePaginator
+    public function handle(int $userId, int $perPage = 25, ?array $only = null): LengthAwarePaginator
     {
         $query = Tenant::query()
             ->whereIn('id', TenantMembership::query()->where('user_id', $userId)->select('tenant_id'))
-            ->when($only !== null, fn ($companies) => $companies->where('id', $only))
+            ->when($only !== null, fn ($companies) => $companies->whereIn('id', $only ?? []))
             ->orderBy('trade_name')
             ->orderBy('id');
         $page = Paginator::resolveCurrentPage();

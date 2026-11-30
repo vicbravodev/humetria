@@ -18,8 +18,6 @@ use Symfony\Component\HttpFoundation\Response;
  * A company that enforces single sign-on lets in only people who signed in through its provider in this session: a password, a
  * second factor or a passkey open the account, never that company. The owner is the way out when the provider fails, so the
  * owner is not asked. It only counts while the plan still has the module: without it nobody could sign in, so nothing is enforced.
- * A session that a company's provider opened is confined to the companies whose providers vouched for the person: any other one
- * answers the same 404 as a company that does not exist, until the person signs in with their password (and second factor).
  * Runs after ResolveTenant, which sets the company, and its roles, for the person.
  */
 final readonly class RequireSsoWhenEnforced
@@ -34,13 +32,7 @@ final readonly class RequireSsoWhenEnforced
         $user = $request->user();
         $tenantId = $this->tenant->id();
 
-        if (! $user instanceof User) {
-            return $next($request);
-        }
-
-        if (! $this->enforced($tenantId) || $user->can('manage-members') || $this->signedIn($request, $user, $tenantId)) {
-            abort_if($this->confinedElsewhere($request, $user, $tenantId), 404);
-
+        if (! $user instanceof User || ! $this->enforced($tenantId) || $user->can('manage-members') || $this->signedIn($request, $user, $tenantId)) {
             return $next($request);
         }
 
@@ -53,13 +45,6 @@ final readonly class RequireSsoWhenEnforced
     {
         return $this->modules->enabled($tenantId, 'sso')
             && SsoConnection::query()->where('tenant_id', $tenantId)->where('enforced', true)->where('enabled', true)->exists();
-    }
-
-    private function confinedElsewhere(Request $request, User $user, string $tenantId): bool
-    {
-        return $request->session()->get('sso.user_id') === $user->id
-            && $request->session()->get('sso.confined') === true
-            && ! $this->signedIn($request, $user, $tenantId);
     }
 
     private function signedIn(Request $request, User $user, string $tenantId): bool
