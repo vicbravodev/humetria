@@ -416,3 +416,12 @@ it('leaves a closed case as it is when the close action runs on it again', funct
     expect($this->complaint->refresh())->resolution->value->toBe('withdrawn')->closed_on->toDateString()->toBe('2026-11-19')
         ->and(ComplaintEntry::query()->where('complaint_id', $this->complaint->id)->exists())->toBeFalse();
 });
+
+it('writes nothing to the person when the case closed while the handler was writing', function (): void {
+    $this->complaint->forceFill(['status' => 'closed', 'resolution' => 'withdrawn', 'closed_at' => null, 'closed_on' => '2026-11-19'])->save();
+
+    resolve(WriteToReporter::class)->handle($this->complaint, REPLY, $this->owner->id);
+
+    expect(ComplaintEntry::query()->where('complaint_id', $this->complaint->id)->exists())->toBeFalse()
+        ->and(AuditEntry::query()->where('event', 'complaint.message_sent')->exists())->toBeFalse();
+});
