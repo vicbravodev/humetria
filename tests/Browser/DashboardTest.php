@@ -239,8 +239,8 @@ it('folds the menu into a bottom bar on a phone: Panel, Pendientes with its coun
         ->assertSeeIn('nav[aria-label="Menú principal"]', 'Pendientes')
         ->assertDontSeeIn('nav[aria-label="Menú principal"]', 'Normas')
         ->assertDontSeeIn('nav[aria-label="Menú principal"]', 'Quejas')
-        // What waits, counted on the tab.
-        ->assertSeeIn('nav[aria-label="Menú principal"] a[href$="/pending"]', '2')
+        // What waits, counted on the tab: the test's two and the company's own, a Guía I to channel and Hugo's accident notice.
+        ->assertSeeIn('nav[aria-label="Menú principal"] a[href$="/pending"]', '4')
         // «Más» opens the whole menu, so the top bar carries no second menu button.
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-sidebar="trigger"]\')).display', 'none')
         // A bar of frosted glass over the page, with a chip under the tab of where the person is.
