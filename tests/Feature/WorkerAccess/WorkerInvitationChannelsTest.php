@@ -196,3 +196,19 @@ it('gives the WhatsApp job nothing to send once the link no longer opens, the pe
     $link->forceFill(['used_at' => now()])->save();
     expect($links->whatsApp($link->id))->toBeNull();
 });
+
+it('skips and logs a link whose token no longer derives after APP_KEY rotates, by WhatsApp and by mail', function (): void {
+    Notification::fake();
+    resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
+    $link = WorkerAccessLink::query()->sole();
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('k', 32))]);
+    Log::spy();
+    Notification::fake();
+
+    // The token rebuilt with the new key would not open the link: nothing goes out with a dead button or address.
+    expect(resolve(WorkerInvitationLinks::class)->whatsApp($link->id))->toBeNull();
+    event(portalFailure($link));
+
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_token_unrecoverable' && $context === ['link_id' => $link->id])->twice();
+});

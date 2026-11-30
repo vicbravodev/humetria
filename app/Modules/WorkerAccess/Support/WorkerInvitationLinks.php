@@ -37,6 +37,8 @@ final readonly class WorkerInvitationLinks implements InvitationLinks
             return null;
         }
 
-        return new WhatsAppInvitation($person->mobile, self::TEMPLATE, [$this->companies->current()->tradeName], $link->token());
+        $token = $link->token();
+
+        return $token === null ? null : new WhatsAppInvitation($person->mobile, self::TEMPLATE, [$this->companies->current()->tradeName], $token);
     }
 }
