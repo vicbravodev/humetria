@@ -64,7 +64,7 @@ it('brings a refused single sign-on back to the company\'s sign-in, with what we
         ->assertSee('No pudimos iniciar tu sesión con SSO.');
 });
 
-it('draws the company\'s app icon large and faint in the corner of the side of its sign-in, as well as on its tile', function (bool $dark): void {
+it('draws the company\'s app icon large and faint in the corner of the side of its sign-in, as well as on its tile, only where it clears the words', function (bool $dark): void {
     Illuminate\Support\Facades\Storage::fake('public');
     $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'brand_color' => '#1f3a8a']);
     $icon = imagecreatetruecolor(512, 512);
@@ -73,6 +73,13 @@ it('draws the company\'s app icon large and faint in the corner of the side of i
     imagepng($icon, $path);
     resolve(App\Modules\Tenancy\Actions\SetTenantAppIcon::class)->handle($tenant, $path, '#ffffff');
 
+    $shown = '() => [...document.querySelectorAll("aside[aria-hidden] img")].filter((image) => image.checkVisibility()).length';
+
     visitPage('sso/company-login', '/admin/acme/login', $dark)
-        ->assertScript('() => [...document.querySelectorAll("aside[aria-hidden] img")].filter((image) => image.checkVisibility()).length', 2);
+        ->resize(1350, 768)
+        ->assertScript($shown, 2)
+        ->assertScript('() => document.querySelector("aside[aria-hidden] img").getBoundingClientRect().top > document.querySelector("aside[aria-hidden] p").getBoundingClientRect().bottom', true)
+        // Narrower, the side is too short for it to clear «El panel de Recursos Humanos de…»: only the tile.
+        ->resize(1024, 800)
+        ->assertScript($shown, 1);
 })->with([[false], [true]]);

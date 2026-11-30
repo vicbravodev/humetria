@@ -2,7 +2,7 @@ import type { Brand } from '@/types';
 
 /**
  * The side of a company's own sign-in (M4): its accent's soft tone, its app icon (or its initials) on a white tile, the
- * icon again large and faint in the corner, and whose panel this is. Hidden on narrow screens, like AuthPromises.
+ * icon again large and faint in the corner (from 1280 px, where it clears the words), and whose panel this is. Hidden on narrow screens, like AuthPromises.
  */
 export default function AuthCompanyAside({ brand }: { brand: Brand }) {
     const icon = brand.appIcon?.any512 ?? null;
@@ -16,7 +16,7 @@ export default function AuthCompanyAside({ brand }: { brand: Brand }) {
                 <img
                     src={icon}
                     alt=""
-                    className="absolute -right-18 -bottom-20 size-100 opacity-20"
+                    className="absolute -right-16 -bottom-16 hidden size-80 opacity-20 xl:block"
                 />
             )}
             <span className="light relative flex size-24 items-center justify-center overflow-hidden rounded-xl bg-card text-h1 font-semibold text-foreground ring-1 ring-border">
