@@ -7,7 +7,6 @@ namespace App\Modules\WorkerAccess\Http\Middleware;
 use App\Modules\WorkerAccess\Support\ProofSteps;
 use App\Modules\WorkerAccess\Support\RequestWorkerSession;
 use App\Modules\WorkerAccess\Support\WorkerDestination;
-use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,7 +31,7 @@ final readonly class RequireRecentProof
         $session = $this->sessions->session();
         abort_if($session === null, 401);
 
-        if ($session->proofAt instanceof CarbonImmutable && $session->proofAt->addMinutes(config()->integer('worker_access.proof.minutes'))->gt(CarbonImmutable::now())) {
+        if ($session->provedRecently()) {
             return $next($request);
         }
 
