@@ -34,11 +34,11 @@ function managerPlan(array $rows, string $header = MANAGER_HEADER): EmployeeImpo
 it('offers a template with every column the import reads: pay scale, hire date, group, state and manager', function (): void {
     $template = $this->actingAs($this->owner)->get(route('tenant.employees.import.template', $this->tenant))->assertOk()->getContent();
 
-    expect($template)->toBe("\u{FEFF}".TEMPLATE_HEADER."\nLaura Ruiz,laura@empresa.mx,55 8765 4321,Mujer,Planta,Producción,Supervisora,A-000,Supervisión,B,2022-01-10,Confianza,Querétaro,\nAna López,ana@empresa.mx,55 1234 5678,Mujer,Planta,Producción,Operadora,A-001,Operativo,A,2024-03-15,Sindicalizado,Querétaro,A-000\n")
+    expect($template)->toBe("\u{FEFF}".TEMPLATE_HEADER."\nLaura Ruiz,laura@empresa.mx,55 8765 4321,Mujer,Planta,Producción,Supervisora,A-000,Supervisión,B,2022-01-10,Confianza,Querétaro,\nAna López,ana@empresa.mx,55 1234 5678,Mujer,Planta,Producción,Operadora,A-001,Operativo,A,2024-03-15,Sindicalizado,Querétaro,A-000\nCarlos Méndez,carlos@empresa.mx,55 2345 6789,Hombre,Planta,Almacén,Montacarguista,A-002,Operativo,B,15/08/2023,Sindicalizado,QUE,A-000\nSam Torres,,55 3456 7890,Otro,Planta,Calidad,Inspector,A-003,,,,,,\n")
         ->and(EmployeeCsv::COLUMNS)->toBe(explode(',', TEMPLATE_HEADER));
 });
 
-it('offers a template that imports as it is: its example manager is another of its rows', function (): void {
+it('offers a template whose four examples import as they are: each gender, both date formats, the state by name and by code, both groups, and only what is required', function (): void {
     $template = $this->actingAs($this->owner)->get(route('tenant.employees.import.template', $this->tenant))->assertOk()->getContent();
 
     $read = EmployeeCsv::read((string) $template);
@@ -47,10 +47,12 @@ it('offers a template that imports as it is: its example manager is another of i
     expect($read['error'])->toBeNull()
         ->and($plan->errors)->toBe([])
         ->and($plan->isValid())->toBeTrue()
-        ->and(array_map(fn ($row): array => [$row->managerId, $row->managerRow], $plan->rows))->toBe([[null, null], [null, 0]])
+        ->and(array_map(fn ($row): array => [$row->managerId, $row->managerRow], $plan->rows))->toBe([[null, null], [null, 0], [null, 0], [null, null]])
         ->and(array_map(fn ($row): array => [$row->data->jobCategory, $row->data->jobLevel, $row->data->hiredOn?->toDateString(), $row->data->staffGroup?->value, $row->data->state, $row->absent], $plan->rows))->toBe([
             ['Supervisión', 'B', '2022-01-10', 'trusted', 'QUE', ['seniority_on']],
             ['Operativo', 'A', '2024-03-15', 'unionized', 'QUE', ['seniority_on']],
+            ['Operativo', 'B', '2023-08-15', 'unionized', 'QUE', ['seniority_on']],
+            [null, null, null, null, null, ['seniority_on']],
         ]);
 });
 

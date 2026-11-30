@@ -28,11 +28,16 @@ final class EmployeeCsv
 
     public static function template(string $workCenter): string
     {
-        // Two examples, so the file imports as it comes: the manager the second names is the first.
-        $manager = ['Laura Ruiz', 'laura@empresa.mx', '55 8765 4321', 'Mujer', $workCenter, 'Producción', 'Supervisora', 'A-000', 'Supervisión', 'B', '2022-01-10', 'Confianza', 'Querétaro', ''];
-        $example = ['Ana López', 'ana@empresa.mx', '55 1234 5678', 'Mujer', $workCenter, 'Producción', 'Operadora', 'A-001', 'Operativo', 'A', '2024-03-15', 'Sindicalizado', 'Querétaro', 'A-000'];
+        // Four examples that import as they come and show every way to fill it: each gender, both date formats, the
+        // state by name and by code, both groups, a manager who is another row, and a row with only what is required.
+        $rows = [
+            ['Laura Ruiz', 'laura@empresa.mx', '55 8765 4321', 'Mujer', $workCenter, 'Producción', 'Supervisora', 'A-000', 'Supervisión', 'B', '2022-01-10', 'Confianza', 'Querétaro', ''],
+            ['Ana López', 'ana@empresa.mx', '55 1234 5678', 'Mujer', $workCenter, 'Producción', 'Operadora', 'A-001', 'Operativo', 'A', '2024-03-15', 'Sindicalizado', 'Querétaro', 'A-000'],
+            ['Carlos Méndez', 'carlos@empresa.mx', '55 2345 6789', 'Hombre', $workCenter, 'Almacén', 'Montacarguista', 'A-002', 'Operativo', 'B', '15/08/2023', 'Sindicalizado', 'QUE', 'A-000'],
+            ['Sam Torres', '', '55 3456 7890', 'Otro', $workCenter, 'Calidad', 'Inspector', 'A-003', '', '', '', '', '', ''],
+        ];
 
-        return "\u{FEFF}".implode(',', self::COLUMNS)."\n".self::line($manager)."\n".self::line($example)."\n";
+        return "\u{FEFF}".implode(',', self::COLUMNS)."\n".implode('', array_map(fn (array $row): string => self::line($row)."\n", $rows));
     }
 
     public static function unionTemplate(): string
