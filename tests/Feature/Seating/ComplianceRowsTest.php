@@ -185,6 +185,7 @@ it('r3: wants the minutes of every signed assessment', function (): void {
 });
 
 it('r4: wants seats in each eligible position, warning when they are fewer than the people at once or need repair', function (): void {
+    Seat::query()->where('use', 'rest_area')->delete();
     Seat::query()->where('position_id', $this->position->id)->update(['quantity' => 1]);
     expect(row($this, 'r4')->state)->toBe(RowState::Warning);
 
@@ -197,6 +198,31 @@ it('r4: wants seats in each eligible position, warning when they are fewer than 
     Seat::query()->where('position_id', $this->position->id)->update(['condition' => SeatCondition::Good]);
     StandingPosition::factory()->create($this->where);
     expect(row($this, 'r4')->state)->toBe(RowState::Missing);
+});
+
+// C-01 and Figura 1: a result B or C puts the seat apart from the workstation, so a shared rest seat serves the position.
+it('r4: counts a shared rest seat for a position with result B or C, never for one with result A', function (): void {
+    Seat::query()->where('position_id', $this->position->id)->delete();
+    Seat::query()->where('use', 'rest_area')->update(['quantity' => 2]);
+    expect(row($this, 'r4')->state)->toBe(RowState::Met);
+
+    Seat::query()->where('use', 'rest_area')->update(['quantity' => 1]);
+    expect(row($this, 'r4')->state)->toBe(RowState::Warning)->and(row($this, 'r4')->count)->toBe(1);
+
+    Seat::query()->where('use', 'rest_area')->update(['condition' => SeatCondition::OutOfService]);
+    expect(row($this, 'r4')->state)->toBe(RowState::Missing)->and(row($this, 'r4')->count)->toBe(1);
+
+    Seat::query()->where('use', 'rest_area')->update(['condition' => SeatCondition::Good, 'quantity' => 2]);
+    StandingPosition::factory()->create($this->where);
+    expect(row($this, 'r4')->state)->toBe(RowState::Missing)->and(row($this, 'r4')->count)->toBe(1);
+});
+
+it('r4: does not count the rest seat of another position for a position with result B or C', function (): void {
+    Seat::query()->where('position_id', $this->position->id)->delete();
+    $other = StandingPosition::factory()->create($this->where);
+    Seat::query()->where('use', 'rest_area')->update(['quantity' => 2, 'position_id' => $other->id]);
+
+    expect(row($this, 'r4')->state)->toBe(RowState::Missing)->and(row($this, 'r4')->count)->toBe(1);
 });
 
 it('r4: leaves out a position whose nature does not allow sitting', function (): void {

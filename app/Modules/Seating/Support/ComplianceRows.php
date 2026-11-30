@@ -104,14 +104,19 @@ final readonly class ComplianceRows
     }
 
     /**
+     * A position with result B or C has its seat apart from the workstation, so the rest seats nobody owns serve it too.
+     *
      * @param  Collection<int, StandingPosition>  $eligible
      */
     private function r4(ComplianceFacts $facts, Collection $eligible): ComplianceRow
     {
         $usable = $this->usableSeats($facts);
-        $none = $eligible->filter(fn (StandingPosition $position): bool => ($usable[$position->id] ?? 0) === 0);
+        $shared = array_sum($facts->seats->filter(fn (Seat $seat): bool => $seat->position_id === null && $seat->use === SeatUse::RestArea && $seat->condition !== SeatCondition::OutOfService)->map(fn (Seat $seat): int => $seat->quantity)->all());
+        $away = $this->awayFromWorkstation($eligible);
+        $seatsOf = fn (StandingPosition $position): int => ($usable[$position->id] ?? 0) + ($away->contains('id', $position->id) ? $shared : 0);
+        $none = $eligible->filter(fn (StandingPosition $position): bool => $seatsOf($position) === 0);
         $repair = $facts->seats->filter(fn (Seat $seat): bool => $seat->condition === SeatCondition::NeedsRepair)->pluck('position_id')->all();
-        $warn = $eligible->filter(fn (StandingPosition $position): bool => ($usable[$position->id] ?? 0) < $position->max_people_at_once || in_array($position->id, $repair, true));
+        $warn = $eligible->filter(fn (StandingPosition $position): bool => $seatsOf($position) < $position->max_people_at_once || in_array($position->id, $repair, true));
 
         return $this->row('r4', $none->count(), $warn->count(), nothingToCheck: $facts->positions->isEmpty() && ! $this->declaredNobody($facts), notApplicable: $facts->positions->isEmpty());
     }
