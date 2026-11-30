@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Instruments\Data\SeatPlacement;
 use App\Modules\Seating\Actions\DeclareProfile;
 use App\Modules\Seating\Enums\Sector;
 use App\Modules\Seating\Models\SeatingProfile;
+use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Seating\Support\Today;
 use App\Modules\Telework\Models\CommitteeAssignment;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -120,4 +122,26 @@ it('does not let the committee declare even in its own center', function (): voi
     $this->actingAs($cora);
 
     declareSector()->assertForbidden();
+});
+
+// C-03: the nature of the work counts only in an industrial center; once it is not, the exemption goes and Figura 1 decides.
+it('clears the nature exemption of its positions when the center stops being industrial, and only then', function (): void {
+    $this->actingAs($this->hr);
+    declareSector(['sector' => 'industrial'])->assertSessionHasNoErrors();
+    $where = ['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id];
+    $exempt = StandingPosition::factory()->nearby()->create($where + ['nature_allows' => false, 'nature_reason' => 'Prensa', 'placement' => null]);
+    $allowed = StandingPosition::factory()->create($where + ['nature_allows' => true]);
+    $elsewhere = StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'nature_allows' => false, 'nature_reason' => 'Horno', 'placement' => null]);
+
+    declareSector(['sector' => 'industrial', 'note' => 'Sin cambio.'])->assertSessionHasNoErrors();
+    expect($exempt->refresh()->nature_allows)->toBeFalse();
+
+    declareSector(['sector' => 'services'])->assertSessionHasNoErrors();
+
+    expect($exempt->refresh()->nature_allows)->toBeNull()
+        ->and($exempt->nature_reason)->toBeNull()
+        ->and($exempt->placement)->toBe(SeatPlacement::Nearby)
+        ->and($allowed->refresh()->nature_allows)->toBeNull()
+        ->and($allowed->placement)->toBe(SeatPlacement::AtWorkstation)
+        ->and($elsewhere->refresh()->nature_allows)->toBeFalse();
 });

@@ -47,7 +47,8 @@ Disposiciones, Segunda.)*
   Las Disposiciones alcanzan a todo centro con personas en bipedestación (Segunda) y mandan determinar el nivel de riesgo
   de **cada** persona que labora de pie (Quinta D). **Nuestro:** un puesto industrial cuya naturaleza no permite el asiento
   queda fuera solo de lo que es asiento y pausas (asientos en el puesto, asiento de descanso y acuerdo de pausas); sus
-  personas se evalúan, se informan y se canalizan como las demás, y sus medidas preventivas se exigen igual.
+  personas se evalúan, se informan y se canalizan como las demás, y sus medidas preventivas se exigen igual. Si el centro
+  deja de declararse industrial, la excepción se borra y el puesto toma su resultado de la Figura 1.
 - Un centro sin personas de pie queda registrado como «sin puestos en bipedestación», con fecha. No se le exige más.
 
 **C-04. Fechas.** *(Fuente: Decreto, transitorios; Disposiciones, transitorio único; DOF 19-12-2024 y 17-07-2025.)*
