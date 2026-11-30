@@ -36,7 +36,7 @@ mutates(FallBackToMail::class, WorkerInvitationLinks::class);
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 15:00:00', 'UTC'));
     Http::preventStrayRequests();
-    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'whatsapp.templates.worker_invite_v1' => true,
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'whatsapp.templates.worker_invite_v2' => true,
         'messaging.recipient_keys' => [1 => base64_encode('a-key')], 'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
     [, $account] = paidCompany();
     $this->tenant = planFor($account, tenant: Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']));
@@ -88,7 +88,7 @@ it('holds the message from the quota, and sends by mail when the quota is used u
 });
 
 it('sends the portal invitation by mail while the template is off, even when WhatsApp comes first', function (): void {
-    config(['whatsapp.templates.worker_invite_v1' => false]);
+    config(['whatsapp.templates.worker_invite_v2' => false]);
     Notification::fake();
 
     resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);

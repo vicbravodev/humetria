@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Notification;
  * exists in clear only in the address: never in the log, the audit trail or the queue.
  *
  * The person is reached through the company's channels like a survey invitation (ChannelPicker): WhatsApp when the company puts
- * it first and `whatsapp.templates.worker_invite_v1` is on (Meta approved the template), with one message held from the quota;
+ * it first and `whatsapp.templates.worker_invite_v2` is on (Meta approved the template), with one message held from the quota;
  * otherwise, or when the quota is used up, by mail. The mail is essential: it goes even when no channel of the company reaches the
  * person.
  */
@@ -80,7 +80,7 @@ final readonly class IssueAccessLink
     private function routes(PortalPerson $person, string $email): array
     {
         $mobile = $this->roster->find($person->id)?->mobile;
-        $routes = $this->channels->route($email, $mobile, config()->boolean('whatsapp.templates.worker_invite_v1'));
+        $routes = $this->channels->route($email, $mobile, config()->boolean('whatsapp.templates.worker_invite_v2'));
 
         if (isset($routes['whatsapp']) && ! $this->whatsApp->tryReserve(1)) {
             $routes = $this->channels->route($email, $mobile, false);
