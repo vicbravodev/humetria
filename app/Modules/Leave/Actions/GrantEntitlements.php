@@ -101,8 +101,8 @@ final readonly class GrantEntitlements
 
         $terms = $this->policies->for([$employeeId])[$employeeId] ?? PolicyTerms::statutory($setting->statutory_work_week);
         $periods = LeaveEntitlement::query()->where('employee_id', $employeeId)->get(['employee_id', 'years_of_service', 'anniversary_on']);
-        $this->correction->raise($employeeId, $start, $periods);
-        $away = LeaveTermination::query()->where('employee_id', $employeeId)->whereNotNull('settled_at')->whereNull('voided_at')->get(['employee_id', 'terminated_on', 'returned_on']);
+        $away = StartDateCorrection::departuresOf($employeeId);
+        $this->correction->raise($employeeId, $start, $periods, $away);
         $granted = 0;
 
         foreach (self::due($start, $setting->tracking_since, PeriodWindow::today(), $periods, $away) as $years => $anniversary) {
@@ -130,7 +130,7 @@ final readonly class GrantEntitlements
 
         foreach ($starts as $employeeId => $start) {
             $newest = null;
-            $this->correction->raise($employeeId, $start, $periods[$employeeId] ?? []);
+            $this->correction->raise($employeeId, $start, $periods[$employeeId] ?? [], $away[$employeeId] ?? []);
 
             foreach (self::due($start, $setting->tracking_since, $today, $periods[$employeeId] ?? [], $away[$employeeId] ?? []) as $years => $anniversary) {
                 // Whoever the roster cannot place still has the law.

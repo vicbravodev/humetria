@@ -48,7 +48,7 @@ final readonly class ConfirmStartDate
             }
 
             $start = $this->seniority->startDatesFor([$employeeId])[$employeeId] ?? null;
-            $moves = $start === null ? [] : StartDateCorrection::plan($start, LeaveEntitlement::query()->where('employee_id', $employeeId)->get())['moves'];
+            $moves = $start === null ? [] : StartDateCorrection::plan($start, LeaveEntitlement::query()->where('employee_id', $employeeId)->get(), StartDateCorrection::departuresOf($employeeId))['moves'];
 
             foreach ($moves as ['period' => $period, 'years' => $years]) {
                 $days += $this->move($period, $years, $by);

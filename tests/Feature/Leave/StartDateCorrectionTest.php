@@ -12,6 +12,7 @@ use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Leave\Models\LeaveStatement;
+use App\Modules\Leave\Models\LeaveTermination;
 use App\Modules\Leave\Support\Balances;
 use App\Modules\Leave\Support\StartDateCorrection;
 use App\Modules\Organization\Models\Employee;
@@ -122,6 +123,26 @@ it('asks RH to look at a period it cannot place, and leaves it as it is when RH 
 
     expect(anasPeriods())->toBe([[5, '2025-06-01', 20]])
         ->and(LeaveEntry::query()->where('kind', EntryKind::Adjustment)->count())->toBe(0);
+});
+
+it('asks RH to look at a period the new date leaves before it, when no departure ended that relation', function (): void {
+    correctAnasStart('2025-09-01');
+    resolve(GrantEntitlements::class)->handle();
+
+    workIn($this->tenant);
+    expect(resolve(StartDateCorrection::class)->unplaced($this->ana->id))->toBe(['2025-06-01'])
+        ->and(LeaveStartDateReview::query()->sole()->start_on->toDateString())->toBe('2025-09-01');
+});
+
+it('leaves alone the periods of a relation a settled departure ended', function (): void {
+    LeaveTermination::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'terminated_on' => '2025-07-31', 'settled_at' => '2025-08-02 18:00:00', 'settled_by' => $this->rh->id]);
+    $this->travelTo('2025-09-01 18:00:00');
+    correctAnasStart('2025-09-01');
+
+    resolve(GrantEntitlements::class)->handle();
+
+    workIn($this->tenant);
+    expect(LeaveStartDateReview::query()->count())->toBe(0);
 });
 
 it('places a period of a 29 February start on the 28th', function (): void {
