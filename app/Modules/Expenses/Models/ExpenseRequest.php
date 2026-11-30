@@ -135,6 +135,18 @@ final class ExpenseRequest extends Model
     }
 
     /**
+     * What waits on accounting: an advance to release, and a review while it has a receipt left for accounting to look at.
+     *
+     * @param  Builder<self>  $requests
+     * @return Builder<self>
+     */
+    public static function whereWaitingOnAccounting(Builder $requests): Builder
+    {
+        return $requests->where(fn (Builder $query) => $query->where('status', RequestStatus::AwaitingAccounting)
+            ->orWhere(fn (Builder $review) => $review->where('status', RequestStatus::InReview)->whereExists(self::actualLines(LineStatus::Pending))));
+    }
+
+    /**
      * A review with a receipt rejected and none left for accounting: it waits on the person to replace or take it out.
      *
      * @param  Builder<self>  $requests
