@@ -50,7 +50,7 @@ final class SummarizeComments implements ShouldQueue
         $comments = $this->comments();
 
         // Under the minimum there is no group to speak of: not even a row that says so.
-        if (! $thresholds->comments(count($comments['valued']) + count($comments['change']))) {
+        if (! $thresholds->comments(self::writers($comments))) {
             return;
         }
 
@@ -65,7 +65,7 @@ final class SummarizeComments implements ShouldQueue
 
         $comments = $this->withoutSensitive($survey, $comments, $ai);
 
-        if (! $thresholds->comments(count($comments['valued']) + count($comments['change']))) {
+        if (! $thresholds->comments(self::writers($comments))) {
             $this->mark($survey, SummaryStatus::Withheld);
 
             return;
@@ -73,6 +73,17 @@ final class SummarizeComments implements ShouldQueue
 
         $themes = $this->summarize($comments, $ai);
         $this->mark($survey, SummaryStatus::Ready, $themes);
+    }
+
+    /**
+     * How many people at least wrote: each person writes at most one text per question, so the question with the most texts
+     * counts them without ever linking one comment with another. Someone who wrote in both questions counts once.
+     *
+     * @param  array{valued: list<string>, change: list<string>}  $comments
+     */
+    private static function writers(array $comments): int
+    {
+        return max(count($comments['valued']), count($comments['change']));
     }
 
     /**
