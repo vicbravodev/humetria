@@ -5,8 +5,9 @@ declare(strict_types=1);
 use App\Modules\Engagement\Enums\CutAttribute;
 use App\Modules\Engagement\Support\Audience\Segment;
 use App\Modules\Engagement\Support\Audience\SegmentGeneralizer;
+use App\Support\CellGeneralizer;
 
-mutates(SegmentGeneralizer::class, Segment::class);
+mutates(SegmentGeneralizer::class, Segment::class, CellGeneralizer::class);
 
 /** @return Closure(int): bool */
 function atLeastFive(): Closure
