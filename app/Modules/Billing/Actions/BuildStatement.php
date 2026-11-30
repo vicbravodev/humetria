@@ -140,7 +140,8 @@ final readonly class BuildStatement
     }
 
     /**
-     * The recurring charges in force during the month, and the one-time charges that fall in it and nobody billed yet.
+     * The recurring charges in force during the month, and the one-time charges dated up to its end that nobody billed yet:
+     * one dated in a month whose statement was already made goes on the next one.
      *
      * @return list<StatementLineData>
      */
@@ -151,7 +152,7 @@ final readonly class BuildStatement
             ->where('charge_on', '<', $end->toDateString())
             ->where(fn ($query) => $query
                 ->where(fn ($recurring) => $recurring->where('kind', ChargeKind::Recurring)->where(fn ($ends) => $ends->whereNull('ends_on')->orWhere('ends_on', '>=', $start->toDateString())))
-                ->orWhere(fn ($once) => $once->where('kind', ChargeKind::OneTime)->where('charge_on', '>=', $start->toDateString())->whereNull('billed_at')))
+                ->orWhere(fn ($once) => $once->where('kind', ChargeKind::OneTime)->whereNull('billed_at')))
             ->orderBy('kind', 'desc')
             ->orderBy('charge_on')
             ->orderBy('id')
