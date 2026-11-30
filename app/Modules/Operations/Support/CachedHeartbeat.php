@@ -13,6 +13,9 @@ final class CachedHeartbeat implements SchedulerHeartbeat
 {
     private const string KEY = 'operations.scheduler_heartbeat';
 
+    /** The alert of docs/operations/observability.md fires after the same 15 minutes without a beat. */
+    private const int LATE_AFTER_MINUTES = 15; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
     public function beat(): void
     {
         Cache::forever(self::KEY, now()->getTimestamp());
@@ -23,5 +26,12 @@ final class CachedHeartbeat implements SchedulerHeartbeat
         $beat = Cache::get(self::KEY);
 
         return is_int($beat) ? CarbonImmutable::createFromTimestamp($beat) : null;
+    }
+
+    public function isLate(): bool
+    {
+        $beat = $this->lastBeatAt();
+
+        return $beat === null || $beat->diffInMinutes(CarbonImmutable::now()) > self::LATE_AFTER_MINUTES;
     }
 }

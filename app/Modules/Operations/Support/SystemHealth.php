@@ -14,9 +14,6 @@ use Carbon\CarbonImmutable;
  */
 final readonly class SystemHealth
 {
-    /** The scheduler beats every 5 minutes; the alert of docs/operations/observability.md fires after 15 without a beat. */
-    private const int LATE_AFTER_MINUTES = 15; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
-
     public function __construct(
         private QueueWorkload $queues,
         private FailedJobs $failedJobs,
@@ -39,7 +36,7 @@ final readonly class SystemHealth
             'failedJobs' => $this->failedJobs->handle($startOfToday),
             'heartbeat' => [
                 'lastAt' => $beat?->utc()->toIso8601String(),
-                'late' => $beat === null || $beat->diffInMinutes($now) > self::LATE_AFTER_MINUTES,
+                'late' => $this->heartbeat->isLate(),
             ],
             'webhooks' => [
                 'meta' => $this->deliveries->lastWebhookAt('meta')?->utc()->toIso8601String(),
