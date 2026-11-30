@@ -30,14 +30,12 @@ mutates(RequestPages::class, CenterRequests::class, ReviewTaxes::class);
 
 // The session and the company (platform roles, company, membership, roles and permissions), the page and its count, once
 // for the whole page the people of its rows and their areas, the counts by status and of the overdue, and the company switcher.
-// Two more since the menu counts what waits in Gastos for whoever approves as accounting (who they are, and how many wait).
-const EXPENSES_REQUESTS_QUERIES = 17;
+const EXPENSES_REQUESTS_QUERIES = 15;
 
 // The same, then the request, its project, its approvals, its people and their areas, the members of the company (whether
 // whoever looks asked for it, and who decided), the people with their email, what was spent (for its balance), the center
 // of the person and its company, its lines and their categories, and for the review the policies and the person's place in them.
-// Two more, the count of Gastos in the menu, as above.
-const EXPENSES_REQUEST_QUERIES = 28;
+const EXPENSES_REQUEST_QUERIES = 26;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);

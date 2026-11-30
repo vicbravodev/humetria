@@ -32,9 +32,7 @@ mutates(DashboardFilters::class);
 // people and their areas), the centers, the categories and projects; the lines' totals, the page of lines, its count and
 // its requests; the amounts approved, the advances and the groups; the trends (approved, proven and overdue by month, and
 // advances given by day: one grouped read each); and the layout (Humi, the company switcher, the alerts).
-// Four more since the menu counts what waits in Pendientes for the owner: Vacaciones and Asistencia (one each) and Gastos
-// (who they are, and how many wait).
-const EXPENSES_DASHBOARD_QUERIES = 32;
+const EXPENSES_DASHBOARD_QUERIES = 28;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);

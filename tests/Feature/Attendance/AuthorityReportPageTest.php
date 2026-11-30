@@ -27,8 +27,7 @@ use Tests\Support\OfflineDeliveries;
 mutates(ReportController::class, ReportPages::class);
 
 /** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), and the zone of the center, read once. */
-// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
-const REPORT_PAGE_QUERIES = 39;
+const REPORT_PAGE_QUERIES = 37;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.

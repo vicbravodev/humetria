@@ -23,8 +23,7 @@ use Inertia\Testing\AssertableInertia;
 mutates(CorrectionController::class, CorrectionPages::class, CorrectionPreview::class, TouchedWeeks::class);
 
 /** The queries of the queue, whatever its rows: the counts (two of them of the marks made without a connection), the page, its people and marks, the zones of their centers, and the request in view with its day, weeks and schedule. */
-// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
-const QUEUE_QUERIES = 30;
+const QUEUE_QUERIES = 28;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
