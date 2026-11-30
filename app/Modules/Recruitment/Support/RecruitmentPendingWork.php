@@ -28,7 +28,15 @@ use stdClass;
  */
 final readonly class RecruitmentPendingWork implements PendingWork
 {
-    private const array PERMISSIONS = ['requisitions' => 'approve-requisitions', 'offers' => 'approve-offers', 'requests' => 'manage-candidate-privacy'];
+    /**
+     * What each kind asks of the person: to resolve it and to open the page its row leads to. The requisitions and the offers
+     * are seen by whoever sees Reclutamiento; Privacidad asks only its own permission.
+     */
+    private const array PERMISSIONS = [
+        'requisitions' => ['view-recruitment', 'approve-requisitions'],
+        'offers' => ['view-recruitment', 'approve-offers'],
+        'requests' => ['manage-candidate-privacy'],
+    ];
 
     public function __construct(private Companies $companies) {}
 
@@ -39,7 +47,7 @@ final readonly class RecruitmentPendingWork implements PendingWork
 
     public function appliesTo(User $user): bool
     {
-        return $user->canAny(array_values(self::PERMISSIONS));
+        return $this->allowed($user) !== [];
     }
 
     public function count(User $user): int
@@ -82,21 +90,32 @@ final readonly class RecruitmentPendingWork implements PendingWork
     private function kinds(User $user): array
     {
         $dueBy = CarbonImmutable::now(config()->string('app.display_timezone'))->addDays(EloquentRecruitmentStanding::DUE_SOON_DAYS)->toDateString();
+        $allowed = $this->allowed($user);
         $kinds = [];
 
-        if ($user->can(self::PERMISSIONS['requisitions'])) {
+        if (in_array('requisitions', $allowed, true)) {
             $kinds['requisitions'] = Requisition::query()->where('status', RequisitionStatus::Pending);
         }
 
-        if ($user->can(self::PERMISSIONS['offers'])) {
+        if (in_array('offers', $allowed, true)) {
             $kinds['offers'] = Offer::query()->where('status', OfferStatus::PendingApproval);
         }
 
-        if ($user->can(self::PERMISSIONS['requests'])) {
+        if (in_array('requests', $allowed, true)) {
             $kinds['requests'] = DataRequest::owed()->where('due_on', '<=', $dueBy);
         }
 
         return $kinds;
+    }
+
+    /**
+     * The kinds whose every permission the person holds.
+     *
+     * @return list<string>
+     */
+    private function allowed(User $user): array
+    {
+        return array_keys(array_filter(self::PERMISSIONS, fn (array $permissions): bool => array_all($permissions, fn (string $permission): bool => $user->can($permission))));
     }
 
     /**

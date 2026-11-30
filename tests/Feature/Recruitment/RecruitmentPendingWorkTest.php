@@ -71,8 +71,8 @@ it('applies to whoever approves requisitions or offers or answers the requests o
 
     expect($source->module())->toBe('recruitment')
         ->and($source->appliesTo($this->hr))->toBeTrue()
-        ->and($source->appliesTo(recruitmentRoleMember($this->tenant, ['approve-requisitions'])))->toBeTrue()
-        ->and($source->appliesTo(recruitmentRoleMember($this->tenant, ['approve-offers'])))->toBeTrue()
+        ->and($source->appliesTo(recruitmentRoleMember($this->tenant, ['view-recruitment', 'approve-requisitions'])))->toBeTrue()
+        ->and($source->appliesTo(recruitmentRoleMember($this->tenant, ['view-recruitment', 'approve-offers'])))->toBeTrue()
         ->and($source->appliesTo(recruitmentRoleMember($this->tenant, ['manage-candidate-privacy'])))->toBeTrue()
         ->and($source->appliesTo($viewer = memberOf($this->tenant, TenantRole::Viewer)))->toBeFalse()
         ->and($source->count($viewer))->toBe(0);
@@ -136,20 +136,33 @@ it('leaves out what is decided, what is not due yet and what is another company\
         ->and($source->count($this->hr))->toBe(4);
 });
 
-it('shows each kind only to whoever may resolve it', function (string $permission, string $title): void {
+it('shows each kind only to whoever may resolve it', function (array $permissions, string $title): void {
     RequisitionFactory::new()->createOne(['tenant_id' => $this->tenant->id]);
     offerToApprove($this->tenant);
     DataRequestFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'due_on' => '2026-11-25']);
-    $person = recruitmentRoleMember($this->tenant, [$permission]);
+    $person = recruitmentRoleMember($this->tenant, $permissions);
     workIn($this->tenant);
     $source = resolve(RecruitmentPendingWork::class);
 
     expect(titlesOf($source->items($person, 10)))->toBe([$title])->and($source->count($person))->toBe(1);
 })->with([
-    ['approve-requisitions', 'Requisición: Operador de producción'],
-    ['approve-offers', 'Oferta: Soldador'],
-    ['manage-candidate-privacy', 'Solicitud de datos personales'],
+    [['view-recruitment', 'approve-requisitions'], 'Requisición: Operador de producción'],
+    [['view-recruitment', 'approve-offers'], 'Oferta: Soldador'],
+    [['manage-candidate-privacy'], 'Solicitud de datos personales'],
 ]);
+
+it('gives nothing to whoever may approve but not see Reclutamiento, where the row would lead', function (string $permission): void {
+    RequisitionFactory::new()->createOne(['tenant_id' => $this->tenant->id]);
+    offerToApprove($this->tenant);
+    $person = recruitmentRoleMember($this->tenant, [$permission]);
+    workIn($this->tenant);
+    $source = resolve(RecruitmentPendingWork::class);
+
+    expect($person->can($permission))->toBeTrue()
+        ->and($source->appliesTo($person))->toBeFalse()
+        ->and($source->count($person))->toBe(0)
+        ->and($source->items($person, 10))->toBe([]);
+})->with(['approve-requisitions', 'approve-offers']);
 
 it('lists what falls due first, then the oldest, up to the limit', function (): void {
     RequisitionFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'job_title' => 'Tornero', 'created_at' => '2026-11-15 12:00:00']);
