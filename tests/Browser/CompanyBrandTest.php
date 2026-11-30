@@ -169,3 +169,22 @@ it('fits the whole brand on the narrowest phone: a wide logo in its row and each
         ->resize(320, 700)
         ->assertScript(FITS_THE_PANEL, true);
 })->with([[false], [true]]);
+
+it('draws the seal of each miniature in its own mode, whatever the mode of the page', function (bool $dark): void {
+    wholeBrand();
+
+    visitPage('tenancy/brand', '/admin/acme/brand', $dark)
+        ->assertScript('() => [...document.querySelectorAll("[aria-label=\"Vista previa\"] img[src*=\"humetria-sello\"]")].filter((image) => image.checkVisibility()).map((image) => image.src.split("/").pop())', [
+            'humetria-sello-hecho-con-gris.svg',
+            'humetria-sello-hecho-con-blanco.svg',
+            'humetria-sello-hecho-con-gris.svg',
+        ]);
+})->with([[false], [true]]);
+
+it('keeps «Mi portal» and «Marcar entrada» on one line in the miniatures beside the cards', function (int $width): void {
+    wholeBrand();
+
+    visitPage('tenancy/brand', '/admin/acme/brand')
+        ->resize($width, 900)
+        ->assertScript('() => [...document.querySelectorAll("[aria-label=\"Vista previa\"] span")].filter((span) => ["Mi portal", "Marcar entrada"].includes(span.textContent)).map((span) => { const range = document.createRange(); range.selectNodeContents(span); return range.getClientRects().length; })', [1, 1, 1, 1]);
+})->with([1440, 2000]);

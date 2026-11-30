@@ -22,7 +22,7 @@ export default function BrandPreviewPortal({
                 mode,
             )}
         >
-            <div className="flex items-center justify-between gap-2 border-b bg-card px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2 border-b bg-card px-2 py-2">
                 <BrandPreviewLogo
                     name={name}
                     logo={page.logo}
@@ -31,17 +31,17 @@ export default function BrandPreviewPortal({
                     className="h-4"
                 />
                 <span
-                    className="text-caption text-primary"
+                    className="shrink-0 text-caption whitespace-nowrap text-primary"
                     style={accent === undefined ? undefined : { color: accent }}
                 >
                     Mi portal
                 </span>
             </div>
-            <div className="flex flex-col gap-1.5 p-2.5">
+            <div className="flex flex-col gap-1.5 px-2 py-2.5">
                 <span className="h-1.5 w-[70%] rounded-full bg-border" />
                 <span className="h-1.5 w-[45%] rounded-full bg-border" />
                 <span
-                    className="mt-1 rounded-sm bg-primary p-1.5 text-center text-caption text-primary-foreground"
+                    className="mt-1 rounded-sm bg-primary px-1 py-1.5 text-center text-caption whitespace-nowrap text-primary-foreground"
                     style={
                         accent === undefined
                             ? undefined
@@ -52,7 +52,7 @@ export default function BrandPreviewPortal({
                 </span>
             </div>
             <div className="flex justify-center pb-2">
-                <Seal className="h-2.5" />
+                <Seal className="h-2.5" tone={mode} />
             </div>
         </div>
     );

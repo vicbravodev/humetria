@@ -34,14 +34,17 @@ export default function BrandPreviewLogo({
     return (
         <span
             className={cn(
-                'inline-flex',
+                'inline-flex min-w-0',
                 plate && 'light rounded-sm bg-card p-0.5',
             )}
         >
             <img
                 src={dark && darkLogo !== null ? darkLogo : logo}
                 alt=""
-                className={cn('w-auto', className)}
+                className={cn(
+                    'w-auto min-w-0 object-contain object-left',
+                    className,
+                )}
             />
         </span>
     );

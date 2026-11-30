@@ -19,7 +19,7 @@ export default function BrandPreview({
     return (
         <aside
             aria-label="Vista previa"
-            className="flex flex-col gap-5 rounded-xl bg-muted p-5 min-[1440px]:sticky min-[1440px]:top-6"
+            className="flex flex-col gap-5 rounded-xl bg-muted p-4 min-[1440px]:sticky min-[1440px]:top-6"
         >
             <p className="text-caption caps text-muted-foreground">
                 Vista previa

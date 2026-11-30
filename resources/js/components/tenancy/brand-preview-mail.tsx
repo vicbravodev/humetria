@@ -53,7 +53,7 @@ export default function BrandPreviewMail({
                     Contestar la encuesta
                 </span>
                 <div className="flex justify-center border-t pt-1.5">
-                    <Seal className="h-2.5" />
+                    <Seal className="h-2.5" tone="light" />
                 </div>
             </div>
         </div>
