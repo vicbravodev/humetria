@@ -83,7 +83,7 @@ it('asks before closing a side panel with changes, and keeps them when the perso
         ->click(FORM_SHEET.' button:has-text("Cancelar")')
         ->assertSee('¿Descartar los cambios?')
         ->click('[data-slot="dialog-content"] button:has-text("Descartar")')
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelector(\'[data-slot="sheet-content"]\') === null), 500))', true)
+        ->assertScript(eventually('() => document.querySelector(\'[data-slot="sheet-content"]\') === null'), true)
         ->press('Nuevo día festivo')
         ->type('#holiday-date', '24122026')
         ->keys('#holiday-date', 'Tab')
