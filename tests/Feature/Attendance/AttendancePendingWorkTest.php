@@ -20,7 +20,7 @@ mutates(AttendancePendingWork::class);
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
     $this->travelTo('2026-11-04 18:00:00');
-    $this->hr = memberHolding($this->tenant, ['manage-attendance']);
+    $this->hr = memberHolding($this->tenant, ['manage-attendance', 'view-attendance']);
     $this->center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Planta Apodaca', 'timezone' => 'America/Tijuana']);
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'name' => 'Ana Solís']);
     $this->source = resolve(AttendancePendingWork::class);
@@ -115,6 +115,9 @@ it('counts both kinds in one query', function (): void {
     correctionOf($this->ana);
     offlineMarkOf($this->ana);
 
+    // Its roles and permissions, which a panel page has already read.
+    $this->source->appliesTo($this->hr);
+
     $this->expectsDatabaseQueryCount(1);
     expect($this->source->count($this->hr))->toBe(2);
 });
@@ -126,7 +129,22 @@ it('reads its rows in the same queries whatever their number', function (): void
         offlineMarkOf($person);
     }
 
+    // Its roles and permissions, which a panel page has already read.
+    $this->source->appliesTo($this->hr);
+
     // The corrections, the marks, the people and their areas, the work centers, their zones, the company's zone and its slug.
     $this->expectsDatabaseQueryCount(8);
     expect($this->source->items($this->hr, 10))->toHaveCount(6);
+});
+
+it('needs the page it links to: whoever may resolve but not view attendance gets nothing', function (): void {
+    workIn($company = Tenant::factory()->create());
+    $blind = memberHolding($company, ['manage-attendance']);
+    $person = Employee::factory()->create(['tenant_id' => $company->id]);
+    correctionOf($person);
+    offlineMarkOf($person);
+
+    expect($this->source->appliesTo($blind))->toBeFalse()
+        ->and($this->source->count($blind))->toBe(0)
+        ->and($this->source->items($blind, 10))->toBe([]);
 });

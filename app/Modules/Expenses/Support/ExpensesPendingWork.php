@@ -32,16 +32,25 @@ final readonly class ExpensesPendingWork implements PendingWork
 
     public function appliesTo(User $user): bool
     {
-        return $user->can('approve-expenses-accounting');
+        // Who may resolve it and open the page it links to (RoutePermissions), never a row that answers 403.
+        return $user->can('view-expenses') && $user->can('approve-expenses-accounting');
     }
 
     public function count(User $user): int
     {
+        if (! $this->appliesTo($user)) {
+            return 0;
+        }
+
         return $this->waiting($user)->count();
     }
 
     public function items(User $user, int $limit): array
     {
+        if (! $this->appliesTo($user)) {
+            return [];
+        }
+
         $requests = $this->waiting($user)->orderBy('step_started_on')->orderBy('id')->limit($limit)->get();
         $people = $this->roster->findMany(array_values(array_unique($requests->map(fn (ExpenseRequest $request): string => $request->employee_id)->all())));
         $days = ExpenseSetting::forCurrent()->escalation_business_days;

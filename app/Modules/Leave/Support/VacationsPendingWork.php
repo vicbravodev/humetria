@@ -31,16 +31,25 @@ final readonly class VacationsPendingWork implements PendingWork
 
     public function appliesTo(User $user): bool
     {
-        return $user->can('manage-vacations');
+        // Who may resolve it and open the page it links to (RoutePermissions), never a row that answers 403.
+        return $user->can('view-vacations') && $user->can('manage-vacations');
     }
 
     public function count(User $user): int
     {
+        if (! $this->appliesTo($user)) {
+            return 0;
+        }
+
         return self::waiting()->count();
     }
 
     public function items(User $user, int $limit): array
     {
+        if (! $this->appliesTo($user)) {
+            return [];
+        }
+
         $requests = self::waiting()->orderBy('starts_on')->orderBy('escalated_at')->orderBy('id')->limit($limit)->get();
         $people = $this->roster->findMany(array_values(array_unique($requests->map(fn (LeaveRequest $request): string => $request->employee_id)->all())));
         $centers = array_column(array_map(fn (WorkCenterSummary $center): array => ['id' => $center->id, 'name' => $center->name], $this->centers->all()), 'name', 'id');

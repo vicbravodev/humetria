@@ -35,16 +35,25 @@ final readonly class AttendancePendingWork implements PendingWork
 
     public function appliesTo(User $user): bool
     {
-        return $user->can('manage-attendance');
+        // Who may resolve it and open the page it links to (RoutePermissions), never a row that answers 403.
+        return $user->can('view-attendance') && $user->can('manage-attendance');
     }
 
     public function count(User $user): int
     {
+        if (! $this->appliesTo($user)) {
+            return 0;
+        }
+
         return DB::query()->fromSub(self::corrections()->toBase()->select('id')->unionAll(OfflineMarkPages::pending()->toBase()->select('id')), 'pending')->count();
     }
 
     public function items(User $user, int $limit): array
     {
+        if (! $this->appliesTo($user)) {
+            return [];
+        }
+
         $corrections = self::corrections()->orderBy('created_at')->orderBy('id')->limit($limit)->get();
         $marks = OfflineMarkPages::pending()->orderBy('received_at')->orderBy('id')->limit($limit)->get();
         $people = $this->roster->findMany(array_values(array_unique([...$corrections->map(fn (CorrectionRequest $request): string => $request->employee_id)->all(), ...$marks->map(fn (AttendanceOfflineMark $mark): string => $mark->employee_id)->all()])));

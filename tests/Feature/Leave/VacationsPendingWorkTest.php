@@ -16,7 +16,7 @@ mutates(VacationsPendingWork::class);
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
     $this->travelTo('2026-11-04 18:00:00');
-    $this->hr = memberHolding($this->tenant, ['manage-vacations']);
+    $this->hr = memberHolding($this->tenant, ['manage-vacations', 'view-vacations']);
     $center = WorkCenter::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Planta Apodaca']);
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $center->id, 'name' => 'Ana Solís']);
     $this->source = resolve(VacationsPendingWork::class);
@@ -86,6 +86,9 @@ it('counts in one query', function (): void {
         escalatedLeave(Employee::factory()->create(['tenant_id' => $this->tenant->id]), ['starts_on' => "2026-12-0{$day}", 'ends_on' => "2026-12-0{$day}"]);
     }
 
+    // Its roles and permissions, which a panel page has already read.
+    $this->source->appliesTo($this->hr);
+
     $this->expectsDatabaseQueryCount(1);
     expect($this->source->count($this->hr))->toBe(3);
 });
@@ -95,7 +98,20 @@ it('reads its rows in five queries whatever their number', function (): void {
         escalatedLeave(Employee::factory()->create(['tenant_id' => $this->tenant->id]), ['starts_on' => "2026-12-0{$day}", 'ends_on' => "2026-12-0{$day}"]);
     }
 
+    // Its roles and permissions, which a panel page has already read.
+    $this->source->appliesTo($this->hr);
+
     // The requests, the people and their areas, the work centers and the company's slug.
     $this->expectsDatabaseQueryCount(5);
     expect($this->source->items($this->hr, 10))->toHaveCount(3);
+});
+
+it('needs the page it links to: whoever may resolve but not view vacations gets nothing', function (): void {
+    workIn($company = Tenant::factory()->create());
+    $blind = memberHolding($company, ['manage-vacations']);
+    escalatedLeave(Employee::factory()->create(['tenant_id' => $company->id]));
+
+    expect($this->source->appliesTo($blind))->toBeFalse()
+        ->and($this->source->count($blind))->toBe(0)
+        ->and($this->source->items($blind, 10))->toBe([]);
 });
