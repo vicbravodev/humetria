@@ -2,6 +2,8 @@ import type { CompanyRoleKey } from './tenancy';
 
 type PendingInvitation = {
     trade_name: string;
+    /** The company's address, for its own sign-in. */
+    slug: string;
     /** What the person joins as, written for display ("Te invitaron como RH de Acme"). */
     invited_as: string;
     /** Who sent it; null when no sender was recorded. */
@@ -19,6 +21,7 @@ export type InvitationPage = { token: string; passwordRules: string } & (
     | {
           state: 'invalid';
           trade_name: null;
+          slug: null;
           invited_as: null;
           inviter: null;
           role: null;

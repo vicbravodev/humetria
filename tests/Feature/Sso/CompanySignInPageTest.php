@@ -103,3 +103,40 @@ it('leaves the general sign-in as it was', function (): void {
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
         ->assertRedirect(route('dashboard', absolute: false));
 });
+
+it('takes the person to the page of the company an email linked, once signed in', function (): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    $member = memberOf($tenant, TenantRole::Hr);
+    redirect()->setIntendedUrl('/admin/invitations/vieja');
+
+    $this->get('/admin/acme/login?to=/admin/acme/complaints?estado=abiertos')->assertOk();
+
+    $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertRedirect(url('/admin/acme/complaints?estado=abiertos'));
+});
+
+it('sends whoever is already signed in straight to the page the email linked', function (): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))
+        ->get('/admin/acme/login?to=/admin/acme/complaints')
+        ->assertRedirect(url('/admin/acme/complaints'));
+});
+
+it('goes nowhere but into the company in the address, whatever the link says', function (string $to): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    Tenant::factory()->create(['slug' => 'acmex']);
+
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))
+        ->get('/admin/acme/login?to='.urlencode($to))
+        ->assertRedirect(route('tenant.dashboard', 'acme'));
+})->with([
+    'another host' => 'https://evil.test/admin/acme/complaints',
+    'a host without a scheme' => '//evil.test/admin/acme',
+    'a doubled slash inside' => '/admin/acme//evil.test',
+    'a backslash' => '/admin/acme/\\evil.test',
+    'another company' => '/admin/beta/complaints',
+    'a company whose slug starts the same' => '/admin/acmex/complaints',
+    'outside the panel' => '/me/acme',
+    'a space' => '/admin/acme/ x',
+]);

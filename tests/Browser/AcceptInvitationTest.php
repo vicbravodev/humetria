@@ -84,8 +84,9 @@ it('signs out another account, signs in the invited one and accepts', function (
         ->assertScript(pathBecomes('/admin/invitations/'.$token), true)
         ->assertPathIs('/admin/invitations/'.$token)
         ->click('Iniciar sesión')
-        ->assertScript(pathBecomes('/admin/login'), true)
-        ->assertPathIs('/admin/login')
+        // The sign-in of the company that invited (M4), which still returns to the invitation.
+        ->assertScript(pathBecomes('/admin/'.$invitation->tenant->slug.'/login'), true)
+        ->assertPathIs('/admin/'.$invitation->tenant->slug.'/login')
         ->type('email', 'ana@acme.mx')
         ->type('password', 'password')
         ->press('Iniciar sesión')

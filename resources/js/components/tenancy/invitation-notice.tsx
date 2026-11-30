@@ -2,7 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { Link2Off } from 'lucide-react';
 import AuthHeading from '@/components/auth-heading';
 import { Button } from '@/components/ui/button';
-import { login } from '@/routes';
+import { login as companyLogin } from '@/routes/company';
 import { accept, switchAccount } from '@/routes/invitations';
 import type { InvitationPage } from '@/types/invitation-page';
 
@@ -28,7 +28,9 @@ export default function InvitationNotice(props: Props) {
                         Inicia sesión para unirte a {props.trade_name}.
                     </AuthHeading>
                     <Button asChild className="w-full">
-                        <Link href={login()}>Iniciar sesión</Link>
+                        <Link href={companyLogin(props.slug)}>
+                            Iniciar sesión
+                        </Link>
                     </Button>
                 </>
             );
