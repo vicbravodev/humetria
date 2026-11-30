@@ -17,7 +17,8 @@ El service worker (`resources/js/sw/sw.ts`) lo lee y muestra el texto fijo de es
   Un aviso que no muestra nada hace que iOS revoque la suscripción, así que siempre se muestra algo.
 
 Ningún texto nombra a la plataforma: la app del teléfono es la de la empresa. El texto vive en el service worker y nunca se pide a la red al
-llegar el aviso (el teléfono puede no tenerla). El ícono sigue siendo el de Humetría hasta que haya ícono por empresa.
+llegar el aviso (el teléfono puede no tenerla). El ícono es el que la empresa da en Configuración › Marca (`noticeIcon` lo lee de la meta `notice-icon` del cascarón
+guardado al instalar, nunca de la red); sin ícono de la empresa, el de Humetría.
 
 El aviso nunca lleva nombre, hora, empresa, id, encuesta ni el resultado (verificada o incorrecta, aprobada o rechazada): el detalle se ve
 en la app al abrirla. `PushNotifier::notify($employeeId, PushKind $kind)` recibe a la persona y el tipo, un enum cerrado; no hay por
