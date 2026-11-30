@@ -34,6 +34,24 @@ describe('toolSettingsTrail', () => {
         ]);
     });
 
+    it('finds the entry by the tool, not by its name, so a renamed tool keeps its link', () => {
+        const tool = settingsTool(acme(), 'vacations');
+        const renamed =
+            tool === undefined
+                ? []
+                : toolSettingsTrail(acme(), { ...tool, name: 'Descansos' });
+
+        expect(
+            renamed.map(({ title, href }) => [
+                title,
+                href === undefined ? null : toUrl(href),
+            ]),
+        ).toEqual([
+            ['Descansos', '/admin/acme/vacations'],
+            ['Ajustes', null],
+        ]);
+    });
+
     it('links Quejas where its entry opens: the cases, or the channel for whoever handles none', () => {
         expect(trail(acme(), 'complaints')[0]).toEqual([
             'Quejas',
