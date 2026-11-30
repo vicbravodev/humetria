@@ -199,3 +199,23 @@ it('keeps a person whose role of their own has manage-organization out of the ca
     expect(resolve(CaseAccess::class)->find($person->id, $againstHr->complaint_id))->toBeNull()
         ->and(resolve(CaseAccess::class)->find($person->id, $other->complaint_id)?->id)->toBe($other->complaint_id);
 });
+
+it('ends every case of the holders of a role of their own that stops handling complaints', function (): void {
+    $person = customRoleMember($this->tenant, $this->owner);
+    $held = caseHeldBy($this->tenant, RespondentKind::Coworker, $person);
+    $role = Role::query()->where('tenant_id', $this->tenant->id)->sole();
+
+    app(UpdateCompanyRole::class)->handle($role, 'Atención externa', ['view-dashboard'], $this->owner);
+
+    expect($held->refresh()->end_reason)->toBe('permission_lost')->and($held->ended_on)->not->toBeNull();
+});
+
+it('ends every case of a person whose direct permission to handle complaints is taken away', function (): void {
+    $person = customRoleMember($this->tenant, $this->owner, ['view-dashboard']);
+    grantDirect($this->tenant, $person, ['handle-complaints'], $this->owner);
+    $held = caseHeldBy($this->tenant, RespondentKind::Coworker, $person);
+
+    grantDirect($this->tenant, $person, [], $this->owner);
+
+    expect($held->refresh()->end_reason)->toBe('permission_lost');
+});
