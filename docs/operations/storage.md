@@ -126,8 +126,9 @@ En el servidor, con [rclone](https://rclone.org) en un contenedor (no instala na
 ## 6. Respaldo
 
 R2 guarda cada objeto con redundancia, pero eso no protege de un borrado (de la app, de una persona o de un token
-filtrado). Al escribir esto R2 no ofrece versionado de objetos; si el panel ya lo ofrece, actívalo en `humetria-files` y
-este paso queda de reserva.
+filtrado). R2 **no tiene versionado de objetos** (`PutBucketVersioning` no está implementado en su API S3, noviembre de
+2026). Tampoco sirven aquí sus *bucket locks*: impiden borrar y sobrescribir durante el plazo, y la app sí borra (un logo
+reemplazado, un expediente o un candidato que se pidió eliminar). El respaldo es una copia aparte:
 
 - **Copia nocturna** de `humetria-files` a un bucket aparte, `humetria-files-backup`, con su propio token (lectura en el
   origen, escritura solo en el respaldo). Un cron del host a las 03:00:
