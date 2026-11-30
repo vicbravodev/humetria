@@ -34,6 +34,7 @@ export function frameFor(name: string) {
         case name.startsWith('auth/'):
         case name === 'tenancy/accept-invitation':
         case name === 'tenancy/reply-to-confirm':
+        case name === 'sso/company-login':
             return [DemoMark, AuthFrame];
         case name.startsWith('settings/'):
             return [DemoMark, AppFrame, SettingsFrame];
@@ -50,6 +51,7 @@ export async function preloadFrame(name: string): Promise<void> {
         case name.startsWith('auth/'):
         case name === 'tenancy/accept-invitation':
         case name === 'tenancy/reply-to-confirm':
+        case name === 'sso/company-login':
             await authFrame.preload();
             return;
         case name.startsWith('settings/'):

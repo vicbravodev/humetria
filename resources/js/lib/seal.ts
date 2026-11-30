@@ -4,7 +4,8 @@ export type SealSurface =
     | 'encuesta-fin'
     | 'empleos'
     | 'reporte'
-    | 'denuncias';
+    | 'denuncias'
+    | 'login';
 
 /** The landing, measured as a visit the seal brought (`utm_source=sello`), by surface. */
 export function sealUrl(surface: SealSurface): string {

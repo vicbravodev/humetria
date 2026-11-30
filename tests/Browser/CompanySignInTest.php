@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+
+$looks = [
+    'light desktop' => [false, false],
+    'dark desktop' => [true, false],
+    'light mobile' => [false, true],
+    'dark mobile' => [true, true],
+];
+
+it('shows the sign-in of a company with its name, accent and seal, and lands in it', function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'brand_color' => '#1f3a8a']);
+    $member = memberOf($tenant, TenantRole::Hr);
+
+    visitPage('sso/company-login', '/admin/acme/login', $dark, $mobile)
+        ->assertSee('Entra a Grupo Altamar')
+        ->assertSee('Con tu cuenta del panel de Recursos Humanos.')
+        ->assertSee('Entrar con llave de acceso')
+        ->assertDontSee('Continuar con SSO')
+        ->assertSee('¿No trabajas en Grupo Altamar?')
+        ->assertScript('() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() !== "#0b7a6f"', true)
+        ->assertScript('() => document.querySelectorAll("a[href*=\"utm_content=login\"]").length', 1)
+        ->assertScript('() => document.querySelectorAll("img[src*=\"humetria-horizontal\"]").length', 0)
+        ->fill('#email', $member->email)
+        ->fill('#password', 'password')
+        ->click('Iniciar sesión')
+        ->assertPathIs('/admin/acme');
+})->with($looks);
+
+it('offers the single sign-on of a company that has it', function (bool $dark, bool $mobile): void {
+    ssoReady('acme');
+
+    visitPage('sso/company-login', '/admin/acme/login', $dark, $mobile)
+        ->assertSee('Continuar con SSO');
+})->with($looks);
