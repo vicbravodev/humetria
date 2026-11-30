@@ -1,6 +1,11 @@
 import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
 import { handlesCasesOnly } from '@/lib/complaints-navigation';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
+import {
+    listeningNavItems,
+    payNavItems,
+    peopleNavItems,
+    timeNavItems,
+} from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import type { NavItem, NavTenant } from '@/types';
 
@@ -12,17 +17,20 @@ export type MobileTab =
 /** Empleados, Vacaciones, Gastos and Asistencia: what a company's day-to-day runs on, for whoever has their tools. A union has none of them here. */
 function operationItems(
     tenant: NavTenant | null,
-    main: NavItem[],
     compliance: NavItem[],
 ): NavItem[] {
     if (tenant === null || tenant.type === 'union') {
         return [];
     }
 
-    const operations = operationsNavItems(tenant);
+    const operations = [
+        ...peopleNavItems(tenant),
+        ...timeNavItems(tenant),
+        ...payNavItems(tenant),
+    ];
 
     return [
-        main.find(({ title }) => title === 'Empleados'),
+        operations.find(({ title }) => title === 'Empleados'),
         operations.find(({ title }) => title === 'Vacaciones'),
         operations.find(({ title }) => title === 'Gastos'),
         compliance.find(({ title }) => title === 'Asistencia'),
@@ -39,13 +47,16 @@ export function mobileTabs(
     inCourse = 0,
 ): MobileTab[] {
     const main = mainNavItems(tenant, isStaff);
-    const compliance = complianceNavItems(tenant, inCourse);
+    const compliance = [
+        ...complianceNavItems(tenant, inCourse),
+        ...timeNavItems(tenant).filter(({ title }) => title === 'Asistencia'),
+    ];
     const panel = main.find((item) => item.title === 'Panel');
     const complaints =
         listeningNavItems(tenant).find((item) => item.title === 'Quejas') ??
         (tenant !== null && handlesCasesOnly(tenant) ? main[0] : undefined);
 
-    const operation = operationItems(tenant, main, compliance);
+    const operation = operationItems(tenant, compliance);
 
     const tabs: MobileTab[] = [];
 

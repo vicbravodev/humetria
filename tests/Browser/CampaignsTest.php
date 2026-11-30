@@ -147,7 +147,7 @@ it('prepares an evaluation from the panel, reached from the sidebar', function (
 
     // Its family opens, then NOM-035 opens its submenu (Evaluaciones, Programas); its first page is the evaluations.
     visit('/admin/acme')
-        ->click('Cumple la norma')
+        ->click('[data-sidebar="sidebar"] >> text=Cumplimiento')
         ->click('NOM-035')
         ->assertScript(settled(), true)
         ->click('Evaluaciones')

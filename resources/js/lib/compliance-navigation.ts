@@ -1,5 +1,4 @@
 import { Armchair, ClipboardCheck, Laptop } from 'lucide-react';
-import { attendance } from '@/lib/attendance-navigation';
 import { hasModule } from '@/lib/modules';
 import { index as campaigns } from '@/routes/tenant/campaigns';
 import { index as disclosure } from '@/routes/tenant/disclosure';
@@ -75,8 +74,8 @@ const nom035 = (tenant: NavTenant, inCourse: number): NavItem => {
 
 /**
  * The compliance tools of the current company, for every role: who may change them is the page's to say. Only those whose
- * module the company has and whose permission the role holds (the committee's are NOM-037 and Ley Silla). Quejas, with Clima
- * and Pulso, is in the family «Escucha a tu gente».
+ * module the company has and whose permission the role holds (the committee's are NOM-037 and Ley Silla): the group
+ * «Cumplimiento». Quejas is under «Escucha» and Asistencia under «Tiempo».
  */
 export const complianceNavItems = (
     tenant: NavTenant | null,
@@ -95,11 +94,6 @@ export const complianceNavItems = (
             ],
             ['nom037', tenant.can.view_telework, () => [telework(tenant)]],
             ['seating', tenant.can.view_seating, () => [seating(tenant)]],
-            [
-                'attendance',
-                tenant.can.view_attendance,
-                () => [attendance(tenant)],
-            ],
         ];
 
     return tools

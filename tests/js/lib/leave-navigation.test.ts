@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { activeChild } from '@/lib/app-navigation';
-import { operationsNavItems } from '@/lib/tool-navigation';
+import { timeNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { can } from '../support/tenant-can';
 
@@ -16,23 +16,17 @@ const acme = (manage: boolean, view = true) => ({
 });
 
 const vacations = (manage: boolean, view = true) =>
-    operationsNavItems(acme(manage, view)).find(
+    timeNavItems(acme(manage, view)).find(
         (item) => item.title === 'Vacaciones',
     );
 
 describe('the vacations in the sidebar', () => {
-    it('opens Ordena tu operación with their five pages, for whoever may view them', () => {
+    it('opens under Tiempo with their five pages, for whoever may view them', () => {
         const tenant = acme(false);
-        const items = operationsNavItems({
-            ...tenant,
-            can: { ...tenant.can, view_org_chart: true },
-        });
+        const items = timeNavItems(tenant);
         const entry = items.find((item) => item.title === 'Vacaciones');
 
-        expect(items.map((item) => item.title)).toEqual([
-            'Vacaciones',
-            'Organigrama',
-        ]);
+        expect(items.map((item) => item.title)).toEqual(['Vacaciones']);
         expect(toUrl(entry?.href ?? '')).toBe('/admin/acme/vacations');
         expect(
             (entry?.children ?? []).map((item) => [

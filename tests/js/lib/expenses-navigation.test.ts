@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { operationsNavItems } from '@/lib/tool-navigation';
+import { payNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { templateCan } from '../support/tenant-can';
 import type { NavTenant } from '@/types';
@@ -12,10 +12,10 @@ const acme = (role: 'owner' | 'viewer' | 'accounting' | 'committee') => ({
 });
 
 const gastos = (tenant: NavTenant) =>
-    operationsNavItems(tenant).find((item) => item.title === 'Gastos');
+    payNavItems(tenant).find((item) => item.title === 'Gastos');
 
 describe('Gastos in the sidebar', () => {
-    it('opens under Ordena tu operación for whoever may view it, Contabilidad included', () => {
+    it('opens under Pagos for whoever may view it, Contabilidad included', () => {
         for (const role of ['owner', 'viewer', 'accounting'] as const) {
             expect(toUrl(gastos(acme(role))?.href ?? '')).toBe(
                 '/admin/acme/expenses',
@@ -54,9 +54,9 @@ describe('Gastos in the sidebar', () => {
         }
     });
 
-    it('is all Contabilidad has in Ordena tu operación', () => {
+    it('is all Contabilidad has in Pagos', () => {
         expect(
-            operationsNavItems(acme('accounting')).map((item) => item.title),
+            payNavItems(acme('accounting')).map((item) => item.title),
         ).toEqual(['Gastos']);
     });
 });

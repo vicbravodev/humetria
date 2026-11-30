@@ -85,7 +85,7 @@ it('takes RH from the sidebar to the schedules and the policy, lighting each', f
     $url = signInToPanel();
 
     visit($url)
-        ->click('Cumple la norma')
+        ->click('[data-sidebar="sidebar"] >> text=Tiempo')
         ->click('[data-sidebar="sidebar"] >> text=Asistencia')
         ->assertScript(settled(), true)
         ->click('[data-sidebar="sidebar"] >> text=Horarios')

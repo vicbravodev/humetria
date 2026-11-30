@@ -44,7 +44,7 @@ function navigate(
 export function CommandPalette() {
     useCommandPaletteShortcut();
     const open = useCommandPaletteOpen();
-    const { auth, impersonator, tenant: current } = usePage().props;
+    const { auth, impersonator, pending, tenant: current } = usePage().props;
     const tenant = useNavTenant();
     const { state, toggleSidebar } = useSidebar();
     const { updateAppearance } = useAppearance();
@@ -57,6 +57,7 @@ export function CommandPalette() {
             isSuperadmin: auth.isSuperadmin,
             tenant,
             writing: current?.can,
+            pending: pending?.count ?? null,
             sidebarExpanded: state === 'expanded',
             impersonating: impersonator !== null,
             actions: {

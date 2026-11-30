@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { activeChild, mainNavItems } from '@/lib/app-navigation';
 import { handlesCasesOnly } from '@/lib/complaints-navigation';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
+import { listeningNavItems, timeNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { coverage, templateCan } from '../support/tenant-can';
 import type { CurrentTenant } from '@/types';
@@ -185,7 +185,7 @@ describe("a role of the company's own that handles complaints", () => {
             templateCan('complaints', ['view_vacations']),
         );
 
-        expect(operationsNavItems(custom).map((item) => item.title)).toContain(
+        expect(timeNavItems(custom).map((item) => item.title)).toContain(
             'Vacaciones',
         );
     });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { activeChild, complianceNavItems } from '@/lib/app-navigation';
+import { activeChild } from '@/lib/app-navigation';
+import { timeNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { can } from '../support/tenant-can';
 
@@ -15,20 +16,15 @@ const acme = (
 });
 
 describe('the registro de jornada in the sidebar', () => {
-    it('offers the registro de jornada to whoever may view it, with its corrections, after Ley Silla', () => {
+    it('offers the registro de jornada to whoever may view it, with its corrections, under Tiempo', () => {
         const tenant = acme(false, false, 'viewer');
-        const items = complianceNavItems({
+        const items = timeNavItems({
             ...tenant,
             can: { ...tenant.can, view_attendance: true },
         });
         const attendance = items.find((item) => item.title === 'Asistencia');
 
-        expect(items.map((item) => item.title)).toEqual([
-            'NOM-035',
-            'NOM-037',
-            'Ley Silla',
-            'Asistencia',
-        ]);
+        expect(items.map((item) => item.title)).toEqual(['Asistencia']);
         expect(toUrl(attendance?.href ?? '')).toBe('/admin/acme/attendance');
         expect(
             (attendance?.children ?? []).map((item) => [
@@ -47,7 +43,7 @@ describe('the registro de jornada in the sidebar', () => {
     it('lights the centers on the centers and on each center of the registro, and the corrections on theirs', () => {
         const tenant = acme(false, false, 'viewer');
         const children =
-            complianceNavItems({
+            timeNavItems({
                 ...tenant,
                 can: { ...tenant.can, view_attendance: true },
             }).find((item) => item.title === 'Asistencia')?.children ?? [];
@@ -66,7 +62,7 @@ describe('the registro de jornada in the sidebar', () => {
     it('lights the schedules and the policy on their own pages', () => {
         const tenant = acme(false, false, 'viewer');
         const children =
-            complianceNavItems({
+            timeNavItems({
                 ...tenant,
                 can: { ...tenant.can, view_attendance: true },
             }).find((item) => item.title === 'Asistencia')?.children ?? [];
@@ -82,9 +78,8 @@ describe('the registro de jornada in the sidebar', () => {
     it('offers the report for the authority, lit on its page, only to whoever may manage the registro', () => {
         const owner = acme(true, true, 'owner');
         const children =
-            complianceNavItems(owner).find(
-                (item) => item.title === 'Asistencia',
-            )?.children ?? [];
+            timeNavItems(owner).find((item) => item.title === 'Asistencia')
+                ?.children ?? [];
         const viewer = acme(false, false, 'viewer');
 
         expect(children.at(-1)?.title).toBe('Reporte para la autoridad');
@@ -96,7 +91,7 @@ describe('the registro de jornada in the sidebar', () => {
         ).toBe('Reporte para la autoridad');
         expect(
             (
-                complianceNavItems({
+                timeNavItems({
                     ...viewer,
                     can: { ...viewer.can, view_attendance: true },
                 }).find((item) => item.title === 'Asistencia')?.children ?? []
@@ -106,7 +101,7 @@ describe('the registro de jornada in the sidebar', () => {
 
     it('leaves it out for a role that cannot view it', () => {
         expect(
-            complianceNavItems(acme(false, false, 'committee')).map(
+            timeNavItems(acme(false, false, 'committee')).map(
                 (item) => item.title,
             ),
         ).not.toContain('Asistencia');
