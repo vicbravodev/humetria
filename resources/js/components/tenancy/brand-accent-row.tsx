@@ -19,11 +19,13 @@ export default function BrandAccentRow({
     picked: string;
     reading: AccentReading;
 }) {
-    const cell = `flex min-h-12 items-center gap-3 rounded-md border p-3 ${PAGES[mode].page}`;
+    const cell = `flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border p-3 ${PAGES[mode].page}`;
 
     return (
         <>
-            <span className="font-medium">{PAGES[mode].label}</span>
+            <span className="col-span-2 font-medium sm:col-span-1">
+                {PAGES[mode].label}
+            </span>
             <span aria-hidden className={cell}>
                 <span
                     className="h-6 w-14 rounded-md"

@@ -53,7 +53,7 @@ export default function TenantLogoSlot({
                     <img
                         src={current}
                         alt={label}
-                        className="h-10 w-auto max-w-48"
+                        className="h-10 w-auto max-w-48 min-w-0 object-contain object-left"
                     />
                     <ConfirmDialog
                         trigger={

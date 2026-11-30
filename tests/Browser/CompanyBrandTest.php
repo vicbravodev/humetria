@@ -161,3 +161,11 @@ it('keeps «Marca» whole on a tablet with the panel\'s menu open: Configuració
         ->resize(768, 1024)
         ->assertScript(FITS_THE_PANEL, true);
 })->with([[false], [true]]);
+
+it('fits the whole brand on the narrowest phone: a wide logo in its row and each mode of the accent above its pair', function (bool $dark): void {
+    wholeBrand();
+
+    visitPage('tenancy/brand', '/admin/acme/brand', $dark, true)
+        ->resize(320, 700)
+        ->assertScript(FITS_THE_PANEL, true);
+})->with([[false], [true]]);
