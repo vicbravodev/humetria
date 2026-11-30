@@ -98,8 +98,8 @@ const SHIFT_NAMES: Record<WorkSchedule['shiftType'], string> = {
 };
 
 /**
- * A gentle note naming the days of a night or mixed schedule above that shift's daily ordinary limit (art. 61). A day
- * shift's longer days count by the week (criterio 2.9), so they get no note.
+ * A gentle note naming the days of a night or mixed schedule above that shift's daily ordinary limit (art. 61): what passes
+ * it is overtime (criterio 2.9, D6). A day shift's longer days count by the week, so they get no note.
  */
 export function overDailyLimit(
     minutes: WeekMinutes,
@@ -120,7 +120,7 @@ export function overDailyLimit(
             ? days.join('')
             : `${days.slice(0, -1).join(', ')} y ${days.at(-1) ?? ''}`;
 
-    return `La jornada ${SHIFT_NAMES[shift]} es de hasta ${duration(limit)} al día: ${list} ${days.length === 1 ? 'tiene' : 'tienen'} más.`;
+    return `La jornada ${SHIFT_NAMES[shift]} es de hasta ${duration(limit)} al día: ${list} ${days.length === 1 ? 'tiene' : 'tienen'} más, y lo que pase de ${duration(limit)} cuenta como tiempo extra.`;
 }
 
 /** The hours of a day as RH writes them («7.5», «7,5», «.5»), in minutes; null for anything but digits and one point. */

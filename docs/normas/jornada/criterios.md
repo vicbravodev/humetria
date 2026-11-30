@@ -90,7 +90,7 @@ horarios que existían antes de las fechas de inicio valen «desde siempre». Un
 no tiene horario (se cuenta como quien no lo tiene: 8 h diarias sin descanso). Un turno que cruza la medianoche el día del
 cambio pertenece al día en que empezó, y se lee con el horario de ese día. **Fuera de la vigencia**, por ahora: la
 tolerancia de retardo y la política de la empresa (4.1), que se leen siempre con su valor de hoy. El tipo de turno de una
-semana con cambio a mitad se toma del horario vigente su domingo (hoy no cambia ningún cálculo, 2.9).
+semana con cambio a mitad se toma del horario vigente su domingo, y fija el máximo ordinario de cada día de esa semana (2.9).
 
 *Hora de entrada y retardo* · Interpretación · la LFT no fija una tolerancia de retardo ni obliga a registrar la hora de
 entrada. Humetría deja que RH escriba, si quiere, la hora de entrada de cada día del horario y que la empresa fije una
@@ -108,8 +108,8 @@ en el artículo 66», y el art. 66 se alcanza gradualmente (9 h en 2027). Humetr
 tope de ese año** y marca como triple lo que lo supere, hasta 4 h por semana. Si la STPS o un criterio posterior lo
 leen distinto, se cambia aquí y en la tabla por año.
 
-**2.9 Qué es tiempo extra en una semana** · Interpretación · arts. 58, 59, 66, 68 y 69 · *pendiente de revisión del
-usuario*
+**2.9 Qué es tiempo extra en una semana** · Interpretación · arts. 58, 59, 61, 66, 68 y 69 · decisión del dueño, 2026-11-30
+(D6) para los turnos nocturno y mixto
 
 La ley fija los topes pero no dice cómo se cuenta el extra de cada día. Humetría lo cuenta así, en minutos y sin
 redondear:
@@ -117,13 +117,17 @@ redondear:
 - El tiempo extra de un día es lo trabajado **por encima de lo programado ese día**. Un día corto no se compensa con el
   extra de otro.
 - Lo trabajado en un **día de descanso** se cuenta aparte (para el pago del art. 73) y no es tiempo extra.
-- Lo programado es ordinario aunque un día pase del máximo diario del art. 61, porque el horario se distribuye por
+- En el turno **diurno**, lo programado es ordinario aunque un día pase de 8 h, porque el horario se distribuye por
   acuerdo (2.6). Pero si la suma de lo ordinario de la semana rebasa el **máximo semanal del año** (2.1), el exceso pasa
   a tiempo extra, del día en que se cruza el máximo en adelante.
-- Consecuencia para los turnos **nocturno y mixto** (*pendiente de revisión del usuario*): el tipo de turno no cambia el
-  cálculo. Una persona de turno nocturno programada 6 × 8 h en 2026 (48 h) no tiene tiempo extra; la lectura estricta del
-  art. 61 (7 h la nocturna) le daría 1 h extra cada día, 6 h a la semana. Si se adopta esa lectura, se cambia aquí y en
-  la calculadora.
+- En los turnos **nocturno y mixto**, lo ordinario de un día llega como máximo a su jornada del art. 61: **7 h la nocturna
+  y 7 h 30 min la mixta**. Lo trabajado por encima es tiempo extra aunque el horario lo programe. Una persona de turno
+  nocturno programada 6 × 8 h en 2026 tiene 1 h extra cada día, 6 h a la semana. *Justificación:* el art. 61 fija la
+  duración máxima de cada jornada por su tipo («siete [horas] la nocturna y siete horas y media la mixta»), y la
+  distribución por acuerdo del art. 59 se pensó para repartir las horas de la semana (el sábado libre), no para alargar
+  una jornada nocturna, cuyo límite menor protege la salud de quien trabaja de noche; ante la duda, la lectura más
+  favorable a la persona trabajadora (art. 18). Decisión del dueño, 2026-11-30 (D6); la mixta sigue la misma regla porque
+  el art. 61 la fija en la misma frase. El tope semanal del año (2.1) sigue aplicando a lo ordinario que quede.
 - Lo trabajado en día de descanso no cuenta para el tope semanal de tiempo extra ni para el aviso de más de 4 días con
   extra.
 - El extra de la semana se paga **doble hasta el tope semanal del año** (2.3) y **triple lo que lo rebase** (2.4, 2.8).
@@ -222,6 +226,13 @@ abierto», `day_open`: la última jornada sin marca de fin): «Día abierto» ha
 día sin ninguna marca. Aplica a las empresas con el módulo de Vacaciones y permisos (sin él nadie puede justificar el día, y no aplica); la plataforma puede apagar el bloqueo (`attendance.week.block_uncovered_days`)
 y entonces solo lo registra. La persona puede objetar la semana, pedir una corrección (agregar la marca que falta) o pedir a
 Recursos Humanos que registre la ausencia como permiso. *Decisión del dueño, 2026-11-24: solo con Vacaciones y permisos.*
+
+*Salida olvidada* · Humetría · decisión del dueño, 2026-11-30 (D1) · una jornada abierta **16 horas o más**
+(`attendance.punch.forgotten_end_hours`) perdió su salida: la persona ya puede marcar una **entrada nueva**, y Marcar solo le
+ofrece esa. La jornada anterior queda «Sin marca de fin», con las horas de sus tramos cerrados y nada del tramo abierto (sin
+horas extra), para que Recursos Humanos la corrija o la persona pida la corrección; su salida o una pausa ya no se aceptan, para
+que nadie registre una jornada de 24 horas por cerrar la anterior. Las 16 horas dejan pasar la jornada más larga legal (12 h,
+art. 68) con sus pausas. Lo mismo vale para una marca sin conexión y para la secuencia de una corrección.
 
 **5.3 Nivel de evidencia por marca** · Humetría · cada marca guarda cómo se hizo (QR más geocerca, solo geocerca, solo QR,
 navegador de confianza, remoto, en campo, corrección) y el reporte lo muestra. «Fuerte» es la marca **completa para su
@@ -340,3 +351,8 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     llega a una semana objetada la deja objetada. **⚠ pendiente del usuario.**
 - 2026-11-25 · v0.6 · **4.2.1** el QR se exige por tipo de marca: entrada y salida por omisión; salida a comer y regreso, opcional
   (decisión del dueño, 2026-11-25).
+- 2026-11-30 · v0.7 · cierre de la auditoría de 2026-11-30 (decisiones D1 y D6 del dueño):
+  - **2.9**: el turno nocturno es ordinario hasta 7 h al día y el mixto hasta 7 h 30 min; lo que pase es tiempo extra (D6).
+    Se quita el «pendiente» de 2.9 sobre los turnos nocturno y mixto.
+  - **5.2**: se agrega «Salida olvidada»: tras 16 h abierta, la jornada admite una entrada nueva y queda sin salida, sin horas
+    extra, para corrección (D1).
