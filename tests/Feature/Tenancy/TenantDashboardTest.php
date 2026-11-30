@@ -144,6 +144,21 @@ it('keeps the channeling unseen for whoever may not see the Guía I (num. 5.5): 
     'a viewer' => [TenantRole::Viewer, true],
 ]);
 
+// N35-2 (num. 5.5): who waits from a Guía I by event closed long ago still holds back the channeling, and stays urgent.
+it('counts who waits to be channeled from a Guía I by event closed long ago', function (): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Querétaro']);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'closed_at' => '2026-10-29 18:00:00']);
+    $event = Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'launched_at' => '2026-01-10 15:00:00', 'closed_at' => '2026-01-20 18:00:00']);
+    TraumaScreening::factory()->create(['campaign_id' => $event->id, 'requires_clinical_assessment' => true]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
+        ->get(route('tenant.dashboard', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('centers.data.0.nom035.done.2', false)
+            ->where('urgencies.0.title', '1 persona espera valoración clínica')
+            ->where('urgencies.0.href', route('tenant.campaigns.screenings', [$this->tenant, $event->id], false)));
+});
+
 it('puts first what is urgent, for whoever may act on it, and never what a complaint says', function (TenantRole $role, array $norms): void {
     $plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Querétaro']);
     $person = memberOf($this->tenant, $role);
@@ -284,5 +299,6 @@ it('reads the panel in the same number of queries however much the company holds
 })->with([1, 3]);
 
 // Measured, then fixed so that a query per center or per evaluation breaks the test. 57: the NOM-037 declarations (A2); +1: the vacation requests that wait; -1: nobody
-// requires a clinical assessment, so neither the channeling nor who left is read (N35-2).
-const QUERIES_OF_THE_PANEL = 60;
+// requires a clinical assessment, so neither the channeling nor who left is read; +2: the campaigns of the centers that
+// applied the Guía I, and who answered them (N35-2).
+const QUERIES_OF_THE_PANEL = 62;

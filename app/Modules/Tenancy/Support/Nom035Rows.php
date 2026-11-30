@@ -37,7 +37,8 @@ final readonly class Nom035Rows
         return [
             $this->policy($tenantSlug, $workCenterId, $facts),
             $this->evaluation($tenantSlug, $facts, $evaluation),
-            $this->after($evaluation, $this->channeling($tenantSlug, $facts, $evaluation, $channelAt)),
+            // Who waits to be channeled may come from a Guía I applied before any evaluation closed (a Guía I by event).
+            $facts->toChannel > 0 ? $this->channeling($tenantSlug, $facts, $evaluation, $channelAt) : $this->after($evaluation, $this->channeling($tenantSlug, $facts, $evaluation, $channelAt)),
             $this->chapterSeven($facts, $followed, $this->sharing($tenantSlug, $facts, $followed)),
             $this->chapterSeven($facts, $followed, $this->program($tenantSlug, $facts, $followed)),
             $this->chapterSeven($facts, $followed, $this->row(6, '7.7', 'Informe de resultados', $facts->reported ? null : 'Le faltan conclusiones, recomendaciones y responsable', 'manage-campaigns', $followed === null ? null : route('tenant.campaigns.report', [$tenantSlug, $followed]), 'Completar el informe')),
@@ -123,7 +124,8 @@ final readonly class Nom035Rows
             $facts->toChannel > 0 => self::people($facts->toChannel).($guide === null ? '' : " · {$guide}"),
             default => $guide,
         };
-        $row = $this->row(3, '5.5 y 5.8 c', $title, $detail, 'view-trauma-screenings', $evaluation === null ? null : route('tenant.campaigns.screenings', [$tenantSlug, $channelAt ?? $evaluation]), 'Canalizar');
+        $at = $channelAt ?? $evaluation;
+        $row = $this->row(3, '5.5 y 5.8 c', $title, $detail, 'view-trauma-screenings', $at === null ? null : route('tenant.campaigns.screenings', [$tenantSlug, $at]), 'Canalizar');
 
         // Nobody waits to be channeled: with the Guía I answered by everyone it is met; below everyone it stays met but in amber, with who is missing.
         $below = $facts->toChannel === 0 && $facts->guideOne !== null && $facts->guideOne['answered'] < $facts->guideOne['target'];

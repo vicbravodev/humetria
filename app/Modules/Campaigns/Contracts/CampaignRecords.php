@@ -48,6 +48,16 @@ interface CampaignRecords
     public function latestClosedEvaluations(array $workCenterIds): array;
 
     /**
+     * Every launched campaign of those work centers that applied the Guía I, of any kind (an evaluation or a Guía I by event)
+     * and age, running or closed: who requires a clinical assessment may come from any of them (num. 5.5). The latest
+     * launched first, in a fixed number of queries.
+     *
+     * @param  list<string>  $workCenterIds
+     * @return list<CampaignRecord>
+     */
+    public function withGuideOne(array $workCenterIds): array;
+
+    /**
      * Where each work center stands in its two-year cycle of NOM-035 evaluations (num. 7.9).
      *
      * @param  list<string>  $workCenterIds

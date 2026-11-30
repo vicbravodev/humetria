@@ -1,6 +1,6 @@
 # Criterios de aplicación de la NOM-035-STPS-2018 en Humetría
 
-Versión 1.10 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
+Versión 1.11 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
 instrumento en el sistema: `dof-2018-10-23`).
 
 Este documento explica **cómo aplica Humetría la NOM-035 y por qué**. Cada criterio dice qué hace la plataforma, qué
@@ -374,6 +374,12 @@ respuesta de las Guías II o III.
 **Por qué la nota.** La versión anterior no admitía notas para no guardar datos clínicos. El rediseño la pide para el
 seguimiento práctico (una cita, un horario); se limita en largo, se rotula «sin detalle clínico», no sale en correos, logs
 ni bitácora, y solo la ven owner y RH, como el resto del registro.
+
+**Quién espera canalización en la ruta, el panel y la inspección.** Se cuenta en **todas** las campañas del centro que
+aplicaron la Guía I, de cualquier tipo y fecha: la evaluación abierta, las anteriores y la Guía I por acontecimiento (C-05),
+aunque haya cerrado hace mucho. Espera quien requiere valoración clínica, sigue activo en la empresa y no tiene registro de
+canalización; quien se dio de baja ya no cuenta. Cada campaña cuenta aparte, como su lista. Solo se cuenta, nunca quién, y
+solo para owner y RH. «Nadie espera valoración clínica» se imprime solo cuando ninguna de esas campañas tiene a alguien.
 
 **Qué dice la norma.** Identificar a los trabajadores que fueron sujetos a acontecimientos traumáticos severos y
 canalizarlos para su atención (num. 5.5); llevar el registro de sus nombres (num. 5.8 c).
@@ -828,7 +834,7 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-26 | `tests/Feature/Campaigns/CampaignPagesTest.php` (última evaluación y fecha límite) |
 | C-14, C-15, C-23 | `tests/Feature/Results/RiskDistributionTest.php` (conteo por nivel, 4/5, supresión complementaria, preguntas con menos de 5), `tests/Feature/Results/ResultsPageTest.php` (filtro por área, ninguna respuesta en las props, número de consultas) |
 | C-27 | `tests/Feature/Results/ResultsPageTest.php` (sin resultados con la evaluación abierta) |
-| C-28 | `tests/Feature/Results/ScreeningsPageTest.php` (solo owner y RH, bitácora), `tests/Feature/Results/ResultsPageTest.php` (consulta no la ve), `tests/Feature/Results/ScreeningReferralsTest.php` (registro de la canalización: estados, bitácora, sin datos en el log, aislamiento entre empresas) |
+| C-28 | `tests/Feature/Results/ScreeningsPageTest.php` (solo owner y RH, bitácora), `tests/Feature/Results/ResultsPageTest.php` (consulta no la ve), `tests/Feature/Results/ScreeningReferralsTest.php` (registro de la canalización: estados, bitácora, sin datos en el log, aislamiento entre empresas), `tests/Feature/Results/ReferredCountsTest.php` y `tests/Feature/Tenancy/Nom035RoutePageTest.php` (quién espera: toda campaña con Guía I, bajas, otro centro) |
 | C-29 | `tests/Feature/Results/ReportTest.php` (incisos a–h), `tests/Feature/Results/ReportSharesTest.php` (15 min a 48 h, hash, vencido, revocado, empresa bloqueada, sin Guía I), `tests/Feature/Results/ReportProgramTest.php` (el Programa en el inciso g, también por enlace temporal, sin archivos ni notas) |
 | C-30 | `tests/Unit/Results/RiskBreakdownTest.php` (la regla de qué requiere Programa), `tests/Feature/Interventions/CreateProgramTest.php` (filas, sin Programa, bajo el mínimo, 4 contra 5, idempotencia), `tests/Feature/Interventions/DraftProgramOnCloseTest.php` |
 | C-31 | `tests/Feature/Interventions/SaveActionTest.php`, `tests/Feature/Interventions/ActionsHttpTest.php`, `tests/Feature/Interventions/ItemsTest.php` (análisis, evaluación posterior, filas agregadas), `tests/Feature/Interventions/SchemaTest.php` (los checks de la base) |
@@ -899,3 +905,4 @@ un centro certificado puede publicar el texto de 5.7 d y listo.
 | 1.8 | 2026-11-12 | Nuevo C-57, participación y vigencia: el cierre con faltantes se confirma y se audita, y «vigente» siempre dice con cuántas respuestas (plan de lanzamiento F1, decisión 1). |
 | 1.9 | 2026-11-18 | C-23 (y C-47): el mínimo por grupo es decisión de Humetría, no de la norma ni de la LFT. Decisión del dueño de Humetría: 5 por omisión, configurable por empresa de 1 a 50 solo por su dueño, congelado al lanzar cada evaluación o encuesta; con 1 los textos advierten que un grupo muy pequeño podría permitir identificar respuestas. La supresión complementaria no cambia. |
 | 1.10 | 2026-11-30 | Nuevo C-58: la vigencia de una evaluación no sobrevive a un cambio de tramo (15/16, 50/51); la evaluación queda en ámbar hasta aplicar la guía que hoy le toca al centro. |
+| 1.11 | 2026-11-30 | C-28: quién espera canalización se cuenta en toda campaña del centro con Guía I (abierta, anterior o por acontecimiento) y sin quien se dio de baja. |

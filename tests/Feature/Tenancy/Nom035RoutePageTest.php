@@ -169,6 +169,55 @@ it('does not count who left the company among those who wait to be channeled', f
         ->where('urgencies.0.title', '1 persona espera valoración clínica'));
 });
 
+// N35-2 (num. 5.5): who waits to be channeled is counted from every campaign of the center that applied the Guía I, of any kind
+// and age (a Guía I by event, the evaluation that runs, an earlier one), not only from its latest closed evaluation.
+it('counts who waits to be channeled in every campaign of the center that applied the Guía I', function (string $case): void {
+    $campaign = match ($case) {
+        'a Guía I by event closed long ago' => Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'launched_at' => '2026-11-03 15:00:00', 'closed_at' => '2026-11-03 18:00:00']),
+        'the evaluation that runs' => Campaign::factory()->active()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]),
+        'an earlier evaluation' => Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'launched_at' => '2024-09-01 15:00:00', 'closed_at' => '2024-10-01 18:00:00']),
+    };
+    TraumaScreening::factory()->count(2)->create(['campaign_id' => $campaign->id, 'requires_clinical_assessment' => true]);
+    Carbon::setTestNow('2027-01-15 18:00:00');
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route()->assertInertia(fn (Assert $page) => $page
+        ->where('route.done.2', false)
+        ->where('rows.2.state', 'missing')
+        ->where('rows.2.detail', '2 personas esperan valoración clínica')
+        ->where('rows.2.href', route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]))
+        ->where('urgencies.0.href', route('tenant.campaigns.screenings', ['tenant' => $this->tenant, 'campaign' => $campaign->id], false)));
+    $this->get(route('tenant.nom035.dossier', [$this->tenant, $this->center->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('rows.2.fact', null));
+})->with(['a Guía I by event closed long ago', 'the evaluation that runs', 'an earlier evaluation']);
+
+it('adds up who waits in each campaign, and leaves out the campaigns of another center', function (): void {
+    $event = Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    TraumaScreening::factory()->create(['campaign_id' => $this->closed->id, 'requires_clinical_assessment' => true]);
+    TraumaScreening::factory()->create(['campaign_id' => $event->id, 'requires_clinical_assessment' => true]);
+    $elsewhere = Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+    TraumaScreening::factory()->count(3)->create(['campaign_id' => $elsewhere->id, 'requires_clinical_assessment' => true]);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route()->assertInertia(fn (Assert $page) => $page
+        ->where('rows.2.detail', '2 personas esperan valoración clínica')
+        ->has('urgencies', 2));
+});
+
+it('says who waits to be channeled in a center never evaluated, with the way to channel them', function (): void {
+    $new = WorkCenter::factory()->for($this->tenant)->create();
+    staffOf($this->tenant, $new, 20);
+    $event = Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $new->id]);
+    TraumaScreening::factory()->create(['campaign_id' => $event->id, 'requires_clinical_assessment' => true]);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route($new)->assertInertia(fn (Assert $page) => $page
+        ->where('rows.2.state', 'missing')
+        ->where('rows.2.detail', '1 persona espera valoración clínica')
+        ->where('rows.2.href', route('tenant.campaigns.screenings', [$this->tenant, $event->id]))
+        ->where('rows.2.action', 'Canalizar'));
+});
+
 it('reads the Programa where it stands, and the stages met with the way to see them', function (): void {
     DocumentCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
     ResultPublication::factory()->create(['tenant_id' => $this->tenant->id, 'campaign_id' => $this->closed->id]);
@@ -304,7 +353,8 @@ it('reads the page in a fixed number of queries', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
     nom035Route()->assertOk();
 
-    $this->expectsDatabaseQueryCount(27);
+    // +2 (N35-2): the campaigns of the center that applied the Guía I, and who answered them.
+    $this->expectsDatabaseQueryCount(29);
     nom035Route()->assertOk();
 });
 

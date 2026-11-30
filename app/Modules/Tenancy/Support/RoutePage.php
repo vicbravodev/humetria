@@ -113,17 +113,17 @@ final readonly class RoutePage
     {
         $current = $this->campaigns->current();
         $latest = $this->campaigns->latestClosedEvaluations([$center->id]);
-        $evaluations = [...array_values($latest), ...array_filter($current, fn (CampaignRecord $campaign): bool => $campaign->workCenterId === $center->id && $campaign->launchedOn !== null)];
-        $toChannel = $seesScreenings && $evaluations !== [] ? $this->nom035->toChannel(array_values(array_unique(array_map(fn (CampaignRecord $campaign): string => $campaign->id, $evaluations)))) : [];
-        $facts = $this->nom035->facts([$center->id], $current, $latest, $toChannel)[$center->id];
+        $screened = $seesScreenings ? $this->campaigns->withGuideOne([$center->id]) : [];
+        $toChannel = $screened === [] ? [] : $this->nom035->toChannel(array_map(fn (CampaignRecord $campaign): string => $campaign->id, $screened));
+        $facts = $this->nom035->facts([$center->id], $current, $latest, $toChannel, $screened)[$center->id];
         $evaluated = $latest[$center->id] ?? null;
-        $waiting = array_find($evaluations, fn (CampaignRecord $campaign): bool => ($toChannel[$campaign->id] ?? 0) > 0);
+        $waiting = array_find($screened, fn (CampaignRecord $campaign): bool => ($toChannel[$campaign->id] ?? 0) > 0);
 
         return [
             $facts,
             $evaluated,
             $this->rows->for($tenantSlug, $center->id, $facts, $evaluated, $waiting?->id),
-            $this->urgencies->screenings($toChannel, $evaluations, [$center->id => $center->name], $tenantSlug),
+            $this->urgencies->screenings($toChannel, $screened, [$center->id => $center->name], $tenantSlug),
         ];
     }
 }

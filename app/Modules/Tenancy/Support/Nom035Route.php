@@ -33,12 +33,13 @@ final readonly class Nom035Route
      * @param  list<string>  $workCenterIds
      * @param  list<CampaignRecord>  $current  what is on the go (CampaignRecords::current())
      * @param  array<string, CampaignRecord>  $latest  the latest closed evaluation of each center
-     * @param  array<string, int>  $toChannel  people left to channel by evaluation; empty for whoever may not see the Guía I
+     * @param  array<string, int>  $toChannel  people left to channel by campaign (`toChannel()`); empty for whoever may not see the Guía I
+     * @param  list<CampaignRecord>  $screened  the campaigns of those centers that applied the Guía I (CampaignRecords::withGuideOne())
      * @return array<string, RouteProgress> by work center id
      */
-    public function progress(array $workCenterIds, array $current, array $latest, array $toChannel): array
+    public function progress(array $workCenterIds, array $current, array $latest, array $toChannel, array $screened): array
     {
-        return array_map(Nom035Stages::from(...), $this->facts($workCenterIds, $current, $latest, $toChannel));
+        return array_map(Nom035Stages::from(...), $this->facts($workCenterIds, $current, $latest, $toChannel, $screened));
     }
 
     /**
@@ -48,10 +49,18 @@ final readonly class Nom035Route
      * @param  list<CampaignRecord>  $current
      * @param  array<string, CampaignRecord>  $latest
      * @param  array<string, int>  $toChannel
+     * @param  list<CampaignRecord>  $screened
      * @return array<string, Nom035Facts> by work center id
      */
-    public function facts(array $workCenterIds, array $current, array $latest, array $toChannel): array
+    public function facts(array $workCenterIds, array $current, array $latest, array $toChannel, array $screened): array
     {
+        $waiting = [];
+
+        // Who waits is counted in every campaign of the center that applied the Guía I, not only its latest evaluation (N35-2).
+        foreach ($screened as $campaign) {
+            $waiting[$campaign->workCenterId] = ($waiting[$campaign->workCenterId] ?? 0) + ($toChannel[$campaign->id] ?? 0);
+        }
+
         $latestIds = array_values(array_map(fn (CampaignRecord $campaign): string => $campaign->id, $latest));
         $policyInfo = $this->disclosure->policySummaries($workCenterIds);
         $policies = array_keys($policyInfo);
@@ -74,7 +83,7 @@ final readonly class Nom035Route
                 $running === null ? null : [...self::answered($running), 'daysLeft' => $running->daysLeft ?? 0],
                 array_any($evaluations, fn (CampaignRecord $campaign): bool => $campaign->launchedOn === null),
                 array_intersect(['II', 'III'], $this->guides->for($people[$id] ?? 0, $id)) === [],
-                $evaluated === null ? 0 : $toChannel[$evaluated->id] ?? 0,
+                $waiting[$id] ?? 0,
                 $evaluated !== null && in_array($evaluated->id, $sharing['shared'], true),
                 $evaluated === null ? null : $programs[$evaluated->id] ?? null,
                 $evaluated !== null && ! in_array($evaluated->id, $unreported, true),
