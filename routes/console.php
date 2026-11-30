@@ -48,6 +48,7 @@ use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Telework\Actions\RemindUnansweredAccidents;
 use App\Modules\Telework\Actions\ScheduleReviews;
 use App\Modules\Telework\Actions\SendTeleworkDigests;
+use App\Modules\Tenancy\Actions\WarnAccessEnding;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
@@ -252,6 +253,10 @@ Artisan::command('billing:measure-storage', function (MeasureStorage $measure): 
 
 // After the day is closed and the limits recounted: sum the real size of the files of every company.
 Schedule::command('billing:measure-storage')->dailyAt('03:45')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Artisan::command('tenancy:warn-access-ending', function (WarnAccessEnding $warn): void {
+    $this->info('Avisos: '.$warn->handle());
+})->purpose('Tell the owner and the superadmins, 7 days and 1 day before, that a company\'s access or trial ends');
+Schedule::command('tenancy:warn-access-ending')->dailyAt('09:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Artisan::command('billing:renew', function (RenewSubscriptions $renew): void {
     $summary = $renew->handle();
     $this->info("Borradores: {$summary->drafted}; ya hechos: {$summary->alreadyDrafted}; planes terminados: {$summary->ended}; omitidas: ".count($summary->skipped));
