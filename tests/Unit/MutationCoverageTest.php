@@ -27,6 +27,7 @@ function mutationExemptClasses(): array
     return [
         'Adaptador a un servicio externo (red, DNS, disco): sus tests usan el fake del contrato, y mutarlo exigiría la red.' => [
             'App\Modules\Sso\Support\DnsDomainOwnership',
+            'App\Modules\Sso\Support\DnsHostAddresses',
         ],
         'Lista fija de preguntas de la revisión de calidad de Humi: la lógica que las usa se muta en QualityAssistant.' => [
             'App\Modules\Assistant\Support\QualityQuestions',
