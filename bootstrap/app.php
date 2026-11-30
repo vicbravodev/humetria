@@ -11,6 +11,7 @@ use App\Http\Middleware\ForbidWhileImpersonating;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrustCloudflare;
 use App\Modules\Billing\Exceptions\MailQuotaExceeded;
 use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
 use App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded;
@@ -40,6 +41,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // First of the global stack: every response gets the headers, even the ones the router answers itself.
         $middleware->prepend(SecurityHeaders::class);
+        // After TrustProxies (global stack): the person's address behind Cloudflare, before any throttle reads it.
+        $middleware->append(TrustCloudflare::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
