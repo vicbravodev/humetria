@@ -46,7 +46,7 @@ final readonly class AccessController
     {
         $outcome = $issue->handle($request->employeeId(), ($request->user() ?? abort(401))->id);
 
-        return $this->delivered($outcome, $request->employeeId(), 'Enviamos la invitación al correo de :name.', null);
+        return $this->delivered($outcome, $request->employeeId(), 'Enviamos la invitación a :name.', null);
     }
 
     /** CUJ 7: every key and session of the person stops, and a new link goes to them (or to RH, once, without email). */
@@ -57,7 +57,7 @@ final readonly class AccessController
         return $this->delivered(
             $outcome,
             $request->employeeId(),
-            'Reemitimos el acceso de :name: sus llaves y sesiones dejaron de servir y le enviamos un enlace nuevo a su correo.',
+            'Reemitimos el acceso de :name: sus llaves y sesiones dejaron de servir y le enviamos un enlace nuevo.',
             'Reemitimos el acceso de :name: sus llaves y sesiones dejaron de servir.',
         );
     }

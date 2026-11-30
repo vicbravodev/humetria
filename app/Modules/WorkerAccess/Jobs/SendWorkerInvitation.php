@@ -7,6 +7,7 @@ namespace App\Modules\WorkerAccess\Jobs;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Actions\IssueAccessLink;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
+use App\Modules\WorkerAccess\Data\InvitationOutcome;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 use App\Modules\WorkerAccess\Support\PortalPeople;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -18,7 +19,7 @@ use Throwable;
 
 /**
  * Invites one person of a center's batch. Only ids travel in the job: the link is made here, in the worker, and goes straight
- * into the email, so its token never sits in the queue, Horizon or failed_jobs. A person who left, has no email by then,
+ * into the email or the WhatsApp, so its token never sits in the queue, Horizon or failed_jobs. A person who left, nothing reaches by then,
  * created a key or got a link that still opens meanwhile, or is not the company's, or a blocked company, gets nothing. A
  * person has at most one waiting, so a batch sent twice before the worker runs emails them once. A mail server that hiccups
  * gets two more tries: when the email fails, IssueAccessLink revokes the link it just made, so the retry makes a new one and,
@@ -48,7 +49,7 @@ final class SendWorkerInvitation implements ShouldBeUniqueUntilProcessing, Shoul
         $company = $companies->enter($this->tenantId);
         $person = $people->find($this->employeeId);
 
-        if ($company->blocked || $person === null || ! $person->active || $person->email === null) {
+        if ($company->blocked || $person === null || ! $person->active) {
             return;
         }
 
@@ -65,12 +66,17 @@ final class SendWorkerInvitation implements ShouldBeUniqueUntilProcessing, Shoul
         }
 
         try {
-            $issue->handle($person->id, $this->userId);
+            $outcome = $issue->handle($person->id, $this->userId, handOver: false);
         } catch (Throwable $failure) {
             // RH was told the batch went out: the log says whose email did not. Ids only; the job still fails.
             Log::error('worker_access.invitation_email_failed', ['tenant_id' => $this->tenantId, 'employee_id' => $person->id]);
 
             throw $failure;
+        }
+
+        // No channel reaches them by now (no email, and their WhatsApp is off or the quota used up): RH hands theirs over.
+        if ($outcome->status === InvitationOutcome::UNREACHABLE) {
+            Log::info('worker_access.invitation_skipped', ['tenant_id' => $this->tenantId, 'employee_id' => $person->id, 'reason' => 'unreachable']);
         }
     }
 }

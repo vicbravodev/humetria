@@ -6,29 +6,31 @@ import { invite } from '@/routes/tenant/worker-access';
 import type { AccessPerson, WorkerAccessPageProps } from '@/types';
 
 /**
- * Invites a person to create their key: to their email, which RH never sees; for a person without one, RH gets the link
- * once to hand over. A new invitation ends the one sent before.
+ * Invites a person to create their key: to their email or WhatsApp, which RH never sees; for a person nothing reaches, RH gets
+ * the link once to hand over. A new invitation ends the one sent before.
  */
 export default function InviteButton({ person }: { person: AccessPerson }) {
     const tenantSlug = useTenantSlug();
     const { linkHours } = usePage<WorkerAccessPageProps>().props;
+    const reached = person.hasEmail || person.reachableByWhatsApp;
+    const how = person.hasEmail
+        ? 'Le llega a su correo'
+        : 'No tiene correo: le llega por WhatsApp';
 
     return (
         <ConfirmDialog
             trigger={
                 <Button variant="outline" size="sm">
-                    {person.hasEmail ? 'Invitar' : 'Crear enlace'}
+                    {reached ? 'Invitar' : 'Crear enlace'}
                 </Button>
             }
             title={`¿Invitar a ${person.name}?`}
             description={
-                person.hasEmail
-                    ? `Le llega a su correo: lo abre en su teléfono y crea su llave de acceso. Funciona una vez y vence en ${linkHours} h; si había otro pendiente, deja de funcionar.`
+                reached
+                    ? `${how}: lo abre en su teléfono y crea su llave de acceso. Funciona una vez y vence en ${linkHours} h; si había otro pendiente, deja de funcionar.`
                     : `No tiene correo: verás el enlace una sola vez para entregárselo. Funciona una vez y vence en ${linkHours} h; si había otro pendiente, deja de funcionar.`
             }
-            confirmLabel={
-                person.hasEmail ? 'Enviar invitación' : 'Crear enlace'
-            }
+            confirmLabel={reached ? 'Enviar invitación' : 'Crear enlace'}
             form={invite.form(tenantSlug)}
             transform={() => ({ employee_id: person.id })}
             preserveScroll
