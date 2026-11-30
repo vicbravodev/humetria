@@ -39,7 +39,7 @@ function receiptOf(ExpenseRequest $request, LineStatus $status): ExpenseLine
 }
 
 /** @return list<string> */
-function pendingTitles(User $user): array
+function expensesPendingTitles(User $user): array
 {
     return array_map(fn (PendingItem $item): string => $item->title, test()->source->items($user, 10));
 }
@@ -103,7 +103,7 @@ it('never shows whoever approves as accounting what they asked for themself', fu
     expenseWaiting($own, RequestStatus::AwaitingAccounting);
     expenseWaiting($this->ana, RequestStatus::AwaitingAccounting, ['amount_cents' => 100_00]);
 
-    expect(pendingTitles($this->accountant))->toBe(["Anticipo por \$100.00\u{00A0}MXN"])
+    expect(expensesPendingTitles($this->accountant))->toBe(["Anticipo por \$100.00\u{00A0}MXN"])
         ->and($this->source->count($this->accountant))->toBe(1);
 });
 
@@ -128,7 +128,7 @@ it('hands the one that has waited longest first, up to the limit', function (): 
     expenseWaiting($this->ana, RequestStatus::AwaitingAccounting, ['amount_cents' => 100_00, 'step_started_on' => '2026-11-02']);
 
     expect(array_map(fn (PendingItem $item): string => $item->since, $this->source->items($this->accountant, 1)))->toBe(['2026-11-02'])
-        ->and(pendingTitles($this->accountant))->toBe(["Anticipo por \$100.00\u{00A0}MXN", "Anticipo por \$200.00\u{00A0}MXN"]);
+        ->and(expensesPendingTitles($this->accountant))->toBe(["Anticipo por \$100.00\u{00A0}MXN", "Anticipo por \$200.00\u{00A0}MXN"]);
 });
 
 it('never brings the requests of another company', function (): void {

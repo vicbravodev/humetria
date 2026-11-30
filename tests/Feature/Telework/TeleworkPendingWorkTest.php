@@ -33,20 +33,20 @@ function unreviewedAccident(Tenant $tenant, WorkCenter $center, string $name, st
     return WorkerNoticeFactory::new()->create(['tenant_id' => $tenant->id, 'teleworker_id' => $teleworker->id, 'submitted_at' => $submittedAt, ...$notice])->id;
 }
 
-function teleworkPending(): TeleworkPendingWork
+function teleworkPendingWork(): TeleworkPendingWork
 {
     return resolve(TeleworkPendingWork::class);
 }
 
 it('belongs to NOM-037 and joins the inbox', function (): void {
-    expect(teleworkPending()->module())->toBe('nom037')
+    expect(teleworkPendingWork()->module())->toBe('nom037')
         ->and(array_map(get_class(...), iterator_to_array(app()->tagged(App\Contracts\PendingWork::TAG), false)))->toContain(TeleworkPendingWork::class);
 });
 
 it('applies to whoever reviews the notices, and not to who only manages telework or only looks', function (): void {
-    expect(teleworkPending()->appliesTo($this->hr))->toBeTrue()
-        ->and(teleworkPending()->appliesTo(memberOf($this->tenant, TenantRole::Committee)))->toBeTrue()
-        ->and(teleworkPending()->appliesTo(memberOf($this->tenant, TenantRole::Viewer)))->toBeFalse();
+    expect(teleworkPendingWork()->appliesTo($this->hr))->toBeTrue()
+        ->and(teleworkPendingWork()->appliesTo(memberOf($this->tenant, TenantRole::Committee)))->toBeTrue()
+        ->and(teleworkPendingWork()->appliesTo(memberOf($this->tenant, TenantRole::Viewer)))->toBeFalse();
 
     // The page a row opens asks for review-workplaces: who only manages telework would meet a 403 there.
     $manager = memberHolding($this->tenant, ['view-telework', 'manage-telework']);
@@ -54,7 +54,7 @@ it('applies to whoever reviews the notices, and not to who only manages telework
     unreviewedAccident($this->tenant, $this->plant, 'Hugo Saiz', '2026-02-27 18:00:00');
     $inbox = resolve(PendingInbox::class);
 
-    expect(teleworkPending()->appliesTo($manager))->toBeFalse()
+    expect(teleworkPendingWork()->appliesTo($manager))->toBeFalse()
         ->and($inbox->counts($manager))->not->toHaveKey('telework')
         ->and($inbox->page($manager, 'telework', 1)->items())->toBe([]);
 });
@@ -64,19 +64,19 @@ it('tells a lone accident by the person, on its own page, and several by the cen
     unreviewedAccident($this->tenant, $this->offices, 'Ana Ruiz', '2026-02-20 18:00:00');
     unreviewedAccident($this->tenant, $this->offices, 'Luis Peña', '2026-02-21 18:00:00');
 
-    expect(teleworkPending()->items($this->hr, 10))->toEqual([
+    expect(teleworkPendingWork()->items($this->hr, 10))->toEqual([
         new PendingItem('telework', '2 accidentes sin revisar', null, 'Oficinas Monterrey', '2026-02-20', null, "/admin/acme/telework/notices?center={$this->offices->id}", 'Revisar'),
         new PendingItem('telework', 'Accidente sin revisar', 'Hugo Saiz', 'Planta Querétaro', '2026-02-27', null, "/admin/acme/telework/notices/{$lone}", 'Revisar'),
-    ])->and(teleworkPending()->count($this->hr))->toBe(2)
-        ->and(teleworkPending()->items($this->hr, 1))->toHaveCount(1);
+    ])->and(teleworkPendingWork()->count($this->hr))->toBe(2)
+        ->and(teleworkPendingWork()->items($this->hr, 1))->toHaveCount(1);
 });
 
 it('leaves out what was reviewed and the notices of another kind', function (): void {
     unreviewedAccident($this->tenant, $this->plant, 'Hugo Saiz', '2026-02-27 18:00:00', ['reviewed_at' => now(), 'reviewed_by' => $this->hr->id, 'review_note' => 'Se ajustó la silla.']);
     unreviewedAccident($this->tenant, $this->offices, 'Ana Ruiz', '2026-02-20 18:00:00', ['kind' => App\Modules\Telework\Enums\NoticeKind::ConditionChange]);
 
-    expect(teleworkPending()->items($this->hr, 10))->toBe([])
-        ->and(teleworkPending()->count($this->hr))->toBe(0);
+    expect(teleworkPendingWork()->items($this->hr, 10))->toBe([])
+        ->and(teleworkPendingWork()->count($this->hr))->toBe(0);
 });
 
 it('shows the Comisión only the centers it sits on', function (): void {
@@ -85,20 +85,20 @@ it('shows the Comisión only the centers it sits on', function (): void {
     unreviewedAccident($this->tenant, $this->plant, 'Hugo Saiz', '2026-02-27 18:00:00');
     unreviewedAccident($this->tenant, $this->offices, 'Ana Ruiz', '2026-02-20 18:00:00');
 
-    $items = teleworkPending()->items($committee, 10);
+    $items = teleworkPendingWork()->items($committee, 10);
 
     expect(array_map(fn (PendingItem $item): ?string => $item->detail, $items))->toBe(['Planta Querétaro'])
         ->and(json_encode($items))->not->toContain('Ana Ruiz')
-        ->and(teleworkPending()->count($committee))->toBe(1)
-        ->and(teleworkPending()->count(memberOf($this->tenant, TenantRole::Committee)))->toBe(0);
+        ->and(teleworkPendingWork()->count($committee))->toBe(1)
+        ->and(teleworkPendingWork()->count(memberOf($this->tenant, TenantRole::Committee)))->toBe(0);
 });
 
 it('never brings the accidents of another company', function (): void {
     $other = Tenant::factory()->create();
     unreviewedAccident($other, WorkCenter::factory()->for($other)->create(), 'Rita Mora', '2026-02-20 18:00:00');
 
-    expect(teleworkPending()->items($this->hr, 10))->toBe([])
-        ->and(teleworkPending()->count($this->hr))->toBe(0);
+    expect(teleworkPendingWork()->items($this->hr, 10))->toBe([])
+        ->and(teleworkPendingWork()->count($this->hr))->toBe(0);
 });
 
 it('counts in a single query', function (): void {
@@ -108,7 +108,7 @@ it('counts in a single query', function (): void {
 
     $this->expectsDatabaseQueryCount(1);
 
-    expect(teleworkPending()->count($this->hr))->toBe(2);
+    expect(teleworkPendingWork()->count($this->hr))->toBe(2);
 });
 
 it('reaches the inbox counted as the tool of telework', function (): void {
