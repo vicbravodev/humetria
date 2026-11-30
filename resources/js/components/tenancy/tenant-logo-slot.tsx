@@ -43,8 +43,11 @@ export default function TenantLogoSlot({
                 <div
                     className={cn(
                         'flex items-center justify-between gap-4 rounded-lg border bg-card p-4',
-                        // The dark version is shown on a dark surface whatever the theme: that is where it will be read.
-                        onDark && 'dark bg-background text-foreground',
+                        // Each version is shown where it will be read, whatever the theme: the dark one on a dark surface, the
+                        // light one on a white plate (where a dark page without a dark logo shows it).
+                        onDark
+                            ? 'dark bg-background text-foreground'
+                            : 'light text-foreground',
                     )}
                 >
                     <img

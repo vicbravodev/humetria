@@ -40,7 +40,7 @@ final class RoutePermissions
         // The option lists of areas and job grades: every member could search them, like the list of centers.
         'tenant.areas.*' => ['view-work-centers', 'view-expenses'], // @pest-mutate-ignore: RemoveArrayItem
         'tenant.job-grades.*' => 'view-work-centers', // @pest-mutate-ignore: RemoveArrayItem
-        // The owner's: people and roles, the plan, the privacy minimum, single sign-on and the guided tour.
+        // The owner's: people and roles, the plan, the privacy minimum, single sign-on, the guided tour, the channels and the brand.
         'tenant.members.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.roles.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.plan' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
@@ -49,6 +49,7 @@ final class RoutePermissions
         'tenant.sso.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.first-steps.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.channels.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.brand.*' => 'manage-members', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.assistant.*' => 'use-assistant', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.worker-access.index' => 'view-worker-access', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.worker-access.*' => 'manage-worker-access', // @pest-mutate-ignore: RemoveArrayItem

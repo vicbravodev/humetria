@@ -9,7 +9,8 @@ import type { EmployeeImportSummary } from '@/types/organization';
 import type { KitQuestion } from '@/types/recruitment';
 import type { ReportLink } from '@/types/results';
 import type { PlatformNotice } from '@/types/announcements';
-import type { Brand, CurrentTenant, TenantSummary } from '@/types/tenancy';
+import type { Brand } from '@/types/brand';
+import type { CurrentTenant, TenantSummary } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
 import type { ProofStep } from '@/types/worker-access';
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Sso\Http\Middleware\RequireSsoWhenEnforced;
+use App\Modules\Tenancy\Http\Controllers\CompanyBrandController;
 use App\Modules\Tenancy\Http\Controllers\CompanyChannelsController;
 use App\Modules\Tenancy\Http\Controllers\GroupMinimumController;
 use App\Modules\Tenancy\Http\Controllers\MemberController;
@@ -83,6 +84,13 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     // «Privacidad de los resultados»: the owner's minimum of people per group (criterio C-23), for every anonymous tool.
     Route::get('admin/{tenant:slug}/privacy', [GroupMinimumController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.privacy.edit');
     Route::put('admin/{tenant:slug}/privacy', [GroupMinimumController::class, 'update'])->where('tenant', $notReserved)->name('tenant.privacy.update');
+
+    // «Marca»: the owner's logo and accent (decision of 2026-11-29), for a company and for a union; basic brand in every plan.
+    Route::get('admin/{tenant:slug}/brand', [CompanyBrandController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.brand.edit');
+    Route::put('admin/{tenant:slug}/brand/logos', [CompanyBrandController::class, 'logos'])->where('tenant', $notReserved)->name('tenant.brand.logos.update');
+    Route::delete('admin/{tenant:slug}/brand/logo', [CompanyBrandController::class, 'destroyLogo'])->where('tenant', $notReserved)->name('tenant.brand.logo.destroy');
+    Route::delete('admin/{tenant:slug}/brand/logo-dark', [CompanyBrandController::class, 'destroyDarkLogo'])->where('tenant', $notReserved)->name('tenant.brand.logo-dark.destroy');
+    Route::put('admin/{tenant:slug}/brand/color', [CompanyBrandController::class, 'color'])->where('tenant', $notReserved)->name('tenant.brand.color.update');
 
     require __DIR__.'/organization.php';
     require __DIR__.'/campaigns.php';

@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Tenancy\Actions\RemoveTenantLogo;
+use App\Modules\Tenancy\Actions\SetTenantBrandColor;
+use App\Modules\Tenancy\Actions\SetTenantLogo;
+use App\Modules\Tenancy\Data\BrandPalette;
+use App\Modules\Tenancy\Http\Requests\UpdateCompanyBrandColorRequest;
+use App\Modules\Tenancy\Http\Requests\UpdateCompanyLogosRequest;
+use App\Modules\Tenancy\Models\Tenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * «Configuración › Marca» (the owner's): the logo and the accent the company's pages, surveys, reports and emails wear. The
+ * same actions as the superadmin's console (TenantLogoController); each card saves on its own.
+ */
+final class CompanyBrandController extends Controller
+{
+    public function edit(Tenant $tenant): Response
+    {
+        Gate::authorize('manage-members');
+
+        $disk = Storage::disk(config()->string('filesystems.tenant_logos'));
+
+        return Inertia::render('tenancy/brand', [
+            'logo' => $tenant->logo_path === null ? null : $disk->url($tenant->logo_path),
+            'darkLogo' => $tenant->logo_dark_path === null ? null : $disk->url($tenant->logo_dark_path),
+            'color' => $tenant->brand_color,
+            'accent' => $tenant->brand_color === null ? null : BrandPalette::readings($tenant->brand_color),
+        ]);
+    }
+
+    public function logos(UpdateCompanyLogosRequest $request, Tenant $tenant, SetTenantLogo $setLogo): RedirectResponse
+    {
+        if (($logo = $request->logoPath()) !== null) {
+            $setLogo->handle($tenant, $logo);
+        }
+
+        if (($dark = $request->darkLogoPath()) !== null) {
+            $setLogo->handle($tenant, $dark, dark: true);
+        }
+
+        return $this->saved($tenant, 'Logo guardado.');
+    }
+
+    public function destroyLogo(Tenant $tenant, RemoveTenantLogo $removeLogo): RedirectResponse
+    {
+        Gate::authorize('manage-members');
+
+        $removeLogo->handle($tenant);
+
+        return $this->saved($tenant, 'Logo quitado.');
+    }
+
+    public function destroyDarkLogo(Tenant $tenant, RemoveTenantLogo $removeLogo): RedirectResponse
+    {
+        Gate::authorize('manage-members');
+
+        $removeLogo->handle($tenant, onlyDark: true);
+
+        return $this->saved($tenant, 'Logo para modo oscuro quitado.');
+    }
+
+    public function color(UpdateCompanyBrandColorRequest $request, Tenant $tenant, SetTenantBrandColor $setColor): RedirectResponse
+    {
+        $setColor->handle($tenant, $request->color());
+
+        return $this->saved($tenant, 'Color guardado.');
+    }
+
+    private function saved(Tenant $tenant, string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return redirect()->route('tenant.brand.edit', $tenant);
+    }
+}

@@ -1,0 +1,35 @@
+import { Head, usePage } from '@inertiajs/react';
+import CompanySettingsFrame from '@/components/company-settings-frame';
+import PageHeader from '@/components/humetria/page-header';
+import BrandColorCard from '@/components/tenancy/brand-color-card';
+import BrandLogoCard from '@/components/tenancy/brand-logo-card';
+import BrandPreview from '@/components/tenancy/brand-preview';
+import BrandSealCard from '@/components/tenancy/brand-seal-card';
+import type { BrandPage } from '@/types';
+
+/** «Configuración › Marca» (the owner's): what the company's panel, portal, surveys and emails wear, with a preview. */
+export default function Brand(props: BrandPage) {
+    const name = usePage().props.brand?.name ?? '';
+
+    return (
+        <CompanySettingsFrame>
+            <Head title="Marca" />
+            <PageHeader
+                caption="Configuración"
+                title="Marca"
+                description={`Tu logo y tu color: así ven tu gente y tu equipo el panel, el portal, las encuestas y los correos de ${name}.`}
+            />
+            <div className="grid items-start gap-8 min-[1440px]:grid-cols-[minmax(0,1fr)_300px]">
+                <div className="flex min-w-0 flex-col gap-6">
+                    <BrandLogoCard
+                        logo={props.logo}
+                        darkLogo={props.darkLogo}
+                    />
+                    <BrandColorCard color={props.color} accent={props.accent} />
+                    <BrandSealCard />
+                </div>
+                <BrandPreview name={name} page={props} />
+            </div>
+        </CompanySettingsFrame>
+    );
+}

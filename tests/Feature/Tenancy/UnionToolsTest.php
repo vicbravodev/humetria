@@ -27,6 +27,8 @@ const UNION_ALLOWED_ROUTES = [
     'tenant.members.*',
     // A union's own roles, made only of compensation permissions.
     'tenant.roles.*',
+    // Its brand: a union's pages and emails carry its logo and accent too.
+    'tenant.brand.*',
     'tenant.plan',
     'tenant.job-grades.*',
     'tenant.compensation.*',

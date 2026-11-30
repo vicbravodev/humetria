@@ -45,6 +45,7 @@ final class ModuleRoutes
             'tenant.dashboard',
             'tenant.areas.*',
             'tenant.assistant.*',
+            'tenant.brand.*',
             'tenant.channels.*',
             'tenant.employees.*',
             'tenant.first-steps.*',
