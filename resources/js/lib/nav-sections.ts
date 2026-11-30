@@ -1,8 +1,18 @@
+import { Building2, HandCoins, ServerCog } from 'lucide-react';
 import {
     complianceNavItems,
     mainNavItems,
     type NavSection,
 } from '@/lib/app-navigation';
+import {
+    companyNavItems,
+    listeningNavItems,
+    payNavItems,
+    peopleNavItems,
+    talentNavItems,
+    timeNavItems,
+} from '@/lib/area-navigation';
+import { type AreaKey, NAV_GROUPS } from '@/lib/nav-groups';
 import {
     clientNavItems,
     consoleNavItems,
@@ -10,8 +20,7 @@ import {
     platformNavItems,
     salesNavItems,
 } from '@/lib/staff-navigation';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
-import type { NavTenant } from '@/types';
+import type { NavItem, NavTenant } from '@/types';
 
 type Options = {
     tenant: NavTenant | null;
@@ -20,14 +29,30 @@ type Options = {
     isSuperadmin?: boolean | undefined;
     /** Evaluations in course, counted on NOM-035. */
     inCourse?: number;
+    /** What waits for the person in Pendientes; null when no source of pending work applies to them (no entry). */
+    pending?: number | null | undefined;
     /** What the company's own pages are called in the trail: the company's name. */
     home?: string;
 };
 
+/** Each group by area of HR, in the menu's order, with what the role may open in it. */
+const areas = (
+    tenant: NavTenant | null,
+    inCourse: number,
+): [AreaKey, NavItem[]][] => [
+    ['people', peopleNavItems(tenant)],
+    ['talent', talentNavItems(tenant)],
+    ['time', timeNavItems(tenant)],
+    ['pay', payNavItems(tenant)],
+    ['compliance', complianceNavItems(tenant, inCourse)],
+    ['listening', listeningNavItems(tenant)],
+    ['company', companyNavItems(tenant)],
+];
+
 /**
- * The panel's pages in the groups the sidebar shows, the trail names and the ⌘K palette lists: the company's daily
- * pages, the three families the landing offers (Cumple la norma, Escucha a tu gente, Ordena tu operación), the
- * company's settings among its pages and, for Humetría staff in the console, Ventas and Plataforma. A group the role has
+ * The panel's pages in the groups the sidebar shows, the trail names and the ⌘K palette lists: the company's daily pages
+ * (Panel and Pendientes, without a heading), then the groups by area of HR (Personas, Talento, Tiempo, Pagos,
+ * Cumplimiento, Escucha, Empresa) and, for Humetría staff, the console, Ventas and Plataforma. A group the role has
  * nothing to open in is left out.
  */
 export function navSections({
@@ -35,6 +60,7 @@ export function navSections({
     isStaff,
     isSuperadmin = false,
     inCourse = 0,
+    pending = null,
     home = 'Humetría',
 }: Options): NavSection[] {
     const sections: NavSection[] = [
@@ -45,23 +71,13 @@ export function navSections({
             items:
                 tenant === null && isStaff
                     ? homeNavItems(isSuperadmin)
-                    : mainNavItems(tenant, isStaff),
+                    : mainNavItems(tenant, isStaff, pending),
         },
-        {
-            key: 'compliance',
-            label: 'Cumple la norma',
-            items: complianceNavItems(tenant, inCourse),
-        },
-        {
-            key: 'listening',
-            label: 'Escucha a tu gente',
-            items: listeningNavItems(tenant),
-        },
-        {
-            key: 'operations',
-            label: 'Ordena tu operación',
-            items: operationsNavItems(tenant),
-        },
+        ...areas(tenant, inCourse).map(([key, items]) => ({
+            key,
+            label: NAV_GROUPS[key],
+            items,
+        })),
         ...staffSections(tenant, isStaff, isSuperadmin),
     ];
 
@@ -84,18 +100,26 @@ function staffSections(
         // Outside a company the customers are the console's first group, under the overview.
         {
             key: 'clients',
+            icon: Building2,
             label: 'Clientes',
             items: outside ? clientNavItems() : [],
         },
         // Inside a company staff still reach the whole console from one group.
         {
             key: 'console',
+            icon: Building2,
             label: 'Consola',
             items: outside ? [] : consoleNavItems(isSuperadmin),
         },
-        { key: 'sales', label: 'Ventas', items: salesNavItems(isSuperadmin) },
+        {
+            key: 'sales',
+            icon: HandCoins,
+            label: 'Ventas',
+            items: salesNavItems(isSuperadmin),
+        },
         {
             key: 'platform',
+            icon: ServerCog,
             label: 'Plataforma',
             items: platformNavItems(isSuperadmin),
         },

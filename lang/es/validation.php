@@ -241,6 +241,9 @@ return [
     ],
 
     'attributes' => [
+        // Pendientes: the tool chosen and the page of the list.
+        'tool' => 'herramienta',
+        'page' => 'página',
         'respondent_name' => 'nombre',
         // Ingreso: a document of the catalog.
         'required' => 'obligatorio',

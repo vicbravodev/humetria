@@ -92,6 +92,10 @@ describe('recordable', () => {
         ['a public page of the careers site', 'recruitment/public/status'],
         ['the portal of a candidate', 'recruitment/portal/status'],
         ['the record of a new hire', 'onboarding/record'],
+        [
+            'Pendientes, with its complaints, Guía I and expenses',
+            'tenancy/pending',
+        ],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });

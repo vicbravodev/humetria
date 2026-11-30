@@ -20,8 +20,8 @@ type Start = { load: () => Promise<RecordingEngine>; origin: string };
 
 /**
  * The pages never recorded, by their component: the complaints and their cases, the Guía I (by event and the list to
- * refer), Humi, the personal account, a survey someone answers and the view by person of an identified one, and Gastos
- * (receipts and personal amounts). Humi's dock, present on every page, is blocked with `ph-no-capture`.
+ * refer), Humi, the personal account, a survey someone answers and the view by person of an identified one, Gastos
+ * (receipts and personal amounts) and Pendientes, which lists all of those. Humi's dock, present on every page, is blocked with `ph-no-capture`.
  */
 const UNRECORDED = [
     'complaints/',
@@ -43,6 +43,8 @@ const UNRECORDED = [
     'recruitment/public/',
     'recruitment/portal/',
     'onboarding/',
+    // Pendientes lists the complaints to acknowledge, the Guía I to channel and the expenses to approve.
+    'tenancy/pending',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

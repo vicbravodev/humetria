@@ -1,14 +1,5 @@
 import { useCallback } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import {
-    Briefcase,
-    Building2,
-    Ear,
-    HandCoins,
-    type LucideIcon,
-    ServerCog,
-    ShieldCheck,
-} from 'lucide-react';
 import CompanyMark from '@/components/company-mark';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -27,24 +18,14 @@ import { Badge } from '@/components/ui/badge';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCloseMenuOnVisit } from '@/hooks/use-close-menu-on-visit';
 import { useScrollEdges } from '@/hooks/use-scroll-edges';
-import type { NavSectionKey } from '@/lib/app-navigation';
 import { navSections } from '@/lib/nav-sections';
 import { dashboard } from '@/routes';
 import { dashboard as tenantDashboard } from '@/routes/tenant';
-
-/** The icon of each family of tools, beside its name. */
-const familyIcons: Partial<Record<NavSectionKey, LucideIcon>> = {
-    compliance: ShieldCheck,
-    listening: Ear,
-    operations: Briefcase,
-    console: Building2,
-    clients: Building2,
-    sales: HandCoins,
-    platform: ServerCog,
-};
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 export function AppSidebar() {
     const { auth, inCourse } = usePage().props;
+    const pending = usePendingCount();
     const tenant = useNavTenant();
     const nav = useScrollEdges<HTMLDivElement>();
     const { setOpenMobile } = useSidebar();
@@ -56,6 +37,7 @@ export function AppSidebar() {
         isStaff: auth.isStaff,
         isSuperadmin: auth.isSuperadmin,
         inCourse: inCourse?.count ?? 0,
+        pending,
     });
 
     return (
@@ -98,12 +80,13 @@ export function AppSidebar() {
             </SidebarHeader>
 
             {/* No scrollbar: the list fades where it continues. On a short screen the rows tighten to 36 px so it fits more often,
-                each still touched 44 px tall (`touch-hit`, unclipped while the sidebar is open: folded, a row is 44 px anyway). */}
+                each still touched 44 px tall (`touch-hit`, unclipped while the sidebar is open: folded, a row is 44 px anyway),
+                and a row's count rises with it to stay centered (8 px from the top of 36, as 12 from the top of 44). */}
             <SidebarContent
                 ref={nav}
-                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
+                className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-badge]]:top-2! [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
             >
-                {/* The company's own pages go without a heading; each family of tools under its name. */}
+                {/* The daily pages go without a heading; each area of HR under its name (each entry has its icon), the console's groups with theirs. */}
                 {sections.map((section) =>
                     section.key === 'main' ? (
                         <NavMain key={section.label} items={section.items} />
@@ -112,11 +95,7 @@ export function AppSidebar() {
                             key={section.label}
                             label={section.label}
                             pinned={section.key === 'clients'}
-                            icon={
-                                section.key === undefined
-                                    ? undefined
-                                    : familyIcons[section.key]
-                            }
+                            icon={section.icon}
                             items={section.items}
                         />
                     ),

@@ -29,7 +29,7 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
     public function __construct(private Metrics $metrics) {}
 
     /** An ARCO request is due soon with this many days or less left. */
-    private const int DUE_SOON_DAYS = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+    public const int DUE_SOON_DAYS = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** An application nobody has moved is waiting for its review after this many days. */
     private const int REVIEW_DAYS = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger

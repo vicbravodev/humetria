@@ -24,6 +24,7 @@ import type {
     ExpenseOption,
     Paginated,
 } from '@/types';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 /**
  * RH's dashboard of Gastos: four KPIs with their trends (approved, proven, advances given, overdue), where it was proven
@@ -57,7 +58,7 @@ export default function ExpensesIndex({
     const tenantSlug = useTenantSlug();
 
     setLayoutProps({
-        breadcrumbs: [{ title: 'Ordena tu operación' }, { title: 'Gastos' }],
+        breadcrumbs: [{ title: NAV_GROUPS.pay }, { title: 'Gastos' }],
     });
 
     return (

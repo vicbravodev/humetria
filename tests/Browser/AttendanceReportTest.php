@@ -138,7 +138,7 @@ it('takes RH from the sidebar to the report, a center and its days, with the CSV
     [$url, $plant] = reportPanel();
 
     visit($url)
-        ->click('Cumple la norma')
+        ->click('[data-sidebar="sidebar"] >> text=Tiempo')
         // Each fold unfolds with a 200 ms animation, the family's tools and then Asistencia's pages: the next click waits for it.
         ->assertScript(settled(), true)
         ->click('[data-sidebar="sidebar"] >> text=Asistencia')

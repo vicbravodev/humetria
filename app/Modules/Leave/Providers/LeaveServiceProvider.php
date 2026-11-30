@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Leave\Providers;
 
+use App\Contracts\PendingWork;
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Leave\Contracts\LeaveActivity;
 use App\Modules\Leave\Contracts\PendingRequests;
@@ -17,6 +18,7 @@ use App\Modules\Leave\Support\CompanyAbsences;
 use App\Modules\Leave\Support\CompanyLeaveActivity;
 use App\Modules\Leave\Support\CompanyPendingRequests;
 use App\Modules\Leave\Support\PolicyVacationTerms;
+use App\Modules\Leave\Support\VacationsPendingWork;
 use App\Modules\Leave\Support\VacationsWorkerSection;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeDeactivated;
@@ -36,6 +38,7 @@ final class LeaveServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([VacationsWorkerSection::class], 'worker.sections');
+        $this->app->tag([VacationsPendingWork::class], PendingWork::TAG);
         $this->app->bind(Absences::class, CompanyAbsences::class);
         $this->app->bind(VacationTerms::class, PolicyVacationTerms::class);
         $this->app->bind(PendingRequests::class, CompanyPendingRequests::class);

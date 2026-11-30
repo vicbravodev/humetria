@@ -23,6 +23,7 @@ import type {
     ExpenseRequestDetail,
     ReviewExpenseLine,
 } from '@/types';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 /**
  * One request of Gastos in the panel (lienzo Revisión): who asked and where they work, its days, who approved it and until
@@ -67,7 +68,7 @@ export default function ExpenseRequestPage({
 
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Ordena tu operación' },
+            { title: NAV_GROUPS.pay },
             { title: 'Gastos', href: expensesIndex.url(tenantSlug) },
             { title: 'Solicitudes', href: index.url(tenantSlug) },
             { title: request.name },

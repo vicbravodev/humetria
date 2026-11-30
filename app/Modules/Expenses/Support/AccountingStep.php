@@ -109,7 +109,7 @@ final readonly class AccountingStep
     }
 
     /** The owner, with nobody else who approves as accounting: whoever else holds it has another email. */
-    private function ownerAlone(int $userId): bool
+    public function ownerAlone(int $userId): bool
     {
         $member = $this->members->find($userId);
         $email = mb_strtolower($member->email ?? '');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Providers;
 
+use App\Contracts\PendingWork;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeReactivated;
 use App\Modules\Recruitment\Contracts\HiredFiles;
@@ -19,6 +20,7 @@ use App\Modules\Recruitment\Support\HiringWorkerSection;
 use App\Modules\Recruitment\Support\InternalVacanciesWorkerSection;
 use App\Modules\Recruitment\Support\JobIndex;
 use App\Modules\Recruitment\Support\NullJobIndex;
+use App\Modules\Recruitment\Support\RecruitmentPendingWork;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -26,8 +28,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Reclutamiento. Its contracts are bound here, with «Contratación» in the person's start, Google's Indexing API and the
- * limits of the public careers pages.
+ * Reclutamiento. Its contracts are bound here, with «Contratación» in the person's start, what waits for approval in
+ * Pendientes, Google's Indexing API and the limits of the public careers pages.
  */
 final class RecruitmentServiceProvider extends ServiceProvider
 {
@@ -38,6 +40,7 @@ final class RecruitmentServiceProvider extends ServiceProvider
         $this->app->bind(HiredOffers::class, EloquentHiredOffers::class);
         $this->app->bind(HiredFiles::class, EloquentHiredFiles::class);
         $this->app->tag([HiringWorkerSection::class, InternalVacanciesWorkerSection::class], 'worker.sections');
+        $this->app->tag([RecruitmentPendingWork::class], PendingWork::TAG);
         // Read when resolved, not at boot: without a service account in the configuration nothing goes to Google.
         $this->app->bind(JobIndex::class, fn (): JobIndex => GoogleJobIndex::fromCredentials(config('recruitment.google_indexing.credentials_json')) ?? new NullJobIndex);
     }

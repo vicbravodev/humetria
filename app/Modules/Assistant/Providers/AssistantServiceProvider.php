@@ -34,6 +34,7 @@ use App\Modules\Assistant\Support\ToolRegistry;
 use App\Modules\Assistant\Tools\GetCampaignProgress;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Assistant\Tools\GetFirstSteps;
+use App\Modules\Assistant\Tools\GetMyPending;
 use App\Modules\Assistant\Tools\GetRecruitmentStatus;
 use App\Modules\Assistant\Tools\GetRiskResults;
 use App\Modules\Assistant\Tools\ListPendingActions;
@@ -102,6 +103,7 @@ final class AssistantServiceProvider extends ServiceProvider
             GetFirstSteps::class,
             OfferChoices::class,
             GetRecruitmentStatus::class,
+            GetMyPending::class,
         ], [
             // Regulations are not a module of the company: Humi always has them. A tool that reads two norms stays with either.
             GetComplianceOverview::class => ['nom035', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'custom_surveys', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding'],
@@ -109,6 +111,8 @@ final class AssistantServiceProvider extends ServiceProvider
             GetRiskResults::class => ['nom035'],
             ListPendingActions::class => ['nom035', 'nom037'],
             GetRecruitmentStatus::class => ['recruitment', 'onboarding'],
+            // What waits for the person: offered while the company has any tool of Pendientes (PendingInbox::TOOLS).
+            GetMyPending::class => ['vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'],
         ]));
     }
 

@@ -3,7 +3,7 @@ import { SECTIONS, areasFor } from '@/lib/permission-areas';
 import type { PermissionGroup } from '@/types';
 
 /**
- * The areas of the roles screen in the sidebar's groups (General, Cumple la norma, Escucha a tu gente, Ordena tu operación),
+ * The areas of the roles screen in the menu's groups (General, Personas, Talento, Tiempo, Pagos, Cumplimiento, Escucha),
  * one card each. `held` is every permission in play (a person's role included); `onChange` gets them back with one area
  * changed, and is missing when the screen is only read.
  */

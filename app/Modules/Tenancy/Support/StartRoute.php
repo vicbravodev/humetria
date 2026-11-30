@@ -27,32 +27,33 @@ final readonly class StartRoute
     public const array PANEL_NEEDS = ['view-dashboard', self::PANEL_ALSO_NEEDS]; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
-     * The pages the sidebar links to, in its order (resources/js/lib/nav-sections.ts: the company's own pages, «Configuración» last, then «Cumple
-     * la norma», «Escucha a tu gente» and «Ordena tu operación»). The menu is drawn in the browser, so its order is copied
-     * here, and tests/Fixtures/navigation/menu-order.json ties both (menu-order.test.ts, StartRouteMenuOrderTest). The
+     * The pages the sidebar links to, in its order (resources/js/lib/nav-sections.ts: Panel, then the groups by area of HR,
+     * Personas, Talento, Tiempo, Pagos, Cumplimiento, Escucha and Empresa, «Configuración» last). Pendientes is not a
+     * start: it is where work waits, not a page of its own. The menu is drawn in the browser, so its order is copied here,
+     * and tests/Fixtures/navigation/menu-order.json ties both (menu-order.test.ts, StartRouteMenuOrderTest). The
      * complaints entry opens the cases for whoever handles them and the channel for whoever only manages it.
      */
     public const array MENU = [
         'tenant.dashboard', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.work-centers.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.employees.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.org-chart.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.onboarding.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.worker-access.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.members.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.recruitment.vacancies.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.attendance.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.vacations.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.compensation.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.attendance.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.complaints.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.complaints.channel.show', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.climate.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.pulse.index', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.surveys.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.vacations.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.expenses.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.org-chart.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.compensation.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.recruitment.vacancies.index', // @pest-mutate-ignore: RemoveArrayItem
-        'tenant.onboarding.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.complaints.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.complaints.channel.show', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.work-centers.index', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.members.index', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __construct(private CompanyRoles $roles) {}

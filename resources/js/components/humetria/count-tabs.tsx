@@ -9,6 +9,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useTabTrack } from '@/hooks/use-tab-track';
 import { countPill } from '@/lib/count-pill';
 import { splitByAction, tabAfterKey } from '@/lib/count-tabs';
 import { counterClass } from '@/lib/counter';
@@ -57,7 +58,7 @@ type ButtonTabs<K extends string> = {
 };
 
 const TRACK =
-    'inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border bg-muted p-[3px]';
+    'inline-flex max-w-full gap-0.5 overflow-x-auto scroll-fade-x rounded-lg border bg-muted p-[3px]';
 const TAB =
     'relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-sm px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,scale] duration-fast ease-out before:absolute before:inset-x-0 before:-inset-y-[3px] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100';
 const ACTIVE = 'bg-card text-foreground shadow-raised';
@@ -84,6 +85,13 @@ const counter = (count: number | undefined, active: boolean) =>
 export default function CountTabs<K extends string>(
     props: LinkTabs | ButtonTabs<K>,
 ) {
+    // Only the links' track can outgrow the page (Pendientes has a tab per tool); the views' stay few.
+    const track = useTabTrack<HTMLElement>(
+        'views' in props
+            ? undefined
+            : props.tabs.find((tab) => tab.active)?.label,
+    );
+
     if ('views' in props) {
         return viewTabs(props);
     }
@@ -94,7 +102,7 @@ export default function CountTabs<K extends string>(
         : { shown: tabs, hidden: [] };
 
     return (
-        <nav aria-label={label} className={TRACK}>
+        <nav ref={track} aria-label={label} className={TRACK}>
             {shown.map((tab) => (
                 <Link
                     key={tab.label}

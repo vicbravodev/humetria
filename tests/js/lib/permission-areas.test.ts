@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     AREAS,
+    SECTIONS,
     areasFor,
     handOut,
     openAreas,
@@ -43,16 +44,48 @@ describe('the areas', () => {
         ).toEqual(fixture);
     });
 
+    it('follow the groups of the menu, in its order (docs/superpowers/specs/2026-11-29-menu-por-area-design.md)', () => {
+        expect(SECTIONS).toEqual([
+            { key: 'general', label: 'General' },
+            { key: 'people', label: 'Personas' },
+            { key: 'talent', label: 'Talento' },
+            { key: 'time', label: 'Tiempo' },
+            { key: 'pay', label: 'Pagos' },
+            { key: 'compliance', label: 'Cumplimiento' },
+            { key: 'listening', label: 'Escucha' },
+        ]);
+        expect(AREAS.map(({ section, key }) => [section, key])).toEqual([
+            ['general', 'dashboard'],
+            ['general', 'assistant'],
+            ['people', 'organization'],
+            ['people', 'org-chart'],
+            ['people', 'onboarding'],
+            ['people', 'worker-access'],
+            ['talent', 'recruitment'],
+            ['time', 'attendance'],
+            ['time', 'vacations'],
+            ['pay', 'compensation'],
+            ['pay', 'expenses'],
+            ['compliance', 'nom035'],
+            ['compliance', 'telework'],
+            ['compliance', 'seating'],
+            ['listening', 'climate'],
+            ['listening', 'pulse'],
+            ['listening', 'surveys'],
+            ['listening', 'complaints'],
+        ]);
+    });
+
     it('show only those the account can hand out, locked with the reason where the plan lacks the tool', () => {
         const shown = areasFor(groups);
 
         expect(shown.map((item) => item.area.key)).toEqual([
             'dashboard',
             'assistant',
-            'nom035',
-            'complaints',
             'attendance',
             'vacations',
+            'nom035',
+            'complaints',
         ]);
         expect(
             shown.find((item) => item.area.key === 'attendance')?.reason,
@@ -170,9 +203,9 @@ describe('the open areas', () => {
         expect(openAreas(groups).map((item) => item.key)).toEqual([
             'dashboard',
             'assistant',
+            'vacations',
             'nom035',
             'complaints',
-            'vacations',
         ]);
     });
 });

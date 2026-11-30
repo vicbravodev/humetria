@@ -1,6 +1,9 @@
 import { ladder, manage, none, view } from '@/lib/permission-area-levels';
 import type { PermissionArea } from '@/lib/permission-area-levels';
-import { HIRING_AREAS } from '@/lib/permission-areas-hiring';
+import {
+    ONBOARDING_AREA,
+    RECRUITMENT_AREA,
+} from '@/lib/permission-areas-hiring';
 
 export type {
     AreaExtra,
@@ -14,12 +17,18 @@ const NOM035_VIEW = [
     'view-disclosure',
 ];
 
-/** The groups of the sidebar, in its order. */
+/**
+ * The groups of the sidebar, in its order (docs/superpowers/specs/2026-11-29-menu-por-area-design.md). «Empresa» has no
+ * area of its own: work centers share one with employees, under Personas, and users and roles are the owner's alone.
+ */
 export const SECTIONS = [
     { key: 'general', label: 'General' },
-    { key: 'compliance', label: 'Cumple la norma' },
-    { key: 'listening', label: 'Escucha a tu gente' },
-    { key: 'operations', label: 'Ordena tu operación' },
+    { key: 'people', label: 'Personas' },
+    { key: 'talent', label: 'Talento' },
+    { key: 'time', label: 'Tiempo' },
+    { key: 'pay', label: 'Pagos' },
+    { key: 'compliance', label: 'Cumplimiento' },
+    { key: 'listening', label: 'Escucha' },
 ];
 
 /**
@@ -39,8 +48,25 @@ export const AREAS: PermissionArea[] = [
         extras: [],
     },
     {
-        key: 'organization',
+        key: 'assistant',
         section: 'general',
+        label: 'Humi, el asistente',
+        short: 'Humi',
+        levels: [
+            none,
+            {
+                key: 'use',
+                label: 'Usar',
+                phrase: 'Conversa con Humi.',
+                permissions: ['use-assistant'],
+                summary: 'conversa con Humi',
+            },
+        ],
+        extras: [],
+    },
+    {
+        key: 'organization',
+        section: 'people',
         label: 'Centros de trabajo y empleados',
         short: 'Centros de trabajo y empleados',
         levels: [
@@ -57,8 +83,20 @@ export const AREAS: PermissionArea[] = [
         extras: [],
     },
     {
+        key: 'org-chart',
+        section: 'people',
+        label: 'Organigrama',
+        short: 'Organigrama',
+        levels: ladder('org-chart', {
+            view: 'Consulta el organigrama.',
+            manage: 'Edita las líneas de reporte.',
+        }),
+        extras: [],
+    },
+    ONBOARDING_AREA,
+    {
         key: 'worker-access',
-        section: 'general',
+        section: 'people',
         label: 'Acceso de trabajadores',
         short: 'Acceso de trabajadores',
         levels: ladder('worker-access', {
@@ -67,22 +105,56 @@ export const AREAS: PermissionArea[] = [
         }),
         extras: [],
     },
+    RECRUITMENT_AREA,
     {
-        key: 'assistant',
-        section: 'general',
-        label: 'Humi, el asistente',
-        short: 'Humi',
-        levels: [
-            none,
+        key: 'attendance',
+        section: 'time',
+        label: 'Asistencia',
+        short: 'Asistencia',
+        levels: ladder('attendance', {
+            view: 'Consulta marcas, horarios y correcciones.',
+            manage: 'Gestiona checadores, zonas, horarios y correcciones.',
+        }),
+        extras: [],
+    },
+    {
+        key: 'vacations',
+        section: 'time',
+        label: 'Vacaciones',
+        short: 'Vacaciones',
+        levels: ladder('vacations', {
+            view: 'Consulta saldos y solicitudes.',
+            manage: 'Aprueba solicitudes y ajusta políticas y saldos.',
+        }),
+        extras: [],
+    },
+    {
+        key: 'compensation',
+        section: 'pay',
+        label: 'Compensación',
+        short: 'Compensación',
+        levels: ladder('compensation', {
+            view: 'Consulta prestaciones, salarios y escenarios.',
+            manage: 'Edita prestaciones, salarios y escenarios.',
+        }),
+        extras: [],
+    },
+    {
+        key: 'expenses',
+        section: 'pay',
+        label: 'Gastos',
+        short: 'Gastos',
+        levels: ladder('expenses', {
+            view: 'Consulta anticipos, reembolsos y comprobaciones.',
+            manage: 'Configura niveles, topes y plazos, y exporta.',
+        }),
+        extras: [
             {
-                key: 'use',
-                label: 'Usar',
-                phrase: 'Conversa con Humi.',
-                permissions: ['use-assistant'],
-                summary: 'conversa con Humi',
+                permission: 'approve-expenses-accounting',
+                label: 'Aprobar como contabilidad',
+                summary: 'aprueba gastos como contabilidad',
             },
         ],
-        extras: [],
     },
     {
         key: 'nom035',
@@ -148,27 +220,6 @@ export const AREAS: PermissionArea[] = [
         ],
     },
     {
-        key: 'complaints',
-        section: 'compliance',
-        label: 'Canal de quejas',
-        short: 'el canal de quejas',
-        levels: [
-            none,
-            {
-                key: 'handle',
-                label: 'Atender',
-                phrase: 'Da seguimiento a las quejas que le asignen.',
-                permissions: ['handle-complaints'],
-                summary: 'atiende quejas asignadas',
-            },
-            manage(
-                ['handle-complaints', 'manage-complaint-channel'],
-                'Configura el canal, designa a quien atiende y da seguimiento a sus quejas.',
-            ),
-        ],
-        extras: [],
-    },
-    {
         key: 'climate',
         section: 'listening',
         label: 'Clima laboral',
@@ -208,67 +259,26 @@ export const AREAS: PermissionArea[] = [
         ],
     },
     {
-        key: 'attendance',
-        section: 'operations',
-        label: 'Asistencia',
-        short: 'Asistencia',
-        levels: ladder('attendance', {
-            view: 'Consulta marcas, horarios y correcciones.',
-            manage: 'Gestiona checadores, zonas, horarios y correcciones.',
-        }),
-        extras: [],
-    },
-    {
-        key: 'vacations',
-        section: 'operations',
-        label: 'Vacaciones',
-        short: 'Vacaciones',
-        levels: ladder('vacations', {
-            view: 'Consulta saldos y solicitudes.',
-            manage: 'Aprueba solicitudes y ajusta políticas y saldos.',
-        }),
-        extras: [],
-    },
-    {
-        key: 'expenses',
-        section: 'operations',
-        label: 'Gastos',
-        short: 'Gastos',
-        levels: ladder('expenses', {
-            view: 'Consulta anticipos, reembolsos y comprobaciones.',
-            manage: 'Configura niveles, topes y plazos, y exporta.',
-        }),
-        extras: [
+        key: 'complaints',
+        section: 'listening',
+        label: 'Canal de quejas',
+        short: 'el canal de quejas',
+        levels: [
+            none,
             {
-                permission: 'approve-expenses-accounting',
-                label: 'Aprobar como contabilidad',
-                summary: 'aprueba gastos como contabilidad',
+                key: 'handle',
+                label: 'Atender',
+                phrase: 'Da seguimiento a las quejas que le asignen.',
+                permissions: ['handle-complaints'],
+                summary: 'atiende quejas asignadas',
             },
+            manage(
+                ['handle-complaints', 'manage-complaint-channel'],
+                'Configura el canal, designa a quien atiende y da seguimiento a sus quejas.',
+            ),
         ],
-    },
-    {
-        key: 'org-chart',
-        section: 'operations',
-        label: 'Organigrama',
-        short: 'Organigrama',
-        levels: ladder('org-chart', {
-            view: 'Consulta el organigrama.',
-            manage: 'Edita las líneas de reporte.',
-        }),
         extras: [],
     },
-    {
-        key: 'compensation',
-        section: 'operations',
-        label: 'Compensación',
-        short: 'Compensación',
-        levels: ladder('compensation', {
-            view: 'Consulta prestaciones, salarios y escenarios.',
-            manage: 'Edita prestaciones, salarios y escenarios.',
-        }),
-        extras: [],
-    },
-    ...HIRING_AREAS,
 ];
 
 /** What each template of Humetría is for, in a few words, for the cards a new role starts from. */

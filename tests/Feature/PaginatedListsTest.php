@@ -46,6 +46,12 @@ it('sends each list of records as a paginator', function (string $component, Clo
         return route('tenant.assistant.index', $tenant);
     }, ['conversations']],
     'the panel' => ['dashboard', fn () => route('tenant.dashboard', listsCompany()[0]), ['centers']],
+    // Sin búsqueda de texto: se filtra por herramienta; las filas vienen de varias fuentes.
+    'Pendientes' => ['tenancy/pending', function () {
+        tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
+
+        return route('tenant.pending.index', listsCompany()[0]);
+    }, ['items']],
     'the first-time setup' => ['tenancy/onboarding', fn () => route('tenant.work-centers.onboarding', listsCompany()[0]), ['centers']],
     'NOM-035' => ['campaigns/index', fn () => route('tenant.campaigns.index', listsCompany()[0]), ['events', 'closed', 'workCenters']],
     'an evaluation' => ['campaigns/show', function () {

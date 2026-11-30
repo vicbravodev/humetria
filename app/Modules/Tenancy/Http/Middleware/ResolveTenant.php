@@ -15,6 +15,7 @@ use App\Modules\Tenancy\Support\CompanyGroupMinimums;
 use App\Modules\Tenancy\Support\CompanyMembers;
 use App\Modules\Tenancy\Support\CompanyRoles;
 use App\Modules\Tenancy\Support\ModuleStates;
+use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -28,6 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ResolveTenant
 {
+    public const string PENDING = 'pending';
+
     private const int SWITCHER_COMPANIES = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(
@@ -48,6 +51,7 @@ final class ResolveTenant
         // A new request starts without the people of the last one's company (a long-lived process serves many).
         resolve(CompanyMembers::class)->forget();
         resolve(ModuleStates::class)->forget();
+        resolve(PendingInbox::class)->forget();
         $slug = $request->route('tenant');
 
         // Implicit route binding only runs when the action type-hints the model; this middleware must not depend on that.
@@ -162,6 +166,9 @@ final class ResolveTenant
         if ($notice !== null) {
             Inertia::share('platform_notice', $notice->toArray());
         }
+        // How many things wait for the person in Pendientes, for the menu; null when no source applies to them. Loaded after
+        // the page (a deferred prop of its own group, answered by AnswerPendingCount), so no page pays for the sources it does not show.
+        Inertia::share('pending', Inertia::defer(fn (): ?array => resolve(PendingInbox::class)->menuCount($user), self::PENDING));
         // For the company switcher: the first few, and how many there are to see them all on their own page.
         Inertia::share('tenants', function () use ($user, $only): array {
             $companies = $this->listUserTenants->handle($user->id, self::SWITCHER_COMPANIES, $only);

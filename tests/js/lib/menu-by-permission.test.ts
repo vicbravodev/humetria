@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
+import { mainNavItems } from '@/lib/app-navigation';
+import { listeningNavItems, timeNavItems } from '@/lib/area-navigation';
 import { mobileTabs } from '@/lib/mobile-tabs';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
+import { navSections } from '@/lib/nav-sections';
 import { templateCan } from '../support/tenant-can';
 import type { CompanyRoleKey } from '@/types';
 
@@ -18,90 +19,69 @@ const acme = (
 
 const titles = (items: { title: string }[]) => items.map((item) => item.title);
 
-/** Every place the menu is drawn: the sidebar's four sections and the phone's tabs. */
+/** Every place the menu is drawn: the sidebar's groups (only those it shows) and the phone's tabs. */
 const menu = (tenant: ReturnType<typeof acme>) => ({
-    main: titles(mainNavItems(tenant, false)),
-    compliance: titles(complianceNavItems(tenant)),
-    listening: titles(listeningNavItems(tenant)),
-    operations: titles(operationsNavItems(tenant)),
+    ...Object.fromEntries(
+        navSections({ tenant, isStaff: false }).map((section) => [
+            section.key,
+            titles(section.items),
+        ]),
+    ),
     tabs: mobileTabs(tenant, false).map((tab) => tab.title),
 });
 
 describe('the menu of each template', () => {
-    it('stays what it was for the templates, with Reclutamiento and Ingresos for whoever sees them', () => {
+    it('stays what it was for the templates, by area of HR', () => {
+        const company = {
+            main: ['Panel'],
+            people: ['Empleados', 'Organigrama', 'Ingresos', 'Accesos'],
+            talent: ['Reclutamiento'],
+            time: ['Asistencia', 'Vacaciones'],
+            pay: ['Compensación', 'Gastos'],
+            compliance: ['NOM-035', 'NOM-037', 'Ley Silla'],
+            listening: ['Clima', 'Pulso', 'Encuestas', 'Quejas'],
+        };
+
         expect(menu(acme('owner', 'owner'))).toEqual({
-            main: [
-                'Panel',
-                'Centros de trabajo',
-                'Empleados',
-                'Accesos',
-                'Configuración',
-            ],
-            compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
-            operations: [
-                'Vacaciones',
-                'Gastos',
-                'Organigrama',
-                'Compensación',
-                'Reclutamiento',
-                'Ingresos',
-            ],
-            tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
+            ...company,
+            company: ['Centros de trabajo', 'Configuración'],
+            tabs: ['Panel', 'Más'],
         });
         expect(menu(acme('hr', 'hr'))).toEqual({
-            main: ['Panel', 'Centros de trabajo', 'Empleados', 'Accesos'],
-            compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
-            listening: ['Quejas', 'Clima', 'Pulso', 'Encuestas'],
-            operations: [
-                'Vacaciones',
-                'Gastos',
-                'Organigrama',
-                'Compensación',
-                'Reclutamiento',
-                'Ingresos',
-            ],
-            tabs: ['Panel', 'Normas', 'Operación', 'Quejas', 'Más'],
+            ...company,
+            company: ['Centros de trabajo'],
+            tabs: ['Panel', 'Más'],
         });
         expect(menu(acme('viewer', 'viewer'))).toEqual({
-            main: ['Panel', 'Centros de trabajo', 'Accesos'],
-            compliance: ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia'],
+            main: ['Panel'],
+            people: ['Organigrama', 'Ingresos', 'Accesos'],
+            talent: ['Reclutamiento'],
+            time: ['Asistencia', 'Vacaciones'],
+            pay: ['Gastos'],
+            compliance: ['NOM-035', 'NOM-037', 'Ley Silla'],
             listening: ['Clima', 'Pulso', 'Encuestas'],
-            operations: [
-                'Vacaciones',
-                'Gastos',
-                'Organigrama',
-                'Reclutamiento',
-                'Ingresos',
-            ],
-            tabs: ['Panel', 'Normas', 'Operación', 'Más'],
+            company: ['Centros de trabajo'],
+            tabs: ['Panel', 'Más'],
         });
+    });
+
+    it('keeps the narrow templates to their own tools', () => {
         expect(menu(acme('committee', 'committee'))).toEqual({
-            main: [],
             compliance: ['NOM-037', 'Ley Silla'],
             listening: ['Quejas'],
-            operations: [],
-            tabs: ['Normas', 'Quejas', 'Más'],
+            tabs: ['Más'],
         });
         expect(menu(acme('complaints', 'complaints'))).toEqual({
             main: ['Casos', 'Cómo se atiende'],
-            compliance: [],
-            listening: [],
-            operations: [],
             tabs: ['Quejas', 'Más'],
         });
         expect(menu(acme('accounting', 'accounting'))).toEqual({
-            main: [],
-            compliance: [],
-            listening: [],
-            operations: ['Gastos'],
-            tabs: ['Operación', 'Más'],
+            pay: ['Gastos'],
+            tabs: ['Más'],
         });
         expect(menu(acme('recruiter', 'recruiter'))).toEqual({
-            main: [],
-            compliance: [],
-            listening: [],
-            operations: ['Reclutamiento', 'Ingresos'],
+            people: ['Ingresos'],
+            talent: ['Reclutamiento'],
             tabs: ['Más'],
         });
     });
@@ -111,7 +91,7 @@ describe('the menu of a template given more permissions', () => {
     it('shows the handler of complaints given attendance its attendance besides its cases', () => {
         const tenant = acme('complaints', 'complaints', ['view_attendance']);
 
-        expect(titles(complianceNavItems(tenant))).toEqual(['Asistencia']);
+        expect(titles(timeNavItems(tenant))).toEqual(['Asistencia']);
         expect(titles(listeningNavItems(tenant))).toEqual(['Quejas']);
     });
 
@@ -121,11 +101,12 @@ describe('the menu of a template given more permissions', () => {
             'view_worker_access',
         ]);
 
-        expect(titles(mainNavItems(tenant, false))).toEqual([
-            'Panel',
-            'Centros de trabajo',
-            'Accesos',
-        ]);
+        expect(menu(tenant)).toMatchObject({
+            main: ['Panel'],
+            people: ['Accesos'],
+            company: ['Centros de trabajo'],
+        });
+        expect(titles(mainNavItems(tenant, false))).toEqual(['Panel']);
     });
 
     it('gives a role of the company that only handles complaints the menu of the outside handler', () => {

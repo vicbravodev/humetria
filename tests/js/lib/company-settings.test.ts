@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { mainNavItems, navTrail } from '@/lib/app-navigation';
+import { companyNavItems } from '@/lib/area-navigation';
 import { companySettingsItems, entryLit } from '@/lib/company-settings';
 import { toUrl } from '@/lib/utils';
 import type { NavTenant } from '@/types';
@@ -46,7 +47,7 @@ describe('companySettingsItems', () => {
 });
 
 describe('the sidebar entry «Configuración»', () => {
-    const entry = mainNavItems(acme(), false).find(
+    const entry = companyNavItems(acme()).find(
         (item) => item.title === 'Configuración',
     );
 
@@ -63,24 +64,36 @@ describe('the sidebar entry «Configuración»', () => {
     });
 
     it('stays lit on every setting and the pages below them, and on nothing else', () => {
-        const items = mainNavItems(acme(), false);
-        const lit = (path: string) =>
-            items
-                .filter((item) => entryLit(item, items, path))
-                .map((item) => item.title);
+        const litIn =
+            (items: ReturnType<typeof companyNavItems>) => (path: string) =>
+                items
+                    .filter((item) => entryLit(item, items, path))
+                    .map((item) => item.title);
+        const lit = litIn(companyNavItems(acme()));
+        const daily = litIn(mainNavItems(acme(), false, 2));
 
         expect(lit('/admin/acme/channels')).toEqual(['Configuración']);
         expect(lit('/admin/acme/roles/owner/edit')).toEqual(['Configuración']);
         expect(lit('/admin/acme/members/invite')).toEqual(['Configuración']);
-        expect(lit('/admin/acme/employees')).toEqual(['Empleados']);
-        // The panel opens its siblings: it is lit only on itself.
-        expect(lit('/admin/acme')).toEqual(['Panel']);
+        expect(lit('/admin/acme/work-centers')).toEqual(['Centros de trabajo']);
+        // The panel opens its siblings: it is lit only on itself, and Pendientes on its own page.
+        expect(daily('/admin/acme')).toEqual(['Panel']);
+        expect(daily('/admin/acme/pending')).toEqual(['Pendientes']);
+        // Alone in its group (no inbox), the panel is still not the parent of every company page.
+        const alone = litIn(mainNavItems(acme(), false, null));
+        expect(alone('/admin/acme')).toEqual(['Panel']);
+        expect(alone('/admin/acme/settings/tools/vacations')).toEqual([]);
+        expect(alone('/admin/acme/work-centers')).toEqual([]);
         expect(lit('/admin/acme/channelsx')).toEqual([]);
+        // «Por herramienta» lights it, but a tool's «Ajustes» below it is that tool's: only its entry is lit there.
+        expect(lit('/admin/acme/settings/tools')).toEqual(['Configuración']);
+        expect(lit('/admin/acme/settings/tools/vacations')).toEqual([]);
     });
 
     it('names Configuración and the setting in the trail of each setting, the first one too', () => {
         const sections = [
             { label: 'Acme', items: mainNavItems(acme(), false) },
+            { label: 'Empresa', items: companyNavItems(acme()) },
         ];
         const trail = (path: string) =>
             navTrail(sections, path).map(({ title, href }) => [
@@ -96,9 +109,9 @@ describe('the sidebar entry «Configuración»', () => {
             ['Configuración', '/admin/acme/members'],
             ['Usuarios', null],
         ]);
-        expect(trail('/admin/acme/employees')).toEqual([
-            ['Acme', null],
-            ['Empleados', null],
+        expect(trail('/admin/acme/work-centers')).toEqual([
+            ['Empresa', null],
+            ['Centros de trabajo', null],
         ]);
     });
 });

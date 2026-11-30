@@ -20,6 +20,12 @@ describe('stepLabel', () => {
         );
     });
 
+    it('names what waits for the person in their tools', () => {
+        expect(stepLabel('GetMyPending', false)).toBe(
+            'Consultando tus pendientes',
+        );
+    });
+
     it('has a plain phrase for a tool it does not know', () => {
         expect(stepLabel('AlgoNuevo', false)).toBe(
             'Consultando la información',

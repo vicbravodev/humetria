@@ -80,6 +80,7 @@ const WAITING_EMPTY_STATES = [
     'pages/engagement/portal-climate.tsx' => [1, 'The person reads the commitments the company makes; they do not write them.'],
     'components/surveys/results/results-waiting.tsx' => [2, 'Results open by themselves: an anonymous application when it closes, an identified one once launched.'],
     'components/surveys/results/pool-empty.tsx' => [2, 'The picker of field and value sits right above the empty sum; with a value, its applications have no results yet.'],
+    'components/tenancy/pending-table.tsx' => [1, 'What waits for the person comes from the other people and the tools: nothing to resolve, so nothing to do.'],
     'components/onboarding/onboarding-empty.tsx' => [1, 'A file opens by itself when a person is hired or added to a center, and fills from the person\'s portal: a tab waits for them. A search has its way out.'],
     'components/recruitment/hiring-candidate-empty.tsx' => [2, 'The manager who hires waits for RH to bring the candidate\'s CV and answers, or the interview: nothing to do from their portal.'],
     'components/recruitment/offer-empty.tsx' => [1, 'An offer is made from a candidate\'s page and its answer comes from the candidate: a tab waits for them. A search has its way out.'],

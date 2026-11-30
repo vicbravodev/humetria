@@ -9,30 +9,36 @@ use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\NoAccessController;
 use App\Modules\Tenancy\Http\Controllers\Nom035DossierController;
 use App\Modules\Tenancy\Http\Controllers\OnboardingController;
+use App\Modules\Tenancy\Http\Controllers\PendingController;
 use App\Modules\Tenancy\Http\Controllers\PlanController;
 use App\Modules\Tenancy\Http\Controllers\RoleController;
 use App\Modules\Tenancy\Http\Controllers\RouteController;
 use App\Modules\Tenancy\Http\Controllers\SettingsToolsController;
 use App\Modules\Tenancy\Http\Controllers\TenantDashboardController;
+use App\Modules\Tenancy\Http\Controllers\ToolSettingsController;
 use App\Modules\Tenancy\Http\Controllers\WorkCenterApplicabilityController;
 use App\Modules\Tenancy\Http\Controllers\WorkCenterController;
 use App\Modules\Tenancy\Http\Controllers\WorkCenterOptionsController;
+use App\Modules\Tenancy\Http\Middleware\AnswerPendingCount;
 use App\Modules\Tenancy\Http\Middleware\BlockSuspendedTenant;
 use App\Modules\Tenancy\Http\Middleware\LimitToEnabledModules;
 use App\Modules\Tenancy\Http\Middleware\LimitUnionToCompensation;
 use App\Modules\Tenancy\Http\Middleware\RequireRoutePermission;
 use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
 use App\Modules\Tenancy\Http\Requests\TenantRules;
+use App\Modules\Tenancy\Support\ToolSettings;
 use Illuminate\Support\Facades\Route;
 
 // Included last from routes/web.php: admin/{tenant} must not shadow the fixed pages under /admin.
 // A reserved word can never be a company, so it never matches: /admin/register stays a plain 404 for guests too.
 $notReserved = '(?!(?:'.implode('|', array_map(preg_quote(...), TenantRules::RESERVED_SLUGS)).')$)[^/]+';
 
-Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnforced::class, BlockSuspendedTenant::class, LimitUnionToCompensation::class, LimitToEnabledModules::class, RequireRoutePermission::class])->group(function () use ($notReserved): void {
+Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnforced::class, BlockSuspendedTenant::class, LimitUnionToCompensation::class, LimitToEnabledModules::class, RequireRoutePermission::class, AnswerPendingCount::class])->group(function () use ($notReserved): void {
     Route::get('admin/{tenant:slug}', TenantDashboardController::class)->where('tenant', $notReserved)->name('tenant.dashboard');
     // Where a person who may open nothing in the company lands, with whom to ask (StartRoute); it asks for no permission.
     Route::get('admin/{tenant:slug}/no-access', NoAccessController::class)->where('tenant', $notReserved)->name('tenant.no-access');
+    // Pendientes: what waits for the person in every tool (spec 2026-11-29-menu-por-area); it asks each source, not a permission.
+    Route::get('admin/{tenant:slug}/pending', PendingController::class)->where('tenant', $notReserved)->name('tenant.pending.index');
 
     Route::get('admin/{tenant:slug}/work-centers/options', WorkCenterOptionsController::class)->where('tenant', $notReserved)->name('tenant.work-centers.options');
     Route::get('admin/{tenant:slug}/work-centers', [WorkCenterController::class, 'index'])->where('tenant', $notReserved)->name('tenant.work-centers.index');
@@ -78,6 +84,8 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     Route::get('admin/{tenant:slug}/plan', PlanController::class)->where('tenant', $notReserved)->name('tenant.plan');
     // «Configuración › Por herramienta»: the way into each tool's own settings.
     Route::get('admin/{tenant:slug}/settings/tools', SettingsToolsController::class)->where('tenant', $notReserved)->name('tenant.settings.tools');
+    // The «Ajustes» of one tool, the last entry of its submenu: its settings pages, for whoever may see one of them.
+    Route::get('admin/{tenant:slug}/settings/tools/{tool}', ToolSettingsController::class)->where('tenant', $notReserved)->whereIn('tool', array_keys(ToolSettings::PERMISSIONS))->name('tenant.tool-settings.show');
     Route::get('admin/{tenant:slug}/channels', [CompanyChannelsController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.channels.edit');
     Route::put('admin/{tenant:slug}/channels', [CompanyChannelsController::class, 'update'])->where('tenant', $notReserved)->name('tenant.channels.update');
     // «Privacidad de los resultados»: the owner's minimum of people per group (criterio C-23), for every anonymous tool.
