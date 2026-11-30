@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 
 mutates(SecurityHeaders::class);
 
-function cspFor(string $nonce, string $devServer = '', string $devSocket = '', bool $map = false, bool $analytics = false): string
+function cspFor(string $nonce, string $devServer = '', string $devSocket = '', bool $map = false, bool $analytics = false, string $files = ''): string
 {
     $hot = $devServer === '' ? '' : " {$devServer}";
     $socket = $devSocket === '' ? '' : " {$devSocket}";
@@ -29,8 +29,11 @@ function cspFor(string $nonce, string $devServer = '', string $devSocket = '', b
     // posthog-js comes in our own bundle (no-external build), so no script or image origin opens.
     $connect = $analytics ? ' https://us.i.posthog.com' : '';
 
+    // The public files (logos, careers images) from their own domain when they live in R2's public bucket: images only.
+    $files = $files === '' ? '' : " {$files}";
+
     return "default-src 'self'; script-src 'self' 'nonce-{$nonce}'{$hot}; style-src 'self' 'nonce-{$nonce}' {$sonner}{$hot}; "
-        ."img-src 'self' data:{$tiles}{$hot}; font-src 'self'{$hot}; connect-src 'self'{$hot}{$socket}{$connect}; object-src 'none'; "
+        ."img-src 'self' data:{$files}{$tiles}{$hot}; font-src 'self'{$hot}; connect-src 'self'{$hot}{$socket}{$connect}; object-src 'none'; "
         ."base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 }
 
@@ -77,6 +80,38 @@ it('lets only the signed-in panel paint the map tiles: a signed-in person outsid
 
     $response->assertOk()->assertHeader('Content-Security-Policy', cspFor(nonceOf($response)));
 });
+
+it('lets images come from the domain of the public files, only its origin and only once', function (): void {
+    config([
+        'filesystems.tenant_logos' => 'r2_public', 'filesystems.careers_images' => 'r2_careers',
+        'filesystems.disks.r2_public.url' => 'https://files.example.com/', 'filesystems.disks.r2_careers.url' => 'https://files.example.com',
+    ]);
+
+    $response = $this->get(route('login'));
+
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://files.example.com'));
+});
+
+it('keeps the port of the public files domain', function (): void {
+    config(['filesystems.tenant_logos' => 'r2_public', 'filesystems.disks.r2_public.url' => 'https://files.example.com:8443/logos']);
+
+    $response = $this->get(route('login'));
+
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://files.example.com:8443'));
+});
+
+it('opens no image origin for public files without a domain of their own', function (string $logos, ?string $url): void {
+    config(['filesystems.tenant_logos' => $logos, 'filesystems.careers_images' => 'careers', 'filesystems.disks.r2_public.url' => $url]);
+
+    $response = $this->get(route('login'));
+
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response)));
+})->with([
+    'R2 without a public URL' => ['r2_public', null],
+    'the app own storage' => ['public', null],
+    'a URL without a scheme' => ['r2_public', 'files.example.com'],
+    'a URL on the app own origin' => ['r2_public', fn (): string => config()->string('app.url').'/files'],
+]);
 
 it('uses a fresh nonce on every request', function (): void {
     $first = nonceOf($this->get(route('login')));
