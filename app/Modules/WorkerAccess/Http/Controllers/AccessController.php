@@ -120,8 +120,9 @@ final readonly class AccessController
         return implode(' ', array_filter([
             match ($sent) {
                 0 => 'No enviamos ninguna invitación.',
-                1 => 'Enviamos 1 invitación.',
-                default => "Enviamos {$sent} invitaciones.",
+                // Queued, not yet delivered: whom an email fails is left without a link, as not invited.
+                1 => 'Estamos enviando 1 invitación.',
+                default => "Estamos enviando {$sent} invitaciones.",
             },
             match ($withLink) {
                 0 => null,

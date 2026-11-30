@@ -15,9 +15,11 @@ use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Notifications\WorkerInvitation;
 use App\Modules\WorkerAccess\Support\PortalPeople;
 use App\Modules\WorkerAccess\Support\PortalPerson;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * RH issues a person the link to enter and create their key (CUJ 1): good once and for 48 hours, revoking every link of theirs
@@ -65,9 +67,18 @@ final readonly class IssueAccessLink
             return new InvitationOutcome(InvitationOutcome::WITHOUT_EMAIL, $url);
         }
 
-        // Sent now, never queued: the plain token must not reach the queue.
+        // Sent now, never queued: the plain token must not reach the queue. A link whose invitation did not go out never
+        // arrived: it is revoked, so nobody counts the person as invited and a retry or the next batch sends a new one.
         $reference = new InvitationReference(InvitationReference::WORKER_ACCESS_LINK, $link->id, InvitationReference::WORKER_ACCESS, $link->id);
-        Notification::routes($this->routes($person, $person->email))->notify(new WorkerInvitation($url, $person->name, $this->companies->current(), $reference));
+
+        try {
+            Notification::routes($this->routes($person, $person->email))->notify(new WorkerInvitation($url, $person->name, $this->companies->current(), $reference));
+        } catch (Throwable $failure) {
+            $link->forceFill(['revoked_at' => CarbonImmutable::now()])->save();
+            Log::info('worker_access.link_revoked_unsent', ['link_id' => $link->id, 'employee_id' => $person->id]);
+
+            throw $failure;
+        }
 
         return new InvitationOutcome(InvitationOutcome::SENT);
     }
