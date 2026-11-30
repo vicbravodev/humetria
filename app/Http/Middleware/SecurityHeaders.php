@@ -155,7 +155,7 @@ final class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'nonce-{$nonce}'{$eval}{$devServer}",
             "style-src 'self' 'nonce-{$nonce}' ".self::SONNER_STYLES.$bunny.$devServer,
-            "img-src 'self' data:".($maps ? ' '.self::MAP_TILES : '').$devServer,
+            "img-src 'self' data:".$this->publicFiles().($maps ? ' '.self::MAP_TILES : '').$devServer,
             "font-src 'self'{$bunny}{$devServer}",
             "connect-src 'self'{$devServer}{$socket}{$posthog}",
             "object-src 'none'",
@@ -163,6 +163,38 @@ final class SecurityHeaders
             "form-action 'self'",
             "frame-ancestors 'none'",
         ]);
+    }
+
+    /**
+     * Logos and careers images live in R2's public bucket in production, served from its own domain (R2_PUBLIC_URL,
+     * docs/operations/storage.md): that origin may paint images, nothing else. The private files never open an origin:
+     * the app streams them. A disk on the app's own origin (the `public` disk) adds nothing.
+     */
+    private function publicFiles(): string
+    {
+        $origins = [];
+
+        foreach (['tenant_logos', 'careers_images'] as $key) {
+            $url = Config::get('filesystems.disks.'.Config::string("filesystems.{$key}").'.url');
+            $origin = is_string($url) ? self::originOf($url) : null;
+
+            if ($origin !== null && $origin !== self::originOf(Config::string('app.url'))) {
+                $origins[$origin] = " {$origin}";
+            }
+        }
+
+        return implode('', $origins);
+    }
+
+    private static function originOf(string $url): ?string
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     /**
