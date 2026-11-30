@@ -16,7 +16,7 @@ Dos buckets, los dos en la misma cuenta de Cloudflare:
 - **Los privados nunca tienen dirección pública.** La app los sirve en *streaming* por el mismo controlador de siempre,
   después de revisar quién puede verlos: R2 no se expone, no hay URLs firmadas que se puedan reenviar y la CSP no abre
   ningún origen para ellos. El bucket privado no lleva dominio ni `r2.dev`.
-- **Los públicos salen de su propio dominio** (`R2_PUBLIC_URL`, p. ej. `https://archivos.<dominio>`), porque los correos
+- **Los públicos salen de su propio dominio** (`R2_PUBLIC_URL`, p. ej. `https://files.<dominio>`), porque los correos
   cargan el logo y la página de empleos se lee sin sesión. La CSP (`App\Http\Middleware\SecurityHeaders`) deja pintar
   imágenes de ese origen y de nada más. Sus nombres llevan un UUID v4: no se adivinan.
 - R2 no tiene permisos por archivo: lo público o privado lo decide el bucket. Por eso son dos.
@@ -36,7 +36,7 @@ Dos buckets, los dos en la misma cuenta de Cloudflare:
 1. **R2 → Create bucket** → `humetria-files`. Ubicación: *Automatic* (o *North America* si se quiere fijar). Sin dominio
    y sin «Public Development URL».
 2. **R2 → Create bucket** → `humetria-public`. En **Settings → Custom Domains → Connect Domain** conéctale
-   `archivos.<dominio>` (el dominio debe estar en Cloudflare; el DNS y el TLS se crean solos). No actives `r2.dev`: tiene
+   `files.<dominio>` (el dominio debe estar en Cloudflare; el DNS y el TLS se crean solos). No actives `r2.dev`: tiene
    límite de peticiones y no es para producción.
 3. **R2 → Manage API tokens → Create API token**: permiso **Object Read & Write**, solo a esos dos buckets, sin
    vencimiento (o con uno que se anote para rotarlo). Copia el *Access Key ID*, el *Secret Access Key* y el endpoint
@@ -54,7 +54,7 @@ R2_SECRET_ACCESS_KEY=<secret access key>
 R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 R2_BUCKET=humetria-files
 R2_PUBLIC_BUCKET=humetria-public
-R2_PUBLIC_URL=https://archivos.<dominio>
+R2_PUBLIC_URL=https://files.<dominio>
 ```
 
 y los discos de la tabla del §1. Las mismas variables sirven a `web`, `horizon` y `scheduler` (comparten el `.env`).

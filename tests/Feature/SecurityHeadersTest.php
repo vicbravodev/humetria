@@ -84,20 +84,20 @@ it('lets only the signed-in panel paint the map tiles: a signed-in person outsid
 it('lets images come from the domain of the public files, only its origin and only once', function (): void {
     config([
         'filesystems.tenant_logos' => 'r2_public', 'filesystems.careers_images' => 'r2_careers',
-        'filesystems.disks.r2_public.url' => 'https://archivos.example.com/', 'filesystems.disks.r2_careers.url' => 'https://archivos.example.com',
+        'filesystems.disks.r2_public.url' => 'https://files.example.com/', 'filesystems.disks.r2_careers.url' => 'https://files.example.com',
     ]);
 
     $response = $this->get(route('login'));
 
-    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://archivos.example.com'));
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://files.example.com'));
 });
 
 it('keeps the port of the public files domain', function (): void {
-    config(['filesystems.tenant_logos' => 'r2_public', 'filesystems.disks.r2_public.url' => 'https://archivos.example.com:8443/logos']);
+    config(['filesystems.tenant_logos' => 'r2_public', 'filesystems.disks.r2_public.url' => 'https://files.example.com:8443/logos']);
 
     $response = $this->get(route('login'));
 
-    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://archivos.example.com:8443'));
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://files.example.com:8443'));
 });
 
 it('opens no image origin for public files without a domain of their own', function (string $logos, ?string $url): void {
@@ -109,7 +109,7 @@ it('opens no image origin for public files without a domain of their own', funct
 })->with([
     'R2 without a public URL' => ['r2_public', null],
     'the app own storage' => ['public', null],
-    'a URL without a scheme' => ['r2_public', 'archivos.example.com'],
+    'a URL without a scheme' => ['r2_public', 'files.example.com'],
     'a URL on the app own origin' => ['r2_public', fn (): string => config()->string('app.url').'/files'],
 ]);
 

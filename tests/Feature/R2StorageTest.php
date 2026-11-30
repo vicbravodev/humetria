@@ -68,11 +68,11 @@ it('gives the private disk no public address', function (): void {
 });
 
 it('serves the public files from the public domain, careers images under their own root', function (): void {
-    config(['filesystems.disks.r2_public.url' => 'https://archivos.example.com', 'filesystems.disks.r2_careers.url' => 'https://archivos.example.com']);
+    config(['filesystems.disks.r2_public.url' => 'https://files.example.com', 'filesystems.disks.r2_careers.url' => 'https://files.example.com']);
     recordR2Requests();
 
-    expect(Storage::disk('r2_public')->url('logos/acme/logo.png'))->toBe('https://archivos.example.com/logos/acme/logo.png')
-        ->and(Storage::disk('r2_careers')->url('cover/acme/a.webp'))->toBe('https://archivos.example.com/careers/cover/acme/a.webp');
+    expect(Storage::disk('r2_public')->url('logos/acme/logo.png'))->toBe('https://files.example.com/logos/acme/logo.png')
+        ->and(Storage::disk('r2_careers')->url('cover/acme/a.webp'))->toBe('https://files.example.com/careers/cover/acme/a.webp');
 });
 
 it('keeps every company file in R2 in production, the private ones never in the public bucket', function (): void {
