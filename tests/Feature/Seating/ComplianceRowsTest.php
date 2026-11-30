@@ -148,13 +148,31 @@ it('r2: warns at a year after the signature and not before, and a newer assessme
     expect(row($this, 'r2')->state)->toBe(RowState::Met);
 });
 
-it('r2: leaves out positions whose nature does not allow sitting and people no longer in a position', function (): void {
-    $exempt = StandingPosition::factory()->create($this->where + ['nature_allows' => false, 'nature_reason' => 'Línea de soldadura.', 'placement' => null]);
-    extraPerson($this, $exempt);
+it('r2: leaves out people no longer in a position', function (): void {
     extraPerson($this, null, ['starts_on' => '2026-01-01', 'ends_on' => '2026-06-01']);
-    PositionAssignment::query()->where('position_id', $this->position->id)->where('employee_id', $this->person->id)->update(['ends_on' => '2026-10-15']);
+    assess($this);
 
     expect(row($this, 'r2')->state)->toBe(RowState::Met);
+});
+
+// C-03 and Quinta D: the nature of the work exempts a position from the seat and the pauses, never its people from the assessment.
+it('r2, r7 and r8: judge the people of a position whose nature does not allow sitting like everyone else', function (): void {
+    $exempt = StandingPosition::factory()->create($this->where + ['nature_allows' => false, 'nature_reason' => 'Línea de soldadura.', 'placement' => null]);
+    $welder = extraPerson($this, $exempt);
+    assess($this);
+
+    expect(row($this, 'r2')->state)->toBe(RowState::Missing)->and(row($this, 'r2')->count)->toBe(1);
+
+    $minutes = SeatingDocument::factory()->create($this->where);
+    RiskAssessment::factory()->signed()->create($this->where + [
+        'employee_id' => $welder->id, 'position_id' => $exempt->id, 'recorded_in_document_id' => $minutes->id, 'signed_at' => '2026-10-02 12:00:00',
+        'level' => RiskLevel::High, 'total' => 19, 'scores' => [...array_fill_keys(['standing_time', 'posture_change', 'surface', 'footwear', 'movement_space', 'pauses'], 3), 'discomfort' => 1],
+    ]);
+
+    expect(row($this, 'r2')->state)->toBe(RowState::Met)
+        ->and(row($this, 'r7')->state)->toBe(RowState::Missing)
+        ->and(row($this, 'r8')->state)->toBe(RowState::Missing)
+        ->and(row($this, 'r4')->state)->toBe(RowState::Met);
 });
 
 it('r3: wants the minutes of every signed assessment', function (): void {

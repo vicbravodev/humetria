@@ -23,7 +23,8 @@ use Illuminate\Support\Collection;
 /**
  * The thirteen requirements of a work center and where each stands: the rules of the table «Qué cuenta como cumplido» of
  * the design, one by one. They are counts of what was registered, never an «apto». A position whose nature does not allow
- * sitting (industrial, with its reason) is left out of R2, R4 and R5 and counts as documented in R1.
+ * sitting (industrial, with its reason) is exempt from the seat and the pauses only (R4, R5 and R11) and counts as documented
+ * in R1: its people are assessed like everyone else (criterio C-03, Quinta D).
  */
 final readonly class ComplianceRows
 {
@@ -43,11 +44,11 @@ final readonly class ComplianceRows
     public function fromFacts(ComplianceFacts $facts): array
     {
         $eligible = $facts->positions->filter(fn (StandingPosition $position): bool => $position->nature_allows !== false);
-        $current = $this->currentOfPeople($facts, $eligible);
+        $current = $this->currentOfPeople($facts);
 
         return [
             $this->r1($facts),
-            $this->r2($facts, $eligible, $current),
+            $this->r2($facts, $current),
             $this->r3($facts),
             $this->r4($facts, $eligible),
             $this->r5($facts, $eligible),
@@ -79,12 +80,11 @@ final readonly class ComplianceRows
     }
 
     /**
-     * @param  Collection<int, StandingPosition>  $eligible
      * @param  array<string, RiskAssessment>  $current  by employee id
      */
-    private function r2(ComplianceFacts $facts, Collection $eligible, array $current): ComplianceRow
+    private function r2(ComplianceFacts $facts, array $current): ComplianceRow
     {
-        $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => $eligible->contains('id', $assignment->position_id) && ! array_key_exists($assignment->employee_id, $current));
+        $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => ! array_key_exists($assignment->employee_id, $current));
         $due = array_filter($current, fn (RiskAssessment $assessment): bool => $assessment->reassessment_due || ($assessment->signed_at !== null && AssessmentTerm::overdue($assessment->signed_at)));
 
         return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->positions->isEmpty() && ! $this->declaredNobody($facts), notApplicable: $facts->positions->isEmpty());
@@ -234,14 +234,13 @@ final readonly class ComplianceRows
     }
 
     /**
-     * The latest signed assessment of each person who holds an eligible position.
+     * The latest signed assessment of each person who holds a position of the center now.
      *
-     * @param  Collection<int, StandingPosition>  $eligible
      * @return array<string, RiskAssessment> by employee id
      */
-    private function currentOfPeople(ComplianceFacts $facts, Collection $eligible): array
+    private function currentOfPeople(ComplianceFacts $facts): array
     {
-        $people = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => $eligible->contains('id', $assignment->position_id))->map(fn (PositionAssignment $assignment): string => $assignment->employee_id)->all();
+        $people = $facts->assignments->map(fn (PositionAssignment $assignment): string => $assignment->employee_id)->all();
         $current = [];
 
         foreach ($facts->signed as $assessment) {

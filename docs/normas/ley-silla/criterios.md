@@ -43,6 +43,11 @@ Disposiciones, Segunda.)*
 - **Nuestro:** la plataforma no adivina el sector. RH declara por centro si es servicios, comercio, análogo o
   industrial. En industrial, RH decide por puesto si la naturaleza del trabajo lo permite y deja la razón por escrito;
   la Comisión la ve al evaluar y puede objetarla en el acta. «Análogo» no está definido: RH lo elige y asume la clasificación.
+- La excepción del 132 V («cuando lo permita la naturaleza del trabajo») es sobre **dar el asiento**, no sobre el riesgo.
+  Las Disposiciones alcanzan a todo centro con personas en bipedestación (Segunda) y mandan determinar el nivel de riesgo
+  de **cada** persona que labora de pie (Quinta D). **Nuestro:** un puesto industrial cuya naturaleza no permite el asiento
+  queda fuera solo de lo que es asiento y pausas (asientos en el puesto, asiento de descanso y acuerdo de pausas); sus
+  personas se evalúan, se informan y se canalizan como las demás, y sus medidas preventivas se exigen igual.
 - Un centro sin personas de pie queda registrado como «sin puestos en bipedestación», con fecha. No se le exige más.
 
 **C-04. Fechas.** *(Fuente: Decreto, transitorios; Disposiciones, transitorio único; DOF 19-12-2024 y 17-07-2025.)*

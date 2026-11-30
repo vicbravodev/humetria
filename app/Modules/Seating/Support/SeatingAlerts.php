@@ -49,8 +49,7 @@ final readonly class SeatingAlerts
      */
     private function people(string $workCenterId): array
     {
-        $eligible = array_values(StandingPosition::query()->where('work_center_id', $workCenterId)->where(fn ($query) => $query->whereNull('nature_allows')->orWhere('nature_allows', true))->get(['id'])->map(fn (StandingPosition $position): string => $position->id)->all());
-        $people = array_values(PositionAssignment::query()->whereIn('position_id', $eligible)->whereNull('ends_on')->get(['employee_id'])->map(fn (PositionAssignment $assignment): string => $assignment->employee_id)->all());
+        $people = array_values(PositionAssignment::query()->whereIn('position_id', StandingPosition::query()->where('work_center_id', $workCenterId)->select('id'))->whereNull('ends_on')->get(['employee_id'])->map(fn (PositionAssignment $assignment): string => $assignment->employee_id)->all());
         $current = [];
 
         foreach (RiskAssessment::query()->whereIn('employee_id', $people)->where('status', AssessmentStatus::Signed)->orderBy('signed_at')->get(['employee_id', 'signed_at', 'reassessment_due']) as $assessment) {

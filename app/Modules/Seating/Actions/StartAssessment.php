@@ -29,7 +29,9 @@ final readonly class StartAssessment
     private const array POSITION_CONDITIONS = ['standing_time', 'posture_change', 'surface', 'movement_space', 'pauses']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
-     * @throws ValidationException when the person is not active in the center or has no position the law reaches.
+     * @throws ValidationException when the person is not active in the center or holds no standing position there. A
+     *                             position whose nature does not allow the seat is assessed too: it is exempt from the seat,
+     *                             not from the risk (criterio C-03, Quinta D).
      */
     public function handle(string $workCenterId, string $employeeId, int $userId): RiskAssessment
     {
@@ -39,10 +41,6 @@ final readonly class StartAssessment
 
         if ($person === null || ! $person->active || $position === null || $position->work_center_id !== $workCenterId) {
             throw ValidationException::withMessages(['employee_id' => 'Esta persona no tiene un puesto de pie asignado en este centro.']);
-        }
-
-        if ($position->nature_allows === false) {
-            throw ValidationException::withMessages(['employee_id' => 'La naturaleza del trabajo de su puesto no permite el asiento: no se evalúa.']);
         }
 
         return DB::transaction(function () use ($workCenterId, $employeeId, $userId, $position): RiskAssessment {
