@@ -58,6 +58,27 @@ it('the candidate opens their link, follows their application, asks for their da
         ->and($this->candidate->opposesAi())->toBeTrue();
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('the candidate asks to correct, to oppose and to erase their data, and leaves the talent pool, from the phone', function (bool $dark): void {
+    App\Modules\Recruitment\Models\CandidateConsent::factory()->create(['tenant_id' => $this->candidate->tenant_id, 'candidate_id' => $this->candidate->id, 'purpose' => App\Modules\Recruitment\Enums\ConsentPurpose::TalentPool, 'given_at' => now()->subMonth()]);
+    $url = (string) parse_url(resolve(CandidateLinks::class)->issue($this->candidate), PHP_URL_PATH);
+
+    $page = visitPage('recruitment/public/status', $url, $dark, mobile: true, reach: fn ($page) => $page->press('Ver mi postulación')->assertSee('Sus datos y su decisión'));
+
+    $page->press('Corregir mis datos')->assertSee('Qué hay que corregir');
+    $page->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Escriba qué dato hay que corregir.');
+    $page->fill('#request-details', 'Mi teléfono cambió: ahora es 81 2345 6789.')
+        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Pidió corregir sus datos el');
+    $page->press('Oponerme al uso de mis datos')->fill('#request-details', 'Solo para esta vacante.')
+        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Se opuso al uso de sus datos el');
+    $page->press('Borrar mis datos')->assertSee('¿Pedir que borren sus datos?')
+        ->click('[role="dialog"] button:has-text("Pedir que los borren")')->assertSee('Pidió borrar sus datos el');
+    $page->press('Salir de la bolsa de talento')->assertSee('¿Salir de la bolsa de talento?')
+        ->click('[role="dialog"] button:has-text("Salir de la bolsa")')->assertSee('Salió de la bolsa de talento el');
+    pageIsHealthy($page, true);
+
+    expect(DataRequest::query()->withoutGlobalScopes()->pluck('type')->map->value->sort()->values()->all())->toBe(['cancellation', 'opposition', 'rectification']);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('a link that no longer works asks for a new one by email', function (bool $dark, bool $mobile): void {
     $page = visitPage('recruitment/public/link-expired', '/empleos/acme/seguimiento/'.str_repeat('0f', 32), $dark, mobile: $mobile)
         ->assertSee('Este enlace ya no funciona')

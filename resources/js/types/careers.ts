@@ -175,8 +175,11 @@ export type CandidateStatusProps = {
     talentPool: {
         until: string;
         renewUrl: string;
+        leaveUrl: string;
         erasesAtEnd: boolean;
     } | null;
+    /** The day they left the talent pool, while they are out of it. */
+    talentPoolLeftOn: string | null;
     urls: { data: string; ai: string };
 };
 
