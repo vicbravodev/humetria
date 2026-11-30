@@ -138,6 +138,12 @@ trabajo para incorporar asientos, alternar tareas, calzado ergonómico, pisos am
 tipos de medida más «otra», cada una con estado, responsable, fecha y evidencia (el plan de acción). El «por cada hora»
 es un ejemplo de la Disposición: ni la Disposición ni la LFT fijan número ni duración de pausas.
 
+- **Nuestro:** una evaluación de riesgo Medio o Alto queda atendida (R7) solo con una medida que sea plan de verdad. Una
+  medida «Planeada» o «En curso» cuenta si tiene responsable y fecha compromiso: sin ellos no es un plan de acción, es una
+  intención (la Quinta G manda «adoptar» medidas, y este mismo criterio pide estado, responsable y fecha). Una medida del
+  puesto registrada antes del día de la verificación de la evaluación (como en C-11, en hora de la Ciudad de México)
+  cuenta solo si ya está «Hecha»: la pendiente se planeó para otro resultado, no para el que esta evaluación encontró. Las medidas canceladas nunca cuentan.
+
 **C-11. Informar, señalizar, canalizar.** *(Fuente: Disposiciones, Quinta H, I y J.)*
 
 - Informar a las personas en bipedestación de los riesgos y las medidas. **Nuestro:** acuse por persona con fecha y

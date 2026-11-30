@@ -244,7 +244,7 @@ it('says on the plan whether every medium or high assessment has its measure, an
         ->where('measuresRule', ['state' => 'missing', 'count' => 1])
         ->where('withoutAgreement', ['Almacenista']));
 
-    PreventiveMeasure::factory()->create($where + ['assessment_id' => $high->id, 'position_id' => null]);
+    PreventiveMeasure::factory()->create($where + ['assessment_id' => $high->id, 'position_id' => null, 'owner_user_id' => $this->hr->id, 'due_on' => '2026-12-01']);
     $this->get($url)->assertInertia(fn (Assert $page) => $page->where('measuresRule', ['state' => 'met', 'count' => 0]));
 });
 

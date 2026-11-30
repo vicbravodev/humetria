@@ -60,7 +60,7 @@ final readonly class RoutePages
         'r4' => ['1 puesto sin asiento', '%d puestos sin asiento', '1 puesto con asientos de menos o por reparar', '%d puestos con asientos de menos o por reparar'], // @pest-mutate-ignore: RemoveArrayItem
         'r5' => ['1 puesto sin asiento de descanso', '%d puestos sin asiento de descanso', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
         'r6' => ['1 asiento sin señalizar', '%d asientos sin señalizar', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
-        'r7' => ['1 evaluación de riesgo medio o alto sin medida', '%d evaluaciones de riesgo medio o alto sin medida', '1 medida vencida', '%d medidas vencidas'], // @pest-mutate-ignore: RemoveArrayItem
+        'r7' => ['1 evaluación de riesgo medio o alto sin medida hecha o con responsable y fecha', '%d evaluaciones de riesgo medio o alto sin medida hecha o con responsable y fecha', '1 medida vencida', '%d medidas vencidas'], // @pest-mutate-ignore: RemoveArrayItem
         'r8' => ['1 persona sin confirmar su resultado', '%d personas sin confirmar su resultado', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
         'r9' => ['1 persona con malestares sin canalizar', '%d personas con malestares sin canalizar', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
         'r10' => ['Falta completarlo y firmarlo', 'Falta completarlo y firmarlo', 'Falta depositarlo o repartirlo', 'Falta depositarlo o repartirlo'], // @pest-mutate-ignore: RemoveArrayItem

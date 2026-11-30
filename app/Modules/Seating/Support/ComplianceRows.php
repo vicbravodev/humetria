@@ -152,7 +152,7 @@ final readonly class ComplianceRows
     {
         $kept = $facts->measures->filter(fn (PreventiveMeasure $measure): bool => $measure->status !== MeasureStatus::Cancelled);
         $needing = array_filter($current, fn (RiskAssessment $assessment): bool => in_array($assessment->level, [RiskLevel::Medium, RiskLevel::High], true));
-        $without = array_filter($needing, fn (RiskAssessment $assessment): bool => ! $kept->contains(fn (PreventiveMeasure $measure): bool => $measure->assessment_id === $assessment->id || ($measure->position_id !== null && $measure->position_id === $assessment->position_id)));
+        $without = array_filter($needing, fn (RiskAssessment $assessment): bool => ! $kept->contains(fn (PreventiveMeasure $measure): bool => $this->answers($measure, $assessment)));
         $today = Today::date();
         $overdue = $kept->filter(fn (PreventiveMeasure $measure): bool => in_array($measure->status, [MeasureStatus::Planned, MeasureStatus::InProgress], true) && $measure->due_on !== null && $measure->due_on->toDateString() < $today);
 
@@ -163,6 +163,27 @@ final readonly class ComplianceRows
             $without !== [] ? $this->oldest(array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $without)) : $this->oldest($overdue->map(fn (PreventiveMeasure $measure): ?CarbonImmutable => $measure->due_on)->all()),
             nothingToCheck: $facts->signed->isEmpty(),
         );
+    }
+
+    /**
+     * Whether a measure that is not cancelled answers an assessment (criterio C-10): one still to be done needs its owner and
+     * its due date, and one of the position registered before the day the assessment was verified counts only once done,
+     * since it was not planned for what this assessment found.
+     */
+    private function answers(PreventiveMeasure $measure, RiskAssessment $assessment): bool
+    {
+        $done = $measure->status === MeasureStatus::Done;
+
+        if (! $done && ($measure->owner_user_id === null || $measure->due_on === null)) {
+            return false;
+        }
+
+        if ($measure->assessment_id === $assessment->id) {
+            return true;
+        }
+
+        return $measure->position_id !== null && $measure->position_id === $assessment->position_id
+            && ($done || $measure->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString() >= $this->verifiedOn($assessment));
     }
 
     /**
@@ -192,9 +213,14 @@ final readonly class ComplianceRows
     private function referredSince(ComplianceFacts $facts, RiskAssessment $assessment): bool
     {
         $referred = $facts->referred[$assessment->employee_id] ?? null;
-        $verified = ($assessment->verified_on ?? $assessment->signed_at?->setTimezone(config()->string('app.display_timezone')))?->toDateString() ?? '';
 
-        return $referred !== null && $referred->toDateString() >= $verified;
+        return $referred !== null && $referred->toDateString() >= $this->verifiedOn($assessment);
+    }
+
+    /** The day the assessment was verified (or, without one, signed) in Mexico City: what R7 and R9 date from. */
+    private function verifiedOn(RiskAssessment $assessment): string
+    {
+        return ($assessment->verified_on ?? $assessment->signed_at?->setTimezone(config()->string('app.display_timezone')))?->toDateString() ?? '';
     }
 
     private function r10(ComplianceFacts $facts): ComplianceRow

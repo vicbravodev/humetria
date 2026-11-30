@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Instruments\Data\RiskLevel;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Seating\Enums\MeasureStatus;
@@ -286,7 +287,7 @@ it('r7: wants a measure that is not cancelled for each Medium or High assessment
     $measure = PreventiveMeasure::factory()->create($this->where + ['assessment_id' => $assessment->id, 'position_id' => null, 'status' => MeasureStatus::Cancelled]);
     expect(row($this, 'r7')->state)->toBe(RowState::Missing);
 
-    $measure->update(['status' => MeasureStatus::Planned, 'due_on' => '2026-12-01']);
+    $measure->update(['status' => MeasureStatus::Planned, 'due_on' => '2026-12-01', 'owner_user_id' => User::factory()->create()->id]);
     expect(row($this, 'r7')->state)->toBe(RowState::Met);
 
     $measure->update(['due_on' => '2026-11-01']);
@@ -303,9 +304,51 @@ it('r7: accepts a measure of the position as covering its people, and asks nothi
     $high = assess($this, ['level' => RiskLevel::High, 'total' => 18, 'signed_at' => '2026-10-20 12:00:00']);
     expect(row($this, 'r7')->state)->toBe(RowState::Missing);
 
-    PreventiveMeasure::factory()->create($this->where + ['position_id' => $this->position->id]);
+    PreventiveMeasure::factory()->create($this->where + ['position_id' => $this->position->id, 'owner_user_id' => User::factory()->create()->id, 'due_on' => '2026-12-01']);
     expect(row($this, 'r7')->state)->toBe(RowState::Met)->and($high->level)->toBe(RiskLevel::High);
 });
+
+// C-10 and Quinta G: a measure still to be done is a plan only with someone who answers for it and a date to keep.
+it('r7: does not count a planned or ongoing measure without its owner or its due date', function (MeasureStatus $status, bool $owner, bool $due, RowState $state): void {
+    $assessment = assess($this, ['level' => RiskLevel::Medium, 'total' => 10]);
+    PreventiveMeasure::factory()->create($this->where + [
+        'assessment_id' => $assessment->id, 'position_id' => null, 'status' => $status,
+        'owner_user_id' => $owner ? User::factory()->create()->id : null, 'due_on' => $due ? '2026-12-01' : null,
+    ]);
+
+    expect(row($this, 'r7')->state)->toBe($state);
+})->with([
+    'planned, both' => [MeasureStatus::Planned, true, true, RowState::Met],
+    'planned, no owner' => [MeasureStatus::Planned, false, true, RowState::Missing],
+    'planned, no date' => [MeasureStatus::Planned, true, false, RowState::Missing],
+    'in progress, no owner' => [MeasureStatus::InProgress, false, true, RowState::Missing],
+    'in progress, both' => [MeasureStatus::InProgress, true, true, RowState::Met],
+    'done, neither' => [MeasureStatus::Done, false, false, RowState::Met],
+]);
+
+it('r7: counts a measure of the position from before the assessment only once it is done', function (): void {
+    PreventiveMeasure::factory()->create($this->where + ['position_id' => $this->position->id, 'owner_user_id' => User::factory()->create()->id, 'due_on' => '2026-12-01', 'created_at' => '2026-09-01 12:00:00']);
+    $assessment = assess($this, ['level' => RiskLevel::High, 'total' => 18]);
+
+    expect(row($this, 'r7')->state)->toBe(RowState::Missing);
+
+    PreventiveMeasure::query()->update(['status' => MeasureStatus::Done]);
+    expect(row($this, 'r7')->state)->toBe(RowState::Met);
+
+    PreventiveMeasure::query()->update(['status' => MeasureStatus::InProgress, 'created_at' => $assessment->signed_at]);
+    expect(row($this, 'r7')->state)->toBe(RowState::Met);
+});
+
+// As for R9, the assessment dates from its verification: a measure registered that day, before the signature, answers it.
+it('r7: dates a measure of the position against the day the assessment was verified, in Mexico City', function (string $createdAt, RowState $state): void {
+    PreventiveMeasure::factory()->create($this->where + ['position_id' => $this->position->id, 'status' => MeasureStatus::InProgress, 'owner_user_id' => User::factory()->create()->id, 'due_on' => '2026-12-01', 'created_at' => $createdAt]);
+    assess($this, ['level' => RiskLevel::High, 'total' => 18, 'verified_on' => '2026-10-01']);
+
+    expect(row($this, 'r7')->state)->toBe($state);
+})->with([
+    'the day of the visit' => ['2026-10-01 18:00:00', RowState::Met],
+    'the night before, in Mexico City' => ['2026-10-01 05:00:00', RowState::Missing],
+]);
 
 it('r8: wants the confirmation of every person with a signed assessment', function (): void {
     assess($this, ['signed_at' => '2026-09-01 12:00:00']);

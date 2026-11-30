@@ -74,7 +74,7 @@ final readonly class ComplianceFacts
         $seats = Seat::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'position_id', 'use', 'quantity', 'condition', 'signposted']);
         $acknowledgments = RiskAcknowledgment::query()->whereIn('assessment_id', $signed->modelKeys())->get(['assessment_id']);
         $referrals = MedicalReferral::query()->whereIn('work_center_id', $workCenterIds)->orderBy('referred_on')->get(['work_center_id', 'employee_id', 'referred_on']);
-        $measures = PreventiveMeasure::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'assessment_id', 'position_id', 'status', 'due_on']);
+        $measures = PreventiveMeasure::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'assessment_id', 'position_id', 'status', 'owner_user_id', 'due_on', 'created_at']);
         $agreements = PauseAgreement::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'position_id']);
         $regulations = InternalRegulation::query()->whereIn('work_center_id', $workCenterIds)->get(['id', 'work_center_id', 'parts', 'status']);
         $diagnosed = SeatingDocument::query()->whereIn('work_center_id', $workCenterIds)->where('kind', DocumentKind::DiagnosisProgram)->get(['work_center_id']);
