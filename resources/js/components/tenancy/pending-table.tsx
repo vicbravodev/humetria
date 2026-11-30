@@ -45,9 +45,10 @@ export default function PendingTable({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {items.data.map((row) => (
+                    {/* Rows of one source can share where and what (offline marks, requests): the page's own order tells them apart. */}
+                    {items.data.map((row, index) => (
                         <PendingTableRow
-                            key={`${row.href}|${row.title}`}
+                            key={`${items.current_page}-${index}`}
                             row={row}
                         />
                     ))}
