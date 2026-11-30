@@ -62,6 +62,18 @@ it('lists the ids of the active people of several work centers at once, by cente
     expect(resolve(Roster::class)->activeIdsInMany([$this->plant->id]))->toBe([$this->plant->id => []]);
 });
 
+it('keeps of the people given those still active, wherever they work, inside the company only', function (): void {
+    $active = rosterEmployee($this->tenant, $this->plant, $this->production);
+    $moved = rosterEmployee($this->tenant, WorkCenter::factory()->for($this->tenant)->create(), $this->production);
+    $gone = rosterEmployee($this->tenant, $this->plant, $this->production, ['deactivated_at' => now()]);
+    workIn($this->tenant);
+
+    expect(resolve(Roster::class)->activeAmong([$active->id, $moved->id, $gone->id]))->toEqualCanonicalizing([$active->id, $moved->id])
+        ->and(resolve(Roster::class)->activeAmong([]))->toBe([]);
+    workIn(Tenant::factory()->create());
+    expect(resolve(Roster::class)->activeAmong([$active->id]))->toBe([]);
+});
+
 it('leaves out deactivated people and other work centers', function (): void {
     rosterEmployee($this->tenant, $this->plant, $this->production, ['deactivated_at' => now()]);
     rosterEmployee($this->tenant, WorkCenter::factory()->for($this->tenant)->create(), $this->production);

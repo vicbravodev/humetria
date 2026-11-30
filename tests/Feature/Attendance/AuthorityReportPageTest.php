@@ -83,6 +83,11 @@ function spyOnRosterReads(): ArrayObject
             return $this->roster->activeIdsInMany($workCenterIds);
         }
 
+        public function activeAmong(array $employeeIds): array
+        {
+            return $this->roster->activeAmong($employeeIds);
+        }
+
         public function names(): array
         {
             return $this->roster->names();

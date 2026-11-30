@@ -36,6 +36,14 @@ interface Roster
     public function activeIdsInMany(array $workCenterIds): array;
 
     /**
+     * Of the people given, the ones still active, wherever they work now: in one query.
+     *
+     * @param  list<string>  $employeeIds
+     * @return list<string>
+     */
+    public function activeAmong(array $employeeIds): array;
+
+    /**
      * The names of everyone in the company, deactivated ones included: to know a person when a text names one.
      *
      * @return list<string>

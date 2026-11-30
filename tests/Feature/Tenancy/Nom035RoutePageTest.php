@@ -10,6 +10,7 @@ use App\Modules\Disclosure\Models\DocumentCenter;
 use App\Modules\Disclosure\Models\PageLink;
 use App\Modules\Disclosure\Models\ResultPublication;
 use App\Modules\Interventions\Models\Program;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Responses\Models\TraumaScreening;
 use App\Modules\Results\Models\ReportDetails;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -157,6 +158,17 @@ it('says how many people wait and opens the list where they are channeled', func
     ]));
 });
 
+// N35-2: whoever no longer works for the company does not wait to be channeled.
+it('does not count who left the company among those who wait to be channeled', function (): void {
+    $people = TraumaScreening::factory()->count(2)->create(['campaign_id' => $this->closed->id, 'requires_clinical_assessment' => true]);
+    Employee::query()->whereKey($people[0]->employee_id)->update(['deactivated_at' => now()]);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route()->assertInertia(fn (Assert $page) => $page
+        ->where('rows.2.detail', '1 persona espera valoración clínica')
+        ->where('urgencies.0.title', '1 persona espera valoración clínica'));
+});
+
 it('reads the Programa where it stands, and the stages met with the way to see them', function (): void {
     DocumentCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
     ResultPublication::factory()->create(['tenant_id' => $this->tenant->id, 'campaign_id' => $this->closed->id]);
@@ -292,7 +304,7 @@ it('reads the page in a fixed number of queries', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
     nom035Route()->assertOk();
 
-    $this->expectsDatabaseQueryCount(28);
+    $this->expectsDatabaseQueryCount(27);
     nom035Route()->assertOk();
 });
 

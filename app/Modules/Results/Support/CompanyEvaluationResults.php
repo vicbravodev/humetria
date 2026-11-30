@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Results\Support;
 
 use App\Modules\Campaigns\Data\CampaignRecord;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Responses\Contracts\ResponseReader;
 use App\Modules\Results\Contracts\EvaluationResults;
 use App\Modules\Results\Models\ReportDetails;
@@ -12,7 +13,7 @@ use App\Modules\Results\Models\ScreeningReferral;
 
 final readonly class CompanyEvaluationResults implements EvaluationResults
 {
-    public function __construct(private ResponseReader $responses, private RiskDistribution $distribution) {}
+    public function __construct(private ResponseReader $responses, private RiskDistribution $distribution, private Roster $roster) {}
 
     public function withoutReportDetails(array $campaignIds): array
     {
@@ -25,26 +26,28 @@ final readonly class CompanyEvaluationResults implements EvaluationResults
         return array_values(array_diff($campaignIds, $filled));
     }
 
-    public function channeledCounts(array $campaignIds): array
+    public function waitingCounts(array $campaignIds): array
     {
-        if ($campaignIds === []) {
+        $requiring = $this->responses->requiringIds($campaignIds);
+
+        if ($requiring === []) {
             return [];
         }
 
-        $found = [];
+        $channeled = [];
 
-        foreach (ScreeningReferral::query()->whereIn('campaign_id', $campaignIds)->toBase()->selectRaw('campaign_id, count(*)::int as channeled')->groupBy('campaign_id')->get() as $row) {
-            if (is_string($row->campaign_id) && is_int($row->channeled)) {
-                $found[$row->campaign_id] = $row->channeled;
-            }
+        foreach (ScreeningReferral::query()->whereIn('campaign_id', array_keys($requiring))->get(['campaign_id', 'employee_id']) as $referral) {
+            $channeled[$referral->campaign_id][] = $referral->employee_id;
         }
 
-        // A GROUP BY comes back in no set order: the counts follow the order the evaluations were asked in.
+        $active = array_flip($this->roster->activeAmong(array_values(array_unique(array_merge(...array_values($requiring))))));
         $counts = [];
 
         foreach ($campaignIds as $id) {
-            if (isset($found[$id])) {
-                $counts[$id] = $found[$id];
+            $waiting = array_filter(array_diff($requiring[$id] ?? [], $channeled[$id] ?? []), fn (string $person): bool => isset($active[$person]));
+
+            if ($waiting !== []) {
+                $counts[$id] = count($waiting);
             }
         }
 

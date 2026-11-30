@@ -10,7 +10,6 @@ use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Instruments\Contracts\Nom035Guides;
 use App\Modules\Interventions\Contracts\ProgramStandings;
 use App\Modules\Organization\Contracts\Headcount;
-use App\Modules\Responses\Contracts\ResponseReader;
 use App\Modules\Results\Contracts\EvaluationResults;
 use App\Modules\Tenancy\Data\RouteProgress;
 
@@ -24,7 +23,6 @@ final readonly class Nom035Route
     public function __construct(
         private CampaignRecords $campaigns,
         private DisclosureStanding $disclosure,
-        private ResponseReader $responses,
         private EvaluationResults $results,
         private ProgramStandings $programs,
         private Headcount $headcount,
@@ -94,23 +92,14 @@ final readonly class Nom035Route
     }
 
     /**
-     * How many people of each evaluation require a clinical assessment and are not channeled yet (num. 5.5).
+     * How many people of each campaign wait to be channeled (num. 5.5): still in the company and without a record.
      *
      * @param  list<string>  $campaignIds
      * @return array<string, int> by campaign id; one with nobody left is left out
      */
     public function toChannel(array $campaignIds): array
     {
-        $channeled = $this->results->channeledCounts($campaignIds);
-        $left = [];
-
-        foreach ($this->responses->requiringCounts($campaignIds) as $id => $requiring) {
-            if ($requiring - ($channeled[$id] ?? 0) > 0) {
-                $left[$id] = $requiring - ($channeled[$id] ?? 0);
-            }
-        }
-
-        return $left;
+        return $this->results->waitingCounts($campaignIds);
     }
 
     /**
