@@ -31,7 +31,9 @@ se puede activar SSO; si se quita el último, se apaga. Cambiar de proveedor no 
    Todo fallo es la misma pantalla («No pudimos iniciar tu sesión con SSO…»); el motivo solo va al log (`sso.sign_in_failed`,
    `reason`), sin correo.
 4. Entra sin pasar por la contraseña, el segundo factor ni las llaves: el proveedor es quien autentica. La sesión recuerda las
-   empresas por las que esa persona entró (`sso.user_id`, `sso.tenants`). Otros módulos preguntan si la sesión entró por SSO
+   empresas por las que esa persona entró (`sso.user_id`, `sso.tenants`) y, si fue el SSO quien abrió la sesión, la **confina**
+   a esas empresas (`sso.confined`): cualquier otra empresa de la cuenta responde 404 hasta entrar con contraseña y 2FA (el
+   proveedor de A habla por A, nunca por B). Una sesión ya abierta con contraseña que pasa por el SSO no se estrecha. Otros módulos preguntan si la sesión entró por SSO
    con `Contracts/SsoSession` (Encuestas no abre el Modo tableta desde una: el proveedor dejaría entrar a la siguiente persona
    sin contraseña).
 
