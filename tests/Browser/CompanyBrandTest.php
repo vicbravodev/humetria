@@ -128,3 +128,36 @@ it('shows the owner a company with its whole brand: both logos, its accent, its 
         ->assertPresent('[aria-label="Quitar: Logo para modo oscuro"]')
         ->assertPresent('[aria-label="Quitar: Ícono de la app"]');
 })->with($looks);
+
+/** Whether the content of the panel fits its column: nothing cut at its right edge (the panel clips what overflows). */
+const FITS_THE_PANEL = '() => { const main = document.querySelector("main"); return main.scrollWidth <= main.clientWidth; }';
+
+/** A company with its whole brand, as the owner of «Grupo Altamar» at /admin/acme sets it. */
+function wholeBrand(): Tenant
+{
+    Illuminate\Support\Facades\Storage::fake('public');
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'brand_color' => '#1f3a8a', 'app_short_name' => 'Altamar']);
+    $image = function (int $width, int $height): string {
+        $canvas = imagecreatetruecolor($width, $height);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 31, 58, 138));
+        $path = tempnam(sys_get_temp_dir(), 'brand').'.png';
+        imagepng($canvas, $path);
+
+        return $path;
+    };
+    resolve(App\Modules\Tenancy\Actions\SetTenantLogo::class)->handle($tenant, $image(480, 120));
+    resolve(App\Modules\Tenancy\Actions\SetTenantLogo::class)->handle($tenant, $image(480, 120), dark: true);
+    resolve(App\Modules\Tenancy\Actions\SetTenantAppIcon::class)->handle($tenant, $image(512, 512), '#ffffff');
+    test()->actingAs(ownerOf($tenant));
+
+    return $tenant;
+}
+
+it('keeps «Marca» whole on a tablet with the panel\'s menu open: Configuración puts its sections above until both fit', function (bool $dark): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar']);
+    test()->actingAs(ownerOf($tenant));
+
+    visitPage('tenancy/brand', '/admin/acme/brand', $dark)
+        ->resize(768, 1024)
+        ->assertScript(FITS_THE_PANEL, true);
+})->with([[false], [true]]);
