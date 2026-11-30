@@ -419,6 +419,25 @@ describe('who comes back', function (): void {
             ]);
     });
 
+    it('closes the time away of who comes back the very day of a settled departure, and says so', function (): void {
+        $this->travelTo('2026-06-30 18:00:00');
+        workIn($this->tenant);
+        $maria = hired($this->tenant, '2024-02-01');
+        $departure = settledDeparture($maria);
+        Context::add('user_id', User::factory()->create()->id);
+        Log::spy();
+
+        event(new EmployeeReactivated($this->tenant->id, $maria->id, 'any-center'));
+
+        expect($departure->refresh()->returned_on?->toDateString())->toBe('2026-06-30');
+        Log::shouldHaveReceived('info')->with('leave.departure_returned', ['employee_id' => $maria->id])->once();
+
+        $this->travelTo('2027-02-01 18:00:00');
+        resolve(GrantEntitlements::class)->handle();
+
+        expect(anniversariesOf($maria))->toBe(['2026-02-01', '2027-02-01']);
+    });
+
     it('counts the day of the return as time away: an anniversary that falls on it is not granted', function (string $returnedOn, array $anniversaries): void {
         $this->travelTo('2027-03-01 18:00:00');
         workIn($this->tenant);

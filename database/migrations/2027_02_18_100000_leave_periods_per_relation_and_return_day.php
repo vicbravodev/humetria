@@ -22,7 +22,7 @@ return new class extends Migration
             ALTER TABLE leave_terminations
                 ADD COLUMN returned_on date,
                 ADD CONSTRAINT leave_terminations_return_after_settled CHECK (
-                    returned_on IS NULL OR (settled_at IS NOT NULL AND returned_on > terminated_on)
+                    returned_on IS NULL OR (settled_at IS NOT NULL AND returned_on >= terminated_on)
                 );
         SQL);
     }

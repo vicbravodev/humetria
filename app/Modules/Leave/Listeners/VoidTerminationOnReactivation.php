@@ -28,8 +28,13 @@ final readonly class VoidTerminationOnReactivation
     {
         $this->companies->enter($event->tenantId);
         // A settled departure stays, and the day of the return closes the time away: its anniversaries are not granted.
-        LeaveTermination::query()->where('employee_id', $event->employeeId)->whereNotNull('settled_at')->whereNull('voided_at')->whereNull('returned_on')
-            ->where('terminated_on', '<', PeriodWindow::today()->toDateString())->update(['returned_on' => PeriodWindow::today()->toDateString()]);
+        $returned = LeaveTermination::query()->where('employee_id', $event->employeeId)->whereNotNull('settled_at')->whereNull('voided_at')->whereNull('returned_on')
+            ->where('terminated_on', '<=', PeriodWindow::today()->toDateString())->update(['returned_on' => PeriodWindow::today()->toDateString()]);
+
+        if ($returned > 0) {
+            Log::info('leave.departure_returned', ['employee_id' => $event->employeeId]);
+        }
+
         $voided = LeaveTermination::query()->where('employee_id', $event->employeeId)->whereNull('settled_at')->whereNull('voided_at')->update(['voided_at' => now()]);
 
         if ($voided > 0) {
