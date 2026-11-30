@@ -16,6 +16,7 @@ final readonly class EmployeeImportRow
      * @param  int|null  $managerRow  the place in the plan's rows of the new person who is the manager.
      * @param  list<array{label: string, before: string, after: string}>  $changes  what an update changes, field by field; none for a person who is added.
      * @param  list<string>  $warnings  what the row leaves incomplete without making it wrong, so the file still imports.
+     * @param  bool  $inactive  it updates someone dado de baja: the import leaves them so, unless HR brings them back.
      */
     public function __construct(
         public EmployeeData $data,
@@ -25,5 +26,6 @@ final readonly class EmployeeImportRow
         public ?int $managerRow = null,
         public array $changes = [],
         public array $warnings = [],
+        public bool $inactive = false,
     ) {}
 }

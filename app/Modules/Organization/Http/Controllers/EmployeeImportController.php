@@ -79,14 +79,14 @@ final class EmployeeImportController extends Controller
             return back();
         }
 
-        $counts = $importEmployees->handle($plan);
-        Inertia::flash('toast', ['type' => 'success', 'message' => self::done($counts['created'], $counts['updated'])]);
+        $counts = $importEmployees->handle($plan, $request->reactivations());
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::done($counts['created'], $counts['updated'], $counts['reactivated'])]);
 
         return redirect()->route('tenant.employees.index', ['tenant' => $request->route('tenant')]);
     }
 
-    /** "Se importaron 3 empleados: 1 nuevo y 2 actualizados." */
-    private static function done(int $created, int $updated): string
+    /** "Se importaron 3 empleados: 1 nuevo y 2 actualizados." and, when some came back, " 1 reactivado." */
+    private static function done(int $created, int $updated, int $reactivated): string
     {
         $total = $created + $updated;
 
@@ -95,7 +95,7 @@ final class EmployeeImportController extends Controller
             $total, $total === 1 ? 'empleado' : 'empleados',
             $created, $created === 1 ? 'nuevo' : 'nuevos',
             $updated, $updated === 1 ? 'actualizado' : 'actualizados',
-        );
+        ).($reactivated === 0 ? '' : sprintf(' %d %s.', $reactivated, $reactivated === 1 ? 'reactivado' : 'reactivados'));
     }
 
     /** The company's active center with that id, if the text names one: an id from the request is never trusted as it comes. */

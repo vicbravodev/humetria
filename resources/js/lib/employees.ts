@@ -23,6 +23,8 @@ export type EmployeeImportSummary = {
     changes?: EmployeeImportChange[];
     /** Rows that import but leave something incomplete (the first hundred); absent when there are none. */
     warnings?: { row: number; messages: string[] }[];
+    /** People dados de baja the file updates: they stay so unless HR picks them to come back; absent when there are none. */
+    inactive?: { row: number; id: string; name: string }[];
 };
 
 /** What a file changes in one person who already exists: each field with its before and after. */
