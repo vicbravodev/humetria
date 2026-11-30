@@ -129,6 +129,8 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
    «vencido» se fijan con `config('app.display_timezone')` (ver el commit 323c49c8).
 6. **Orden total.** Una consulta que se compara con `toBe([...])` lleva `orderBy` con desempate (`id`), y las marcas
    que se crean en el mismo instante no se distinguen por su hora.
+   `created_at` guarda segundos: dos registros de la misma prueba casi siempre empatan, con o sin `travelTo`, y Postgres
+   los devuelve en cualquier orden. El desempate es `id` cuando es UUID v7 (`HasUuids`), como hace la bitácora.
 7. **Navegador: se espera lo que se afirma.** Nada de `->wait(n)` antes de medir; `->assertScript(eventually('() => …'), true)`
    espera la condición (hasta 10 s), `settled()` espera a que terminen las animaciones (un toast, un menú que cierra) y
    `pathBecomes()` la ruta tras un clic que navega. La excepción son las ventanas de observación de algo que *no* debe pasar.
