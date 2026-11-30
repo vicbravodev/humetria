@@ -40,8 +40,8 @@ final class PersonWeek
     public static function of(string $employeeId, string $name, WeekPeriod $week, string $slug): array
     {
         $timezone = $week->timezone();
-        $byDay = EffectiveMarks::byDay($employeeId, $week);
         $schedules = ScheduleTimeline::of([$employeeId]);
+        $byDay = EffectiveMarks::byDay($employeeId, $week, $schedules);
         $latest = EffectiveMarks::of($employeeId)->latest('marked_at')->first(['id'])?->id;
         $yesterday = CarbonImmutable::now($timezone)->subDay()->startOfDay();
         $absences = WeekDigest::absences($employeeId, $week);

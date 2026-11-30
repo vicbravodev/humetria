@@ -69,11 +69,12 @@ final readonly class ConfirmWeek
                 throw new WeekRejected('week_disputed');
             }
 
-            $byDay = EffectiveMarks::byDay($employeeId, $week);
+            $schedules = ScheduleTimeline::of([$employeeId]);
+            $byDay = EffectiveMarks::byDay($employeeId, $week, $schedules);
             $marks = array_merge([], ...array_values($byDay));
             $absences = WeekDigest::absences($employeeId, $week);
             $completeness = WeekCompleteness::of(
-                $week, $byDay, ScheduleTimeline::of([$employeeId]), $employeeId, AbsentDays::of($absences, $week)[$employeeId] ?? [],
+                $week, $byDay, $schedules, $employeeId, AbsentDays::of($absences, $week)[$employeeId] ?? [],
                 $this->absences->holidaysBetween($week->start(), $week->end()), $this->roster->find($employeeId)?->hiredOn,
             );
             // Without Vacaciones y permisos nobody can justify a day, so none blocks; they are still counted below.

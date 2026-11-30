@@ -106,11 +106,13 @@ final readonly class ReportPages
         $totals = ['days' => 0, 'workedMinutes' => 0, 'confirmed' => 0, 'withCorrections' => 0, 'unconfirmed' => 0, 'ordinary' => 0, 'overtime' => 0, 'overTwelve' => 0, 'withoutEnd' => 0, 'toVerify' => 0];
         $flagged = [];
         $unconfirmed = [];
+        $present = [];
 
         // ponytail: every person-day of the period is computed for the figures, a chunk of people at a time, and only the
         // figures are kept (never a day); a year of a center of thousands takes seconds. The days of the 25 listed are
         // computed again below. Keep daily totals if RH opens such reports often.
         foreach ($this->report->rowsOf($ids, $center->id, $from, $to) as $row) {
+            $present[$row->employeeId] = true;
             $totals['days']++;
             $totals['workedMinutes'] += $row->workedMinutes;
             $totals['ordinary'] += $row->ordinaryMinutes;
@@ -133,6 +135,8 @@ final readonly class ReportPages
             }
         }
 
+        // A person read for a start a day beyond the period (it may be a shift of its edge) who has no day in it is not of it.
+        $ids = array_values(array_filter($ids, fn (string $id): bool => isset($present[$id])));
         $listed = match ($show) {
             'flagged' => array_values(array_filter($ids, fn (string $id): bool => isset($flagged[$id]))),
             'unconfirmed' => array_values(array_filter($ids, fn (string $id): bool => isset($unconfirmed[$id]))),

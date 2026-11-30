@@ -158,6 +158,15 @@ describe('the page', function (): void {
             ->where('presets.2', ['key' => 'last-month', 'label' => 'Último mes', 'from' => '2027-02-01', 'to' => '2027-02-28']));
     });
 
+    it('neither counts nor lists a person whose only start is the day after the period, by a day shift', function (): void {
+        pageDay($this->ana, '2027-02-01 08:00', '2027-02-01 12:00');
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.people', 0)
+            ->where('people.total', 0));
+    });
+
     it('does not count a person whose days were only marked in the field as one with warnings', function (): void {
         foreach ([[MarkType::Start, '2027-01-26 08:00'], [MarkType::End, '2027-01-26 16:00']] as [$type, $local]) {
             AttendanceMark::factory()->create([

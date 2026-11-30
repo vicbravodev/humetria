@@ -47,6 +47,13 @@ return [
     ],
 
     /*
+    | A start belongs to the day whose shift starts nearest it, within these hours, instead of its calendar date (ASI-A1 of
+    | the 2026-11-30 audit): a night shift entered at 00:10, late for 23:00, is the night before's; a start at 23:55 for a
+    | shift of 00:00 is the next day's. Past them, or with no start time, a start keeps its own date.
+    */
+    'shift_start_window_hours' => 4,
+
+    /*
     | Minutes the Marcar page of a browser remembers who marked last, to offer their next step.
     */
     'punch' => [

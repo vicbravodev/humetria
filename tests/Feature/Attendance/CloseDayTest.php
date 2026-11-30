@@ -105,6 +105,18 @@ describe('a day', function (): void {
             ->and(closeDay($this->ana, '2026-11-09')?->workedMinutes)->toBe(480);
     });
 
+    it('closes a night shift entered after midnight on its own night, not the day after', function (): void {
+        AttendanceSchedule::query()->update([
+            'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0],
+            'starts_by_weekday' => [1 => 1380, 2 => 1380, 3 => 1380, 4 => 1380, 5 => 1380, 6 => 1380, 7 => null],
+        ]);
+        // Sunday the 8th rests; Monday the 9th's night, entered on Tuesday at 00:10.
+        closeMark($this->ana, MarkType::Start, '2026-11-10 00:10');
+        closeMark($this->ana, MarkType::End, '2026-11-10 07:00');
+
+        expect(closeDay($this->ana, '2026-11-09'))->workedMinutes->toBe(410)->lateMinutes->toBe(70);
+    });
+
     it('closes a working day with no marks as worked 0', function (): void {
         expect(closeDay($this->ana, '2026-11-09'))->workedMinutes->toBe(0)->scheduledMinutes->toBe(480);
     });

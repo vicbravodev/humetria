@@ -8,6 +8,7 @@ use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
@@ -180,6 +181,23 @@ it('puts a day on the local date of its start, even when its UTC date is the nex
 
     expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(fn ($row) => $row
         ->localDate->toBe('2027-01-06')->start->toBe('23:50')->end->toBe('07:00')->endDate->toBe('2027-01-07')->workedMinutes->toBe(430));
+});
+
+it('puts a night shift entered after midnight, late, on the night it belongs to, with its lateness and no overtime', function (): void {
+    // 23:00 Monday to Saturday, 7 h: Monday's night entered on Tuesday at 00:10, and Tuesday's on time.
+    AttendanceSchedule::query()->update([
+        'shift_type' => ShiftType::Night,
+        'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0],
+        'starts_by_weekday' => [1 => 1380, 2 => 1380, 3 => 1380, 4 => 1380, 5 => 1380, 6 => 1380, 7 => null],
+    ]);
+    reportDay($this->ana, '2027-01-05 00:10', '2027-01-05 07:00');
+    reportDay($this->ana, '2027-01-05 23:00', '2027-01-06 06:00');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        fn ($row) => $row->localDate->toBe('2027-01-04')->start->toBe('00:10')->workedMinutes->toBe(410)->lateMinutes->toBe(70)
+            ->doubleMinutes->toBe(0)->flags->toBe([]),
+        fn ($row) => $row->localDate->toBe('2027-01-05')->workedMinutes->toBe(420)->lateMinutes->toBe(0)->doubleMinutes->toBe(0),
+    )->and(array_map(fn (AuthorityRow $row): string => $row->localDate, authorityRows($this->plant, '2027-01-04', '2027-01-04')))->toBe(['2027-01-04']);
 });
 
 it('keeps a night from Sunday 22:00 to Monday 06:00 on Sunday, a rest day of the schedule', function (): void {

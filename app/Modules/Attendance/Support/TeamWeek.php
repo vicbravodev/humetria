@@ -41,8 +41,8 @@ final class TeamWeek
 
         // ponytail: hydrates every scoped person's marks of the week (one query, each inside its index-bounded window): fine
         // for hundreds of people; past a few thousand, aggregate the minutes in SQL or chunk the ids.
-        $byPerson = EffectiveMarks::byDayOf($employeeIds, $week);
         $schedules = ScheduleTimeline::of($employeeIds);
+        $byPerson = EffectiveMarks::byDayOf($employeeIds, $week, $schedules);
         $summaries = [];
         $worked = [];
 

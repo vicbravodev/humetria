@@ -127,10 +127,11 @@ final readonly class BuildAuthorityReport
         $ids = AttendanceMark::query()
             ->where('work_center_id', $workCenterId)
             ->where('type', MarkType::Start)
-            // A day wider on each side for the index, then the date each start had in its own zone.
-            ->where('marked_at', '>=', CarbonImmutable::parse($from->toDateString(), 'UTC')->subDay())
-            ->where('marked_at', '<', CarbonImmutable::parse($to->toDateString(), 'UTC')->addDays(2))
-            ->whereRaw('(marked_at at time zone timezone)::date between ?::date and ?::date', [$from->toDateString(), $to->toDateString()])
+            // Two days wider on each side for the index, then the date each start had in its own zone, a day wider too: a start
+            // may belong to the shift of the day before or after its date (EffectiveMarks::dayOf); the rows keep the period.
+            ->where('marked_at', '>=', CarbonImmutable::parse($from->toDateString(), 'UTC')->subDays(2))
+            ->where('marked_at', '<', CarbonImmutable::parse($to->toDateString(), 'UTC')->addDays(3))
+            ->whereRaw('(marked_at at time zone timezone)::date between ?::date and ?::date', [$from->subDay()->toDateString(), $to->addDay()->toDateString()])
             // A start corrected to another time counts at that time; a voided one still brings its person, with the void.
             ->whereNotExists(fn (QueryBuilder $query) => $query->from('attendance_marks', 'corrections')
                 ->whereColumn('corrections.tenant_id', 'attendance_marks.tenant_id')
@@ -176,11 +177,11 @@ final readonly class BuildAuthorityReport
      */
     private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks): array
     {
-        $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end());
+        $schedules = ScheduleTimeline::of($employeeIds);
+        $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
         // A day of slack each side: a night's end, or the end a void points to, may fall past the weeks.
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
-        $schedules = ScheduleTimeline::of($employeeIds);
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
             ->whereBetween('week_start', [$weeks[0]->start()->toDateString(), $weeks[1]->start()->toDateString()])

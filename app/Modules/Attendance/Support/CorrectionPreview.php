@@ -39,8 +39,9 @@ final class CorrectionPreview
         $asked = $request->proposed_at;
         $original = $request->mark_id === null ? null : EffectiveMarks::of($employee)->whereKey($request->mark_id)->first();
         $date = self::dayOf($employee, $original, $request->type, $asked, $timezone);
-        $marks = EffectiveMarks::byDayBetween([$employee], $date, $date)[$employee][$date->toDateString()] ?? [];
-        $schedule = ScheduleTimeline::of([$employee])->on($employee, $date);
+        $schedules = ScheduleTimeline::of([$employee]);
+        $marks = EffectiveMarks::byDayBetween([$employee], $date, $date, $schedules)[$employee][$date->toDateString()] ?? [];
+        $schedule = $schedules->on($employee, $date);
 
         return [
             'day' => [
