@@ -34,7 +34,7 @@ export default function FollowUpPage({
                     onOpen={state.open}
                 />
             ) : (
-                <PublicFrame company={company}>
+                <PublicFrame company={company} seal="denuncias">
                     <div className="flex w-full max-w-xl flex-col gap-6">
                         {notice}
                         <FollowUpView

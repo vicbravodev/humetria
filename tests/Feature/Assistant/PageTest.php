@@ -53,7 +53,7 @@ it('is empty for a person who never talked to Humi, and for the same person in a
 });
 
 it('is closed like the rest of Humi: to a guest, a non member and the committee', function (): void {
-    $this->get(route('tenant.assistant.index', $this->a))->assertRedirect('/admin/login');
+    $this->get(route('tenant.assistant.index', $this->a))->assertRedirect(route('company.login', $this->a->slug));
     $this->actingAs(memberOf($this->b, TenantRole::Owner))->get(route('tenant.assistant.index', $this->a))->assertNotFound();
     $this->actingAs(memberOf($this->a, TenantRole::Committee))->get(route('tenant.assistant.index', $this->a))->assertForbidden();
 });

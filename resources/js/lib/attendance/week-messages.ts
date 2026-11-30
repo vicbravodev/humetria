@@ -20,7 +20,7 @@ const MESSAGES: Record<string, string> = {
     uncovered_days:
         'Le faltan marcas de días que le tocaba trabajar. Pida una corrección para agregar la marca que falta o, si no trabajó, pida a Recursos Humanos que registre su ausencia como permiso.',
     queued_marks:
-        'Tiene marcas sin enviar en este teléfono. Abra Humetría con internet para enviarlas antes de confirmar.',
+        'Tiene marcas sin enviar en este teléfono. Abra la app con internet para enviarlas antes de confirmar.',
     invalid:
         'Escriba qué no está bien en su semana, con al menos 10 caracteres.',
     unsupported:

@@ -24,6 +24,7 @@ describe('companySettingsItems', () => {
         expect(shape(acme())).toEqual([
             ['Usuarios', '/admin/acme/members'],
             ['Roles y permisos', '/admin/acme/roles'],
+            ['Marca', '/admin/acme/brand'],
             ['Inicio de sesión único', '/admin/acme/sso'],
             ['Canales de comunicación', '/admin/acme/channels'],
             ['Privacidad de resultados', '/admin/acme/privacy'],
@@ -37,10 +38,11 @@ describe('companySettingsItems', () => {
         expect(companySettingsItems(null)).toEqual([]);
     });
 
-    it('leaves a union its people, roles and plan: it has no tools, people to write to or sign-on of its own', () => {
+    it('leaves a union its people, roles, brand and plan: it has no tools, people to write to or sign-on of its own', () => {
         expect(shape(acme(true, 'union')).map(([title]) => title)).toEqual([
             'Usuarios',
             'Roles y permisos',
+            'Marca',
             'Plan y uso',
         ]);
     });
@@ -55,6 +57,7 @@ describe('the sidebar entry «Configuración»', () => {
         expect(toUrl(entry?.href ?? '')).toBe('/admin/acme/members');
         expect((entry?.also ?? []).map(toUrl)).toEqual([
             '/admin/acme/roles',
+            '/admin/acme/brand',
             '/admin/acme/sso',
             '/admin/acme/channels',
             '/admin/acme/privacy',

@@ -5,11 +5,16 @@ import { useClipboard } from '@/hooks/use-clipboard';
 import { useInstallPrompt } from '@/hooks/use-install-prompt';
 import { guideKind, readPlatform } from '@/lib/pwa/platform';
 
-const TITLES = {
-    iphone: 'Instale la app en su teléfono',
-    android: 'Instale la app en su teléfono',
-    'in-app': 'Ábralo en Safari o Chrome',
-} as const;
+/** The title: the app is the company's, so it says whose (when the shell does not know the company, just «la app»). */
+function titleOf(kind: 'iphone' | 'android' | 'in-app', company: string) {
+    if (kind === 'in-app') {
+        return 'Ábralo en Safari o Chrome';
+    }
+
+    return company === ''
+        ? 'Instale la app en su teléfono'
+        : `Instale la app de ${company}`;
+}
 
 const IPHONE_STEPS = [
     'Toque Compartir.',
@@ -22,7 +27,7 @@ const IPHONE_STEPS = [
  * Android, or, in the browser inside a mail or a social network, which cannot install it, «Ábralo en Safari o Chrome» with the
  * link to copy. It says nothing once the app is installed or on a computer. No Inertia: it also shows where there is none.
  */
-export default function InstallGuide() {
+export default function InstallGuide({ company }: { company: string }) {
     const headingId = useId();
     const [platform] = useState(() => readPlatform(window));
     const prompt = useInstallPrompt();
@@ -46,7 +51,7 @@ export default function InstallGuide() {
                     <Smartphone className="size-5" />
                 </span>
                 <h2 id={headingId} className="text-card-title">
-                    {TITLES[kind]}
+                    {titleOf(kind, company)}
                 </h2>
             </div>
             {kind === 'iphone' && (

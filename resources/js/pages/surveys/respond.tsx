@@ -24,7 +24,12 @@ export default function Respond(survey: RespondProps) {
     }
 
     return (
-        <RespondFrame company={survey.companyName} mode={survey.mode} centered>
+        <RespondFrame
+            company={survey.companyName}
+            mode={survey.mode}
+            centered
+            seal={survey.state === 'thanks' ? 'encuesta-fin' : undefined}
+        >
             <Head title={survey.title} />
             {survey.state === 'thanks' ? (
                 <RespondThanks mode={survey.mode} />

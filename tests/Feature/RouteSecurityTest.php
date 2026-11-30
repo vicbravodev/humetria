@@ -40,6 +40,8 @@ function publicRouteNames(): array
         'passkey.login', // guest: passkey sign-in submit
         'passkey.login-options', // guest: passkey sign-in challenge
         'well-known.passkeys', // spec-mandated discovery document for password managers
+        'reply-to.show', // guest: quien lee la dirección de respuesta que pidió una empresa puede no tener cuenta; la firma (7 días, ligada a esa dirección) es la credencial; abrirlo no confirma nada; throttled
+        'reply-to.confirm', // guest: confirma esa dirección con un clic; la misma firma, que muere si la dirección cambia; throttled
         'invitations.show', // guest: invitation link from the email; the token is the credential
         'invitations.accept', // guest: accepts the invitation; throttled, single-use token
         'survey.show', // guest: survey link from the email; the token is the credential; throttled
@@ -98,6 +100,7 @@ function publicRouteNames(): array
         'sso.staff.start', // guest: starts the sign-in of Humetría's staff with the platform provider (state, nonce, PKCE in the session); 404 when none is configured; throttled per address
         'sso.staff.callback', // guest: the provider comes back with a code; the session of the start is the credential, the ID token must name our issuer, client and nonce, with a verified email at the staff domain of an existing account that holds a platform role; never creates an account; the same generic refusal for everything else; throttled per address
         'sso.discover', // guest: finds the company whose proven domain is the one after the @ of a work email and sends there; the same generic refusal when none has it or SSO is not available; throttled per address
+        'company.login', // guest: the sign-in of the company in the address, with its brand (M4); a GET only, its form posts to the general login.store (same throttles and answers, nothing says who belongs to the company); the same 404 for a company that does not exist, or that a person suspended or archived; noindex, no SSR; whoever is signed in is sent into the company
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
         'careers.index', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales; el slug de la empresa no es credencial; una empresa desconocida, bloqueada o sin Reclutamiento da el mismo 404; throttled por una huella de la dirección
         'careers.show', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales: una vacante abierta y pública; cerrada, en pausa o en borrador da 410; interna o ajena, 404; throttled por una huella de la dirección

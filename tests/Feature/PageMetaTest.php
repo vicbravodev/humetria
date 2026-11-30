@@ -224,6 +224,49 @@ it('colors the phone\'s status bar like the page, light and dark, only in the pe
     }
 });
 
+it('wears the company\'s app icon and short name in the person\'s pages, its shell and its panel, and Humetría\'s elsewhere', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme', 'app_short_name' => 'Acme']);
+    $tenant->forceFill(['app_icon_path' => "icons/{$tenant->id}/a1b2"])->save();
+    resolve(CompanyModules::class)->syncPlan($tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    $url = fn (string $file): string => Illuminate\Support\Facades\Storage::disk('public')->url("icons/{$tenant->id}/a1b2/{$file}");
+    $icons = fn (DOMXPath $xpath): array => [
+        collect($xpath->query('//head/link[@rel="icon"]'))->map(fn (DOMElement $link): string => $link->getAttribute('href'))->all(),
+        headValue($xpath, '//head/link[@rel="apple-touch-icon"]', 'href'),
+    ];
+
+    foreach (['/me/acme', '/me/acme/offline'] as $page) {
+        $xpath = xpathOf((string) $this->get($page)->assertOk()->getContent());
+
+        expect($icons($xpath))->toBe([[$url('favicon-32.png'), $url('favicon-48.png')], $url('apple-180.png')], $page)
+            ->and(headValue($xpath, '//head/meta[@name="apple-mobile-web-app-title"]'))->toBe('Acme');
+    }
+
+    // The icon a push notice wears: named by the shell the service worker keeps, never asked of the network.
+    expect(headValue(xpathOf((string) $this->get('/me/acme/offline')->getContent()), '//head/meta[@name="notice-icon"]'))->toBe($url('any-192.png'));
+    $plain = Tenant::factory()->create(['slug' => 'boreal']);
+    resolve(CompanyModules::class)->syncPlan($plain->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    expect(headValue(xpathOf((string) $this->get('/me/boreal/offline')->assertOk()->getContent()), '//head/meta[@name="notice-icon"]'))->toBe('/app-icon-192.png');
+
+    $this->actingAs(ownerOf($tenant));
+
+    expect($icons(xpathOf((string) $this->get('/admin/acme')->assertOk()->getContent())))->toBe([[$url('favicon-32.png'), $url('favicon-48.png')], $url('apple-180.png')]);
+    expect($icons(xpathOf((string) $this->get('/privacy-notice')->assertOk()->getContent())))->toBe([['/favicon.ico', '/favicon.svg', '/favicon-32.png'], '/apple-touch-icon-180.png']);
+});
+
+it('names the app on an iPhone\'s home screen with the short name of its manifest, only in the person\'s pages', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme']);
+    resolve(CompanyModules::class)->syncPlan($tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    $short = $this->get('/me/acme/manifest.webmanifest')->json('short_name');
+
+    foreach (['/me/acme', '/me/acme/punch', '/me/acme/offline'] as $url) {
+        expect(headValue(xpathOf($this->get($url)->assertOk()->getContent()), '//head/meta[@name="apple-mobile-web-app-title"]'))->toBe($short)->toBe('Acme Industr');
+    }
+
+    foreach (['/', '/privacy-notice', '/a/acme/kiosk', '/me/no-existe'] as $url) {
+        expect($this->get($url)->getContent())->not->toContain('apple-mobile-web-app-title');
+    }
+});
+
 it('tells the person\'s pages the worker is switched off', function (): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']);
     resolve(CompanyModules::class)->syncPlan($tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));

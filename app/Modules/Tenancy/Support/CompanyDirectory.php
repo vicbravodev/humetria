@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Support;
 
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Data\CompanyAppIcon;
 use App\Modules\Tenancy\Data\CompanyLogo;
 use App\Modules\Tenancy\Data\CompanySummary;
 use App\Modules\Tenancy\Models\Tenant;
@@ -77,7 +78,7 @@ final readonly class CompanyDirectory implements Companies
             (int) $tenant->logo_height,
         );
 
-        return new CompanySummary($tenant->id, $tenant->trade_name, $tenant->slug, $tenant->status()->isBlocked(), $logo, $tenant->type, $tenant->status()->isReadOnly(), $modules, $tenant->brand_color, self::darkLogoOf($tenant));
+        return new CompanySummary($tenant->id, $tenant->trade_name, $tenant->slug, $tenant->status()->isBlocked(), $logo, $tenant->type, $tenant->status()->isReadOnly(), $modules, $tenant->brand_color, self::darkLogoOf($tenant), $tenant->app_icon_path === null ? null : CompanyAppIcon::in($tenant->app_icon_path, Storage::disk(config()->string('filesystems.tenant_logos'))), $tenant->app_short_name, $tenant->mail_sender_name, $tenant->reply_to_confirmed_at === null ? null : $tenant->reply_to, $tenant->reply_to !== null && $tenant->reply_to_confirmed_at === null);
     }
 
     private static function darkLogoOf(Tenant $tenant): ?CompanyLogo

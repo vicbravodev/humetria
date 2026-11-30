@@ -143,7 +143,7 @@ it('marks without a connection, keeps the mark through a reload and delivers it 
     expect(AttendanceMark::query()->count())->toBe(1)->and(AttendanceOfflineMark::query()->count())->toBe(0);
 
     // A reload with the network still down: the count is where it was left, in IndexedDB.
-    openPath($page, '/me/acme/punch')->waitForText('1 marca sin enviar')->assertSee('Abra Humetría con internet para enviar su marca.');
+    openPath($page, '/me/acme/punch')->waitForText('1 marca sin enviar')->assertSee('Abra la app con internet para enviar su marca.');
 
     withoutNetwork($page, false);
     accessible($page->assertScript(eventually('() => document.body.innerText.includes("Recibida. Cuenta en sus horas. Recursos Humanos la revisará.")'), true)
@@ -269,12 +269,12 @@ it('says how ready the phone is: few tickets, none, and ready', function (): voi
     $page->press('Volver');
 
     keepTickets($page, 2);
-    openPath($page, '/me/acme/punch')->assertSee('Pocos boletos: abra Humetría con internet para recibir más.');
+    openPath($page, '/me/acme/punch')->assertSee('Pocos boletos: abra la app con internet para recibir más.');
 
     keepTickets($page, 0);
     withoutNetwork($page);
     accessible(openPath($page, '/me/acme/punch')->press('¿Puedo marcar sin internet?')->waitForText('Aún no está listo: ábrala con internet')
-        ->assertSee('Abra Humetría con internet')
+        ->assertSee('Abra la app con internet')
         ->assertScript(smallTouchTargets(), ''), 1);
 });
 

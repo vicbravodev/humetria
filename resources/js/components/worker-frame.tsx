@@ -42,6 +42,8 @@ export default function WorkerFrame({
             centered={centered}
             back={back}
             bar={bar}
+            // A screen that collects what the person answers keeps the seal an image: nobody is taken out of it.
+            seal={privacy === undefined ? 'portal' : undefined}
         >
             <div
                 className={cn(

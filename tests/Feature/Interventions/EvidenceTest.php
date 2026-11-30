@@ -115,7 +115,7 @@ it('serves the evidence only to owner and RH, never cached, and audits each open
 it('sends a guest to sign in', function (): void {
     $entry = ProgressEntry::factory()->create(['tenant_id' => $this->tenant->id, 'action_id' => $this->action->id, 'evidence_path' => 'evidence/x.pdf']);
 
-    $this->get(route('tenant.campaigns.program.evidence', [$this->tenant, $this->campaign->id, $this->action->id, $entry->id]))->assertRedirect(route('login'));
+    $this->get(route('tenant.campaigns.program.evidence', [$this->tenant, $this->campaign->id, $this->action->id, $entry->id]))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('answers 404 for a step without evidence, of another action, of another Programa or of another company', function (): void {

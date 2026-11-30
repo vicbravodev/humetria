@@ -208,7 +208,7 @@ export function feedbackProblem(
 
 /** What the person sends RH when their phone is not linked: asks for the link, with their company's name. */
 export function hrLinkMessage(company: string): string {
-    return `Hola, necesito el enlace para vincular mi teléfono y marcar mi jornada en Humetría (${company}). Gracias.`;
+    return `Hola, necesito el enlace para vincular mi teléfono y marcar mi jornada en la app de ${company}. Gracias.`;
 }
 
 /** How to allow the location in the phone, when the browser no longer asks. */

@@ -570,6 +570,7 @@ const OPACITY_ON_CONTENT = '/(?<![\w\[-])((?:[a-z0-9\[\]=>_&*-]+:)*)opacity-(\d+
 const CONTENT_OPACITY_EXCEPTIONS = [
     'components/demo-mark.tsx' => 'The DEMO watermark printed across the page: on paper it must not cover what it marks.',
     'layouts/auth/auth-promises.tsx' => 'The shapes drawn behind the promises of the access screens: decoration, no text and no control.',
+    'layouts/auth/auth-company-aside.tsx' => 'The app icon of a company drawn large in the corner of its sign-in\'s side (M4 design): decoration, no text and no control.',
 ];
 
 it('puts no fraction of opacity on content, outside fading, a disabled control and its exceptions', function (): void {

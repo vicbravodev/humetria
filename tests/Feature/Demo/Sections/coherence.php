@@ -333,6 +333,8 @@ return [
             DemoRoster::HR.' tenant.privacy.edit' => '403',
             // The channels the company writes through, and the words WhatsApp asks to accept, are the owner's too.
             DemoRoster::HR.' tenant.channels.edit' => '403',
+            // So is the brand its people see (Configuración › Marca).
+            DemoRoster::HR.' tenant.brand.edit' => '403',
             // «Configuración › Por herramienta» is the owner's door to every setting; each tool's own page stays HR's.
             DemoRoster::HR.' tenant.settings.tools' => '403',
             // The inspection report of NOM-037 is uploaded, not written: it has no template.

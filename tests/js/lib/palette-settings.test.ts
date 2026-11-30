@@ -26,6 +26,7 @@ describe("paletteCommands for the company's settings", () => {
         ).toEqual([
             'Usuarios',
             'Roles y permisos',
+            'Marca',
             'Inicio de sesión único',
             'Canales de comunicación',
             'Privacidad de resultados',

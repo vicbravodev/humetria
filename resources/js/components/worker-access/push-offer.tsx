@@ -30,9 +30,9 @@ export default function PushOffer({ slug }: { slug: string }) {
             </div>
             <p className="text-base">
                 ¿Le avisamos cuando Recursos Humanos revise sus marcas sin
-                internet o responda sus correcciones? El aviso solo dirá «Tiene
-                un aviso en Humetría». En seguida su teléfono le preguntará si
-                lo permite.
+                internet o responda sus correcciones? El aviso solo dirá
+                «Registro de jornada» y qué pasó, sin nombres ni horas. En
+                seguida su teléfono le preguntará si lo permite.
             </p>
             <div className="flex flex-col gap-2">
                 <Button

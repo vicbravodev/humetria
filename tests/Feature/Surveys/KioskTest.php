@@ -81,7 +81,8 @@ describe('starting it', function (): void {
         Log::shouldHaveReceived('info')->with('surveys.kiosk_started', ['survey_id' => $application->survey_id, 'application_id' => $application->id])->once();
 
         Auth::forgetGuards();
-        $this->get('/admin/'.$this->tenant->slug)->assertRedirect(route('login'));
+        // Signed out, the panel sends the tablet to the company's own sign-in, never back into the panel.
+        $this->get('/admin/'.$this->tenant->slug)->assertRedirect(route('company.login', $this->tenant->slug));
     });
 
     it('ends the session on the device: nothing it held stays, its token is new, and the tablet keeps its pass 365 days', function (): void {
@@ -131,7 +132,7 @@ describe('starting it', function (): void {
 
         expect($this->owner->refresh()->remember_token)->not->toBe('recuerdo-de-la-tableta');
         Auth::forgetGuards();
-        $this->withCookie($recaller, $remembered)->get('/admin/'.$this->tenant->slug)->assertRedirect(route('login'));
+        $this->withCookie($recaller, $remembered)->get('/admin/'.$this->tenant->slug)->assertRedirect(route('company.login', $this->tenant->slug));
     });
 
     it('opens a scheduled application from 00:00 of its first day in Mexico', function (): void {

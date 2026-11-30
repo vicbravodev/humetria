@@ -6,6 +6,7 @@ namespace App\Modules\Messaging\Providers;
 
 use App\Modules\Messaging\Listeners\MarkMailSent;
 use App\Modules\Messaging\Listeners\OpenMailDelivery;
+use App\Modules\Messaging\Listeners\SendAsCompany;
 use App\Modules\Messaging\Listeners\StampMailDelivery;
 use App\Modules\Messaging\Support\MailDeliveryStash;
 use App\Modules\Messaging\Support\ResendApiTransport;
@@ -32,6 +33,7 @@ final class MailTrackingServiceProvider extends ServiceProvider
     {
         Event::listen(NotificationSending::class, OpenMailDelivery::class);
         Event::listen(MessageSending::class, StampMailDelivery::class);
+        Event::listen(MessageSending::class, SendAsCompany::class);
         Event::listen(MessageSent::class, MarkMailSent::class);
 
         Mail::extend('resend', fn (array $config): ResendApiTransport => new ResendApiTransport(

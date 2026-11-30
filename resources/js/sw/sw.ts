@@ -3,6 +3,7 @@ import {
     SHELL_IMAGES,
     cacheName,
     fallsBackToShell,
+    noticeIcon,
     noticeOfPush,
     noticeTarget,
     punchUrl,
@@ -18,7 +19,8 @@ import {
  * The service worker of a company's app (`/me/{slug}/sw.js`, scope `/me/{slug}`). It keeps only the files of the build and
  * the shell (`/me/{slug}/offline`): never the HTML of a page, never data of a person, never a request that is not a GET.
  * A page is always asked of the network first; the shell answers only when there is no network or it took too long.
- * A push carries only its kind, encrypted, and shows the fixed text of that kind; a tap on it opens Marcar (see the notices in sw-rules).
+ * A push carries only its kind, encrypted, and shows the fixed text of that kind with the company's icon (named by the shell
+ * it kept at install); a tap on it opens Marcar (see the notices in sw-rules).
  * It imports nothing but sw-rules: it is served as one classic file (see vite.config.ts).
  */
 declare const self: ServiceWorkerGlobalScope;
@@ -119,14 +121,29 @@ self.addEventListener('push', (event) => {
     const target = noticeTarget(payloadOf(event.data), scope);
 
     event.waitUntil(
-        self.registration.showNotification(notice.title, {
-            body: notice.body,
-            tag: target.tag,
-            icon: '/app-icon-192.png',
-            data: { url: target.url },
-        }),
+        iconOfNotice().then((icon) =>
+            self.registration.showNotification(notice.title, {
+                body: notice.body,
+                tag: target.tag,
+                icon,
+                data: { url: target.url },
+            }),
+        ),
     );
 });
+
+/** The icon of the company's app, named by the shell kept at install; Humetría's if it cannot be read: the notice shows anyway. */
+async function iconOfNotice(): Promise<string> {
+    try {
+        const saved = await caches.match(shellUrl(scope), {
+            cacheName: cacheKey,
+        });
+
+        return noticeIcon(saved === undefined ? undefined : await saved.text());
+    } catch {
+        return noticeIcon(undefined);
+    }
+}
 
 /** The decrypted body of a push, or undefined when there is none or it is not JSON. */
 function payloadOf(data: PushMessageData | null): unknown {

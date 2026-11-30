@@ -51,6 +51,23 @@ final readonly class BrandPalette
         );
     }
 
+    /**
+     * What the owner is told about the accent it picked, per mode: the color its pages show, how the picked one reads on
+     * that page and how the shown one does (contrast ratios to one decimal). Honest, instead of nudging it in silence.
+     *
+     * @return array{light: array{shown: string, picked: float, reached: float}, dark: array{shown: string, picked: float, reached: float}}
+     */
+    public static function readings(string $hex): array
+    {
+        $palette = self::from($hex);
+        $hex = strtolower($hex);
+
+        return [
+            'light' => ['shown' => $palette->light, 'picked' => round(self::contrast($hex, self::LIGHT_PAGE), 1), 'reached' => round(self::contrast($palette->light, self::LIGHT_PAGE), 1)],
+            'dark' => ['shown' => $palette->dark, 'picked' => round(self::contrast($hex, self::DARK_PAGE), 1), 'reached' => round(self::contrast($palette->dark, self::DARK_PAGE), 1)],
+        ];
+    }
+
     /** The variables the design system reads, for the light page and the dark one. */
     public function css(): string
     {

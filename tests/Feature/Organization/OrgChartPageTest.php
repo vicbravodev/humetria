@@ -86,7 +86,7 @@ it('shows the org chart to whoever may see it', function (TenantRole $role, int 
 ]);
 
 it('is not for outsiders nor for a union account', function (): void {
-    $this->get(route('tenant.org-chart.index', $this->tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.org-chart.index', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
 
     $union = Tenant::factory()->union()->create();
 

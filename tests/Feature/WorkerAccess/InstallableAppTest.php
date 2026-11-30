@@ -33,6 +33,22 @@ describe('the manifest', function (): void {
             ->and($response->json('theme_color'))->toBe('#FBFDFC');
     });
 
+    it('offers Marcar, Mi semana and Mi portal on a long press of the icon, with the registro de jornada', function (): void {
+        $response = $this->get(route('worker.app.manifest', 'acme'))->assertOk();
+
+        expect($response->json('shortcuts'))->toBe([
+            ['name' => 'Marcar', 'url' => '/me/acme/punch'],
+            ['name' => 'Mi semana', 'url' => '/me/acme/week'],
+            ['name' => 'Mi portal', 'url' => '/me/acme'],
+        ]);
+    });
+
+    it('offers no shortcut without the registro de jornada: the icon already opens the only page there is', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
+
+        expect($this->get(route('worker.app.manifest', 'acme'))->json())->not->toHaveKey('shortcuts');
+    });
+
     it('opens the person\'s start when the company has no registro de jornada, where Marcar would answer 404', function (): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
 
@@ -200,6 +216,20 @@ describe('the shell', function (): void {
             ->and($app->getAttribute('data-home-url'))->toBe(route('worker.home', 'acme', absolute: false));
     });
 
+    it('wears the accent of the company, after the stylesheet so it wins, and keeps the status bar the color of the page', function (): void {
+        $this->tenant->update(['brand_color' => '#e91e63']);
+        $html = (string) $this->get(route('worker.app.offline', 'acme'))->assertOk()->getContent();
+
+        expect(preg_match('/<style id="brand-accent" nonce="[^"]+">:root\{--primary:[^<]*\.dark\{[^<]*<\/style>/', $html))->toBe(1)
+            ->and(strpos($html, 'id="brand-accent"'))->toBeGreaterThan(strpos($html, '/build/assets/app'))
+            ->and($html)->toContain('<meta name="theme-color" content="#fbfdfc" media="(prefers-color-scheme: light)">')
+            ->toContain('<meta name="theme-color" content="#0f1716" media="(prefers-color-scheme: dark)">');
+    });
+
+    it('keeps the accent of Humetría for a company with none of its own', function (): void {
+        expect((string) $this->get(route('worker.app.offline', 'acme'))->getContent())->not->toContain('id="brand-accent"');
+    });
+
     it('says the worker is switched off only when it is', function (): void {
         config(['worker_access.pwa_sw_kill' => true]);
 
@@ -225,5 +255,31 @@ describe('the shell', function (): void {
 
         $this->get(route('worker.app.offline', 'nadie'))->assertNotFound();
         $this->get(route('worker.app.offline', 'blocked'))->assertNotFound();
+    });
+});
+
+describe('the company\'s own icon and short name', function (): void {
+    beforeEach(function (): void {
+        $this->tenant->forceFill(['app_icon_path' => "icons/{$this->tenant->id}/a1b2", 'app_short_name' => 'Acme'])->save();
+    });
+
+    it('lists the icons of the company in the manifest, any and maskable apart, and its short name', function (): void {
+        $url = fn (string $file): string => Illuminate\Support\Facades\Storage::disk('public')->url("icons/{$this->tenant->id}/a1b2/{$file}");
+        $response = $this->get(route('worker.app.manifest', 'acme'))->assertOk();
+
+        expect($response->json('icons'))->toBe([
+            ['src' => $url('apple-180.png'), 'sizes' => '180x180', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $url('any-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $url('any-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $url('maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ])->and($response->json('short_name'))->toBe('Acme');
+    });
+
+    it('never changes what makes it the same app: its id, scope and start', function (): void {
+        $response = $this->get(route('worker.app.manifest', 'acme'))->assertOk();
+
+        expect($response->json('id'))->toBe('/me/acme/punch')
+            ->and($response->json('scope'))->toBe('/me/acme')
+            ->and($response->json('start_url'))->toBe('/me/acme/punch');
     });
 });

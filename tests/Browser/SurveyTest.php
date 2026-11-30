@@ -46,7 +46,9 @@ it('opens the survey with what the norm asks to say before it', function (bool $
         ->assertSee('Autopartes del Bajío')
         ->assertSee('Confidencial')
         ->assertSee('dos últimos meses')
-        ->assertSee('No hay respuestas correctas ni incorrectas.');
+        ->assertSee('No hay respuestas correctas ni incorrectas.')
+        // In the middle of a survey the seal is the image alone: nobody is taken out of it.
+        ->assertScript('() => document.querySelectorAll("footer img[src*=humetria-sello]").length > 0 && document.querySelector("footer a") === null', true);
 })->with($looks);
 
 // With reduced motion the survey opens still (auditoria-motion.md, prueba 7).
@@ -375,6 +377,8 @@ it('says there is nothing left when the used link is opened again', function (bo
         ->assertSee('Gracias, terminó')
         ->assertSee('Ya contestó todo lo que le correspondía')
         ->assertSee('Autopartes del Bajío')
+        // Once it ended, the seal takes to the landing, apart and with no referrer.
+        ->assertPresent('footer a[href="/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=encuesta-fin"][target="_blank"][rel="noopener noreferrer"]')
         // The closing shared with the pulse: the arch full with its check, in the middle of the screen.
         ->assertScript('() => document.querySelector("main [data-slot=arc-meter] path:last-of-type").getAttribute("stroke-dashoffset")', '0')
         ->assertScript('() => document.querySelector("main [data-slot=arc-meter] svg.lucide-check") !== null', true)

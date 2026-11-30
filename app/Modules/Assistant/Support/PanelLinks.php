@@ -27,6 +27,11 @@ final readonly class PanelLinks
         return $this->path('tenant.roles.index');
     }
 
+    public function brand(): string
+    {
+        return $this->path('tenant.brand.edit');
+    }
+
     public function workCenters(): string
     {
         return $this->path('tenant.work-centers.index');

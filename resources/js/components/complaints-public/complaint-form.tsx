@@ -53,6 +53,7 @@ export default function ComplaintForm({
     if (state.step === 'intro') {
         return (
             <PublicFrame
+                seal="denuncias"
                 company={words.company}
                 actions={<IntroActions code={form.code} onStart={state.next} />}
             >
@@ -65,6 +66,7 @@ export default function ComplaintForm({
 
     return (
         <PublicFrame
+            seal="denuncias"
             company={words.company}
             onBack={state.back}
             progress={

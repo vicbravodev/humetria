@@ -8,11 +8,29 @@ teléfonos reales. El diseño está en `docs/superpowers/specs/2026-11-20-worker
 
 ## 1. Qué es
 
-- **Manifest** por empresa: `/me/{slug}/manifest.webmanifest` (nombre de la empresa, íconos 192 y maskable).
+- **Manifest** por empresa: `/me/{slug}/manifest.webmanifest` (nombre de la empresa, íconos 180, 192, 512 y maskable). Con registro
+  de jornada lleva `shortcuts` (Marcar, Mi semana, Mi portal: dejar presionado el ícono en Android). Las páginas de `/me/{slug}` y el
+  cascarón llevan `apple-mobile-web-app-title` con el mismo `short_name`, el nombre que iOS propone al instalar: el que la empresa
+  dio en Configuración › Marca (hasta 12 caracteres) o su nombre comercial cortado a 12 (`CompanySummary::shortName`).
+- **Ícono por empresa** (Configuración › Marca, `SetTenantAppIcon`): de una marca cuadrada (PNG, JPG o WebP de 512 px o más; nunca
+  SVG) se generan con GD, re-codificados, `any` 192 y 512 (con su transparencia), `maskable` 512 (la marca al 56 % sobre su fondo,
+  dentro de la zona segura de radio 40 %), `apple-touch-icon` 180 opaco y favicon 32 y 48, en `icons/{empresa}/{uuid}` del disco de
+  los logos. Los usan el manifest, `apple-touch-icon` y el favicon del panel y de `/me` (`partials/icons.blade.php`; en una visita
+  de Inertia los cambia `lib/brand-icons.ts`). Sin ícono, los de Humetría. Cada ícono nuevo va en una carpeta nueva: un teléfono
+  guarda el ícono por su dirección. **Los teléfonos que ya instalaron la app conservan el ícono y el nombre anteriores** (en iPhone,
+  hasta volver a instalarla); Android los actualiza cuando Chrome revisa el manifest. `id`, `scope` y `start_url` no cambian nunca:
+  otro `id` sería otra app, con otro permiso y otra suscripción.
 - **Service worker**: `/me/{slug}/sw.js`, con alcance `/me/{slug}`. El archivo vive en una carpeta más angosta que su alcance,
   por eso la respuesta lleva la cabecera `Service-Worker-Allowed`. Guarda solo archivos del build y el cascarón; nunca HTML de
   Inertia ni datos de personas.
-- **Cascarón**: `/me/{slug}/offline`, lo que abre el ícono sin conexión (Marcar).
+- **Cascarón**: `/me/{slug}/offline`, lo que abre el ícono sin conexión (Marcar). Lleva el nombre y el acento de la empresa
+  (en el HTML), el `theme-color` de la página, sus íconos y el `notice-icon` que lee el aviso push; el logo no, porque el worker no
+  guarda imágenes de la empresa. El cascarón se guarda al instalar el worker: un acento o un ícono nuevos llegan sin conexión (y al
+  aviso) con la siguiente revisión.
+- **Avisos push**: el cuerpo cifrado lleva solo el tipo; el texto es fijo en el service worker (`sw-rules.ts`), titulado «Registro de
+  jornada» («Tiene un aviso nuevo» si no se lee), sin ningún nombre, ni el de la plataforma; nunca se pide a la red al llegar.
+  El ícono es el de la empresa (el `notice-icon` del cascarón guardado: su `any` de 192), o el de Humetría si no subió uno o no hay
+  cascarón guardado; se lee de la caché, nunca de la red, y si la lectura falla el aviso sale igual con el de Humetría.
 - **Marcar conoce a la persona** de la sesión del portal (o de quien marcó en ese navegador): la saluda y ofrece solo su siguiente
   paso, nunca sus marcas; «¿No es usted?» deja de saludarla hasta que alguien marque. Quien firma la marca sigue siendo quien
   verifica la llave.
@@ -155,7 +173,7 @@ La lista consolidada del PR. Quien la corre anota resultado y fecha.
 |---|---|---|---|---|
 | ≥ 2 Android (uno viejo o con Play services desactualizado), app instalada | Firmar sin conexión con la llave de acceso, con «reintentar una vez» | Firma | ≥ 4 de 5 intentos por teléfono; si no, solo llave del dispositivo en Android | Validado por el dueño con los datos del 2026-11-20; no se repite. |
 | Android, app instalada | `navigator.storage.persist()` y cerrar la app con marcas en cola | Concedido; el contador sigue | 3 de 3 | |
-| iPhone (Safari, manual) y Android (Chrome) | Instalar | Nombre de la empresa; ícono 192 y maskable sin recorte | 1 de 1 por sistema | |
+| iPhone (Safari, manual) y Android (Chrome) | Instalar | Nombre de la empresa (en iPhone, el nombre corto de `apple-mobile-web-app-title`); ícono de la empresa (o el de Humetría sin uno), 192 y maskable sin recorte; en Android, dejar presionado el ícono ofrece Marcar, Mi semana y Mi portal | 1 de 1 por sistema | |
 | iPhone y Android, instalada | Cerrar la app, modo avión, abrir desde el ícono | Abre Marcar sin conexión (el cascarón) | 3 de 3 | |
 | iPhone y Android | Marcar con QR y sin QR en modo avión; volver la conexión | «Guardada sin conexión», contador, se entrega sola y Recursos Humanos la ve | 3 de 3 | |
 | iPhone y Android | Señal intermitente: modo avión justo después de enviar | Al reintentar, `duplicate`; se borra del teléfono | 2 de 2 | |
@@ -168,7 +186,7 @@ La lista consolidada del PR. Quien la corre anota resultado y fecha.
 | iPhone y Android | Inicio → Marcar y Mi semana → Marcar (navegación de Inertia) | Cámara y ubicación funcionan | 2 de 2 | |
 | iPhone y Android | Semana con un día laborable vacío; Recursos Humanos registra el permiso | «Confirmar» apagado con la fecha; después confirma | 1 de 1 | |
 | iPhone y Android | Semana confirmada y luego entrega de una marca de esos días | La semana queda pendiente otra vez | 1 de 1 | |
-| iPhone (iOS ≥ 16.4, instalada) y Android | Permitir avisos tras la primera marca; Recursos Humanos revisa | Aviso con pantalla bloqueada: «Recursos Humanos revisó una de sus marcas» o «Respondieron su solicitud de corrección», sin nombres, hora ni resultado; tocar abre Marcar | 3 de 3; la suscripción sigue tras varios envíos | |
+| iPhone (iOS ≥ 16.4, instalada) y Android | Permitir avisos tras la primera marca; Recursos Humanos revisa | Aviso con pantalla bloqueada titulado «Registro de jornada», con el ícono de la empresa: «Recursos Humanos revisó una de sus marcas» o «Respondieron su solicitud de corrección», sin nombres (ni el de la plataforma), hora ni resultado; tocar abre Marcar | 3 de 3; la suscripción sigue tras varios envíos | |
 | iPhone y Android | «Salir» con avisos activos | Ya no llega nada | 1 de 1 | |
 | Producción (Dokploy) | Envío real a FCM, Apple y Mozilla | 201 (`push.sent`) | 1 de 1 por servicio | |
 | iPhone y Android | Dos despliegues seguidos con la app abierta | El worker nuevo toma la versión nueva; el cascarón no queda roto | 2 de 2 | |

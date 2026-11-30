@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { KeySquare, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import AuthHeading from '@/components/auth-heading';
@@ -29,6 +29,8 @@ export default function TwoFactorChallenge() {
     const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
     const [code, setCode] = useState<string>('');
     const mode = showRecoveryInput ? MODES.recovery : MODES.code;
+    // Started at a company's own sign-in (M4): still in its name.
+    const company = usePage().props.brand?.name ?? null;
 
     const toggleRecoveryMode = (clearErrors: () => void): void => {
         setShowRecoveryInput(!showRecoveryInput);
@@ -38,11 +40,24 @@ export default function TwoFactorChallenge() {
 
     return (
         <>
-            <Head title="Verificación en dos pasos" />
+            <Head
+                title={
+                    company === null
+                        ? 'Verificación en dos pasos'
+                        : `Entra a ${company}`
+                }
+            />
 
-            <AuthHeading icon={mode.icon} title={mode.title}>
-                {mode.description}
-            </AuthHeading>
+            <div className="flex flex-col gap-3">
+                {company !== null && (
+                    <p className="text-caption text-muted-foreground">
+                        Entra a {company}
+                    </p>
+                )}
+                <AuthHeading icon={mode.icon} title={mode.title}>
+                    {mode.description}
+                </AuthHeading>
+            </div>
 
             <Form
                 {...store.form()}

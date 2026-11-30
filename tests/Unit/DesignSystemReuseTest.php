@@ -156,11 +156,12 @@ it('frames a public page (survey, channel, a link that does not open) with Publi
     // A whole page with Humetría's seal at its foot is a frame. Besides PublicFrame, only these draw one: the person's portal
     // (PersonFrame), Marcar with no network, where there is no Inertia (OfflineFrame), and the QR screen of a tablet on a wall.
     expect(array_values(array_diff(
-        // The seal drawn with the Logo, or written by hand («hecho con humetría»), as the page of the people did.
-        filesCopying('/^(?=[\\s\\S]*min-h-dvh)(?=[\\s\\S]*(?:kind="seal"|hecho con))/'),
+        // The seal drawn with the Logo or the Seal, or written by hand («hecho con humetría»), as the page of the people did.
+        filesCopying('/^(?=[\\s\\S]*min-h-dvh)(?=[\\s\\S]*(?:kind="seal"|<Seal\\b|hecho con))/'),
         // The careers pages of a company (Reclutamiento) are its public face, indexed by Google for Jobs: the vacancies span
-        // the page and the header carries the way to apply, with the candidates' privacy notice at its foot.
-        ['careers-shell.tsx', 'kiosk-screen.tsx', 'offline-frame.tsx', 'person-frame.tsx', 'public-frame.tsx'],
+        // the page and the header carries the way to apply, with the candidates' privacy notice at its foot. The access screens
+        // (AuthSplitLayout) are the panel's door, not a public page: a company's own sign-in wears the seal at their foot.
+        ['auth-split-layout.tsx', 'careers-shell.tsx', 'kiosk-screen.tsx', 'offline-frame.tsx', 'person-frame.tsx', 'public-frame.tsx'],
     )))->toBe([]);
 });
 

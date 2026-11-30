@@ -34,6 +34,7 @@ export default function ReceiptCard({
 
     return (
         <PublicFrame
+            seal="denuncias"
             company={company}
             actions={
                 <>

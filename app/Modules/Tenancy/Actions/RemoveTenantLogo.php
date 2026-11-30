@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Actions;
 
+use App\Actions\RecordAudit;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Storage;
  */
 final readonly class RemoveTenantLogo
 {
+    public function __construct(private RecordAudit $audit) {}
+
     public function handle(Tenant $tenant, bool $onlyDark = false): Tenant
     {
         $paths = array_filter([$onlyDark ? null : $tenant->logo_path, $tenant->logo_dark_path]);
@@ -26,7 +29,9 @@ final readonly class RemoveTenantLogo
 
         Storage::disk(config()->string('filesystems.tenant_logos'))->delete($paths);
 
-        Log::info($onlyDark ? 'tenant.logo_dark_removed' : 'tenant.logo_removed', ['tenant_id' => $tenant->id]);
+        $event = $onlyDark ? 'tenant.logo_dark_removed' : 'tenant.logo_removed';
+        Log::info($event, ['tenant_id' => $tenant->id]);
+        $this->audit->handle($event, $tenant);
 
         return $tenant;
     }

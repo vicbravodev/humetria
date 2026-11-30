@@ -43,6 +43,19 @@ it('asks an existing account to sign in and returns to the link afterwards', fun
         ->assertRedirect(route('invitations.show', $this->token));
 });
 
+it('asks an existing account to sign in through the company\'s own sign-in, and still returns to the link', function (): void {
+    User::factory()->create(['email' => 'ana@acme.mx']);
+    TenantInvitation::factory()->for(Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']))
+        ->withToken($this->token)->create(['name' => 'Ana Pérez', 'email' => 'ana@acme.mx']);
+
+    $this->get(route('invitations.show', $this->token))
+        ->assertInertia(fn (Assert $page) => $page->where('state', 'sign_in')->where('slug', 'acme'));
+    $this->get(route('company.login', 'acme'))->assertOk();
+
+    $this->post(route('login.store'), ['email' => 'ana@acme.mx', 'password' => 'password'])
+        ->assertRedirect(route('invitations.show', $this->token));
+});
+
 it('adds a signed-in existing account as owner without touching its password or name', function (): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
     $ana = User::factory()->create(['email' => 'ana@acme.mx', 'name' => 'Ana Original', 'email_verified_at' => '2025-01-15 12:00 UTC']);

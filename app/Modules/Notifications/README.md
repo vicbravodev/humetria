@@ -9,12 +9,16 @@ El aviso lleva un cuerpo cifrado a las llaves del teléfono (RFC 8291, `aes128gc
 `{"kind": "correction_resolved"}` o `{"kind": "survey_pending"}` (`PushKind`). El servicio push (Apple, Google, Mozilla) y quien esté en el camino ven solo texto cifrado.
 El service worker (`resources/js/sw/sw.ts`) lo lee y muestra el texto fijo de ese tipo (`noticeOf` de `resources/js/lib/pwa/sw-rules.ts`):
 
-- `mark_reviewed`: «Recursos Humanos revisó una de sus marcas».
-- `correction_resolved`: «Respondieron su solicitud de corrección».
-- `survey_pending`: «Tiene una encuesta pendiente». Nunca dice cuál encuesta; al tocarlo abre el inicio del portal (`/me/{slug}`), que
+- `mark_reviewed`: «Recursos Humanos revisó una de sus marcas», con el título «Registro de jornada».
+- `correction_resolved`: «Respondieron su solicitud de corrección», con el título «Registro de jornada».
+- `survey_pending`: «Tiene una encuesta pendiente», con el título «Encuestas». Nunca dice cuál encuesta; al tocarlo abre el inicio del portal (`/me/{slug}`), que
   lista lo pendiente. Los otros dos abren Mi semana.
-- Cualquier otra cosa (un aviso viejo, un cuerpo que no se lee, un tipo desconocido): «Tiene un aviso en Humetría». Un aviso que no muestra
-  nada hace que iOS revoque la suscripción, así que siempre se muestra algo.
+- Cualquier otra cosa (un aviso viejo, un cuerpo que no se lee, un tipo desconocido): «Tiene un aviso nuevo» («Abra la app para verlo»).
+  Un aviso que no muestra nada hace que iOS revoque la suscripción, así que siempre se muestra algo.
+
+Ningún texto nombra a la plataforma: la app del teléfono es la de la empresa. El texto vive en el service worker y nunca se pide a la red al
+llegar el aviso (el teléfono puede no tenerla). El ícono es el que la empresa da en Configuración › Marca (`noticeIcon` lo lee de la meta `notice-icon` del cascarón
+guardado al instalar, nunca de la red); sin ícono de la empresa, el de Humetría.
 
 El aviso nunca lleva nombre, hora, empresa, id, encuesta ni el resultado (verificada o incorrecta, aprobada o rechazada): el detalle se ve
 en la app al abrirla. `PushNotifier::notify($employeeId, PushKind $kind)` recibe a la persona y el tipo, un enum cerrado; no hay por

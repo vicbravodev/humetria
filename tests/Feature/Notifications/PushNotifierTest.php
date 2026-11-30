@@ -18,7 +18,7 @@ use Minishlink\WebPush\VAPID;
 mutates(PushNotifier::class);
 
 /*
- * «Tiene un aviso en Humetría»: the notifier sends a job per phone of the person, with nothing to say: it has no place to put content.
+ * «Registro de jornada»: the notifier sends a job per phone of the person, with nothing to say: it has no place to put content.
  */
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();

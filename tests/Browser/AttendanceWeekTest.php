@@ -178,7 +178,7 @@ it('turns off «Confirmar mi semana» while a mark of Ana waits in her phone, co
 
     accessible($page->assertSee('1 marca sin enviar')
         ->assertPresent('button:has-text("Confirmar mi semana")[disabled]')
-        ->assertSee('Tiene marcas sin enviar en este teléfono. Abra Humetría con internet para enviarlas antes de confirmar.')
+        ->assertSee('Tiene marcas sin enviar en este teléfono. Abra la app con internet para enviarlas antes de confirmar.')
         ->assertPresent('button:has-text("No estoy de acuerdo"):not([disabled])')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]')

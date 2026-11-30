@@ -51,7 +51,7 @@ final class TeleworkDigest extends Notification implements MailBag, ShouldQueue
             $mail->line($line);
         }
 
-        return $mail->action($this->pending === null ? 'Abrir Humetría' : 'Ver mis pendientes', $this->url);
+        return $mail->action($this->pending === null ? 'Abrir el panel' : 'Ver mis pendientes', $this->url);
     }
 
     public function mailBag(): string

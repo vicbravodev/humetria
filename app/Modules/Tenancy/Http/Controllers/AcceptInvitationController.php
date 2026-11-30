@@ -42,6 +42,8 @@ final class AcceptInvitationController extends Controller
         return Inertia::render('tenancy/accept-invitation', [
             'state' => $state,
             'trade_name' => $invitation?->tenant?->trade_name,
+            // Its own sign-in (M4), where an existing account signs in to join.
+            'slug' => $invitation?->tenant?->slug,
             'invited_as' => $invitation?->tenant === null || $role === null ? null : $this->invitedAs($role, $invitation->tenant->trade_name),
             'inviter' => $invitation?->inviter?->name,
             'role' => $role?->key,
@@ -83,7 +85,7 @@ final class AcceptInvitationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Te damos la bienvenida a Humetría.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Te damos la bienvenida a {$invitation->tenant?->trade_name}."]);
 
         return redirect()->route('dashboard');
     }

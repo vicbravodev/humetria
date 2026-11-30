@@ -1,5 +1,5 @@
 import CompanyMark from '@/components/company-mark';
-import Logo from '@/components/humetria/logo';
+import Seal from '@/components/humetria/seal';
 import ReportCaption from '@/components/results/report-caption';
 import { cn } from '@/lib/utils';
 import type { NomReport } from '@/types';
@@ -35,7 +35,7 @@ export default function ReportHeader({
                 )}
             >
                 <CompanyMark className="h-12" />
-                <Logo kind="seal" className="h-4" />
+                <Seal link="reporte" className="h-4" />
             </div>
             <div className="flex flex-col gap-2.5">
                 <p className="text-caption caps text-primary">

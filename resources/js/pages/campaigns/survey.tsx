@@ -50,7 +50,7 @@ export default function Survey({
 
     if (unavailable === 'done') {
         return (
-            <PublicFrame company={frameName}>
+            <PublicFrame company={frameName} seal="encuesta-fin">
                 <Head title={copy.headTitle} />
                 <SurveyDone kind={kind} />
             </PublicFrame>

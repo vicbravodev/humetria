@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Disclosure\Http\Middleware;
 
+use App\Modules\Tenancy\Contracts\CompanyBranding;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 /**
- * Inertia for the public page of the workers: it knows no user, no company switcher and no session, so it shares nothing but
- * the app's name. (The panel's HandleInertiaRequests reads the signed-in person and the cookies: someone from RH opening the
+ * Inertia for the public page of the workers: it knows no user, no company switcher and no session, so it shares the app's
+ * name and the brand of the company of the link (its logo and accent), nothing else. (The panel's HandleInertiaRequests reads the signed-in person and the cookies: someone from RH opening the
  * poster must see what anybody sees.)
  */
 final class HandleWorkersPageRequests extends Middleware
@@ -21,6 +22,9 @@ final class HandleWorkersPageRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        return ['name' => config('app.name')];
+        return [
+            'name' => config('app.name'),
+            'brand' => fn (): ?array => resolve(CompanyBranding::class)->current()?->withoutApp(),
+        ];
     }
 }

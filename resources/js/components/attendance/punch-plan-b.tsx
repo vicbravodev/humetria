@@ -67,7 +67,7 @@ export default function PunchPlanB({
             >
                 {deviceKey
                     ? 'Puede marcar con este teléfono. Recursos Humanos verá que se firmó con el teléfono.'
-                    : 'Para marcar sin internet con este teléfono, entre una vez a Humetría con internet.'}
+                    : 'Para marcar sin internet con este teléfono, abra una vez la app con internet.'}
             </StatusMessage>
         </OfflineFrame>
     );
