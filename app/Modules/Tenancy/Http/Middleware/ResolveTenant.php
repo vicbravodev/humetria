@@ -15,6 +15,7 @@ use App\Modules\Tenancy\Support\CompanyGroupMinimums;
 use App\Modules\Tenancy\Support\CompanyMembers;
 use App\Modules\Tenancy\Support\CompanyRoles;
 use App\Modules\Tenancy\Support\ModuleStates;
+use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -162,6 +163,13 @@ final class ResolveTenant
         if ($notice !== null) {
             Inertia::share('platform_notice', $notice->toArray());
         }
+        // How many things wait for the person in Pendientes, for the menu; null when no source applies to them. Read when the
+        // page renders, so a request that draws no props asks no source.
+        Inertia::share('pending', function () use ($user): ?array {
+            $counts = resolve(PendingInbox::class)->counts($user);
+
+            return $counts === [] ? null : ['count' => array_sum($counts)];
+        });
         // For the company switcher: the first few, and how many there are to see them all on their own page.
         Inertia::share('tenants', function () use ($user, $only): array {
             $companies = $this->listUserTenants->handle($user->id, self::SWITCHER_COMPANIES, $only);

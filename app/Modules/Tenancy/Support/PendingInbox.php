@@ -75,7 +75,6 @@ final readonly class PendingInbox
             array_push($items, ...$source->items($user, self::PER_SOURCE));
         }
 
-        $items = array_values(array_filter($items, fn (PendingItem $item): bool => $tool === null || $item->tool === $tool));
         usort($items, self::soonestFirst(...));
 
         return new LengthAwarePaginator(
@@ -83,6 +82,7 @@ final readonly class PendingInbox
             count($items),
             self::PER_PAGE,
             $page,
+            ['path' => LengthAwarePaginator::resolveCurrentPath()],
         );
     }
 

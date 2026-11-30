@@ -52,6 +52,8 @@ final class ModuleRoutes
             'tenant.job-grades.*',
             'tenant.members.*',
             'tenant.no-access',
+            // Pendientes: each source answers only for a module the company has (PendingInbox).
+            'tenant.pending.*',
             'tenant.plan',
             'tenant.privacy.*',
             'tenant.roles.*',

@@ -101,7 +101,8 @@ it('counts a source by its tool, not its module', function (): void {
 
     expect($inbox->counts($this->user))->toBe(['telework' => 1, 'screenings' => 2])
         ->and($inbox->page($this->user, 'telework', 1)->total())->toBe(1)
-        ->and(inboxOf(pendingWorkSource('seating', []))->counts($this->user))->toBe(['seating' => 0]);
+        ->and(inboxOf(pendingWorkSource('seating', []))->counts($this->user))->toBe(['seating' => 0])
+        ->and(inboxOf(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]), pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-21'), pendingRow('vacations', '2026-11-22')]))->counts($this->user))->toBe(['vacations' => 3]);
 });
 
 it('filters by tool', function (): void {

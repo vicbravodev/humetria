@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\CarbonImmutable;
+
+$looks = [
+    'light desktop' => [false, false],
+    'dark desktop' => [true, false],
+    'light mobile' => [false, true],
+    'dark mobile' => [true, true],
+];
+
+it('lists what waits for the person, by tool, each with the way to resolve it', function (bool $dark, bool $mobile): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-29 12:00', 'America/Mexico_City'));
+    signInToPanel();
+    tagPendingWork(
+        pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28', '2026-12-03', 'Solicitud de 5 días (15 al 19 dic)')]),
+        pendingWorkSource('complaints', [pendingRow('complaints', '2026-11-26', title: 'Caso nuevo en el canal')]),
+    );
+
+    visitPage('tenancy/pending', '/admin/acme/pending', $dark, $mobile)
+        ->assertSee('Pendientes')
+        ->assertSee('Lo que espera tu respuesta, de todas las herramientas, en un solo lugar.')
+        ->assertSee('Todo')
+        ->assertSee('Vacaciones')
+        ->assertSee('Quejas')
+        ->assertSee('Solicitud de 5 días (15 al 19 dic)')
+        ->assertSee('Vence el 3 dic')
+        ->assertSee('hace 3 días')
+        ->assertSee('Revisar');
+})->with($looks);
+
+it('says that nothing waits, and that what arrives shows here', function (bool $dark, bool $mobile): void {
+    signInToPanel();
+    tagPendingWork(pendingWorkSource('vacations', []));
+
+    visitPage('tenancy/pending', '/admin/acme/pending', $dark, $mobile)
+        ->assertSee('No tienes pendientes.')
+        ->assertSee('Lo nuevo aparece aquí en cuanto llegue.');
+})->with($looks);

@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\NoAccessController;
 use App\Modules\Tenancy\Http\Controllers\Nom035DossierController;
 use App\Modules\Tenancy\Http\Controllers\OnboardingController;
+use App\Modules\Tenancy\Http\Controllers\PendingController;
 use App\Modules\Tenancy\Http\Controllers\PlanController;
 use App\Modules\Tenancy\Http\Controllers\RoleController;
 use App\Modules\Tenancy\Http\Controllers\RouteController;
@@ -33,6 +34,8 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     Route::get('admin/{tenant:slug}', TenantDashboardController::class)->where('tenant', $notReserved)->name('tenant.dashboard');
     // Where a person who may open nothing in the company lands, with whom to ask (StartRoute); it asks for no permission.
     Route::get('admin/{tenant:slug}/no-access', NoAccessController::class)->where('tenant', $notReserved)->name('tenant.no-access');
+    // Pendientes: what waits for the person in every tool (spec 2026-11-29-menu-por-area); it asks each source, not a permission.
+    Route::get('admin/{tenant:slug}/pending', PendingController::class)->where('tenant', $notReserved)->name('tenant.pending.index');
 
     Route::get('admin/{tenant:slug}/work-centers/options', WorkCenterOptionsController::class)->where('tenant', $notReserved)->name('tenant.work-centers.options');
     Route::get('admin/{tenant:slug}/work-centers', [WorkCenterController::class, 'index'])->where('tenant', $notReserved)->name('tenant.work-centers.index');

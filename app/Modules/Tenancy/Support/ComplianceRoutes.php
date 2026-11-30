@@ -41,6 +41,8 @@ final class ComplianceRoutes
             'tenant.settings.*',
             'tenant.recruitment.*',
             'tenant.onboarding.*',
+            // Pendientes gathers what the tools above send; a union has none of them.
+            'tenant.pending.*',
         ];
     }
 }

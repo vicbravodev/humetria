@@ -38,6 +38,7 @@ export type * from './disclosure-writing';
 export type * from './disclosure-public';
 export type * from './messaging';
 export type * from './navigation';
+export type * from './pending';
 export type * from './onboarding';
 export type * from './operations';
 export type * from './organization';

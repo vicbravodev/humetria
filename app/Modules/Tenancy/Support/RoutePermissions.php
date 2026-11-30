@@ -313,6 +313,8 @@ final class RoutePermissions
         // The company's address (sign-in, the company switcher, Humi's links): its controller asks for view-dashboard and the
         // centers it is drawn from, and sends whoever lacks them to StartRoute instead of a 403.
         'tenant.dashboard', // @pest-mutate-ignore: RemoveArrayItem
+        // Pendientes: la bandeja pregunta a cada fuente; el FormRequest exige que alguna aplique.
+        'tenant.pending.index', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** Whether the route is a company route that asks for no permission. */
