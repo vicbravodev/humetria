@@ -1,4 +1,15 @@
-import { Building2, HandCoins, ServerCog } from 'lucide-react';
+import {
+    Building,
+    Building2,
+    Contact,
+    Ear,
+    Hourglass,
+    HandCoins,
+    Scale,
+    ServerCog,
+    Sparkles,
+    Wallet,
+} from 'lucide-react';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { navSections } from '@/lib/nav-sections';
@@ -106,18 +117,18 @@ describe('the icons of the groups', () => {
         ]);
     });
 
-    it('gives the company’s groups none: each of their entries has its own', () => {
+    it('gives each of the company’s groups its own icon, none repeating one of its entries', () => {
         expect(
             icons({ slug: 'acme', role: 'owner', can: can(true, true) }),
         ).toEqual([
             ['main', undefined],
-            ['people', undefined],
-            ['talent', undefined],
-            ['time', undefined],
-            ['pay', undefined],
-            ['compliance', undefined],
-            ['listening', undefined],
-            ['company', undefined],
+            ['people', Contact],
+            ['talent', Sparkles],
+            ['time', Hourglass],
+            ['pay', Wallet],
+            ['compliance', Scale],
+            ['listening', Ear],
+            ['company', Building],
             ['console', Building2],
             ['sales', HandCoins],
             ['platform', ServerCog],
