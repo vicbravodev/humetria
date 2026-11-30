@@ -58,6 +58,8 @@ final class ModuleRoutes
             'tenant.privacy.*',
             'tenant.roles.*',
             'tenant.settings.*',
+            // The «Ajustes» of one tool: its FormRequest answers 404 for a tool the company does not have.
+            'tenant.tool-settings.*',
             'tenant.work-centers.*',
             'tenant.worker-access.*',
         ];

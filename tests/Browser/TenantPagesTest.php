@@ -328,7 +328,7 @@ it('links «Privacidad de los resultados» from the owner\'s Configuración only
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
 
-    visit('/admin/acme')->click('Configuración')->click('Privacidad de resultados')->assertPathIs('/admin/acme/privacy');
+    visit('/admin/acme')->click('[data-sidebar="group-label"] >> text=Empresa')->click('Configuración')->click('Privacidad de resultados')->assertPathIs('/admin/acme/privacy');
 
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr));
 
@@ -339,7 +339,7 @@ it('links «Plan y uso» from the owner\'s Configuración only', function (): vo
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
 
-    visit('/admin/acme')->click('Configuración')->click('Plan y uso')->assertPathIs('/admin/acme/plan');
+    visit('/admin/acme')->click('[data-sidebar="group-label"] >> text=Empresa')->click('Configuración')->click('Plan y uso')->assertPathIs('/admin/acme/plan');
 
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr));
 

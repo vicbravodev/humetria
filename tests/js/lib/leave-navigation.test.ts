@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { activeChild } from '@/lib/app-navigation';
-import { operationsNavItems } from '@/lib/tool-navigation';
+import { timeNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { can } from '../support/tenant-can';
 
@@ -16,23 +16,17 @@ const acme = (manage: boolean, view = true) => ({
 });
 
 const vacations = (manage: boolean, view = true) =>
-    operationsNavItems(acme(manage, view)).find(
+    timeNavItems(acme(manage, view)).find(
         (item) => item.title === 'Vacaciones',
     );
 
 describe('the vacations in the sidebar', () => {
-    it('opens Ordena tu operación with their five pages, for whoever may view them', () => {
+    it('opens under Tiempo with their five pages, for whoever may view them', () => {
         const tenant = acme(false);
-        const items = operationsNavItems({
-            ...tenant,
-            can: { ...tenant.can, view_org_chart: true },
-        });
+        const items = timeNavItems(tenant);
         const entry = items.find((item) => item.title === 'Vacaciones');
 
-        expect(items.map((item) => item.title)).toEqual([
-            'Vacaciones',
-            'Organigrama',
-        ]);
+        expect(items.map((item) => item.title)).toEqual(['Vacaciones']);
         expect(toUrl(entry?.href ?? '')).toBe('/admin/acme/vacations');
         expect(
             (entry?.children ?? []).map((item) => [
@@ -44,11 +38,11 @@ describe('the vacations in the sidebar', () => {
             ['Solicitudes', '/admin/acme/vacations/requests'],
             ['Calendario', '/admin/acme/vacations/calendar'],
             ['Saldos', '/admin/acme/vacations/balances'],
-            ['Políticas', '/admin/acme/vacations/policies'],
+            ['Ajustes', '/admin/acme/settings/tools/vacations'],
         ]);
     });
 
-    it('keeps the settings and the import for whoever manages them', () => {
+    it('gathers the policies, the settings and the import in one Ajustes, the same for whoever manages them', () => {
         expect(
             (vacations(true)?.children ?? []).map((item) => [
                 item.title,
@@ -59,9 +53,7 @@ describe('the vacations in the sidebar', () => {
             ['Solicitudes', '/admin/acme/vacations/requests'],
             ['Calendario', '/admin/acme/vacations/calendar'],
             ['Saldos', '/admin/acme/vacations/balances'],
-            ['Políticas', '/admin/acme/vacations/policies'],
-            ['Configuración', '/admin/acme/vacations/settings'],
-            ['Importar', '/admin/acme/vacations/import'],
+            ['Ajustes', '/admin/acme/settings/tools/vacations'],
         ]);
     });
 
@@ -80,6 +72,17 @@ describe('the vacations in the sidebar', () => {
         ).toBe('Solicitudes');
         expect(
             activeChild(children, '/admin/acme/vacations/import')?.title,
-        ).toBe('Importar');
+        ).toBe('Ajustes');
+        expect(
+            activeChild(children, '/admin/acme/vacations/policies/7/edit')
+                ?.title,
+        ).toBe('Ajustes');
+        expect(
+            activeChild(children, '/admin/acme/settings/tools/vacations')
+                ?.title,
+        ).toBe('Ajustes');
+        expect(
+            activeChild(children, '/admin/acme/vacations/requests/9')?.title,
+        ).toBe('Solicitudes');
     });
 });

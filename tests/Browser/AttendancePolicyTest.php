@@ -81,20 +81,22 @@ it('shows a viewer the policy without letting them change it', function (): void
         ->assertScript('() => document.querySelector("#policy-retention_months").matches(":disabled")', true);
 });
 
-it('takes RH from the sidebar to the schedules and the policy, lighting each', function (): void {
+it('takes RH from the sidebar to the schedules and, through «Ajustes», the policy, lighting each', function (): void {
     $url = signInToPanel();
 
     visit($url)
-        ->click('Cumple la norma')
+        ->click('[data-sidebar="sidebar"] >> text=Tiempo')
         ->click('[data-sidebar="sidebar"] >> text=Asistencia')
         ->assertScript(settled(), true)
         ->click('[data-sidebar="sidebar"] >> text=Horarios')
         ->waitForText('lo que trabaje de más cuenta como tiempo extra')
         ->assertPathIs("{$url}/attendance/schedules")
         ->assertAttribute('[data-sidebar="sidebar"] a[href$="/attendance/schedules"]', 'data-active', 'true')
-        ->click('[data-sidebar="sidebar"] >> text=Política')
+        // The policy is behind Asistencia's «Ajustes», which stays lit on it.
+        ->click('[data-sidebar="sidebar"] >> text=Ajustes')
+        ->click('main a[href$="/attendance/policy"]')
         ->waitForText('Marcas fuera de zona')
         ->assertPathIs("{$url}/attendance/policy")
-        ->assertAttribute('[data-sidebar="sidebar"] a[href$="/attendance/policy"]', 'data-active', 'true')
+        ->assertAttribute('[data-sidebar="sidebar"] a[href$="/settings/tools/attendance"]', 'data-active', 'true')
         ->assertNoJavaScriptErrors();
 });

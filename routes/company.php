@@ -15,6 +15,7 @@ use App\Modules\Tenancy\Http\Controllers\RoleController;
 use App\Modules\Tenancy\Http\Controllers\RouteController;
 use App\Modules\Tenancy\Http\Controllers\SettingsToolsController;
 use App\Modules\Tenancy\Http\Controllers\TenantDashboardController;
+use App\Modules\Tenancy\Http\Controllers\ToolSettingsController;
 use App\Modules\Tenancy\Http\Controllers\WorkCenterApplicabilityController;
 use App\Modules\Tenancy\Http\Controllers\WorkCenterController;
 use App\Modules\Tenancy\Http\Controllers\WorkCenterOptionsController;
@@ -24,6 +25,7 @@ use App\Modules\Tenancy\Http\Middleware\LimitUnionToCompensation;
 use App\Modules\Tenancy\Http\Middleware\RequireRoutePermission;
 use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
 use App\Modules\Tenancy\Http\Requests\TenantRules;
+use App\Modules\Tenancy\Support\ToolSettings;
 use Illuminate\Support\Facades\Route;
 
 // Included last from routes/web.php: admin/{tenant} must not shadow the fixed pages under /admin.
@@ -81,6 +83,8 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     Route::get('admin/{tenant:slug}/plan', PlanController::class)->where('tenant', $notReserved)->name('tenant.plan');
     // «Configuración › Por herramienta»: the way into each tool's own settings.
     Route::get('admin/{tenant:slug}/settings/tools', SettingsToolsController::class)->where('tenant', $notReserved)->name('tenant.settings.tools');
+    // The «Ajustes» of one tool, the last entry of its submenu: its settings pages, for whoever may see one of them.
+    Route::get('admin/{tenant:slug}/settings/tools/{tool}', ToolSettingsController::class)->where('tenant', $notReserved)->whereIn('tool', array_keys(ToolSettings::PERMISSIONS))->name('tenant.tool-settings.show');
     Route::get('admin/{tenant:slug}/channels', [CompanyChannelsController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.channels.edit');
     Route::put('admin/{tenant:slug}/channels', [CompanyChannelsController::class, 'update'])->where('tenant', $notReserved)->name('tenant.channels.update');
     // «Privacidad de los resultados»: the owner's minimum of people per group (criterio C-23), for every anonymous tool.

@@ -68,12 +68,29 @@ it('sends the handler of complaints to the cases, from /admin and from the panel
     $this->actingAs($handler)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.complaints.index', $tenant));
 });
 
-it('sends whoever recruits to the vacancies, from /admin and from the panel', function (): void {
+// The recruiter sees Ingresos and Reclutamiento: Ingresos is under Personas, which the menu shows before Talento.
+it('sends whoever recruits to the new people\'s files, first of their pages in the menu, from /admin and from the panel', function (): void {
     $tenant = Tenant::factory()->create();
     $recruiter = memberOf($tenant, TenantRole::Recruiter);
 
-    $this->actingAs($recruiter)->get(route('dashboard'))->assertRedirect(route('tenant.recruitment.vacancies.index', $tenant));
-    $this->actingAs($recruiter)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.recruitment.vacancies.index', $tenant));
+    $this->actingAs($recruiter)->get(route('dashboard'))->assertRedirect(route('tenant.onboarding.index', $tenant));
+    $this->actingAs($recruiter)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.onboarding.index', $tenant));
+});
+
+it('sends Contabilidad, which has no panel, to Gastos, from /admin and from the panel', function (): void {
+    $tenant = Tenant::factory()->create();
+    $accounting = memberOf($tenant, TenantRole::Accounting);
+
+    expect(app(StartRoute::class)->for($accounting, $tenant))->toBe('tenant.expenses.index');
+    $this->actingAs($accounting)->get(route('dashboard'))->assertRedirect(route('tenant.expenses.index', $tenant));
+    $this->actingAs($accounting)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.expenses.index', $tenant));
+});
+
+it('sends whoever only recruits to the vacancies', function (): void {
+    $tenant = Tenant::factory()->create();
+
+    expect(app(StartRoute::class)->for(landingMemberWithOwnRole($tenant, ['view-recruitment']), $tenant))
+        ->toBe('tenant.recruitment.vacancies.index');
 });
 
 it('keeps on the panel a member of the Comisión who was also given the work centers', function (): void {
@@ -94,11 +111,11 @@ it('sends a role of the company\'s own that only sees vacations to the vacations
     $this->actingAs($person)->get(route('dashboard'))->assertRedirect(route('tenant.vacations.index', $tenant));
 });
 
-it('follows the order of the menu: NOM-037 before the vacations', function (): void {
+it('follows the order of the menu: the vacations (Tiempo) before NOM-037 (Cumplimiento)', function (): void {
     $tenant = Tenant::factory()->create();
 
     expect(app(StartRoute::class)->for(landingMemberWithOwnRole($tenant, ['view-vacations', 'view-telework']), $tenant))
-        ->toBe('tenant.telework.index');
+        ->toBe('tenant.vacations.index');
 });
 
 it('sends a manager of the channel who handles no cases to the channel', function (): void {

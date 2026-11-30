@@ -8,6 +8,7 @@ import {
     settingsEntryHref,
     settingsNavItems,
 } from '@/lib/app-navigation';
+import { peopleNavItems } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
 import { can, templateCan } from '../support/tenant-can';
 
@@ -24,20 +25,10 @@ const acme = (
             ? templateCan(role)
             : can(manageOrganization, manageMembers),
 });
-/** The company's own pages: the daily ones and «Configuración», the door to its settings. */
-const companyPages = (tenant: ReturnType<typeof acme>, isStaff: boolean) =>
-    mainNavItems(tenant, isStaff);
-
-/** The company's own pages of an owner, in the order of the menu. */
-const ACME_PAGES = [
-    '/admin/acme',
-    '/admin/acme/work-centers',
-    '/admin/acme/employees',
-    '/admin/acme/access',
-    '/admin/acme/members',
-];
-const titles = (tenant: ReturnType<typeof acme> | null) =>
-    mainNavItems(tenant, false).map((item) => item.title);
+const titles = (
+    tenant: ReturnType<typeof acme> | null,
+    pending: number | null = 3,
+) => mainNavItems(tenant, false, pending).map((item) => item.title);
 
 describe('mainNavItems', () => {
     it("points Panel at the current company's panel", () => {
@@ -56,43 +47,28 @@ describe('mainNavItems', () => {
         expect(mainNavItems(null, true)).toEqual([]);
     });
 
-    it('keeps the company pages for a superadmin inside a company they belong to', () => {
+    it('keeps Panel and Pendientes for a superadmin inside a company they belong to', () => {
         expect(
-            companyPages(acme(), true).map((item) => toUrl(item.href)),
-        ).toEqual(ACME_PAGES);
+            mainNavItems(acme(), true, 2).map((item) => toUrl(item.href)),
+        ).toEqual(['/admin/acme', '/admin/acme/pending']);
     });
 
-    it("lists the company's pages the role may open", () => {
-        expect(titles(acme())).toEqual([
-            'Panel',
-            'Centros de trabajo',
-            'Empleados',
-            'Accesos',
-            'Configuración',
-        ]);
-        expect(titles(acme(true, false))).toEqual([
-            'Panel',
-            'Centros de trabajo',
-            'Empleados',
-            'Accesos',
-        ]);
-        expect(titles(acme(false, false))).toEqual([
-            'Panel',
-            'Centros de trabajo',
-            'Accesos',
-        ]);
-    });
-
-    it('points each page at the current company', () => {
+    it('lists Panel and, for whoever some source of pending work applies to, Pendientes with its count', () => {
+        expect(titles(acme())).toEqual(['Panel', 'Pendientes']);
+        expect(mainNavItems(acme(), false, 3)[1]?.badge).toBe(3);
+        expect(titles(acme(false, false), 0)).toEqual(['Panel', 'Pendientes']);
         expect(
-            companyPages(acme(), false).map((item) => toUrl(item.href)),
-        ).toEqual(ACME_PAGES);
+            mainNavItems(acme(), false, null).map((item) => item.title),
+        ).toEqual(['Panel']);
+        expect(mainNavItems(acme(), false).map((item) => item.title)).toEqual([
+            'Panel',
+        ]);
     });
 });
 
 describe('mainNavItems for the committee', () => {
-    it('shows nothing: its only page is NOM-037', () => {
-        expect(titles(acme(false, false, 'committee'))).toEqual([]);
+    it('shows nothing without pending work: its pages are its standards', () => {
+        expect(titles(acme(false, false, 'committee'), null)).toEqual([]);
     });
 });
 
@@ -147,7 +123,7 @@ describe('complianceNavItems', () => {
             ['Documentos', '/admin/acme/telework/documents'],
             ['Capacitación', '/admin/acme/telework/trainings'],
             ['Avisos', '/admin/acme/telework/notices'],
-            ['Configuración', '/admin/acme/telework/settings'],
+            ['Ajustes', '/admin/acme/settings/tools/nom037'],
         ]);
         expect(subLinks(acme(false, false, 'viewer'))).toEqual([
             ['Centros', '/admin/acme/telework'],
@@ -155,7 +131,7 @@ describe('complianceNavItems', () => {
         ]);
     });
 
-    it('lists the NOM-035 sub-links for who may read each: evaluations, Programas, policy and disclosure', () => {
+    it('lists the NOM-035 sub-links for who may read each: evaluations, Programas and the Ajustes with its policy and disclosure', () => {
         const subLinks = (tenant: ReturnType<typeof acme>) =>
             (
                 complianceNavItems(tenant).find(
@@ -171,11 +147,11 @@ describe('complianceNavItems', () => {
         expect(subLinks(tenant)).toEqual([
             ['Evaluaciones', '/admin/acme/campaigns'],
             ['Programas', '/admin/acme/programs'],
-            ['Política y difusión', '/admin/acme/disclosure'],
+            ['Ajustes', '/admin/acme/settings/tools/nom035'],
         ]);
         expect(subLinks(without({ view_interventions: false }))).toEqual([
             ['Evaluaciones', '/admin/acme/campaigns'],
-            ['Política y difusión', '/admin/acme/disclosure'],
+            ['Ajustes', '/admin/acme/settings/tools/nom035'],
         ]);
         expect(subLinks(without({ view_disclosure: false }))).toEqual([
             ['Evaluaciones', '/admin/acme/campaigns'],
@@ -223,12 +199,13 @@ describe('settingsEntryHref', () => {
 describe('navTrail', () => {
     const sections = [
         { label: 'Acme', items: mainNavItems(acme(), false) },
+        { label: 'Personas', items: peopleNavItems(acme()) },
         { label: 'Cumplimiento', items: complianceNavItems(acme()) },
     ];
 
     it('names the section and the page on a page of the sidebar', () => {
         expect(navTrail(sections, '/admin/acme/employees')).toEqual([
-            { title: 'Acme' },
+            { title: 'Personas' },
             { title: 'Empleados' },
         ]);
     });

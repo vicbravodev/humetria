@@ -1,7 +1,8 @@
 import type { BreadcrumbItem } from '@/types';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 /**
- * The breadcrumbs of a page of Clima or Pulso: their family first, as the sidebar groups them, then the tool (a link
+ * The breadcrumbs of a page of Clima or Pulso: their group first («Escucha»), as the sidebar groups them, then the tool (a link
  * when something follows it) and the rest.
  */
 export function engagementTrail(
@@ -10,7 +11,7 @@ export function engagementTrail(
     ...rest: BreadcrumbItem[]
 ): BreadcrumbItem[] {
     return [
-        { title: 'Escucha a tu gente' },
+        { title: NAV_GROUPS.listening },
         rest.length === 0 ? { title: tool } : { title: tool, href: toolHref },
         ...rest,
     ];
