@@ -7,9 +7,11 @@ namespace App\Modules\Recruitment\Http\Controllers\Panel;
 use App\Modules\Recruitment\Actions\AnswerDataRequest;
 use App\Modules\Recruitment\Actions\ExportCandidateData;
 use App\Modules\Recruitment\Actions\RecordDataRequestDelivery;
+use App\Modules\Recruitment\Actions\RectifyCandidateData;
 use App\Modules\Recruitment\Actions\ResendDataRequestAnswer;
 use App\Modules\Recruitment\Http\Requests\AnswerDataRequestRequest;
 use App\Modules\Recruitment\Http\Requests\DataRequestDeliveryRequest;
+use App\Modules\Recruitment\Http\Requests\RectifyCandidateDataRequest;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Support\PrivacyPage;
@@ -52,6 +54,15 @@ final readonly class PrivacyController
         Inertia::flash('toast', $answered
             ? ['type' => 'success', 'message' => 'Registramos la respuesta y le escribimos a la persona.']
             : ['type' => 'info', 'message' => 'Esta solicitud ya estaba atendida.']);
+
+        return back();
+    }
+
+    /** «Corregir datos» of a rectification: the name and the phone, and the request answered. */
+    public function rectify(RectifyCandidateDataRequest $request, RectifyCandidateData $rectify): RedirectResponse
+    {
+        $rectify->handle($request->dataRequest(), $request->name(), $request->mobile(), $request->userId());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Corregimos sus datos y le escribimos a la persona.']);
 
         return back();
     }
