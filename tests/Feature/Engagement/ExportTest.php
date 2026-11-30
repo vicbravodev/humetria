@@ -10,6 +10,7 @@ use App\Modules\Engagement\Support\Results\ResultsCsv;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
 use Illuminate\Support\Facades\Log;
 
 mutates(ResultsCsv::class);
@@ -117,4 +118,33 @@ it('writes a cell that starts like a formula as text', function (): void {
     $rows = climateExportRows($this->tenant, $survey, '?cut=area');
 
     expect($rows[1][0])->toBe('\'=HYPERLINK("http://x")');
+});
+
+it('never lets one cut be subtracted from another for a question some people skipped', function (): void {
+    // Every cell has 6 people, but only 2 of Ventas in Corporativo answered the goals: Ventas (8) minus Norte (6) would be them.
+    [$north, $corporate] = WorkCenter::factory()->count(2)->create(['tenant_id' => $this->tenant->id]);
+    $sales = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ventas']);
+    $admin = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Administración']);
+    $survey = climateResultsSurvey($this->tenant, 6, fn (): array => ['clarity.goals' => 4], ['work_center_id' => $north->id, 'area_id' => $sales->id]);
+    foreach ([[$corporate, $sales, 2, 1], [$corporate, $sales, 4, null], [$corporate, $admin, 6, 4]] as [$center, $area, $times, $goals]) {
+        foreach (range(1, $times) as $ignored) {
+            Response::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'work_center_id' => $center->id, 'area_id' => $area->id, 'answers' => ['clarity.goals' => $goals]]);
+        }
+    }
+
+    $this->actingAs($this->hr);
+    $counts = [];
+    foreach (['', '?cut=work_center', '?cut=area'] as $query) {
+        foreach (array_slice(climateExportRows($this->tenant, $survey, $query), 1) as $row) {
+            if ($row[2] === 'Conozco las principales metas que busca alcanzar esta empresa.' && $row[6] !== '') {
+                $counts[] = (int) $row[6];
+            }
+        }
+    }
+
+    foreach ($counts as $a) {
+        foreach ($counts as $b) {
+            expect(abs($a - $b) === 0 || abs($a - $b) >= 5)->toBeTrue('Two exported groups differ by '.abs($a - $b).': '.implode(', ', $counts));
+        }
+    }
 });
