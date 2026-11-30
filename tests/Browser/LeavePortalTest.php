@@ -148,10 +148,13 @@ it('lets a person ask for days and see the request waiting', function (bool $dar
     expect(LeaveRequest::query()->sole()->only(['employee_id', 'note', 'working_days']))->toBe(['employee_id' => $portal['ana']->id, 'note' => 'Viaje familiar', 'working_days' => 9]);
 })->with($looks);
 
-/** A thumb on the grip, moved down by `by` px in ten steps and let go anywhere: it says whether the sheet is still open. */
+/**
+ * A thumb on the grip, moved down by `by` px in ten steps and let go anywhere: it says whether the sheet is still open.
+ * It takes a second, so it runs once (`runOnce()`): sent again, a second pull would answer the question the first one asked.
+ */
 function pullSheet(int $by): string
 {
-    return <<<JS
+    return runOnce(<<<JS
         () => new Promise((resolve) => {
             const open = () => document.querySelector('[data-sheet-grip]') !== null;
             if (!open()) { resolve(false); return; }
@@ -168,7 +171,7 @@ function pullSheet(int $by): string
             };
             setTimeout(move, 30);
         })
-        JS;
+        JS);
 }
 
 // On a phone the form is a sheet from the bottom that the thumb pulls down to close (BottomSheet); a short pull goes back.
