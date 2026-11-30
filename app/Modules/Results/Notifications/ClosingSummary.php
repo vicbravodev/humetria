@@ -19,6 +19,14 @@ final class ClosingSummary extends Notification implements MailBag, ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /** The colors of the risk levels in the design system, Nulo to Muy alto. */
     private const array COLORS = ['#5a9c91', '#2b7f74', '#a47f2c', '#bc6a48', '#9a3b26'];
 

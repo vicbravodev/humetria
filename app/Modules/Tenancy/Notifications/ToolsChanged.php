@@ -21,6 +21,14 @@ final class ToolsChanged extends Notification implements MailBag, ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  list<string>  $added  names of the tools now on.
      * @param  list<string>  $removed  names of the tools that stop.

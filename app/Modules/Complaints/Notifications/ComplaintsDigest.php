@@ -19,6 +19,14 @@ final class ComplaintsDigest extends Notification implements MailBag, ShouldQueu
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  int  $open  the open cases assigned to the person, what the subject counts
      * @param  list<string>  $lines
