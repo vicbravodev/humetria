@@ -127,7 +127,10 @@ it('does not take as in force an evaluation that closed with no answers', functi
             'stage' => 2,
             'href' => route('tenant.campaigns.index', $this->tenant),
             'action' => 'Evaluar',
-        ]));
+        ])
+        // Sharing, the Programa and the report wait for an evaluation in force, as for a center that grew (C-58).
+        ->where('route.done', fn ($done): bool => collect($done)->slice(3)->values()->all() === [false, false, false])
+        ->where('rows', fn ($rows): bool => collect($rows)->slice(3)->every(fn (array $row): bool => $row['state'] === 'missing' && $row['detail'] === 'Llega al cerrar la evaluación' && $row['href'] === null)));
     $this->get(route('tenant.nom035.inspection', [$this->tenant, $this->center->id]))
         ->assertInertia(fn (Assert $page) => $page->where('ready', fn ($rows): bool => ! collect($rows)->contains('numeral', '7.1 y 7.9')));
 });

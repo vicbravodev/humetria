@@ -11,23 +11,26 @@ use App\Modules\Tenancy\Data\RouteProgress;
  * needs it, sharing the results, acting on the risks and the report. What follows the evaluation is read from the latest
  * one closed within the cycle, so it waits while none is; a center of up to 15 people has no chapter 7 to meet (num. 2 a),
  * so sharing, the Programa and the report are done for it. An evaluation that missed the guide the center owes since it grew
- * is not in force (criterio C-58), nor one that closed with no answers (C-57). With every stage done the line says until
- * when, the cycle.
+ * is not in force (criterio C-58), nor one that closed with no answers (C-57): what follows either waits for one that is.
+ * With every stage done the line says until when, the cycle.
  */
 final class Nom035Stages
 {
     public static function from(Nom035Facts $facts): RouteProgress
     {
         $closed = $facts->standing === 'up_to_date';
-        $evaluated = $closed && $facts->outgrown === null;
+        $inForce = $closed && $facts->outgrown === null;
+        $evaluated = $inForce && $facts->unanswered() === null;
         $small = $facts->onlyGuideOne;
+        // Chapter 7 does not apply to a small center however many answered; for the rest it waits for answers to act on.
+        $followed = $small ? $inForce : $evaluated;
         $stages = [
             $facts->policy,
-            $evaluated && $facts->unanswered() === null,
+            $evaluated,
             $closed && $facts->toChannel === 0,
-            $evaluated && ($small || $facts->shared),
-            $evaluated && ($small || $facts->program === null || $facts->program === 'done'),
-            $evaluated && ($small || $facts->reported),
+            $followed && ($small || $facts->shared),
+            $followed && ($small || $facts->program === null || $facts->program === 'done'),
+            $followed && ($small || $facts->reported),
         ];
         $left = array_search(false, $stages, true);
 

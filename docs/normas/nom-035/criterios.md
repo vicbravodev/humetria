@@ -1,6 +1,6 @@
 # Criterios de aplicación de la NOM-035-STPS-2018 en Humetría
 
-Versión 1.12 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
+Versión 1.13 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
 instrumento en el sistema: `dof-2018-10-23`).
 
 Este documento explica **cómo aplica Humetría la NOM-035 y por qué**. Cada criterio dice qué hace la plataforma, qué
@@ -787,8 +787,12 @@ sí contestó la Guía II o III se avisan aparte: no se mezclan con la muestra.
 
 Una evaluación que cerró **sin ninguna respuesta** de las personas que invitó no midió nada: no la damos por vigente. La
 ruta, la hoja de inspección, el tablero, la tarjeta del centro y Humi la dejan en ámbar («Cerrada el 2 nov 2026 sin respuestas: contestaron 0 de 30»)
-hasta que se evalúe de nuevo. Con al menos una respuesta sigue vigente: no fijamos otro umbral, porque la norma no lo
-tiene. Una evaluación sin nadie invitado (todas las invitaciones canceladas, «0 de 0») queda como estaba.
+hasta que se evalúe de nuevo. Sin resultados no hay nada que compartir, atender ni informar: como con un centro que
+creció (C-58), las etapas que siguen (compartir los resultados, 7.8; el Programa de intervención, 8.3 a 8.5; el informe,
+7.7) esperan a una evaluación vigente y dicen «Llega al cerrar la evaluación», no «Tus resultados no piden un programa».
+Un centro de hasta 15 personas no tiene capítulo 7 que esperar (C-02, num. 2 a): a él solo se le pide evaluar de nuevo. Con al
+menos una respuesta sigue vigente: no fijamos otro umbral, porque la norma no lo tiene. Una evaluación sin nadie invitado
+(todas las invitaciones canceladas, «0 de 0») queda como estaba.
 
 **Qué dice la norma.** 7.9: la evaluación se repite al menos cada dos años; II.2 c) y III.2 c): se aplica a todos los
 trabajadores o a la muestra. No existe un umbral de participación.
@@ -912,3 +916,4 @@ un centro certificado puede publicar el texto de 5.7 d y listo.
 | 1.10 | 2026-11-30 | Nuevo C-58: la vigencia de una evaluación no sobrevive a un cambio de tramo (15/16, 50/51); la evaluación queda en ámbar hasta aplicar la guía que hoy le toca al centro. |
 | 1.11 | 2026-11-30 | C-28: quién espera canalización se cuenta en toda campaña del centro con Guía I (abierta, anterior o por acontecimiento) y sin quien se dio de baja. |
 | 1.12 | 2026-11-30 | C-57: una evaluación que cerró sin ninguna respuesta no está vigente; queda en ámbar hasta evaluar de nuevo (hallazgo N35-4). |
+| 1.13 | 2026-11-30 | C-57: tras una evaluación que cerró sin respuestas, compartir, el Programa y el informe esperan a una vigente, como en C-58 (hallazgo N35-4). |

@@ -81,9 +81,12 @@ it('asks again for the evaluation of a center that grew past the guides it appli
         ->and(Nom035Stages::from(nom035(outgrown: $guide, draft: true))->status)->toBe('lanza la evaluación');
 })->with(['II', 'III']);
 
-// N35-4 (criterio C-57): an evaluation that closed with no answers is not in force; what follows it is read as before.
+// N35-4 (criterio C-57): an evaluation that closed with no answers is not in force, and what follows it waits for one that
+// is, as for a center that grew (C-58): there are no results to share, act on or report.
 it('asks again for an evaluation that closed with no answers', function (): void {
-    expect(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 30])))->toEqual(new RouteProgress(true, [true, false, true, true, true, true], 'tu evaluación cerró sin respuestas: evalúa de nuevo'))
-        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 1, 'target' => 30]))->done[1])->toBeTrue()
-        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 0]))->done[1])->toBeTrue();
+    expect(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 30])))->toEqual(new RouteProgress(true, [true, false, true, false, false, false], 'tu evaluación cerró sin respuestas: evalúa de nuevo'))
+        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 1, 'target' => 30]))->done)->toBe([true, true, true, true, true, true])
+        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 0]))->done)->toBe([true, true, true, true, true, true])
+        // A center of up to 15 people has no chapter 7 to wait for (num. 2 a): only its evaluation is asked again.
+        ->and(Nom035Stages::from(nom035(onlyGuideOne: true, shared: false, program: 'none', reported: false, closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 8]))->done)->toBe([true, false, true, true, true, true]);
 });

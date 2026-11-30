@@ -31,8 +31,9 @@ final readonly class Nom035Rows
     public function for(string $tenantSlug, string $workCenterId, Nom035Facts $facts, ?CampaignRecord $evaluated, ?string $channelAt): array
     {
         $evaluation = $evaluated?->id;
-        // What follows an evaluation that missed the guide owed since the center grew waits for the one that applies it.
-        $followed = $facts->outgrown === null ? $evaluation : null;
+        // What follows an evaluation that missed the guide owed since the center grew (C-58), or that closed with no answers
+        // (C-57), waits for one in force: there are no results to share, act on or report.
+        $followed = $facts->outgrown === null && $facts->unanswered() === null ? $evaluation : null;
 
         return [
             $this->policy($tenantSlug, $workCenterId, $facts),
