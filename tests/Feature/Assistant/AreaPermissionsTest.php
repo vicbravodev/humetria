@@ -97,7 +97,8 @@ it('keeps telling the templates what they always told', function (TenantRole $ro
 
     expect(overviewKeys($scope))->toBe($keys);
 })->with([
-    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
+    // The brand only to the owner, who changes it (Configuración › Marca).
+    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access', 'brand']],
     'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
     'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
 ]);
