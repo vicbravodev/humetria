@@ -11,11 +11,11 @@ namespace App\Modules\Messaging\Contracts;
 interface DeliveryOutcomes
 {
     /**
-     * Of these message ids, the ones whose status is not delivered or read. An id with no message (the retention may have deleted
-     * it) is not said to be undelivered: nothing is known about it.
+     * Of these message ids of the company, the ones whose status is not delivered or read. An id with no message of that company
+     * (the retention may have deleted it, or it is another company's) is not said to be undelivered: nothing is known about it.
      *
      * @param  list<string>  $deliveryIds
      * @return list<string>
      */
-    public function undelivered(array $deliveryIds): array;
+    public function undelivered(string $tenantId, array $deliveryIds): array;
 }
