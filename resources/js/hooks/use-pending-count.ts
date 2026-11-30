@@ -8,8 +8,12 @@ let last: HeldPending | null = null;
 
 /** How many things wait for the person in Pendientes, for the menu; null while none is known or none applies. */
 export function usePendingCount(): number | null {
-    const { pending, tenant } = usePage().props;
-    const shown = heldPending(pending, tenant?.slug ?? null, last);
+    const { auth, pending, tenant } = usePage().props;
+    const shown = heldPending(
+        pending,
+        tenant === null ? null : { user: auth.user.id, tenant: tenant.slug },
+        last,
+    );
 
     useEffect(() => {
         last = shown;
