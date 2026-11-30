@@ -118,5 +118,5 @@ it('never lists the centers of another company', function (): void {
 });
 
 it('sends a guest to sign in', function (): void {
-    $this->get(centersUrl())->assertRedirect(route('login'));
+    $this->get(centersUrl())->assertRedirect(route('company.login', 'acme'));
 });

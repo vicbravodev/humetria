@@ -14,6 +14,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Modules\Billing\Exceptions\MailQuotaExceeded;
 use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
 use App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded;
+use App\Support\CompanySignInLink;
 use App\Support\PostHogExceptions;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -41,6 +42,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(SecurityHeaders::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        // A guest who opens a page of a company's panel goes to that company's own sign-in (M4), which brings them back to the
+        // page; anything else, to the general one. A company that is not there answers there the same 404 as its sign-in.
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            $slug = $request->route()?->originalParameter('tenant');
+
+            return is_string($slug) && CompanySignInLink::within('/'.$request->path(), $slug) ? route('company.login', $slug) : route('login');
+        });
 
         $middleware->web(append: [
             // The id first, so even a revoked request's log line has one.

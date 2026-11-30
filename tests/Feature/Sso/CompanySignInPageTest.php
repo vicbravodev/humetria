@@ -232,3 +232,34 @@ it('sends a refusal of another company\'s single sign-on to the general sign-in,
 
     ssoCallback($tenant)->assertRedirect(route('login'))->assertSessionHasErrors('sso');
 });
+
+it('sends a guest who opens a page of a company to that company\'s sign-in, and back to the page once signed in', function (): void {
+    $member = memberOf(Tenant::factory()->create(['slug' => 'acme']), TenantRole::Hr);
+
+    $this->get('/admin/acme/complaints?estado=abiertos')->assertRedirect(route('company.login', 'acme'));
+    $this->get(route('company.login', 'acme'))->assertOk();
+    expect(CompanySignIn::slug(session()->driver()))->toBe('acme');
+
+    $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertRedirect(url('/admin/acme/complaints?estado=abiertos'));
+});
+
+it('sends a guest of a company that does not exist, or was suspended or archived, to the same 404 its sign-in gives', function (string $slug): void {
+    Tenant::factory()->suspended()->create(['slug' => 'suspendida']);
+    Tenant::factory()->archived()->create(['slug' => 'archivada']);
+
+    $this->get("/admin/{$slug}/complaints")->assertRedirect(route('company.login', $slug));
+    $this->get(route('company.login', $slug))->assertNotFound();
+})->with(['nadie', 'suspendida', 'archivada']);
+
+it('keeps sending a guest of any page outside a company to the general sign-in', function (string $path): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+
+    $this->get(str_replace('{id}', (string) $tenant->id, $path))->assertRedirect(route('login'));
+})->with(['the panel' => '/admin', 'the console of a company' => '/admin/companies/{id}']);
+
+it('answers 401 to a guest who asks a page of a company for JSON', function (): void {
+    Tenant::factory()->create(['slug' => 'acme']);
+
+    $this->getJson('/admin/acme/complaints')->assertUnauthorized();
+});

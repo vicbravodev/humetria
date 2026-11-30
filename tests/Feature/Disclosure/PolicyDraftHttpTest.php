@@ -43,7 +43,7 @@ it('closes the whole disclosure to the Comisión and to the handlers of complain
 })->with([TenantRole::Committee, TenantRole::Complaints]);
 
 it('sends a guest to sign in', function (): void {
-    $this->get(($this->url)('policy'))->assertRedirect(route('login'));
+    $this->get(($this->url)('policy'))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('starts the draft and shows its sections with what each allows', function (): void {

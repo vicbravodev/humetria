@@ -291,7 +291,7 @@ it('lets a viewer nowhere and sends a guest to sign in', function (): void {
     registerCommittee()->assertForbidden();
 
     auth()->logout();
-    $this->get(route('tenant.telework.committee.show', [$this->tenant, $this->center->id]))->assertRedirect(route('login'));
+    $this->get(route('tenant.telework.committee.show', [$this->tenant, $this->center->id]))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('lets an owner manage the committee', function (): void {

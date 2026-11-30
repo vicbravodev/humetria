@@ -90,7 +90,7 @@ it('answers 404 for a company the person does not belong to', function (): void 
 });
 
 it('sends a guest to the login', function (): void {
-    $this->post(route('tenant.first-steps.welcome', $this->tenant))->assertRedirect(route('login'));
+    $this->post(route('tenant.first-steps.welcome', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('logs first_steps.welcomed, first_steps.hidden and first_steps.shown with tenant_id and user_id', function (): void {

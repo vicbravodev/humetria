@@ -101,7 +101,7 @@ it('lets owner, RH and the viewer read it, and not the Comisión', function (Ten
 ]);
 
 it('sends a guest to sign in', function (): void {
-    $this->get(route('tenant.interventions.index', $this->tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.interventions.index', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('asks the database for a fixed number of queries, however many Programas there are', function (): void {

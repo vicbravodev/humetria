@@ -71,7 +71,7 @@ it('answers 404 to a superadmin who is not a member', function (): void {
 it('sends guests to the login', function (): void {
     $tenant = Tenant::factory()->create();
 
-    $this->get(route('tenant.dashboard', $tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.dashboard', $tenant))->assertRedirect(route('company.login', $tenant->slug));
 });
 
 it('records the company on audit entries written inside it', function (): void {

@@ -26,7 +26,7 @@ it('lives at /admin/{slug}/work-centers', function (): void {
 it('sends guests to the login and stores nothing', function (): void {
     $tenant = Tenant::factory()->create();
 
-    $this->post(route('tenant.work-centers.store', $tenant), workCenterForm())->assertRedirect(route('login'));
+    $this->post(route('tenant.work-centers.store', $tenant), workCenterForm())->assertRedirect(route('company.login', $tenant->slug));
 
     expect(WorkCenter::query()->withoutGlobalScopes()->count())->toBe(0);
 });

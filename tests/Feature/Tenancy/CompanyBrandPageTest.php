@@ -34,7 +34,7 @@ it('lives at /admin/{company}/brand', function (): void {
 });
 
 it('sends guests to the login', function (): void {
-    $this->get(route('tenant.brand.edit', 'acme'))->assertRedirect(route('login'));
+    $this->get(route('tenant.brand.edit', 'acme'))->assertRedirect(route('company.login', 'acme'));
 });
 
 it('shows the owner a company with no brand yet', function (): void {
