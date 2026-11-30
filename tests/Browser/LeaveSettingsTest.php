@@ -79,7 +79,7 @@ it('asks before closing a side panel with changes, and keeps them when the perso
         ->assertPresent(FORM_SHEET)
         ->assertScript('() => document.activeElement?.textContent', 'Seguir editando')
         ->keys(':focus', 'Escape')
-        ->assertScript(eventually('() => document.querySelector(\'[data-slot="dialog-content"]\') === null && document.querySelector("#holiday-name")?.value === "Día de la fundación"'), true)
+        ->assertScript(eventually('() => document.querySelector(\'[data-slot="dialog-content"]\') === null && document.activeElement?.id === "holiday-name" && document.activeElement.value === "Día de la fundación"'), true)
         ->click(FORM_SHEET.' button:has-text("Cancelar")')
         ->assertSee('¿Descartar los cambios?')
         ->click('[data-slot="dialog-content"] button:has-text("Descartar")')
