@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Sso\Actions\OpenSsoSignIn;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\CompanySignIn;
 use App\Support\CompanySignInLink;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
@@ -38,9 +39,13 @@ final class CompanySignInController extends Controller
         }
 
         // Where the person was already going (an invitation, a page of the panel) wins over the company, not over the link.
-        if ($page !== null || ! $request->session()->has('url.intended')) {
-            redirect()->setIntendedUrl($page ?? route('tenant.dashboard', $brief->slug));
+        $intended = $page !== null || ! $request->session()->has('url.intended') ? $page ?? route('tenant.dashboard', $brief->slug) : null;
+
+        if ($intended !== null) {
+            redirect()->setIntendedUrl($intended);
         }
+
+        CompanySignIn::start($request->session(), $brief->slug, $intended);
 
         // Its brand reaches the page as it does inside the company (the shared `brand`).
         $companies->enter($brief->id);

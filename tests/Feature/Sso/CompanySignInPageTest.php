@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\CompanySignIn;
 use Inertia\Testing\AssertableInertia as Assert;
+
+mutates(CompanySignIn::class);
 
 // M4 (docs/marca-compartida): the sign-in of one company, with its logo, accent and name, that lands in it. The form is Fortify's
 // own (login.store): passwords, passkeys, 2FA and their throttles are the general sign-in's.
@@ -140,3 +143,36 @@ it('goes nowhere but into the company in the address, whatever the link says', f
     'outside the panel' => '/me/acme',
     'a space' => '/admin/acme/ x',
 ]);
+
+it('does not carry the company into the general sign-in: whoever leaves for it lands where the general sign-in sends them', function (string $entry): void {
+    Tenant::factory()->create(['slug' => 'acme']);
+    $stranger = memberOf(Tenant::factory()->create(['slug' => 'beta']), TenantRole::Hr);
+
+    $this->get($entry)->assertOk();
+    $this->get(route('login'))->assertOk();
+
+    $this->post(route('login.store'), ['email' => $stranger->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+})->with(['the sign-in' => '/admin/acme/login', 'the sign-in of an email' => '/admin/acme/login?to=/admin/acme/complaints']);
+
+it('keeps, on the general sign-in, where the person was going before the company\'s sign-in', function (): void {
+    $member = memberOf(Tenant::factory()->create(['slug' => 'acme']), TenantRole::Hr);
+    redirect()->setIntendedUrl('/admin/invitations/abc');
+
+    $this->get('/admin/acme/login')->assertOk();
+    $this->get(route('login'))->assertOk();
+
+    $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertRedirect('/admin/invitations/abc');
+});
+
+it('keeps, on the general sign-in, the page of the panel that sent a guest there', function (): void {
+    $member = memberOf(Tenant::factory()->create(['slug' => 'acme']), TenantRole::Hr);
+
+    $this->get('/admin/acme/login')->assertOk();
+    $this->get('/admin/acme/complaints')->assertRedirect();
+    $this->get(route('login'))->assertOk();
+
+    $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertRedirect(url('/admin/acme/complaints'));
+});
