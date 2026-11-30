@@ -19,8 +19,8 @@ use App\Modules\Tenancy\Models\Tenant;
 mutates(EmployeeRecordController::class, RecordPages::class);
 
 /** The queries of the record of a person, whatever the number of entries and requests (the session and the panel frame included). */
-// One more since the menu counts what waits in Vacaciones for whoever manages it (Pendientes).
-const LEAVE_RECORD_QUERIES = 34;
+// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
+const LEAVE_RECORD_QUERIES = 35;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));

@@ -17,8 +17,8 @@ use App\Modules\Tenancy\Models\WorkCenter;
 mutates(CalendarController::class, CalendarPages::class);
 
 /** The queries of the calendar, whatever the number of people on the page (the session and the panel frame included). */
-// One more since the menu counts what waits in Vacaciones for whoever manages it (Pendientes).
-const LEAVE_CALENDAR_QUERIES = 21;
+// Two more since the menu counts what waits in Pendientes for whoever manages vacations and attendance (one each).
+const LEAVE_CALENDAR_QUERIES = 22;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
