@@ -224,6 +224,20 @@ it('colors the phone\'s status bar like the page, light and dark, only in the pe
     }
 });
 
+it('names the app on an iPhone\'s home screen with the short name of its manifest, only in the person\'s pages', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme']);
+    resolve(CompanyModules::class)->syncPlan($tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    $short = $this->get('/me/acme/manifest.webmanifest')->json('short_name');
+
+    foreach (['/me/acme', '/me/acme/punch', '/me/acme/offline'] as $url) {
+        expect(headValue(xpathOf($this->get($url)->assertOk()->getContent()), '//head/meta[@name="apple-mobile-web-app-title"]'))->toBe($short)->toBe('Acme Industr');
+    }
+
+    foreach (['/', '/privacy-notice', '/a/acme/kiosk', '/me/no-existe'] as $url) {
+        expect($this->get($url)->getContent())->not->toContain('apple-mobile-web-app-title');
+    }
+});
+
 it('tells the person\'s pages the worker is switched off', function (): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']);
     resolve(CompanyModules::class)->syncPlan($tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));

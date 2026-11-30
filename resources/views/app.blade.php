@@ -55,6 +55,10 @@
             {{-- The phone's status bar takes the page's own background, light and dark (the tokens of resources/css/app.css). --}}
             <meta name="theme-color" content="#fbfdfc" media="(prefers-color-scheme: light)">
             <meta name="theme-color" content="#0f1716" media="(prefers-color-scheme: dark)">
+            @if (is_string($appName = data_get($page['props']['brand'] ?? null, 'name')))
+                {{-- The name iOS proposes for the icon: the manifest's short name (12 characters, InstallableAppController::shortName). --}}
+                <meta name="apple-mobile-web-app-title" content="{{ Illuminate\Support\Str::limit($appName, 12, '') }}">
+            @endif
             @if (config('worker_access.pwa_sw_kill'))
                 {{-- The service worker is switched off (PWA_SW_KILL): the page neither registers it nor keeps the one that is there. --}}
                 <meta name="pwa-sw-kill" content="1">

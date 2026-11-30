@@ -15,6 +15,8 @@
         @endif
 
         <title>{{ $company }}</title>
+        {{-- The name iOS proposes for the icon: the manifest's short name. --}}
+        <meta name="apple-mobile-web-app-title" content="{{ $shortName }}">
 
         <style nonce="{{ Vite::cspNonce() }}">
             html {

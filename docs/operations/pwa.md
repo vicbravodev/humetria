@@ -8,7 +8,9 @@ teléfonos reales. El diseño está en `docs/superpowers/specs/2026-11-20-worker
 
 ## 1. Qué es
 
-- **Manifest** por empresa: `/me/{slug}/manifest.webmanifest` (nombre de la empresa, íconos 192 y maskable).
+- **Manifest** por empresa: `/me/{slug}/manifest.webmanifest` (nombre de la empresa, íconos 192 y maskable). Con registro de
+  jornada lleva `shortcuts` (Marcar, Mi semana, Mi portal: dejar presionado el ícono en Android). Las páginas de `/me/{slug}` y el
+  cascarón llevan `apple-mobile-web-app-title` con el mismo `short_name` (12 caracteres), el nombre que iOS propone al instalar.
 - **Service worker**: `/me/{slug}/sw.js`, con alcance `/me/{slug}`. El archivo vive en una carpeta más angosta que su alcance,
   por eso la respuesta lleva la cabecera `Service-Worker-Allowed`. Guarda solo archivos del build y el cascarón; nunca HTML de
   Inertia ni datos de personas.
@@ -160,7 +162,7 @@ La lista consolidada del PR. Quien la corre anota resultado y fecha.
 |---|---|---|---|---|
 | ≥ 2 Android (uno viejo o con Play services desactualizado), app instalada | Firmar sin conexión con la llave de acceso, con «reintentar una vez» | Firma | ≥ 4 de 5 intentos por teléfono; si no, solo llave del dispositivo en Android | Validado por el dueño con los datos del 2026-11-20; no se repite. |
 | Android, app instalada | `navigator.storage.persist()` y cerrar la app con marcas en cola | Concedido; el contador sigue | 3 de 3 | |
-| iPhone (Safari, manual) y Android (Chrome) | Instalar | Nombre de la empresa; ícono 192 y maskable sin recorte | 1 de 1 por sistema | |
+| iPhone (Safari, manual) y Android (Chrome) | Instalar | Nombre de la empresa (en iPhone, el nombre corto de `apple-mobile-web-app-title`); ícono 192 y maskable sin recorte; en Android, dejar presionado el ícono ofrece Marcar, Mi semana y Mi portal | 1 de 1 por sistema | |
 | iPhone y Android, instalada | Cerrar la app, modo avión, abrir desde el ícono | Abre Marcar sin conexión (el cascarón) | 3 de 3 | |
 | iPhone y Android | Marcar con QR y sin QR en modo avión; volver la conexión | «Guardada sin conexión», contador, se entrega sola y Recursos Humanos la ve | 3 de 3 | |
 | iPhone y Android | Señal intermitente: modo avión justo después de enviar | Al reintentar, `duplicate`; se borra del teléfono | 2 de 2 | |

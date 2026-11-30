@@ -26,19 +26,26 @@ final readonly class InstallableAppController
     /**
      * The manifest of the company of the slug. The app is one per company, inside `/me/{slug}`; the icon opens Marcar when
      * the company has the registro de jornada (without the module, Marcar answers 404) and the person's start otherwise.
+     * With it, a long press of the icon offers Marcar, Mi semana and Mi portal; without it there is only the start to open.
      */
     public function manifest(string $tenant): JsonResponse
     {
         $company = $this->companies->current();
         $home = route('worker.home', $tenant, absolute: false);
         $punch = route('attendance.device.punch.show', $tenant, absolute: false);
+        $marks = $company->allows('attendance');
+        $shortcuts = $marks ? ['shortcuts' => [
+            ['name' => 'Marcar', 'url' => $punch],
+            ['name' => 'Mi semana', 'url' => route('attendance.device.week.show', $tenant, absolute: false)],
+            ['name' => 'Mi portal', 'url' => $home],
+        ]] : [];
 
         return response()->json([
             'id' => $punch,
             'scope' => $home,
-            'start_url' => $company->allows('attendance') ? $punch : $home,
+            'start_url' => $marks ? $punch : $home,
             'name' => $company->tradeName,
-            'short_name' => Str::limit($company->tradeName, 12, ''),
+            'short_name' => self::shortName($company->tradeName),
             'lang' => 'es-MX',
             'dir' => 'ltr',
             'display' => 'standalone',
@@ -50,7 +57,14 @@ final readonly class InstallableAppController
                 ['src' => '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
                 ['src' => '/app-icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
+            ...$shortcuts,
         ], headers: ['Content-Type' => 'application/manifest+json']);
+    }
+
+    /** The name under the icon: the trade name cut to 12 characters, the same in the manifest and in the meta iOS reads. */
+    public static function shortName(string $tradeName): string
+    {
+        return Str::limit($tradeName, 12, '');
     }
 
     /**
@@ -85,6 +99,7 @@ final readonly class InstallableAppController
 
         return view('worker-access.offline', [
             'company' => $company->tradeName,
+            'shortName' => self::shortName($company->tradeName),
             'homeUrl' => route('worker.home', $tenant, absolute: false),
             'punchUrl' => $marks ? route('attendance.device.punch.show', $tenant, absolute: false) : '',
             'deliverUrl' => $marks ? route('attendance.device.punch.offline', $tenant, absolute: false) : '',

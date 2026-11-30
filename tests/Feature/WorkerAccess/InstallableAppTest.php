@@ -33,6 +33,22 @@ describe('the manifest', function (): void {
             ->and($response->json('theme_color'))->toBe('#FBFDFC');
     });
 
+    it('offers Marcar, Mi semana and Mi portal on a long press of the icon, with the registro de jornada', function (): void {
+        $response = $this->get(route('worker.app.manifest', 'acme'))->assertOk();
+
+        expect($response->json('shortcuts'))->toBe([
+            ['name' => 'Marcar', 'url' => '/me/acme/punch'],
+            ['name' => 'Mi semana', 'url' => '/me/acme/week'],
+            ['name' => 'Mi portal', 'url' => '/me/acme'],
+        ]);
+    });
+
+    it('offers no shortcut without the registro de jornada: the icon already opens the only page there is', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
+
+        expect($this->get(route('worker.app.manifest', 'acme'))->json())->not->toHaveKey('shortcuts');
+    });
+
     it('opens the person\'s start when the company has no registro de jornada, where Marcar would answer 404', function (): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
 
