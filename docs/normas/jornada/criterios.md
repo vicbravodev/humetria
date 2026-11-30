@@ -241,7 +241,9 @@ Recursos Humanos que registre la ausencia como permiso. *Decisión del dueño, 2
 ofrece esa. La jornada anterior queda «Sin marca de fin», con las horas de sus tramos cerrados y nada del tramo abierto (sin
 horas extra), para que Recursos Humanos la corrija o la persona pida la corrección; su salida o una pausa ya no se aceptan, para
 que nadie registre una jornada de 24 horas por cerrar la anterior. Las 16 horas dejan pasar la jornada más larga legal (12 h,
-art. 68) con sus pausas. Lo mismo vale para una marca sin conexión y para la secuencia de una corrección.
+art. 68) con sus pausas. Lo mismo vale para una marca sin conexión. Una corrección sí puede cerrar una jornada real de 16 horas
+o más (lo que rebasa un límite se registra, no se bloquea, 2.3). La semana con un día así no se confirma («Día abierto»,
+`day_open`), con o sin Vacaciones y permisos, hasta que se corrija.
 
 **5.3 Nivel de evidencia por marca** · Humetría · cada marca guarda cómo se hizo (QR más geocerca, solo geocerca, solo QR,
 navegador de confianza, remoto, en campo, corrección) y el reporte lo muestra. «Fuerte» es la marca **completa para su

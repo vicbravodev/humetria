@@ -19,6 +19,7 @@ use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\WeekCompleteness;
 use App\Modules\Attendance\Support\WeekDigest;
 use App\Modules\Attendance\Support\WeekPeriod;
+use App\Modules\Attendance\Support\WorkedDay;
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
@@ -103,7 +104,7 @@ final readonly class ConfirmWeek
     /**
      * Why a week with these marks cannot be confirmed yet, whatever was read: `no_marks`, `day_open` while its last mark is
      * not an end, or `uncovered_days` when a working day was left without cover (unless the company's block is off:
-     * `attendance.week.block_uncovered_days`). Null when it can.
+     * `attendance.week.block_uncovered_days`), and `day_open` again for a day whose end was forgotten. Null when it can.
      *
      * @param  list<AttendanceMark>  $marks  the week's effective marks, in order of time
      */
@@ -113,6 +114,8 @@ final readonly class ConfirmWeek
             $marks === [] => 'no_marks',
             end($marks)->type !== MarkType::End => 'day_open',
             $completeness->uncoveredDays() !== [] && config()->boolean('attendance.week.block_uncovered_days') => 'uncovered_days',
+            // A day whose end was forgotten (criterio 5.2, «Salida olvidada»), when no uncovered day said it first.
+            WorkedDay::missingEnd($marks) => 'day_open',
             default => null,
         };
     }
