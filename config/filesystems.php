@@ -122,6 +122,31 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Cloudflare R2 (docs/operations/storage.md). `r2` is the private bucket: no public URL, its files are streamed by
+        | the app after checking who may see them. `r2_public` is a second bucket served from its own domain (R2_PUBLIC_URL):
+        | logos at its root, careers images under `careers/` (`r2_careers`), the same layout as the `public` disk. R2 has no
+        | per-object ACLs and takes no whole-object CRC32, so the SDK sends a checksum only when an operation requires one.
+        */
+
+        'r2' => $r2 = [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'throw' => false,
+            'report' => true,
+        ],
+
+        'r2_public' => [...$r2, 'bucket' => env('R2_PUBLIC_BUCKET'), 'url' => env('R2_PUBLIC_URL')],
+
+        'r2_careers' => [...$r2, 'bucket' => env('R2_PUBLIC_BUCKET'), 'url' => env('R2_PUBLIC_URL'), 'root' => 'careers'],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
