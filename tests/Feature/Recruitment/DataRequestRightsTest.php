@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Recruitment\Actions\CancelCandidateData;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\RectifyCandidateData;
 use App\Modules\Recruitment\Enums\DataRequestType;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
+use App\Modules\Recruitment\Http\Requests\CancelCandidateDataRequest;
 use App\Modules\Recruitment\Http\Requests\RectifyCandidateDataRequest;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 
-mutates(RectifyCandidateData::class, RectifyCandidateDataRequest::class);
+mutates(RectifyCandidateData::class, CancelCandidateData::class, RectifyCandidateDataRequest::class, CancelCandidateDataRequest::class);
 
 // «Corregir datos» and «Cancelar sus datos» (C-09, decided 2026-11-30): RH attends a rectification by correcting the name and
 // the phone, never the email (the key of the person's link); an erasure, or an opposition to everything, blocks the person
@@ -52,6 +54,10 @@ function rectify(DataRequest $request, array $data, string $tenant = 'acme'): Te
     return test()->post(route('tenant.recruitment.privacy.rectify', [$tenant, $request->id]), $data);
 }
 
+function cancelData(DataRequest $request, string $tenant = 'acme'): TestResponse
+{
+    return test()->post(route('tenant.recruitment.privacy.cancel', [$tenant, $request->id]));
+}
 
 it('corrects the name and the phone a candidate asked to correct, answers them, and the bitácora names the fields, never their values', function (): void {
     $request = rightsRequest($this, DataRequestType::Rectification, ['details' => 'Mi segundo apellido es Villarreal y mi teléfono cambió.']);
@@ -111,4 +117,56 @@ it('corrects only through an open rectification of the company, for whoever atte
     rectify(rightsRequest($this, DataRequestType::Rectification, ['status' => 'answered', 'answered_at' => now()->subDay()]), $data)->assertForbidden();
 
     expect($this->rogelio->refresh()->name)->toBe('Rogelio Cantú Villareal');
+});
+
+it('cancels the data a candidate asked to erase: answers them, blocks them today, withdraws what was still in process', function (DataRequestType $type): void {
+    $request = rightsRequest($this, $type);
+    $active = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->rogelio->id, 'vacancy_id' => $this->vacancy->id]);
+    $ended = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->rogelio->id, 'vacancy_id' => Vacancy::factory()->open()->create(['tenant_id' => $this->a->id])->id, 'disposition' => Disposition::Rejected, 'disposed_at' => now()->subMonth()]);
+    $cookie = (string) resolve(CandidateLinks::class)->cookie($this->rogelio->id)->getValue();
+    Log::spy();
+
+    cancelData($request)->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($this->rogelio->refresh()->blocked_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($request->refresh()->only(['status', 'answered_by_user_id']))->toBe(['status' => 'answered', 'answered_by_user_id' => $this->owner->id])
+        ->and($active->refresh()->disposition)->toBe(Disposition::Withdrawn)
+        ->and($ended->refresh()->disposition)->toBe(Disposition::Rejected)
+        ->and(StageTransition::query()->where('application_id', $active->id)->sole()->actor_key)->toBe('candidate');
+    expect(AuditEntry::query()->where('event', 'recruitment.candidate_data_cancelled')->sole()->only(['subject_id', 'metadata']))
+        ->toEqual(['subject_id' => $this->rogelio->id, 'metadata' => ['data_request_id' => $request->id, 'kind' => $type->value, 'applications_withdrawn' => 1]]);
+    Log::shouldHaveReceived('info')->with('recruitment.candidate_data_cancelled', ['candidate_id' => $this->rogelio->id, 'data_request_id' => $request->id, 'applications_withdrawn' => 1])->once();
+    // The answer still reaches them, though nobody sees them anymore; their link no longer opens.
+    Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com');
+    test()->withUnencryptedCookie('candidate_access', $cookie)->get('/empleos/acme/seguimiento')->assertStatus(410);
+})->with([DataRequestType::Cancellation, DataRequestType::Opposition]);
+
+it('does not cancel the data of someone the company hired while they work there', function (): void {
+    $request = rightsRequest($this, DataRequestType::Cancellation);
+    $hired = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->rogelio->id, 'vacancy_id' => $this->vacancy->id, 'disposition' => Disposition::Hired, 'disposed_at' => now()->subYear()]);
+
+    cancelData($request)->assertSessionHasErrors(['request' => 'Trabaja en la empresa: sus datos no se cancelan mientras trabaje. Responde con la razón.']);
+    expect($this->rogelio->refresh()->blocked_at)->toBeNull()->and($request->refresh()->status)->toBe('open');
+
+    // Once they left, their data may go.
+    $this->rogelio->update(['employment_ended_at' => now()->subMonth()]);
+    cancelData($request)->assertSessionHasNoErrors();
+    expect($this->rogelio->refresh()->blocked_at)->not->toBeNull()->and($hired->refresh()->disposition)->toBe(Disposition::Hired);
+});
+
+it('cancels only through an open erasure or opposition of the company, for whoever attends the privacy of candidates, once', function (): void {
+    $access = rightsRequest($this, DataRequestType::Access);
+    $rectification = rightsRequest($this, DataRequestType::Rectification);
+    $request = rightsRequest($this, DataRequestType::Cancellation);
+
+    cancelData($access)->assertNotFound();
+    cancelData($rectification)->assertNotFound();
+    cancelData($request, 'otra-empresa')->assertNotFound();
+
+    cancelData($request)->assertSessionHasNoErrors();
+    cancelData($request)->assertNotFound();
+    expect(AuditEntry::query()->where('event', 'recruitment.candidate_data_cancelled')->count())->toBe(1);
+
+    $this->actingAs(memberOf($this->a, TenantRole::Viewer));
+    cancelData(rightsRequest($this, DataRequestType::Opposition))->assertForbidden();
 });

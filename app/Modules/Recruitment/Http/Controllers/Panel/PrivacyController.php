@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Http\Controllers\Panel;
 
 use App\Modules\Recruitment\Actions\AnswerDataRequest;
+use App\Modules\Recruitment\Actions\CancelCandidateData;
 use App\Modules\Recruitment\Actions\ExportCandidateData;
 use App\Modules\Recruitment\Actions\RecordDataRequestDelivery;
 use App\Modules\Recruitment\Actions\RectifyCandidateData;
 use App\Modules\Recruitment\Actions\ResendDataRequestAnswer;
 use App\Modules\Recruitment\Http\Requests\AnswerDataRequestRequest;
+use App\Modules\Recruitment\Http\Requests\CancelCandidateDataRequest;
 use App\Modules\Recruitment\Http\Requests\DataRequestDeliveryRequest;
 use App\Modules\Recruitment\Http\Requests\RectifyCandidateDataRequest;
 use App\Modules\Recruitment\Models\Candidate;
@@ -63,6 +65,15 @@ final readonly class PrivacyController
     {
         $rectify->handle($request->dataRequest(), $request->name(), $request->mobile(), $request->userId());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Corregimos sus datos y le escribimos a la persona.']);
+
+        return back();
+    }
+
+    /** «Cancelar sus datos» of an erasure or an opposition: answered, withdrawn and blocked until the retention erases them. */
+    public function cancel(CancelCandidateDataRequest $request, CancelCandidateData $cancel): RedirectResponse
+    {
+        $cancel->handle($request->dataRequest(), $request->userId());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Cancelamos sus datos y le escribimos a la persona.']);
 
         return back();
     }
