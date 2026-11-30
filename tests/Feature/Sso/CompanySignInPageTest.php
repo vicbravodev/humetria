@@ -263,3 +263,13 @@ it('answers 401 to a guest who asks a page of a company for JSON', function (): 
 
     $this->getJson('/admin/acme/complaints')->assertUnauthorized();
 });
+
+it('sends a guest of an address that could never be a company to the general sign-in', function (string $slug): void {
+    $this->get("/admin/{$slug}/complaints")->assertRedirect(route('login'));
+})->with(['capital letters' => 'ACME', 'an underscore' => 'a_b']);
+
+it('sends a guest who visits a page of a company from the panel itself to that company\'s sign-in', function (): void {
+    Tenant::factory()->create(['slug' => 'acme']);
+
+    $this->get('/admin/acme/complaints', ['X-Inertia' => 'true'])->assertRedirect(route('company.login', 'acme'));
+});

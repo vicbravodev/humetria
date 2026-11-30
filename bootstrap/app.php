@@ -48,7 +48,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(function (Request $request): string {
             $slug = $request->route()?->originalParameter('tenant');
 
-            return is_string($slug) && CompanySignInLink::within('/'.$request->path(), $slug) ? route('company.login', $slug) : route('login');
+            // Only what company.login takes (routes/sso.php): any other address could never be a company.
+            $branded = is_string($slug) && preg_match('/^[a-z0-9-]+$/', $slug) === 1 && CompanySignInLink::within('/'.$request->path(), $slug);
+
+            return $branded ? route('company.login', $slug) : route('login');
         });
 
         $middleware->web(append: [
