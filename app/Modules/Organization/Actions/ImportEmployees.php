@@ -12,6 +12,7 @@ use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Organization\Support\EmployeeAttributes;
+use App\Modules\Organization\Support\Placement;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,7 @@ final readonly class ImportEmployees
                     $employee = Employee::query()->findOrFail($row->existingId);
                     $from = $employee->work_center_id;
                     $employee->update($attributes);
+                    Placement::announceStartDate($employee);
 
                     // As moving them by hand: an open evaluation of the old work center lets them go (criterio C-24).
                     // Someone dado de baja has none to leave.
