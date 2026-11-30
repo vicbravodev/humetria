@@ -16,6 +16,7 @@ use App\Modules\Surveys\Support\Results\ApplicationAnswers;
 use App\Modules\Surveys\Support\Results\ApplicationPool;
 use App\Modules\Surveys\Support\Results\QuestionResult;
 use App\Modules\Surveys\Support\Results\ResultsBuilder;
+use App\Modules\Surveys\Support\Results\ResultsCsv;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Organization\AreaFactory;
 use Database\Factories\Tenancy\WorkCenterFactory;
@@ -527,4 +528,93 @@ it('does not cut an application by open link: only the roster carries a group', 
     expect($lab->base)->toBe(8)
         ->and($lab->groups)->toBeNull()
         ->and($lab->hasHiddenGroups)->toBeFalse();
+});
+
+/**
+ * Every shown count of the question, uncut and under each cut, two by two: none may differ from another by 1 to 4.
+ *
+ * @return list<int>
+ */
+function resultsShownCounts(Application $application, string $key): array
+{
+    $counts = [resultsByKey(ResultsBuilder::forApplication($application))[$key]->base];
+    foreach (CutAttribute::cases() as $cut) {
+        foreach (resultsByKey(ResultsBuilder::forApplication($application, $cut))[$key]->groups ?? [] as $group) {
+            $counts[] = $group->base;
+        }
+    }
+
+    return $counts;
+}
+
+/** @param  list<int>  $counts */
+function resultsNoSmallDifference(array $counts): void
+{
+    foreach ($counts as $a) {
+        foreach ($counts as $b) {
+            expect(abs($a - $b) === 0 || abs($a - $b) >= 5)->toBeTrue('Two shown groups differ by '.abs($a - $b).': '.implode(', ', $counts));
+        }
+    }
+}
+
+it('never lets one cut be subtracted from another: Ventas (8) minus Norte (6) would be the 2 of Ventas in Corporativo', function (): void {
+    $application = resultsApplication();
+    [$north, $corporate] = WorkCenterFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    [$sales, $admin] = AreaFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    $answer = ['q_lab00001' => 'no', 'q_nps00001' => 9];
+    $band = ['tenure_band' => TenureBand::OneToThree->value];
+    resultsAnswer($application, 6, $answer, ['work_center_id' => $north->id, 'area_id' => $sales->id, ...$band]);
+    resultsAnswer($application, 2, ['q_lab00001' => 'yes', 'q_nps00001' => 0, 'q_labok001' => 1], ['work_center_id' => $corporate->id, 'area_id' => $sales->id, ...$band]);
+    resultsAnswer($application, 6, $answer, ['work_center_id' => $corporate->id, 'area_id' => $admin->id, ...$band]);
+
+    resultsNoSmallDifference(resultsShownCounts($application, 'q_lab00001'));
+    // The 2 join the company with one of the two cells of 6 (the tie is broken by key): the other one is still shown.
+    expect(resultsByKey(ResultsBuilder::forApplication($application, CutAttribute::WorkCenter))['q_lab00001']->groups)->toHaveCount(1);
+});
+
+it('exports the same protected groups: no two groups of the CSV, under any cut, differ by 1 to 4 people', function (): void {
+    $application = resultsApplication();
+    [$north, $corporate] = WorkCenterFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    [$sales, $admin] = AreaFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    resultsAnswer($application, 6, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['work_center_id' => $north->id, 'area_id' => $sales->id]);
+    resultsAnswer($application, 2, ['q_lab00001' => 'yes', 'q_nps00001' => 0, 'q_labok001' => 1], ['work_center_id' => $corporate->id, 'area_id' => $sales->id]);
+    resultsAnswer($application, 6, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['work_center_id' => $corporate->id, 'area_id' => $admin->id]);
+
+    $counts = [];
+    foreach (CutAttribute::cases() as $cut) {
+        $byGroup = [];
+        foreach (array_slice(resolve(ResultsCsv::class)->application($application, $cut), 1) as [$group, $title, , $answers]) {
+            if ($title === '¿Usó el laboratorio?') {
+                $byGroup[$group] = ($byGroup[$group] ?? 0) + (int) $answers;
+            }
+        }
+        array_push($counts, ...array_values($byGroup));
+    }
+
+    resultsNoSmallDifference($counts);
+});
+
+it('never lets the tenure cut be subtracted from the area cut: under one year (7) minus Soporte (6) would be 1 person', function (): void {
+    $application = resultsApplication();
+    [$support, $admin] = AreaFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    $answer = ['q_lab00001' => 'no', 'q_nps00001' => 9];
+    resultsAnswer($application, 6, $answer, ['area_id' => $support->id, 'tenure_band' => TenureBand::UnderOne->value]);
+    resultsAnswer($application, 1, ['q_lab00001' => 'yes', 'q_nps00001' => 0, 'q_labok001' => 1], ['area_id' => $admin->id, 'tenure_band' => TenureBand::UnderOne->value]);
+    resultsAnswer($application, 6, $answer, ['area_id' => $admin->id, 'tenure_band' => TenureBand::SixPlus->value]);
+
+    resultsNoSmallDifference(resultsShownCounts($application, 'q_lab00001'));
+});
+
+it('generalizes the people who answered each question, so a skipped question cannot be subtracted either', function (): void {
+    $application = resultsApplication();
+    [$north, $corporate] = WorkCenterFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    [$sales, $admin] = AreaFactory::new()->count(2)->create(['tenant_id' => $application->tenant_id]);
+    $yes = ['q_lab00001' => 'yes', 'q_nps00001' => 9, 'q_labok001' => 5];
+    // Every cell has 6 people, but only 2 of Ventas in Corporativo used the lab.
+    resultsAnswer($application, 6, $yes, ['work_center_id' => $north->id, 'area_id' => $sales->id]);
+    resultsAnswer($application, 2, $yes, ['work_center_id' => $corporate->id, 'area_id' => $sales->id]);
+    resultsAnswer($application, 4, ['q_lab00001' => 'no', 'q_nps00001' => 9], ['work_center_id' => $corporate->id, 'area_id' => $sales->id]);
+    resultsAnswer($application, 6, $yes, ['work_center_id' => $corporate->id, 'area_id' => $admin->id]);
+
+    resultsNoSmallDifference(resultsShownCounts($application, 'q_labok001'));
 });

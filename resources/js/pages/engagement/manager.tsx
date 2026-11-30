@@ -93,8 +93,8 @@ export default function Manager({
                 {commentsState === 'few' && (
                     <p className="flex items-center gap-1.5 text-muted-foreground">
                         <Lock aria-hidden className="size-4 shrink-0" />
-                        Hay menos de 10 comentarios: no se muestran para
-                        proteger a quien escribió.
+                        Escribieron menos de 10 personas: sus comentarios no se
+                        muestran para proteger a quien escribió.
                     </p>
                 )}
             </div>
