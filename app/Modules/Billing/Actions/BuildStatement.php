@@ -93,7 +93,8 @@ final readonly class BuildStatement
     }
 
     /**
-     * The WhatsApp messages the company was charged this month, as one line at the price stored on each usage line.
+     * The WhatsApp messages the company was charged the month before, as one line at the price stored on each usage line: they
+     * are billed in arrears, since the statement of a month is drafted on its first day, before its messages are sent.
      *
      * @return list<StatementLineData>
      *
@@ -104,7 +105,7 @@ final readonly class BuildStatement
         $totals = UsageEvent::query()->toBase()
             ->where('tenant_id', $tenantId)
             ->where('meter', UsageMeter::WHATSAPP)
-            ->whereDate('period_start', $start->toDateString())
+            ->whereDate('period_start', $start->subMonth()->toDateString())
             ->selectRaw('count(*) as messages, coalesce(sum(unit_price_micros), 0) as price, min(cost_currency) as first_currency, max(cost_currency) as last_currency')
             ->first();
 
@@ -120,7 +121,9 @@ final readonly class BuildStatement
 
         $price = is_numeric($totals->price) ? (int) $totals->price : 0;
 
-        return [new StatementLineData('whatsapp', 'Mensajes de WhatsApp', (int) round($price / 10_000), "{$messages} mensajes")];
+        $count = $messages === 1 ? '1 mensaje' : "{$messages} mensajes";
+
+        return [new StatementLineData('whatsapp', 'Mensajes de WhatsApp', Quote::divide($price, 10_000), "{$count} de ".ShortDate::month($start->subMonth()))];
     }
 
     /** @throws InvalidStatement */

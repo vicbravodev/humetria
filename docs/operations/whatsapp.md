@@ -54,7 +54,8 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
   elige el dueño lo reemplaza, más bajo o más alto (de 1 a 20,000); sin tope propio rige el del plan, y sin plan no hay
   WhatsApp (`LedgerWhatsAppQuota`). El tope diario por empresa y el mensual de la plataforma siguen frenando por encima de
   ambos. Costo de Meta y margen: `billing.whatsapp` (supuestos por confirmar). Cada línea de uso guarda el costo y el
-  precio; el estado de cuenta suma «Mensajes de WhatsApp» y `PlatformOverview` muestra el margen del mes.
+  precio; el estado de cuenta suma «Mensajes de WhatsApp» del mes anterior (a mes vencido: el borrador de diciembre se hace el
+  1 de diciembre y cobra los mensajes de noviembre) y `PlatformOverview` muestra el margen del mes.
 
 ## 5. Conciliación mensual
 
