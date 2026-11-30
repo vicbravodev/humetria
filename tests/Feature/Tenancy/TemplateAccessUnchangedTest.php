@@ -160,7 +160,7 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
             && permissionsOfRoute((string) $route->getName()) !== [],
     )));
     $ownerOnly = [
-        'tenant.brand.color.update', 'tenant.brand.edit', 'tenant.brand.logo-dark.destroy', 'tenant.brand.logo.destroy', 'tenant.brand.logos.update',
+        'tenant.brand.app.update', 'tenant.brand.app-icon.destroy', 'tenant.brand.color.update', 'tenant.brand.edit', 'tenant.brand.logo-dark.destroy', 'tenant.brand.logo.destroy', 'tenant.brand.logos.update',
         'tenant.channels.edit', 'tenant.channels.update', 'tenant.first-steps.hide', 'tenant.first-steps.show', 'tenant.first-steps.welcome', 'tenant.members.destroy',
         'tenant.members.index', 'tenant.members.invitations.cancel', 'tenant.members.invitations.create',
         'tenant.members.invitations.resend', 'tenant.members.invitations.store', 'tenant.members.update', 'tenant.plan',

@@ -12,6 +12,7 @@ import {
     type AnalyticsEngine,
 } from '@/lib/analytics';
 import { applyBrandAccent, brandCssOf } from '@/lib/brand-accent';
+import { applyIconLinks, iconLinksOf } from '@/lib/brand-icons';
 import { cspNonce } from '@/lib/csp-nonce';
 import { deferResizeObserver } from '@/lib/defer-resize-observer';
 import {
@@ -79,6 +80,11 @@ if (typeof document !== 'undefined') {
             document,
             brandCssOf(event.detail.page.props),
             cspNonce,
+        );
+        // The tab's icon too: the company's app icon inside it, Humetría's outside.
+        applyIconLinks<HTMLLinkElement>(
+            document,
+            iconLinksOf(event.detail.page.props),
         );
         setErrorContext(event.detail.page);
         void followPage(event.detail.page);

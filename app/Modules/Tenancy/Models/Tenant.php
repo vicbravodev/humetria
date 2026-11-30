@@ -49,6 +49,9 @@ use Illuminate\Database\Query\Builder;
  * @property int|null $logo_dark_width
  * @property int|null $logo_dark_height
  * @property string|null $brand_color The accent of its own pages, as #rrggbb; null follows Humetría's.
+ * @property string|null $app_icon_path The folder of its app's icon (SetTenantAppIcon); null keeps Humetría's.
+ * @property string|null $app_icon_background The background behind the icon's mark, as #rrggbb; null is white.
+ * @property string|null $app_short_name The name under the icon, up to 12 characters; null cuts the trade name.
  * @property int|null $min_group The company's minimum of people per group (C-23); null follows the platform's.
  * @property int|null $owner_user_id Who at Humetría answers for the company (its account manager); never one of its members.
  * @property CarbonImmutable|null $last_access_at Only on the console's list: the latest sign-in of anyone who belongs to it.
@@ -58,7 +61,7 @@ use Illuminate\Database\Query\Builder;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['legal_name', 'trade_name', 'rfc', 'slug', 'type', 'trial_started_at', 'active_until', 'restriction', 'restriction_reason', 'restricted_at', 'logo_path', 'logo_width', 'logo_height', 'logo_dark_path', 'logo_dark_width', 'logo_dark_height', 'brand_color', 'min_group'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['legal_name', 'trade_name', 'rfc', 'slug', 'type', 'trial_started_at', 'active_until', 'restriction', 'restriction_reason', 'restricted_at', 'logo_path', 'logo_width', 'logo_height', 'logo_dark_path', 'logo_dark_width', 'logo_dark_height', 'brand_color', 'app_icon_path', 'app_icon_background', 'app_short_name', 'min_group'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(TenantFactory::class)]
 final class Tenant extends Model
 {

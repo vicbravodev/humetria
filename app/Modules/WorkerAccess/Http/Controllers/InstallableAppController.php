@@ -10,7 +10,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
 /**
  * The installable app of a company's people: what the browser reads to put their pages on the phone's home screen. No
@@ -34,6 +33,7 @@ final readonly class InstallableAppController
         $home = route('worker.home', $tenant, absolute: false);
         $punch = route('attendance.device.punch.show', $tenant, absolute: false);
         $marks = $company->allows('attendance');
+        $icon = $company->appIcon;
         $shortcuts = $marks ? ['shortcuts' => [
             ['name' => 'Marcar', 'url' => $punch],
             ['name' => 'Mi semana', 'url' => route('attendance.device.week.show', $tenant, absolute: false)],
@@ -45,26 +45,22 @@ final readonly class InstallableAppController
             'scope' => $home,
             'start_url' => $marks ? $punch : $home,
             'name' => $company->tradeName,
-            'short_name' => self::shortName($company->tradeName),
+            'short_name' => $company->shortName(),
             'lang' => 'es-MX',
             'dir' => 'ltr',
             'display' => 'standalone',
             'background_color' => self::BACKGROUND,
             'theme_color' => self::BACKGROUND,
+            // The company's icon when it gave one (Configuración › Marca), Humetría's otherwise. The first `any` of 192 is the one
+            // the service worker puts on a notice (sw-rules, iconOf).
             'icons' => [
-                ['src' => '/apple-touch-icon-180.png', 'sizes' => '180x180', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => $icon->apple180 ?? '/apple-touch-icon-180.png', 'sizes' => '180x180', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon->any192 ?? '/app-icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon->any512 ?? '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon->maskable512 ?? '/app-icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
             ...$shortcuts,
         ], headers: ['Content-Type' => 'application/manifest+json']);
-    }
-
-    /** The name under the icon: the trade name cut to 12 characters, the same in the manifest and in the meta iOS reads. */
-    public static function shortName(string $tradeName): string
-    {
-        return Str::limit($tradeName, 12, '');
     }
 
     /**
@@ -99,7 +95,8 @@ final readonly class InstallableAppController
 
         return view('worker-access.offline', [
             'company' => $company->tradeName,
-            'shortName' => self::shortName($company->tradeName),
+            'shortName' => $company->shortName(),
+            'appIcon' => $company->appIcon,
             'homeUrl' => route('worker.home', $tenant, absolute: false),
             'punchUrl' => $marks ? route('attendance.device.punch.show', $tenant, absolute: false) : '',
             'deliverUrl' => $marks ? route('attendance.device.punch.offline', $tenant, absolute: false) : '',

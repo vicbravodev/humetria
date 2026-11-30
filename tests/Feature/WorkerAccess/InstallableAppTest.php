@@ -257,3 +257,29 @@ describe('the shell', function (): void {
         $this->get(route('worker.app.offline', 'blocked'))->assertNotFound();
     });
 });
+
+describe('the company\'s own icon and short name', function (): void {
+    beforeEach(function (): void {
+        $this->tenant->forceFill(['app_icon_path' => "icons/{$this->tenant->id}/a1b2", 'app_short_name' => 'Acme'])->save();
+    });
+
+    it('lists the icons of the company in the manifest, any and maskable apart, and its short name', function (): void {
+        $url = fn (string $file): string => Illuminate\Support\Facades\Storage::disk('public')->url("icons/{$this->tenant->id}/a1b2/{$file}");
+        $response = $this->get(route('worker.app.manifest', 'acme'))->assertOk();
+
+        expect($response->json('icons'))->toBe([
+            ['src' => $url('apple-180.png'), 'sizes' => '180x180', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $url('any-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $url('any-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $url('maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ])->and($response->json('short_name'))->toBe('Acme');
+    });
+
+    it('never changes what makes it the same app: its id, scope and start', function (): void {
+        $response = $this->get(route('worker.app.manifest', 'acme'))->assertOk();
+
+        expect($response->json('id'))->toBe('/me/acme/punch')
+            ->and($response->json('scope'))->toBe('/me/acme')
+            ->and($response->json('start_url'))->toBe('/me/acme/punch');
+    });
+});

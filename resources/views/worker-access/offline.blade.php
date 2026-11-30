@@ -28,9 +28,9 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon-180.png">
+        @include('partials.icons', ['appIcon' => $appIcon])
+        {{-- The icon a push notice wears (sw-rules, noticeIcon): the worker reads it from this shell, kept at install, never from the network. --}}
+        <meta name="notice-icon" content="{{ $appIcon?->any192 ?? '/app-icon-192.png' }}">
         <link rel="manifest" href="{{ route('worker.app.manifest', request()->route('tenant')) }}">
         {{-- The status bar keeps the page's own background with no network too (the same as app.blade.php). --}}
         <meta name="theme-color" content="#fbfdfc" media="(prefers-color-scheme: light)">

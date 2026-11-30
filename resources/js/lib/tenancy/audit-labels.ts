@@ -5,4 +5,7 @@ export const BRAND_AUDIT_LABELS: Record<string, string> = {
     'tenant.logo_dark_updated': 'Logo oscuro cambiado',
     'tenant.logo_dark_removed': 'Logo oscuro quitado',
     'tenant.brand_color_updated': 'Acento cambiado',
+    'tenant.app_icon_updated': 'Ícono de la app cambiado',
+    'tenant.app_icon_removed': 'Ícono de la app quitado',
+    'tenant.app_short_name_updated': 'Nombre de la app cambiado',
 };

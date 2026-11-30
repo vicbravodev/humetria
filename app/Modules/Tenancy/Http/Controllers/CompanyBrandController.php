@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Tenancy\Actions\RemoveTenantAppIcon;
 use App\Modules\Tenancy\Actions\RemoveTenantLogo;
+use App\Modules\Tenancy\Actions\SetTenantAppIcon;
+use App\Modules\Tenancy\Actions\SetTenantAppShortName;
 use App\Modules\Tenancy\Actions\SetTenantBrandColor;
 use App\Modules\Tenancy\Actions\SetTenantLogo;
 use App\Modules\Tenancy\Data\BrandPalette;
+use App\Modules\Tenancy\Data\CompanyAppIcon;
+use App\Modules\Tenancy\Data\CompanySummary;
+use App\Modules\Tenancy\Http\Requests\UpdateCompanyAppRequest;
 use App\Modules\Tenancy\Http\Requests\UpdateCompanyBrandColorRequest;
 use App\Modules\Tenancy\Http\Requests\UpdateCompanyLogosRequest;
 use App\Modules\Tenancy\Models\Tenant;
@@ -35,6 +41,10 @@ final class CompanyBrandController extends Controller
             'darkLogo' => $tenant->logo_dark_path === null ? null : $disk->url($tenant->logo_dark_path),
             'color' => $tenant->brand_color,
             'accent' => $tenant->brand_color === null ? null : BrandPalette::readings($tenant->brand_color),
+            'appIcon' => $tenant->app_icon_path === null ? null : CompanyAppIcon::in($tenant->app_icon_path, $disk),
+            'iconBackground' => $tenant->app_icon_background ?? '#ffffff',
+            'shortName' => $tenant->app_short_name,
+            'shortNameDefault' => CompanySummary::shortNameOf($tenant->trade_name),
         ]);
     }
 
@@ -74,6 +84,23 @@ final class CompanyBrandController extends Controller
         $setColor->handle($tenant, $request->color());
 
         return $this->saved($tenant, 'Color guardado.');
+    }
+
+    public function app(UpdateCompanyAppRequest $request, Tenant $tenant, SetTenantAppIcon $setIcon, SetTenantAppShortName $setShortName): RedirectResponse
+    {
+        $setIcon->handle($tenant, $request->iconPath(), $request->background());
+        $setShortName->handle($tenant, $request->shortName());
+
+        return $this->saved($tenant, 'App guardada.');
+    }
+
+    public function destroyAppIcon(Tenant $tenant, RemoveTenantAppIcon $removeIcon): RedirectResponse
+    {
+        Gate::authorize('manage-members');
+
+        $removeIcon->handle($tenant);
+
+        return $this->saved($tenant, 'Ícono quitado.');
     }
 
     private function saved(Tenant $tenant, string $message): RedirectResponse

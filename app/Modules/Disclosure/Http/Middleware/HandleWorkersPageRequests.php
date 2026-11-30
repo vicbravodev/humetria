@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Disclosure\Http\Middleware;
 
 use App\Modules\Tenancy\Contracts\CompanyBranding;
-use App\Modules\Tenancy\Data\CompanyBrand;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -25,7 +24,7 @@ final class HandleWorkersPageRequests extends Middleware
     {
         return [
             'name' => config('app.name'),
-            'brand' => fn (): ?CompanyBrand => resolve(CompanyBranding::class)->current(),
+            'brand' => fn (): ?array => resolve(CompanyBranding::class)->current()?->withoutApp(),
         ];
     }
 }

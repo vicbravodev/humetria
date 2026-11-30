@@ -70,6 +70,22 @@ export function shellUrl(scope: string): string {
     return `${scope}/offline`;
 }
 
+/** Humetría's icon: the one a notice wears while the company gave none, or no shell was kept. */
+const DEFAULT_ICON = '/app-icon-192.png';
+
+/**
+ * The icon a notice wears: the one the shell names (`<meta name="notice-icon">`: the company's own, when it gave one in
+ * «Marca»), read from the shell the worker kept at install, never asked of the network when the push arrives. A new icon
+ * reaches the notices with the next revision of the worker, like the accent of the shell.
+ */
+export function noticeIcon(shell: string | undefined): string {
+    const tag = shell?.match(/<meta\b[^>]*\bname="notice-icon"[^>]*>/i)?.[0];
+    const content =
+        tag === undefined ? undefined : /\bcontent="([^"]+)"/i.exec(tag)?.[1];
+
+    return content ?? DEFAULT_ICON;
+}
+
 /**
  * What a push shows when it says nothing the app knows (an old push, one that does not decrypt, an unknown kind). iOS revokes a
  * subscription whose push shows nothing, so a push always shows something. Fixed here, never read from the network: the phone
