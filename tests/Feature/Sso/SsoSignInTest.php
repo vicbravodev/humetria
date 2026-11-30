@@ -123,6 +123,9 @@ it('gives the same generic answer, and no session, to everything that cannot sig
         'an issuer whose name points inside the network' => idpAnswers(addresses: ['idp.acme.test' => ['10.0.0.5']]),
         'an issuer that does not resolve' => idpAnswers(addresses: ['idp.acme.test' => []]),
         'an issuer that also resolves to the loopback' => idpAnswers(addresses: ['idp.acme.test' => ['93.184.215.14', '::1']]),
+        'an issuer at an IPv4 hidden in IPv6' => idpAnswers(addresses: ['idp.acme.test' => ['::ffff:10.0.0.5']]),
+        'an issuer at a private IPv6' => idpAnswers(addresses: ['idp.acme.test' => ['fd00::1']]),
+        'an issuer at the carrier-grade NAT' => idpAnswers(addresses: ['idp.acme.test' => ['100.64.0.1']]),
         'a token endpoint inside the network' => idpAnswers(discovery: ['token_endpoint' => 'https://metadata.internal.test/token'], addresses: ['metadata.internal.test' => ['169.254.169.254']]),
         'a provider that redirects its discovery' => idpAnswers(discoveryRedirect: 'https://otro.acme.test/config'),
     };
@@ -151,6 +154,9 @@ it('gives the same generic answer, and no session, to everything that cannot sig
     'an issuer whose name points inside the network' => ['an issuer whose name points inside the network', 'provider_not_public'],
     'an issuer that does not resolve' => ['an issuer that does not resolve', 'provider_not_public'],
     'an issuer that also resolves to the loopback' => ['an issuer that also resolves to the loopback', 'provider_not_public'],
+    'an issuer at an IPv4 hidden in IPv6' => ['an issuer at an IPv4 hidden in IPv6', 'provider_not_public'],
+    'an issuer at a private IPv6' => ['an issuer at a private IPv6', 'provider_not_public'],
+    'an issuer at the carrier-grade NAT' => ['an issuer at the carrier-grade NAT', 'provider_not_public'],
     'a token endpoint inside the network' => ['a token endpoint inside the network', 'provider_not_public'],
     'a provider that redirects its discovery' => ['a provider that redirects its discovery', 'discovery_unreachable'],
 ]);
