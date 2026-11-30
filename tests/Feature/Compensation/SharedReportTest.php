@@ -96,7 +96,7 @@ it('names nobody: no company ID, no list of who was left out, no worker gross, n
         ->and(json_encode($props))->not->toContain($this->big->id)->not->toContain('/annex');
 });
 
-it('answers the same 404, naming no company, when the link is unknown, expired, revoked, of a blocked company or of a scenario that is gone', function (Closure $break): void {
+it('answers the same 404, naming no company, when the link is unknown, expired, revoked, of a blocked company, of one without the module or of a scenario that is gone', function (Closure $break): void {
     $break($this);
 
     $this->get(route('compensation.report.shared', $this->token))
@@ -116,6 +116,10 @@ it('answers the same 404, naming no company, when the link is unknown, expired, 
     },
     'blocked company' => function ($test): void {
         $test->tenant->update(suspension());
+    },
+    'company without the module' => function ($test): void {
+        // A company with module rows has only those: Compensación is no longer among them.
+        App\Modules\Tenancy\Models\TenantModule::factory()->for($test->tenant)->create(['module' => 'nom035']);
     },
     'scenario gone' => function ($test): void {
         DB::table('compensation_report_shares')->delete();

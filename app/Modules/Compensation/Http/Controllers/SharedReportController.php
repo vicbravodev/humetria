@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The report of a scenario opened from a temporary link, with no account: the token is the credential. It shows the report
  * with the groups under the platform's minimum folded into «Otros», and no annex. A link unknown, expired, revoked, of a
- * blocked company or of a scenario that is gone opens the same page that names no company, as a 404. Each opening goes to
+ * blocked company, of one without Compensación or of a scenario that is gone opens the same page that names no company, as a 404. Each opening goes to
  * the audit trail. Never indexed, never cached.
  */
 final class SharedReportController extends Controller
@@ -29,7 +29,7 @@ final class SharedReportController extends Controller
         // Read past the company scope: until the link is known, no company is.
         $share = ReportShare::query()->withoutGlobalScopes()->open()->where('token_hash', ReportShare::hashToken($token))->first();
         $company = $share === null ? null : $companies->enter($share->tenant_id);
-        $scenario = $share === null || $company === null || $company->blocked ? null : Scenario::query()->find($share->scenario_id);
+        $scenario = $share === null || $company === null || $company->stopped('compensation') ? null : Scenario::query()->find($share->scenario_id);
 
         if ($share === null || $company === null || $scenario === null) {
             return self::private(Inertia::render('compensation/shared-report', ['company' => null, 'expiresAt' => null, 'minimum' => null, 'report' => null])->toResponse($request)->setStatusCode(404));
