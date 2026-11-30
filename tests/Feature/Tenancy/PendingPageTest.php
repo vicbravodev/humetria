@@ -121,7 +121,17 @@ it('refuses a tool that does not exist, and a page that is not one', function (a
     'a module that is not a tool' => [['tool' => 'nom035']],
     'page zero' => [['page' => 0]],
     'not a number' => [['page' => 'two']],
+    'past the last page any inbox can have' => [['page' => 1001]],
+    'a page that would overflow' => [['page' => PHP_INT_MAX]],
 ]);
+
+it('accepts up to page 1000', function (): void {
+    tagPendingWork(pendingWorkSource('vacations', []));
+
+    $this->actingAs($this->person)
+        ->get(route('tenant.pending.index', [$this->tenant, 'page' => 1000]))
+        ->assertOk();
+});
 
 it('accepts every tool of the inbox', function (string $tool): void {
     tagPendingWork(pendingWorkSource('vacations', []));

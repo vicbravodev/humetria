@@ -12,6 +12,8 @@ use Illuminate\Validation\Rules\In;
 /** Pendientes, of one tool or of all, a page at a time. Only for whoever some source of the company's modules applies to. */
 final class PendingIndexRequest extends FormRequest
 {
+    private const int LAST_PAGE = 1000;
+
     public function authorize(PendingInbox $inbox): bool
     {
         $user = $this->user();
@@ -26,7 +28,8 @@ final class PendingIndexRequest extends FormRequest
     {
         return [
             'tool' => ['nullable', 'string', Rule::in(array_values(PendingInbox::TOOLS))],
-            'page' => ['nullable', 'integer', 'min:1'],
+            // Far past the last page any inbox can have (PER_SOURCE rows of eight sources), and short of overflowing the offset.
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.self::LAST_PAGE],
         ];
     }
 
