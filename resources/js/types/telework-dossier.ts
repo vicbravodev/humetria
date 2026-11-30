@@ -69,7 +69,8 @@ export type DossierEquipment = {
     refused: number;
     pending: number;
     lastDeliveredOn: string | null;
-    justified: boolean;
+    /** RH's reason for handing nothing: it does not cover 5.7, it is shown for the authority to read. */
+    noEquipmentReason: string | null;
 };
 
 export type DossierTraining = {

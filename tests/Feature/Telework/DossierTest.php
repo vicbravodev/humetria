@@ -274,11 +274,11 @@ it('lets an assigned committee member follow the document link of the dossier', 
     $this->get($href)->assertOk();
 });
 
-it('marks a person without equipment who justified it', function (): void {
+it('shows RH\'s justification of a person without equipment, for the authority to read', function (): void {
     dossierPerson()->update(['no_equipment_reason' => 'Usa su propio equipo.']);
 
     $this->actingAs($this->hr)->get(dossierUrl())->assertInertia(fn (Assert $page) => $page
-        ->where('equipment.0', fn ($item) => $item['justified'] === true && $item['lastDeliveredOn'] === null && $item['received'] === 0));
+        ->where('equipment.0', fn ($item) => $item['noEquipmentReason'] === 'Usa su propio equipo.' && $item['lastDeliveredOn'] === null && $item['received'] === 0));
 });
 
 it('sends the evidence of each row in full', function (): void {
@@ -338,8 +338,8 @@ it('sends the evidence of each row in full', function (): void {
             ['numeral' => '5.10', 'kind' => 'Mecanismo de reversibilidad', 'version' => 1, 'publishedOn' => '2026-03-01', 'coveredItems' => [], 'missingItems' => [], 'acknowledgements' => null, 'href' => route('tenant.telework.documents.file', [$this->tenant, $reversibility->id])],
         ])
         ->where('equipment', [
-            ['person' => 'Ana Ruiz', 'received' => 1, 'refused' => 0, 'pending' => 1, 'lastDeliveredOn' => '2026-02-20', 'justified' => true],
-            ['person' => 'Beto Soto', 'received' => 0, 'refused' => 0, 'pending' => 0, 'lastDeliveredOn' => null, 'justified' => true],
+            ['person' => 'Ana Ruiz', 'received' => 1, 'refused' => 0, 'pending' => 1, 'lastDeliveredOn' => '2026-02-20', 'noEquipmentReason' => 'Usa su propio equipo.'],
+            ['person' => 'Beto Soto', 'received' => 0, 'refused' => 0, 'pending' => 0, 'lastDeliveredOn' => null, 'noEquipmentReason' => 'Usa su propio equipo.'],
         ])
         ->where('trainings', [['heldOn' => '2026-02-20', 'modality' => $recent->modality->label(), 'topics' => [App\Modules\Telework\Enums\TrainingTopic::Hazards->label(), App\Modules\Telework\Enums\TrainingTopic::Ict->label()], 'attendees' => 1]])
         ->where('overdue', [['person' => 'Beto Soto', 'dueOn' => '2026-01-10']])

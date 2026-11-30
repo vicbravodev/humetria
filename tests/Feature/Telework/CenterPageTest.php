@@ -104,7 +104,8 @@ it('lists the 17 rows of table 10.3 with their state, detail and where to fix th
         // Rediseño v2 (decisión A3): the policy is written with questions, from the route of its center.
         ->where('rows.3.href', route('tenant.telework.writing.show', [$this->tenant, 'policy', 'center' => $this->center->id]))
         ->where('rows.16.numeral', '5.14')
-        ->where('progress', ['done' => 6, 'applicable' => 16]));
+        // 5.7 is missing: the person only has RH's justification of handing no equipment (C-22).
+        ->where('progress', ['done' => 5, 'applicable' => 16]));
 });
 
 it('counts the progress as done rows over the rows that apply', function (): void {
@@ -218,9 +219,9 @@ it('offers each role only the tabs it can open, with counts', function (string $
     $this->actingAs($this->{$who})->get(centerUrl())->assertInertia(fn (Assert $page) => $page
         ->where('tabs', fn ($tabs) => collect($tabs)->map(fn ($tab): string => "{$tab['key']}:{$tab['count']}")->all() === $expected));
 })->with([
-    'owner' => ['owner', ['people:1', 'inspection:10', 'documents:1', 'trainings:0', 'notices:0', 'committee:1']],
-    'viewer' => ['viewer', ['people:1', 'inspection:10', 'documents:1']],
-    'committee' => ['cora', ['people:1', 'inspection:10', 'review:1', 'documents:1', 'notices:0', 'committee:1']],
+    'owner' => ['owner', ['people:1', 'inspection:11', 'documents:1', 'trainings:0', 'notices:0', 'committee:1']],
+    'viewer' => ['viewer', ['people:1', 'inspection:11', 'documents:1']],
+    'committee' => ['cora', ['people:1', 'inspection:11', 'review:1', 'documents:1', 'notices:0', 'committee:1']],
 ]);
 
 it('asserts the query count of the center page and does not grow with people or documents', function (bool $more): void {
@@ -256,7 +257,7 @@ it('lists the centers the user may see, with their progress, counts and pending 
     $this->actingAs($this->hr)->get(route('tenant.telework.index', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('telework/index')
         ->has('centers.data', 2)
-        ->where('centers.data.0', fn ($center) => $center['name'] === 'Planta Norte' && $center['teleworkers'] === 1 && $center['aspirants'] === 1 && $center['pendingReviews'] === 1 && $center['done'] === 5 && $center['applicable'] === 16 && $center['activity'] === 'Manufactura')
+        ->where('centers.data.0', fn ($center) => $center['name'] === 'Planta Norte' && $center['teleworkers'] === 1 && $center['aspirants'] === 1 && $center['pendingReviews'] === 1 && $center['done'] === 4 && $center['applicable'] === 16 && $center['activity'] === 'Manufactura')
         ->where('centers.data.1', fn ($center) => $center['name'] === 'Planta Sur' && $center['teleworkers'] === 0 && $center['applicable'] === 10));
 });
 
@@ -410,7 +411,7 @@ it('sends each tab with its label, count, link and whether it is the page itself
 
     $this->actingAs($this->cora)->get(centerUrl())->assertInertia(fn (Assert $page) => $page->where('tabs', [
         ['key' => 'people', 'label' => 'Padrón', 'count' => 1, 'href' => centerUrl(), 'active' => true],
-        ['key' => 'inspection', 'label' => 'Por cumplir (10.3)', 'count' => 11, 'href' => route('tenant.telework.center', [$this->tenant, $center, 'tab' => 'inspection']), 'active' => false],
+        ['key' => 'inspection', 'label' => 'Por cumplir (10.3)', 'count' => 12, 'href' => route('tenant.telework.center', [$this->tenant, $center, 'tab' => 'inspection']), 'active' => false],
         ['key' => 'review', 'label' => 'Por validar', 'count' => 0, 'href' => route('tenant.telework.reviews.index', [$this->tenant, $center]), 'active' => false],
         ['key' => 'documents', 'label' => 'Documentos', 'count' => 0, 'href' => route('tenant.telework.documents.index', [$this->tenant, 'center' => $center]), 'active' => false],
         ['key' => 'notices', 'label' => 'Avisos', 'count' => 0, 'href' => route('tenant.telework.notices.index', [$this->tenant, 'center' => $center]), 'active' => false],
@@ -457,7 +458,7 @@ it('counts in the list two people, two aspirants and two lists to review in a ce
     }
 
     $this->actingAs($this->owner)->get(route('tenant.telework.index', $this->tenant))->assertInertia(fn (Assert $page) => $page
-        ->where('centers.data.0', ['id' => $this->center->id, 'name' => 'Planta Norte', 'activity' => 'Manufactura', 'teleworkers' => 2, 'aspirants' => 2, 'pendingReviews' => 2, 'done' => 5, 'applicable' => 16, 'route' => ['applies' => true, 'done' => [false, true, false, false, true, false], 'status' => 'define las reglas', 'answered' => true], 'accident' => null])
+        ->where('centers.data.0', ['id' => $this->center->id, 'name' => 'Planta Norte', 'activity' => 'Manufactura', 'teleworkers' => 2, 'aspirants' => 2, 'pendingReviews' => 2, 'done' => 4, 'applicable' => 16, 'route' => ['applies' => true, 'done' => [false, true, false, false, true, false], 'status' => 'define las reglas', 'answered' => true], 'accident' => null])
         ->where('centers.data.1', ['id' => $this->other->id, 'name' => 'Planta Sur', 'activity' => $this->other->main_activity, 'teleworkers' => 0, 'aspirants' => 0, 'pendingReviews' => 0, 'done' => 0, 'applicable' => 10, 'route' => ['applies' => false, 'done' => [], 'status' => 'Falta contestar', 'answered' => false], 'accident' => null]));
 });
 

@@ -273,7 +273,8 @@ final readonly class Dossier
             'refused' => $tally[$person->id]['refused'] ?? 0,
             'pending' => $tally[$person->id]['pending'] ?? 0,
             'lastDeliveredOn' => $tally[$person->id]['last'] ?? null,
-            'justified' => $person->no_equipment_reason !== null,
+            // RH's reason for handing nothing: shown as written, never as covering 5.7 (criterio C-22).
+            'noEquipmentReason' => $person->no_equipment_reason,
         ])->all());
     }
 

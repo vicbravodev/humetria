@@ -408,6 +408,10 @@ sigue siendo la opción secundaria («Ya lo tengo»).
 y equipo de cómputo), cada uno con fecha y el **acuse de la persona**. Si la persona no acepta un artículo, firma la
 negativa con su motivo.
 
+Solo cubren el 5.7 el acuse de recibido o la negativa **firmados por la persona** (`Received` o `Refused`). Si RH solo
+escribe por qué no entregó nada, la fila sale **Falta**: la justificación queda en el expediente como detalle, para
+que la empresa la presente ante la autoridad, pero no cuenta como cumplimiento (ver el criterio STPS de abajo).
+
 **Qué dice la norma.** [DOF, 5.7 a) a c); 5.1 k)]. «Es válido que el patrón presente (…) un documento en el que figure
 el listado de equipo proporcionado (…) firmado por ésta como evidencia de recibido» y la negativa se firma
 «justificando los motivos de su decisión» [DOF, 10.3, obs. a 5.7]. La ley pide además «Llevar registro de los insumos
@@ -703,6 +707,7 @@ marca en ningún caso. «No aplica» nunca marca. Los criterios usados:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.3 | 2026-11-30 | Decisión del dueño tras la auditoría (A2): C-22, la justificación de RH no cubre el 5.7. |
 | 1.2 | 2026-11-05 | C-19, C-21, C-23: la política y los documentos también se escriben con preguntas (decisión A3 del rediseño, `docs/rediseno/PREGUNTAS-FRONT-BACK.md`); la redacción va marcada `TODO-LEGAL` hasta que la valide un abogado. |
 | 1.1 | 2026-10-30 | C-23: la información de riesgos es un PDF de la empresa, como la política (sin texto base). |
 | 1 | 2026-10-30 | Aprobado: el usuario aprueba la tabla del anexo como valor inicial de la respuesta favorable. |

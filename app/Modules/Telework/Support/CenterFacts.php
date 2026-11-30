@@ -31,6 +31,7 @@ final readonly class CenterFacts
         public array $acks,
         public int $equipmentCovered,
         public int $equipmentUnconfirmed,
+        public int $equipmentJustified,
         public int $overdue,
         public int $dueSoon,
         public int $untrained,

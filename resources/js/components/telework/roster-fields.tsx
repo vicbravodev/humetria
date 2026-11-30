@@ -64,7 +64,7 @@ export default function RosterFields({
             <RosterArea
                 name="no_equipment_reason"
                 label="Equipo entregado"
-                hint="Opcional si ya registraste el equipo de la persona. Si no se le entregó ninguno, escribe por qué."
+                hint="Opcional si ya registraste el equipo de la persona. Si no se le entregó ninguno, escribe por qué: queda en el expediente, pero el 5.7 sigue en falta hasta que la persona firme que lo recibió o lo rechazó."
                 errors={errors}
             />
         </div>
