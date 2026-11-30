@@ -360,7 +360,7 @@ it('closes the phone\'s whole menu on the way to the page picked in it, sliding 
         ->click('[data-mobile="true"] >> text=Centros de trabajo')
         ->assertScript(pathBecomes('/admin/acme/work-centers'), true)
         ->assertPathIs('/admin/acme/work-centers')
-        ->assertScript("() => new Promise((resolve) => setTimeout(() => resolve({$sheet} === null), 600))", true)
+        ->assertScript(eventually("() => {$sheet} === null"), true)
         ->assertNoJavaScriptErrors();
 });
 

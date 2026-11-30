@@ -99,7 +99,7 @@ it('goes draft, signed, deposited and distributed, in that order, with its dates
     expect($regulation->status->value)->toBe('distributed')->and($regulation->signed_on?->toDateString())->toBe('2026-02-20')->and($regulation->deposited_on?->toDateString())->toBe('2026-02-25')
         ->and($regulation->deposit_folio)->toBe('CFCRL-2026-0042')->and($regulation->distributed_on?->toDateString())->toBe('2026-03-01');
     Storage::disk(config()->string('filesystems.seating_files'))->assertExists((string) $regulation->file_path);
-    expect(AuditEntry::query()->where('event', 'seating.regulation_status_changed')->orderBy('created_at')->get()->map(fn ($entry) => $entry->metadata['to'])->all())->toBe(['signed', 'deposited', 'distributed']);
+    expect(AuditEntry::query()->where('event', 'seating.regulation_status_changed')->orderBy('created_at')->orderBy('id')->get()->map(fn ($entry) => $entry->metadata['to'])->all())->toBe(['signed', 'deposited', 'distributed']);
     Log::shouldHaveReceived('info')->with('seating.regulation_status_changed', ['regulation_id' => $regulation->id, 'work_center_id' => $this->center->id, 'from' => 'draft', 'to' => 'signed'])->once();
 });
 

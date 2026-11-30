@@ -139,7 +139,7 @@ it('ends the run after the buttons, never marks it as stopped by the person, and
 
     chat(['message' => 'Quiero ver NOM-035', 'conversationId' => $conversation->id])->streamedContent();
 
-    expect(ChatMessage::query()->where('conversation_id', $conversation->id)->orderBy('created_at')->pluck('role')->all())->toBe(['user', 'assistant', 'user', 'assistant']);
+    expect(ChatMessage::query()->where('conversation_id', $conversation->id)->orderBy('created_at')->orderBy('id')->pluck('role')->all())->toBe(['user', 'assistant', 'user', 'assistant']);
     HumiAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'Quiero ver NOM-035' && count($prompt->agent->messages()) >= 3);
 });
 
