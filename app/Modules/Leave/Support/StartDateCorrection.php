@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Leave\Support;
 
 use App\Modules\Leave\Models\LeaveEntitlement;
+use App\Modules\Leave\Models\LeavePolicy;
+use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -68,7 +70,7 @@ final readonly class StartDateCorrection
             return;
         }
 
-        $review = LeaveStartDateReview::query()->firstOrCreate(['employee_id' => $employeeId, 'start_on' => $start->toDateString()], ['tenant_id' => $this->tenant->id()]);
+        $review = LeaveStartDateReview::query()->firstOrCreate(['employee_id' => $employeeId, 'start_on' => $start->toDateString()], ['tenant_id' => $this->tenant->id(), 'raised_at' => now()]);
 
         if ($review->wasRecentlyCreated) {
             Log::info('leave.start_date_review_raised', ['employee_id' => $employeeId]);
@@ -91,6 +93,71 @@ final readonly class StartDateCorrection
         $periods = LeaveEntitlement::query()->where('employee_id', $employeeId)->orderBy('anniversary_on')->get();
 
         return array_map(fn (LeaveEntitlement $period): string => $period->anniversary_on->toDateString(), self::plan($start, $periods)['unplaced']);
+    }
+
+    /**
+     * The open review of a person for their record: the date to confirm, the one their periods were granted with, what it
+     * does to each period of the current relation and what it cannot place. Null when there is none.
+     *
+     * @return array{id: string, startOn: string, previousOn: string|null, periods: list<array{anniversaryOn: string, fromYears: int, toYears: int, fromDays: int, toDays: int}>, unplaced: list<string>, canConfirm: bool}|null
+     */
+    public function review(string $employeeId, ?CarbonImmutable $start, bool $canConfirm): ?array
+    {
+        if ($start === null) {
+            return null;
+        }
+
+        $review = LeaveStartDateReview::query()->where('employee_id', $employeeId)->whereNull('confirmed_at')->latest('raised_at')->first();
+
+        if ($review === null) {
+            return null;
+        }
+
+        $periods = LeaveEntitlement::query()->where('employee_id', $employeeId)->where('anniversary_on', '>', $start->toDateString())->orderBy('anniversary_on')->get();
+        $plan = self::plan($start, $periods);
+        $moves = [];
+
+        foreach ($plan['moves'] as ['period' => $period, 'years' => $years]) {
+            $moves[$period->id] = $years;
+        }
+
+        $placed = $periods->reject(fn (LeaveEntitlement $period): bool => in_array($period, $plan['unplaced'], true));
+        $first = $periods->first();
+
+        return [
+            'id' => $review->id,
+            'startOn' => $start->toDateString(),
+            'previousOn' => $first === null ? null : $first->anniversary_on->subYearsNoOverflow($first->years_of_service)->toDateString(),
+            'periods' => array_values($placed->map(function (LeaveEntitlement $period) use ($moves): array {
+                $years = $moves[$period->id] ?? $period->years_of_service;
+                $days = self::daysOf($period, $years);
+
+                return [
+                    'anniversaryOn' => $period->anniversary_on->toDateString(), 'fromYears' => $period->years_of_service, 'toYears' => $years,
+                    'fromDays' => $period->statutory_days + $period->extra_days, 'toDays' => $days['statutory'] + $days['extra'],
+                ];
+            })->all()),
+            'unplaced' => array_map(fn (LeaveEntitlement $period): string => $period->anniversary_on->toDateString(), $plan['unplaced']),
+            'canConfirm' => $canConfirm,
+        ];
+    }
+
+    /**
+     * The days a period holds as a given year of service: an anniversary's, those of that year under the policy it was
+     * granted with (criterio C-15); an opening balance keeps the company's own count.
+     *
+     * @return array{statutory: int, extra: int}
+     */
+    public static function daysOf(LeaveEntitlement $period, int $years): array
+    {
+        if ($period->source !== LeaveEntitlement::ANNIVERSARY || $years === $period->years_of_service) {
+            return ['statutory' => $period->statutory_days, 'extra' => $period->extra_days];
+        }
+
+        $policy = $period->leave_policy_id === null ? null : LeavePolicy::query()->with('rows')->find($period->leave_policy_id);
+        $terms = $policy === null ? PolicyTerms::statutory(LeaveSetting::query()->sole()->statutory_work_week) : PolicyResolver::termsOf($policy);
+
+        return $terms->daysFor($years, $period->anniversary_on);
     }
 
     /** The year of service whose anniversary is nearest to the day: of two at the same distance, the later. Never before the first. */

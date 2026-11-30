@@ -7,6 +7,7 @@ use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveSetting;
+use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Leave\Models\LeaveStatement;
 use App\Modules\Leave\Models\LeaveTermination;
 use App\Modules\Organization\Models\Employee;
@@ -227,3 +228,24 @@ it('does not offer a viewer to capture a missing start date', function (): void 
         ->assertDontSee('Capturar la fecha')
         ->assertNoJavaScriptErrors();
 });
+
+it('asks RH to confirm a corrected hire date, says what it does to each period and confirms it', function (bool $dark, bool $mobile): void {
+    $panel = leaveEmployeePanel();
+    // Her period of 15 March 2026 is her second year; RH then moved her hire date a year back: it is her third.
+    $panel['ana']->update(['hired_on' => '2023-03-15']);
+    LeaveStartDateReview::factory()->create(['tenant_id' => $panel['tenant']->id, 'employee_id' => $panel['ana']->id, 'start_on' => '2023-03-15']);
+
+    visitPage('leave/employee', $panel['url'], $dark, $mobile)
+        ->assertSee('Fecha de ingreso corregida')
+        ->assertSee('Por confirmar')
+        ->assertSee('Aniversario del 15 de marzo de 2026')
+        ->assertSee('año 3')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->click('Confirmar fecha')
+        ->assertSee('pasa del año 2 al 3 y suma 2 días')
+        ->click('Confirmar y reacomodar')
+        ->assertSee('Fecha confirmada: reacomodamos 1 periodo.')
+        ->assertDontSee('Por confirmar')
+        ->assertNoJavaScriptErrors();
+})->with($looks);

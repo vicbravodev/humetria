@@ -9,13 +9,9 @@ use App\Modules\Leave\Enums\EntryKind;
 use App\Modules\Leave\Enums\Tranche;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
-use App\Modules\Leave\Models\LeavePolicy;
-use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Leave\Models\LeaveStatement;
 use App\Modules\Leave\Support\EmployeeLock;
-use App\Modules\Leave\Support\PolicyResolver;
-use App\Modules\Leave\Support\PolicyTerms;
 use App\Modules\Leave\Support\StartDateCorrection;
 use App\Modules\Organization\Contracts\Seniority;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -33,9 +29,11 @@ final readonly class ConfirmStartDate
     public function __construct(private Seniority $seniority, private RecordAudit $audit, private GrantEntitlements $grant) {}
 
     /**
+     * @return int how many periods moved to another year
+     *
      * @throws ModelNotFoundException<LeaveStartDateReview> when it is not of the current company
      */
-    public function handle(string $reviewId, int $by): LeaveStartDateReview
+    public function handle(string $reviewId, int $by): int
     {
         $moved = 0;
         $days = 0;
@@ -69,7 +67,7 @@ final readonly class ConfirmStartDate
             $this->grant->grantFor($review->employee_id);
         }
 
-        return $review;
+        return $moved;
     }
 
     /**
@@ -83,7 +81,7 @@ final readonly class ConfirmStartDate
 
         // Days loaded as an opening balance are the company's own count: only the year changes.
         if ($period->source === LeaveEntitlement::ANNIVERSARY) {
-            $days = $this->termsOf($period)->daysFor($years, $period->anniversary_on);
+            $days = StartDateCorrection::daysOf($period, $years);
             $change += ['statutory_days' => $days['statutory'], 'extra_days' => $days['extra']];
 
             foreach ([[Tranche::Statutory, $days['statutory'] - $period->statutory_days], [Tranche::Extra, $days['extra'] - $period->extra_days]] as [$tranche, $delta]) {
@@ -101,12 +99,5 @@ final readonly class ConfirmStartDate
         LeaveStatement::query()->where('leave_entitlement_id', $period->id)->update(['issued_at' => now(), 'acknowledged_at' => null]);
 
         return $gained;
-    }
-
-    private function termsOf(LeaveEntitlement $period): PolicyTerms
-    {
-        $policy = $period->leave_policy_id === null ? null : LeavePolicy::query()->with('rows')->find($period->leave_policy_id);
-
-        return $policy === null ? PolicyTerms::statutory(LeaveSetting::query()->sole()->statutory_work_week) : PolicyResolver::termsOf($policy);
     }
 }

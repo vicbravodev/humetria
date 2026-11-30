@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $confirmed_at
  * @property int|null $confirmed_by
  */
-#[Fillable(['tenant_id', 'employee_id', 'start_on', 'confirmed_at', 'confirmed_by'])]
+#[Fillable(['tenant_id', 'employee_id', 'start_on', 'raised_at', 'confirmed_at', 'confirmed_by'])]
 #[UseFactory(LeaveStartDateReviewFactory::class)]
 final class LeaveStartDateReview extends Model
 {

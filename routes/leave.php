@@ -46,6 +46,7 @@ Route::get('admin/{tenant:slug}/vacations/statements/{statement}', [StatementCon
 // RH corrects a tranche of a period with its note, and settles the days of a person who left. Owner and hr.
 Route::post('admin/{tenant:slug}/vacations/employees/{employee}/adjust', [EmployeeRecordController::class, 'adjust'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.vacations.employees.adjust');
 Route::post('admin/{tenant:slug}/vacations/terminations/{termination}/settle', [EmployeeRecordController::class, 'settle'])->where('tenant', $notReserved)->whereUuid('termination')->name('tenant.vacations.terminations.settle');
+Route::post('admin/{tenant:slug}/vacations/start-date-reviews/{review}/confirm', [EmployeeRecordController::class, 'confirmStartDate'])->where('tenant', $notReserved)->whereUuid('review')->name('tenant.vacations.start-date-reviews.confirm');
 
 // The team's calendar of a month, by work center and area.
 Route::get('admin/{tenant:slug}/vacations/calendar', [CalendarController::class, 'index'])->where('tenant', $notReserved)->name('tenant.vacations.calendar');

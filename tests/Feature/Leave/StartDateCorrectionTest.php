@@ -49,7 +49,10 @@ function confirmAnas(): LeaveStartDateReview
 {
     workIn(test()->tenant);
 
-    return resolve(ConfirmStartDate::class)->handle(LeaveStartDateReview::query()->where('employee_id', test()->ana->id)->sole()->id, test()->rh->id);
+    $review = LeaveStartDateReview::query()->where('employee_id', test()->ana->id)->sole();
+    resolve(ConfirmStartDate::class)->handle($review->id, test()->rh->id);
+
+    return $review->refresh();
 }
 
 it('never grants a second period on an anniversary that already has one when the hire date moves a whole year', function (): void {
@@ -71,6 +74,7 @@ it('moves each period to the year its anniversary is under the confirmed date, w
     $this->travelTo('2025-06-03 18:00:00');
 
     $review = confirmAnas();
+    workIn($this->tenant);
 
     $adjustment = LeaveEntry::query()->where('kind', EntryKind::Adjustment)->sole();
     expect(anasPeriods())->toBe([[6, '2025-06-01', 22]])
