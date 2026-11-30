@@ -7,7 +7,9 @@ namespace App\Modules\WorkerAccess\Support;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Data\CredentialCounts;
 use App\Modules\WorkerAccess\Data\CredentialSummary;
+use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use Carbon\CarbonImmutable;
 
 final readonly class CompanyWorkerCredentials implements WorkerCredentials
 {
@@ -40,5 +42,12 @@ final readonly class CompanyWorkerCredentials implements WorkerCredentials
         }
 
         return $listed;
+    }
+
+    public function validAfter(string $employeeId): ?CarbonImmutable
+    {
+        $validAfter = WorkerAccessState::query()->where('employee_id', $employeeId)->value('valid_after');
+
+        return $validAfter instanceof CarbonImmutable ? $validAfter : null;
     }
 }

@@ -6,6 +6,7 @@ namespace App\Modules\WorkerAccess\Contracts;
 
 use App\Modules\WorkerAccess\Data\CredentialCounts;
 use App\Modules\WorkerAccess\Data\CredentialSummary;
+use Carbon\CarbonImmutable;
 
 /**
  * What the other modules read of the keys of the company's people. Always the current company's.
@@ -27,4 +28,10 @@ interface WorkerCredentials
      * @return array<string, list<CredentialSummary>>
      */
     public function ofEmployees(array $employeeIds): array;
+
+    /**
+     * Since when what the person was given before stops counting (sessions, offline tickets): the last time their access was
+     * revoked, reissued, disowned or ended. Null when it never was.
+     */
+    public function validAfter(string $employeeId): ?CarbonImmutable;
 }
