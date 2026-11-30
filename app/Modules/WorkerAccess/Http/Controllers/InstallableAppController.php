@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Http\Controllers;
 
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\CompanyBranding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -20,7 +21,7 @@ final readonly class InstallableAppController
     /** The page's own background (app.blade.php), so the phone paints no flash of another color while the app opens. */
     private const string BACKGROUND = '#FBFDFC';
 
-    public function __construct(private Companies $companies) {}
+    public function __construct(private Companies $companies, private CompanyBranding $branding) {}
 
     /**
      * The manifest of the company of the slug. The app is one per company, inside `/me/{slug}`; the icon opens Marcar when
@@ -89,6 +90,8 @@ final readonly class InstallableAppController
             'deliverUrl' => $marks ? route('attendance.device.punch.offline', $tenant, absolute: false) : '',
             'ticketsUrl' => $marks ? route('attendance.device.tickets', $tenant, absolute: false) : '',
             'swKill' => config()->boolean('worker_access.pwa_sw_kill'),
+            // The company's accent (always readable): the shell is kept at install, so a new accent reaches it with the next revision.
+            'brandCss' => $this->branding->current()?->css,
         ]);
     }
 

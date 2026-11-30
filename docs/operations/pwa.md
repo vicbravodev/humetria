@@ -12,7 +12,9 @@ teléfonos reales. El diseño está en `docs/superpowers/specs/2026-11-20-worker
 - **Service worker**: `/me/{slug}/sw.js`, con alcance `/me/{slug}`. El archivo vive en una carpeta más angosta que su alcance,
   por eso la respuesta lleva la cabecera `Service-Worker-Allowed`. Guarda solo archivos del build y el cascarón; nunca HTML de
   Inertia ni datos de personas.
-- **Cascarón**: `/me/{slug}/offline`, lo que abre el ícono sin conexión (Marcar).
+- **Cascarón**: `/me/{slug}/offline`, lo que abre el ícono sin conexión (Marcar). Lleva el nombre y el acento de la empresa
+  (en el HTML) y el `theme-color` de la página; el logo no, porque el worker no guarda imágenes de la empresa. El cascarón se guarda
+  al instalar el worker: un acento nuevo llega sin conexión con la siguiente revisión.
 - **Avisos push**: el cuerpo cifrado lleva solo el tipo; el texto es fijo en el service worker (`sw-rules.ts`), titulado «Registro de
   jornada» («Tiene un aviso nuevo» si no se lee), sin ningún nombre, ni el de la plataforma; nunca se pide a la red al llegar.
   El ícono es el de Humetría hasta que haya ícono por empresa.

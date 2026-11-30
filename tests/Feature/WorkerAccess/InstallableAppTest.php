@@ -200,6 +200,20 @@ describe('the shell', function (): void {
             ->and($app->getAttribute('data-home-url'))->toBe(route('worker.home', 'acme', absolute: false));
     });
 
+    it('wears the accent of the company, after the stylesheet so it wins, and keeps the status bar the color of the page', function (): void {
+        $this->tenant->update(['brand_color' => '#e91e63']);
+        $html = (string) $this->get(route('worker.app.offline', 'acme'))->assertOk()->getContent();
+
+        expect(preg_match('/<style id="brand-accent" nonce="[^"]+">:root\{--primary:[^<]*\.dark\{[^<]*<\/style>/', $html))->toBe(1)
+            ->and(strpos($html, 'id="brand-accent"'))->toBeGreaterThan(strpos($html, '/build/assets/app'))
+            ->and($html)->toContain('<meta name="theme-color" content="#fbfdfc" media="(prefers-color-scheme: light)">')
+            ->toContain('<meta name="theme-color" content="#0f1716" media="(prefers-color-scheme: dark)">');
+    });
+
+    it('keeps the accent of Humetría for a company with none of its own', function (): void {
+        expect((string) $this->get(route('worker.app.offline', 'acme'))->getContent())->not->toContain('id="brand-accent"');
+    });
+
     it('says the worker is switched off only when it is', function (): void {
         config(['worker_access.pwa_sw_kill' => true]);
 
