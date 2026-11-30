@@ -22,7 +22,7 @@ it('lives at /admin/{company}/settings/tools/{tool}', function (): void {
 });
 
 it('sends guests to the login', function (): void {
-    $this->get(route('tenant.tool-settings.show', ['acme', 'vacations']))->assertRedirect(route('login'));
+    $this->get(route('tenant.tool-settings.show', ['acme', 'vacations']))->assertRedirect(route('company.login', 'acme'));
 });
 
 it('opens the settings of a tool to whoever sees one of its settings in the menu, naming the tool', function (string $tool, string $permission): void {

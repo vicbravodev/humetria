@@ -31,7 +31,7 @@ it('lives at /admin/{company}/pending', function (): void {
 });
 
 it('sends guests to the login', function (): void {
-    $this->get(route('tenant.pending.index', 'acme'))->assertRedirect(route('login'));
+    $this->get(route('tenant.pending.index', 'acme'))->assertRedirect(route('company.login', 'acme'));
 });
 
 it('shows what waits for the person, the soonest due first, with the count of each tool', function (): void {
