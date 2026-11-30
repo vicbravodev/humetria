@@ -63,3 +63,16 @@ it('brings a refused single sign-on back to the company\'s sign-in, with what we
         ->assertPathIs('/admin/acme/login')
         ->assertSee('No pudimos iniciar tu sesión con SSO.');
 });
+
+it('draws the company\'s app icon large and faint in the corner of the side of its sign-in, as well as on its tile', function (bool $dark): void {
+    Illuminate\Support\Facades\Storage::fake('public');
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Grupo Altamar', 'brand_color' => '#1f3a8a']);
+    $icon = imagecreatetruecolor(512, 512);
+    imagefill($icon, 0, 0, (int) imagecolorallocate($icon, 31, 58, 138));
+    $path = tempnam(sys_get_temp_dir(), 'icon').'.png';
+    imagepng($icon, $path);
+    resolve(App\Modules\Tenancy\Actions\SetTenantAppIcon::class)->handle($tenant, $path, '#ffffff');
+
+    visitPage('sso/company-login', '/admin/acme/login', $dark)
+        ->assertScript('() => [...document.querySelectorAll("aside[aria-hidden] img")].filter((image) => image.checkVisibility()).length', 2);
+})->with([[false], [true]]);
