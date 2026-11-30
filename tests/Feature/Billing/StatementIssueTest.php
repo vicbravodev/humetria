@@ -55,6 +55,28 @@ it('does not issue what is already issued, and from then on the database refuses
         ->and(fn () => DB::transaction(fn () => StatementLine::query()->where('statement_id', $statement->id)->delete()))->toThrow(QueryException::class, 'the lines of an issued statement are immutable');
 });
 
+it('refuses to issue a draft made before the plan changed, so it is made again at the plan the company has', function (array $change): void {
+    $statement = statementDraft();
+    App\Modules\Billing\Models\Subscription::query()->where('tenant_id', $statement->tenant_id)->update($change);
+
+    expect(fn () => resolve(IssueStatement::class)->handle($statement, User::factory()->create()))
+        ->toThrow(InvalidStatement::class, 'El plan de la empresa cambió desde que se hizo este borrador: descártalo y vuelve a generarlo.')
+        ->and($statement->refresh()->status)->toBe(StatementStatus::Draft);
+})->with([
+    'more people' => [['seats' => 200]],
+    'more centers' => [['centers' => 3]],
+    'another plan' => [['plan' => 'integral']],
+    'another profile' => [['profile' => 'negotiated', 'negotiated_price_cents' => 300_000]],
+    'a negotiated price' => [['negotiated_price_cents' => 300_000]],
+]);
+
+it('issues a draft whose plan only has a reduction waiting for the next cut', function (): void {
+    $statement = statementDraft();
+    App\Modules\Billing\Models\Subscription::query()->where('tenant_id', $statement->tenant_id)->update(['pending_seats' => 50, 'pending_effective_on' => '2027-01-01']);
+
+    expect(resolve(IssueStatement::class)->handle($statement, User::factory()->create())->status)->toBe(StatementStatus::Issued);
+});
+
 /** @return array{0: Statement, 1: Statement} the issued statement and an adjustment to it */
 function statementAdjusted(int $cents, string $reason = 'Se cobró un centro de más'): array
 {
