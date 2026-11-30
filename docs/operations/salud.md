@@ -29,13 +29,15 @@ Cualquier monitor HTTP sirve; lo único que debe mirar es el **código de estado
 **Opción A, Cloudflare Health Checks** (requiere plan Pro o superior en la zona):
 
 1. Cloudflare → la zona `humetria.com.mx` → *Traffic* → *Health Checks* → *Create*.
-2. Tipo HTTPS, host `humetria.com.mx`, ruta `/health`, método `GET`, código esperado `200`, intervalo 60 s, reintentos 2.
+2. Tipo HTTPS, host `humetria.com.mx`, ruta `/health`, método `GET`, código esperado `200`, intervalo 60 s, reintentos 3 (en cada
+   despliegue `/health` da `503` unos minutos mientras `horizon` espera a `web`).
 3. *Notifications* → *Add* → «Health Checks status notification» → tu correo (y el teléfono de guardia si hay).
 
 **Opción B, gratis (Better Stack Uptime o UptimeRobot)**, si la zona está en plan Free:
 
 1. Monitor HTTP(S) a `https://humetria.com.mx/health`, cada 1 minuto, «alertar si el código no es 2xx».
-2. Confirmar 2 fallos seguidos antes de avisar (un despliegue tarda ~2 minutos en reemplazar `web`).
+2. Confirmar 3 fallos seguidos antes de avisar: en cada despliegue `horizon` espera a que `web` esté sana y `/health` da `503`
+   (`inactive`) unos minutos.
 3. Aviso por correo y por push de su app.
 
 **Prueba que funciona** (en una ventana sin clientes contestando): en Dokploy detén el contenedor `horizon`; en menos de 3 minutos

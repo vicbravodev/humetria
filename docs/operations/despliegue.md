@@ -8,7 +8,7 @@ reemplazo nadie responde (del orden de 1–2 minutos; mídelo en el primer despl
 Volver a la imagen anterior (`docs/operations/ssr.md`, sección 5) **no deshace el esquema**: una migración que borra o cambia una
 columna solo se deshace restaurando la base.
 
-## 1. Ventana
+## 1. Ventana (propuesta; Victor confirma)
 
 - Despliega fuera de horario: lunes a viernes después de las 20:00 o fines de semana (hora de Ciudad de México), nunca mientras
   una empresa tenga un cierre de campaña ese día.

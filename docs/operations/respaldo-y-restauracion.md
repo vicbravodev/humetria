@@ -4,6 +4,8 @@ Postgres no vive en `compose.production.yaml`: es un servicio *Database* de Dokp
 S3 desde su UI. Este documento dice cómo debe estar configurado, cómo se restaura y cómo se ensaya. Los archivos de las empresas
 (volumen o R2) tienen su propio respaldo: no los cubre esto.
 
+`<DB_DATABASE>` y `<usuario>` son los valores de `DB_DATABASE` y `DB_USERNAME` en Dokploy.
+
 **Objetivos** (propuestos; Victor los confirma):
 
 | Medida | Objetivo | Por qué |
@@ -16,7 +18,7 @@ S3 desde su UI. Este documento dice cómo debe estar configurado, cómo se resta
 
 1. Dokploy → *Settings* → *S3 Destinations*: un destino **fuera del VPS** (Cloudflare R2, Backblaze o AWS), con una llave que solo
    escriba en ese bucket. Anota el bucket: `________`.
-2. Dokploy → el servicio Postgres → *Backups* → *Create*: destino de arriba, base `humetria`, programación `0 9 * * *` (03:00 en
+2. Dokploy → el servicio Postgres → *Backups* → *Create*: destino de arriba, base `<DB_DATABASE>`, programación `0 9 * * *` (03:00 en
    Ciudad de México; Dokploy usa UTC), prefijo `postgres/`, retener 14. Verifica qué opciones muestra tu versión de Dokploy
    (frecuencia, retención) y anota lo que quedó: `________`.
 3. Pulsa *Test* / *Run now* y confirma que aparece un archivo nuevo en el bucket, con tamaño razonable (no 0 bytes).
@@ -30,11 +32,12 @@ Antes de empezar decide: ¿restauras **sobre** producción (todo lo posterior al
 copiar solo lo que se borró? Si solo se perdió una tabla o unas filas, restaura aparte y copia: es lo menos destructivo.
 
 1. **Detén lo que escribe.** `artisan down` no sirve aquí: el modo mantenimiento es un archivo dentro de cada contenedor y no
-   detiene a los demás. En Dokploy detén, en este orden, `scheduler`, `horizon` y `web` (*Stop* de cada servicio del compose).
+   detiene a los demás. Detén, en este orden, `scheduler`, `horizon` y `web` (verifica cómo lo ofrece tu versión de Dokploy para
+   un servicio de un compose; si no, desde la terminal del VPS: `docker stop <contenedor>` con el nombre que da `docker ps`).
    Avísale al cliente antes si hay una campaña abierta.
 2. **Toma un respaldo del estado actual** (aunque esté roto: es tu vuelta atrás). Desde el servicio Postgres de Dokploy → *Backups*
    → *Run now*, o desde su terminal:
-   `pg_dump -Fc -U <usuario> humetria > /tmp/antes-de-restaurar.dump`.
+   `pg_dump -Fc -U <usuario> <DB_DATABASE> > /tmp/antes-de-restaurar.dump`.
 3. **Descarga el respaldo** que vas a restaurar desde el bucket a la terminal del servicio Postgres (o súbelo con `docker cp`).
    Revisa el formato con `file <archivo>`: los de Dokploy suelen ser formato *custom* comprimido con gzip (`gunzip` primero).
 4. **Restaura:**
@@ -42,8 +45,8 @@ copiar solo lo que se borró? Si solo se perdió una tabla o unas filas, restaur
      `createdb -U <usuario> humetria_restaurada` y
      `pg_restore -U <usuario> -d humetria_restaurada --no-owner --no-acl <archivo>.dump`.
    - Sobre producción:
-     `pg_restore -U <usuario> -d humetria --clean --if-exists --no-owner --no-acl --single-transaction <archivo>.dump`.
-     Si el archivo es texto SQL en vez de *custom*: `psql -U <usuario> -d humetria -v ON_ERROR_STOP=1 -f <archivo>.sql`.
+     `pg_restore -U <usuario> -d <DB_DATABASE> --clean --if-exists --no-owner --no-acl --single-transaction <archivo>.dump`.
+     Si el archivo es texto SQL en vez de *custom*: `psql -U <usuario> -d <DB_DATABASE> -v ON_ERROR_STOP=1 -f <archivo>.sql`.
 5. **Revisa** que el esquema corresponda a la imagen que vas a arrancar: si el respaldo es anterior a una migración, `web` la
    correrá al arrancar (`AUTORUN_ENABLED`, `migrate --force`). Si el respaldo es *posterior* a la versión que corre, fija primero
    `HUMETRIA_TAG` a una imagen que ya conozca ese esquema (`docs/operations/despliegue.md`).

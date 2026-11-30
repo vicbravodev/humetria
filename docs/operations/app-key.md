@@ -25,13 +25,15 @@ rotación periódica: cada rotación rompe cosas en vuelo (sección 4).
 Elige una ventana **sin campañas, encuestas ni aplicaciones abiertas** si se puede (sección 4).
 
 1. Genera la nueva en local: `php artisan key:generate --show` (no escribe nada; copia el `base64:…`).
-2. **Passkeys:** si `PASSKEYS_USER_HANDLE_SECRET` no está puesta en Dokploy, la configuración usa `APP_KEY` y rotarla rompe todas
-   las llaves de acceso (passkeys) de las cuentas. Antes de rotar, pon `PASSKEYS_USER_HANDLE_SECRET=<la APP_KEY actual>` y déjala
-   así para siempre.
+2. **Passkeys:** si `PASSKEYS_USER_HANDLE_SECRET` no está puesta en Dokploy, el identificador opaco de cada cuenta ante su passkey
+   se deriva de `APP_KEY`. Las passkeys ya registradas siguen entrando (se validan contra el identificador guardado con cada una),
+   pero una passkey nueva de la misma cuenta saldría con otro identificador y el gestor de contraseñas la mostraría como otra
+   cuenta. Antes de rotar, pon `PASSKEYS_USER_HANDLE_SECRET=<la APP_KEY actual>` y déjala así para siempre.
 3. En Dokploy: `APP_PREVIOUS_KEYS=<la APP_KEY actual>` (si ya había alguna, sepáralas con comas, la más reciente primero) y
    `APP_KEY=<la nueva>`. Guarda las dos en el gestor de contraseñas.
 4. Despliega (reinicia `web`, `horizon` y `scheduler`: la configuración se cachea al arrancar).
-5. En la terminal de `web`, recalcula las huellas de CURP, RFC y NSS con la llave nueva (lee el valor cifrado con la anterior):
+5. **En cuanto `web` esté sana** (si alguien registra una CURP repetida antes, el comando choca con el índice único), en la terminal
+   de `web` recalcula las huellas de CURP, RFC y NSS con la llave nueva (lee el valor cifrado con la anterior):
    `php artisan organization:rehash-identity-documents`. Imprime cuántas personas recorrió; deja el log
    `organization.identity_rehashed` con el conteo. Se puede correr dos veces sin cambiar nada. Sin este paso, la unicidad de la
    CURP por empresa deja de valer contra las filas viejas.
@@ -54,7 +56,7 @@ Lo que firma solo con `APP_KEY` (sin `APP_PREVIOUS_KEYS`) deja de reconstruirse 
 | Confirmación del correo de respuesta de la empresa (`SendReplyToConfirmation`) | La confirmación pendiente no valida | El dueño la pide otra vez |
 | `distinct_id` de Humi en PostHog | Cambia: las métricas por usuario se cortan ese día | Nada |
 | Huellas de CURP/RFC/NSS | Dejan de coincidir | `organization:rehash-identity-documents` (paso 5) |
-| Passkeys | Dejan de servir si `PASSKEYS_USER_HANDLE_SECRET` no estaba puesta | Paso 2 |
+| Passkeys nuevas | Con otro identificador si `PASSKEYS_USER_HANDLE_SECRET` no estaba puesta (las ya registradas siguen entrando) | Paso 2 |
 
 `MESSAGING_RECIPIENT_KEYS` y VAPID son llaves aparte, con su propia rotación: el comentario de `MESSAGING_RECIPIENT_KEYS` en
 `.env.production.example` (se agrega una versión nueva; nunca se quita una con bajas vivas) y `docs/operations/pwa.md` (rotar VAPID invalida todas las suscripciones push).

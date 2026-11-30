@@ -17,23 +17,28 @@ Marca cada casilla el día del alta. Las direcciones son relativas a `https://hu
 ## 1. De la solicitud de demo a la empresa
 
 - [ ] `/admin/demo-requests`: abre la solicitud del cliente (si llegó por la landing) y confirma razón social, RFC y contacto.
-- [ ] *Dar de alta* la empresa desde la solicitud (`/admin/companies` → alta, con la solicitud elegida): nombre, RFC, `slug`
-      (la dirección `/admin/<slug>`; no se cambia después sin romper enlaces) y tipo. Se crea en **prueba de 14 días**.
+- [ ] *Dar de alta empresa* con la solicitud elegida (`/admin/companies?demo=<id de la solicitud>` abre el formulario ya lleno):
+      nombre, RFC, `slug` (la dirección `/admin/<slug>`; no se cambia después sin romper enlaces) y tipo. Se crea en **prueba de
+      14 días**.
 
 ## 2. Plan, herramientas y activación
+
+Los pasos de cobro y herramientas salen de las rutas de la consola; confirma en el ensayo (sección 7) dónde está cada botón y
+corrige esta lista.
 
 - [ ] Cuenta de cobro: `/admin/billing/accounts` → crea la cuenta del cliente (datos fiscales) y asóciale la empresa.
 - [ ] Plan y cargos de la cuenta según lo firmado (asientos, centros); revisa que la empresa muestre sus límites en
       «Plan y uso».
-- [ ] Herramientas: en la ficha de la empresa (`/admin/companies/<id>`), concede las que entran en lo contratado y que el plan no
-      trae (p. ej. encuestas personalizadas, solo por concesión).
-- [ ] **Activa la empresa el mismo día**: ficha de la empresa → *Activar* → **«Activa hasta»** = fin del periodo pagado. Sin esto,
+- [ ] Herramientas: en la ficha de la empresa (`/admin/companies/<id>`), *Conceder módulo* para las que entran en lo contratado y
+      que el plan no trae (p. ej. encuestas personalizadas, solo por concesión).
+- [ ] **Activa la empresa el mismo día**: en `/admin/companies`, menú de acciones de la fila → *Activar* → **«Activa hasta»** = fin
+      del periodo pagado. Sin esto,
       al día 15 la empresa pasa sola a solo lectura a mitad de su primera campaña. Pon un recordatorio en tu calendario 15 días
       antes de esa fecha para renovar.
 
 ## 3. El dueño entra
 
-- [ ] Ficha de la empresa → *Invitar* al dueño con su correo. Sale por correo (reintenta solo si Resend falla un momento);
+- [ ] `/admin/companies`, menú de acciones de la fila → *Invitar owner* con el correo del dueño. Sale por correo (reintenta solo si Resend falla un momento);
       en la consola se puede *reenviar* si no le llegó.
 - [ ] El dueño abre la invitación, crea su contraseña (y su passkey o 2FA) y entra a `/admin/<slug>`; ve los primeros pasos.
 - [ ] Si el cliente usa SSO (plan Integral): se configura después de que el dueño entre (`app/Modules/Sso/README.md`).
@@ -41,7 +46,8 @@ Marca cada casilla el día del alta. Las direcciones son relativas a `https://hu
 ## 4. La empresa por dentro (lo hace el dueño o RH, con nosotros al lado)
 
 - [ ] Centros de trabajo (`/admin/<slug>/work-centers`) con su domicilio: NOM-035 se aplica **por centro**.
-- [ ] Mínimo de respuestas por grupo (privacidad, 5 por omisión; solo el dueño lo cambia; cada campaña lo congela al lanzarse).
+- [ ] Mínimo de respuestas por grupo en `/admin/<slug>/privacy` (5 por omisión; solo el dueño lo cambia; cada campaña lo congela
+      al lanzarse).
 - [ ] Equipo de RH: *Miembros* → invitar con su rol.
 - [ ] Correo de respuesta de la empresa (opcional): el dueño confirma la dirección desde el enlace que le llega.
 

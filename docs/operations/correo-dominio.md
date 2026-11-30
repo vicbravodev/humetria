@@ -4,13 +4,19 @@ Las invitaciones de una campaña van a cientos de correos corporativos. Sin el d
 cliente las mandan a spam o las rechazan, y la participación cae sin que nadie lo vea. El envío sale por la API de Resend
 (`MAIL_MAILER=resend`, `docs/operations/resend-webhook.md`); esto es lo que falta del lado del DNS.
 
-Usa un **subdominio** para enviar (p. ej. `correo.humetria.com.mx`): así la reputación del envío masivo no afecta al correo
-personal del dominio principal. Los registros exactos (nombres y valores) los da Resend al agregar el dominio: cópialos de ahí,
-no de este documento.
+Ya hubo un envío de prueba por la API el 2026-11-18 (`resend-webhook.md`), así que probablemente un dominio ya está verificado.
+**Empieza por revisar lo que hay:** Resend → *Domains* (qué dominio, qué marcas en verde) y Dokploy → *Environment*
+(`MAIL_MAILER`, `MAIL_FROM_ADDRESS`). Lo que ya esté en verde no se repite; lo que falte, abajo.
+
+Recomendación: enviar desde un **subdominio** (p. ej. `correo.humetria.com.mx`), para que la reputación del envío masivo no afecte
+al correo personal del dominio principal. Si ya se verificó el dominio principal, se puede seguir con él: lo importante es que
+`MAIL_FROM_ADDRESS` use el dominio verificado. Los registros exactos (nombres y valores) los da Resend: cópialos de ahí, no de
+este documento.
 
 ## 1. Pasos (Victor, en Resend y Cloudflare)
 
-1. Resend → *Domains* → *Add domain* → `correo.humetria.com.mx`, región `us-east-1` (o la más cercana que ofrezca).
+1. Si no hay dominio verificado: Resend → *Domains* → *Add domain* → `correo.humetria.com.mx`, región `us-east-1` (o la más
+   cercana que ofrezca).
 2. Resend muestra los registros. En Cloudflare → DNS de `humetria.com.mx`, agrégalos **con el proxy apagado** (nube gris):
    - **DKIM**: un `TXT` `resend._domainkey.correo` con la llave pública que da Resend.
    - **SPF**: un `MX` y un `TXT` en el subdominio de rebote que indica Resend (p. ej. `send.correo`), con
