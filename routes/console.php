@@ -43,6 +43,8 @@ use App\Modules\Results\Actions\RemindReferrals;
 use App\Modules\Seating\Actions\RemindStandingQuestions;
 use App\Modules\Seating\Actions\ScheduleSeatingChecks;
 use App\Modules\Seating\Actions\SendSeatingDigests;
+use App\Modules\Surveys\Actions\CloseExpiredApplications;
+use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Telework\Actions\RemindUnansweredAccidents;
 use App\Modules\Telework\Actions\ScheduleReviews;
 use App\Modules\Telework\Actions\SendTeleworkDigests;
@@ -152,6 +154,14 @@ Artisan::command('leave:grant-entitlements', function (GrantEntitlements $grant)
 Artisan::command('engagement:close-expired', function (CloseExpiredSurveys $closeExpired): void {
     $this->info('Encuestas cerradas: '.$closeExpired->handle());
 })->purpose('Close the climate and pulse surveys whose last day is over');
+
+Artisan::command('surveys:open-due', function (OpenDueApplications $open): void {
+    $this->info('Aplicaciones abiertas: '.$open->handle());
+})->purpose('Open the scheduled custom survey applications whose first day came in Mexico');
+
+Artisan::command('surveys:close-expired', function (CloseExpiredApplications $close): void {
+    $this->info('Aplicaciones cerradas: '.$close->handle());
+})->purpose('Close the custom survey applications whose last day is over in Mexico');
 
 Artisan::command('engagement:launch-pulses', function (LaunchScheduledPulses $launch): void {
     $this->info('Pulsos lanzados: '.$launch->handle());
@@ -302,6 +312,9 @@ Schedule::command('recruitment:block-candidates')->dailyAt('03:05')->timezone(co
 Schedule::command('recruitment:delete-candidates')->dailyAt('03:10')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:remind-talent-pool')->dailyAt('10:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('engagement:close-expired')->hourly()->onOneServer()->withoutOverlapping();
+// Every hour of Mexico's clock: an application opens at 00:00 of its first day there and closes at 00:00 after its last.
+Schedule::command('surveys:open-due')->hourly()->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('surveys:close-expired')->hourly()->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // First thing in the local morning, so a pulse goes out at the start of the working day; a run again launches nothing twice.
 Schedule::command('engagement:launch-pulses')->dailyAt('08:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // Ten minutes later, and three days ahead of the run: the date of a heads-up is the day the launch command will find due.

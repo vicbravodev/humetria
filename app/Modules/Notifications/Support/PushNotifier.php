@@ -22,6 +22,18 @@ final readonly class PushNotifier
     /** @throws \App\Modules\Tenancy\Exceptions\NoCurrentTenant outside a company */
     public function notify(string $employeeId, PushKind $kind): void
     {
+        $this->notifyEach([$employeeId], $kind);
+    }
+
+    /**
+     * The same notice to several people at once: their phones are read in one query.
+     *
+     * @param  list<string>  $employeeIds
+     *
+     * @throws \App\Modules\Tenancy\Exceptions\NoCurrentTenant outside a company
+     */
+    public function notifyEach(array $employeeIds, PushKind $kind): void
+    {
         $tenantId = $this->tenant->id();
 
         if (VapidConfig::fromConfig() === null) {
@@ -34,7 +46,7 @@ final readonly class PushNotifier
             return;
         }
 
-        foreach (PushSubscription::query()->where('employee_id', $employeeId)->get() as $subscription) {
+        foreach (PushSubscription::query()->whereIn('employee_id', $employeeIds)->get() as $subscription) {
             dispatch(new DeliverPush($tenantId, $subscription->id, $kind));
         }
     }

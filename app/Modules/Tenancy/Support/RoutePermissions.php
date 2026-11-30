@@ -224,6 +224,28 @@ final class RoutePermissions
         'tenant.pulse.commitments.index' => 'view-pulse', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.pulse.trend' => 'view-pulse', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.pulse.*' => 'manage-pulse', // @pest-mutate-ignore: RemoveArrayItem
+        // Encuestas: SurveyAccess decides survey by survey; each task puts its managing routes, on manage-surveys, before this.
+        'tenant.surveys.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.builder.save' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.versions.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.duplicate' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.mode' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.shares.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.shares.destroy' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.store' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.launch' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.close' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.extend' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.fields.suggest' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.remind' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.shares.options' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.create' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.edit' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.update' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.destroy' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.audience' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.applications.kiosk' => 'manage-surveys', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.surveys.*' => 'view-surveys', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.compensation.index' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.benefits.index' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem

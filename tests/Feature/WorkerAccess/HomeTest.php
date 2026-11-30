@@ -124,11 +124,11 @@ it('reads the start with the same queries whatever the tools offer', function (i
  * resultados de su centro, Nos dijeron / Haremos, Retroalimentación de mi equipo and Apoyo; whether the person is marked as
  * hiring manager (Contratación, which reads the company only for one who is); whether the company has a vacancy open for
  * its people (Vacantes internas, which reads the company only when it has); then the open invitations of the
- * person to a NOM-035 evaluation and to a climate or pulse survey, and the complaints channel, which read the company only
- * when there is something to show; and once more the company (its row and its tools) to know whether it has Asistencia, which
- * is what the device key of the app is for.
+ * person to a NOM-035 evaluation, to a climate or pulse survey and to a custom survey, and the complaints channel, which read
+ * the company only when there is something to show; and once more the company (its row and its tools) to know whether it has
+ * Asistencia, which is what the device key of the app is for.
  */
-const WORKER_HOME_QUERIES = 38;
+const WORKER_HOME_QUERIES = 39;
 
 it('tells the start whether the person already has a key in use, so it offers another device instead of a first key', function (string $case, bool $has): void {
     match ($case) {

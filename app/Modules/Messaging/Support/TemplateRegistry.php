@@ -43,6 +43,8 @@ final class TemplateRegistry
             'campaign_participant' => 'survey_invite_v1',
             'engagement_invitation' => 'engagement_invite_v1',
             'worker_access_link' => 'worker_invite_v1',
+            'survey_invitation_anonymous' => 'custom_survey_invite_anonymous_v1',
+            'survey_invitation_identified' => 'custom_survey_invite_identified_v1',
             default => throw new InvalidArgumentException("No WhatsApp template for invitation type [{$invitationType}]."),
         });
 
@@ -76,6 +78,9 @@ final class TemplateRegistry
             $this->template('engagement_invite_v2', $language, 'Hola, buen día. {{empresa}} le envió una encuesta anónima de clima laboral. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y nadie verá sus respuestas individuales.', null, $invite('engagement.survey.show'), self::ACCENTED_FOOTER),
             $this->template('seating_invite_v2', $language, 'Hola, buen día. {{empresa}} le envió la encuesta de Ley Silla sobre los asientos y las pausas de su puesto. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER),
             $this->template('trauma_invite_v1', $language, 'Hola, buen día. {{empresa}} le pide contestar un cuestionario confidencial sobre su trabajo. Puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER),
+            // The surveys a company writes: never their name nor a question (a chat is not private), only what the mode means.
+            $this->template('custom_survey_invite_anonymous_v1', $language, "{$greeting} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
+            $this->template('custom_survey_invite_identified_v1', $language, "{$greeting} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
         ];
     }
 

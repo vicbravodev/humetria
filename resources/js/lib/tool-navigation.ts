@@ -1,4 +1,10 @@
-import { Activity, Calculator, Gauge, Network } from 'lucide-react';
+import {
+    Activity,
+    Calculator,
+    ClipboardList,
+    Gauge,
+    Network,
+} from 'lucide-react';
 
 import {
     complaints,
@@ -15,6 +21,7 @@ import { index as compensation } from '@/routes/tenant/compensation';
 import { index as quickEstimates } from '@/routes/tenant/compensation/quick';
 import { index as orgChart, quality } from '@/routes/tenant/org-chart';
 import { index as pulse } from '@/routes/tenant/pulse';
+import { index as surveys } from '@/routes/tenant/surveys';
 import type { NavItem, NavTenant } from '@/types';
 
 /** A company's own people: not a union, nor whoever only handles complaints, whose cases are its whole menu. */
@@ -47,7 +54,7 @@ const orgChartItem = (tenant: NavTenant): NavItem => ({
 });
 
 /**
- * "Escucha a tu gente": the complaints channel, Clima and Pulso, for whoever may open each in a company that has its
+ * "Escucha a tu gente": the complaints channel, Clima, Pulso and Encuestas, for whoever may open each in a company that has its
  * module (the server keeps them from anyone else).
  */
 export const listeningNavItems = (tenant: NavTenant | null): NavItem[] =>
@@ -78,6 +85,17 @@ export const listeningNavItems = (tenant: NavTenant | null): NavItem[] =>
                           title: 'Pulso',
                           href: pulse(tenant.slug),
                           icon: Activity,
+                      },
+                  ],
+              ],
+              [
+                  'custom_surveys',
+                  tenant.can.view_surveys && inCompany(tenant),
+                  () => [
+                      {
+                          title: 'Encuestas',
+                          href: surveys(tenant.slug),
+                          icon: ClipboardList,
                       },
                   ],
               ],

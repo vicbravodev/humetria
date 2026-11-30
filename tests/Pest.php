@@ -609,6 +609,47 @@ function englishWords(): string
 }
 
 /**
+ * A script that answers the Inertia component on screen, waiting up to five seconds for `$component`.
+ * Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
+ * Under /admin it is encrypted (HandleInertiaRequests) with the key Inertia keeps in sessionStorage, and written only once
+ * encrypted: the page is read again until it is the expected one (or five seconds pass), never once at a fixed moment.
+ */
+function currentInertiaComponent(string $component): string
+{
+    $expected = json_encode($component, JSON_THROW_ON_ERROR);
+
+    return "async () => {
+        const read = async () => {
+            const page = window.history.state?.page;
+            const stored = JSON.parse(sessionStorage.getItem('historyKey') ?? 'null');
+            if (page === undefined || page === null) {
+                return JSON.parse(document.querySelector('script[data-page]').textContent).component;
+            }
+            if (!(page instanceof ArrayBuffer)) {
+                return page.component;
+            }
+            // A page that emptied the session storage itself took the key along: only the page it was opened on is known.
+            if (stored === null) {
+                return JSON.parse(document.querySelector('script[data-page]').textContent).component;
+            }
+            const key = await crypto.subtle.importKey('raw', new Uint8Array(stored), { name: 'AES-GCM' }, false, ['decrypt']);
+            const bytes = new Uint8Array(page);
+            const text = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, key, bytes.subarray(12)));
+
+            return JSON.parse(text).component;
+        };
+        const until = Date.now() + 5000;
+        let component = await read();
+        while (component !== {$expected} && Date.now() < until) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            component = await read();
+        }
+
+        return component;
+    }";
+}
+
+/**
  * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
  * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
  * and no English left in what it shows (see ENGLISH_STOPLIST).
@@ -629,8 +670,7 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
         $reach($page);
     }
 
-    // Inertia keeps the current page object in the history state; before it boots, only in the initial <script data-page>.
-    $page->assertScript('() => (window.history.state?.page ?? JSON.parse(document.querySelector("script[data-page]").textContent)).component', $component);
+    $page->assertScript(currentInertiaComponent($component), $component);
 
     return pageIsHealthy($page, $mobile);
 }
@@ -1503,4 +1543,59 @@ function failToEnter(string $tenantId): void
             return $this->directory->contact();
         }
     });
+}
+
+/** A company with Encuestas granted from the console, as the module is never in a plan. */
+function surveysCompany(): Tenant
+{
+    $tenant = Tenant::factory()->create();
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+
+    // A grant writes a module row: the company is read again, as the next request would.
+    return $tenant->refresh();
+}
+
+/** The panel of acme with Encuestas, its owner signed in; returns the company. */
+function surveysPanel(): Tenant
+{
+    signInToPanel(User::factory()->create(['name' => 'Laura Garza']));
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    resolve(App\Modules\Tenancy\Actions\GrantModule::class)->handle($tenant, 'custom_surveys', 'Piloto de encuestas', null, superadmin());
+    workIn($tenant->refresh());
+
+    return $tenant;
+}
+
+/**
+ * The definition of a valid fixture of tests/Fixtures/surveys/definitions/valid.
+ *
+ * @return array<array-key, mixed>
+ */
+function validSurveyDefinition(string $name = 'anonymous-training'): array
+{
+    $fixture = json_decode((string) file_get_contents(__DIR__."/Fixtures/surveys/definitions/valid/{$name}.json"), true, flags: JSON_THROW_ON_ERROR);
+
+    return is_array($fixture) && is_array($fixture['definition'] ?? null) ? $fixture['definition'] : [];
+}
+
+/** A member of `$tenant` with `$role` and, besides it, `$permissions` given directly by the owner. */
+function memberWith(Tenant $tenant, TenantRole $role, array $permissions): User
+{
+    $user = memberOf($tenant, $role);
+    resolve(App\Modules\Tenancy\Actions\GrantMemberPermissions::class)
+        ->handle(TenantMembership::query()->where('tenant_id', $tenant->id)->where('user_id', $user->id)->sole(), $permissions, ownerOf($tenant));
+
+    return $user;
+}
+
+/** A member of `$tenant` whose only role is a company role with exactly `$permissions`. */
+function memberHolding(Tenant $tenant, array $permissions): User
+{
+    $user = memberOf($tenant, TenantRole::Viewer);
+    $role = resolve(App\Modules\Tenancy\Actions\CreateCompanyRole::class)->handle($tenant, 'Rol '.Str::random(6), $permissions, null, ownerOf($tenant));
+    resolve(Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+    $user->syncRoles([$role]);
+    $user->unsetRelation('roles')->unsetRelation('permissions');
+
+    return $user;
 }

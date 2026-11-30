@@ -94,6 +94,8 @@ final class AcceptInvitationController extends Controller
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        // Someone else signs in next on this browser: «Atrás» must not decrypt the panel of whoever was here.
+        Inertia::clearHistory();
 
         return redirect()->route('invitations.show', $token);
     }

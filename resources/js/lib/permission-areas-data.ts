@@ -191,6 +191,23 @@ export const AREAS: PermissionArea[] = [
         extras: [],
     },
     {
+        key: 'surveys',
+        section: 'listening',
+        label: 'Encuestas',
+        short: 'Encuestas',
+        levels: ladder('surveys', {
+            view: 'Consulta las encuestas propias y compartidas, con sus resultados.',
+            manage: 'Crea, lanza y comparte encuestas.',
+        }),
+        extras: [
+            {
+                permission: 'view-all-surveys',
+                label: 'Ver todas las encuestas de la empresa',
+                summary: 've todas las encuestas',
+            },
+        ],
+    },
+    {
         key: 'attendance',
         section: 'operations',
         label: 'Asistencia',

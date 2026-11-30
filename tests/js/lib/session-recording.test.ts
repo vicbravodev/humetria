@@ -77,6 +77,9 @@ describe('recordable', () => {
         ['the Guía I list', 'results/screenings'],
         ['Humi', 'assistant/index'],
         ['the personal account', 'settings/security'],
+        ['a survey answered by its open link', 'surveys/respond'],
+        ['the view by person of an identified survey', 'surveys/respondents'],
+        ['a survey answered in modo tableta', 'surveys/kiosk'],
         ['Gastos (receipts and personal amounts)', 'expenses/request'],
         ['the dashboard of Gastos', 'expenses/index'],
         [
