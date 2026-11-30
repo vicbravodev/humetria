@@ -51,7 +51,12 @@ it('applies to whoever reviews the notices, and not to who only manages telework
     // The page a row opens asks for review-workplaces: who only manages telework would meet a 403 there.
     $manager = memberHolding($this->tenant, ['view-telework', 'manage-telework']);
     $this->actingAs($manager)->get(route('tenant.telework.notices.index', ['tenant' => 'acme']))->assertForbidden();
-    expect(teleworkPending()->appliesTo($manager))->toBeFalse();
+    unreviewedAccident($this->tenant, $this->plant, 'Hugo Saiz', '2026-02-27 18:00:00');
+    $inbox = resolve(PendingInbox::class);
+
+    expect(teleworkPending()->appliesTo($manager))->toBeFalse()
+        ->and($inbox->counts($manager))->not->toHaveKey('telework')
+        ->and($inbox->page($manager, 'telework', 1)->items())->toBe([]);
 });
 
 it('tells a lone accident by the person, on its own page, and several by the center, on its list', function (): void {

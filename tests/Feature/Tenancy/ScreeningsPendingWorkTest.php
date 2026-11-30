@@ -48,6 +48,20 @@ it('belongs to NOM-035, joins the inbox and applies only to whoever sees the GuÃ
         ->and(screeningsPending()->appliesTo(memberOf($this->tenant, TenantRole::Viewer)))->toBeFalse();
 });
 
+it('leaves out whoever runs the evaluations but may not open the list of the GuÃ­a I', function (): void {
+    $closed = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    waitingAssessment($closed, 2);
+    $runner = memberHolding($this->tenant, ['view-nom035-route', 'manage-campaigns']);
+    $inbox = resolve(PendingInbox::class);
+
+    // The page a row opens answers 404 to them (RoutePermissions: view-trauma-screenings, hidden when refused).
+    $this->actingAs($runner)->get(route('tenant.campaigns.screenings', ['tenant' => 'acme', 'campaign' => $closed->id]))->assertNotFound();
+
+    expect(screeningsPending()->appliesTo($runner))->toBeFalse()
+        ->and($inbox->counts($runner))->not->toHaveKey('screenings')
+        ->and($inbox->page($runner, 'screenings', 1)->items())->toBe([]);
+});
+
 it('tells each evaluation with people to channel, the oldest first, without naming anyone', function (): void {
     $closed = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'launched_at' => '2026-09-01 18:00:00', 'closed_at' => '2026-10-29 18:00:00']);
     waitingAssessment($closed, 2);
