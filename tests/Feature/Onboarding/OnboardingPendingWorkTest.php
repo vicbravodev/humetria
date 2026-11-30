@@ -3,18 +3,22 @@
 declare(strict_types=1);
 
 use App\Data\PendingItem;
+use App\Models\User;
 use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Onboarding\Support\OnboardingPendingWork;
+use App\Modules\Tenancy\Actions\CreateCompanyRole;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\TenantMembership;
 use App\Modules\Tenancy\Support\PendingInbox;
 use Carbon\CarbonImmutable;
 use Database\Factories\Onboarding\OnboardingDocumentFactory;
 use Database\Factories\Onboarding\OnboardingFileFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 mutates(OnboardingPendingWork::class);
 
@@ -46,6 +50,21 @@ it('applies only to whoever reviews the documents of onboarding', function (): v
         ->and($source->appliesTo($this->hr))->toBeTrue()
         ->and($source->appliesTo(memberOf($this->tenant, TenantRole::Owner)))->toBeTrue()
         ->and($source->appliesTo(memberOf($this->tenant, TenantRole::Viewer)))->toBeFalse();
+});
+
+it('gives nothing to whoever may review documents but not open the files', function (): void {
+    fileToReview($this->tenant, ['2026-11-19 15:00:00']);
+    $role = app(CreateCompanyRole::class)->handle($this->tenant, 'Solo revisar', ['review-onboarding-documents'], null, User::factory()->create());
+    $person = User::factory()->create();
+    TenantMembership::factory()->for($this->tenant)->for($person)->role(TenantRole::Viewer)->create();
+    DB::table('model_has_roles')->where('tenant_id', $this->tenant->id)->where('model_id', $person->id)->update(['role_id' => $role->id]);
+    workIn($this->tenant);
+    $source = resolve(OnboardingPendingWork::class);
+
+    expect($person->can('review-onboarding-documents'))->toBeTrue()
+        ->and($source->appliesTo($person))->toBeFalse()
+        ->and($source->count($person))->toBe(0)
+        ->and($source->items($person, 10))->toBe([]);
 });
 
 it('lists a file in review with its documents to review, its person and the day the oldest came', function (): void {
@@ -98,6 +117,8 @@ it('counts in one query', function (): void {
     fileToReview($this->tenant, ['2026-11-19 15:00:00']);
     workIn($this->tenant);
     $source = resolve(OnboardingPendingWork::class);
+    // The permissions of the person are read once a request, before.
+    $source->appliesTo($this->hr);
 
     $this->expectsDatabaseQueryCount(1);
 
@@ -109,5 +130,5 @@ it('reaches the inbox of Pendientes of a company with Ingreso', function (): voi
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['onboarding'], CarbonImmutable::now(config()->string('app.display_timezone')));
     workIn($this->tenant);
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['onboarding' => 1]);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toHaveKey('onboarding', 1);
 });

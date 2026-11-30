@@ -15,6 +15,7 @@ use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use UnexpectedValueException;
 
 /**
  * What waits in «Ingresos» for whoever reviews documents: each file in review with documents handed in, the one whose
@@ -31,16 +32,25 @@ final readonly class OnboardingPendingWork implements PendingWork
 
     public function appliesTo(User $user): bool
     {
-        return $user->can('review-onboarding-documents');
+        // The row opens the file, which whoever sees onboarding reads: reviewing alone does not reach it.
+        return $user->can('view-onboarding') && $user->can('review-onboarding-documents');
     }
 
     public function count(User $user): int
     {
+        if (! $this->appliesTo($user)) {
+            return 0;
+        }
+
         return OnboardingFile::query()->where('status', FileStatus::Review)->whereIn('id', $this->uploaded()->select('onboarding_file_id'))->count();
     }
 
     public function items(User $user, int $limit): array
     {
+        if (! $this->appliesTo($user)) {
+            return [];
+        }
+
         $waiting = $this->uploaded()->toBase()
             ->whereIn('onboarding_file_id', OnboardingFile::query()->where('status', FileStatus::Review)->select('id'))
             ->selectRaw('onboarding_file_id, count(*) as total, min(uploaded_at) as oldest')
@@ -67,7 +77,7 @@ final readonly class OnboardingPendingWork implements PendingWork
                 $total === 1 ? '1 documento por revisar' : "{$total} documentos por revisar",
                 $person->name ?? 'Sin nombre',
                 $person?->hiredOn === null ? null : 'Ingresa el '.$person->hiredOn->isoFormat('D [de] MMMM [de] YYYY'),
-                CarbonImmutable::parse(is_string($row->oldest) ? $row->oldest : 'now')->setTimezone($zone)->toDateString(),
+                CarbonImmutable::parse(is_string($row->oldest) ? $row->oldest : throw new UnexpectedValueException('An uploaded document always has its upload time (onboarding_documents_file_check).'))->setTimezone($zone)->toDateString(),
                 null,
                 route('tenant.onboarding.files.show', [$slug, $fileId], false),
                 'Revisar',
