@@ -6,14 +6,16 @@ use App\Models\AuditEntry;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Http\Controllers\PendingController;
+use App\Modules\Tenancy\Http\Middleware\AnswerPendingCount;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\PendingRows;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(PendingController::class, PendingRows::class, PendingInbox::class);
+mutates(PendingController::class, PendingRows::class, PendingInbox::class, AnswerPendingCount::class);
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-29 18:00', 'America/Mexico_City'));
@@ -173,33 +175,43 @@ it('answers 404 for a company the person is not in', function (): void {
     $this->actingAs($this->person)->get(route('tenant.pending.index', 'other'))->assertNotFound();
 });
 
+/** The reload the browser makes after a page for some of its props (`$only`), with the headers Inertia's client sends. */
+function reloadOf(string $url, string $component, string $only): Illuminate\Testing\TestResponse
+{
+    return test()->get($url, [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => $component,
+        'X-Inertia-Partial-Data' => $only,
+    ]);
+}
+
 it('loads the count of what waits after every page of the panel, so the page itself asks no source', function (): void {
     $vacations = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28'), pendingRow('vacations', '2026-11-27')]);
     tagPendingWork($vacations, pendingWorkSource('expenses', [pendingRow('expenses', '2026-11-28')]));
+    $url = route('tenant.work-centers.index', $this->tenant);
 
-    $this->actingAs($this->person)
-        ->get(route('tenant.work-centers.index', $this->tenant))
-        ->assertInertia(fn (Assert $page) => $page
-            ->missing('pending')
-            ->tap(fn () => expect($vacations->counted)->toBe(0))
-            ->loadDeferredProps('pending', fn (Assert $reload) => $reload->where('pending', ['count' => 3])));
+    $this->actingAs($this->person)->get($url)->assertInertia(fn (Assert $page) => $page->missing('pending')->etc());
+    expect($vacations->counted)->toBe(0);
+
+    reloadOf($url, 'tenancy/work-centers', 'pending')->assertOk()->assertJsonPath('props.pending', ['count' => 3]);
 });
 
 it('loads no count for whoever no source applies to', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')], applies: false));
 
-    $this->actingAs($this->person)
-        ->get(route('tenant.work-centers.index', $this->tenant))
-        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('pending', fn (Assert $reload) => $reload->where('pending', null)));
+    $this->actingAs($this->person);
+
+    reloadOf(route('tenant.work-centers.index', $this->tenant), 'tenancy/work-centers', 'pending')->assertOk()->assertJsonPath('props.pending', null);
 });
 
 it('loads the count without opening the page again, so a page that is audited when seen is audited once', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
     $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+    $url = route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]);
 
-    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
-        ->get(route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]))
-        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('pending', fn (Assert $reload) => $reload->where('pending', ['count' => 1])));
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get($url)->assertOk();
+    reloadOf($url, 'results/screenings', 'pending')->assertOk()->assertJsonPath('props.pending', ['count' => 1]);
 
     expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(1);
 });
@@ -207,12 +219,37 @@ it('loads the count without opening the page again, so a page that is audited wh
 it('still opens the page for a reload that asks for anything besides the count', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
     $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+    $url = route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]);
 
-    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
-        ->get(route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]))
-        ->assertInertia(fn (Assert $page) => $page->reloadOnly('pending,counts', fn (Assert $reload) => $reload->where('pending', ['count' => 1])->has('counts')));
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get($url)->assertOk();
+    reloadOf($url, 'results/screenings', 'pending,counts')->assertOk()->assertJsonPath('props.pending', ['count' => 1])->assertJsonPath('props.counts.requiring', 0);
 
     expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(2);
+});
+
+it('opens the page for a request that is not Inertia\'s, even with the headers of the count', function (): void {
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
+    $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
+        ->get(route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]), ['X-Inertia-Partial-Component' => 'results/screenings', 'X-Inertia-Partial-Data' => 'pending'])
+        ->assertOk();
+
+    expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(1);
+});
+
+it('lets a write through to its controller, even with the headers of the count', function (): void {
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]));
+    $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    // Its FormRequest refuses the empty body: the write reached the page's own route.
+    $this->put(route('tenant.campaigns.screenings.update', [$this->tenant, $campaign->id, Str::uuid()->toString()]), [], [
+        'X-Inertia' => 'true',
+        'X-Inertia-Partial-Component' => 'results/screenings',
+        'X-Inertia-Partial-Data' => 'pending',
+    ])->assertSessionHasErrors();
 });
 
 it('shares nothing of Pendientes outside a company', function (): void {

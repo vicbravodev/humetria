@@ -20,7 +20,6 @@ use App\Modules\Tenancy\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Support\Header;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -30,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ResolveTenant
 {
-    private const string PENDING = 'pending';
+    public const string PENDING = 'pending';
 
     private const int SWITCHER_COMPANIES = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
@@ -168,7 +167,7 @@ final class ResolveTenant
             Inertia::share('platform_notice', $notice->toArray());
         }
         // How many things wait for the person in Pendientes, for the menu; null when no source applies to them. Loaded after
-        // the page (a deferred prop of its own group), so no page pays for the sources it does not show.
+        // the page (a deferred prop of its own group, answered by AnswerPendingCount), so no page pays for the sources it does not show.
         Inertia::share('pending', Inertia::defer(fn (): ?array => resolve(PendingInbox::class)->menuCount($user), self::PENDING));
         // For the company switcher: the first few, and how many there are to see them all on their own page.
         Inertia::share('tenants', function () use ($user, $only): array {
@@ -179,12 +178,6 @@ final class ResolveTenant
                 'total' => $companies->total(),
             ];
         });
-
-        // That load asks for the count alone: it is answered here, without opening the page again, so the page's own queries
-        // and what it records when seen (an audit entry, a log) happen once.
-        if ($request->header(Header::PARTIAL_ONLY) === self::PENDING && is_string($component = $request->header(Header::PARTIAL_COMPONENT))) {
-            return Inertia::render($component)->toResponse($request);
-        }
 
         return $next($request);
     }
