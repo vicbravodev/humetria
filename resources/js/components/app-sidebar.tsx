@@ -83,7 +83,7 @@ export function AppSidebar() {
                 ref={nav}
                 className="scroll-fade gap-4 px-1 [@media(min-width:768px)_and_(max-height:900px)]:gap-2 [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:touch-hit [@media(min-width:768px)_and_(max-height:900px)]:[&_[data-sidebar=menu-button]]:h-9 [@media(min-width:768px)_and_(max-height:900px)]:group-data-[state=expanded]:[&_[data-sidebar=menu-button]]:overflow-visible"
             >
-                {/* The daily pages go without a heading; each area of HR under its name, with no icon of its own (each entry has one). */}
+                {/* The daily pages go without a heading; each area of HR under its name (each entry has its icon), the console's groups with theirs. */}
                 {sections.map((section) =>
                     section.key === 'main' ? (
                         <NavMain key={section.label} items={section.items} />
@@ -92,6 +92,7 @@ export function AppSidebar() {
                             key={section.label}
                             label={section.label}
                             pinned={section.key === 'clients'}
+                            icon={section.icon}
                             items={section.items}
                         />
                     ),

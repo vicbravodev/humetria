@@ -1,4 +1,4 @@
-import { House, Inbox } from 'lucide-react';
+import { House, Inbox, type LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -116,6 +116,8 @@ export type NavSection = {
     key?: NavSectionKey;
     label: string;
     items: NavItem[];
+    /** The console's groups keep an icon beside their name; the company's groups by area have none (each entry has one). */
+    icon?: LucideIcon;
 };
 
 /**

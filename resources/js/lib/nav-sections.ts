@@ -1,3 +1,4 @@
+import { Building2, HandCoins, ServerCog } from 'lucide-react';
 import {
     complianceNavItems,
     mainNavItems,
@@ -99,18 +100,26 @@ function staffSections(
         // Outside a company the customers are the console's first group, under the overview.
         {
             key: 'clients',
+            icon: Building2,
             label: 'Clientes',
             items: outside ? clientNavItems() : [],
         },
         // Inside a company staff still reach the whole console from one group.
         {
             key: 'console',
+            icon: Building2,
             label: 'Consola',
             items: outside ? [] : consoleNavItems(isSuperadmin),
         },
-        { key: 'sales', label: 'Ventas', items: salesNavItems(isSuperadmin) },
+        {
+            key: 'sales',
+            icon: HandCoins,
+            label: 'Ventas',
+            items: salesNavItems(isSuperadmin),
+        },
         {
             key: 'platform',
+            icon: ServerCog,
             label: 'Plataforma',
             items: platformNavItems(isSuperadmin),
         },
