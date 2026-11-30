@@ -700,3 +700,10 @@ it('says the results are not shown under the minimum the last survey froze, not 
 
     expect(overviewLine($this, 'climate')['summary'])->toBe('La última encuesta de clima cerró el 10 de noviembre con menos de 8 respuestas: sus resultados no se muestran.');
 });
+
+it('says the last survey closed with no answers when it froze no minimum', function (): void {
+    humiSurveyAnsweredBy(Survey::factory()->closed()->create(['tenant_id' => $this->a->id, 'closed_at' => '2026-11-10 18:00:00', 'min_group' => 1]), 0);
+    workIn($this->a);
+
+    expect(overviewLine($this, 'climate')['summary'])->toBe('La última encuesta de clima cerró el 10 de noviembre sin respuestas: no hay resultados que mostrar.');
+});

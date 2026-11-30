@@ -25,6 +25,8 @@ final class SurveyLine
         $last = match (true) { // @pest-mutate-ignore: TrueToFalse
             $standing->lastClosedOn === null => null,
             $standing->lastResultsShown => ($current === null ? "La última encuesta de {$kind}" : 'La última').' cerró el '.self::day($standing->lastClosedOn).' y sus resultados están listos.',
+            // With no minimum (1), the only way to show nothing is to have no answers at all.
+            $standing->lastMinGroup <= 1 => ($current === null ? "La última encuesta de {$kind}" : 'La última').' cerró el '.self::day($standing->lastClosedOn).' sin respuestas: no hay resultados que mostrar.',
             default => ($current === null ? "La última encuesta de {$kind}" : 'La última').' cerró el '.self::day($standing->lastClosedOn).' con menos de '.$standing->lastMinGroup.' respuestas: sus resultados no se muestran.',
         };
 
