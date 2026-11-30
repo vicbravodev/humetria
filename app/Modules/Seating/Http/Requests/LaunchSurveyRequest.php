@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Seating\Http\Requests;
 
+use App\Modules\Seating\Support\Today;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,7 +23,7 @@ final class LaunchSurveyRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['closes_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.CarbonImmutable::now(config()->string('app.display_timezone'))->addDay()->toDateString()]];
+        return ['closes_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.Today::tomorrow()]];
     }
 
     /**
