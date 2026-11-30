@@ -21,7 +21,10 @@ export default function Survey(survey: EngagementSurveyProps) {
     }, [token]);
 
     return (
-        <PublicFrame company={company ?? 'Encuesta'}>
+        <PublicFrame
+            company={company ?? 'Encuesta'}
+            seal={unavailable === 'done' ? 'encuesta-fin' : undefined}
+        >
             <Head title="Encuesta" />
             {unavailable === 'done' && <SurveyDone />}
             {unavailable !== null && unavailable !== 'done' && (

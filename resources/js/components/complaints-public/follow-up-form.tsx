@@ -32,6 +32,7 @@ export default function FollowUpForm({
 
     return (
         <PublicFrame
+            seal="denuncias"
             company={company}
             actions={
                 <Button

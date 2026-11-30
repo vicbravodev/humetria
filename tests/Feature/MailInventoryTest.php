@@ -129,7 +129,7 @@ it('lays out every email the same way: one button and the seal', function (Closu
 
     expect(substr_count($html, 'class="button button-'))->toBe(1)
         ->and($html)->toContain('class="button button-primary"')
-        ->toMatch('#<p class="seal"[^>]*>hecho con <strong[^>]*>humetría</strong></p>#');
+        ->toMatch('#<p class="seal"[^>]*><a href="https?://[^"]+/\?utm_source=sello&amp;utm_medium=correo&amp;utm_campaign=hecho-con&amp;utm_content=correo" target="_blank" rel="noopener noreferrer"[^>]*>hecho con <strong[^>]*>humetría</strong></a></p>#');
 
     if ($companys) {
         expect($html)->toContain('Autopartes Demo</span>')->not->toContain('alt="Humetría"');

@@ -1,6 +1,6 @@
 import CompanyMark from '@/components/company-mark';
+import Seal from '@/components/humetria/seal';
 import type { ReactNode } from 'react';
-import Logo from '@/components/humetria/logo';
 
 /**
  * The frame of the public careers pages (base: complaints-public/public-shell, boards empleos and vacante-publica): the
@@ -50,7 +50,7 @@ export default function CareersShell({
                         </p>
                     </details>
                 )}
-                <Logo kind="seal" className="h-4" />
+                <Seal link="empleos" className="h-4" />
             </footer>
         </div>
     );

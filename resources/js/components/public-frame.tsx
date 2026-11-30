@@ -1,8 +1,9 @@
 import CompanyMark from '@/components/company-mark';
+import Seal from '@/components/humetria/seal';
 import { ArrowLeft, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
-import Logo from '@/components/humetria/logo';
 import { Button } from '@/components/ui/button';
+import type { SealSurface } from '@/lib/seal';
 import { cn } from '@/lib/utils';
 
 /**
@@ -22,6 +23,7 @@ export default function PublicFrame({
     actions,
     centered = false,
     aside,
+    seal,
     children,
 }: {
     /** The name the mark says while the company has no logo; none on a page that names no company. */
@@ -36,6 +38,8 @@ export default function PublicFrame({
     centered?: boolean;
     /** In place of «Confidencial», for a page that collects nothing: a link at the right, or `null` for none. */
     aside?: ReactNode;
+    /** The seal links to the landing from this surface; without it, the image alone (a survey in the middle). */
+    seal?: SealSurface | undefined;
     children: ReactNode;
 }) {
     return (
@@ -103,7 +107,7 @@ export default function PublicFrame({
                 </div>
             )}
             <footer className="flex justify-center px-4 py-3.5">
-                <Logo kind="seal" className="h-4" />
+                <Seal link={seal} className="h-4" />
             </footer>
         </div>
     );

@@ -81,7 +81,8 @@ it('opens a link with «Continuar», and its start names the person', function (
         ->assertSee('Su enlace está listo')
         ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center']), 1);
 
-    $page->press('Continuar')->waitForText('Todavía sin marcas')->assertSee('Cuenta');
+    $page->press('Continuar')->waitForText('Todavía sin marcas')->assertSee('Cuenta')
+        ->assertPresent('footer a[href="/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=portal"][target="_blank"][rel="noopener noreferrer"]');
 })->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],
