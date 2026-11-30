@@ -89,6 +89,15 @@ describe('the action', function (): void {
             ->and(AttendanceMark::query()->where('corrects_mark_id', $this->start->id)->count())->toBe(1);
     });
 
+    it('corrects the start of a day whose end was forgotten, while a start 16 hours or more later follows it', function (): void {
+        $forgotten = directMark($this->ana, MarkType::Start, '2026-11-04 08:00');
+        $next = directMark($this->ana, MarkType::Start, '2026-11-05 08:00');
+        directMark($this->ana, MarkType::End, '2026-11-05 16:00');
+
+        expect(correctDirectly($this, '2026-11-04 08:30', mark: $forgotten)->corrects_mark_id)->toBe($forgotten->id)
+            ->and(fn () => correctDirectly($this, '2026-11-04 20:00', mark: $next))->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe('sequence_invalid'));
+    });
+
     it('requires a note of at least 10 characters', function (string $note): void {
         expect(fn () => correctDirectly($this, '2026-11-03 09:00', $note))->toThrow(InvalidArgumentException::class);
         expect(AttendanceMark::query()->whereNotNull('corrects_mark_id')->count())->toBe(0);

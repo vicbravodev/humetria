@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\CompanyPolicy;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\Geofence;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Attendance\Support\MarkSequence;
 use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\OfflineTime;
@@ -184,8 +185,12 @@ final readonly class RecordOfflineMark
         $previous = EffectiveMarks::of($v->person->id)->where('marked_at', '<=', $reference)->orderByDesc('marked_at')->first();
         $next = EffectiveMarks::of($v->person->id)->where('marked_at', '>', $reference)->orderBy('marked_at')->first();
         $decision = OfflineTime::decide($s->declaredAt, $v->ticketIssuedAt, $v->receivedAt, $windowStart, $previous?->marked_at, $next?->marked_at, $reading['position']);
-        $follows = in_array($s->type, MarkType::allowedAfter($previous?->type), true)
-            && ($next === null || in_array($next->type, MarkType::allowedAfter($s->type), true));
+        $at = CarbonImmutable::parse($reference);
+        // The start of the day the mark falls in, when it is still open: a day open 16 hours lost its end (MarkSequence).
+        $openedAt = $previous === null || $previous->type === MarkType::End ? null
+            : EffectiveMarks::of($v->person->id)->where('type', MarkType::Start)->where('marked_at', '<=', $reference)->latest('marked_at')->first(['marked_at'])?->marked_at;
+        $follows = in_array($s->type, MarkSequence::allowed($previous?->type, $openedAt, $at), true)
+            && ($next?->marked_at === null || in_array($next->type, MarkSequence::allowed($s->type, $s->type === MarkType::Start ? $at : $openedAt, $next->marked_at), true));
 
         if ($decision === null || ! $follows) {
             return $this->alreadyRecorded($v, [$previous, $next]) ? $this->recordedBefore($v) : $this->keep($v, OfflineRejection::SequenceConflict);

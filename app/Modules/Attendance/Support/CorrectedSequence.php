@@ -8,12 +8,13 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use LogicException;
 
 /**
- * Whether a person's marks still follow one another (MarkType::allowedAfter) once a mark is moved, or one is added: an
+ * Whether a person's marks still follow one another (MarkSequence, each at its time) once a mark is moved, or one is added: an
  * end before its start, a start while another day is open or a break with no day are refused. Only the stretch the change
  * touches is read: from the last start before it (the original left out) to the first start after it, included, so that
- * a start added or moved must leave the day before it closed. What came before that start is taken as it is.
+ * a start added or moved must leave the day before it closed, or 16 hours behind (its end forgotten). What came before that start is taken as it is.
  */
 final class CorrectedSequence
 {
@@ -34,28 +35,22 @@ final class CorrectedSequence
 
         $sequence = [];
         $placed = false;
+
         foreach ($marks as $mark) {
-            if (! $placed && $mark->marked_at?->greaterThan($at) === true) {
-                $sequence[] = $type;
+            $markedAt = $mark->marked_at ?? throw new LogicException('An effective mark has no time.');
+
+            if (! $placed && $markedAt->greaterThan($at)) {
+                $sequence[] = [$type, $at];
                 $placed = true;
             }
 
-            $sequence[] = $mark->type;
+            $sequence[] = [$mark->type, $markedAt];
         }
 
         if (! $placed) {
-            $sequence[] = $type;
+            $sequence[] = [$type, $at];
         }
 
-        $last = null;
-        foreach ($sequence as $next) {
-            if (! in_array($next, MarkType::allowedAfter($last), true)) {
-                return false;
-            }
-
-            $last = $next;
-        }
-
-        return true;
+        return MarkSequence::follows($sequence);
     }
 }

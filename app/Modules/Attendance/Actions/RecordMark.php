@@ -12,9 +12,11 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Attendance\Support\MarkSequence;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -72,14 +74,17 @@ final readonly class RecordMark
     private function ensureFollows(string $employeeId, MarkType $type): void
     {
         $last = EffectiveMarks::of($employeeId)->latest('marked_at')->first(['type'])?->type;
-        if (in_array($type, MarkType::allowedAfter($last), true)) {
+        $openedAt = $last === null || $last === MarkType::End ? null : EffectiveMarks::of($employeeId)->where('type', MarkType::Start)->latest('marked_at')->first(['marked_at'])?->marked_at;
+        $allowed = MarkSequence::allowed($last, $openedAt, CarbonImmutable::now());
+        if (in_array($type, $allowed, true)) {
             return;
         }
 
         // Only why it does not follow is left to tell.
         $reason = match ($type) {
             MarkType::Start => 'day_already_open',
-            MarkType::BreakStart => $last === MarkType::BreakStart ? 'already_on_break' : 'day_not_open',
+            // A day whose end was forgotten is not open any more: only a new start follows it.
+            MarkType::BreakStart => in_array(MarkType::BreakEnd, $allowed, true) ? 'already_on_break' : 'day_not_open',
             MarkType::BreakEnd => 'not_on_break',
             MarkType::End => 'day_not_open',
         };

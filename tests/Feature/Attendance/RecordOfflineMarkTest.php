@@ -541,6 +541,14 @@ describe('the sequence', function (): void {
             ->and(AttendanceMark::query()->where('method', '!=', MarkMethod::QrAndGeofence->value)->count())->toBe(0);
     })->with(['the day is open' => ['open'], 'no start' => ['no start'], 'lower past upper' => ['no room']]);
 
+    it('takes a start 16 hours or more after a day whose end was forgotten, and refuses its end', function (): void {
+        romOnline(MarkType::Start, '2026-11-08 20:00:00');
+
+        expect(romDeliver(romMark(['type' => MarkType::End, 'issued' => '12:00:00', 'declared' => '12:30:00', 'seq' => 0]))->reason)->toBe('sequence_conflict')
+            ->and(romDeliver(romMark(['declared' => '14:00:00', 'seq' => 1]))->toArray())->toBe(['seq' => 1, 'status' => 'received'])
+            ->and(romCounted()->type)->toBe(MarkType::Start);
+    });
+
     it('rejects the mark that depended on one that conflicted', function (): void {
         $first = romDeliver(romMark(['type' => MarkType::End, 'seq' => 0]));
         $second = romDeliver(romMark(['type' => MarkType::BreakStart, 'seq' => 1, 'declared' => '14:10:00']));

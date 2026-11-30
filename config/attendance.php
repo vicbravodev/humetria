@@ -51,6 +51,10 @@ return [
     */
     'punch' => [
         'remember_minutes' => (int) env('ATTENDANCE_PUNCH_REMEMBER_MINUTES', 10),
+        // A day open this many hours or more lost its end (D1 of the 2026-11-30 audit): the person may start a new one, and that
+        // one stays «sin salida» for RH to correct; its end or a break no longer follow it, so no forgotten end makes a day of
+        // 24 hours. Past the longest legal day (12 h, art. 68) with its breaks.
+        'forgotten_end_hours' => 16,
     ],
 
     /*

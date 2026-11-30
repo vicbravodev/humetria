@@ -65,12 +65,24 @@ final class WorkedDay
      */
     public static function missingEnd(array $marks): bool
     {
-        return $marks !== [] && end($marks)->type !== MarkType::End;
+        $open = false;
+
+        foreach ($marks as $mark) {
+            // A start while a stretch is still open: that one's end was forgotten (criterio 5.2).
+            if ($open && $mark->type === MarkType::Start) {
+                return true;
+            }
+
+            $open = $mark->type !== MarkType::End;
+        }
+
+        return $open;
     }
 
     /**
      * The minutes of the day's breaks: from each break's start to the next mark (its end, or the day's end when the person
-     * closed the day during it). What minutes() leaves out between marks.
+     * closed the day during it). What minutes() leaves out between marks. A stretch a new start follows lost its end: it
+     * counts nothing.
      *
      * @param  list<AttendanceMark>  $marks  the day's marks, in order of time
      */
@@ -81,7 +93,7 @@ final class WorkedDay
 
         foreach ($marks as $mark) {
             $at = $mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time.");
-            $seconds += $since === null ? 0 : $at->getTimestamp() - $since->getTimestamp();
+            $seconds += $since === null || $mark->type === MarkType::Start ? 0 : $at->getTimestamp() - $since->getTimestamp();
             $since = $mark->type === MarkType::BreakStart ? $at : null;
         }
 
@@ -98,7 +110,8 @@ final class WorkedDay
 
         foreach ($marks as $mark) {
             $at = $mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time.");
-            $seconds += $since === null ? 0 : $at->getTimestamp() - $since->getTimestamp();
+            // A start ends no stretch: one still open before it lost its end, and counts nothing.
+            $seconds += $since === null || $mark->type === MarkType::Start ? 0 : $at->getTimestamp() - $since->getTimestamp();
             $since = in_array($mark->type, [MarkType::Start, MarkType::BreakEnd], true) ? $at : null;
         }
 

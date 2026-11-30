@@ -17,12 +17,14 @@ use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\PunchDay;
+use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Organization\Enums\StaffGroup;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
@@ -278,6 +280,16 @@ describe('the page', function (): void {
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('person', ['name' => 'Ana López', 'next' => ['break_start', 'end']])
                 ->missing('person.marks'));
+    });
+
+    it('greets the person whose end was forgotten 16 hours ago or more with a new start only, and their day with it', function (): void {
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::Start, 'marked_at' => now()->subHours(16)]);
+        enteredAs($this->ana->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', ['name' => 'Ana López', 'next' => ['start']]));
+        expect(resolve(PunchWorkerDay::class)->of(new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana López'))?->next)->toBe(['start'])
+            ->and(resolve(PunchWorkerDay::class)->of(new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana López'))?->marks)->toBe([]);
     });
 
     it('stops greeting the person of the portal\'s session when they say it is not them, until someone marks in this browser', function (): void {
@@ -730,6 +742,20 @@ describe('the sequence', function (): void {
 
         $this->travelTo(CarbonImmutable::parse('2026-11-11 00:01:00', 'America/Mexico_City'));
         anaPunches()->assertOk()->assertJsonPath('marks', [['type' => 'start', 'time' => '00:01', 'date' => '2026-11-11', 'clock' => null]]);
+    });
+
+    it('offers a new start the morning after a forgotten end, and shows the new day alone', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 09:00:00', 'America/Mexico_City'));
+        anaPunches()->assertOk();
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 08:55:00', 'America/Mexico_City'));
+
+        OfflineTickets::without(anaPunches()->assertOk())->assertExactJson([
+            'name' => 'Ana López',
+            'marks' => [['type' => 'start', 'time' => '08:55', 'date' => '2026-11-10', 'clock' => null]],
+            'next' => ['break_start', 'end'],
+            'flag' => null,
+            'evidence' => 'strong',
+        ]);
     });
 });
 
