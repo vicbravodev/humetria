@@ -92,8 +92,8 @@ final class DossierLines
      */
     private static function people(string $state, int $count, DossierFacts $facts): array
     {
-        $people = $facts->signed->pluck('employee_id')->unique()->count();
-        $lines = $people === 0 ? [] : [self::line("{$people} ".($people === 1 ? 'persona con evaluación firmada' : 'personas con evaluación firmada'), $facts->signed->last()?->signed_at)];
+        $people = $facts->current->count();
+        $lines = $people === 0 ? [] : [self::line("{$people} ".($people === 1 ? 'persona con evaluación firmada' : 'personas con evaluación firmada'), $facts->current->last()?->signed_at)];
         in_array($state, ['missing', 'warning'], true) && $lines[] = self::line(($state === 'missing' ? 'Sin evaluación vigente: ' : 'Por reevaluar: ').$count);
 
         return $lines;
