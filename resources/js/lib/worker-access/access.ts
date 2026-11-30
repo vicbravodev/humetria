@@ -99,9 +99,9 @@ export function nextForPerson(
         : 'Sin correo no podemos enviarle la invitación: crea su enlace y entrégaselo.';
 }
 
-/** What revoking one key does: it stops at once, the marks stay, and a lost phone is better reissued. */
+/** What revoking one key does: it stops at once with the sessions and the offline keys, the marks stay, and a lost phone is better reissued. */
 export function revokeKeyText(owner: string, label: string): string {
-    return `Con «${label}» ${owner} ya no podrá entrar ni marcar. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso: también cierra las sesiones que tenga abiertas.`;
+    return `Con «${label}» ${owner} ya no podrá entrar ni marcar. Se cierran sus sesiones abiertas y su app deberá activarse otra vez para marcar sin conexión; entra de nuevo con sus otras llaves. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso.`;
 }
 
 /** What reissuing a person's access does (CUJ 7): every key and session stops, and a new link goes to them or to RH. */

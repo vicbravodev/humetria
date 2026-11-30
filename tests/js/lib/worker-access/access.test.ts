@@ -188,7 +188,7 @@ describe('what comes next for a person', () => {
 describe('revoking a key and reissuing an access', () => {
     it('says what revoking a key stops, what is kept, and that a lost phone is a reissue', () => {
         expect(revokeKeyText('Ana López', 'Pixel 8')).toBe(
-            'Con «Pixel 8» Ana López ya no podrá entrar ni marcar. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso: también cierra las sesiones que tenga abiertas.',
+            'Con «Pixel 8» Ana López ya no podrá entrar ni marcar. Se cierran sus sesiones abiertas y su app deberá activarse otra vez para marcar sin conexión; entra de nuevo con sus otras llaves. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso.',
         );
     });
 

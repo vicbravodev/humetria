@@ -72,7 +72,7 @@ final readonly class AccessController
         return back();
     }
 
-    /** Stops one key at once: it no longer enters nor marks. A lost phone is a reissue, which also ends the sessions. */
+    /** Stops one key at once, with the sessions and the device keys of the person: it no longer enters nor marks. A lost phone is a reissue. */
     public function revoke(mixed $tenant, string $credential, RevokeCredential $revoke): RedirectResponse
     {
         Gate::authorize('manage-worker-access');

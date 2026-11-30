@@ -117,7 +117,8 @@ llave ni invitación vigente, con 3 intentos; si el envío falla, el enlace se r
 tiene correo pero sí celular recibe la invitación por WhatsApp si la empresa puede mandarla, y las que nada alcanza se cuentan),
 reemitir (`ReissueAccess`, CUJ 7: en una transacción revoca todas
 las llaves con `reissued`, mueve `valid_after`, anula sus enlaces y emite uno nuevo) y revocar una llave (`RevokeCredential`,
-`revoked_by_hr`: deja de verificar; no cierra sesiones, para eso está reemitir). Para una persona a quien no alcanza ningún canal (sin correo
+`revoked_by_hr`: deja de verificar, mueve `valid_after` para cerrar toda sesión abierta de la persona y revoca sus llaves de
+dispositivo con la misma razón). Para una persona a quien no alcanza ningún canal (sin correo
 y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issued`, `delivered_by_rh`) guarda quién lo mostró.
 
 ## Contratos

@@ -6,15 +6,20 @@ namespace App\Modules\WorkerAccess\Actions;
 
 use App\Actions\RecordAudit;
 use App\Modules\WorkerAccess\Events\WorkerAccessRevoked;
+use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Models\WorkerDeviceKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Stops a person's key of the company from verifying, at once. The revocation goes to the audit trail. Revoking it again
- * changes nothing: it keeps when it was first.
+ * Stops a person's key of the company from verifying, at once. Whoever held a session of the person, perhaps opened with that
+ * key or the one that registered it, is out (valid_after moves) and cannot register another key; the device keys of the person
+ * (offline marks) stop too, as they are not tied to one key and a phone set up by someone else would go on signing. The person
+ * enters again with a key they still have. The revocation goes to the audit trail. Revoking it again changes nothing: it keeps
+ * when it was first.
  */
 final readonly class RevokeCredential
 {
@@ -31,7 +36,9 @@ final readonly class RevokeCredential
                 return false;
             }
 
-            $this->audit->handle('worker_access.credential_revoked', $credential, ['employee_id' => $credential->employee_id]);
+            $deviceKeys = WorkerDeviceKey::revokeAllOf($credential->employee_id, 'revoked_by_hr');
+            WorkerAccessState::moveValidAfter($credential->tenant_id, $credential->employee_id);
+            $this->audit->handle('worker_access.credential_revoked', $credential, ['employee_id' => $credential->employee_id, ...($deviceKeys > 0 ? ['device_keys_revoked' => $deviceKeys] : [])]);
 
             return true;
         });
