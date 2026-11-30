@@ -47,8 +47,8 @@ final class InvitationEmail extends Notification implements MailBag, ShouldBeEnc
     public function toMail(object $notifiable): MailMessage
     {
         $subject = $this->inviter === null
-            ? "Te invitaron a {$this->tradeName} en Humetría"
-            : Str::before($this->inviter, ' ')." te invitó a {$this->tradeName} en Humetría";
+            ? "Te invitaron a {$this->tradeName}"
+            : Str::before($this->inviter, ' ')." te invitó a {$this->tradeName}";
         $expiresOn = $this->expiresAt->setTimezone(config()->string('app.display_timezone'));
 
         return (new MailMessage)

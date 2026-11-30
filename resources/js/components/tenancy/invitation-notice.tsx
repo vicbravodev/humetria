@@ -24,7 +24,7 @@ export default function InvitationNotice(props: Props) {
         case 'sign_in':
             return (
                 <>
-                    <AuthHeading title="Ya tienes una cuenta en Humetría">
+                    <AuthHeading title="Ya tienes una cuenta">
                         Inicia sesión para unirte a {props.trade_name}.
                     </AuthHeading>
                     <Button asChild className="w-full">
@@ -43,7 +43,8 @@ export default function InvitationNotice(props: Props) {
                     {({ processing }) => (
                         <>
                             <AuthHeading title={`Únete a ${props.trade_name}`}>
-                                Entrarás con tu cuenta de Humetría.
+                                Entrarás a {props.trade_name} con la cuenta que
+                                ya tienes.
                             </AuthHeading>
                             <Button
                                 loading={processing}

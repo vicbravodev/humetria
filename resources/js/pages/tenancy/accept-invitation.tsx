@@ -14,6 +14,7 @@ export default function AcceptInvitation(props: InvitationPage) {
                     token={props.token}
                     email={props.email}
                     name={props.name}
+                    tradeName={props.trade_name}
                     passwordRules={props.passwordRules}
                 />
             ) : (
