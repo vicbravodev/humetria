@@ -5,10 +5,12 @@ declare(strict_types=1);
 use App\Data\PendingItem;
 use App\Models\AuditEntry;
 use App\Modules\Leave\Actions\GrantEntitlements;
+use App\Modules\Leave\Contracts\PendingRequests;
 use App\Modules\Leave\Http\Controllers\EmployeeRecordController;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Models\LeaveStartDateReview;
+use App\Modules\Leave\Support\CompanyPendingRequests;
 use App\Modules\Leave\Support\RecordPages;
 use App\Modules\Leave\Support\VacationsPendingWork;
 use App\Modules\Organization\Models\Employee;
@@ -17,7 +19,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Inertia\Support\SessionKey;
 
-mutates(EmployeeRecordController::class, RecordPages::class, VacationsPendingWork::class);
+mutates(EmployeeRecordController::class, RecordPages::class, VacationsPendingWork::class, CompanyPendingRequests::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
@@ -99,4 +101,17 @@ it('leaves the review in Pendientes until it is confirmed', function (): void {
     $this->review->update(['confirmed_at' => now(), 'confirmed_by' => $this->hr->id]);
 
     expect($source->count($this->hr))->toBe(0)->and($source->items($this->hr, 10))->toBe([]);
+});
+
+it('counts for Humi and the panel the corrected dates to confirm: a number, never who', function (): void {
+    $requests = resolve(PendingRequests::class);
+
+    expect($requests->startDatesToConfirm())->toBe(1);
+
+    $this->review->update(['confirmed_at' => now(), 'confirmed_by' => $this->hr->id]);
+    workIn(Tenant::factory()->create());
+    LeaveStartDateReview::factory()->create();
+
+    workIn($this->tenant);
+    expect($requests->startDatesToConfirm())->toBe(0);
 });
