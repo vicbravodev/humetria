@@ -102,6 +102,18 @@ it('prints one datum per requirement that stands: date, version and counts', fun
         ->where('rows.5.fact', 'Informe con conclusiones, recomendaciones y responsable'));
 });
 
+// N35-4 (criterio C-57): an evaluation that closed with no answers is not printed as in force.
+it('does not print as in force an evaluation that closed with no answers', function (): void {
+    foreach (range(1, 10) as $ignored) {
+        App\Modules\Campaigns\Models\ParticipantInstrument::factory()->create(['participant_id' => App\Modules\Campaigns\Models\Participant::factory()->create(['campaign_id' => $this->closed->id])->id, 'instrument' => 'nom035.guide-ii']);
+    }
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Dossier()->assertInertia(fn (Assert $page) => $page
+        ->where('rows.1.state', 'partial')
+        ->where('rows.1.fact', null));
+});
+
 // N35-1: an evaluation that missed the guide the center owes since it grew is not printed as in force.
 it('does not print as in force the evaluation of a center that grew past its guides', function (): void {
     $grown = WorkCenter::factory()->for($this->tenant)->create();

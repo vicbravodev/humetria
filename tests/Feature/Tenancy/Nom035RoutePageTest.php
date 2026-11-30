@@ -132,6 +132,18 @@ it('does not take as in force an evaluation that closed with no answers', functi
         ->assertInertia(fn (Assert $page) => $page->where('ready', fn ($rows): bool => ! collect($rows)->contains('numeral', '7.1 y 7.9')));
 });
 
+it('asks to evaluate again an overdue evaluation that closed with no answers, as any overdue one', function (): void {
+    $this->closed->update(['closed_at' => '2024-11-02 18:00:00']);
+    foreach (range(1, 10) as $ignored) {
+        ParticipantInstrument::factory()->create(['participant_id' => Participant::factory()->create(['campaign_id' => $this->closed->id])->id, 'instrument' => 'nom035.guide-ii']);
+    }
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route()->assertInertia(fn (Assert $page) => $page
+        ->where('rows.1.state', 'missing')
+        ->where('rows.1.detail', fn (string $detail): bool => str_starts_with($detail, 'Venció el ')));
+});
+
 // R2-nom035-01: who has not answered the Guía I stays visible after closing, amber while it is under everyone.
 it('keeps who has not answered the Guía I visible after closing, in amber below everyone', function (int $answered, int $invited, string $state): void {
     foreach (range(1, $invited) as $index) {
