@@ -86,7 +86,7 @@ it('says why modo tableta stays shut for whoever came in with single sign-on, wi
 
     visitPage('surveys/application', tabletApplicationPage($application), $dark, $mobile)
         ->assertSee('Modo tableta')
-        ->assertSee('El modo tableta se inicia desde una sesión con contraseña: quien entra con el proveedor de tu empresa podría volver a entrar sin escribirla.')
+        ->assertSee('Para abrir la tableta, entra con tu contraseña.')
         ->assertDontSee('Abrir modo tableta');
 })->with([
     'light desktop' => [false, false],

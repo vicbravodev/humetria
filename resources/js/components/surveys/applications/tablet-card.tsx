@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 /**
  * «Modo tableta» of an open link that takes answers (board AplicacionTableta): one company tablet where people answer one
  * after another. It asks first, because opening it signs this person out of the panel on this device. Without `kioskUrl` (a
- * session that came in by single sign-on, `needsPassword`) it says why it stays shut instead; with neither, nothing.
+ * session that came in by single sign-on, `needsPassword`: its provider would let the next person back in without a
+ * password) it asks to sign in with the password instead; with neither, nothing.
  */
 export default function TabletCard({
     kioskUrl,
@@ -34,9 +35,7 @@ export default function TabletCard({
             </p>
             {kioskUrl === null ? (
                 <p className="text-sm">
-                    El modo tableta se inicia desde una sesión con contraseña:
-                    quien entra con el proveedor de tu empresa podría volver a
-                    entrar sin escribirla.
+                    Para abrir la tableta, entra con tu contraseña.
                 </p>
             ) : (
                 <div>
