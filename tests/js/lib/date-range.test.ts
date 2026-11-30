@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { pickInRange, periodShortcuts } from '@/lib/date-range';
 
@@ -72,6 +72,31 @@ describe('periodShortcuts', () => {
             label: 'Esta semana',
             from: '2026-11-16',
             to: '2026-11-22',
+        });
+    });
+
+    describe('without a day given', () => {
+        const zone = process.env['TZ'];
+
+        afterEach(() => {
+            vi.useRealTimers();
+            process.env['TZ'] = zone;
+        });
+
+        it('counts from today in Mexico City, not in the time zone of the browser', () => {
+            // Sunday 29 Nov 2026, 18:25 in Mexico City, already Monday 30 in UTC: the browser of the CI, or of someone abroad.
+            process.env['TZ'] = 'UTC';
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date('2026-11-30T00:25:00Z'));
+
+            expect(periodShortcuts().slice(0, 2)).toEqual([
+                { label: 'Esta semana', from: '2026-11-23', to: '2026-11-29' },
+                {
+                    label: 'Semana pasada',
+                    from: '2026-11-16',
+                    to: '2026-11-22',
+                },
+            ]);
         });
     });
 });
