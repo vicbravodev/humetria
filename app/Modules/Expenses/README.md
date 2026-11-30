@@ -93,3 +93,32 @@ decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido, exp
 descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); los que descargan la persona y su jefe desde
 el portal, no. Las pantallas de Gastos no
 se graban (`UNRECORDED`). Solo correo: sin avisos push ni WhatsApp en esta versión.
+
+## Decisiones abiertas
+
+Reglas de negocio que Victor dejó como están (2026-11-29) hasta que un cliente las pida. No son criterios
+(`docs/normas/gastos/criterios.md`, lo que lee Humi): son huecos conocidos. Si una se decide, se vuelve criterio con su prueba.
+
+### Tarjeta de la empresa sin factura
+
+- **Hoy:** un gasto pagado con la tarjeta de la empresa (`PaidWith::CompanyCard`) se puede comprobar sin factura, con la foto
+  del ticket, como cualquier gasto sin factura: queda no deducible y cuenta contra los topes sin factura de la política
+  (C-11, C-17). Solo el monedero se libra de esos topes (C-27). El portal le dice a la persona que la tarjeta lleva factura,
+  pero no se lo exige. Con factura, si su forma de pago no es 04 ni 28, contabilidad ve el aviso «TARJETA» (solo informa).
+- **Opciones:** (a) dejarlo así; (b) exigir el XML cuando se paga con la tarjeta de la empresa (validación en
+  `PortalExpenseRequest`, y quitar «Sin factura» del portal para ese caso); (c) permitirlo sin factura pero con un aviso
+  propio a contabilidad, «Tarjeta de la empresa sin factura», además del de no deducible.
+- **Falta decidir:** si una empresa con tarjeta empresarial acepta cargos sin CFDI (propinas, estacionamientos) o si todo
+  cargo a su tarjeta debe facturarse a su nombre. Recomendación anterior: (b).
+
+### «Aceptar hasta el tope» en lo que pagó la empresa
+
+- **Hoy:** contabilidad puede aceptar hasta el tope (C-21) un gasto que pagó la empresa con su tarjeta o su monedero. Se
+  guarda lo reconocido (`accepted_cents`) y eso es lo que cuentan el tablero, los CSV y Humi. Como lo que pagó la empresa no
+  entra al cuadre del anticipo (C-27, `ProofClosing` solo suma `PaidWith::Own`), la diferencia entre lo cargado y lo
+  reconocido no se le pide a nadie ni queda registrada como algo que la persona deba.
+- **Opciones:** (a) dejarlo así (la empresa absorbe el excedente y no lo ve en el tablero); (b) que la diferencia la deba la
+  persona: sumarla a lo que devuelve del anticipo o a un saldo por cobrar, con su aviso; (c) no permitir «Aceptar hasta el
+  tope» en lo que pagó la empresa: solo aceptar completo o rechazar.
+- **Falta decidir:** quién absorbe el excedente de un cargo de la empresa que pasa de la política y, si es la persona, cómo
+  se le cobra (descuento, devolución) y si eso toca nómina. Recomendación anterior: (b).
