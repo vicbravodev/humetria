@@ -385,7 +385,8 @@ it('r10: goes from missing to met as the regulation is signed, deposited and dis
     return [
         'draft' => ['draft', [], RowState::Missing],
         'a part empty' => ['distributed', [...$full, 'pauses' => '  '], RowState::Missing],
-        'signed only' => ['signed', [], RowState::Warning],
+        // LFT 424 IV and C-13: the regulation takes effect from its deposit; signed only, it is not in force yet.
+        'signed only' => ['signed', [], RowState::Missing],
         'deposited, not distributed' => ['deposited', [], RowState::Warning],
         'distributed' => ['distributed', [], RowState::Met],
     ];

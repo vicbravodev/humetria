@@ -205,7 +205,7 @@ final readonly class ComplianceRows
             return $this->row('r10', 0, notApplicable: true);
         }
 
-        if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || $regulation->status === RegulationStatus::Draft) {
+        if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || in_array($regulation->status, [RegulationStatus::Draft, RegulationStatus::Signed], true)) {
             return $this->row('r10', 1);
         }
 
