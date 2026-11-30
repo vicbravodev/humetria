@@ -50,6 +50,8 @@ final readonly class PrivacyPage
             'blocked' => $tab === 'blocked' ? $this->erasures() : [],
             'today' => CarbonImmutable::now($zone)->toDateString(),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
+            // How long a cancelled candidate stays blocked before the retention erases them.
+            'blockDays' => RecruitmentSetting::query()->value('block_days'),
         ];
     }
 

@@ -181,7 +181,10 @@ it('«Privacidad» shows what each person asked in their words and offers what e
     $gone = Candidate::factory()->create(['tenant_id' => $this->a->id, 'blocked_at' => now()]);
     DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $gone->id, 'type' => DataRequestType::Rectification, 'status' => 'open', 'details' => 'Algo privado', 'due_on' => '2026-12-04']);
 
+    App\Modules\Recruitment\Models\RecruitmentSetting::query()->update(['block_days' => 45]);
+
     $this->get(route('tenant.recruitment.privacy.index', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('blockDays', 45)
         ->where('requests.data.0.details', 'Mi teléfono cambió.')
         ->where('requests.data.0.person', ['name' => 'Rogelio Cantú Villareal', 'mobile' => '+528112345678'])
         ->where('requests.data.0.rectifyUrl', route('tenant.recruitment.privacy.rectify', ['acme', $rectification->id]))

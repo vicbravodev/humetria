@@ -1,10 +1,8 @@
-import { router } from '@inertiajs/react';
-import { Check, Download, HandHelping, Send } from 'lucide-react';
-import RowMenu from '@/components/humetria/row-menu';
+import PrivacyRequestMenu from '@/components/recruitment/privacy-request-menu';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { deliveryNote, dueBadge } from '@/lib/recruitment/privacy';
-import type { DataRequestRow } from '@/types';
+import type { DataRequestRow, PrivacyAction } from '@/types';
 
 /**
  * One request: who asked and what, when it arrived, its clock while it is owed (with why, once answered) or when it was
@@ -13,15 +11,12 @@ import type { DataRequestRow } from '@/types';
 export default function PrivacyRequestRow({
     request,
     today,
-    onAnswer,
-    onDeliver,
+    onAct,
 }: {
     request: DataRequestRow;
     today: string;
-    onAnswer: () => void;
-    onDeliver: () => void;
+    onAct: (action: PrivacyAction) => void;
 }) {
-    const open = request.answeredOn === null;
     const due = dueBadge(request.dueOn, today);
     const note = deliveryNote(request);
 
@@ -37,7 +32,22 @@ export default function PrivacyRequestRow({
                     )}
                 </span>
             </TableCell>
-            <TableCell className="whitespace-normal">{request.kind}</TableCell>
+            <TableCell className="whitespace-normal">
+                <span className="flex max-w-[340px] flex-col gap-1">
+                    <span>{request.kind}</span>
+                    {request.details !== null && (
+                        <span className="text-sm text-muted-foreground">
+                            «{request.details}»
+                        </span>
+                    )}
+                    {request.works && request.answeredOn === null && (
+                        <span className="text-sm text-muted-foreground">
+                            Trabaja en la empresa: sus datos no se cancelan
+                            mientras trabaje. Responde con la razón.
+                        </span>
+                    )}
+                </span>
+            </TableCell>
             <TableCell className="text-muted-foreground tabular-nums">
                 {request.receivedOn}
             </TableCell>
@@ -58,50 +68,7 @@ export default function PrivacyRequestRow({
                 )}
             </TableCell>
             <TableCell className="text-right">
-                <RowMenu
-                    label={`Acciones de la solicitud de ${request.email ?? request.who}`}
-                    items={[
-                        {
-                            label: 'Exportar sus datos',
-                            icon: Download,
-                            onSelect: () =>
-                                window.location.assign(request.exportUrl),
-                        },
-                        ...(open
-                            ? [
-                                  {
-                                      label: 'Registrar respuesta',
-                                      icon: Check,
-                                      onSelect: onAnswer,
-                                  },
-                              ]
-                            : []),
-                        ...(request.deliverUrl !== null
-                            ? [
-                                  {
-                                      label: 'Registrar entrega por otro medio',
-                                      icon: HandHelping,
-                                      onSelect: onDeliver,
-                                  },
-                              ]
-                            : []),
-                        ...(request.resendUrl !== null && !request.noEmail
-                            ? [
-                                  {
-                                      label: 'Reenviar respuesta',
-                                      icon: Send,
-                                      onSelect: () =>
-                                          request.resendUrl !== null &&
-                                          router.post(
-                                              request.resendUrl,
-                                              {},
-                                              { preserveScroll: true },
-                                          ),
-                                  },
-                              ]
-                            : []),
-                    ]}
-                />
+                <PrivacyRequestMenu request={request} onAct={onAct} />
             </TableCell>
         </TableRow>
     );
