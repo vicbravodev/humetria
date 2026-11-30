@@ -49,3 +49,13 @@ it('tells whether marks follow one another, each at its time', function (array $
     // The day counts from its last start: a new one 16 h after the first, but not after the second, leaves it open.
     'from the last start' => [[[MarkType::Start, '2027-01-04 08:00'], [MarkType::Start, '2027-01-05 00:00'], [MarkType::Start, '2027-01-05 10:00']], false],
 ]);
+
+it('lets a correction close a real day of 16 hours or more, and still start a new one after it (criterio 2.3: what passes a limit is recorded)', function (array $marks, bool $follows): void {
+    expect(MarkSequence::follows(array_map(fn (array $mark): array => [$mark[0], seqAt($mark[1])], $marks), correcting: true))->toBe($follows);
+})->with([
+    'the end of a shift of 24 hours' => [[[MarkType::Start, '2027-01-04 08:00'], [MarkType::End, '2027-01-05 08:00']], true],
+    'a break 17 hours in' => [[[MarkType::Start, '2027-01-04 08:00'], [MarkType::BreakStart, '2027-01-05 01:00'], [MarkType::BreakEnd, '2027-01-05 01:30']], true],
+    'a start after a forgotten end' => [[[MarkType::Start, '2027-01-04 08:00'], [MarkType::Start, '2027-01-05 00:00']], true],
+    'a start too soon' => [[[MarkType::Start, '2027-01-04 08:00'], [MarkType::Start, '2027-01-04 23:59:59']], false],
+    'an end first' => [[[MarkType::End, '2027-01-04 08:00']], false],
+]);

@@ -51,6 +51,6 @@ final class CorrectedSequence
             $sequence[] = [$type, $at];
         }
 
-        return MarkSequence::follows($sequence);
+        return MarkSequence::follows($sequence, correcting: true);
     }
 }

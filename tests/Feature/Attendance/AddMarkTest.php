@@ -66,6 +66,10 @@ describe('the action', function (): void {
         expect(addMark($this, MarkType::End, '2026-11-05 17:00')->type)->toBe(MarkType::End);
     });
 
+    it('adds the end of a day of more than 16 hours: a long shift is recorded, never refused', function (): void {
+        expect(addMark($this, MarkType::End, '2026-11-06 01:00')->type)->toBe(MarkType::End);
+    });
+
     it('reopens the answered week it touches', function (): void {
         $week = WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
 
