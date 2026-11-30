@@ -349,6 +349,15 @@ archivo los días que cada persona tenía pendientes, periodo por periodo, y que
 del mismo año de servicio en una misma relación de trabajo, ni dos del mismo aniversario. Quien regresa con una fecha de
 ingreso nueva empieza otra relación: su año 1 vuelve a otorgarse y los periodos de antes se quedan con la relación anterior.
 
+Si RH corrige la fecha de ingreso o la antigüedad reconocida después de otorgar periodos, nada se otorga dos veces: un
+aniversario que ya tiene periodo no recibe otro. Cada periodo se ubica en el aniversario de la nueva fecha más cercano al
+suyo: si es su mismo año (una corrección de días) se queda como está; si cambia de año y su día es ese aniversario, pasa a
+ese año; cualquier otro queda para que RH lo revise. RH confirma la fecha en el expediente de la persona: entonces cada
+periodo toma su año con los días de ese año según la política con que se otorgó (C-15), la diferencia queda como ajuste a
+nombre de quien confirma, su constancia se emite de nuevo (C-10) y se otorga lo que la fecha deje pendiente. Ejemplo: Ana
+entró el 1 jun 2020 y recibió su año 5 (20 días) el 1 jun 2025; RH corrige la fecha al 1 jun 2019 y confirma: ese periodo
+pasa al año 6 y suma 2 días.
+
 **Por qué.** Sin esto, una persona con 20 años recibiría 20 periodos con saldo completo. Lo que se debía antes del
 arranque solo lo sabe la empresa.
 
@@ -380,6 +389,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-11-30 · C-21.** Corregir la fecha de ingreso ya no otorga dos veces un aniversario ni pierde un periodo: los
+  periodos se reacomodan cuando RH confirma la fecha (auditoría VAC-A1; decisión del dueño: reacomodar y avisar).
 
 - **2026-11-30 · C-07 y C-21.** Reingreso: tras una baja liquidada no se otorgan los aniversarios del tiempo fuera, y quien
   vuelve con fecha de ingreso nueva empieza otra relación desde su año 1 (antes ese año chocaba con el de la relación
