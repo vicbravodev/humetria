@@ -303,6 +303,19 @@ it('names the center of the assessment', function (): void {
         ->assertInertia(fn (Assert $page) => $page->where('workCenter', ['id' => $this->center->id, 'name' => 'Planta Norte']));
 });
 
+// C-03: the Comisión sees the reason HR gave for exempting the position from the seat while it assesses, to object to it in the minutes.
+it('shows the reason HR gave for a position whose nature does not allow the seat, and nothing for one that allows it', function (): void {
+    $exempt = StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'nature_allows' => false, 'nature_reason' => 'Prensa troqueladora en movimiento.', 'placement' => null]);
+    $draft = RiskAssessment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'employee_id' => $this->ana->id, 'position_id' => $exempt->id]);
+    $plain = RiskAssessment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id])->id, 'position_id' => $this->position->id]);
+    $this->actingAs($this->cora);
+
+    $this->get(route('tenant.seating.assessments.show', [$this->tenant, $draft->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('exemptReason', 'Prensa troqueladora en movimiento.'));
+    $this->get(route('tenant.seating.assessments.show', [$this->tenant, $plain->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('exemptReason', null));
+});
+
 it('drops from a pending draft the five conditions of the old position that the new one does not give', function (): void {
     $this->actingAs($this->cora);
     startFor($this->ana->id);

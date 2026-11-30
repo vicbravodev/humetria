@@ -32,6 +32,7 @@ export default function SeatingAssessment({
     measureKinds,
     minutesTitle,
     canRecordMinutes,
+    exemptReason,
 }: {
     workCenter: { id: string; name: string };
     assessment: AssessmentRecord;
@@ -49,6 +50,8 @@ export default function SeatingAssessment({
     measureKinds: SeatOption[];
     minutesTitle: string | null;
     canRecordMinutes: boolean;
+    /** Why HR exempted the position from the seat (criterio C-03); null when it has a seat. */
+    exemptReason: string | null;
 }) {
     const tenantSlug = useTenantSlug();
     const { errors } = usePage().props;
@@ -86,6 +89,7 @@ export default function SeatingAssessment({
                         <AssessmentLead
                             assessment={assessment}
                             suggestions={suggestions}
+                            exemptReason={exemptReason}
                         />
                     }
                     after={
