@@ -70,7 +70,8 @@ const under = (path: string, url: string): boolean =>
 
 /**
  * Whether a sidebar entry is lit on `path`: on its own page, on a page below it (unless it opens its siblings, as Panel
- * does) and on the pages it claims (`also`: «Configuración» on each of its settings).
+ * does) and on the pages it claims (`also`: «Configuración» on each of its settings), but never below a page it yields
+ * (`yields`: a tool's «Ajustes» under «Por herramienta» is that tool's).
  */
 export const entryLit = (
     item: NavItem,
@@ -81,6 +82,12 @@ export const entryLit = (
     const opensSiblings = items.some((other) =>
         toPath(other.href).startsWith(`${url}/`),
     );
+
+    if (
+        (item.yields ?? []).some((href) => path.startsWith(`${toPath(href)}/`))
+    ) {
+        return false;
+    }
 
     return (
         path === url ||

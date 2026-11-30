@@ -30,6 +30,9 @@ it('names the tool in the trail and keeps «Ajustes» lit on the settings it ope
     visit('/admin/acme/settings/tools/vacations')
         ->assertSeeIn('nav[aria-label="Ruta"]', 'Vacaciones')
         ->assertScript('() => document.querySelector(\'[data-sidebar="sidebar"] a[aria-current="page"]\')?.textContent', 'Ajustes')
+        // Only the tool's «Ajustes» is lit: «Configuración», whose «Por herramienta» it hangs from, stays folded under «Empresa».
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].find((label) => label.textContent.includes("Empresa"))?.getAttribute("aria-expanded")', 'false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-active="true"]\')].map((el) => el.textContent).join("|")', 'Ajustes')
         ->click('main a[href$="/vacations/policies"]')
         ->assertScript(pathBecomes('/admin/acme/vacations/policies'), true)
         ->assertScript('() => document.querySelector(\'[data-sidebar="sidebar"] a[aria-current="page"]\')?.textContent', 'Ajustes')

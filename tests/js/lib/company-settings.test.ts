@@ -79,7 +79,15 @@ describe('the sidebar entry «Configuración»', () => {
         // The panel opens its siblings: it is lit only on itself, and Pendientes on its own page.
         expect(daily('/admin/acme')).toEqual(['Panel']);
         expect(daily('/admin/acme/pending')).toEqual(['Pendientes']);
+        // Alone in its group (no inbox), the panel is still not the parent of every company page.
+        const alone = litIn(mainNavItems(acme(), false, null));
+        expect(alone('/admin/acme')).toEqual(['Panel']);
+        expect(alone('/admin/acme/settings/tools/vacations')).toEqual([]);
+        expect(alone('/admin/acme/work-centers')).toEqual([]);
         expect(lit('/admin/acme/channelsx')).toEqual([]);
+        // «Por herramienta» lights it, but a tool's «Ajustes» below it is that tool's: only its entry is lit there.
+        expect(lit('/admin/acme/settings/tools')).toEqual(['Configuración']);
+        expect(lit('/admin/acme/settings/tools/vacations')).toEqual([]);
     });
 
     it('names Configuración and the setting in the trail of each setting, the first one too', () => {

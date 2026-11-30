@@ -23,6 +23,7 @@ import { hasModule } from '@/lib/modules';
 import { onboardingNavItems } from '@/lib/onboarding-navigation';
 import { recruitmentNavItems } from '@/lib/recruitment-navigation';
 import { index as climate } from '@/routes/tenant/climate';
+import { tools } from '@/routes/tenant/settings';
 import { index as compensation } from '@/routes/tenant/compensation';
 import { index as quickEstimates } from '@/routes/tenant/compensation/quick';
 import { index as employees } from '@/routes/tenant/employees';
@@ -186,6 +187,8 @@ const settingsItem = (tenant: NavTenant): NavItem[] => {
                   href: first.href,
                   icon: Settings,
                   also: others.map((item) => item.href),
+                  // Each tool's «Ajustes» hangs from «Por herramienta», but it is lit in that tool's submenu.
+                  yields: [tools(tenant.slug)],
                   sections: [first, ...others],
               },
           ];

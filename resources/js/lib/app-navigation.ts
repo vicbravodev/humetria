@@ -24,7 +24,15 @@ export { complianceNavItems } from '@/lib/compliance-navigation';
  */
 const dailyItems = (tenant: NavTenant, pending: number | null): NavItem[] => [
     ...(tenant.can.view_dashboard && tenant.can.view_work_centers
-        ? [{ title: 'Panel', href: tenantDashboard(tenant.slug), icon: House }]
+        ? [
+              {
+                  title: 'Panel',
+                  href: tenantDashboard(tenant.slug),
+                  icon: House,
+                  // Every page of the company hangs from its address: the panel is lit only on itself.
+                  yields: [tenantDashboard(tenant.slug)],
+              },
+          ]
         : []),
     ...(pending !== null && tenant.type !== 'union'
         ? [
