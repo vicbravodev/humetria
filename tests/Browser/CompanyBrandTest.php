@@ -65,7 +65,11 @@ it('links «Marca» from the owner\'s Configuración only', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     test()->actingAs(memberOf($tenant, TenantRole::Owner));
 
-    visit('/admin/acme')->click('Configuración')->click('Marca')->assertPathIs('/admin/acme/brand');
+    visit('/admin/acme')
+        ->click('[data-sidebar="group-label"] >> text=Empresa')
+        ->click('Configuración')
+        ->click('Marca')
+        ->assertPathIs('/admin/acme/brand');
 
     test()->actingAs(memberOf($tenant, TenantRole::Hr));
 
