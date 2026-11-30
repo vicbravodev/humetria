@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AuditEntry;
+use App\Modules\Attendance\Actions\AddMarkDirectly;
+use App\Modules\Attendance\Enums\MarkMethod;
+use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Jobs\SendMarkCorrected;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
+use Database\Factories\Organization\EmployeeFactory;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+
+mutates(AddMarkDirectly::class);
+
+// ASI-M6 of the 2026-11-30 audit: RH adds the mark a person forgot (the end of their last day before leaving, above all),
+// with a note, as an approved request would, but with no request first.
+
+beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($this->tenant);
+    $this->center = WorkCenter::factory()->for($this->tenant)->create();
+    $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    $this->hr = memberOf($this->tenant, TenantRole::Hr);
+    // Thursday the 5th: Ana started at 08:00 and never marked her end.
+    $this->start = AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id,
+        'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-11-05 08:00', 'America/Mexico_City')->utc(),
+    ]);
+});
+
+function addMark(object $test, MarkType $type, string $local, string $note = 'Salió a las 17:00, olvidó marcar.', ?string $employeeId = null): AttendanceMark
+{
+    return resolve(AddMarkDirectly::class)->handle($employeeId ?? $test->ana->id, $type, $local, $note, $test->hr->id);
+}
+
+describe('the action', function (): void {
+    it('adds the mark at the local time of the person\'s center, by RH, with the note, to the log and the audit trail', function (): void {
+        Log::spy();
+        Queue::fake();
+
+        $mark = addMark($this, MarkType::End, '2026-11-05 17:00');
+
+        expect($mark->fresh())
+            ->employee_id->toBe($this->ana->id)->work_center_id->toBe($this->center->id)->type->toBe(MarkType::End)
+            ->method->toBe(MarkMethod::Correction)->corrects_mark_id->toBeNull()->corrected_by->toBe($this->hr->id)
+            ->reason->toBe('Salió a las 17:00, olvidó marcar.')->timezone->toBe('America/Mexico_City')
+            ->and($mark->marked_at?->equalTo(CarbonImmutable::parse('2026-11-05 17:00', 'America/Mexico_City')))->toBeTrue();
+        expect(AuditEntry::query()->where('event', 'attendance.mark_added')->sole()->subject_id)->toBe($mark->id);
+        Log::shouldHaveReceived('info')->with('attendance.mark_added_directly', ['mark_id' => $mark->id, 'employee_id' => $this->ana->id]);
+        Queue::assertPushed(SendMarkCorrected::class, fn (SendMarkCorrected $job): bool => $job->markId === $mark->id);
+    });
+
+    it('adds the end of the last day of a person who left: they can no longer ask', function (): void {
+        $this->ana->update(['deactivated_at' => now(), 'terminated_on' => '2026-11-05']);
+
+        expect(addMark($this, MarkType::End, '2026-11-05 17:00')->type)->toBe(MarkType::End);
+    });
+
+    it('reopens the answered week it touches', function (): void {
+        $week = WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+
+        addMark($this, MarkType::End, '2026-11-05 17:00');
+
+        expect($week->fresh()?->status)->toBe(WeekStatus::Pending);
+    });
+
+    it('refuses a time that leaves the day out of order, and one to come, adding nothing', function (MarkType $type, string $local, string $reason): void {
+        expect(fn () => addMark($this, $type, $local))->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe($reason))
+            ->and(AttendanceMark::query()->count())->toBe(1);
+    })->with([
+        'an end before its start' => [MarkType::End, '2026-11-05 07:00', 'sequence_invalid'],
+        'a second start' => [MarkType::Start, '2026-11-05 09:00', 'sequence_invalid'],
+        'a time to come' => [MarkType::End, '2026-11-12 09:00', 'future_time'],
+    ]);
+
+    it('requires a note of at least 10 characters, a member of the company and a person of it', function (): void {
+        $globex = Tenant::factory()->create();
+        $outsider = EmployeeFactory::new()->create(['tenant_id' => $globex->id]);
+        workIn($this->tenant);
+
+        expect(fn () => addMark($this, MarkType::End, '2026-11-05 17:00', 'Corregida'))->toThrow(InvalidArgumentException::class)
+            ->and(fn () => addMark($this, MarkType::End, '2026-11-05 17:00', employeeId: $outsider->id))->toThrow(InvalidArgumentException::class)
+            ->and(fn () => resolve(AddMarkDirectly::class)->handle($this->ana->id, MarkType::End, '2026-11-05 17:00', 'Salió a las 17:00, olvidó marcar.', memberOf($globex, TenantRole::Hr)->id))->toThrow(InvalidArgumentException::class)
+            ->and(AttendanceMark::query()->withoutGlobalScopes()->count())->toBe(1);
+        expect(addMark($this, MarkType::End, '2026-11-05 17:00', 'Corregida.')->reason)->toBe('Corregida.');
+    });
+});
+
+describe('from the report', function (): void {
+    it('adds the mark with the note and goes back with the news', function (): void {
+        $this->actingAs($this->hr)->from('/admin/acme/attendance/report');
+
+        $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'end', 'at' => '2026-11-05 17:00', 'note' => 'Salió a las 17:00, olvidó marcar.'])
+            ->assertRedirect('/admin/acme/attendance/report')
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Marca agregada. Queda en la bitácora a tu nombre, con tu nota.']);
+        expect(AttendanceMark::query()->where('type', MarkType::End)->sole()->corrected_by)->toBe($this->hr->id);
+    });
+
+    it('says why it refuses a time', function (): void {
+        $this->actingAs($this->hr);
+
+        $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'end', 'at' => '2026-11-05 07:00', 'note' => 'Salió a las 7:00, olvidó marcar.'])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Con esa hora el día queda en desorden (una salida antes de su entrada o una entrada con otra abierta). Revisa la hora.']);
+    });
+
+    it('asks for a type, a local time and the note, in Spanish', function (): void {
+        $this->actingAs($this->hr);
+
+        $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'nap', 'at' => '5 nov', 'note' => 'Ya'])
+            ->assertSessionHasErrors(['type', 'at', 'note']);
+    });
+
+    it('does not let a viewer add a mark', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->post(route('tenant.attendance.marks.add', ['acme', $this->ana->id]), ['type' => 'end', 'at' => '2026-11-05 17:00', 'note' => 'Salió a las 17:00, olvidó marcar.'])->assertForbidden();
+    });
+
+    it('answers 404 to a person of another company, by its URL', function (): void {
+        $globex = Tenant::factory()->create();
+        $foreign = EmployeeFactory::new()->create(['tenant_id' => $globex->id]);
+        workIn($this->tenant);
+        $this->actingAs($this->hr);
+
+        $this->post(route('tenant.attendance.marks.add', ['acme', $foreign->id]), ['type' => 'end', 'at' => '2026-11-05 17:00', 'note' => 'Salió a las 17:00, olvidó marcar.'])->assertNotFound();
+        expect(AttendanceMark::query()->withoutGlobalScopes()->count())->toBe(1);
+    });
+});

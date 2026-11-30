@@ -370,3 +370,6 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **2.5**: un horario sin día de descanso no se guarda (art. 69).
   - **3.3.1**: una marca sin conexión declarada antes de la baja de la persona se acepta aunque llegue después: la baja revoca
     sus llaves al instante y la firma prueba que marcó antes. Una declarada después de la baja se rechaza.
+  - **5.4**: Recursos Humanos puede **agregar** una marca que falta, sin solicitud previa y siempre con su nota (también a
+    quien se dio de baja, que ya no puede pedirla): es una marca nueva de corrección, a la hora local de su centro, que no
+    deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
