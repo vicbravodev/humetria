@@ -5,14 +5,15 @@ import type { CandidateStatusProps } from '@/types';
 
 /** «Sus datos y su decisión»: ask for a copy of their data (ARCO) and oppose the review of the CV with AI. */
 export default function CandidatePrivacyActions({
-    dataRequest,
+    dataRequests,
     opposesAi,
     dataRequestDays,
     urls,
 }: Pick<
     CandidateStatusProps,
-    'dataRequest' | 'opposesAi' | 'dataRequestDays' | 'urls'
+    'dataRequests' | 'opposesAi' | 'dataRequestDays' | 'urls'
 >) {
+    const dataRequest = dataRequests.access;
     // One send at a time: a double tap files one request.
     const [sending, setSending] = useState(false);
     const send = (url: string) =>

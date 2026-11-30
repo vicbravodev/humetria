@@ -33,14 +33,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
-mutates(CandidateLinks::class, CandidateStatusPage::class, CandidateStatusController::class, WithdrawApplication::class, FileDataRequest::class, OpposeAi::class, App\Modules\Recruitment\Jobs\SendCandidateLink::class);
+mutates(CandidateLinks::class, CandidateStatusPage::class, CandidateStatusController::class, App\Modules\Recruitment\Http\Requests\CandidateDataRequestRequest::class, WithdrawApplication::class, FileDataRequest::class, OpposeAi::class, App\Modules\Recruitment\Jobs\SendCandidateLink::class);
 
 // A candidate without an account follows their applications from a personal link: the email's link is good once and opens a
 // cookie of an hour, only under its own address; from there they withdraw, ask for their data or oppose the AI.
@@ -257,7 +259,7 @@ it('shows each application in the candidate\'s words, never the internal stage n
         ->where('applications.1.state', 'ended')
         ->where('applications.1.message', 'El proceso terminó. Gracias por su interés.')
         ->where('applications.1.withdrawUrl', null)
-        ->where('dataRequest', null)
+        ->where('dataRequests', ['access' => null, 'rectification' => null, 'cancellation' => null, 'opposition' => null])
         ->where('opposesAi', false)
         ->where('dataRequestDays', 20)
         ->where('urls', ['data' => route('careers.status.data', 'acme'), 'ai' => route('careers.status.ai', 'acme')]));
@@ -384,7 +386,7 @@ it('data request starts the legal clock', function (): void {
             && ! str_contains(implode(' ', $message->introLines), 'Rogelio');
     });
 
-    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequest', ['receivedOn' => '27 de noviembre de 2026', 'dueOn' => '17 de diciembre de 2026']));
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequests.access', ['receivedOn' => '27 de noviembre de 2026', 'dueOn' => '17 de diciembre de 2026']));
 
     // An open request is not filed twice.
     statusPost('/empleos/acme/seguimiento/datos', $cookie)->assertRedirect('/empleos/acme/seguimiento');
@@ -392,15 +394,74 @@ it('data request starts the legal clock', function (): void {
     Notification::assertSentOnDemandTimes(DataRequestReceived::class, 1);
 });
 
+it('a candidate asks to correct, erase or oppose the use of their data, in their words where it takes them, and the legal clock starts', function (string $type, ?string $details, string $subject, string $line): void {
+    $owner = memberOf($this->tenant, TenantRole::Owner);
+    $cookie = signedIn($this->candidate);
+    Log::spy();
+
+    statusPost('/empleos/acme/seguimiento/datos', $cookie, ['type' => $type, 'details' => $details])->assertRedirect('/empleos/acme/seguimiento')->assertSessionHasNoErrors();
+
+    $request = DataRequest::query()->withoutGlobalScopes()->sole();
+    expect($request->type->value)->toBe($type)->and($request->details)->toBe($details)
+        ->and($request->due_on->toDateString())->toBe('2026-12-17');
+
+    if ($details !== null) {
+        expect(DB::table('data_requests')->value('details'))->not->toContain(mb_substr($details, 0, 12));
+    }
+
+    Log::shouldHaveReceived('info')->with('recruitment.data_request_filed', ['data_request_id' => $request->id, 'candidate_id' => $this->candidate->id, 'type' => $type])->once();
+    Notification::assertSentOnDemand(DataRequestReceived::class, function (DataRequestReceived $mail, array $channels, AnonymousNotifiable $to) use ($owner, $subject, $line): bool {
+        $message = $mail->toMail($to);
+
+        return $to->routes['mail'] === $owner->email && $message->subject === $subject && $message->introLines[0] === $line;
+    });
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where("dataRequests.{$type}", ['receivedOn' => '27 de noviembre de 2026', 'dueOn' => '17 de diciembre de 2026']));
+})->with([
+    'rectification' => ['rectification', 'Mi teléfono cambió: ahora es 81 2345 6789.', 'Un candidato pidió corregir sus datos', 'Un candidato pidió corregir sus datos personales desde su enlace de seguimiento.'],
+    'cancellation' => ['cancellation', null, 'Un candidato pidió borrar sus datos', 'Un candidato pidió que borren sus datos personales desde su enlace de seguimiento.'],
+    'opposition' => ['opposition', 'No quiero que usen mis datos para otras vacantes.', 'Un candidato se opuso al uso de sus datos', 'Un candidato se opuso al uso de sus datos personales desde su enlace de seguimiento.'],
+]);
+
+it('asks what to correct or what they oppose, up to 500 characters, and nothing for an erasure', function (array $data, ?string $error): void {
+    // The page sends these in the background: no session keeps errors here, so they come back as JSON.
+    $response = test()->withCredentials()->withUnencryptedCookie('candidate_access', signedIn($this->candidate))->postJson('/empleos/acme/seguimiento/datos', $data, ['Sec-Fetch-Site' => 'same-origin']);
+
+    $error === null ? $response->assertCreated()->assertExactJson(['filed' => true]) : $response->assertUnprocessable()->assertJsonValidationErrors([$error]);
+    expect(DataRequest::query()->withoutGlobalScopes()->count())->toBe($error === null ? 1 : 0);
+})->with([
+    'rectification without text' => [['type' => 'rectification', 'details' => '   '], 'details'],
+    'opposition without text' => [['type' => 'opposition'], 'details'],
+    'exactly 500' => [['type' => 'rectification', 'details' => str_repeat('a', 500)], null],
+    '501' => [['type' => 'rectification', 'details' => str_repeat('a', 501)], 'details'],
+    'unknown kind' => [['type' => 'erase-everything'], 'type'],
+    'erasure with text keeps none' => [['type' => 'cancellation', 'details' => 'Bórrenlo todo'], null],
+]);
+
+it('tells the candidate in their words what is missing', function (array $data, array $errors): void {
+    test()->withCredentials()->withUnencryptedCookie('candidate_access', signedIn($this->candidate))
+        ->postJson('/empleos/acme/seguimiento/datos', $data, ['Sec-Fetch-Site' => 'same-origin'])->assertJsonValidationErrors($errors);
+})->with([
+    'what to correct' => [['type' => 'rectification'], ['details' => 'Escriba qué dato hay que corregir.']],
+    'what they oppose' => [['type' => 'opposition'], ['details' => 'Escriba a qué uso de sus datos se opone.']],
+    'too long' => [['type' => 'opposition', 'details' => str_repeat('a', 501)], ['details' => 'Escriba hasta 500 caracteres.']],
+    'an unknown kind' => [['type' => 'erase-everything'], ['type' => 'Elija qué quiere pedir.']],
+]);
+
+it('keeps nothing of what a candidate wrote with an erasure', function (): void {
+    statusPost('/empleos/acme/seguimiento/datos', signedIn($this->candidate), ['type' => 'cancellation', 'details' => 'Bórrenlo todo']);
+
+    expect(DataRequest::query()->withoutGlobalScopes()->sole()->details)->toBeNull();
+});
+
 it('the candidate still sees their request while its answer has not reached them', function (): void {
     $request = resolve(FileDataRequest::class)->handle($this->candidate);
     $request->update(['status' => 'answered', 'answered_at' => now()]);
     $cookie = signedIn($this->candidate);
 
-    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequest.dueOn', '17 de diciembre de 2026'));
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequests.access.dueOn', '17 de diciembre de 2026'));
 
     $request->update(['delivered_at' => now()]);
-    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequest', null));
+    statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('dataRequests.access', null));
 });
 
 it('the database keeps one open request of a kind per candidate', function (): void {

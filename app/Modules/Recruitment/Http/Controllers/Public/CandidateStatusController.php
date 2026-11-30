@@ -11,10 +11,12 @@ use App\Modules\Recruitment\Actions\RenewTalentPool;
 use App\Modules\Recruitment\Actions\WithdrawApplication;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Http\Middleware\ResolveCareersTenant;
+use App\Modules\Recruitment\Http\Requests\CandidateDataRequestRequest;
 use App\Modules\Recruitment\Http\Requests\CandidateLinkRequest;
 use App\Modules\Recruitment\Jobs\SendCandidateLink;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\CandidateStatusPage;
@@ -90,9 +92,15 @@ final readonly class CandidateStatusController
         return $this->answer($request, $company, $offer, false, $answer);
     }
 
-    public function dataRequest(Request $request, string $company, FileDataRequest $file): RedirectResponse
+    /**
+     * An ARCO request from the personal link. The page sends the ones with the person's words in the background: no session
+     * keeps a validation error here, so those answer in JSON (422 when refused); the plain button follows the redirect.
+     */
+    public function dataRequest(CandidateDataRequestRequest $request, string $company, FileDataRequest $file): RedirectResponse|JsonResponse
     {
-        return $this->asCandidate($request, $company, $file->handle(...));
+        $redirect = $this->asCandidate($request, $company, fn (Candidate $candidate): DataRequest => $file->handle($candidate, $request->type(), $request->details()));
+
+        return $request->expectsJson() ? response()->json(['filed' => true], 201)->header('Cache-Control', 'no-store, private') : $redirect;
     }
 
     public function opposeAi(Request $request, string $company, OpposeAi $oppose): RedirectResponse

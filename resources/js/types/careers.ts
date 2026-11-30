@@ -165,7 +165,11 @@ export type CandidateOffer = {
 export type CandidateStatusProps = {
     company: string;
     applications: CandidateApplication[];
-    dataRequest: { receivedOn: string; dueOn: string } | null;
+    /** The latest request of each ARCO kind still owed to them, by kind. */
+    dataRequests: Record<
+        DataRequestKind,
+        { receivedOn: string; dueOn: string } | null
+    >;
     opposesAi: boolean;
     dataRequestDays: number;
     talentPool: {
@@ -180,3 +184,10 @@ export type CandidateLinkExpiredProps = {
     company: string;
     requestUrl: string;
 };
+
+/** The ARCO rights a candidate exercises from their link (C-09). */
+export type DataRequestKind =
+    | 'access'
+    | 'rectification'
+    | 'cancellation'
+    | 'opposition';

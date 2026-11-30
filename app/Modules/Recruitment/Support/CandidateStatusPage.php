@@ -49,7 +49,8 @@ final class CandidateStatusPage
         // The offer the person has seen: the latest sent, whether they answered it or not (a withdrawn one is gone).
         $offers = Offer::query()->whereIn('application_id', $applications->pluck('id'))->whereIn('status', [OfferStatus::Sent, OfferStatus::Accepted, OfferStatus::Declined])
             ->orderBy('version')->get()->keyBy('application_id');
-        $request = DataRequest::owed()->where('candidate_id', $candidate->id)->where('type', DataRequestType::Access)->latest('received_at')->first();
+        // The latest request of each kind still owed to them: until its answer reaches them they see it is on its way.
+        $requests = DataRequest::owed()->where('candidate_id', $candidate->id)->orderBy('received_at')->get()->keyBy(fn (DataRequest $request): string => $request->type->value);
 
         return [
             'company' => $company->tradeName,
@@ -74,7 +75,10 @@ final class CandidateStatusPage
                     'offer' => $offer instanceof Offer && ($active || $offer->status === OfferStatus::Accepted) ? $this->offer($offer, $company, $active, $vacancies->get($application->vacancy_id)->schedule ?? null) : null,
                 ];
             })->values()->all(),
-            'dataRequest' => $request === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)],
+            'dataRequests' => array_combine(
+                array_map(fn (DataRequestType $type): string => $type->value, DataRequestType::cases()),
+                array_map(fn (DataRequestType $type): ?array => ($request = $requests->get($type->value)) === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)], DataRequestType::cases()),
+            ),
             'opposesAi' => $candidate->opposesAi(),
             'talentPool' => $this->talentPool($candidate, $company),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
