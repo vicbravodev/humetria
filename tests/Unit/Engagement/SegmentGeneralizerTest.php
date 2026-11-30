@@ -5,8 +5,9 @@ declare(strict_types=1);
 use App\Modules\Engagement\Enums\CutAttribute;
 use App\Modules\Engagement\Support\Audience\Segment;
 use App\Modules\Engagement\Support\Audience\SegmentGeneralizer;
+use App\Support\CellGeneralizer;
 
-mutates(SegmentGeneralizer::class, Segment::class);
+mutates(SegmentGeneralizer::class, Segment::class, CellGeneralizer::class);
 
 /** @return Closure(int): bool */
 function atLeastFive(): Closure
@@ -158,3 +159,7 @@ it('leaves the company cell empty or at the minimum in any group of people', fun
     $rest = count(array_filter($result, fn (Segment $segment): bool => $segment->key() === $company));
     expect($rest === 0 || $rest >= 5)->toBeTrue("{$rest} people alone with the company");
 })->with(range(1, 25));
+
+it('gives nothing back for nobody', function (): void {
+    expect(SegmentGeneralizer::generalize([], atLeastFive()))->toBe([]);
+});
