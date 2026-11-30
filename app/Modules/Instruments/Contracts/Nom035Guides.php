@@ -23,4 +23,14 @@ interface Nom035Guides
      * @return list<string>
      */
     public function instruments(int $workers, ?string $workCenterId = null): array;
+
+    /**
+     * The risk guide a center of this size applies today that an evaluation which applied `$applied` (instrument keys) does
+     * not cover: a center that grew past 15 owes the Guía II, past 50 the Guía III. The Guía III covers the II, so a center
+     * that shrank owes nothing.
+     *
+     * @param  list<string>  $applied
+     * @return 'II'|'III'|null
+     */
+    public function outgrown(array $applied, int $workers, ?string $workCenterId = null): ?string;
 }

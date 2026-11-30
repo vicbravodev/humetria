@@ -28,4 +28,24 @@ final class Nom035GuideRule implements Nom035Guides
 
         return array_map(fn (string $guide): string => $keys[$guide], $this->for($workers));
     }
+
+    public function outgrown(array $applied, int $workers, ?string $workCenterId = null): ?string
+    {
+        return self::owed($this->for($workers), $applied);
+    }
+
+    /**
+     * Of the guides a center applies, the risk one that `$applied` does not cover.
+     *
+     * @param  list<'I'|'II'|'III'>  $guides
+     * @param  list<string>  $applied
+     * @return 'II'|'III'|null
+     */
+    public static function owed(array $guides, array $applied): ?string
+    {
+        $covered = ['II' => [GuideTwo::KEY, GuideThree::KEY], 'III' => [GuideThree::KEY]];
+        $needed = array_last($guides);
+
+        return $needed !== null && $needed !== 'I' && array_intersect($covered[$needed], $applied) === [] ? $needed : null;
+    }
 }

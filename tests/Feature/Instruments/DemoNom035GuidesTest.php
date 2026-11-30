@@ -47,6 +47,17 @@ it('applies guides I and II to 3 workers in the demo', function (): void {
         ->and($guides->for(3))->toBe(['I']);
 });
 
+it('owes the Guía II in the demo room when its evaluation applied the Guía I alone', function (): void {
+    sessionIn($this->room);
+    workIn($this->demo);
+
+    $guides = resolve(Nom035Guides::class);
+
+    expect($guides->outgrown(['nom035.guide-i'], 3, $this->room->id))->toBe('II')
+        ->and($guides->outgrown(['nom035.guide-i', 'nom035.guide-ii'], 3, $this->room->id))->toBeNull()
+        ->and($guides->outgrown(['nom035.guide-i'], 3))->toBeNull();
+});
+
 it('keeps guide I only for 3 workers in a real company', function (): void {
     $company = Tenant::factory()->create();
     $office = WorkCenter::factory()->for($company)->create();

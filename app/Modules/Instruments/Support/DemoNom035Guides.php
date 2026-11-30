@@ -27,6 +27,11 @@ final readonly class DemoNom035Guides implements Nom035Guides
         return $this->bent($workers, $workCenterId) ? [GuideOne::KEY, GuideTwo::KEY] : $this->rule->instruments($workers);
     }
 
+    public function outgrown(array $applied, int $workers, ?string $workCenterId = null): ?string
+    {
+        return Nom035GuideRule::owed($this->for($workers, $workCenterId), $applied);
+    }
+
     /** The rule asks this center for Guía I alone, and it is the session's room. */
     private function bent(int $workers, ?string $workCenterId): bool
     {
