@@ -32,7 +32,7 @@ final readonly class Nom035Reader implements ComplianceReader
             return new ComplianceStatus('nom035', 'NOM-035', 'pending', 'Pendiente', 'Aún no registras centros de trabajo.', $this->links->workCenters());
         }
 
-        $standings = $this->schedule->forWorkCenters(array_values($ids));
+        $standings = $this->schedule->forWorkCenters(array_values($ids), withAnswers: true);
         $people = $this->headcount->byWorkCenter();
         $running = 0;
         $upToDate = 0;
@@ -42,7 +42,7 @@ final readonly class Nom035Reader implements ComplianceReader
 
             match ($standing?->state) {
                 'draft', 'running' => $running++,
-                'due' => $this->guides->outgrown($standing->instruments, $people[$id] ?? 0, $id) === null ? $upToDate++ : null,
+                'due' => $this->guides->outgrown($standing->instruments, $people[$id] ?? 0, $id) === null && ! $standing->unanswered() ? $upToDate++ : null,
                 default => null,
             };
         }

@@ -786,7 +786,7 @@ evaluación está vigente (ruta, inspección, tarjeta del centro y método del i
 sí contestó la Guía II o III se avisan aparte: no se mezclan con la muestra.
 
 Una evaluación que cerró **sin ninguna respuesta** de las personas que invitó no midió nada: no la damos por vigente. La
-ruta, la hoja de inspección y el tablero la dejan en ámbar («Cerrada el 2 nov 2026 sin respuestas: contestaron 0 de 30»)
+ruta, la hoja de inspección, el tablero, la tarjeta del centro y Humi la dejan en ámbar («Cerrada el 2 nov 2026 sin respuestas: contestaron 0 de 30»)
 hasta que se evalúe de nuevo. Con al menos una respuesta sigue vigente: no fijamos otro umbral, porque la norma no lo
 tiene. Una evaluación sin nadie invitado (todas las invitaciones canceladas, «0 de 0») queda como estaba.
 

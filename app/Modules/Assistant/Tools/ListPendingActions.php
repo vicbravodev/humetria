@@ -227,7 +227,7 @@ final readonly class ListPendingActions implements TellsLiveFacts, Tool
      */
     private function evaluations(array $names): array
     {
-        $standings = $this->schedule->forWorkCenters(array_keys($names));
+        $standings = $this->schedule->forWorkCenters(array_keys($names), withAnswers: true);
         $people = $this->headcount->byWorkCenter();
         $items = [];
 
@@ -242,6 +242,9 @@ final readonly class ListPendingActions implements TellsLiveFacts, Tool
             } elseif ($standing->state === 'due' && ($owed = $this->guides->outgrown($standing->instruments, $people[$id] ?? 0, $id)) !== null) {
                 // C-58: the evaluation in force applied the guides of a smaller center.
                 $items[] = ['priority' => 1, 'kind' => 'evaluation_outgrown', 'title' => $title, 'detail' => "El centro creció: hoy le toca la Guía {$owed}.", 'due' => null, 'link' => $this->links->campaigns()];
+            } elseif ($standing->unanswered()) {
+                // C-57: an evaluation that closed with no answers measured nothing.
+                $items[] = ['priority' => 1, 'kind' => 'evaluation_unanswered', 'title' => $title, 'detail' => "La evaluación cerró sin respuestas: contestaron 0 de {$standing->target}.", 'due' => null, 'link' => $this->links->campaigns()];
             }
         }
 

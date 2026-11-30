@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Assistant\Support\UntrustedText;
 use App\Modules\Assistant\Tools\ListPendingActions;
+use App\Modules\Campaigns\Enums\InstrumentStatus;
 use App\Modules\Campaigns\Models\Campaign;
+use App\Modules\Campaigns\Models\Participant;
+use App\Modules\Campaigns\Models\ParticipantInstrument;
 use App\Modules\Interventions\Models\Program;
 use App\Modules\Interventions\Models\ProgramAction;
 use App\Modules\Organization\Models\Employee;
@@ -85,6 +88,32 @@ it('lists a center that grew past the guides its evaluation applied, and not one
     '16 with the Guía I' => [16, ['nom035.guide-i'], 'El centro creció: hoy le toca la Guía II.'],
     '50 with the Guía II' => [50, ['nom035.guide-i', 'nom035.guide-ii'], null],
     '51 with the Guía II' => [51, ['nom035.guide-i', 'nom035.guide-ii'], 'El centro creció: hoy le toca la Guía III.'],
+]);
+
+// N35-4 (criterio C-57): an evaluation that closed with no answers measured nothing; the center owes one.
+it('lists a center whose evaluation closed with no answers, and not one with an answer', function (int $answered, bool $listed): void {
+    $center = pendingCenter($this->a, 'Sin respuestas');
+    $evaluation = Campaign::factory()->closed()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    foreach (range(1, 10) as $index) {
+        ParticipantInstrument::factory()->create([
+            'participant_id' => Participant::factory()->create(['campaign_id' => $evaluation->id])->id,
+            'instrument' => 'nom035.guide-ii',
+            ...($index <= $answered ? ['status' => InstrumentStatus::Completed, 'completed_at' => now()] : []),
+        ]);
+    }
+
+    $card = toolCard(ListPendingActions::class, $this->scope);
+
+    expect($card['rows'])->toBe($listed ? [[
+        'kind' => 'evaluation_unanswered',
+        'title' => 'Evaluar NOM-035 en Sin respuestas',
+        'detail' => 'La evaluación cerró sin respuestas: contestaron 0 de 10.',
+        'due' => null,
+        'link' => "/admin/{$this->a->slug}/campaigns",
+    ]] : []);
+})->with([
+    'none answered' => [0, true],
+    'one answered' => [1, false],
 ]);
 
 it('lists a draft to launch and a campaign about to close, with what is missing', function (): void {

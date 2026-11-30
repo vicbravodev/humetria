@@ -22,4 +22,10 @@ final readonly class EvaluationStanding
         /** @var list<string> */
         public array $instruments = [],
     ) {}
+
+    /** It closed with no answers of the people it invited, read with the answers: it measured nothing (C-57). */
+    public function unanswered(): bool
+    {
+        return $this->state === 'due' && $this->answered === 0 && $this->target > 0;
+    }
 }
