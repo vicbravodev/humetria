@@ -15,6 +15,7 @@ import type {
     ScenarioRow,
     ScenarioSource,
 } from '@/types';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 export default function Scenarios({
     source,
@@ -32,7 +33,7 @@ export default function Scenarios({
     const title = quick ? 'Cotizador rápido' : 'Escenarios';
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Ordena tu operación' },
+            { title: NAV_GROUPS.pay },
             { title: 'Compensación' },
             { title },
         ],

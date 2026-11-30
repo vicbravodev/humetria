@@ -80,7 +80,7 @@ describe('maskText', () => {
     it.each([
         'Panel',
         'Empleados',
-        'Cumple la norma',
+        'Cumplimiento',
         'Asignar jefe',
         'Guardar cambios',
         '4 directos',

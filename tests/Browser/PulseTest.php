@@ -113,7 +113,7 @@ it('creates a pulse now from a dialog while one is scheduled', function (): void
     App\Modules\Engagement\Models\PulseSchedule::factory()->create(['tenant_id' => $tenant->id, 'next_run_on' => App\Modules\Engagement\Support\SurveyClock::day()->addDays(4)->toDateString()]);
 
     visitPage('engagement/index', "{$url}/pulse")
-        ->assertSeeIn('nav[aria-label="Ruta"]', 'Escucha a tu gente')
+        ->assertSeeIn('nav[aria-label="Ruta"]', 'Escucha')
         ->click('Crear un pulso ahora')
         ->assertSee('¿Qué quieres mirar en este pulso?')
         ->click('Crear borrador')
@@ -162,7 +162,7 @@ it('says when the next pulse goes out while there is a single wave', function ()
     App\Modules\Engagement\Models\PulseSchedule::factory()->create(['tenant_id' => $tenant->id, 'next_run_on' => App\Modules\Engagement\Support\SurveyClock::day()->addDays(4)->toDateString()]);
 
     visitPage('engagement/trend', "{$url}/pulse/trend")
-        ->assertSeeIn('nav[aria-label="Ruta"]', 'Escucha a tu gente')
+        ->assertSeeIn('nav[aria-label="Ruta"]', 'Escucha')
         ->assertSee('Con el siguiente pulso verás aquí la tendencia')
         ->assertSee('El siguiente sale el')
         ->assertSee('Ver el pulso programado')
