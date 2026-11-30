@@ -144,7 +144,9 @@ es un ejemplo de la Disposición: ni la Disposición ni la LFT fijan número ni 
   hora (confirmación en el portal personal, no firma avanzada).
 - Señalizar las áreas de asientos cuando son distintas al puesto. **Nuestro:** casilla en el inventario y foto opcional.
 - Canalizar a atención médica cuando haya signos o síntomas posiblemente relacionados. **Nuestro:** registro de la
-  canalización con fecha y nota; el detalle de salud no se copia al resto de la plataforma (C-18).
+  canalización con fecha y nota; el detalle de salud no se copia al resto de la plataforma (C-18). Cuenta para la
+  evaluación vigente solo la canalización con fecha igual o posterior a su verificación: una anterior respondió a otros
+  signos.
 
 **C-12. Lo que le toca a la persona.** *(Fuente: Disposiciones, Sexta.)* Aportar la información para elegir el asiento,
 capacitarse en su uso, usarlo y cuidarlo, revisar su estado, **avisar de anomalías a través de la Comisión**, mantener

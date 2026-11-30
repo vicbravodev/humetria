@@ -321,6 +321,39 @@ it('r9: wants a referral, or the note that none was needed, for each person with
     expect(row($this, 'r9')->state)->toBe(RowState::Met);
 });
 
+// Quinta J: the signs found by the current assessment are the ones to refer; an older referral answered older signs.
+it('r9: counts only a referral made on or after the verification of the current assessment', function (): void {
+    $discomfort = [...array_fill_keys(['standing_time', 'posture_change', 'surface', 'footwear', 'movement_space', 'pauses'], 1), 'discomfort' => 3];
+    assess($this, ['scores' => $discomfort, 'verified_on' => '2025-10-01', 'signed_at' => '2025-10-02 12:00:00']);
+    MedicalReferral::factory()->create($this->where + ['employee_id' => $this->person->id, 'referred_on' => '2025-10-01']);
+    expect(row($this, 'r9')->state)->toBe(RowState::Met);
+
+    assess($this, ['scores' => $discomfort, 'verified_on' => '2026-10-02']);
+    expect(row($this, 'r9')->state)->toBe(RowState::Missing)->and(row($this, 'r9')->count)->toBe(1);
+
+    MedicalReferral::factory()->create($this->where + ['employee_id' => $this->person->id, 'referred_on' => '2026-10-01']);
+    expect(row($this, 'r9')->state)->toBe(RowState::Missing);
+
+    MedicalReferral::factory()->create($this->where + ['employee_id' => $this->person->id, 'referred_on' => '2026-10-02']);
+    expect(row($this, 'r9')->state)->toBe(RowState::Met);
+});
+
+it('r9: without a verification date, counts from the day of the signature in Mexico City', function (): void {
+    assess($this, ['scores' => [...array_fill_keys(['standing_time', 'posture_change', 'surface', 'footwear', 'movement_space', 'pauses'], 1), 'discomfort' => 3], 'verified_on' => null, 'signed_at' => '2026-10-02 03:00:00']);
+    MedicalReferral::factory()->create($this->where + ['employee_id' => $this->person->id, 'referred_on' => '2026-09-30']);
+    expect(row($this, 'r9')->state)->toBe(RowState::Missing);
+
+    MedicalReferral::factory()->create($this->where + ['employee_id' => $this->person->id, 'referred_on' => '2026-10-01']);
+    expect(row($this, 'r9')->state)->toBe(RowState::Met);
+});
+
+it('r9: does not count the referral of another person', function (): void {
+    assess($this, ['scores' => [...array_fill_keys(['standing_time', 'posture_change', 'surface', 'footwear', 'movement_space', 'pauses'], 1), 'discomfort' => 3]]);
+    MedicalReferral::factory()->create($this->where + ['employee_id' => extraPerson($this)->id, 'referred_on' => '2026-10-20']);
+
+    expect(row($this, 'r9')->state)->toBe(RowState::Missing);
+});
+
 it('r9: asks nothing of a person whose discomfort is below 3', function (): void {
     assess($this, ['scores' => array_fill_keys(['standing_time', 'posture_change', 'surface', 'footwear', 'movement_space', 'pauses', 'discomfort'], 2)]);
 

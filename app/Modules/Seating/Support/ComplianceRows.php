@@ -174,9 +174,21 @@ final readonly class ComplianceRows
      */
     private function r9(ComplianceFacts $facts, array $current): ComplianceRow
     {
-        $unattended = array_filter($current, fn (RiskAssessment $assessment): bool => ($assessment->scores['discomfort'] ?? 0) === 3 && ! in_array($assessment->employee_id, $facts->referred, true));
+        $unattended = array_filter($current, fn (RiskAssessment $assessment): bool => ($assessment->scores['discomfort'] ?? 0) === 3 && ! $this->referredSince($facts, $assessment));
 
         return $this->row('r9', count($unattended), since: $this->oldest(array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $unattended)), nothingToCheck: $facts->signed->isEmpty());
+    }
+
+    /**
+     * Whether the person was referred (or found not to need it) on or after the day their current assessment was verified:
+     * a referral made for older signs does not answer the ones this assessment found (Quinta J).
+     */
+    private function referredSince(ComplianceFacts $facts, RiskAssessment $assessment): bool
+    {
+        $referred = $facts->referred[$assessment->employee_id] ?? null;
+        $verified = ($assessment->verified_on ?? $assessment->signed_at?->setTimezone(config()->string('app.display_timezone')))?->toDateString() ?? '';
+
+        return $referred !== null && $referred->toDateString() >= $verified;
     }
 
     private function r10(ComplianceFacts $facts): ComplianceRow
