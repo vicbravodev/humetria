@@ -115,3 +115,18 @@ describe('the hosts the site answers to', function (): void {
         expect(trustsHost($host))->toBeFalse();
     })->with(['evil.test', 'humetria.com.evil.test', 'evilhumetria.com']);
 });
+
+it('answers the container health check and refuses a foreign host when it runs in production', function (): void {
+    config(['app.url' => 'https://humetria.com']);
+    // TrustHosts stays off in tests (env testing): this request runs as the server does.
+    $this->app['env'] = 'production';
+
+    try {
+        $this->get('http://127.0.0.1:8080/up')->assertOk();
+        $this->get('https://humetria.com/up')->assertOk();
+        $this->get('https://evil.test/up')->assertStatus(400);
+    } finally {
+        $this->app['env'] = 'testing';
+        Request::setTrustedHosts([]);
+    }
+});
