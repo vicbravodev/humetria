@@ -109,14 +109,16 @@ final readonly class CandidateStatusController
     /** The same answer whether the email is a candidate's or not: the link, if any, leaves by the queue. */
     public function requestLink(CandidateLinkRequest $request): JsonResponse
     {
-        // The candidate of the email before its possible duplicates: the link reaches the same inbox either way.
-        $candidate = Candidate::query()->whereNull('blocked_at')->where('email', $request->email())->orderBy('possible_duplicate')->orderBy('created_at')->first();
+        // Every candidate of the email still in force, the newest first: a second application not yet merged by RH is its
+        // own candidate with its own link, all reaching the same inbox. Five at most, since anyone may file applications in
+        // someone else's name.
+        $candidates = Candidate::query()->whereNull('blocked_at')->where('email', $request->email())->latest()->limit(5)->get(['id', 'tenant_id']);
 
-        if ($candidate !== null) {
+        foreach ($candidates as $candidate) {
             SendCandidateLink::dispatch($candidate->tenant_id, $candidate->id);
         }
 
-        Log::info('recruitment.candidate_link_requested', ['matched' => $candidate !== null]);
+        Log::info('recruitment.candidate_link_requested', ['matched' => $candidates->isNotEmpty()]);
 
         return response()->json(['requested' => true], 202)->header('Cache-Control', 'no-store, private');
     }

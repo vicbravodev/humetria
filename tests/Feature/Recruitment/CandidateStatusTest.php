@@ -582,6 +582,40 @@ it('request a new link by email is throttled and does not reveal whether the ema
     test()->withServerVariables(['REMOTE_ADDR' => '192.0.2.79'])->postJson('/empleos/acme/seguimiento/nuevo-enlace', ['email' => 'x@example.com'], ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
 });
 
+it('a new link reaches each candidate of the email still in force, so a second application not yet merged can be followed too', function (): void {
+    $june = statusVacancy($this->tenant, 'supervisor', 'Supervisor de turno');
+    $duplicate = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Rogelio Cantú', 'email' => 'rogelio@example.com', 'possible_duplicate' => true]);
+    $offered = Application::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $duplicate->id, 'vacancy_id' => $june->id]);
+    Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'possible_duplicate' => true, 'blocked_at' => now()]);
+
+    test()->postJson('/empleos/acme/seguimiento/nuevo-enlace', ['email' => 'rogelio@example.com'], ['Sec-Fetch-Site' => 'same-origin'])->assertAccepted();
+
+    $urls = [];
+    Notification::assertSentOnDemandTimes(CandidateLink::class, 2);
+    Notification::assertSentOnDemand(CandidateLink::class, function (CandidateLink $mail, array $channels, AnonymousNotifiable $to) use (&$urls): bool {
+        $urls[] = $mail->toMail($to)->actionUrl;
+
+        return true;
+    });
+    $seen = array_map(fn (string $url): string => statusPage((string) accessCookie(openLink($url))->getValue())->viewData('page')['props']['applications'][0]['id'], $urls);
+
+    expect($seen)->toEqualCanonicalizing([$this->application->id, $offered->id]);
+});
+
+it('sends at most five links for one email, to its newest candidates', function (): void {
+    $this->candidate->forceFill(['created_at' => '2026-11-20 19:00:00'])->save();
+
+    foreach (range(1, 5) as $day) {
+        $this->travelTo("2026-11-2{$day} 19:00:00");
+        Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'possible_duplicate' => true]);
+    }
+
+    test()->postJson('/empleos/acme/seguimiento/nuevo-enlace', ['email' => 'rogelio@example.com'], ['Sec-Fetch-Site' => 'same-origin'])->assertAccepted();
+
+    Notification::assertSentOnDemandTimes(CandidateLink::class, 5);
+    expect(CandidateAccessToken::query()->withoutGlobalScopes()->where('candidate_id', $this->candidate->id)->exists())->toBeFalse();
+});
+
 it('a blocked candidate gets no link', function (): void {
     $this->candidate->update(['blocked_at' => now()]);
 
