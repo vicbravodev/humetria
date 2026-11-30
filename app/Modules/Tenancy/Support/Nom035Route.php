@@ -85,6 +85,8 @@ final readonly class Nom035Route
                 $evaluated === null || ! isset($evaluated->invited['nom035.guide-i']) ? null : ['answered' => $evaluated->answered['nom035.guide-i'] ?? 0, 'target' => $evaluated->invited['nom035.guide-i']],
                 $policyInfo[$id] ?? null,
                 $evaluated === null ? null : $publishedOn[$evaluated->id] ?? null,
+                // Only an evaluation still in force can fall short; an overdue one is to be repeated anyway.
+                $evaluated === null || $cycles[$id]->standing !== 'up_to_date' ? null : $this->guides->outgrown($evaluated->instruments, $people[$id] ?? 0, $id),
             );
         }
 

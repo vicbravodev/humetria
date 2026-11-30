@@ -73,3 +73,10 @@ it('takes a finished Programa, or none because nothing needed one, as done', fun
 it('asks a center of up to 15 people only for its policy, its Guía I and the channeling (num. 2 a)', function (): void {
     expect(Nom035Stages::from(nom035(onlyGuideOne: true, shared: false, program: 'none', reported: false)))->toEqual(new RouteProgress(true, [true, true, true, true, true, true], 'al día hasta el 29 oct 2028'));
 });
+
+// N35-1: the evaluation in force applied the guides of a smaller center; it is not met until the one owed today is applied.
+it('asks again for the evaluation of a center that grew past the guides it applied', function (string $guide): void {
+    expect(Nom035Stages::from(nom035(outgrown: $guide)))->toEqual(new RouteProgress(true, [true, false, true, false, false, false], "tu centro creció: hoy le toca la Guía {$guide}"))
+        ->and(Nom035Stages::from(nom035(outgrown: $guide, toChannel: 2))->done)->toBe([true, false, false, false, false, false])
+        ->and(Nom035Stages::from(nom035(outgrown: $guide, draft: true))->status)->toBe('lanza la evaluación');
+})->with(['II', 'III']);

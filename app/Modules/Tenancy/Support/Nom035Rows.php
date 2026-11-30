@@ -31,14 +31,16 @@ final readonly class Nom035Rows
     public function for(string $tenantSlug, string $workCenterId, Nom035Facts $facts, ?CampaignRecord $evaluated, ?string $channelAt): array
     {
         $evaluation = $evaluated?->id;
+        // What follows an evaluation that missed the guide owed since the center grew waits for the one that applies it.
+        $followed = $facts->outgrown === null ? $evaluation : null;
 
         return [
             $this->policy($tenantSlug, $workCenterId, $facts),
             $this->evaluation($tenantSlug, $facts, $evaluation),
             $this->after($evaluation, $this->channeling($tenantSlug, $facts, $evaluation, $channelAt)),
-            $this->chapterSeven($facts, $evaluation, $this->sharing($tenantSlug, $facts, $evaluation)),
-            $this->chapterSeven($facts, $evaluation, $this->program($tenantSlug, $facts, $evaluation)),
-            $this->chapterSeven($facts, $evaluation, $this->row(6, '7.7', 'Informe de resultados', $facts->reported ? null : 'Le faltan conclusiones, recomendaciones y responsable', 'manage-campaigns', $evaluation === null ? null : route('tenant.campaigns.report', [$tenantSlug, $evaluation]), 'Completar el informe')),
+            $this->chapterSeven($facts, $followed, $this->sharing($tenantSlug, $facts, $followed)),
+            $this->chapterSeven($facts, $followed, $this->program($tenantSlug, $facts, $followed)),
+            $this->chapterSeven($facts, $followed, $this->row(6, '7.7', 'Informe de resultados', $facts->reported ? null : 'Le faltan conclusiones, recomendaciones y responsable', 'manage-campaigns', $followed === null ? null : route('tenant.campaigns.report', [$tenantSlug, $followed]), 'Completar el informe')),
         ];
     }
 
@@ -144,7 +146,7 @@ final readonly class Nom035Rows
     {
         $title = 'Evaluación de los factores de riesgo, vigente';
 
-        if ($facts->standing === 'up_to_date' && $evaluation !== null) {
+        if ($facts->standing === 'up_to_date' && $evaluation !== null && $facts->outgrown === null) {
             // Met, but never without saying with how many answers it closed (C-57).
             $row = $this->row(2, '7.1 y 7.9', $title, null, 'manage-campaigns', route('tenant.campaigns.results', [$tenantSlug, $evaluation]), 'Ver resultados');
 
@@ -154,11 +156,12 @@ final readonly class Nom035Rows
         $detail = match (true) { // @pest-mutate-ignore: TrueToFalse
             $facts->running !== null => "{$facts->running['answered']} de {$facts->running['target']} contestaron; la evaluación sigue abierta",
             $facts->standing === 'overdue' => "Venció el {$facts->until}: toca evaluar de nuevo",
+            $facts->outgrown !== null => "Tu centro creció: hoy le toca la Guía {$facts->outgrown}",
             default => 'El centro no se ha evaluado',
         };
         $row = $this->row(2, '7.1 y 7.9', $title, $detail, 'manage-campaigns', route('tenant.campaigns.index', $tenantSlug), $facts->running === null ? 'Evaluar' : 'Ver la evaluación');
 
-        return $facts->running === null ? $row : [...$row, 'state' => 'partial'];
+        return $facts->running === null && $facts->outgrown === null ? $row : [...$row, 'state' => 'partial'];
     }
 
     /**

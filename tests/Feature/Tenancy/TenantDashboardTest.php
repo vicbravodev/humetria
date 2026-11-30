@@ -100,6 +100,26 @@ it('pages each work center in use with where it stands in each route', function 
             ]));
 });
 
+// N35-1 (criterio C-58): an evaluation that missed the guide the center owes since it grew is not in force; an overdue one is
+// to be repeated anyway, and one whose guides still fit the center stays in force.
+it('asks again for the evaluation of a center that grew past the guides it applied', function (int $people, array $applied, string $closedAt, string $status, bool $evaluated): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    DocumentCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id]);
+    staffOf($this->tenant, $plant, $people);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'instruments' => $applied, 'closed_at' => $closedAt]);
+
+    $this->actingAs(ownerOf($this->tenant))
+        ->get(route('tenant.dashboard', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('centers.data.0.nom035.status', $status)
+            ->where('centers.data.0.nom035.done.1', $evaluated));
+})->with([
+    'grew to 16' => [16, ['nom035.guide-i'], '2026-10-29 18:00:00', 'tu centro creció: hoy le toca la Guía II', false],
+    'grew to 51' => [51, ['nom035.guide-i', 'nom035.guide-ii'], '2026-10-29 18:00:00', 'tu centro creció: hoy le toca la Guía III', false],
+    'still 15' => [15, ['nom035.guide-i'], '2026-10-29 18:00:00', 'al día hasta el 29 oct 2028', true],
+    'grew, overdue' => [16, ['nom035.guide-i'], '2024-10-01 18:00:00', 'toca evaluar de nuevo: venció el 1 oct 2026', false],
+]);
+
 it('tells how the evaluation in course goes, measured against the sample of a Guía III that takes one', function (): void {
     $offices = WorkCenter::factory()->for($this->tenant)->create();
     DocumentCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $offices->id]);

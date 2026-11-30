@@ -1,6 +1,6 @@
 # Criterios de aplicación de la NOM-035-STPS-2018 en Humetría
 
-Versión 1.9 · 18 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
+Versión 1.10 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
 instrumento en el sistema: `dof-2018-10-23`).
 
 Este documento explica **cómo aplica Humetría la NOM-035 y por qué**. Cada criterio dice qué hace la plataforma, qué
@@ -782,6 +782,24 @@ sí contestó la Guía II o III se avisan aparte: no se mezclan con la muestra.
 **Qué dice la norma.** 7.9: la evaluación se repite al menos cada dos años; II.2 c) y III.2 c): se aplica a todos los
 trabajadores o a la muestra. No existe un umbral de participación.
 
+### C-58. Un centro que creció deja de tener vigente la evaluación con las guías de antes · Interpretación (decisión del dueño)
+
+**Qué hacemos.** La última evaluación cerrada cuenta como vigente (7.9, dos años) solo mientras aplicó la guía de riesgo
+que hoy le toca al centro por su plantilla actual (C-02). Si el centro pasó de 15 o menos a 16 o más y la evaluación no
+aplicó la Guía II ni la III, o pasó de 50 o menos a 51 o más y no aplicó la Guía III, la ruta y la inspección muestran la
+evaluación en ámbar con «Tu centro creció: hoy le toca la Guía II» (o III): el 7.1 y el 7.9 no salen como «Cumple», lo que
+sigue a la evaluación (resultados, Programa e informe) espera a la nueva, y el Programa no dice que los resultados no lo
+piden. La Guía III cubre a la II: un centro que se achicó no debe nada. Una evaluación ya
+vencida pide repetirse de todos modos, con su propio aviso.
+
+**Por qué.** El num. 2 define las obligaciones por el número de trabajadores del centro (a: hasta 15; b: de 16 a 50;
+c: más de 50) y el 7.1 a) y b) pide identificar los factores de riesgo (Guía II) o además evaluar el entorno organizacional
+(Guía III) según ese tamaño. C-03 congela el conteo al lanzar para que una alta o baja no cambie las guías a media campaña;
+no dice que la vigencia de una evaluación sobreviva a un cambio de tramo. Ni la norma ni la STPS lo dicen expresamente: es
+la lectura que protege al cliente de presentar ante la STPS un 7.1 que ya no cumple.
+
+**Responsabilidad del cliente.** Mantener la plantilla al día: el tramo se lee de las personas activas del centro hoy.
+
 ---
 
 ## Cómo se prueba
@@ -836,6 +854,7 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-54 | `tests/Feature/Disclosure/ResultsForPeopleTest.php` (4 contra 5, solo `areaId = null`, publicar y retirar), `BoardResultsTest.php` (D7), `PrivacyTest.php` |
 | C-55 | `tests/Feature/Disclosure/PageLinkTest.php`, `PageLinkPageTest.php`, `WorkersPageTest.php` (el mismo 404 por toda causa, sin sesión ni cookies, encabezados, límites), `PrivacyTest.php`, `tests/Browser/DisclosureTest.php` |
 | C-56 | `tests/Feature/Disclosure/BoardResultsTest.php` (D9) |
+| C-58 | `tests/Feature/Instruments/Nom035GuidesTest.php` (16 con la Guía I, 51 con la II, 15, 50, se achicó), `tests/Unit/Tenancy/Nom035StagesTest.php`, `tests/Feature/Tenancy/Nom035RoutePageTest.php`, `Nom035DossierTest.php` y `TenantDashboardTest.php` (ámbar, lo que sigue espera, vencida) |
 | C-57 | `tests/Feature/Campaigns/CloseCampaignTest.php` (cerrar con faltantes exige confirmar), `CampaignPagesTest.php` (Guía I pendiente), `tests/Feature/Tenancy/Nom035RoutePageTest.php` y `tests/Feature/Results/ReportTest.php` («contestaron X de Y») |
 
 C-20 (sin ficha de la Guía V) se cumple por ausencia.
@@ -879,3 +898,4 @@ un centro certificado puede publicar el texto de 5.7 d y listo.
 | 1.7 | 2026-11-05 | C-28: la canalización registra a dónde (lista cerrada, con «No quiso atenderse»), cómo se le dijo (en persona o aviso en su portal), una nota corta sin detalle clínico y un recordatorio a 30 días (rediseño v2, decisión A7). |
 | 1.8 | 2026-11-12 | Nuevo C-57, participación y vigencia: el cierre con faltantes se confirma y se audita, y «vigente» siempre dice con cuántas respuestas (plan de lanzamiento F1, decisión 1). |
 | 1.9 | 2026-11-18 | C-23 (y C-47): el mínimo por grupo es decisión de Humetría, no de la norma ni de la LFT. Decisión del dueño de Humetría: 5 por omisión, configurable por empresa de 1 a 50 solo por su dueño, congelado al lanzar cada evaluación o encuesta; con 1 los textos advierten que un grupo muy pequeño podría permitir identificar respuestas. La supresión complementaria no cambia. |
+| 1.10 | 2026-11-30 | Nuevo C-58: la vigencia de una evaluación no sobrevive a un cambio de tramo (15/16, 50/51); la evaluación queda en ámbar hasta aplicar la guía que hoy le toca al centro. |

@@ -102,6 +102,18 @@ it('prints one datum per requirement that stands: date, version and counts', fun
         ->where('rows.5.fact', 'Informe con conclusiones, recomendaciones y responsable'));
 });
 
+// N35-1: an evaluation that missed the guide the center owes since it grew is not printed as in force.
+it('does not print as in force the evaluation of a center that grew past its guides', function (): void {
+    $grown = WorkCenter::factory()->for($this->tenant)->create();
+    staffOf($this->tenant, $grown, 16);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $grown->id, 'instruments' => ['nom035.guide-i'], 'closed_at' => '2026-11-02 18:00:00']);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Dossier(center: $grown)->assertInertia(fn (Assert $page) => $page
+        ->where('rows.1.state', 'partial')
+        ->where('rows.1.fact', null));
+});
+
 it('keeps only what the center can show with ?ready=1', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
 

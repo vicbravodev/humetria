@@ -225,6 +225,62 @@ it('waits for the evaluation before what follows it, and asks a small center onl
         ->where('rows', fn ($rows): bool => collect($rows)->slice(3)->every(fn (array $row): bool => $row['state'] === 'not_applicable' && $row['detail'] === 'No aplica: hasta 15 personas solo contestan la Guía I')));
 });
 
+// N35-1 (criterio C-58): the evaluation in force applied the guides of a smaller center. Not met, in amber, until the guide the
+// center owes today is applied; what follows it waits for that evaluation, and nothing says the results ask for no Programa.
+it('does not take as in force an evaluation that missed the guide the center owes since it grew', function (int $people, array $applied, string $guide): void {
+    $grown = WorkCenter::factory()->for($this->tenant)->create();
+    staffOf($this->tenant, $grown, $people);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $grown->id, 'instruments' => $applied, 'closed_at' => '2026-11-02 18:00:00']);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route($grown)->assertInertia(fn (Assert $page) => $page
+        ->where('route.done', [false, false, true, false, false, false])
+        ->where('route.status', 'define tu política de prevención')
+        ->where('rows.1', [
+            'numeral' => '7.1 y 7.9',
+            'title' => 'Evaluación de los factores de riesgo, vigente',
+            'detail' => "Tu centro creció: hoy le toca la Guía {$guide}",
+            'state' => 'partial',
+            'stage' => 2,
+            'href' => route('tenant.campaigns.index', $this->tenant),
+            'action' => 'Evaluar',
+        ])
+        ->where('rows', fn ($rows): bool => collect($rows)->slice(3)->every(fn (array $row): bool => $row['state'] === 'missing' && $row['detail'] === 'Llega al cerrar la evaluación' && $row['href'] === null)));
+    $this->get(route('tenant.nom035.inspection', [$this->tenant, $grown->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('ready', fn ($rows): bool => collect($rows)->pluck('numeral')->all() === ['5.5 y 5.8 c']));
+})->with([
+    'from 15 to 16' => [16, ['nom035.guide-i'], 'II'],
+    'from 50 to 51' => [51, ['nom035.guide-i', 'nom035.guide-ii'], 'III'],
+]);
+
+it('asks to evaluate again a center that grew when its evaluation is overdue anyway', function (): void {
+    $grown = WorkCenter::factory()->for($this->tenant)->create();
+    staffOf($this->tenant, $grown, 16);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $grown->id, 'instruments' => ['nom035.guide-i'], 'closed_at' => '2024-11-02 18:00:00']);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route($grown)->assertInertia(fn (Assert $page) => $page
+        ->where('rows.1.state', 'missing')
+        ->where('rows.1.detail', fn (string $detail): bool => str_starts_with($detail, 'Venció el ')));
+});
+
+it('keeps in force the evaluation of a center whose size still asks for the guides it applied', function (int $people, array $applied): void {
+    $same = WorkCenter::factory()->for($this->tenant)->create();
+    staffOf($this->tenant, $same, $people);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $same->id, 'instruments' => $applied, 'closed_at' => '2026-11-02 18:00:00']);
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    nom035Route($same)->assertInertia(fn (Assert $page) => $page
+        ->where('route.done.1', true)
+        ->where('rows.1.state', 'done')
+        ->where('rows.1.detail', fn (string $detail): bool => str_starts_with($detail, 'Cerrada el 2 nov 2026')));
+})->with([
+    'fifteen with the Guía I' => [15, ['nom035.guide-i']],
+    'fifty with the Guía II' => [50, ['nom035.guide-i', 'nom035.guide-ii']],
+    'fifty-one with the Guía III' => [51, ['nom035.guide-i', 'nom035.guide-iii']],
+    'forty after the Guía III' => [40, ['nom035.guide-i', 'nom035.guide-iii']],
+]);
+
 it('shows the viewer the stages without a way into them', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 

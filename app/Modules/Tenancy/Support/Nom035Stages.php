@@ -10,18 +10,20 @@ use App\Modules\Tenancy\Data\RouteProgress;
  * The six stages of the NOM-035 route of a work center (board V2-Ruta-N035): the policy, the evaluation, channeling who
  * needs it, sharing the results, acting on the risks and the report. What follows the evaluation is read from the latest
  * one closed within the cycle, so it waits while none is; a center of up to 15 people has no chapter 7 to meet (num. 2 a),
- * so sharing, the Programa and the report are done for it. With every stage done the line says until when, the cycle.
+ * so sharing, the Programa and the report are done for it. An evaluation that missed the guide the center owes since it grew
+ * is not in force (criterio C-58). With every stage done the line says until when, the cycle.
  */
 final class Nom035Stages
 {
     public static function from(Nom035Facts $facts): RouteProgress
     {
-        $evaluated = $facts->standing === 'up_to_date';
+        $closed = $facts->standing === 'up_to_date';
+        $evaluated = $closed && $facts->outgrown === null;
         $small = $facts->onlyGuideOne;
         $stages = [
             $facts->policy,
             $evaluated,
-            $evaluated && $facts->toChannel === 0,
+            $closed && $facts->toChannel === 0,
             $evaluated && ($small || $facts->shared),
             $evaluated && ($small || $facts->program === null || $facts->program === 'done'),
             $evaluated && ($small || $facts->reported),
@@ -53,6 +55,7 @@ final class Nom035Stages
 
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $facts->draft => 'lanza la evaluación',
+            $facts->outgrown !== null => "tu centro creció: hoy le toca la Guía {$facts->outgrown}",
             $facts->standing === 'overdue' => "toca evaluar de nuevo: venció el {$facts->until}",
             default => 'evalúa a tu personal',
         };
