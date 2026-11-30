@@ -25,7 +25,7 @@ use UnexpectedValueException;
 /**
  * What waits in Reclutamiento, each kind for whoever may resolve it: the requisitions to approve, the offers to approve and
  * the requests of personal data (ARCO) still owed within DUE_SOON_DAYS of their deadline. What falls due first, then the
- * oldest. A blocked candidate is never named, as in Privacidad.
+ * oldest. A blocked candidate is never named in the requests of personal data, as in Privacidad.
  */
 final readonly class RecruitmentPendingWork implements PendingWork
 {
