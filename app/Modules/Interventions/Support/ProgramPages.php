@@ -8,6 +8,7 @@ use App\Modules\Campaigns\Contracts\CampaignRecords;
 use App\Modules\Campaigns\Contracts\EvaluationSchedule;
 use App\Modules\Campaigns\Data\CampaignRecord;
 use App\Modules\Instruments\Contracts\Instruments;
+use App\Modules\Instruments\Contracts\Nom035Guides;
 use App\Modules\Instruments\Data\RiskLevel;
 use App\Modules\Interventions\Enums\ActionKind;
 use App\Modules\Interventions\Enums\ActionLevel;
@@ -23,6 +24,7 @@ use App\Modules\Interventions\Models\Program;
 use App\Modules\Interventions\Models\ProgramAction;
 use App\Modules\Interventions\Models\ProgramItem;
 use App\Modules\Interventions\Models\ProgressEntry;
+use App\Modules\Organization\Contracts\Headcount;
 use App\Modules\Results\Contracts\RiskResults;
 use App\Modules\Results\Data\AreaRisk;
 use App\Modules\Results\Data\RiskBreakdown;
@@ -43,7 +45,7 @@ final readonly class ProgramPages
 {
     private const int ACTIONS_PER_PAGE = 10;
 
-    public function __construct(private RiskResults $results, private WorkCenters $workCenters, private Instruments $instruments, private Members $members, private Companies $companies, private CampaignRecords $campaigns, private EvaluationSchedule $schedule, private GuideCatalog $catalog) {}
+    public function __construct(private RiskResults $results, private WorkCenters $workCenters, private Instruments $instruments, private Members $members, private Companies $companies, private CampaignRecords $campaigns, private EvaluationSchedule $schedule, private GuideCatalog $catalog, private Nom035Guides $guides, private Headcount $headcount) {}
 
     /**
      * @return array<string, mixed>
@@ -185,7 +187,8 @@ final readonly class ProgramPages
 
     /**
      * The day the next evaluation of the center is due (num. 7.9), for the date of a follow-up: only while this Programa's
-     * evaluation is the latest and the next one has not started.
+     * evaluation is the latest and the next one has not started. A center that grew past the guides it applied owes the next
+     * one now (criterio C-58), so the two-year cycle suggests no day.
      *
      * @return array{date: string, label: string}|null
      */
@@ -194,6 +197,7 @@ final readonly class ProgramPages
         $standing = $this->schedule->forWorkCenters([$workCenterId])[$workCenterId] ?? null;
 
         return $standing !== null && in_array($standing->state, ['due', 'overdue'], true) && $standing->date !== null && $standing->day !== null
+            && $this->guides->outgrown($standing->instruments, $this->headcount->byWorkCenter()[$workCenterId] ?? 0, $workCenterId) === null
             ? ['date' => $standing->date, 'label' => $standing->day]
             : null;
     }

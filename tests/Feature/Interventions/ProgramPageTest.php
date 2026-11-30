@@ -167,6 +167,7 @@ it('reads the Programa with a fixed number of queries, however many actions it h
     // The first request warms what every page loads (permissions) and is the one audited: the reload within the window is not.
     $this->actingAs($this->hr)->get($url)->assertOk();
 
-    $this->expectsDatabaseQueryCount(27);
+    // One of them counts the people of the center, to tell whether it grew past the guides of the evaluation (C-58).
+    $this->expectsDatabaseQueryCount(28);
     $this->actingAs($this->hr)->get($url)->assertOk();
 });
