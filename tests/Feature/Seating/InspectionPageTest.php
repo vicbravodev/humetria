@@ -48,6 +48,16 @@ it('splits the requirements into what is missing, in the order of the route, and
         ->where('dossierHref', route('tenant.seating.dossier', [$this->tenant, $this->center->id])));
 });
 
+// C-03: what does not apply is not counted, but the page says which requirements and why.
+it('says which requirements do not apply and why', function (): void {
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+    seatingInspection()->assertInertia(fn (Assert $page) => $page->where('notApplicable', ['R5 y R11 no aplican: ningún puesto con resultado B o C.']));
+
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    SeatingProfile::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id, 'no_standing_positions' => true]);
+    seatingInspection($empty)->assertOk()->assertInertia(fn (Assert $page) => $page->where('notApplicable', ['R2, R4, R10, R12 y R13 no aplican: el centro declaró que nadie trabaja de pie.']));
+});
+
 it('keeps what has nothing registered out of «Lo puedes mostrar», with what is missing to register', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
 

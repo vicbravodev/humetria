@@ -183,6 +183,15 @@ it('r2, r7 and r8: judge the people of a position whose nature does not allow si
         ->and(row($this, 'r4')->state)->toBe(RowState::Met);
 });
 
+it('says why a requirement does not apply: no position with its seat apart for R5 and R11, the declaration for the rest', function (string $key, string $reason): void {
+    expect(ComplianceRows::whyNotApplicable($key))->toBe($reason);
+})->with([
+    ['r5', 'ningún puesto con resultado B o C'],
+    ['r11', 'ningún puesto con resultado B o C'],
+    ['r2', 'el centro declaró que nadie trabaja de pie'],
+    ['r13', 'el centro declaró que nadie trabaja de pie'],
+]);
+
 it('r3: wants the minutes of every signed assessment', function (): void {
     assess($this);
     expect(row($this, 'r3')->state)->toBe(RowState::Met);

@@ -31,6 +31,15 @@ final readonly class ComplianceRows
     public function __construct(private Committee $committee) {}
 
     /**
+     * Why a requirement does not apply, in lower case: the rest seat and the pauses (R5, R11) only where no position has its
+     * seat apart, the rest only where the center declared that nobody works standing (criterio C-03).
+     */
+    public static function whyNotApplicable(string $key): string
+    {
+        return in_array($key, ['r5', 'r11'], true) ? 'ningún puesto con resultado B o C' : 'el centro declaró que nadie trabaja de pie';
+    }
+
+    /**
      * @return list<ComplianceRow>
      */
     public function for(string $workCenterId): array

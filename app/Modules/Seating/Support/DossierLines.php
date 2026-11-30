@@ -47,7 +47,7 @@ final class DossierLines
 
         return $lines !== [] ? $lines : [self::line(match ($state) {
             'met' => 'Sin pendientes',
-            'not_applicable' => in_array($key, ['r5', 'r11'], true) ? 'No aplica: ningún puesto con resultado B o C' : 'No aplica: el centro declaró que nadie trabaja de pie',
+            'not_applicable' => 'No aplica: '.ComplianceRows::whyNotApplicable($key),
             'pending' => 'Sin registros',
             default => 'Falta',
         })];

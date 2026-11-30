@@ -100,7 +100,8 @@ final readonly class RoutePages
      */
     public function inspection(mixed $tenant, WorkCenterSummary $center, array $rows): array
     {
-        // What does not apply is neither shown nor counted: it is not «Cumple» and it is not missing.
+        // What does not apply is not counted, neither «Cumple» nor missing: one sentence says which and why (criterio C-03).
+        $notApplicable = array_values(array_filter($rows, fn (ComplianceRow $row): bool => $row->state === RowState::NotApplicable));
         $rows = array_values(array_filter($rows, fn (ComplianceRow $row): bool => $row->state !== RowState::NotApplicable));
         usort($rows, fn (ComplianceRow $a, ComplianceRow $b): int => RouteStages::rank($a->key) <=> RouteStages::rank($b->key));
         $items = fn (bool $met): array => array_values(array_map(fn (ComplianceRow $row): array => $this->item($tenant, $center, $row), array_filter($rows, fn (ComplianceRow $row): bool => ($row->state === RowState::Met) === $met)));
@@ -111,7 +112,34 @@ final readonly class RoutePages
             'ready' => $items(true),
             'missing' => $items(false),
             'dossierHref' => Gate::allows('assess-seating') ? route('tenant.seating.dossier', [$tenant, $center->id]) : null,
+            'notApplicable' => $this->notApplicable($notApplicable),
         ];
+    }
+
+    /**
+     * «R5 y R11 no aplican: ningún puesto con resultado B o C.», one sentence for each reason, its numerals in order.
+     *
+     * @param  list<ComplianceRow>  $rows
+     * @return list<string>
+     */
+    private function notApplicable(array $rows): array
+    {
+        $byReason = [];
+
+        foreach ($rows as $row) {
+            $byReason[ComplianceRows::whyNotApplicable($row->key)][] = strtoupper($row->key);
+        }
+
+        $sentences = [];
+
+        foreach ($byReason as $reason => $numerals) {
+            natsort($numerals);
+            $last = array_pop($numerals);
+            // Always two or more: R5 and R11 go together, and so do the five rows of the declaration.
+            $sentences[] = implode(', ', $numerals)." y {$last} no aplican: {$reason}.";
+        }
+
+        return $sentences;
     }
 
     /**
@@ -127,7 +155,7 @@ final readonly class RoutePages
             RowState::Missing => sprintf($row->count === 1 ? $missingOne : $missingMany, $row->count),
             RowState::Warning => sprintf($row->count === 1 ? $warningOne : $warningMany, $row->count),
             RowState::Pending => self::PENDING[$row->key],
-            RowState::NotApplicable => 'Ningún puesto del centro lo requiere',
+            RowState::NotApplicable => ucfirst(ComplianceRows::whyNotApplicable($row->key)),
         };
 
         return [

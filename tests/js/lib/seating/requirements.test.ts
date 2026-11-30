@@ -15,6 +15,7 @@ const base: CenterRequirement = {
     stateLabel: 'Falta',
     count: 3,
     since: '2026-10-02',
+    reason: null,
 };
 
 describe('requirementCount', () => {
