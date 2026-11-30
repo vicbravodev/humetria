@@ -1,7 +1,8 @@
 /*
  * A period of days, both ends included, written Y-m-d; an end not chosen yet is empty.
  */
-import { toCalendarDate } from '@/lib/calendar-date';
+import { fromCalendarDate, toCalendarDate } from '@/lib/calendar-date';
+import { localToday } from '@/lib/employees';
 
 export type DateRange = { from: string; to: string };
 
@@ -26,8 +27,13 @@ export function pickInRange(
     return { range: { from, to }, next: 'from', done: true };
 }
 
-/** The usual periods of a report (as the attendance report offers them): this week up to today, last week, last month. */
-export function periodShortcuts(today: Date = new Date()): RangeShortcut[] {
+/**
+ * The usual periods of a report (as the attendance report offers them): this week up to today, last week, last month.
+ * Today is Mexico City's, the one the server filters by, also for a browser in another zone.
+ */
+export function periodShortcuts(
+    today: Date = fromCalendarDate(localToday()) ?? new Date(),
+): RangeShortcut[] {
     const day = new Date(
         today.getFullYear(),
         today.getMonth(),
