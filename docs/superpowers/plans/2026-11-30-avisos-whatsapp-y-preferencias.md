@@ -35,23 +35,11 @@
 4. **Nadie a quien escribir.** Un aviso a una persona sin correo y con WhatsApp cerrado (tema apagado, sin celular, STOP) no lanza excepción: deja `worker_access.notice_whatsapp_skipped` con su razón y nada más. Test en la Tarea 11.
 5. **El candidato retira el consentimiento con un WhatsApp ya en cola.** El job lee al correr: `CandidateNoticeLinks::whatsApp()` devuelve null y la entrega termina como `InvitationClosed`, sin cobro. Test en la Tarea 21.
 
-## Textos por aprobar (Victor, antes de las tareas que los fijan)
+## Textos aprobados (Victor, 2026-11-30)
 
-La Tarea 1 es la puerta: estas cadenas quedan fijadas por tests de las tareas 6b, 20 y 26–29. Borradores:
+Aprobados tal cual; «Humetría» con acento en todos. **Sin plantillas nuevas en Meta** (Victor, 2026-11-30): se usan solo las ya aprobadas; las 7 que Meta tomó como MARKETING salen como están, cobradas a su tarifa.
 
-**Las 7 `_v2` UTILITY** (mismos botones que su `_v1`; pie `Humetría`):
-
-| Plantilla | Texto |
-|---|---|
-| `trauma_invite_v2` | Hola, buen día. {{empresa}} registró una solicitud para que conteste un cuestionario confidencial sobre su trabajo. Tiene hasta el {{fecha_limite}} para hacerlo. Su enlace es personal y solo sirve una vez. |
-| `leave_days_granted_v2` | Hola, buen día. Se actualizó su saldo de vacaciones en {{empresa}}: ahora tiene {{dias}} días disponibles. El detalle está en su portal. |
-| `support_waiting_v2` | Hola, buen día. Tiene un aviso pendiente de {{empresa}} en su portal personal. Solo usted puede verlo. |
-| `telework_invite_v2` | Hola, buen día. {{empresa}} registró su teletrabajo y le pide completar su lista de verificación. Puede hacerlo en su portal. |
-| `telework_reminder_v2` | Hola, buen día. Su lista de verificación de teletrabajo en {{empresa}} sigue pendiente. Puede completarla en su portal. |
-| `seating_questions_v2` | Hola, buen día. {{empresa}} registró su puesto como de trabajo de pie y tiene dos preguntas pendientes sobre él. Puede contestarlas en su portal. |
-| `engagement_feedback_v2` | Hola, buen día. {{empresa}} registró en su portal las acciones que tomará a partir de la encuesta de clima. Puede consultarlas ahí. |
-
-**Consentimiento del dueño** (versión `2026-12-01`): el texto del diseño, tal cual. Respuestas de servicio: STOP → «A partir de hoy no recibirá mensajes por WhatsApp de Humetria. Para volver a recibirlos, responda ALTA.»; ALTA → «A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.» Banner de Canales: «WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.» Pendiente: «Aceptar el texto nuevo de WhatsApp» · «Revisar». Correo al dueño, asunto «WhatsApp está en pausa en {empresa}», cuerpo «Actualizamos el texto que aceptas para escribirle a tu gente por WhatsApp: ahora cubre también los avisos de sus trámites. Mientras no lo aceptes, todo sale por correo.» · botón «Revisar Canales».
+**Consentimiento del dueño** (versión `2026-12-01`): el texto del diseño, tal cual. Respuestas de servicio: STOP → «A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.»; ALTA → «A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.» Banner de Canales: «WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.» Pendiente: «Aceptar el texto nuevo de WhatsApp» · «Revisar». Correo al dueño, asunto «WhatsApp está en pausa en {empresa}», cuerpo «Actualizamos el texto que aceptas para escribirle a tu gente por WhatsApp: ahora cubre también los avisos de sus trámites. Mientras no lo aceptes, todo sale por correo.» · botón «Revisar Canales».
 
 **Candidatos:** casilla «Quiero recibir por WhatsApp los avisos de esta postulación (novedades, entrevistas y propuestas). Puedo darme de baja respondiendo STOP.» Párrafo nuevo del aviso de privacidad por omisión: «Si usted lo acepta, usaremos su celular para enviarle por WhatsApp, desde el número de Humetría, avisos de su postulación: novedades, entrevistas y propuestas. Puede retirar este consentimiento en su página de seguimiento o respondiendo STOP.»
 
@@ -66,10 +54,9 @@ La Tarea 1 es la puerta: estas cadenas quedan fijadas por tests de las tareas 6b
 - [ ] **Step 1:** `composer worktree:setup` (base de pruebas propia, `.env`, `vendor`, build). Esperado: termina sin error y crea la base del worktree.
 - [ ] **Step 2:** `php artisan test --compact tests/Unit/Messaging/TemplateRegistryTest.php` → PASS (la base y el arranque funcionan).
 
-### Task 1: Puerta — Victor aprueba los textos
+### Task 1: Textos — aprobados
 
-- [ ] **Step 1:** El orquestador manda a Victor la sección «Textos por aprobar» y la lista de contradicciones resueltas (al final). Sin respuesta, se avanza con las tareas que no fijan textos (2–5, 6a, 7–12, 14–19, 21–25 y 30).
-- [ ] **Step 2:** Lo aprobado se copia tal cual a esta sección del plan y se commitea: `git commit -m "Plan: textos aprobados por Victor"`.
+Victor aprobó los textos el 2026-11-30 (sección «Textos aprobados»). Nada que hacer.
 
 ### Task 2: Categoría MARKETING y 131049 que cae a correo
 
@@ -111,9 +98,9 @@ La Tarea 1 es la puerta: estas cadenas quedan fijadas por tests de las tareas 6b
 
 **Interfaces:**
 - Produces: `interface TemplateCatalog { public function enabled(string $key): bool; public function notice(string $key): NoticeTemplate; }` (`notice()` llega en la Tarea 5). `TemplateRegistry implements TemplateCatalog`, enlazado en el provider.
-- Config: `'templates' => ['worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false), 'enabled' => [...APPROVED, ...extra]]`, donde `APPROVED` es la lista literal en `config/whatsapp.php` de las plantillas que Meta tiene **aprobadas** (la Tarea 6a la confirma con el MCP; nunca las 7 MARKETING v1 ni una `_v2` pendiente) y `extra` sale de `env('WHATSAPP_TEMPLATES_ENABLED', '')` separada por comas (para sumar cada `_v2` el día que Meta la apruebe sin esperar un deploy). Se quita `portal_notices` y `WHATSAPP_PORTAL_NOTICES`. Decisión de Victor: lo aprobado sale solo, sin configurar nada en Dokploy. Las invitaciones que hoy salen no consultan la lista.
+- Config: `'templates' => ['worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false), 'enabled' => [...APPROVED, ...extra]]`, donde `APPROVED` es la lista literal en `config/whatsapp.php` de las plantillas que Meta tiene **aprobadas** (la Tarea 6a la confirma con el MCP; incluye las 7 MARKETING, que Meta aprobó como tales) y `extra` sale de `env('WHATSAPP_TEMPLATES_ENABLED', '')` separada por comas (para sumar una plantilla que Meta apruebe después sin esperar un deploy). Se quita `portal_notices` y `WHATSAPP_PORTAL_NOTICES`. Decisión de Victor: lo aprobado sale solo, sin configurar nada en Dokploy. Las invitaciones que hoy salen no consultan la lista.
 
-- [ ] **Step 1:** Tests: `enabled('leave_decision_v1')` true con la config por omisión (está aprobada); `enabled('trauma_invite_v1')` false (MARKETING); false con `config(['whatsapp.templates.enabled' => []])`; una `_v2` pendiente false por omisión y true al agregarla en la config; `enabled('nope_v1')` false (no lanza). Los dos tests y el helper de `Pest.php` que ponían `portal_notices => true` pasan a poner la lista con la plantilla que usan (decisión 3 del diseño: la lista sustituye al interruptor).
+- [ ] **Step 1:** Tests: `enabled('leave_decision_v1')` true con la config por omisión (está aprobada); `enabled('trauma_invite_v1')` true (MARKETING aprobada); false con `config(['whatsapp.templates.enabled' => []])`; una plantilla registrada pero fuera de la lista, false por omisión y true al agregarla en la config; `enabled('nope_v1')` false (no lanza). Los dos tests y el helper de `Pest.php` que ponían `portal_notices => true` pasan a poner la lista con la plantilla que usan (decisión 3 del diseño: la lista sustituye al interruptor).
 - [ ] **Step 2:** `php artisan test --compact --filter='TemplateCatalogTest|PortalNoticesTest'` → FAIL (`TemplateCatalog` no existe).
 - [ ] **Step 3:** Implementar. `PortalNoticeSender` lee `TemplateCatalog::enabled($notice->template)` en lugar de `portal_notices` (cambio mínimo; la mecánica nueva es la Tarea 11).
 - [ ] **Step 4:** `php artisan test --compact --filter='TemplateCatalogTest|PortalNoticesTest|EnvExampleTest'` → PASS; Pint; PHPStan.
@@ -155,21 +142,6 @@ Sin puerta: se mandaron el 2026-11-28.
 - [ ] **Step 4:** Registrar.
 - [ ] **Step 5:** Mismo comando → PASS; Pint; PHPStan.
 - [ ] **Step 6:** `git commit -m "El registro trae las plantillas de gastos, ingreso, candidatos y recordatorios de encuestas"`
-
-### Task 6b: Registrar las siete `_v2`
-
-Depende de la Tarea 1.
-
-**Files:** los mismos que la 6a.
-
-**Interfaces:**
-- Produces: `trauma_invite_v2` (invitación, sin tema, botones de `trauma_invite_v1`), `leave_days_granted_v2, support_waiting_v2, telework_invite_v2, telework_reminder_v2, seating_questions_v2, engagement_feedback_v2` (avisos con el tema, la obligatoriedad y los botones de su `_v1`); todas `Utility`, pie `Humetría`, textos aprobados.
-
-- [ ] **Step 1:** Tests: `it('registers the seven _v2 as UTILITY with the topic of their _v1')`; el catálogo escrito suma sus textos aprobados.
-- [ ] **Step 2:** `php artisan test --compact --filter=TemplateRegistryTest` → FAIL (`Unknown WhatsApp template [leave_days_granted_v2]`).
-- [ ] **Step 3:** Registrar.
-- [ ] **Step 4:** Mismo comando → PASS; Pint; PHPStan.
-- [ ] **Step 5:** `git commit -m "El registro trae las siete _v2 redactadas como UTILITY"`
 
 ### Task 7: Temas de la empresa (Tenancy, datos y contrato)
 
@@ -232,7 +204,7 @@ Depende de la Tarea 1.
 
 **Interfaces:**
 - `route(?string $email, ?string $mobile, bool $whatsAppAllowed = true, ?NoticeTopic $topic = null): array` — con tema, WhatsApp solo si `CompanyNoticeTopics::settings()[$topic->value]->whatsAppEnabled`; se carga una vez por empresa en `load()`.
-- Las tres invitaciones pasan `NoticeTopic::SurveyInvitations`. Campaigns pasa además `whatsAppAllowed` falso para `trauma_invite_v2` mientras `TemplateCatalog::enabled()` diga que no (Tarea 13).
+- Las tres invitaciones pasan `NoticeTopic::SurveyInvitations`.
 
 - [ ] **Step 1:** Tests: empresa con «Invitaciones a encuestas» apagado → `route('a@x', '+52…', true, SurveyInvitations)` solo `mail`; con el tema encendido, igual que hoy; sin tema, igual que hoy; un lanzamiento NOM-035 en esa empresa invita por correo y no reserva WhatsApp.
 - [ ] **Step 2:** `php artisan test --compact --filter=ChannelTopicsTest` → FAIL (`route()` no recibe tema y el WhatsApp sale).
@@ -278,20 +250,6 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Disclosure/RequestAcknowledgmentsTest.php tests/Feature/Disclosure/SendPolicyReminderTest.php tests/Feature/Seating/AcknowledgmentsTest.php tests/Feature/Telework/AcknowledgementsTest.php tests/Feature/Telework/RegisterAspirantTest.php` → PASS; Pint; PHPStan.
 - [ ] **Step 5:** `git commit -m "Los acuses reparten correo y WhatsApp con la misma regla de los avisos"`
-
-### Task 13: Los avisos MARKETING pasan a `_v2`
-
-Depende de la Tarea 6b.
-
-**Files:**
-- Modify: `TEMPLATE` de `Leave/Jobs/SendDaysGranted.php`, `Results/Jobs/SendSupportNotice.php`, `Telework/Jobs/SendPortalInvitation.php`, `Telework/Jobs/SendPortalReminder.php`, `Seating/Jobs/SendStandingQuestions.php`, `Engagement/Jobs/SendFeedbackPublished.php` → su `_v2`; `app/Modules/Campaigns/Enums/SurveyEmail.php` (`Trauma` → `trauma_invite_v2`) y la invitación de Campaigns (`whatsAppAllowed` con `TemplateCatalog::enabled($template)`).
-- Test: `tests/Feature/{Leave,Results,Telework,Seating,Engagement}/WhatsAppNoticesTest.php`, `tests/Feature/Campaigns/WhatsAppInvitationsTest.php`
-
-- [ ] **Step 1:** Tests: cada aviso encola su `_v2` cuando está en la lista; sin ella sale solo por correo con `reason: template_disabled`; la invitación traumática va por correo mientras `trauma_invite_v2` no esté habilitada y por WhatsApp cuando sí.
-- [ ] **Step 2:** `php artisan test --compact tests/Feature/{Leave,Results,Telework,Seating,Engagement}/WhatsAppNoticesTest.php tests/Feature/Campaigns/WhatsAppInvitationsTest.php` → FAIL (se encola la `_v1`).
-- [ ] **Step 3:** Implementar.
-- [ ] **Step 4:** `php artisan test --compact tests/Feature/{Leave,Results,Telework,Seating,Engagement}/WhatsAppNoticesTest.php tests/Feature/Campaigns/WhatsAppInvitationsTest.php` → PASS; Pint; PHPStan.
-- [ ] **Step 5:** `git commit -m "Los siete avisos que Meta tomó como MARKETING mandan su _v2 en cuanto Victor la habilita"`
 
 ### Task 14: `BusinessDays` al kernel
 
@@ -602,20 +560,19 @@ Depende de la Tarea 1 (textos) y de la aprobación del artefacto de diseño.
 - [ ] **Step 1:** `php artisan test --compact --filter='OperationsDocsTest|CiCodeChangedTest|DemoChannelRulesTest|EnvExampleTest'` → PASS tras editar.
 - [ ] **Step 2:** `git commit -m "Documentos: avisos por WhatsApp, lista de plantillas y la demo tras el texto nuevo"`
 
-### Task 32: Enviar plantillas a Meta
+### Task 32: Confirmar en Meta que todo lo registrado está aprobado
 
-Solo con los textos de la Tarea 1 aprobados y con permiso explícito de Victor en el chat para crear las plantillas.
+Solo lectura. **No se crea ni se edita ninguna plantilla** (Victor, 2026-11-30).
 
-- [ ] **Step 1:** `php artisan messaging:export-templates --path=<scratchpad>` y tomar las 7 `_v2` y cualquier plantilla registrada que `whatsapp_biz_list_templates` no muestre.
-- [ ] **Step 2:** `whatsapp_biz_create_template` por cada una (business `378046832777399`, WABA `2209506663278421`, categoría UTILITY, `es_MX`), con el JSON exportado. Anotar el estado devuelto.
-- [ ] **Step 3:** Reportar al orquestador la lista y su estado; Victor agrega cada una a `WHATSAPP_TEMPLATES_ENABLED` en Dokploy cuando Meta la apruebe (no se toca `.env` de producción).
+- [ ] **Step 1:** `whatsapp_biz_list_templates` (business `378046832777399`, WABA `2209506663278421`): toda plantilla de `TemplateRegistry` aparece `APPROVED` con la categoría que el registro le da.
+- [ ] **Step 2:** Si alguna falta o no está aprobada, quitarla de `APPROVED` en `config/whatsapp.php` (su aviso sale solo por correo), con su test, y reportarlo a Victor y al orquestador. Nunca crearla.
 
 ### Task 33: Cierre
 
 - [ ] **Step 1:** `git fetch origin && git merge origin/main`; resolver conflictos; tests acotados de lo que tocó el merge.
 - [ ] **Step 2:** Pedir turno al orquestador. Con turno: `composer test` (suite completa), `npm run build && composer test:browser`, y mutación acotada a las clases nuevas con `mutates()`: `APP_URL=http://localhost composer mutate -- --class=App\\Modules\\WorkerAccess\\Support\\PortalNoticeSender` (y `ChannelRules`, `LedgerWhatsAppQuota`, `CounterHold`, `SaveNoticeTopics`, `SaveNoticeMutes`, `CandidateWhatsApp`, `RemindNewcomers`, `RemindInterviews`, `RemindExpiringOffers`). Esperado: todo verde y mutación ≥ 95 %; un mutante vivo pide un test, nunca bajar `--min`.
 - [ ] **Step 3:** Commit de lo que el cierre haya ajustado.
-- [ ] **Step 4:** Escribir el texto del PR con `.github/pull_request_template.md` (RED/GREEN, checklist, textos aprobados, lo que Victor configura: `WHATSAPP_TEMPLATES_ENABLED`, tarifa MARKETING) en `<scratchpad>/pr-avisos-whatsapp.md`.
+- [ ] **Step 4:** Escribir el texto del PR con `.github/pull_request_template.md` (RED/GREEN, checklist, textos aprobados, lo que Victor confirma: tarifa MARKETING) en `<scratchpad>/pr-avisos-whatsapp.md`.
 - [ ] **Step 5:** Mensaje al orquestador: «lista: claude/avisos-whatsapp @ <sha>». Sin push.
 
 ---
@@ -631,7 +588,7 @@ Solo con los textos de la Tarea 1 aprobados y con permiso explícito de Victor e
 7. **`BusinessDays`** era interno de Gastos: pasa a `App\Support`.
 8. **Pendientes** solo cuenta fuentes con módulo: se agrega `PendingWork::COMPANY`.
 9. **80 %:** `CounterHold` escribe el límite en `quota`; el techo va aparte para no falsear la cuota que muestra Canales.
-10. **Lista vacía por omisión:** solo gobierna avisos y plantillas nuevas o cambiadas; las invitaciones de hoy no la leen. `worker_invite_v2` conserva su interruptor. Clima usa v2 solo si está habilitada.
+10. **Lista por omisión = lo aprobado en Meta** (incluidas las 7 MARKETING); las invitaciones de hoy no la leen. `worker_invite_v2` conserva su interruptor. Clima usa `engagement_invite_v2` (ya aprobada).
 11. **Costo por tema:** el diseño no da fórmula: aceptados del tema en 30 días × precio UTILITY.
 12. **Ejemplos de Meta:** se leen con el MCP antes de registrarlos; si difieren entre plantillas, cada una lleva los suyos.
 13. **Agregado al diseño:** cancelar entrevista también manda a los entrevistadores el ICS de cancelación (solo correo): su calendario tenía la invitación.
@@ -641,6 +598,6 @@ Solo con los textos de la Tarea 1 aprobados y con permiso explícito de Victor e
 
 ## Autorrevisión
 
-- **Cobertura del diseño:** estado actual 1–12 → tareas 2, 4, 6a, 11–13, 15–27; decisiones 1 (11–12), 2 (16–19, 23–24), 3 (2–4, 6a, 6b, 13, 32), 4 (7, 9, 28), 5 (20–21), 6 (fuera de alcance); temas (5, 7, 8); avisos nuevos (16, 17, 18, 19, 23, 24); Gastos (15–16); avisos de tareas nocturnas con `PortalNotice::morning` (15; Ingreso y Reclutamiento corren de día); Reclutamiento (20–24); Encuestas (17); consentimiento (26–27); MARKETING y cobro (2–3, 6b, 13, 25, 32); cupo (9, 11); pantallas (28–29); datos (7–8, 20–21); Humi (30); documentos (15–16, 18–20, 23–24, 31); pruebas que exige el repo (en cada tarea). Sin huecos.
+- **Cobertura del diseño:** estado actual 1–12 → tareas 2, 4, 6a, 11–13, 15–27; decisiones 1 (11–12), 2 (16–19, 23–24), 3 enmendada: sin plantillas nuevas (2–4, 6a, 32), 4 (7, 9, 28), 5 (20–21), 6 (fuera de alcance); temas (5, 7, 8); avisos nuevos (16, 17, 18, 19, 23, 24); Gastos (15–16); avisos de tareas nocturnas con `PortalNotice::morning` (15; Ingreso y Reclutamiento corren de día); Reclutamiento (20–24); Encuestas (17); consentimiento (26–27); MARKETING y cobro (2–3, 25, 32); cupo (9, 11); pantallas (28–29); datos (7–8, 20–21); Humi (30); documentos (15–16, 18–20, 23–24, 31); pruebas que exige el repo (en cada tarea). Sin huecos.
 - **Tipos:** `PortalNotices::send(): void` y `reachesByWhatsApp(string, ?string, string): bool` (11, 13); `TemplateCatalog::enabled/notice` (4, 5, 11, 14, 22, 26); `NoticeTopic` (5 en adelante); `tryReserve(int, int = 100)` y `NOTICE_PERCENT` (9, 11, 22); `ChannelPicker::route(..., ?NoticeTopic)` (10, 11, 22); `NoticeMutes::counts()` (8, 29, 31).
 - **Review Focus:** 1, 2 y 4 → Tarea 11; 3 → Tarea 9; 5 → Tarea 21.

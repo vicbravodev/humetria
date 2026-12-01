@@ -50,8 +50,9 @@ empresa y la persona elijan qué temas reciben por ese canal, sin que nadie se q
    personalizadas, portal) siguen con la regla actual de un canal.
 2. **Se construyen en este PR los avisos sin disparador** (§ Avisos nuevos), cada uno con su correo, su tarea programada si aplica
    y su WhatsApp.
-3. **MARKETING:** se mandan a Meta versiones `_v2` de las 7 redactadas como UTILITY; mientras no estén aprobadas, esos temas salen
-   solo por correo. El registro conoce la categoría, Billing cobra por categoría y un 131049 cae a correo.
+3. **MARKETING (enmendada el 2026-11-30): no se crea ninguna plantilla nueva.** Las 7 que Meta tomó como MARKETING salen como
+   están (ya aprobadas). El registro conoce la categoría, Billing las cobra a la tarifa de MARKETING y un 131049 cae a correo (que
+   de todos modos ya salió, decisión 1).
 4. **Por omisión, todos los temas encendidos** por WhatsApp en una empresa que nunca abrió «Avisos». La pantalla muestra el costo
    aproximado por tema. Los avisos se detienen al **80 % del cupo mensual**, que queda para invitaciones y lanzamientos.
 5. **Candidatos:** casilla de WhatsApp en la solicitud pública (opcional, sin marcar). Si RH captura a alguien a mano, no recibe
@@ -63,7 +64,7 @@ empresa y la persona elijan qué temas reciben por ese canal, sin que nadie se q
 
 1. Toda plantilla aprobada que avisa a una persona trabajadora o candidata se usa.
 2. Consentimiento del dueño con texto nuevo y versión nueva; respuestas de STOP/ALTA sin «invitaciones»; desaparece el interruptor
-   `WHATSAPP_PORTAL_NOTICES` (sustituido por la lista por plantilla de la decisión 3).
+   `WHATSAPP_PORTAL_NOTICES` (sustituido por la lista de plantillas aprobadas).
 3. Preferencias en dos capas: empresa (por tema: WhatsApp sí/no y «la persona puede apagarlo») y persona (portal → Mis avisos).
 4. Humi sabe el estado de WhatsApp de la empresa y sus temas (conteos y estados, nunca personas).
 
@@ -169,8 +170,8 @@ Recordatorios y ampliación van como **invitación** (`InvitationReference` + `C
 
 ## Consentimiento del dueño
 
-- Texto nuevo (borrador; Victor lo aprueba en el PR): «Declaro que las personas cuyo celular {empresa} registra en Humetria aceptaron
-  recibir por WhatsApp, desde el número de Humetria, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia,
+- Texto nuevo (aprobado por Victor el 2026-11-30): «Declaro que las personas cuyo celular {empresa} registra en Humetria aceptaron
+  recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia,
   vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.» Versión `2026-12-01` (o la fecha
   del merge).
 - Respuestas a STOP/ALTA: «mensajes» en lugar de «invitaciones».
@@ -181,10 +182,9 @@ Recordatorios y ampliación van como **invitación** (`InvitationReference` + `C
 
 ## MARKETING y cobro
 
-- `TemplateCategory::Marketing`; `TemplateDefinition` con categoría; las 7 `_v2` UTILITY registradas y enviadas a Meta
-  (whatsapp-business-tools, business 378046832777399, WABA 2209506663278421) durante el PR.
-- `config/whatsapp.php`: lista `templates.enabled` por plantilla (sustituye `portal_notices`); las 7 v1 MARKETING no se habilitan;
-  cada `_v2` se habilita al aprobarse (Victor en Dokploy).
+- `TemplateCategory::Marketing`; `TemplateDefinition` con categoría. Sin `_v2` nuevas en Meta.
+- `config/whatsapp.php`: lista `templates.enabled` = las plantillas aprobadas en Meta (incluidas las 7 MARKETING), sustituye
+  `portal_notices`; una variable de entorno puede sumar plantillas.
 - Billing: costo por categoría (`config/billing.php` → `whatsapp.costs` por categoría; MARKETING con su tarifa de México, supuesto
   por confirmar).
 - 131049 → causa que cae a correo.
