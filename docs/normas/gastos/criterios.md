@@ -199,7 +199,8 @@ solicitud cancelada no cuenta como comprobado en el tablero ni para Humi. Los je
 
 **Qué hacemos.** La persona tiene los días hábiles que fija la empresa (10 por omisión) después de la última fecha del
 gasto para comprobar su anticipo; si el dinero se entregó después de esa fecha, se cuentan desde el día en que se entregó
-(en la hora de la Ciudad de México). Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. La fecha
+(en la hora de la Ciudad de México). Tres días hábiles antes de que venza, se le recuerda una sola vez, por correo y por
+WhatsApp cuando la empresa y la persona lo tienen encendido (el aviso de la rutina de la madrugada sale a las 8:00). La fecha
 de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
 Si la persona no gastó nada del anticipo, lo dice en su portal («No gasté nada», con confirmación) antes de agregar
@@ -520,3 +521,6 @@ a la persona lo que no recibió (decisión de Victor, 2026-11-29).
   facturas); C-17 avisa los límites diarios en lugar de no aplicarlos; C-20, lo que Humi sabe de los impuestos.
 - Versión 6 (2026-11-29): C-27, cómo se pagó cada gasto (decisión de Victor); C-15, C-17, C-20 y C-26 dicen lo que cambia
   con ella.
+- Versión 7 (2026-11-30): C-13, los avisos a la persona y a su jefe (le toca responder, rechazada, anticipo liberado,
+  reembolso aprobado, comprobación por vencer o vencida, comprobante rechazado) salen por correo y por WhatsApp cuando la
+  empresa y la persona lo tienen encendido; los de la rutina de la madrugada esperan a las 8:00.

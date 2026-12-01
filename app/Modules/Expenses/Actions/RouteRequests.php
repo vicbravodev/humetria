@@ -250,7 +250,7 @@ final readonly class RouteRequests
         }
 
         Log::info('expenses.request_moved', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'from_employee_id' => $from, 'reason' => $why->value, 'approver_employee_id' => $request->approver_employee_id, 'status' => $request->status->value]);
-        $this->notifier->moved($request);
+        $this->notifier->moved($request, overnight: true);
 
         return true;
     }

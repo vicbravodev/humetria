@@ -15,11 +15,14 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\MemberSummary;
+use App\Modules\WorkerAccess\Data\PortalNotice;
+use Carbon\CarbonImmutable;
 
 /**
- * The emails of a request of the current company, by mail only. Each one is a job that waits for the request to be saved
- * for good, is tried again if the mail server fails, and reads the request when it runs: one that changed in between tells
- * nobody what is no longer true. Whoever has no email gets none. The addresses of the person's pages carry no credential.
+ * The notices of a request of the current company: by mail, and to the person and their manager also by WhatsApp when the
+ * company reaches them there (accounting and the owner, by mail only). Each one is a job that waits for the request to be
+ * saved for good, is tried again if the mail server fails, and reads the request when it runs: one that changed in between
+ * tells nobody what is no longer true. The addresses of the person's pages carry no credential.
  */
 final readonly class ExpenseNotifier
 {
@@ -28,12 +31,13 @@ final readonly class ExpenseNotifier
     /**
      * Tells whoever the request now waits for, or the person when it was answered: the manager who has the step; accounting,
      * to release an advance or review a reimbursement; the person, when it was rejected, its money released, its receipts
-     * all accepted (an advance: with what is left over to return) or an advance settled.
+     * all accepted (an advance: with what is left over to return) or an advance settled. Moved `$overnight` by the nightly
+     * routine, the manager is told at 8 in the morning; accounting by mail at once, as always.
      */
-    public function moved(ExpenseRequest $request): void
+    public function moved(ExpenseRequest $request, bool $overnight = false): void
     {
         match ($request->status) {
-            RequestStatus::AwaitingManager => $request->approver_employee_id === null ? null : ExpenseToApprove::dispatch($request->tenant_id, $request->id, $request->approver_employee_id),
+            RequestStatus::AwaitingManager => $request->approver_employee_id === null ? null : ExpenseToApprove::dispatch($request->tenant_id, $request->id, $request->approver_employee_id)->delay($overnight ? self::morning() : null),
             RequestStatus::AwaitingAccounting, RequestStatus::InReview => $this->toAccounting($request),
             RequestStatus::Rejected, RequestStatus::Released, RequestStatus::Approved => ExpenseDecided::dispatch($request->tenant_id, $request->id, $request->status),
             // A reimbursement paid tells nothing; an advance settled does, with what was returned or was missing.
@@ -42,16 +46,19 @@ final readonly class ExpenseNotifier
         };
     }
 
-    /** Reminds the person that the proof of their advance is due soon. */
+    /** Reminds the person that the proof of their advance is due soon: from the nightly routine, at 8 in the morning. */
     public function proofDueSoon(ExpenseRequest $advance): void
     {
-        ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, false);
+        ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, false)->delay(self::morning());
     }
 
-    /** Tells the person that their advance went past its day without its proof, and each person who approves as accounting. */
+    /**
+     * Tells the person that their advance went past its day without its proof, at 8 in the morning (the nightly routine
+     * finds it), and each person who approves as accounting, by mail at once.
+     */
     public function overdue(ExpenseRequest $advance): void
     {
-        ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, true);
+        ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, true)->delay(self::morning());
         $requester = $this->roster->find($advance->employee_id);
 
         foreach (self::accountants($this->members->holding('approve-expenses-accounting'), $requester->email ?? null) as $member) {
@@ -63,6 +70,12 @@ final readonly class ExpenseNotifier
     public function cancelledOwing(ExpenseRequest $advance): void
     {
         $this->toAccounting($advance);
+    }
+
+    /** Nobody gets a WhatsApp at midnight: what the nightly routine finds waits until 8 in the morning. */
+    private static function morning(): ?CarbonImmutable
+    {
+        return PortalNotice::morning(config()->string('app.display_timezone'));
     }
 
     /** One email to each person who approves as accounting: whoever answers first decides. */

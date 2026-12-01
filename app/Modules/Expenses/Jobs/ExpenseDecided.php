@@ -16,7 +16,11 @@ use App\Modules\Expenses\Support\ProofClosing;
 use App\Modules\Expenses\Support\Settlement;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Data\CompanySummary;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerLinks;
+use App\Modules\WorkerAccess\Data\PortalNotice;
+use App\Support\Mxn;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
@@ -24,9 +28,10 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Tells the person, by email, that their request was rejected (with its reason), its money released, its receipts all
- * accepted (of an advance: with what they owe), or their advance settled (with what was returned or was missing). The request is read
- * again when it runs: one that moved on since tells nothing. Only ids travel in the job; whoever has no email, or left, gets
- * none.
+ * accepted (of an advance: with what they owe), or their advance settled (with what was returned or was missing); and, when
+ * the company reaches them there, by WhatsApp that it was rejected, its advance released (with the day its proof is due) or
+ * its reimbursement approved (with what is paid). The request is read again when it runs: one that moved on since tells
+ * nothing. Only ids travel in the job; whoever left gets nothing. The mail goes first and then the WhatsApp (PortalNotices).
  */
 final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -40,16 +45,43 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
 
     public function __construct(public readonly string $tenantId, public readonly string $requestId, public readonly RequestStatus $status) {}
 
-    public function handle(Companies $companies, Roster $roster, WorkerLinks $links): void
+    public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
         $company = $companies->enter($this->tenantId);
         $request = ExpenseRequest::query()->find($this->requestId);
         $person = $request === null ? null : $roster->find($request->employee_id);
 
-        if ($request === null || $request->status !== $this->status || $person === null || ! $person->active || $person->email === null) {
+        if ($request === null || $request->status !== $this->status || $person === null || ! $person->active) {
             return;
         }
 
+        if ($person->email !== null) {
+            $this->mail($request, $company, $person->email, $person->name, $links);
+        }
+
+        $notice = $this->notice($request, $company, $person->id);
+
+        if ($notice !== null) {
+            $notices->send($notice);
+        }
+    }
+
+    /** The WhatsApp of what the request became, if it has one: an advance approved or settled tells it by mail only. */
+    private function notice(ExpenseRequest $request, CompanySummary $company, string $personId): ?PortalNotice
+    {
+        $advance = $request->kind === RequestKind::Advance;
+        [$template, $words] = match (true) {
+            $this->status === RequestStatus::Rejected => ['expense_rejected_v1', [Mxn::text($request->amount_cents)]],
+            $this->status === RequestStatus::Released && $request->proof_due_on !== null => ['expense_advance_released_v1', [Mxn::text($request->released_cents ?? $request->amount_cents), PortalNotice::day($request->proof_due_on)]],
+            $this->status === RequestStatus::Approved && ! $advance => ['expense_approved_v1', [Mxn::text(ProofClosing::toPay($request))]],
+            default => [null, []],
+        };
+
+        return $template === null ? null : new PortalNotice($template, $personId, 'portal.expenses.show', [$company->tradeName, ...$words], $request->id);
+    }
+
+    private function mail(ExpenseRequest $request, CompanySummary $company, string $email, string $name, WorkerLinks $links): void
+    {
         $reason = $this->status === RequestStatus::Rejected
             ? ExpenseApproval::query()->where('request_id', $request->id)->where('decision', ApprovalDecision::Rejected)->latest('decided_at')->value('reason')
             : null;
@@ -63,10 +95,10 @@ final class ExpenseDecided implements ShouldQueue, ShouldQueueAfterCommit
         // Of a reimbursement whose receipts were accepted: what is paid, less than asked when one was accepted up to its cap.
         $recognized = ! $advance && $this->status === RequestStatus::Approved ? ProofClosing::toPay($request) : $request->amount_cents;
 
-        Notification::route('mail', $person->email)->notify(new ExpenseDecidedMail(
+        Notification::route('mail', $email)->notify(new ExpenseDecidedMail(
             $links->to('portal.expenses.requests.show', ['request' => $request->id]),
             $company,
-            $person->name,
+            $name,
             $request->kind,
             // Of an advance, what was given of it once released: what it is proven and returned against.
             $request->released_cents ?? $request->amount_cents,
