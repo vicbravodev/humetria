@@ -1,5 +1,10 @@
 import { countOf } from '@/lib/plural';
-import type { NoticePreference, NoticeTopicKey, NoticeTopicRow } from '@/types';
+import type {
+    NoticePreference,
+    NoticeTopicKey,
+    NoticeTopicRow,
+    PortalNoticeTopicKey,
+} from '@/types';
 
 /** What each topic sends, in a line, and why a person cannot mute it when that is so (the approved design of «Avisos»). */
 export const TOPIC_COPY: Record<
@@ -96,7 +101,7 @@ export function noticesPayload(rows: NoticeTopicRow[]) {
 }
 
 /** What each topic of «Mis avisos» brings the person, in usted (the approved design of the portal); recruitment and survey invitations are not shown there. */
-export const PERSON_TOPIC_ABOUT: Partial<Record<NoticeTopicKey, string>> = {
+export const PERSON_TOPIC_ABOUT: Record<PortalNoticeTopicKey, string> = {
     attendance:
         'Su semana por confirmar, una salida sin registrar y las respuestas a sus correcciones. Si le responden una objeción, le llega siempre.',
     leave: 'La respuesta a sus solicitudes, sus días disponibles y los que están por vencer.',
@@ -121,6 +126,8 @@ export function noticePreferencesError(
 }
 
 /** What the form of «Mis avisos» starts with: the topics the person muted and may still mute. */
-export function initialMuted(topics: NoticePreference[]): NoticeTopicKey[] {
+export function initialMuted(
+    topics: NoticePreference[],
+): PortalNoticeTopicKey[] {
     return topics.filter((t) => t.canMute && t.muted).map((t) => t.topic);
 }

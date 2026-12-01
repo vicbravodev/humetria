@@ -24,9 +24,15 @@ export type NoticeTopicRow = {
     mutedCount: number;
 };
 
+/** The topics «Mis avisos» shows the person: all but the candidates' and the survey invitations (the company's alone). */
+export type PortalNoticeTopicKey = Exclude<
+    NoticeTopicKey,
+    'recruitment' | 'survey_invitations'
+>;
+
 /** A topic of «Mis avisos» in the person's portal: what they muted on WhatsApp and whether they may (the company's choice too). */
 export type NoticePreference = {
-    topic: NoticeTopicKey;
+    topic: PortalNoticeTopicKey;
     label: string;
     muted: boolean;
     canMute: boolean;

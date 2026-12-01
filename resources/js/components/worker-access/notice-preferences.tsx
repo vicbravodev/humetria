@@ -7,7 +7,7 @@ import NoticeTopicLocked from '@/components/worker-access/notice-topic-locked';
 import NoticeTopicSwitch from '@/components/worker-access/notice-topic-switch';
 import { initialMuted, noticePreferencesError } from '@/lib/notice-topics';
 import { update } from '@/routes/portal/notice-preferences';
-import type { NoticeTopicKey, NoticePreference } from '@/types';
+import type { PortalNoticeTopicKey, NoticePreference } from '@/types';
 
 const CAPTION = 'text-base font-medium text-muted-foreground';
 
@@ -25,10 +25,10 @@ export default function NoticePreferences({
     mobileEnding: string | null;
     topics: NoticePreference[];
 }) {
-    const form = useForm<{ muted: NoticeTopicKey[] }>({
+    const form = useForm<{ muted: PortalNoticeTopicKey[] }>({
         muted: initialMuted(topics),
     });
-    const toggle = (topic: NoticeTopicKey) =>
+    const toggle = (topic: PortalNoticeTopicKey) =>
         form.setData(
             'muted',
             form.data.muted.includes(topic)
