@@ -266,6 +266,8 @@ return [
         'topics.*.topic' => 'tema',
         'topics.*.whatsapp_enabled' => 'WhatsApp del tema',
         'topics.*.person_can_mute' => 'la persona puede apagarlo',
+        'muted' => 'temas que apagó',
+        'muted.*' => 'tema que apagó',
         'min_group' => 'mínimo de personas por grupo',
         'plan' => 'plan',
         'seats' => 'personas contratadas',

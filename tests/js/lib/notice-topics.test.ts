@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     messagePrice,
     mutedLabel,
+    noticePreferencesError,
     noticesPayload,
     topicCost,
 } from '@/lib/notice-topics';
@@ -89,5 +90,17 @@ describe('noticesPayload', () => {
                 },
             ],
         });
+    });
+});
+
+describe('noticePreferencesError', () => {
+    it('says what was wrong with the list, or with one of its topics', () => {
+        expect(noticePreferencesError({})).toBeUndefined();
+        expect(
+            noticePreferencesError({ muted: 'El campo debe ser una lista.' }),
+        ).toBe('El campo debe ser una lista.');
+        expect(
+            noticePreferencesError({ 'muted.2': 'El tema no es válido.' }),
+        ).toBe('El tema no es válido.');
     });
 });

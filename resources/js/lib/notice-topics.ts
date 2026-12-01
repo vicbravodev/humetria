@@ -109,3 +109,13 @@ export const PERSON_TOPIC_ABOUT: Partial<Record<NoticeTopicKey, string>> = {
     wellbeing: 'Un aviso privado de RH en su portal.',
     onboarding: 'Documentos por subir, su contrato y su primer día.',
 };
+
+/** Why «Mis avisos» could not be saved: what was wrong with the list, or with the first of its topics that was. */
+export function noticePreferencesError(
+    errors: Partial<Record<string, string>>,
+): string | undefined {
+    return (
+        errors['muted'] ??
+        Object.entries(errors).find(([key]) => key.startsWith('muted.'))?.[1]
+    );
+}

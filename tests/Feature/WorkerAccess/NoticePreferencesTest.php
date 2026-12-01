@@ -144,3 +144,10 @@ it('keeps a mute on a topic the company sends only by mail for now, which the pa
 
     expect(mutedOf($this->ana->id))->toEqualCanonicalizing([NoticeTopic::Attendance, NoticeTopic::Leave]);
 });
+
+it('names what was wrong in Spanish', function (): void {
+    $this->put(route('portal.notice-preferences.update', $this->slug), ['muted' => 'leave'])
+        ->assertSessionHasErrors(['muted' => 'El campo temas que apagó debe ser una lista.']);
+    $this->put(route('portal.notice-preferences.update', $this->slug), ['muted' => ['lunch']])
+        ->assertSessionHasErrors(['muted.0' => 'El tema que apagó seleccionado no es válido.']);
+});

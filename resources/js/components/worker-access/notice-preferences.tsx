@@ -5,6 +5,7 @@ import PersonHeading from '@/components/humetria/person-heading';
 import { Button } from '@/components/ui/button';
 import NoticeTopicLocked from '@/components/worker-access/notice-topic-locked';
 import NoticeTopicSwitch from '@/components/worker-access/notice-topic-switch';
+import { noticePreferencesError } from '@/lib/notice-topics';
 import { update } from '@/routes/portal/notice-preferences';
 import type { NoticeTopicKey, NoticePreference } from '@/types';
 
@@ -36,6 +37,7 @@ export default function NoticePreferences({
         );
     const open = topics.filter((t) => t.canMute);
     const locked = topics.filter((t) => !t.canMute);
+    const error = noticePreferencesError(form.errors);
 
     return (
         <form
@@ -90,6 +92,11 @@ export default function NoticePreferences({
                         Su empresa se los manda siempre.
                     </p>
                 </section>
+            )}
+            {error !== undefined && (
+                <div role="alert">
+                    <Notice size="portal">{error}</Notice>
+                </div>
             )}
             {open.length > 0 && (
                 <Button
