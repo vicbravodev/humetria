@@ -8,6 +8,7 @@ use App\Modules\Billing\Enums\StatementStatus;
 use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\Models\Statement;
 use App\Modules\Billing\Models\Subscription;
+use App\Modules\Tenancy\Enums\TenantStatus;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Log;
 
@@ -170,7 +171,7 @@ it('drafts, on any day after it, the prorated first month of a plan that starts 
 });
 
 describe('the access of a company up to date (D2)', function (): void {
-    it('keeps a company that owes nothing past due active to the end of the month, midnight in Mexico City', function (): void {
+    it('keeps a company that owes nothing past due active to the 4th of the next month, midnight in Mexico City', function (): void {
         $this->travelTo('2026-12-31 08:00:00'); // 2:00 on 31 December there
         [$tenant] = statementCompany();
         $tenant->update(['active_until' => '2026-12-01 06:00:00']);
@@ -179,13 +180,37 @@ describe('the access of a company up to date (D2)', function (): void {
 
         resolve(RenewSubscriptions::class)->handle();
 
-        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-01-01T06:00:00+00:00');
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-01-04T06:00:00+00:00');
 
         $this->travelTo('2027-01-01 08:00:00');
         resolve(RenewSubscriptions::class)->handle();
 
-        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-02-01T06:00:00+00:00');
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-02-04T06:00:00+00:00');
     });
+
+    it('never finds a company up to date blocked in the first hours of the month, before the renewal of that night', function (string $moment): void {
+        $this->travelTo('2026-12-31 08:00:00'); // 2:00 on 31 December there: the last run of the month
+        [$tenant] = statementCompany();
+        $tenant->update(['active_until' => '2026-12-01 06:00:00']);
+        resolve(RenewSubscriptions::class)->handle();
+
+        $this->travelTo(Carbon\CarbonImmutable::parse($moment, 'America/Mexico_City'));
+
+        expect($tenant->refresh()->status())->toBe(TenantStatus::Active)
+            ->and($tenant->status()->isBlocked())->toBeFalse();
+    })->with(['2027-01-01 00:00', '2027-01-01 01:00', '2027-01-01 01:59', '2027-01-03 23:59']);
+
+    it('gives no days beyond the cut to a plan that ends at it, and the usual ones to a cancellation further away', function (string $renewsOn, string $until): void {
+        [$tenant] = statementCompany(['status' => SubscriptionStatus::CancelScheduled, 'renews_on' => $renewsOn]);
+        $tenant->update(['active_until' => '2026-12-01 06:00:00']);
+
+        resolve(RenewSubscriptions::class)->handle();
+
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe($until);
+    })->with([
+        'ends at the next cut' => ['2027-01-01', '2027-01-01T06:00:00+00:00'],
+        'ends at a later cut' => ['2027-02-01', '2027-01-04T06:00:00+00:00'],
+    ]);
 
     it('lets the access run out for a company with a statement past due, a plan that ended, a trial, or one that starts later', function (array $plan, bool $overdue): void {
         [$tenant] = statementCompany($plan);

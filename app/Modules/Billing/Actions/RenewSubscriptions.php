@@ -21,10 +21,13 @@ use Illuminate\Support\Facades\Log;
  * renewal a month on. It runs every night: what is done is found done, so a missed night is made up by the next and a plan that
  * starts mid-month is drafted the night after. A draft discarded on purpose is made again, at the plan of that night: a month that
  * should not be billed is one whose plan ended or is a trial. A company that cannot be drafted is skipped with its reason. Each
- * night it also keeps the access of every company up to date to the end of the month (keepUpToDate).
+ * night it also keeps the access of every company up to date to the 4th of the next month (keepUpToDate).
  */
 final readonly class RenewSubscriptions
 {
+    /** The days after the cut a company up to date keeps its access while the month is renewed. */
+    private const int GRACE_DAYS = 3;
+
     public function __construct(private GenerateStatement $generate, private RecordAudit $recordAudit, private ApplyScheduledChanges $applyChanges, private DemoCompanies $demos, private CompanyTerm $term) {}
 
     public function handle(?CarbonImmutable $on = null): RenewalSummary
@@ -93,8 +96,10 @@ final readonly class RenewSubscriptions
     }
 
     /**
-     * A company that owes nothing past due keeps its access to the end of the month (D2): only forward, never over a restriction
-     * (CompanyTerm). One marked past due, or with a statement past due, lets it run out; the notices warn it first.
+     * A company that owes nothing past due keeps its access to the 4th of the next month (D2, with the days of grace): the renewal
+     * of the 1st finds it still open whatever the hour it runs. A plan that ends at the next cut gets no days beyond it. Only
+     * forward, never over a restriction (CompanyTerm). One marked past due, or with a statement past due, lets it run out; the
+     * notices warn it first.
      */
     private function keepUpToDate(Subscription $subscription, CarbonImmutable $start): void
     {
@@ -102,6 +107,10 @@ final readonly class RenewSubscriptions
             return;
         }
 
-        $this->term->extendTo($subscription->tenant_id, CarbonImmutable::parse($start->addMonth()->toDateString(), config()->string('app.display_timezone'))->utc());
+        $cut = $start->addMonth();
+        $ends = $subscription->status === SubscriptionStatus::CancelScheduled && $subscription->renews_on->lessThanOrEqualTo($cut);
+        $until = $ends ? $cut : $cut->addDays(self::GRACE_DAYS);
+
+        $this->term->extendTo($subscription->tenant_id, CarbonImmutable::parse($until->toDateString(), config()->string('app.display_timezone'))->utc());
     }
 }
