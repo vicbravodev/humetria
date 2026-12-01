@@ -7,7 +7,8 @@ declare(strict_types=1);
  * docs/superpowers/specs/2026-11-18-whatsapp-channel.md. Cada valor marcado "Supuesto por confirmar (Victor)" es un supuesto.
  */
 /*
- * The templates Meta has approved (Victor, 2026-11-30), the 7 it took as MARKETING included.
+ * The templates Meta has approved (checked 2026-12-01), the ones it took as MARKETING included. proof_code_v1 is registered but
+ * not in Meta: it stays out until Meta approves it, and the proof code goes by mail.
  */
 $approved = [
     'survey_invite_v1',
@@ -66,7 +67,6 @@ $approved = [
     'worker_invite_v2',
     'access_link_v1',
     'key_registered_v1',
-    'proof_code_v1',
 ];
 
 return [

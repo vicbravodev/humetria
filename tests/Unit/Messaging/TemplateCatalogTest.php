@@ -24,6 +24,10 @@ it('enables an approved template by default, MARKETING ones included', function 
     expect(resolve(TemplateCatalog::class)->enabled($key))->toBeTrue();
 })->with(['leave_decision_v1', 'trauma_invite_v1']);
 
+it('leaves the proof code off: Meta does not have proof_code_v1 (2026-12-01), so the code goes by mail until it approves it', function (): void {
+    expect(resolve(TemplateCatalog::class)->enabled('proof_code_v1'))->toBeFalse();
+});
+
 it('enables nothing with an empty list', function (): void {
     config(['whatsapp.templates.enabled' => []]);
 
