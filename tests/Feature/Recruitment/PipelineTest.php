@@ -595,6 +595,25 @@ it('a person whose data was cancelled at their request, added by hand, is a new 
         ->and(Candidate::query()->findOrFail($again)->only(['email', 'blocked_at', 'possible_duplicate']))->toBe(['email' => 'brenda@example.com', 'blocked_at' => null, 'possible_duplicate' => true]);
 });
 
+it('a person with two fichas who cancelled from either, added by hand, is a new one: neither cancelled ficha comes back', function (bool $fromDuplicate): void {
+    $first = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Brenda Castillo', 'email' => 'brenda@example.com']);
+    $second = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Brenda C.', 'email' => 'brenda@example.com', 'possible_duplicate' => true]);
+    $request = App\Modules\Recruitment\Models\DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $fromDuplicate ? $second->id : $first->id, 'type' => 'cancellation']);
+    resolve(App\Modules\Recruitment\Actions\CancelCandidateData::class)->handle($request, $this->owner->id);
+    $blocked = [$first->refresh()->blocked_at, $second->refresh()->blocked_at];
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo Ríos', 'email' => 'brenda@example.com', 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id])
+        ->assertSessionHasNoErrors();
+
+    $again = Candidate::query()->findOrFail(Application::query()->sole()->candidate_id);
+    expect($blocked)->each->not->toBeNull()
+        ->and([$first->refresh()->blocked_at, $second->refresh()->blocked_at])->toEqual($blocked)
+        ->and([$first->id, $second->id])->not->toContain($again->id)
+        ->and($again->only(['name', 'email', 'blocked_at', 'possible_duplicate']))->toBe(['name' => 'Brenda Castillo Ríos', 'email' => 'brenda@example.com', 'blocked_at' => null, 'possible_duplicate' => true]);
+    // Nothing of the cancelled ones is named on the page of the one that came in.
+    $this->get(route('tenant.recruitment.candidates.show', [$this->a, $again->id]))->assertInertia(fn (Assert $page) => $page->where('duplicateOf', null));
+})->with(['from the duplicate' => [true], 'from the first' => [false]]);
+
 it('a move back to an earlier stage tells the candidate nothing, even when that stage tells', function (): void {
     $back = applicant($this->vacancy, 'Rogelio Cantú', StageType::Interview);
     $returned = applicant($this->vacancy, 'Itzel Garza', StageType::Assessment);
