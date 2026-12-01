@@ -51,6 +51,14 @@ it('names a page with an optional part, like the week of attendance', function (
     $this->get(route('worker.notice.short', PortalCode::for('attendance.device.week.show')))->assertRedirect(route('attendance.device.week.show', 'acme'));
 });
 
+it('redirects the code of a company\'s candidates to its status page, where they ask for a new link by mail (H21)', function (): void {
+    workIn($this->tenant);
+    $code = App\Modules\Recruitment\Models\CareersStatusCode::for();
+    workIn(Tenant::factory()->create(['slug' => 'tercera']));
+
+    $this->get(route('worker.notice.short', $code))->assertRedirect(route('careers.status.show', 'acme'));
+});
+
 it('answers an unknown code with a plain not found, which says nothing about anyone', function (): void {
     $this->get(route('worker.notice.short', 'not-a-code'))->assertNotFound();
 });

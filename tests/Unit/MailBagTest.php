@@ -25,7 +25,7 @@ it('puts the emails that carry access, recovery, security or an accident in the 
     $essential = ['InvitationEmail', 'PortalInvitation', 'AccidentReported', 'NextAmountNotice', 'EligibilityLostNotice', 'OverdueBalanceNotice', 'SensitiveMentions', 'RequestEscalated', 'RequestDecided', 'RequestToDecide', 'RequestCancelled', 'OwnerReplaced', 'CompanyRestricted', 'CompanyReactivated', 'TrialExtended', 'AccessEnding', 'ToolsChanged', 'DemoRequested', 'ComplaintReceived', 'DailyCapReached', 'AccessLinkRequested', 'KeyRegistered', 'KeyDisowned', 'WorkerInvitation', 'ProofCode', 'WeekDisputedAlert', 'PortalNoticeMessage', 'CorrectionAnswered', 'MarkCorrectedNotice', 'DisputeAnswered', 'MissingExit', 'WeekToConfirm', 'DaysGranted', 'DaysExpiring',
         // Reclutamiento: links, the privacy notice and legal answers, appointments and decisions on a person's own process.
         'CandidateLink', 'AddedToProcess', 'ApplicationReceived', 'DataRequestReceived', 'DataRequestAnswered', 'OfferSent', 'InterviewScheduled',
-        'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'TalentPoolRenewal',
+        'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'TalentPoolRenewal', 'CandidateNoticeMessage',
         // Ingreso: what a new person must hand in, hand in again, or acknowledge, to join.
         'OnboardingDocumentsRequested', 'DocumentRejected', 'ContractAcknowledgementRequested', 'OnboardingDocumentsReminder', 'FirstDayReminder',
         // Gastos: what a person or accounting must answer, and what was decided on a person's own expenses.

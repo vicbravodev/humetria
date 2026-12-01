@@ -60,7 +60,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'schedule:heartbeat' => '*/5 * * * *',
         'geoip:update' => '0 6 5 * *',
         'queue:prune-batches' => '0 0 * * *',
-        "model:prune --model='App\\Modules\\WorkerAccess\\Models\\SentNotice'" => '0 0 * * *',
+        "model:prune --model='App\\Modules\\WorkerAccess\\Models\\SentNotice' --model='App\\Modules\\Recruitment\\Models\\SentCandidateNotice'" => '0 0 * * *',
         // As long as Horizon keeps them (trim.failed): a week to look at a failure before it is gone.
         'queue:prune-failed --hours=168' => '0 0 * * *',
     ]);
