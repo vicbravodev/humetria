@@ -18,6 +18,7 @@ use App\Modules\WorkerAccess\Data\PortalNotice;
 use App\Modules\WorkerAccess\Models\PortalCode;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -25,12 +26,15 @@ use Illuminate\Support\Facades\Notification;
  * The WhatsApp of a notice, apart from its mail, which the module always sends. In order, the first rule that fails is the
  * reason it does not go: the person is active; the template is enabled; ChannelPicker reaches their mobile by WhatsApp with the
  * topic on (the company's order of channels does not matter: the mail never goes through here); a person who may mute the topic
- * did not; and one message fits under the 80 % of the month. The code of the page is made now, so the message finds it.
+ * did not; the same notice did not go to them in the last 15 minutes (the jobs with and without mail wait apart); and one message fits under the 80 % of the month. The code of the page is made now, so the message finds it.
  * The company's topics are read once per company and kept for the request or the job (it is bound scoped, like ChannelRules),
  * because a send to a whole center asks for every person.
  */
 final class PortalNoticeSender implements PortalNotices
 {
+    /** Minutes in which the same notice to the same person does not go twice by WhatsApp. */
+    private const int DUPLICATE_MINUTES = 15;
+
     /** @var array<string, array<string, NoticeTopicSetting>> */
     private array $settings = [];
 
@@ -48,6 +52,10 @@ final class PortalNoticeSender implements PortalNotices
     {
         $person = $this->roster->find($notice->employeeId);
         $reach = $person === null || ! $person->active ? 'inactive' : $this->reach($person->id, $person->mobile, $notice->template);
+
+        if (is_array($reach) && $this->sentLately($notice)) {
+            $reach = 'duplicate';
+        }
 
         if (is_array($reach) && ! $this->quota->tryReserve(1, WhatsAppQuota::NOTICE_PERCENT)) {
             $reach = 'quota';
@@ -73,6 +81,16 @@ final class PortalNoticeSender implements PortalNotices
     {
         // The person is looked up last: where the company does not write by WhatsApp it costs no query.
         return is_array($this->reach($employeeId, $mobile, $template)) && $this->roster->find($employeeId)?->active === true;
+    }
+
+    /**
+     * The same notice already went in the last minutes: a job without mail (`:nomail`) and one with mail, queued apart, would
+     * otherwise send (and bill) its WhatsApp twice.
+     */
+    private function sentLately(PortalNotice $notice): bool
+    {
+        return SentNotice::query()->where('employee_id', $notice->employeeId)->where('template', $notice->template)
+            ->where('subject_id', $notice->subjectId)->where('created_at', '>', CarbonImmutable::now()->subMinutes(self::DUPLICATE_MINUTES))->exists();
     }
 
     /**

@@ -84,6 +84,33 @@ it('queues the WhatsApp of a notice and holds one message of the month', functio
     Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.notice_queued' && $context === ['notice_id' => $notice->id, 'template' => 'leave_decision_v1']);
 });
 
+it('skips a second WhatsApp of the same notice within 15 minutes, holding nothing more of the month', function (): void {
+    resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));
+    $this->travel(14)->minutes();
+    $this->travel(59)->seconds();
+    Log::spy();
+
+    resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));
+
+    expect(SentNotice::query()->count())->toBe(1)->and(Delivery::query()->count())->toBe(1)
+        ->and(UsageCounter::query()->where('tenant_id', $this->tenant->id)->where('meter', 'whatsapp')->value('reserved'))->toBe(1);
+    Log::shouldHaveReceived('info')->with('worker_access.notice_whatsapp_skipped', ['template' => 'leave_decision_v1', 'reason' => 'duplicate'])->once();
+});
+
+it('sends the same notice again once 15 minutes passed, or for another subject, template or person', function (): void {
+    config(['whatsapp.templates.enabled' => ['leave_decision_v1', 'attendance_dispute_answered_v1']]);
+    $bea = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'mobile' => '+528186875768']);
+    resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));
+
+    resolve(PortalNotices::class)->send(leaveNotice($this->ana->id, 'another'));
+    resolve(PortalNotices::class)->send(leaveNotice($bea->id));
+    resolve(PortalNotices::class)->send(new PortalNotice('attendance_dispute_answered_v1', $this->ana->id, 'attendance.device.week.show', ['Acme'], 'the-request'));
+    $this->travel(15)->minutes();
+    resolve(PortalNotices::class)->send(leaveNotice($this->ana->id));
+
+    expect(SentNotice::query()->count())->toBe(5);
+});
+
 it('queues the WhatsApp of a notice whatever channel the company put first', function (): void {
     TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->update(['preference' => Illuminate\Support\Facades\DB::raw("case channel when 'mail' then 1 else 2 end")]);
     app()->forgetScopedInstances();

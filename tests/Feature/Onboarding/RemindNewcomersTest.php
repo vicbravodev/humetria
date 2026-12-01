@@ -211,6 +211,8 @@ it('tells the person by mail and WhatsApp the day of their first day', function 
 
 it('tells the person again on the second reminder', function (): void {
     app()->call([new SendDocumentsReminder($this->tenant->id, $this->file->id), 'handle']);
+    // The next one goes 3 business days later: the same notice never goes twice by WhatsApp within 15 minutes.
+    $this->travel(3)->days();
     app()->call([new SendDocumentsReminder($this->tenant->id, $this->file->id), 'handle']);
 
     expect(whatsAppNotices())->toHaveCount(2);
