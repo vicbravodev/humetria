@@ -19,6 +19,11 @@ Dos buckets, los dos en la misma cuenta de Cloudflare:
 - **Los públicos salen de su propio dominio** (`R2_PUBLIC_URL`, p. ej. `https://files.<dominio>`), porque los correos
   cargan el logo y la página de empleos se lee sin sesión. La CSP (`App\Http\Middleware\SecurityHeaders`) deja pintar
   imágenes de ese origen y de nada más. Sus nombres llevan un UUID v4: no se adivinan.
+- **Las películas de la landing** también viven en `humetria-public`, bajo `films/<n>/` (una carpeta por render), y no en el
+  repositorio. La app las pide a `FILMS_URL` (por omisión `https://files.humetria.com.mx/films/1`, en `config/app.php`); la
+  CSP abre ese origen solo para imágenes (`img-src`, el póster) y medios (`media-src`). Se suben con
+  `Cache-Control: public, max-age=31536000, immutable`: un render nuevo va a otra carpeta, nunca se purga. Cómo se suben:
+  `video/README.md`.
 - R2 no tiene permisos por archivo: lo público o privado lo decide el bucket. Por eso son dos.
 - Cada módulo elige su disco con una variable. En producción:
 
