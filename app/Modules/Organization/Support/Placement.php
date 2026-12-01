@@ -52,7 +52,6 @@ final class Placement
     /** Announces that the dates that count the person's years changed, right after the save that changed them. */
     public static function announceStartDate(Employee $employee): void
     {
-        fwrite(STDERR, json_encode($employee->getChanges())."\n");
         if ($employee->wasChanged(['hired_on', 'seniority_on'])) {
             event(new EmployeeStartDateChanged($employee->tenant_id, $employee->id));
         }
