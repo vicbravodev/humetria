@@ -30,6 +30,7 @@ final readonly class RectifyCandidateData
             $candidate->fill(['name' => $name, 'mobile' => $mobile]);
             $fields = array_values(array_intersect(['name', 'mobile'], array_keys($candidate->getDirty())));
             $candidate->save();
+            DataRequest::query()->whereKey($request->id)->update(['outcome' => 'rectified']);
 
             $this->audit->handle('recruitment.candidate_rectified', $candidate, ['data_request_id' => $request->id, 'fields' => $fields]);
             Log::info('recruitment.candidate_rectified', ['candidate_id' => $candidate->id, 'data_request_id' => $request->id, 'fields' => $fields]);

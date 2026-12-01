@@ -72,7 +72,9 @@ it('corrects the name and the phone a candidate asked to correct, answers them, 
     expect($audit->subject_id)->toBe($this->rogelio->id)->and($audit->metadata)->toEqual(['data_request_id' => $request->id, 'fields' => ['name', 'mobile']])
         ->and(json_encode(AuditEntry::query()->pluck('metadata')))->not->toContain('Villarreal')->not->toContain('9876');
     Log::shouldHaveReceived('info')->with('recruitment.candidate_rectified', ['candidate_id' => $this->rogelio->id, 'data_request_id' => $request->id, 'fields' => ['name', 'mobile']])->once();
-    Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com');
+    Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com'
+        && in_array('Corregimos sus datos como lo pidió.', $mail->toMail($to)->introLines, true));
+    expect($request->outcome)->toBe('rectified');
 });
 
 it('answers a rectification whose data was already right, naming no field', function (): void {
@@ -138,7 +140,8 @@ it('cancels the data a candidate asked to erase: answers them, blocks them today
         ->toEqual(['subject_id' => $this->rogelio->id, 'metadata' => ['data_request_id' => $request->id, 'kind' => $type->value, 'applications_withdrawn' => 1, 'candidates' => 1]]);
     Log::shouldHaveReceived('info')->with('recruitment.candidate_data_cancelled', ['candidate_id' => $this->rogelio->id, 'data_request_id' => $request->id, 'applications_withdrawn' => 1, 'candidates' => 1])->once();
     // The answer still reaches them, though nobody sees them anymore; their link no longer opens.
-    Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com');
+    Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com'
+        && in_array('Cancelamos sus datos: ya no los usamos y los borraremos al terminar el periodo de bloqueo. Su enlace de seguimiento deja de abrir.', $mail->toMail($to)->introLines, true));
     test()->withUnencryptedCookie('candidate_access', $cookie)->get('/empleos/acme/seguimiento')->assertStatus(410);
 })->with([DataRequestType::Cancellation, DataRequestType::Opposition]);
 
