@@ -72,6 +72,6 @@ final readonly class InviteCenter
     /** Whether a channel reaches the person: their email, or a WhatsApp the company may send them the invitation by. */
     private function reachable(RosterEntry $person): bool
     {
-        return $person->email !== null || $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v1')) !== [];
+        return $person->email !== null || $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v2')) !== [];
     }
 }

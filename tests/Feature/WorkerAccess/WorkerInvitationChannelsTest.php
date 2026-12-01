@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 mutates(FallBackToMail::class, WorkerInvitationLinks::class);
 
 /*
- * The invitation to the portal goes through the company's channels like a survey invitation: WhatsApp (`worker_invite_v1`) when
+ * The invitation to the portal goes through the company's channels like a survey invitation: WhatsApp (`worker_invite_v2`) when
  * the company puts it first, behind the switch Victor turns on once Meta approves the template; the mail takes over when WhatsApp
  * fails, without a second link.
  */
@@ -36,7 +36,7 @@ mutates(FallBackToMail::class, WorkerInvitationLinks::class);
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 15:00:00', 'UTC'));
     Http::preventStrayRequests();
-    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'whatsapp.templates.worker_invite_v1' => true,
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'whatsapp.templates.worker_invite_v2' => true,
         'messaging.recipient_keys' => [1 => base64_encode('a-key')], 'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100]);
     [, $account] = paidCompany();
     $this->tenant = planFor($account, tenant: Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']));
@@ -70,7 +70,7 @@ it('sends the portal invitation by WhatsApp when the company can', function (): 
         ->and($this->gateway->sent())->toHaveCount(1);
     $message = $this->gateway->sent()[0];
     expect($message->to)->toBe('+528186875700')
-        ->and($message->template)->toBe('worker_invite_v1')
+        ->and($message->template)->toBe('worker_invite_v2')
         ->and($message->bodyParameters)->toBe(['Acme'])
         ->and(WorkerAccessLink::findPending($message->buttonSuffix)?->id)->toBe($link->id)
         // WhatsApp first: the mail does not go too, and the message took its place from a hold of the company's quota.
@@ -88,7 +88,7 @@ it('holds the message from the quota, and sends by mail when the quota is used u
 });
 
 it('sends the portal invitation by mail while the template is off, even when WhatsApp comes first', function (): void {
-    config(['whatsapp.templates.worker_invite_v1' => false]);
+    config(['whatsapp.templates.worker_invite_v2' => false]);
     Notification::fake();
 
     resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
@@ -221,7 +221,7 @@ describe('a person without email but with a mobile', function (): void {
             ->and($this->gateway->sent())->toBe([])
             ->and(App\Models\AuditEntry::query()->where('event', 'worker_access.link_issued')->sole()->metadata)->toMatchArray(['delivered_by_rh' => true]);
     })->with([
-        'template off' => [['whatsapp.templates.worker_invite_v1' => false]],
+        'template off' => [['whatsapp.templates.worker_invite_v2' => false]],
         'quota used up' => [['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 0]],
     ]);
 
@@ -274,7 +274,7 @@ describe('a person without email but with a mobile', function (): void {
     });
 
     it('is not shown as reached by WhatsApp while the template is off', function (): void {
-        config(['whatsapp.templates.worker_invite_v1' => false]);
+        config(['whatsapp.templates.worker_invite_v2' => false]);
 
         $this->actingAs($this->rh)
             ->get(route('tenant.worker-access.index', 'acme'))
@@ -283,10 +283,26 @@ describe('a person without email but with a mobile', function (): void {
 });
 
 it('leaves for RH, in the center batch, who has no email while the template is off, though they have a mobile', function (): void {
-    config(['whatsapp.templates.worker_invite_v1' => false]);
+    config(['whatsapp.templates.worker_invite_v2' => false]);
     $this->ana->update(['email' => null]);
     Illuminate\Support\Facades\Queue::fake([App\Modules\WorkerAccess\Jobs\SendWorkerInvitation::class]);
 
     expect(resolve(App\Modules\WorkerAccess\Actions\InviteCenter::class)->handle($this->ana->work_center_id, $this->rh->id))->toMatchArray(['sent' => 0, 'without_email' => 1]);
     Illuminate\Support\Facades\Queue::assertNothingPushed();
+});
+
+it('skips and logs a link whose token no longer derives after APP_KEY rotates, by WhatsApp and by mail', function (): void {
+    Notification::fake();
+    resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
+    $link = WorkerAccessLink::query()->sole();
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('k', 32))]);
+    Log::spy();
+    Notification::fake();
+
+    // The token rebuilt with the new key would not open the link: nothing goes out with a dead button or address.
+    expect(resolve(WorkerInvitationLinks::class)->whatsApp($link->id))->toBeNull();
+    event(portalFailure($link));
+
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_token_unrecoverable' && $context === ['link_id' => $link->id])->twice();
 });

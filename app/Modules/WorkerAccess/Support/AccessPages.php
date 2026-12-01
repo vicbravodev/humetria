@@ -60,7 +60,7 @@ final readonly class AccessPages
                 'center' => $names[$person->workCenterId] ?? '—',
                 'hasEmail' => $person->email !== null,
                 // Without email, the invitation still reaches them by WhatsApp when the company may send it (M5).
-                'reachableByWhatsApp' => $person->email === null && $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v1')) !== [],
+                'reachableByWhatsApp' => $person->email === null && $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v2')) !== [],
                 'status' => $states[$person->id] ?? 'not_invited',
                 'link' => isset($links[$person->id]) ? self::link($links[$person->id]) : null,
                 'keys' => $keys[$person->id] ?? [],

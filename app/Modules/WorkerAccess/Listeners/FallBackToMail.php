@@ -56,7 +56,14 @@ final class FallBackToMail implements ShouldQueue
             return;
         }
 
-        Notification::route('mail', $email)->notify(new WorkerInvitation(CreateAccessLink::address($company->slug, $link->token()), $person->name, $company, $event->invitation));
+        $token = $link->token();
+
+        // The key rotated since the link went out (token() logged it): a rebuilt address would not open it.
+        if ($token === null) {
+            return;
+        }
+
+        Notification::route('mail', $email)->notify(new WorkerInvitation(CreateAccessLink::address($company->slug, $token), $person->name, $company, $event->invitation));
         Log::info('worker_access.fallback_sent', ['link_id' => $link->id, 'cause' => $event->cause->value]);
     }
 }
