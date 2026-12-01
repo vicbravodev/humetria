@@ -98,16 +98,11 @@ export default function CandidateRequestDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            className="h-12 text-base"
                             onClick={onClose}
                         >
                             Cancelar
                         </Button>
-                        <Button
-                            type="submit"
-                            className="h-12 text-base"
-                            disabled={request.processing}
-                        >
+                        <Button type="submit" disabled={request.processing}>
                             Enviar solicitud
                         </Button>
                     </DialogFooter>

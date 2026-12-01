@@ -47,8 +47,8 @@ it('the candidate opens their link, follows their application, asks for their da
         ->assertSee('Etapa 3 de 6')
         ->assertDontSee('Etapa 2');
 
-    $page->press('Pedir mis datos')->assertSee('Pidió sus datos el');
-    $page->press('Me opongo a la revisión con IA')->assertSee('Se opuso a la revisión con IA');
+    $page->press('Pedir mis datos')->assertSee('Lo pidió el');
+    $page->press('Me opongo a la revisión con IA')->assertSee('Una persona revisa su CV, sin herramientas de IA.');
     $page->press('Retirar mi postulación')->assertSee('¿Retirar su postulación?');
     $page->click('[role="dialog"] button:has-text("Retirar mi postulación")')->assertSee('Retiró su postulación el');
     pageIsHealthy($page, true);
@@ -64,16 +64,16 @@ it('the candidate asks to correct, to oppose and to erase their data, and leaves
 
     $page = visitPage('recruitment/public/status', $url, $dark, mobile: true, reach: fn ($page) => $page->press('Ver mi postulación')->assertSee('Sus datos y su decisión'));
 
-    $page->press('Corregir mis datos')->assertSee('Qué hay que corregir');
+    $page->click('button:has-text("Corregir mis datos")')->assertSee('Qué hay que corregir');
     $page->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Escriba qué dato hay que corregir.');
     $page->fill('#request-details', 'Mi teléfono cambió: ahora es 81 2345 6789.')
-        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Pidió corregir sus datos el');
-    $page->press('Oponerme al uso de mis datos')->fill('#request-details', 'Solo para esta vacante.')
-        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Se opuso al uso de sus datos el');
-    $page->press('Borrar mis datos')->assertSee('¿Pedir que borren sus datos?')
-        ->click('[role="dialog"] button:has-text("Pedir que los borren")')->assertSee('Pidió borrar sus datos el');
-    $page->press('Salir de la bolsa de talento')->assertSee('¿Salir de la bolsa de talento?')
-        ->click('[role="dialog"] button:has-text("Salir de la bolsa")')->assertSee('Salió de la bolsa de talento el');
+        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('En camino');
+    $page->click('button:has-text("Oponerme")')->fill('#request-details', 'Solo para esta vacante.')
+        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertDontSee('A qué uso se opone');
+    $page->click('button:has-text("Pedir que los borren")')->assertSee('¿Pedir que borren sus datos?')
+        ->click('[role="dialog"] button:has-text("Pedir que los borren")')->assertSee('al hacerlo, este enlace deja de abrir');
+    $page->click('button:has-text("Salir de la bolsa")')->assertSee('¿Salir de la bolsa de talento?')
+        ->click('[role="dialog"] button:has-text("Salir de la bolsa")')->assertSee('Salió el');
     pageIsHealthy($page, true);
 
     expect(DataRequest::query()->withoutGlobalScopes()->pluck('type')->map->value->sort()->values()->all())->toBe(['cancellation', 'opposition', 'rectification']);
