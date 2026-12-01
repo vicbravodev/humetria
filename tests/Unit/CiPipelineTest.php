@@ -276,3 +276,17 @@ it('gives the Postgres of the weekly mutation run room for the locks of dropping
         ->toContain('pg_isready')
         ->and($steps[$raise]['env']['POSTGRES_CONTAINER'] ?? null)->toBe('${{ job.services.postgres.id }}');
 });
+
+it('traces again only the browser tests that failed, so the ones that pass run without a trace, and uploads it', function (): void {
+    $steps = (array) (workflowJobs('tests.yml')['browser']['steps'] ?? []);
+    $tests = collect($steps)->first(fn (array $step): bool => str_contains((string) ($step['run'] ?? ''), '--testsuite=Browser'));
+    $again = collect($steps)->first(fn (array $step): bool => str_contains((string) ($step['run'] ?? ''), 'scripts/browser-failures.php'));
+    $upload = collect($steps)->first(fn (array $step): bool => ($step['with']['path'] ?? null) === 'tests/Browser/Traces');
+
+    expect($tests['env']['BROWSER_TRACE'] ?? null)->toBeNull()
+        ->and($again['if'] ?? null)->toBe('failure()')
+        ->and($again['env']['BROWSER_TRACE'] ?? null)->toBe('1')
+        ->and($again['timeout-minutes'] ?? null)->toBeInt()
+        ->and((string) $again['run'])->toContain('junit-browser-${{ matrix.shard }}.xml')
+        ->and($upload['if'] ?? null)->toBe('failure()');
+});
