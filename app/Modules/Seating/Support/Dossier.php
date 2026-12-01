@@ -68,7 +68,7 @@ final readonly class Dossier
                 'label' => $requirement['label'],
                 'state' => $requirement['state'],
                 'stateLabel' => $requirement['stateLabel'],
-                'lines' => DossierLines::of($requirement['key'], $requirement['state'], $requirement['count'], $facts),
+                'lines' => DossierLines::of($requirement['key'], $requirement['state'], $requirement['count'], $facts, $requirement['reason']),
             ], array_values(array_filter($board, fn (array $requirement): bool => ! $readyOnly || $requirement['state'] === RowState::Met->value))),
             'levels' => $this->levels($current->all()),
             'documents' => array_values($documents->map(fn (SeatingDocument $document): array => [

@@ -26,9 +26,10 @@ final class DossierLines
     private const array LETTERS = ['at_workstation' => 'A', 'nearby' => 'B', 'within_center' => 'C']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
+     * @param  string|null  $reason  why the requirement does not apply, as the board says it
      * @return list<array{text: string, date: string|null}>
      */
-    public static function of(string $key, string $state, int $count, DossierFacts $facts): array
+    public static function of(string $key, string $state, int $count, DossierFacts $facts, ?string $reason): array
     {
         $lines = match ($key) {
             'r1' => self::sector($facts),
@@ -47,7 +48,7 @@ final class DossierLines
 
         return $lines !== [] ? $lines : [self::line(match ($state) {
             'met' => 'Sin pendientes',
-            'not_applicable' => 'No aplica: '.ComplianceRows::whyNotApplicable($key),
+            'not_applicable' => 'No aplica: '.lcfirst($reason ?? ''),
             'pending' => 'Sin registros',
             default => 'Falta',
         })];

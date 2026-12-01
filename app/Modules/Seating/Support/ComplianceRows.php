@@ -30,14 +30,11 @@ final readonly class ComplianceRows
 {
     public function __construct(private Committee $committee) {}
 
-    /**
-     * Why a requirement does not apply, in lower case: the rest seat and the pauses (R5, R11) only where no position has its
-     * seat apart, the rest only where the center declared that nobody works standing (criterio C-03).
-     */
-    public static function whyNotApplicable(string $key): string
-    {
-        return in_array($key, ['r5', 'r11'], true) ? 'ningún puesto con resultado B o C' : 'el centro declaró que nadie trabaja de pie';
-    }
+    /** Why every requirement but R1 does not apply to a center that declared nobody works standing (criterio C-03). */
+    private const string NOBODY = 'el centro declaró que nadie trabaja de pie';
+
+    /** Why the rest seat and the pauses (R5, R11) do not apply where every position has its seat at the workstation. */
+    private const string NO_AWAY = 'ningún puesto con resultado B o C';
 
     /**
      * @return list<ComplianceRow>
@@ -52,6 +49,11 @@ final readonly class ComplianceRows
      */
     public function fromFacts(ComplianceFacts $facts): array
     {
+        // A center that declared nobody stands and has no position is asked nothing more (criterio C-03).
+        if ($this->askedNothing($facts)) {
+            return [$this->r1($facts), ...array_map(fn (int $number): ComplianceRow => new ComplianceRow("r{$number}", RowState::NotApplicable, reason: self::NOBODY), range(2, 13))];
+        }
+
         $eligible = $facts->positions->filter(fn (StandingPosition $position): bool => $position->nature_allows !== false);
         $current = $this->currentOfPeople($facts);
 
@@ -67,8 +69,8 @@ final readonly class ComplianceRows
             $this->r9($facts, $current),
             $this->r10($facts),
             $this->r11($facts, $eligible),
-            $this->row('r12', $facts->hasDiagnosis ? 0 : 1, notApplicable: $this->askedNothing($facts)),
-            $this->row('r13', $facts->hasCommittee ? 0 : 1, notApplicable: $this->askedNothing($facts)),
+            $this->row('r12', $facts->hasDiagnosis ? 0 : 1),
+            $this->row('r13', $facts->hasCommittee ? 0 : 1),
         ];
     }
 
@@ -96,19 +98,13 @@ final readonly class ComplianceRows
         $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => ! array_key_exists($assignment->employee_id, $current));
         $due = array_filter($current, fn (RiskAssessment $assessment): bool => $assessment->reassessment_due || ($assessment->signed_at !== null && AssessmentTerm::overdue($assessment->signed_at)));
 
-        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->assignments->isEmpty() && ! $this->askedNothing($facts), notApplicable: $facts->positions->isEmpty());
-    }
-
-    /** The center declared that nobody works standing: its position-bound requirements do not apply. */
-    private function declaredNobody(ComplianceFacts $facts): bool
-    {
-        return $facts->profile !== null && $facts->profile->no_standing_positions;
+        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->assignments->isEmpty());
     }
 
     /** The center declared that nobody works standing and has no position: nothing more is asked of it (criterio C-03). */
     private function askedNothing(ComplianceFacts $facts): bool
     {
-        return $facts->positions->isEmpty() && $this->declaredNobody($facts);
+        return $facts->positions->isEmpty() && $facts->profile !== null && $facts->profile->no_standing_positions;
     }
 
     private function r3(ComplianceFacts $facts): ComplianceRow
@@ -133,7 +129,7 @@ final readonly class ComplianceRows
         $repair = $facts->seats->filter(fn (Seat $seat): bool => $seat->condition === SeatCondition::NeedsRepair)->pluck('position_id')->all();
         $warn = $eligible->filter(fn (StandingPosition $position): bool => $seatsOf($position) < $position->max_people_at_once || in_array($position->id, $repair, true));
 
-        return $this->row('r4', $none->count(), $warn->count(), nothingToCheck: $facts->positions->isEmpty() && ! $this->declaredNobody($facts), notApplicable: $facts->positions->isEmpty());
+        return $this->row('r4', $none->count(), $warn->count(), nothingToCheck: $facts->positions->isEmpty());
     }
 
     /**
@@ -236,10 +232,6 @@ final readonly class ComplianceRows
     {
         $regulation = $facts->regulation;
 
-        if ($this->askedNothing($facts)) {
-            return $this->row('r10', 0, notApplicable: true);
-        }
-
         if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || in_array($regulation->status, [RegulationStatus::Draft, RegulationStatus::Signed], true)) {
             return $this->row('r10', 1);
         }
@@ -322,7 +314,7 @@ final readonly class ComplianceRows
     {
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $nothingToCheck => new ComplianceRow($key, RowState::Pending),
-            $notApplicable => new ComplianceRow($key, RowState::NotApplicable),
+            $notApplicable => new ComplianceRow($key, RowState::NotApplicable, reason: self::NO_AWAY),
             $missing > 0 => new ComplianceRow($key, RowState::Missing, $missing, $since),
             $warning > 0 => new ComplianceRow($key, RowState::Warning, $warning, $since),
             default => new ComplianceRow($key, RowState::Met),

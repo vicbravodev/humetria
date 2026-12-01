@@ -75,7 +75,7 @@ it('says why a requirement does not apply', function (): void {
     SeatingProfile::factory()->create($this->where + ['no_standing_positions' => true]);
 
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get($this->url)->assertInertia(fn (Assert $page) => $page
-        ->where('requirements', fn ($rows): bool => collect($rows)->whereIn('key', ['r2', 'r4', 'r10', 'r12', 'r13'])->every(fn (array $row): bool => $row['state'] === 'not_applicable' && $row['reason'] === 'El centro declaró que nadie trabaja de pie'))
+        ->where('requirements', fn ($rows): bool => collect($rows)->where('key', '!=', 'r1')->every(fn (array $row): bool => $row['state'] === 'not_applicable' && $row['reason'] === 'El centro declaró que nadie trabaja de pie'))
         ->where('requirements.0.reason', null));
 
     SeatingProfile::query()->update(['no_standing_positions' => false]);

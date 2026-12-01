@@ -127,7 +127,7 @@ final readonly class RoutePages
         $byReason = [];
 
         foreach ($rows as $row) {
-            $byReason[ComplianceRows::whyNotApplicable($row->key)][] = strtoupper($row->key);
+            $byReason[$row->reason ?? ''][] = strtoupper($row->key);
         }
 
         $sentences = [];
@@ -135,7 +135,7 @@ final readonly class RoutePages
         foreach ($byReason as $reason => $numerals) {
             natsort($numerals);
             $last = array_pop($numerals);
-            // Always two or more: R5 and R11 go together, and so do the five rows of the declaration.
+            // Always two or more: R5 and R11 go together, and so do the twelve rows of the declaration.
             $sentences[] = implode(', ', $numerals)." y {$last} no aplican: {$reason}.";
         }
 
@@ -155,7 +155,7 @@ final readonly class RoutePages
             RowState::Missing => sprintf($row->count === 1 ? $missingOne : $missingMany, $row->count),
             RowState::Warning => sprintf($row->count === 1 ? $warningOne : $warningMany, $row->count),
             RowState::Pending => self::PENDING[$row->key],
-            RowState::NotApplicable => ucfirst(ComplianceRows::whyNotApplicable($row->key)),
+            RowState::NotApplicable => ucfirst($row->reason ?? ''),
         };
 
         return [

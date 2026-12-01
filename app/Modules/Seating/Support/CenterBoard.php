@@ -57,7 +57,7 @@ final readonly class CenterBoard
                 'stateLabel' => $row->state->label(),
                 'count' => $row->count,
                 'since' => $row->since?->setTimezone(config()->string('app.display_timezone'))->toDateString(),
-                'reason' => $row->state === RowState::NotApplicable ? ucfirst(ComplianceRows::whyNotApplicable($row->key)) : null,
+                'reason' => $row->reason === null ? null : ucfirst($row->reason),
             ], $rows),
             'summary' => ['met' => $inState(RowState::Met), 'warning' => $inState(RowState::Warning), 'missing' => $inState(RowState::Missing), 'pending' => $inState(RowState::Pending), 'notApplicable' => $inState(RowState::NotApplicable)],
         ];

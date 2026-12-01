@@ -239,7 +239,7 @@ it('says why each requirement does not apply where the center declared nobody st
 
     $rows = collect($this->actingAs($this->hr)->get($this->url)->viewData('page')['props']['rows'])->keyBy('key');
 
-    foreach (['r2', 'r4', 'r10', 'r12', 'r13'] as $key) {
+    foreach (['r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13'] as $key) {
         expect($rows[$key]['state'])->toBe('not_applicable')
             ->and($rows[$key]['lines'])->toBe([['text' => 'No aplica: el centro declaró que nadie trabaja de pie', 'date' => null]]);
     }

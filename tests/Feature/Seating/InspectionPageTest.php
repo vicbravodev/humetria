@@ -55,7 +55,7 @@ it('says which requirements do not apply and why', function (): void {
 
     $empty = WorkCenter::factory()->for($this->tenant)->create();
     SeatingProfile::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id, 'no_standing_positions' => true]);
-    seatingInspection($empty)->assertOk()->assertInertia(fn (Assert $page) => $page->where('notApplicable', ['R2, R4, R10, R12 y R13 no aplican: el centro declaró que nadie trabaja de pie.']));
+    seatingInspection($empty)->assertOk()->assertInertia(fn (Assert $page) => $page->where('notApplicable', ['R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 y R13 no aplican: el centro declaró que nadie trabaja de pie.'])->where('applicable', 1)->where('missing', []));
 });
 
 it('keeps what has nothing registered out of «Lo puedes mostrar», with what is missing to register', function (): void {

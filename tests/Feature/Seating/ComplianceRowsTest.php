@@ -183,14 +183,22 @@ it('r2, r7 and r8: judge the people of a position whose nature does not allow si
         ->and(row($this, 'r4')->state)->toBe(RowState::Met);
 });
 
-it('says why a requirement does not apply: no position with its seat apart for R5 and R11, the declaration for the rest', function (string $key, string $reason): void {
-    expect(ComplianceRows::whyNotApplicable($key))->toBe($reason);
-})->with([
-    ['r5', 'ningún puesto con resultado B o C'],
-    ['r11', 'ningún puesto con resultado B o C'],
-    ['r2', 'el centro declaró que nadie trabaja de pie'],
-    ['r13', 'el centro declaró que nadie trabaja de pie'],
-]);
+// C-03: every row but R1 of a center that declared nobody stands does not apply, for that reason; R5 and R11 elsewhere, because
+// no position has its seat apart.
+it('says why each requirement does not apply', function (): void {
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    SeatingProfile::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id, 'no_standing_positions' => true]);
+    $rows = collect(resolve(ComplianceRows::class)->for($empty->id))->keyBy('key');
+
+    expect($rows['r1']->state)->toBe(RowState::Met)->and($rows['r1']->reason)->toBeNull()
+        ->and($rows->except('r1')->every(fn (ComplianceRow $row): bool => $row->state === RowState::NotApplicable && $row->reason === 'el centro declaró que nadie trabaja de pie'))->toBeTrue();
+
+    StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id]);
+    $rows = collect(resolve(ComplianceRows::class)->for($empty->id))->keyBy('key');
+    expect($rows['r5']->reason)->toBe('ningún puesto con resultado B o C')
+        ->and($rows['r11']->reason)->toBe('ningún puesto con resultado B o C')
+        ->and($rows['r2']->reason)->toBeNull();
+});
 
 it('r3: wants the minutes of every signed assessment', function (): void {
     assess($this);
