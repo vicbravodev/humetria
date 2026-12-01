@@ -2,7 +2,8 @@
 
 WhatsApp es un canal de salida de Humetría (módulo `Messaging`): un solo número, con su nombre y su logo, manda por todas
 las empresas, solo con plantillas: invitaciones a encuestas y avisos de los trámites de la persona (asistencia, vacaciones,
-gastos, documentos, nuevo ingreso) y del candidato (reclutamiento). Casi todas son UTILITY; Meta tomó 7 como MARKETING (§4 bis).
+gastos, documentos, nuevo ingreso) y del candidato (reclutamiento). Casi todas son UTILITY; Meta tomó como MARKETING 7 de las
+que se envían y 3 invitaciones v1 ya retiradas (§4 bis). `proof_code_v1` no está en Meta: el código de prueba va por correo.
 No hay publicidad, no hay conversaciones. Diseño y decisiones: `docs/superpowers/specs/2026-11-18-whatsapp-channel.md` y,
 para los avisos, `docs/superpowers/specs/2026-11-30-avisos-whatsapp-y-preferencias-design.md`. El correo se maneja aparte
 (`docs/operations/resend-webhook.md`).
@@ -64,13 +65,17 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
 ## 4 bis. Plantillas habilitadas y avisos
 
 **Qué sale.** Una plantilla sale por WhatsApp solo si está registrada en `TemplateRegistry` y su nombre está en
-`whatsapp.templates.enabled`: las que Meta aprobó (la lista `$approved` de `config/whatsapp.php`, las 7 MARKETING incluidas)
+`whatsapp.templates.enabled`: las que Meta aprobó (la lista `$approved` de `config/whatsapp.php`, las MARKETING incluidas)
 más las de `WHATSAPP_TEMPLATES_ENABLED`. Si no, su mensaje va por correo. Cuando Meta aprueba una plantilla nueva:
 
 1. Se agrega su nombre a `WHATSAPP_TEMPLATES_ENABLED` en Dokploy (`nombre_v1,otra_v1`) y se reinicia: sale desde ese momento,
    sin deploy.
 2. En el siguiente PR se pasa a `$approved` y se quita de la variable. Nunca se agrega una plantilla que Meta no aprobó: su
    envío fallaría con `TemplateNotApproved`.
+
+**`proof_code_v1` (AUTHENTICATION) no está en Meta** (revisión del 2026-12-01): está registrada en `TemplateRegistry` como la
+definición por someter, pero fuera de `$approved`; el código de prueba del portal sale por correo (`SendProofCode`, que hoy
+solo conoce el correo). Que Meta la apruebe no basta: mandarlo por WhatsApp pide además el cambio en `SendProofCode`.
 
 **Invitaciones y avisos.** Las invitaciones a encuestas y los enlaces de acceso de un solo uso siguen saliendo por **un solo
 canal**, el primero que sirve en el orden de la empresa (en la demo, por todos). Los avisos de trámites salen **siempre por
@@ -86,8 +91,10 @@ para el celular de su ficha.
 del plan o el tope del dueño; `WhatsAppQuota::NOTICE_PERCENT`). Pasado eso, el aviso va solo por correo y el resto del cupo
 queda para invitaciones y lanzamientos, que usan el 100 %. Los candidatos de Reclutamiento siguen la misma regla.
 
-**MARKETING.** Meta tomó como MARKETING 7 plantillas (`trauma_invite_v1`, `engagement_feedback_v1`, `seating_questions_v1`,
-`telework_invite_v1`, `telework_reminder_v1`, `support_waiting_v1`, `leave_days_granted_v1`). Salen igual, pero cada mensaje
+**MARKETING.** Meta tomó como MARKETING 7 plantillas que se envían (`trauma_invite_v1`, `engagement_feedback_v1`,
+`seating_questions_v1`, `telework_invite_v1`, `telework_reminder_v1`, `support_waiting_v1`, `leave_days_granted_v1`) y 3
+invitaciones v1 que ya nadie manda (`seating_invite_v1`, `engagement_invite_v1`, `worker_invite_v1`, reemplazadas por su v2
+UTILITY; siguen registradas y aprobadas, tal como se sometieron). Las 7 salen igual, pero cada mensaje
 se cobra a la tarifa MARKETING (`billing.whatsapp.costs`, por categoría; supuesto por confirmar). Meta limita cuántos mensajes
 MARKETING recibe cada persona: el error **131049** (`FailureCause::MarketingLimited`) es de esa persona, no del número: no
 cuenta para la pausa automática, y una invitación que lo recibe cae a correo (un aviso ya mandó su correo).

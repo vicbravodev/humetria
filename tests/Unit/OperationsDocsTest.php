@@ -129,7 +129,7 @@ it('documents in the WhatsApp manual the variables, the commands and the phases 
     foreach ([
         'WHATSAPP_ENABLED', 'WHATSAPP_PAUSED', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_APP_SECRET_PREVIOUS',
         'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_API_VERSION', 'WHATSAPP_MAX_PER_SECOND', 'WHATSAPP_DAILY_CAP_PER_COMPANY', 'WHATSAPP_PLATFORM_MONTHLY_CAP',
-        'MESSAGING_RECIPIENT_KEYS', 'MESSAGING_RETENTION_MONTHS', 'WHATSAPP_TEMPLATES_ENABLED',
+        'MESSAGING_RECIPIENT_KEYS', 'MESSAGING_RETENTION_MONTHS', 'WHATSAPP_TEMPLATES_ENABLED', 'WHATSAPP_WORKER_INVITE',
     ] as $variable) {
         expect(str_contains($config, $variable))->toBeTrue("The config no longer reads {$variable}")
             ->and(str_contains($manual, $variable))->toBeTrue("The WhatsApp manual does not mention {$variable}");

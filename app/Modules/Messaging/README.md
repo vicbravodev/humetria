@@ -1,7 +1,8 @@
 # Messaging (WhatsApp y eventos de correo)
 
-Solo **transporte**: el gateway hacia WhatsApp (Cloud API de Meta, un número central de Humetría, plantillas UTILITY y 7 que
-Meta tomó como MARKETING, solo salida), los webhooks de Meta y de Resend, el registro de plantillas, el consentimiento y el historial de estados de cada
+Solo **transporte**: el gateway hacia WhatsApp (Cloud API de Meta, un número central de Humetría, plantillas UTILITY, 7 que se
+envían como MARKETING y 3 invitaciones v1 retiradas que Meta también tomó como MARKETING, solo salida; `proof_code_v1` está
+registrada pero no en Meta, y el código de prueba va por correo), los webhooks de Meta y de Resend, el registro de plantillas, el consentimiento y el historial de estados de cada
 mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue eligiendo sus canales en su propio `via()`. Diseño completo:
 `docs/superpowers/specs/2026-11-18-whatsapp-channel.md`; los avisos de trámites y sus temas:
 `docs/superpowers/specs/2026-11-30-avisos-whatsapp-y-preferencias-design.md`. Operación: `docs/operations/whatsapp.md`.
@@ -42,7 +43,7 @@ tamaño máximo (`LimitWebhookBody`).
 
 ## Baja y alta por mensaje (decisión de Victor, 2026-11-18)
 
-La persona escribe al número de Humetria: **STOP/BAJA/ALTO/CANCELAR** (o toca «Dejar de recibir») crea su baja (`RecordOptOut`);
+La persona escribe al número de Humetría: **STOP/BAJA/ALTO/CANCELAR** (o toca «Dejar de recibir») crea su baja (`RecordOptOut`);
 **ALTA/START** la elimina (`LiftOptOut`, mismo alcance: cada empresa que cubrió el STOP, o la global). Solo la persona se da de
 alta; RH nunca reactiva. Sin baja previa, ALTA no cambia nada. Cada una recibe un texto de confirmación (`whatsapp.replies.*`,
 texto libre dentro de la ventana de 24 h que abre su mensaje) por `SendWhatsAppServiceReply`: cola `whatsapp`, 3 intentos, payload
