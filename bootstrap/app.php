@@ -24,6 +24,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -64,6 +65,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             // The id first, so even a revoked request's log line has one.
             AssignRequestId::class,
+            // A session opened before its password changed (a reset, a stolen device) ends on its next request, whatever the
+            // session driver: the session keeps the password it was opened with.
+            AuthenticateSession::class,
             // Before the user's context: a revoked impersonation must not be tagged as the owner's request.
             EndRevokedImpersonation::class,
             AssignRequestContext::class,

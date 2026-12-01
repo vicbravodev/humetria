@@ -650,7 +650,7 @@ it('says the next step of each card from its stage, its interviews and what beca
     board($this, ['view' => $view])->assertInertia(fn (Assert $page) => $page->where("lanes.{$lane}.cards.0.next", $next));
 })->with([
     'screening' => [StageType::Screening, [], 'active', ['text' => 'Por filtrar', 'icon' => 'clock']],
-    'screening, late' => [StageType::Screening, ['applied_at' => now()->subDays(9)], 'active', ['text' => 'Por filtrar', 'icon' => 'alert']],
+    'screening, late' => [StageType::Screening, ['applied_at' => '2026-11-18 18:00:00'], 'active', ['text' => 'Por filtrar', 'icon' => 'alert']],
     'interview to schedule' => [StageType::Interview, [], 'active', ['text' => 'Entrevista por agendar', 'icon' => 'clock']],
     'interview held' => [StageType::Interview, [], 'active', ['text' => 'Entrevistado el 26 nov, 12:00', 'icon' => 'check'], fn (Application $application) => Interview::factory()->create([
         'tenant_id' => $application->tenant_id, 'application_id' => $application->id, 'starts_at' => now()->subDay()->subHour(), 'ends_at' => now()->subDay(),

@@ -198,6 +198,14 @@ it('turns off autovacuum on the CI Postgres, so it never analyzes a table while 
         ->and((string) ($tune[0]['run'] ?? ''))->toContain("-c 'ALTER SYSTEM SET autovacuum = off'");
 });
 
+it('keeps the cache and the sessions of the CI app in Postgres: the CI runs no Valkey, unlike Sail and production', function (): void {
+    $setup = Yaml::parseFile(dirname(__DIR__, 2).'/.github/actions/setup/action.yml');
+    $app = array_values(array_filter(is_array($setup) ? (array) ($setup['runs']['steps'] ?? []) : [], fn (mixed $step): bool => is_array($step) && ($step['name'] ?? null) === 'Setup Application'));
+
+    expect($app)->toHaveCount(1)
+        ->and((string) ($app[0]['run'] ?? ''))->toContain('CACHE_STORE=database')->toContain('SESSION_DRIVER=database');
+});
+
 it('caches only the layers of the images the deploy ships, so its cache does not push the CI caches out', function (): void {
     $builds = array_values(array_filter((array) (workflowJobs('deploy.yml')['image']['steps'] ?? []), fn (mixed $step): bool => is_array($step) && isset($step['with']['cache-to'])));
 
@@ -275,4 +283,18 @@ it('gives the Postgres of the weekly mutation run room for the locks of dropping
         ->toContain('docker restart "$POSTGRES_CONTAINER"')
         ->toContain('pg_isready')
         ->and($steps[$raise]['env']['POSTGRES_CONTAINER'] ?? null)->toBe('${{ job.services.postgres.id }}');
+});
+
+it('traces again only the browser tests that failed, so the ones that pass run without a trace, and uploads it', function (): void {
+    $steps = (array) (workflowJobs('tests.yml')['browser']['steps'] ?? []);
+    $tests = collect($steps)->first(fn (array $step): bool => str_contains((string) ($step['run'] ?? ''), '--testsuite=Browser'));
+    $again = collect($steps)->first(fn (array $step): bool => str_contains((string) ($step['run'] ?? ''), 'scripts/browser-failures.php'));
+    $upload = collect($steps)->first(fn (array $step): bool => ($step['with']['path'] ?? null) === 'tests/Browser/Traces');
+
+    expect($tests['env']['BROWSER_TRACE'] ?? null)->toBeNull()
+        ->and($again['if'] ?? null)->toBe('failure()')
+        ->and($again['env']['BROWSER_TRACE'] ?? null)->toBe('1')
+        ->and($again['timeout-minutes'] ?? null)->toBeInt()
+        ->and((string) $again['run'])->toContain('junit-browser-${{ matrix.shard }}.xml')
+        ->and($upload['if'] ?? null)->toBe('failure()');
 });
