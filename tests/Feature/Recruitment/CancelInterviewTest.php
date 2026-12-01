@@ -6,6 +6,7 @@ use App\Models\AuditEntry;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Recruitment\Actions\CancelInterview;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
+use App\Modules\Recruitment\Actions\RescheduleInterview;
 use App\Modules\Recruitment\Actions\ScheduleInterview;
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
 use App\Modules\Recruitment\Enums\Disposition;
@@ -33,6 +34,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(CancelInterview::class, SendInterviewCancellation::class, InterviewCancelled::class, App\Modules\Recruitment\Support\IcsInvite::class);
@@ -185,4 +187,17 @@ it('a cancelled interview leaves the board, the profile, the boss\'s portal and 
     // Once its day went by, nobody owes it a scorecard either.
     $this->travelTo('2026-12-02 18:00:00');
     expect($standing())->toBe([0, 0]);
+});
+
+it('does not move an interview cancelled after it was loaded to be rescheduled', function (): void {
+    $loaded = Interview::query()->findOrFail($this->interview->id);
+    Interview::query()->whereKey($loaded->id)->update(['cancelled_at' => now()]);
+
+    expect(fn () => resolve(RescheduleInterview::class)->handle($loaded, new InterviewSlot(
+        CarbonImmutable::parse('2026-12-02 15:00:00'), CarbonImmutable::parse('2026-12-02 16:00:00'), 'Planta', null), $this->owner->id))
+        ->toThrow(ValidationException::class, 'Esta entrevista se canceló: agenda una nueva.');
+
+    expect($this->interview->refresh()->starts_at->equalTo(CarbonImmutable::parse('2026-12-01 18:00:00')))->toBeTrue()
+        ->and($this->interview->sequence)->toBe(0);
+    Notification::assertSentOnDemandTimes(InterviewScheduled::class, 3);
 });
