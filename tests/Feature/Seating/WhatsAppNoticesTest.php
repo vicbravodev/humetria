@@ -137,7 +137,7 @@ it('asks a center by WhatsApp who has only a mobile, holds the mail for everyone
         $ids[$who] = $person->id;
     }
 
-    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 3, 'withoutEmail' => 1]);
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 3, 'withoutEmail' => 1, 'mailWithheld' => false]);
 
     foreach (['mobile only', 'both', 'mail only'] as $who) {
         Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids[$who]);
@@ -161,7 +161,7 @@ it('still writes by WhatsApp, without the mail, when the mail quota runs out; wh
     config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
     Illuminate\Support\Facades\Log::spy();
 
-    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 2, 'withoutEmail' => 0]);
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 2, 'withoutEmail' => 0, 'mailWithheld' => true]);
 
     Queue::assertPushed(SendRisksToConfirm::class, 2);
     foreach (['mobile only', 'both'] as $who) {
@@ -169,6 +169,25 @@ it('still writes by WhatsApp, without the mail, when the mail quota runs out; wh
     }
     Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('seating.acknowledgment_mail_withheld', ['work_center_id' => $this->center->id, 'employees' => 2])->once();
 });
+
+it('tells RH how many people it reached by any channel, who it could not, and when the mail was withheld', function (bool $withheld, string $toast): void {
+    foreach ([[null, '+528186875768'], ['beto@autopartes.test', '+528186875769'], ['carla@autopartes.test', null], [null, null]] as [$email, $mobile]) {
+        $person = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'area_id' => $this->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
+        RiskAssessment::factory()->signed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id]);
+    }
+
+    if ($withheld) {
+        config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    }
+
+    $this->actingAs(memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr))
+        ->post(route('tenant.seating.acknowledgments.batch', [$this->tenant, $this->center->id]))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', $toast);
+})->with([
+    'mail sent' => [false, 'Avisamos a 3 personas. 1 personas no reciben correo ni WhatsApp: ábreles su página desde su evaluación.'],
+    'mail withheld' => [true, 'Avisamos a 2 personas. 1 personas no reciben correo ni WhatsApp: ábreles su página desde su evaluación. El correo se retuvo: se acabó el cupo del mes.'],
+]);
 
 it('sends the WhatsApp of the risks and no mail when it goes without mail', function (): void {
     seatingAssessment(signed: true);

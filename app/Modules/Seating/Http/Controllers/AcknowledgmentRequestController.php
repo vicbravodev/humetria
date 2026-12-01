@@ -39,7 +39,9 @@ final class AcknowledgmentRequestController extends Controller
         $center = $access->find($request, $workCenter);
 
         $result = $requests->handle($center->id);
-        $message = "Enviamos {$result['queued']} correos.".($result['withoutEmail'] > 0 ? " {$result['withoutEmail']} personas no tienen correo: ábreles su página desde su evaluación." : '');
+        $message = "Avisamos a {$result['queued']} personas."
+            .($result['withoutEmail'] > 0 ? " {$result['withoutEmail']} personas no reciben correo ni WhatsApp: ábreles su página desde su evaluación." : '')
+            .($result['mailWithheld'] ? ' El correo se retuvo: se acabó el cupo del mes.' : '');
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return redirect()->route('tenant.seating.assessments.index', [$tenant, $center->id]);

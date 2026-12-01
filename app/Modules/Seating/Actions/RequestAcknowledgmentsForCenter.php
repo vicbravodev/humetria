@@ -25,7 +25,7 @@ final readonly class RequestAcknowledgmentsForCenter
     public function __construct(private CurrentTenant $tenant, private Roster $roster, private MailQuota $mail, private PortalNotices $notices) {}
 
     /**
-     * @return array{queued: int, withoutEmail: int}
+     * @return array{queued: int, withoutEmail: int, mailWithheld: bool}
      */
     public function handle(string $workCenterId): array
     {
@@ -75,6 +75,6 @@ final readonly class RequestAcknowledgmentsForCenter
 
         Log::info('seating.acknowledgments_requested', ['work_center_id' => $workCenterId, 'queued' => $queued, 'without_email' => $withoutEmail]);
 
-        return ['queued' => $queued, 'withoutEmail' => $withoutEmail];
+        return ['queued' => $queued, 'withoutEmail' => $withoutEmail, 'mailWithheld' => ! $mail];
     }
 }
