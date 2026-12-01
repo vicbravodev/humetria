@@ -1,4 +1,5 @@
 import FormDialog from '@/components/humetria/form-dialog';
+import Quote from '@/components/humetria/quote';
 import InputError from '@/components/humetria/input-error';
 import PhoneInput from '@/components/humetria/phone-input';
 import { Input } from '@/components/ui/input';
@@ -30,11 +31,13 @@ export default function PrivacyRectifyDialog({
             {(errors) => (
                 <>
                     {request.details !== null && (
-                        <div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
+                        <div className="flex flex-col gap-2 rounded-lg border bg-muted p-4">
                             <span className="text-caption caps text-muted-foreground">
                                 Lo que pidió
                             </span>
-                            <span className="text-sm">«{request.details}»</span>
+                            <Quote by={`Recibida el ${request.receivedOn}`}>
+                                {request.details}
+                            </Quote>
                         </div>
                     )}
                     <div className="grid gap-2">

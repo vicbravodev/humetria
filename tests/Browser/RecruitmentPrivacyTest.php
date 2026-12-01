@@ -96,7 +96,7 @@ it('corrects the data of a rectification and cancels the data of an erasure from
     DataRequest::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $mariana->id, 'type' => 'cancellation', 'status' => 'open']);
 
     $page = visitPage('recruitment/privacy', '/admin/acme/recruitment/privacy', false, false)
-        ->assertSee('«Mi segundo apellido es Villarreal.»');
+        ->assertSee('Mi segundo apellido es Villarreal.');
     $page->click('[aria-label="Acciones de la solicitud de rogelio@example.com"]')->click('Corregir datos')
         ->assertSee('Corregir datos de Rogelio Cantú Villareal')
         ->fill('#rectify-name', 'Rogelio Cantú Villarreal')

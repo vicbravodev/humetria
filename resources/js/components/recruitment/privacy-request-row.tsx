@@ -1,3 +1,4 @@
+import Quote from '@/components/humetria/quote';
 import PrivacyRequestMenu from '@/components/recruitment/privacy-request-menu';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -33,12 +34,10 @@ export default function PrivacyRequestRow({
                 </span>
             </TableCell>
             <TableCell className="whitespace-normal">
-                <span className="flex max-w-[340px] flex-col gap-1">
+                <span className="flex max-w-[340px] flex-col gap-2">
                     <span>{request.kind}</span>
                     {request.details !== null && (
-                        <span className="text-sm text-muted-foreground">
-                            «{request.details}»
-                        </span>
+                        <Quote className="text-sm">{request.details}</Quote>
                     )}
                     {request.works && request.answeredOn === null && (
                         <span className="text-sm text-muted-foreground">
