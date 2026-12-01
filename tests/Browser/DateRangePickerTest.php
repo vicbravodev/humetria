@@ -66,6 +66,8 @@ it('filters the trail by a first day typed in the field, once the field is left'
 });
 
 it('picks the two ends of the period in one calendar and closes it', function (): void {
+    // Mid-month, so the two ends are different days of the month the calendar opens on (on the 1st they were the same).
+    $this->travelTo('2026-11-25 18:00:00');
     rangeTrail();
     $today = now('America/Mexico_City');
     // Both ends inside the month the calendar opens on, and after the older entry.
