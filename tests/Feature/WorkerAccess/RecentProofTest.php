@@ -116,6 +116,7 @@ it('asks for a recent proof on exactly the delicate pages and forms of the perso
         'portal.hiring.vacancies.show',
         'portal.internal-jobs.apply',
         'portal.internal-jobs.mine',
+        'portal.notice-preferences.update',
         'portal.onboarding.data.update',
         'portal.onboarding.documents.store',
         'portal.onboarding.show',
