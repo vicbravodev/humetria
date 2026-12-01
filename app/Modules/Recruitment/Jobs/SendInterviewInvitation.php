@@ -14,7 +14,6 @@ use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Recruitment\Support\IcsInvite;
 use App\Modules\Recruitment\Support\InterviewRecipients;
 use App\Modules\Tenancy\Contracts\Companies;
-use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\CompanySummary;
 use App\Modules\WorkerAccess\Data\PortalNotice;
 use Carbon\CarbonImmutable;
@@ -43,14 +42,12 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
 
     /**
      * @param  string  $recipient  self::CANDIDATE or the key of an interviewer (`user:{id}`, `employee:{uuid}`)
-     * @param  int  $organizerId  the member who scheduled it: their email goes as the organizer of the event
      * @param  bool  $whatsApp  false when only the place or the link changed: its template says «cambió la fecha»
      */
     public function __construct(
         public readonly string $tenantId,
         public readonly string $interviewId,
         public readonly string $recipient,
-        public readonly int $organizerId,
         public readonly bool $whatsApp = true,
     ) {}
 
@@ -60,14 +57,14 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
      * @param  list<string>  $interviewerKeys
      * @param  bool  $whatsApp  whether the candidate also gets it by WhatsApp (an interviewer never does)
      */
-    public static function toEveryone(Interview $interview, array $interviewerKeys, int $organizerId, bool $whatsApp = true): void
+    public static function toEveryone(Interview $interview, array $interviewerKeys, bool $whatsApp = true): void
     {
         foreach ([self::CANDIDATE, ...$interviewerKeys] as $recipient) {
-            self::dispatch($interview->tenant_id, $interview->id, $recipient, $organizerId, $whatsApp);
+            self::dispatch($interview->tenant_id, $interview->id, $recipient, $whatsApp);
         }
     }
 
-    public function handle(Companies $companies, Members $members, InterviewRecipients $recipients, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
+    public function handle(Companies $companies, InterviewRecipients $recipients, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
         $loaded = $recipients->load($this->interviewId);
@@ -78,9 +75,7 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
         }
 
         [$interview, $application, $candidate, $vacancy] = $loaded;
-
-        $organizer = $members->find($this->organizerId)->email ?? config()->string('mail.from.address');
-        $ics = fn (string $to): string => IcsInvite::for($interview, $organizer, $to, "Entrevista para {$vacancy->title} en {$company->tradeName}");
+        $ics = fn (string $to): string => IcsInvite::for($interview, $to, "Entrevista para {$vacancy->title} en {$company->tradeName}");
         $details = self::details($interview);
 
         if ($this->recipient === self::CANDIDATE) {

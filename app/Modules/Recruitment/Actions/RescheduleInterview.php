@@ -52,7 +52,7 @@ final readonly class RescheduleInterview
         $interview->refresh();
 
         Log::info('recruitment.interview_rescheduled', ['interview_id' => $interview->id, 'sequence' => $interview->sequence, 'by' => $by]);
-        SendInterviewInvitation::toEveryone($interview, array_values(InterviewInterviewer::query()->where('interview_id', $interview->id)->get()->map(fn (InterviewInterviewer $interviewer): string => $interviewer->interviewer_key)->all()), $by, $moved);
+        SendInterviewInvitation::toEveryone($interview, array_values(InterviewInterviewer::query()->where('interview_id', $interview->id)->get()->map(fn (InterviewInterviewer $interviewer): string => $interviewer->interviewer_key)->all()), $moved);
 
         return $interview;
     }

@@ -239,7 +239,7 @@ it('schedules an interview in UTC with its interviewers, and invites the candida
         ->and($mail->rawAttachments[0]['name'])->toBe('entrevista.ics')
         ->and($mail->rawAttachments[0]['options']['mime'])->toBe('text/calendar; method=REQUEST; charset=UTF-8')
         ->and($mail->rawAttachments[0]['data'])->toBe($toCandidate->ics)
-        ->and($toCandidate->ics)->toContain("UID:{$interview->id}@humetria", 'SEQUENCE:0', 'DTSTART:20261201T180000Z', 'ORGANIZER:mailto:'.$this->owner->email)
+        ->and($toCandidate->ics)->toContain("UID:{$interview->id}@humetria", 'SEQUENCE:0', 'DTSTART:20261201T180000Z', 'ORGANIZER;CN="'.config('mail.from.name').'":mailto:'.config('mail.from.address'))
         // The personal link (a credential) and the interviewers' emails stay out of the file everyone gets.
         ->and(unfoldIcs($toCandidate->ics))->toContain('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:oscar@example.com')
         ->and($toCandidate->ics)->not->toContain(route('careers.status.show', 'acme'), 'laura@acme.mx', 'jesus@acme.mx');

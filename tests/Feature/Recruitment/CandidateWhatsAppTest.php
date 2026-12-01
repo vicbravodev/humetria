@@ -239,7 +239,7 @@ it('invites by WhatsApp to an interview, and says when it changed, in the compan
     $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id,
         'starts_at' => '2026-12-01 15:05:00', 'ends_at' => '2026-12-01 16:05:00', 'sequence' => $sequence]);
 
-    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewInvitation($this->tenant->id, $interview->id, App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE, 0), 'handle']);
+    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewInvitation($this->tenant->id, $interview->id, App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE), 'handle']);
 
     expect(sentNotices())->toBe([[$template, $parameters]]);
 })->with([
@@ -272,7 +272,7 @@ it('tells by WhatsApp, after the mail, that an interview was cancelled and of wh
     $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id,
         'starts_at' => '2026-12-01 15:05:00', 'ends_at' => '2026-12-01 16:05:00', 'sequence' => 1, 'cancelled_at' => now()]);
 
-    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewCancellation($this->tenant->id, $interview->id, App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE, 0), 'handle']);
+    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewCancellation($this->tenant->id, $interview->id, App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE), 'handle']);
 
     expect(sentNotices())->toBe([['interview_cancelled_v1', ['Acme', 'Técnico electricista', 'martes 1 de diciembre']]]);
     Illuminate\Support\Facades\Notification::assertSentOnDemandTimes(App\Modules\Recruitment\Notifications\InterviewCancelled::class, 1);
@@ -283,7 +283,7 @@ it('never writes by WhatsApp to an interviewer', function (): void {
     $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id]);
     $employee = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'entrevista@acme.test', 'mobile' => '+528112345678']);
 
-    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewInvitation($this->tenant->id, $interview->id, "employee:{$employee->id}", 0), 'handle']);
+    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewInvitation($this->tenant->id, $interview->id, "employee:{$employee->id}"), 'handle']);
 
     expect(SentCandidateNotice::query()->count())->toBe(0);
 });

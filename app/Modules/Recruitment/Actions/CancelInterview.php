@@ -44,7 +44,7 @@ final readonly class CancelInterview
             $interview = Interview::query()->findOrFail($interviewId);
             $this->audit->handle('recruitment.interview_cancelled', $interview, ['application_id' => $interview->application_id]);
             Log::info('recruitment.interview_cancelled', ['interview_id' => $interview->id, 'application_id' => $interview->application_id, 'by' => $by]);
-            SendInterviewCancellation::toEveryone($interview, array_values(InterviewInterviewer::query()->where('interview_id', $interview->id)->get()->map(fn (InterviewInterviewer $interviewer): string => $interviewer->interviewer_key)->all()), $by);
+            SendInterviewCancellation::toEveryone($interview, array_values(InterviewInterviewer::query()->where('interview_id', $interview->id)->get()->map(fn (InterviewInterviewer $interviewer): string => $interviewer->interviewer_key)->all()));
         });
     }
 }

@@ -11,7 +11,6 @@ use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Recruitment\Support\IcsInvite;
 use App\Modules\Recruitment\Support\InterviewRecipients;
 use App\Modules\Tenancy\Contracts\Companies;
-use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\WorkerAccess\Data\PortalNotice;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -34,13 +33,11 @@ final class SendInterviewCancellation implements ShouldQueue, ShouldQueueAfterCo
 
     /**
      * @param  string  $recipient  SendInterviewInvitation::CANDIDATE or the key of an interviewer
-     * @param  int  $organizerId  the member who cancelled it: their email goes as the organizer of the event
      */
     public function __construct(
         public readonly string $tenantId,
         public readonly string $interviewId,
         public readonly string $recipient,
-        public readonly int $organizerId,
     ) {}
 
     /**
@@ -48,14 +45,14 @@ final class SendInterviewCancellation implements ShouldQueue, ShouldQueueAfterCo
      *
      * @param  list<string>  $interviewerKeys
      */
-    public static function toEveryone(Interview $interview, array $interviewerKeys, int $organizerId): void
+    public static function toEveryone(Interview $interview, array $interviewerKeys): void
     {
         foreach ([SendInterviewInvitation::CANDIDATE, ...$interviewerKeys] as $recipient) {
-            self::dispatch($interview->tenant_id, $interview->id, $recipient, $organizerId);
+            self::dispatch($interview->tenant_id, $interview->id, $recipient);
         }
     }
 
-    public function handle(Companies $companies, Members $members, InterviewRecipients $recipients, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
+    public function handle(Companies $companies, InterviewRecipients $recipients, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
         $loaded = $recipients->load($this->interviewId);
@@ -65,8 +62,7 @@ final class SendInterviewCancellation implements ShouldQueue, ShouldQueueAfterCo
         }
 
         [$interview, $application, $candidate, $vacancy] = $loaded;
-        $organizer = $members->find($this->organizerId)->email ?? config()->string('mail.from.address');
-        $ics = fn (string $to): string => IcsInvite::for($interview, $organizer, $to, "Entrevista para {$vacancy->title} en {$company->tradeName}");
+        $ics = fn (string $to): string => IcsInvite::for($interview, $to, "Entrevista para {$vacancy->title} en {$company->tradeName}");
         $details = SendInterviewInvitation::details($interview);
 
         if ($this->recipient === SendInterviewInvitation::CANDIDATE) {

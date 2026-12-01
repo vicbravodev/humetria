@@ -164,7 +164,7 @@ it('sends no invitation still in the queue once the interview was cancelled', fu
     resolve(CancelInterview::class)->handle($this->interview->id, $this->owner->id);
 
     foreach ([SendInterviewInvitation::CANDIDATE, ...$this->team] as $recipient) {
-        app()->call([new SendInterviewInvitation($this->a->id, $this->interview->id, $recipient, $this->owner->id), 'handle']);
+        app()->call([new SendInterviewInvitation($this->a->id, $this->interview->id, $recipient), 'handle']);
     }
 
     Notification::assertSentOnDemandTimes(InterviewScheduled::class, 3);
@@ -246,4 +246,20 @@ it('locks the interview before it looks for scorecards, and only then cancels it
     $update = $queries->search(fn (string $query): bool => str_starts_with($query, 'update "interviews"'));
     expect($lock)->toBeInt()->and($check)->toBeGreaterThan($lock)->and($update)->toBeGreaterThan($check)
         ->and($queries[$update])->not->toContain('scorecards');
+});
+
+it('gives the invitation, the new time and the cancellation the same organizer, whoever did each: the company\'s sender', function (): void {
+    config(['mail.from.address' => 'avisos@humetria.mx', 'mail.from.name' => 'Humetría']);
+    $organizer = fn (string $ics): array => array_values(array_filter(explode("\r\n", str_replace("\r\n ", '', $ics)), fn (string $line): bool => str_starts_with($line, 'ORGANIZER')));
+    // Scheduled by the owner in beforeEach (with the old config), so it is sent again now; moved and cancelled by Laura.
+    Notification::fake();
+    $this->actingAs($this->laura);
+    resolve(RescheduleInterview::class)->handle($this->interview, new InterviewSlot(
+        CarbonImmutable::parse('2026-12-02 15:00:00'), CarbonImmutable::parse('2026-12-02 16:00:00'), 'Planta', null), $this->laura->id);
+    resolve(CancelInterview::class)->handle($this->interview->id, $this->laura->id);
+
+    $moved = Notification::sent(new AnonymousNotifiable, InterviewScheduled::class, fn ($mail, $channels, AnonymousNotifiable $to): bool => $to->routes['mail'] === 'oscar@example.com')->sole();
+    expect($organizer($moved->ics))->toBe(['ORGANIZER;CN="Humetría":mailto:avisos@humetria.mx'])
+        ->and($organizer(cancellationTo('oscar@example.com')->ics))->toBe(['ORGANIZER;CN="Humetría":mailto:avisos@humetria.mx'])
+        ->and($organizer(cancellationTo('jesus@acme.mx')->ics))->toBe(['ORGANIZER;CN="Humetría":mailto:avisos@humetria.mx']);
 });

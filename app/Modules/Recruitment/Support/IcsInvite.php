@@ -12,13 +12,14 @@ use Carbon\CarbonImmutable;
  * interview, so a new time reaches every calendar as an update of the same event; times in UTC; lines of 75 octets at
  * most, folded without splitting a character, and CRLF. Each person gets their own file, with themselves as its only
  * attendee (iTIP asks a REQUEST for one): it never carries anyone else's address, nor a personal link. A cancelled
- * interview goes as a CANCEL of the same UID, with the sequence its cancellation raised.
+ * interview goes as a CANCEL of the same UID, with the sequence its cancellation raised. The organizer is always the company's
+ * sender (mail.from), never who scheduled, moved or cancelled it: a calendar takes a CANCEL only from the event's organizer.
  */
 final readonly class IcsInvite
 {
     private const int OCTETS = 75; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public static function for(Interview $interview, string $organizerEmail, string $attendeeEmail, string $summary): string
+    public static function for(Interview $interview, string $attendeeEmail, string $summary): string
     {
         $where = $interview->location ?? $interview->meeting_url;
         $cancelled = $interview->cancelled_at !== null;
@@ -37,7 +38,7 @@ final readonly class IcsInvite
             'SUMMARY:'.self::text($summary),
             ...($where === null ? [] : ['LOCATION:'.self::text($where)]),
             ...($interview->meeting_url === null ? [] : ["URL:{$interview->meeting_url}"]),
-            "ORGANIZER:mailto:{$organizerEmail}",
+            'ORGANIZER;CN="'.str_replace('"', '', config()->string('mail.from.name')).'":mailto:'.config()->string('mail.from.address'),
             "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:{$attendeeEmail}",
             $cancelled ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED',
             'END:VEVENT',
