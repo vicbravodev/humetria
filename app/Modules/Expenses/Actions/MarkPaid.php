@@ -11,6 +11,7 @@ use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\Decider;
+use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\ProofClosing;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -20,11 +21,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Accounting, or the owner in its place, records that an approved reimbursement was paid (diseño §5.1): the platform moves
- * no money. It is settled, and the audit trail keeps who did it.
+ * no money. It is settled, the audit trail keeps who did it, and the person is told.
  */
 final readonly class MarkPaid
 {
-    public function __construct(private AccountingStep $step, private RecordAudit $audit) {}
+    public function __construct(private AccountingStep $step, private RecordAudit $audit, private ExpenseNotifier $notifier) {}
 
     /**
      * @throws ModelNotFoundException<ExpenseRequest>
@@ -54,6 +55,7 @@ final readonly class MarkPaid
         });
 
         Log::info('expenses.marked_paid', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'amount_cents' => $request->amount_cents, 'paid_cents' => ProofClosing::toPay($request), 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner]);
+        $this->notifier->moved($request);
 
         return $request;
     }
