@@ -93,7 +93,7 @@ it('counts in one query', function (): void {
     expect($this->source->count($this->hr))->toBe(3);
 });
 
-it('reads its rows in five queries whatever their number', function (): void {
+it('reads its rows in six queries whatever their number', function (): void {
     foreach (range(1, 3) as $day) {
         escalatedLeave(Employee::factory()->create(['tenant_id' => $this->tenant->id]), ['starts_on' => "2026-12-0{$day}", 'ends_on' => "2026-12-0{$day}"]);
     }
@@ -101,8 +101,8 @@ it('reads its rows in five queries whatever their number', function (): void {
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->hr);
 
-    // The requests, the people and their areas, the work centers and the company's slug.
-    $this->expectsDatabaseQueryCount(5);
+    // The requests, the corrected start dates, the people and their areas, the work centers and the company's slug.
+    $this->expectsDatabaseQueryCount(6);
     expect($this->source->items($this->hr, 10))->toHaveCount(3);
 });
 

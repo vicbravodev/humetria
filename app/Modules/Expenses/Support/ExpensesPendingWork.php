@@ -19,7 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * What Gastos leaves in Pendientes for whoever approves as accounting: the advances to release and the reviews with a
  * receipt left to look at, the one that has waited longest first, due after the company's business days. Never what the
- * person asked for themself, save the owner with nobody else approving as accounting (as AccountingStep decides).
+ * person asked for themself, nor anything for whom the roster cannot tell apart, save the owner with nobody else approving
+ * as accounting (as AccountingStep decides).
  */
 final readonly class ExpensesPendingWork implements PendingWork
 {
@@ -73,8 +74,9 @@ final readonly class ExpensesPendingWork implements PendingWork
     {
         $own = $this->roster->idsByEmail($user->email);
 
+        // Whom the roster cannot tell apart from whoever asked decides nothing, so nothing waits on them (money A4).
         return ExpenseRequest::whereWaitingOnAccounting(ExpenseRequest::query())
-            ->when($own !== [] && ! $this->accounting->ownerAlone($user->id), fn (Builder $requests) => $requests->whereNotIn('employee_id', $own));
+            ->unless($this->accounting->ownerAlone($user->id), fn (Builder $requests) => $own === [] ? $requests->whereRaw('false') : $requests->whereNotIn('employee_id', $own));
     }
 
     /** «Anticipo por $12,840.00 MXN», «Reembolso por $950.50 MXN» or, of an advance being proven, «Comprobación por revisar». */

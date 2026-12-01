@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Support\EffectiveMarks;
+use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -314,5 +317,79 @@ describe('reading a period of any length', function (): void {
             ])
             ->and($saturdayEnd->id)->not->toBeIn(array_merge([], ...array_values($days[$this->ana->id])))
             ->and(EffectiveMarks::byDayBetween([], CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-20')))->toBe([]);
+    });
+});
+
+describe('a shift that starts near midnight (hallazgo ASI-A1)', function (): void {
+    /** Ana's shift: 7 h from 23:00 Monday to Saturday, or from 00:00 when `$start` says so; Sunday rests. */
+    function nightShift(object $test, int $start = 1380): ScheduleTimeline
+    {
+        AttendanceSchedule::factory()->create([
+            'tenant_id' => $test->tenant->id, 'employee_id' => $test->ana->id, 'shift_type' => ShiftType::Night,
+            'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0],
+            'starts_by_weekday' => [1 => $start, 2 => $start, 3 => $start, 4 => $start, 5 => $start, 6 => $start, 7 => null],
+        ]);
+
+        return ScheduleTimeline::of([$test->ana->id]);
+    }
+
+    it('puts a start after midnight, late for the night before, on the day of that shift', function (): void {
+        $schedules = nightShift($this);
+        $late = anaMarks($this, MarkType::Start, '2026-11-10 00:10');
+        $lateEnd = anaMarks($this, MarkType::End, '2026-11-10 07:00');
+        $onTime = anaMarks($this, MarkType::Start, '2026-11-10 23:00');
+        $end = anaMarks($this, MarkType::End, '2026-11-11 06:00');
+
+        expect(array_map(markIds(...), EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'), $schedules)))->toBe([
+            '2026-11-09' => [$late->id, $lateEnd->id],
+            '2026-11-10' => [$onTime->id, $end->id],
+        ]);
+    });
+
+    it('puts a start a few minutes before a shift of 00:00 on the day of that shift, across the week\'s edge', function (): void {
+        $schedules = nightShift($this, 0);
+        $early = anaMarks($this, MarkType::Start, '2026-11-08 23:55');
+        $end = anaMarks($this, MarkType::End, '2026-11-09 07:00');
+
+        expect(array_map(markIds(...), EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-09'), $schedules)))->toBe(['2026-11-09' => [$early->id, $end->id]])
+            ->and(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-08'), $schedules))->toBe([]);
+    });
+
+    it('keeps a start on its own date when no shift starts within 4 hours of it, or with no start times', function (): void {
+        $schedules = nightShift($this);
+        // 4 h 05 late for Monday's 23:00, and 18 h 55 early for Tuesday's: it stays on Tuesday.
+        $tuesday = anaMarks($this, MarkType::Start, '2026-11-10 03:05');
+        $withoutTimes = ScheduleTimeline::of([]);
+
+        expect(array_keys(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'), $schedules)))->toBe(['2026-11-10'])
+            ->and(array_keys(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'), $withoutTimes)))->toBe(['2026-11-10'])
+            ->and(markIds(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'))['2026-11-10']))->toBe([$tuesday->id]);
+    });
+
+    it('takes a start exactly 4 hours late for the night before as that night\'s', function (): void {
+        $schedules = nightShift($this);
+        $late = anaMarks($this, MarkType::Start, '2026-11-10 03:00');
+
+        expect(array_map(markIds(...), EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'), $schedules)))->toBe(['2026-11-09' => [$late->id]]);
+    });
+
+    it('reads no shift on a rest day, even when it keeps a start time', function (): void {
+        // Sunday rests (0 minutes) with 23:00 written: a start on Monday at 00:10 is Monday's, not a Sunday night.
+        AttendanceSchedule::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id,
+            'minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0],
+            'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => 1380],
+        ]);
+        anaMarks($this, MarkType::Start, '2026-11-09 00:10');
+
+        expect(array_keys(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-09'), ScheduleTimeline::of([$this->ana->id]))))->toBe(['2026-11-09']);
+    });
+
+    it('keeps a day shift\'s evening start on its own date, nearer the next morning than its own', function (): void {
+        // 08:00 every day: a start at 21:00 is 11 h before the next and 13 h after its own, both past 4 h.
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+        anaMarks($this, MarkType::Start, '2026-11-10 21:00');
+
+        expect(array_keys(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'), ScheduleTimeline::of([$this->ana->id]))))->toBe(['2026-11-10']);
     });
 });

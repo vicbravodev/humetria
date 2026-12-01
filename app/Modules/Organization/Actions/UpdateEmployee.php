@@ -27,6 +27,7 @@ final readonly class UpdateEmployee
             ]);
 
             Placement::announceMove($employee, $from, $data->workCenterId);
+            Placement::announceStartDate($employee);
 
             // sort() also renumbers the keys, so the list stays a list once updated_at is taken out.
             $changed = array_diff(array_keys($employee->getChanges()), ['updated_at']);

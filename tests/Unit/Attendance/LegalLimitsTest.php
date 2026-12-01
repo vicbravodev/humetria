@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Support\LegalLimits;
+use Carbon\CarbonImmutable;
 
 mutates(LegalLimits::class);
 
@@ -52,3 +53,11 @@ it('keeps the fixed limits of arts. 66 and 68', function (): void {
         ->and(LegalLimits::DAY_TOTAL_MAX)->toBe(720)
         ->and(LegalLimits::TRIPLE_WEEKLY_MAX)->toBe(240);
 });
+
+it('takes the limits of a week that crosses the year from its Sunday\'s year, the lower maximum (criterio 2.1)', function (string $monday, int $year): void {
+    expect(LegalLimits::yearOfWeek(CarbonImmutable::parse($monday)))->toBe($year);
+})->with([
+    'Monday 28 December 2026 to Sunday 3 January 2027' => ['2026-12-28', 2027],
+    'the week before' => ['2026-12-21', 2026],
+    'the first week of 2027' => ['2027-01-04', 2027],
+]);

@@ -12,4 +12,7 @@ interface PendingRequests
 {
     /** Whoever asks says whether the company uses Vacaciones: this only counts. */
     public function waiting(): int;
+
+    /** The corrected start dates RH has not confirmed yet (criterio C-21): a count, never whose. */
+    public function startDatesToConfirm(): int;
 }

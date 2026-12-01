@@ -5,8 +5,7 @@ import ImportActions from '@/components/organization/import-actions';
 import ImportDefaultCenter from '@/components/organization/import-default-center';
 import ImportErrors from '@/components/organization/import-errors';
 import ImportFileField from '@/components/organization/import-file-field';
-import ImportChanges from '@/components/organization/import-changes';
-import ImportWarnings from '@/components/organization/import-warnings';
+import ImportPreview from '@/components/organization/import-preview';
 import ImportStats from '@/components/organization/import-stats';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/employees/import';
@@ -55,16 +54,9 @@ export default function ImportForm({
                             {summary !== undefined && (
                                 <ImportStats summary={summary} />
                             )}
-                            {summary?.status === 'ready' &&
-                                summary.warnings !== undefined && (
-                                    <ImportWarnings
-                                        warnings={summary.warnings}
-                                    />
-                                )}
-                            {summary?.status === 'ready' &&
-                                summary.changes !== undefined && (
-                                    <ImportChanges changes={summary.changes} />
-                                )}
+                            {summary?.status === 'ready' && (
+                                <ImportPreview summary={summary} />
+                            )}
                             {summary?.status === 'invalid' && (
                                 <ImportErrors summary={summary} />
                             )}

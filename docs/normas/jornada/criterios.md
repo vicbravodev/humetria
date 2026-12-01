@@ -51,7 +51,9 @@ texto aceptado y su versión, y la **conformidad semanal** del registro.
 **2.1 Jornada ordinaria semanal máxima, por año** · Norma · art. 59 y transitorio segundo
 
 48 h en 2026, 46 en 2027, 44 en 2028, 42 en 2029 y 40 en 2030, «a partir del 1 de enero del año que corresponda».
-Es una **tabla por año**, no una constante.
+Es una **tabla por año**, no una constante. Una semana (de lunes a domingo, 5.2) que cruza el 1 de enero toma los límites del año de su
+**domingo**: el máximo ordinario menor, la lectura más favorable a la persona trabajadora (art. 18). Así, la semana del lunes
+28 de diciembre de 2026 al domingo 3 de enero de 2027 ya se cuenta con 46 h y el tope de horas extra de 2027.
 
 **2.2 Jornada diaria máxima** · Norma · art. 61: 8 h diurna, 7 h nocturna, 7.5 h mixta.
 
@@ -75,6 +77,10 @@ mientras está por verificar.
 
 **2.5 Día de descanso y prima dominical** · Norma · art. 69 («por cada seis días de trabajo [...] por lo menos, un día
 de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un veinticinco por ciento, por lo menos»).
+Un horario se guarda solo con **al menos un día de descanso** (0 horas) a la semana: el formulario rechaza uno de siete días
+de trabajo. Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
+domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Las horas de ese día se cuentan
+como dice 2.9.
 
 **2.6 Distribución del horario por acuerdo** · Norma · art. 58, segundo párrafo: la jornada «podrá ser distribuida de
 común acuerdo». El horario de cada persona es un dato propio, no uno por empresa.
@@ -87,10 +93,10 @@ pasada, para corregir un registro, y entonces la bitácora guarda el horario que
 que firmó y el reporte de esas semanas); la primera fecha posible es el lunes siguiente a la última semana confirmada u
 objetada, y las semanas sin responder sí se pueden corregir. Un lote de personas empieza todo en una sola fecha. Los
 horarios que existían antes de las fechas de inicio valen «desde siempre». Un día anterior al primer horario de una persona
-no tiene horario (se cuenta como quien no lo tiene: 8 h diarias sin descanso). Un turno que cruza la medianoche el día del
+no tiene horario (se cuenta como quien no lo tiene: 8 h diarias y el domingo de descanso). Un turno que cruza la medianoche el día del
 cambio pertenece al día en que empezó, y se lee con el horario de ese día. **Fuera de la vigencia**, por ahora: la
 tolerancia de retardo y la política de la empresa (4.1), que se leen siempre con su valor de hoy. El tipo de turno de una
-semana con cambio a mitad se toma del horario vigente su domingo (hoy no cambia ningún cálculo, 2.9).
+semana con cambio a mitad se toma del horario vigente su domingo, y fija el máximo ordinario de cada día de esa semana (2.9).
 
 *Hora de entrada y retardo* · Interpretación · la LFT no fija una tolerancia de retardo ni obliga a registrar la hora de
 entrada. Humetría deja que RH escriba, si quiere, la hora de entrada de cada día del horario y que la empresa fije una
@@ -108,8 +114,8 @@ en el artículo 66», y el art. 66 se alcanza gradualmente (9 h en 2027). Humetr
 tope de ese año** y marca como triple lo que lo supere, hasta 4 h por semana. Si la STPS o un criterio posterior lo
 leen distinto, se cambia aquí y en la tabla por año.
 
-**2.9 Qué es tiempo extra en una semana** · Interpretación · arts. 58, 59, 66, 68 y 69 · *pendiente de revisión del
-usuario*
+**2.9 Qué es tiempo extra en una semana** · Interpretación · arts. 58, 59, 61, 66, 68 y 69 · decisión del dueño, 2026-11-30
+(D6) para los turnos nocturno y mixto
 
 La ley fija los topes pero no dice cómo se cuenta el extra de cada día. Humetría lo cuenta así, en minutos y sin
 redondear:
@@ -117,19 +123,29 @@ redondear:
 - El tiempo extra de un día es lo trabajado **por encima de lo programado ese día**. Un día corto no se compensa con el
   extra de otro.
 - Lo trabajado en un **día de descanso** se cuenta aparte (para el pago del art. 73) y no es tiempo extra.
-- Lo programado es ordinario aunque un día pase del máximo diario del art. 61, porque el horario se distribuye por
+- Lo trabajado en un **día festivo** (los del art. 74 y los que la empresa agregó en Vacaciones y permisos) se cuenta como
+  cualquier día de su horario, porque el salario de ese día ya lo cubre, y el reporte lo señala («Trabajó en día festivo
+  (art. 75)») para que RH pague el doble del art. 75.
+- En el turno **diurno**, lo programado es ordinario aunque un día pase de 8 h, porque el horario se distribuye por
   acuerdo (2.6). Pero si la suma de lo ordinario de la semana rebasa el **máximo semanal del año** (2.1), el exceso pasa
   a tiempo extra, del día en que se cruza el máximo en adelante.
-- Consecuencia para los turnos **nocturno y mixto** (*pendiente de revisión del usuario*): el tipo de turno no cambia el
-  cálculo. Una persona de turno nocturno programada 6 × 8 h en 2026 (48 h) no tiene tiempo extra; la lectura estricta del
-  art. 61 (7 h la nocturna) le daría 1 h extra cada día, 6 h a la semana. Si se adopta esa lectura, se cambia aquí y en
-  la calculadora.
+- En los turnos **nocturno y mixto**, lo ordinario de un día llega como máximo a su jornada del art. 61: **7 h la nocturna
+  y 7 h 30 min la mixta**. Lo trabajado por encima es tiempo extra aunque el horario lo programe. Una persona de turno
+  nocturno programada 6 × 8 h en 2026 tiene 1 h extra cada día, 6 h a la semana. *Justificación:* el art. 61 fija la
+  duración máxima de cada jornada por su tipo («siete [horas] la nocturna y siete horas y media la mixta»), y la
+  distribución por acuerdo del art. 59 se pensó para repartir las horas de la semana (el sábado libre), no para alargar
+  una jornada nocturna, cuyo límite menor protege la salud de quien trabaja de noche; ante la duda, la lectura más
+  favorable a la persona trabajadora (art. 18). Decisión del dueño, 2026-11-30 (D6); la mixta sigue la misma regla porque
+  el art. 61 la fija en la misma frase. El tope semanal del año (2.1) sigue aplicando a lo ordinario que quede.
 - Lo trabajado en día de descanso no cuenta para el tope semanal de tiempo extra ni para el aviso de más de 4 días con
   extra.
 - El extra de la semana se paga **doble hasta el tope semanal del año** (2.3) y **triple lo que lo rebase** (2.4, 2.8).
   Si el triple pasa de 4 h a la semana, se avisa: esos minutos siguen contando como triple, porque trabajados se pagan.
 - Se avisa también cuando un día pasa de 12 h trabajadas (incluso en descanso), cuando un día tiene más de 4 h extra y
   cuando hay extra en más de 4 días de la semana.
+- Quien **no tiene horario** vigente se cuenta con 8 h cada día (la jornada diurna del art. 61) y el **domingo de descanso**
+  (art. 69: «se procurará que el día de descanso semanal sea el domingo»): un domingo trabajado es día de descanso trabajado
+  (art. 73), no tiempo extra. Decisión del dueño, 2026-11-30.
 - Un **día sin cubrir** (5.2) no es un día corto ni cambia el cálculo del extra: solo impide confirmar la semana. Quien no
   tiene horario vigente ese día (ninguno, o un día anterior a su primer horario, 2.6) no tiene días sin cubrir.
 
@@ -222,6 +238,15 @@ abierto», `day_open`: la última jornada sin marca de fin): «Día abierto» ha
 día sin ninguna marca. Aplica a las empresas con el módulo de Vacaciones y permisos (sin él nadie puede justificar el día, y no aplica); la plataforma puede apagar el bloqueo (`attendance.week.block_uncovered_days`)
 y entonces solo lo registra. La persona puede objetar la semana, pedir una corrección (agregar la marca que falta) o pedir a
 Recursos Humanos que registre la ausencia como permiso. *Decisión del dueño, 2026-11-24: solo con Vacaciones y permisos.*
+
+*Salida olvidada* · Humetría · decisión del dueño, 2026-11-30 (D1) · una jornada abierta **16 horas o más**
+(`attendance.punch.forgotten_end_hours`) perdió su salida: la persona ya puede marcar una **entrada nueva**, y Marcar solo le
+ofrece esa. La jornada anterior queda «Sin marca de fin», con las horas de sus tramos cerrados y nada del tramo abierto (sin
+horas extra), para que Recursos Humanos la corrija o la persona pida la corrección; su salida o una pausa ya no se aceptan, para
+que nadie registre una jornada de 24 horas por cerrar la anterior. Las 16 horas dejan pasar la jornada más larga legal (12 h,
+art. 68) con sus pausas. Lo mismo vale para una marca sin conexión. Una corrección sí puede cerrar una jornada real de 16 horas
+o más (lo que rebasa un límite se registra, no se bloquea, 2.3). La semana con un día así no se confirma («Día abierto»,
+`day_open`), con o sin Vacaciones y permisos, hasta que se corrija.
 
 **5.3 Nivel de evidencia por marca** · Humetría · cada marca guarda cómo se hizo (QR más geocerca, solo geocerca, solo QR,
 navegador de confianza, remoto, en campo, corrección) y el reporte lo muestra. «Fuerte» es la marca **completa para su
@@ -340,3 +365,18 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     llega a una semana objetada la deja objetada. **⚠ pendiente del usuario.**
 - 2026-11-25 · v0.6 · **4.2.1** el QR se exige por tipo de marca: entrada y salida por omisión; salida a comer y regreso, opcional
   (decisión del dueño, 2026-11-25).
+- 2026-11-30 · v0.7 · cierre de la auditoría de 2026-11-30 (decisiones D1 y D6 del dueño):
+  - **2.9**: el turno nocturno es ordinario hasta 7 h al día y el mixto hasta 7 h 30 min; lo que pase es tiempo extra (D6).
+    Se quita el «pendiente» de 2.9 sobre los turnos nocturno y mixto.
+  - **5.2**: se agrega «Salida olvidada»: tras 16 h abierta, la jornada admite una entrada nueva y queda sin salida, sin horas
+    extra, para corrección (D1).
+  - **2.1**: una semana que cruza el 1 de enero toma los límites del año de su domingo.
+  - **2.5 y 2.9**: el reporte señala el domingo trabajado (prima dominical, art. 71) y el festivo trabajado (art. 75).
+  - **2.5**: un horario sin día de descanso no se guarda (art. 69).
+  - **3.3.1**: una marca sin conexión declarada antes de la baja de la persona se acepta aunque llegue después: la baja revoca
+    sus llaves al instante y la firma prueba que marcó antes. Una declarada después de la baja se rechaza.
+  - **5.4**: Recursos Humanos puede **agregar** una marca que falta, sin solicitud previa y siempre con su nota (también a
+    quien se dio de baja, que ya no puede pedirla): es una marca nueva de corrección, a la hora local de su centro, que no
+    deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
+  - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
+    Se resuelve el «pendiente» de v0.3 sobre «Sin horario».

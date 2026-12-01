@@ -6,9 +6,11 @@ use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\CorrectMarkDirectly;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -73,6 +75,36 @@ describe('the action', function (): void {
         expect($week->fresh()?->status)->toBe(WeekStatus::Pending);
     });
 
+    it('reopens the answered week of the night a start after midnight belongs to', function (): void {
+        AttendanceSchedule::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'shift_type' => ShiftType::Night,
+            'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 0, 7 => 420],
+            'starts_by_weekday' => [1 => 1380, 2 => 1380, 3 => 1380, 4 => 1380, 5 => 1380, 6 => null, 7 => 1380],
+        ]);
+        // Sunday the 8th's night, entered on Monday at 00:10.
+        $late = directMark($this->ana, MarkType::Start, '2026-11-09 00:10');
+        $week = WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+
+        correctDirectly($this, '2026-11-09 00:05', mark: $late);
+
+        expect($week->fresh()?->status)->toBe(WeekStatus::Pending);
+    });
+
+    it('reopens the answered week of the shift a start before midnight belongs to', function (): void {
+        // A shift of 00:00 on Monday the 9th, entered on Sunday at 23:55: Monday's day, in the week of the 9th.
+        AttendanceSchedule::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'shift_type' => ShiftType::Night,
+            'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 0, 7 => 0],
+            'starts_by_weekday' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 6 => null, 7 => null],
+        ]);
+        $early = directMark($this->ana, MarkType::Start, '2026-11-08 23:55');
+        $week = WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-09']);
+
+        correctDirectly($this, '2026-11-08 23:50', mark: $early);
+
+        expect($week->fresh()?->status)->toBe(WeekStatus::Pending);
+    });
+
     it('corrects the marks of a person who left: they can no longer ask', function (): void {
         $this->ana->update(['deactivated_at' => now(), 'terminated_on' => '2026-11-04']);
 
@@ -87,6 +119,15 @@ describe('the action', function (): void {
 
         expect(fn () => correctDirectly($this, '2026-11-03 09:05'))->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe('mark_changed'))
             ->and(AttendanceMark::query()->where('corrects_mark_id', $this->start->id)->count())->toBe(1);
+    });
+
+    it('corrects the start of a day whose end was forgotten, while a start 16 hours or more later follows it', function (): void {
+        $forgotten = directMark($this->ana, MarkType::Start, '2026-11-04 08:00');
+        $next = directMark($this->ana, MarkType::Start, '2026-11-05 08:00');
+        directMark($this->ana, MarkType::End, '2026-11-05 16:00');
+
+        expect(correctDirectly($this, '2026-11-04 08:30', mark: $forgotten)->corrects_mark_id)->toBe($forgotten->id)
+            ->and(fn () => correctDirectly($this, '2026-11-04 20:00', mark: $next))->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe('sequence_invalid'));
     });
 
     it('requires a note of at least 10 characters', function (string $note): void {

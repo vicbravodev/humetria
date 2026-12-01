@@ -42,7 +42,8 @@ final readonly class BuildStatement
         $start = $month->startOfMonth()->startOfDay();
         $end = $start->addMonth();
 
-        $subscription = Subscription::query()->where('tenant_id', $tenantId)->first() ?? throw new InvalidStatement('company', 'Asigna un plan a la empresa antes de hacerle un estado de cuenta.');
+        // A month on or after the day a reduction takes effect is quoted at the reduced plan, even before the cut applies it.
+        $subscription = (Subscription::query()->where('tenant_id', $tenantId)->first() ?? throw new InvalidStatement('company', 'Asigna un plan a la empresa antes de hacerle un estado de cuenta.'))->asOf($start);
         $link = AccountCompany::query()->covering($start, $end)->where('tenant_id', $tenantId)->orderByDesc('starts_on')->first() ?? throw new InvalidStatement('company', 'Vincula la empresa a una cuenta antes de hacerle un estado de cuenta.');
         $this->guard($subscription, $end);
 
@@ -93,7 +94,8 @@ final readonly class BuildStatement
     }
 
     /**
-     * The WhatsApp messages the company was charged this month, as one line at the price stored on each usage line.
+     * The WhatsApp messages the company was charged the month before, as one line at the price stored on each usage line: they
+     * are billed in arrears, since the statement of a month is drafted on its first day, before its messages are sent.
      *
      * @return list<StatementLineData>
      *
@@ -104,7 +106,7 @@ final readonly class BuildStatement
         $totals = UsageEvent::query()->toBase()
             ->where('tenant_id', $tenantId)
             ->where('meter', UsageMeter::WHATSAPP)
-            ->whereDate('period_start', $start->toDateString())
+            ->whereDate('period_start', $start->subMonth()->toDateString())
             ->selectRaw('count(*) as messages, coalesce(sum(unit_price_micros), 0) as price, min(cost_currency) as first_currency, max(cost_currency) as last_currency')
             ->first();
 
@@ -120,7 +122,9 @@ final readonly class BuildStatement
 
         $price = is_numeric($totals->price) ? (int) $totals->price : 0;
 
-        return [new StatementLineData('whatsapp', 'Mensajes de WhatsApp', (int) round($price / 10_000), "{$messages} mensajes")];
+        $count = $messages === 1 ? '1 mensaje' : "{$messages} mensajes";
+
+        return [new StatementLineData('whatsapp', 'Mensajes de WhatsApp', Quote::divide($price, 10_000), "{$count} de ".ShortDate::month($start->subMonth()))];
     }
 
     /** @throws InvalidStatement */
@@ -140,7 +144,8 @@ final readonly class BuildStatement
     }
 
     /**
-     * The recurring charges in force during the month, and the one-time charges that fall in it and nobody billed yet.
+     * The recurring charges in force during the month, and the one-time charges dated up to its end that nobody billed yet:
+     * one dated in a month whose statement was already made goes on the next one.
      *
      * @return list<StatementLineData>
      */
@@ -151,7 +156,7 @@ final readonly class BuildStatement
             ->where('charge_on', '<', $end->toDateString())
             ->where(fn ($query) => $query
                 ->where(fn ($recurring) => $recurring->where('kind', ChargeKind::Recurring)->where(fn ($ends) => $ends->whereNull('ends_on')->orWhere('ends_on', '>=', $start->toDateString())))
-                ->orWhere(fn ($once) => $once->where('kind', ChargeKind::OneTime)->where('charge_on', '>=', $start->toDateString())->whereNull('billed_at')))
+                ->orWhere(fn ($once) => $once->where('kind', ChargeKind::OneTime)->whereNull('billed_at')))
             ->orderBy('kind', 'desc')
             ->orderBy('charge_on')
             ->orderBy('id')

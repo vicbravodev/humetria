@@ -110,3 +110,22 @@ it('marks in the table of changes the value that the file erases', function (): 
             }
             JS, true);
 });
+
+it('names who the file finds dado de baja and brings back whom HR marks, as it imports', function (bool $dark, bool $mobile): void {
+    $center = WorkCenter::query()->withoutGlobalScopes()->where('name', 'Planta Norte')->sole();
+    $luis = Employee::factory()->deactivated()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'name' => 'Luis Mora', 'email' => 'luis@acme.mx', 'employee_number' => 'L-1']);
+    $path = csvOnDisk("nombre,correo,celular,genero,centro_de_trabajo,area,puesto,numero_de_empleado\nLuis Mora,luis@acme.mx,,Hombre,Planta Norte,Producción,Operador,L-1\n");
+
+    visitPage('organization/employee-import', '/admin/acme/employees/import', $dark, $mobile, fn ($page) => $page
+        ->attach('file', $path)
+        ->press('Revisar archivo')
+        ->assertSee('1 persona dada de baja'))
+        ->assertSee('Luis Mora')
+        ->click('Reactivar al importar')
+        ->press('Importar 1 empleado')
+        ->assertScript(pathBecomes('/admin/acme/employees'), true)
+        ->assertSee('1 reactivado.')
+        ->assertNoJavaScriptErrors();
+
+    expect($luis->fresh()?->deactivated_at)->toBeNull();
+})->with(['light desktop' => [false, false], 'dark mobile' => [true, true]]);

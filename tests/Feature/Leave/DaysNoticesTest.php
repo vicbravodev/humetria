@@ -151,7 +151,7 @@ it('runs the warning with the daily grant, in every company that uses Vacaciones
 
 it('holds the notices of the 00:30 grant until 8 in the morning, and sends them at once by day', function (): void {
     config(['leave.expiring_notice_days' => 30]);
-    LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'extra_days' => 3, 'extra_expires_on' => '2026-04-01']);
+    LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'years_of_service' => 1, 'anniversary_on' => '2025-03-15', 'extra_days' => 3, 'extra_expires_on' => '2026-04-01']);
     $this->travelTo('2026-03-15 06:30:00');
     Queue::fake();
 

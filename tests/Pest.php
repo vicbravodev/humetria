@@ -480,6 +480,23 @@ function memberOf(Tenant $tenant, TenantRole $role): User
 }
 
 /**
+ * A new user who approves as accounting in `$tenant`, told apart by the roster: an active person of the company has their
+ * email (Gastos, money A4).
+ */
+function accountantOf(Tenant $tenant): User
+{
+    return inRoster(memberOf($tenant, TenantRole::Accounting), $tenant);
+}
+
+/** `$user`, with an active person of `$tenant` that has their email: whom the roster tells apart (Gastos, money A4). */
+function inRoster(User $user, Tenant $tenant): User
+{
+    App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $tenant->id, 'email' => $user->email]);
+
+    return $user;
+}
+
+/**
  * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
  */
@@ -651,6 +668,27 @@ function currentInertiaComponent(string $component): string
 }
 
 /**
+ * In the browser: opens the page on the app's clock, as a person in Mexico sees it. The browser lives in Mexico City's time
+ * zone (from 18:00 there UTC is already tomorrow, and a calendar would mark the wrong today), and a test that moved the
+ * server's clock (travelTo) moves the browser's too: on the real clock a calendar opened in the real month, and the day a
+ * test picked from the month it set was not on screen. The browser's clock runs from the server's instant, it is not frozen.
+ */
+function openOnAppClock(PendingAwaitablePage $pending): AwaitableWebpage
+{
+    // Touching the pending page opens it; a plain assertion returns the real page to keep chaining on.
+    $page = $pending->withTimezone(config()->string('app.display_timezone'))->assertNoJavaScriptErrors();
+
+    if (! Carbon\Carbon::hasTestNow()) {
+        return $page;
+    }
+
+    $at = now()->getTimestampMs();
+    $page->page()->context()->addInitScript("(() => { const Real = Date; const offset = {$at} - Real.now(); class AppDate extends Real { constructor(...parts) { if (parts.length === 0) { super(Real.now() + offset); } else { super(...parts); } } static now() { return Real.now() + offset; } } window.Date = AppDate; })();");
+
+    return reloadPage($page);
+}
+
+/**
  * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
  * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
  * and no English left in what it shows (see ENGLISH_STOPLIST).
@@ -663,9 +701,7 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
 {
     $pending = $mobile ? visit($url)->on()->mobile() : visit($url);
     $pending = $dark ? $pending->inDarkMode() : $pending->inLightMode();
-
-    // Touching the pending page opens it; a plain assertion returns the real page to keep chaining on.
-    $page = $pending->assertNoJavaScriptErrors();
+    $page = openOnAppClock($pending);
 
     if ($reach !== null) {
         $reach($page);

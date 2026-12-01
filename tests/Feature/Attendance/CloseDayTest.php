@@ -105,6 +105,18 @@ describe('a day', function (): void {
             ->and(closeDay($this->ana, '2026-11-09')?->workedMinutes)->toBe(480);
     });
 
+    it('closes a night shift entered after midnight on its own night, not the day after', function (): void {
+        AttendanceSchedule::query()->update([
+            'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0],
+            'starts_by_weekday' => [1 => 1380, 2 => 1380, 3 => 1380, 4 => 1380, 5 => 1380, 6 => 1380, 7 => null],
+        ]);
+        // Sunday the 8th rests; Monday the 9th's night, entered on Tuesday at 00:10.
+        closeMark($this->ana, MarkType::Start, '2026-11-10 00:10');
+        closeMark($this->ana, MarkType::End, '2026-11-10 07:00');
+
+        expect(closeDay($this->ana, '2026-11-09'))->workedMinutes->toBe(410)->lateMinutes->toBe(70);
+    });
+
     it('closes a working day with no marks as worked 0', function (): void {
         expect(closeDay($this->ana, '2026-11-09'))->workedMinutes->toBe(0)->scheduledMinutes->toBe(480);
     });
@@ -118,12 +130,16 @@ describe('a day', function (): void {
         Event::assertNotDispatched(DayClosed::class);
     });
 
-    it('takes the legal daily maximum of a day shift as the schedule of a person with none', function (): void {
+    // Decision of the owner, 2026-11-30 (ASI-M3): a person with no schedule rests on Sunday (art. 69); a Sunday worked is a rest day worked (art. 73).
+    it('takes the legal daily maximum of a day shift as the schedule of a person with none, and Sunday as their rest day', function (): void {
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
         closeMark($bob, MarkType::Start, '2026-11-08 09:00');
         closeMark($bob, MarkType::End, '2026-11-08 10:00');
+        closeMark($bob, MarkType::Start, '2026-11-09 09:00');
+        closeMark($bob, MarkType::End, '2026-11-09 10:00');
 
-        expect(closeDay($bob, '2026-11-08'))->workedMinutes->toBe(60)->scheduledMinutes->toBe(480)->restDay->toBeFalse();
+        expect(closeDay($bob, '2026-11-08'))->workedMinutes->toBe(60)->scheduledMinutes->toBe(0)->restDay->toBeTrue()
+            ->and(closeDay($bob, '2026-11-09'))->workedMinutes->toBe(60)->scheduledMinutes->toBe(480)->restDay->toBeFalse();
     });
 
     it('gives the same day when closed twice', function (): void {

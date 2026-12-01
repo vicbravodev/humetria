@@ -6,7 +6,7 @@ import AdjustDialog from '@/components/leave/adjust-dialog';
 import RecordActions from '@/components/leave/record-actions';
 import RecordBody from '@/components/leave/record-body';
 import RecordCurrent from '@/components/leave/record-current';
-import TerminationCard from '@/components/leave/termination-card';
+import RecordNotices from '@/components/leave/record-notices';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { dateSpan } from '@/lib/leave/format';
@@ -19,10 +19,24 @@ import type {
     LeaveRecordRequest,
     LeaveRecordStatement,
     LeaveRecordTermination,
+    LeaveStartDateReview,
     LeaveTypeOption,
     PageFact,
     Paginated,
 } from '@/types';
+
+type LeaveEmployeeProps = {
+    person: LeaveRecordPerson;
+    canManage: boolean;
+    balance: { available: number; advanced: number; waiting: number };
+    types: LeaveTypeOption[];
+    periods: LeaveRecordPeriod[];
+    entries: Paginated<LeaveLedgerEntry>;
+    requests: Paginated<LeaveRecordRequest>;
+    statements: LeaveRecordStatement[];
+    termination: LeaveRecordTermination | null;
+    startDateReview: LeaveStartDateReview | null;
+};
 
 /**
  * The record of one person, to explain their days: the current period as an arch with its three dates, and under it their
@@ -38,17 +52,8 @@ export default function LeaveEmployee({
     requests,
     statements,
     termination,
-}: {
-    person: LeaveRecordPerson;
-    canManage: boolean;
-    balance: { available: number; advanced: number; waiting: number };
-    types: LeaveTypeOption[];
-    periods: LeaveRecordPeriod[];
-    entries: Paginated<LeaveLedgerEntry>;
-    requests: Paginated<LeaveRecordRequest>;
-    statements: LeaveRecordStatement[];
-    termination: LeaveRecordTermination | null;
-}) {
+    startDateReview,
+}: LeaveEmployeeProps) {
     const tenantSlug = useTenantSlug();
     const [adjusting, setAdjusting] = useState<LeaveRecordPeriod | null>(null);
     const current = periods[0];
@@ -104,9 +109,11 @@ export default function LeaveEmployee({
                         onClose={() => setAdjusting(null)}
                     />
                 )}
-                {termination !== null && (
-                    <TerminationCard termination={termination} />
-                )}
+                <RecordNotices
+                    name={person.name}
+                    review={startDateReview}
+                    termination={termination}
+                />
                 <RecordCurrent
                     person={person}
                     current={current}

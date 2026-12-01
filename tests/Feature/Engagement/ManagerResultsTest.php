@@ -104,15 +104,16 @@ it('brings the AI summary of the group of comments of the manager', function ():
             ->where('feedback.summary.themes.valued.0.count', 4));
 });
 
-/** Comments of the group of Ana, `$count` of them. */
+/** Comments of the group of Ana, from `$count` people. */
 function managerGroupComments(Tenant $tenant, Survey $survey, string $manager, int $count): void
 {
-    for ($i = 0; $i < $count; $i++) {
+    // Each person writes in both questions about the manager: $count people, twice as many texts.
+    for ($i = 0; $i < $count * 2; $i++) {
         Comment::factory()->create(['tenant_id' => $tenant->id, 'survey_id' => $survey->id, 'item_key' => $i % 2 === 0 ? 'manager.keep' : 'manager.change', 'comment_group_id' => $manager, 'body' => "Escucha mucho {$i}"]);
     }
 }
 
-it('gives the original comments of the group to who manages climate, from ten and only the text', function (int $count, string $state): void {
+it('gives the original comments of the group to who manages climate, from ten people who wrote and only the text', function (int $count, string $state): void {
     $survey = climateManagerSurvey($this->tenant, [$this->ana->id => [6, 5]]);
     managerGroupComments($this->tenant, $survey, $this->ana->id, $count);
     // The comments of another group never come in.
@@ -124,7 +125,7 @@ it('gives the original comments of the group to who manages climate, from ten an
             expect($props['commentsState'])->toBe($state);
 
             if ($state === 'shown') {
-                expect($props['comments']['total'])->toBe($count)
+                expect($props['comments']['total'])->toBe($count * 2)
                     ->and($props['comments']['data'])->toHaveCount(10)
                     ->and(array_keys($props['comments']['data'][0]))->toBe(['body']);
             } else {
@@ -239,4 +240,14 @@ it('reads a bounded number of queries however many managers there are', function
     $this->get(managersUrl($this->tenant, $survey))->assertOk();
 
     expect($queries)->toBeLessThan(25);
+});
+
+it('shows the comments of ten people who wrote in only one of the questions about the manager', function (): void {
+    $survey = climateManagerSurvey($this->tenant, [$this->ana->id => [6, 5]]);
+    for ($i = 0; $i < 10; $i++) {
+        Comment::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'item_key' => 'manager.change', 'comment_group_id' => $this->ana->id, 'body' => "Que escuche más {$i}"]);
+    }
+
+    $this->actingAs($this->hr)->get(managerUrl($this->tenant, $survey, $this->ana->id))
+        ->assertInertia(fn (Assert $page) => $page->where('commentsState', 'shown')->where('comments.total', 10));
 });

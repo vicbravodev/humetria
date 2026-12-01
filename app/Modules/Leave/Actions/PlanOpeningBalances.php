@@ -37,8 +37,10 @@ final readonly class PlanOpeningBalances
         $law = PolicyTerms::statutory($setting->statutory_work_week);
         $taken = [];
 
-        foreach (LeaveEntitlement::query()->among('employee_id', $people)->get(['employee_id', 'years_of_service']) as $period) {
+        // By year of service and by anniversary: a period already on that day, whatever year it says, is loaded.
+        foreach (LeaveEntitlement::query()->among('employee_id', $people)->get(['employee_id', 'years_of_service', 'anniversary_on']) as $period) {
             $taken[$period->employee_id][$period->years_of_service] = 'already_loaded';
+            $taken[$period->employee_id][$period->anniversary_on->toDateString()] = 'already_loaded';
         }
 
         $ready = [];
@@ -65,7 +67,7 @@ final readonly class PlanOpeningBalances
                 $anniversary->toDateString() >= $setting->tracking_since->toDateString() => 'after_tracking_start',
                 ! ctype_digit($days) => 'invalid_days',
                 (int) $days > array_sum(($terms[$employeeId] ?? $law)->daysFor($years, $anniversary)) => 'too_many_days',
-                default => $taken[$employeeId][$years] ?? null,
+                default => $taken[$employeeId][$years] ?? $taken[$employeeId][$anniversary->toDateString()] ?? null,
             };
 
             if ($reason !== null) {

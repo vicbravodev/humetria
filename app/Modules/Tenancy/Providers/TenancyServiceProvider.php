@@ -13,6 +13,7 @@ use App\Modules\Tenancy\Contracts\CompanyChannels;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Modules\Tenancy\Contracts\CompanyTerm;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
@@ -38,6 +39,7 @@ use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\ScreeningsPendingWork;
 use App\Modules\Tenancy\Support\TenantContext;
 use App\Modules\Tenancy\Support\TenantRegistry;
+use App\Modules\Tenancy\Support\TenantTerm;
 use Illuminate\Auth\Access\Response as AccessResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
@@ -78,6 +80,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->bind(CompanyAccess::class, CompanyAccessReader::class);
         $this->app->bind(DemoCompanies::class, DemoCompanyRegistry::class);
         $this->app->bind(CompanyChannels::class, EloquentCompanyChannels::class);
+        $this->app->bind(CompanyTerm::class, TenantTerm::class);
     }
 
     public function boot(): void
