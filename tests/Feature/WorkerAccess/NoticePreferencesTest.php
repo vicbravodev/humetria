@@ -135,3 +135,12 @@ it('saves nothing without a recent proof', function (): void {
 
     expect(mutedOf($this->ana->id))->toBe([]);
 });
+
+it('keeps a mute on a topic the company sends only by mail for now, which the page does not offer', function (): void {
+    resolve(SaveNoticeMutes::class)->handle($this->ana->id, [NoticeTopic::Attendance]);
+    resolve(SaveNoticeTopics::class)->handle($this->tenant->id, [new NoticeTopicSetting(NoticeTopic::Attendance, false, true)], null);
+
+    $this->put(route('portal.notice-preferences.update', $this->slug), ['muted' => ['leave']])->assertRedirect();
+
+    expect(mutedOf($this->ana->id))->toEqualCanonicalizing([NoticeTopic::Attendance, NoticeTopic::Leave]);
+});

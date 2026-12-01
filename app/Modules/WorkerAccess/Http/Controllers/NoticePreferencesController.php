@@ -52,10 +52,16 @@ final readonly class NoticePreferencesController
         ]);
     }
 
-    public function update(UpdateNoticePreferencesRequest $request, SaveNoticeMutes $save): RedirectResponse
+    /**
+     * Saves what the page offered and keeps the mutes of the topics it did not (the company sends them only by mail for now):
+     * when the company turns their WhatsApp back on, the person's choice still holds.
+     */
+    public function update(UpdateNoticePreferencesRequest $request, SaveNoticeMutes $save, CompanyNoticeTopics $topics, NoticeMutes $mutes): RedirectResponse
     {
         $identity = $this->session->current() ?? abort(404);
-        $save->handle($identity->employeeId, $request->muted());
+        $settings = $topics->settings($identity->tenantId);
+        $kept = array_filter($mutes->mutedTopics($identity->employeeId), fn (NoticeTopic $topic): bool => ! $settings[$topic->value]->whatsAppEnabled);
+        $save->handle($identity->employeeId, [...$kept, ...$request->muted()]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos sus avisos.']);
 
