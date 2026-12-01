@@ -9,11 +9,13 @@ use App\Modules\Recruitment\Actions\FileDataRequest;
 use App\Modules\Recruitment\Actions\LeaveTalentPool;
 use App\Modules\Recruitment\Actions\OpposeAi;
 use App\Modules\Recruitment\Actions\RenewTalentPool;
+use App\Modules\Recruitment\Actions\SetWhatsAppConsent;
 use App\Modules\Recruitment\Actions\WithdrawApplication;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Http\Middleware\ResolveCareersTenant;
 use App\Modules\Recruitment\Http\Requests\CandidateDataRequestRequest;
 use App\Modules\Recruitment\Http\Requests\CandidateLinkRequest;
+use App\Modules\Recruitment\Http\Requests\WhatsAppConsentRequest;
 use App\Modules\Recruitment\Jobs\SendCandidateLink;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
@@ -119,6 +121,12 @@ final readonly class CandidateStatusController
     public function leaveTalentPool(Request $request, string $company, LeaveTalentPool $leave): RedirectResponse
     {
         return $this->asCandidate($request, $company, $leave->handle(...));
+    }
+
+    /** «Avisos por WhatsApp»: the candidate accepts them or takes them back; RH never does it for them. */
+    public function whatsApp(WhatsAppConsentRequest $request, string $company, SetWhatsAppConsent $set): RedirectResponse
+    {
+        return $this->asCandidate($request, $company, fn (Candidate $candidate) => $set->handle($candidate, $request->given()));
     }
 
     /** The same answer whether the email is a candidate's or not: the link, if any, leaves by the queue. */

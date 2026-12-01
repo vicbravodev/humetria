@@ -526,7 +526,7 @@ it('names in Spanish every state, recommendation, kind of file, purpose and requ
         ->and(array_column(array_merge(...array_column(array_slice($data['postulaciones'], 5), 'ofertas')), 'estado'))->toBe(['Borrador', 'Por aprobar', 'Aprobada', 'Enviada', 'Aceptada', 'Declinada', 'Retirada', 'Reemplazada'])
         ->and(array_column($data['postulaciones'][4]['entrevistas'][0]['evaluaciones'], 'recomendacion'))->toBe(['Definitivamente no', 'No', 'Sí', 'Definitivamente sí'])
         ->and(array_column($data['archivos'], 'tipo'))->toBe(['CV', 'Adjunto', 'Carta de oferta firmada'])
-        ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Proceso de selección', 'Bolsa de talento', 'Aviso de revisión con IA'])
+        ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Proceso de selección', 'Bolsa de talento', 'Aviso de revisión con IA', 'Avisos por WhatsApp'])
         ->and(array_column($data['solicitudes'], 'tipo'))->toBe(['Acceso a sus datos', 'Rectificación de sus datos', 'Cancelación de sus datos', 'Oposición al uso de sus datos']);
 });
 

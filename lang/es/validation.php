@@ -494,6 +494,7 @@ return [
         'source_id' => 'dónde vio la vacante',
         'answers.*' => 'respuesta',
         'consent_process' => 'consentimiento del proceso',
+        'consent_whatsapp' => 'avisos por WhatsApp',
         'talent_pool' => 'bolsa de talento',
         'opposes_ai' => 'oposición a la revisión con IA',
         // Reclutamiento: the process of a vacancy.

@@ -148,6 +148,8 @@ final class RecruitmentDefaults
 
             Para qué los usamos. Para evaluar su postulación a la vacante y comunicarnos con usted durante el proceso. Solo si usted lo autoriza aparte, los conservamos en nuestra bolsa de talento para tomarle en cuenta en vacantes futuras.
 
+            Si usted lo acepta, usaremos su celular para enviarle por WhatsApp, desde el número de Humetría, avisos de su postulación: novedades, entrevistas y propuestas. Puede retirar este consentimiento en su página de seguimiento o respondiendo STOP.
+
             Herramientas de apoyo. Si la empresa la usa, una herramienta de inteligencia artificial compara su currículum, sin su nombre ni sus datos de contacto, con los requisitos de la vacante. Una persona revisa siempre esa comparación: ninguna decisión sobre usted se toma de forma automática.
 
             Quién más los ve. Solo las personas de la empresa que participan en la selección. Humetría guarda los datos por cuenta de la empresa y no los usa para nada más. No transferimos sus datos a terceros.

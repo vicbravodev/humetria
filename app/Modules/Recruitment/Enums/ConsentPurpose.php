@@ -10,4 +10,6 @@ enum ConsentPurpose: string
     case Process = 'process';
     case TalentPool = 'talent_pool';
     case AiAssessmentNotice = 'ai_assessment_notice';
+    /** The notices of their application by WhatsApp, to the mobile they wrote: only theirs to give, never RH's. */
+    case WhatsApp = 'whatsapp';
 }

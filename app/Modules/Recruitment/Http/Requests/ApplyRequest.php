@@ -52,6 +52,7 @@ final class ApplyRequest extends FormRequest
             'consent_process' => ['accepted'],
             'talent_pool' => ['nullable', 'boolean'],
             'opposes_ai' => ['nullable', 'boolean'],
+            'consent_whatsapp' => ['nullable', 'boolean'],
         ];
 
         foreach ($this->questions() as $question) {
@@ -122,6 +123,7 @@ final class ApplyRequest extends FormRequest
             $attachments,
             $this->boolean('talent_pool'),
             $this->boolean('opposes_ai'),
+            $this->boolean('consent_whatsapp'),
             $this->cv(),
         );
     }

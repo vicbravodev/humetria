@@ -111,11 +111,15 @@ candidate there».
 
 **Qué hacemos.** El formulario muestra el aviso de privacidad de la empresa y guarda su versión junto al
 consentimiento. Sin la casilla del proceso no hay postulación. Cada consentimiento se puede revocar.
+Los avisos por WhatsApp tienen su propia casilla, opcional y sin marcar, que solo cuenta si la persona escribió su
+celular. RH nunca consiente por la persona: quien entra capturado a mano no recibe WhatsApp hasta que lo acepta en su
+página de seguimiento, donde también lo retira cuando quiera. Al unir dos candidaturas manda la decisión más reciente.
 
 **Qué dice la ley.** El aviso se pone a disposición al recabar los datos [LFPDPPP, arts. 15 y 16]; el consentimiento
 puede ser tácito con el aviso y es revocable [LFPDPPP, art. 7].
 
-**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «missing process consent fails».
+**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «missing process consent fails»;
+`tests/Feature/Recruitment/WhatsAppConsentTest.php`.
 
 ### C-07. Retención: bloqueo y luego supresión · Ley + Nuestro
 
