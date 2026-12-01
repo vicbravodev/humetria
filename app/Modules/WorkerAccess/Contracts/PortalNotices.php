@@ -17,6 +17,9 @@ interface PortalNotices
     /** Queues the WhatsApp of the notice, or logs `worker_access.notice_whatsapp_skipped` with why it does not go. */
     public function send(PortalNotice $notice): void;
 
-    /** Whether the notice would go by WhatsApp to the person, by the same rules as `send` but the month's quota (nothing is held). */
+    /**
+     * Whether the notice would go by WhatsApp to the person, by the same rules as `send` but the month's quota (nothing is held):
+     * a person who left or does not exist is not reached.
+     */
     public function reachesByWhatsApp(string $employeeId, ?string $mobile, string $template): bool;
 }

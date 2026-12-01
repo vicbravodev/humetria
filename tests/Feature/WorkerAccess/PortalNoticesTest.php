@@ -235,6 +235,13 @@ it('tells whether a person is reached by WhatsApp by the same rules, holding not
     'no WhatsApp left this month: the quota is held when it is sent' => [fn () => config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 0]), true],
 ]);
 
+it('tells that a person who left or does not exist is not reached by WhatsApp, as send() does', function (): void {
+    $this->ana->update(['deactivated_at' => now()]);
+
+    expect(resolve(PortalNotices::class)->reachesByWhatsApp($this->ana->id, $this->ana->mobile, 'leave_decision_v1'))->toBeFalse()
+        ->and(resolve(PortalNotices::class)->reachesByWhatsApp((string) Str::uuid(), '+528186875767', 'leave_decision_v1'))->toBeFalse();
+});
+
 it('writes by WhatsApp in the demo too, as its invitations do', function (): void {
     noticeCompany($this, demo: true);
 

@@ -65,7 +65,8 @@ final readonly class PortalNoticeSender implements PortalNotices
 
     public function reachesByWhatsApp(string $employeeId, ?string $mobile, string $template): bool
     {
-        return is_array($this->reach($employeeId, $mobile, $template));
+        // The person is looked up last: where the company does not write by WhatsApp it costs no query.
+        return is_array($this->reach($employeeId, $mobile, $template)) && $this->roster->find($employeeId)?->active === true;
     }
 
     /**

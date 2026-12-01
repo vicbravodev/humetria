@@ -144,8 +144,9 @@ y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitác
   `worker_access.notice_whatsapp_skipped` con `template` y `reason` (`inactive`, `template_disabled`, `closed`, `muted`,
   `quota`). Al salir guarda `worker_sent_notices` y su botón abre `m/{code}` (`worker.notice.short`, `NoticeLinkController`),
   que solo redirige a la página exacta, que pide la llave o la sesión de siempre. `reachesByWhatsApp(employeeId, mobile,
-  template)` aplica las mismas reglas sin el cupo. Si el WhatsApp falla por cualquier causa, `AnnounceUndeliveredNotice` solo
-  deja `worker_access.notice_undelivered`: el correo ya salió. `access_link_v1` y `key_registered_v1` siguen solo por correo: un
+  template)` aplica las mismas reglas sin el cupo (la persona activa incluida); los repartos de acuses lo usan antes de
+  despachar. Si el WhatsApp falla por cualquier causa, `AnnounceUndeliveredNotice` solo deja `worker_access.notice_undelivered`:
+  el correo ya salió. `access_link_v1` y `key_registered_v1` siguen solo por correo: un
   código de página no puede llevar el enlace de un solo uso ni el «No fui yo» firmado sin volverse credencial.
 - `WorkerSection::for(WorkerIdentity): ?WorkerSectionLink`: lo que cada herramienta ofrece en el inicio (`/me/{slug}`). Cada
   módulo etiqueta la suya `worker.sections`; `Support/WorkerSections` las junta en un orden fijo y una que falla se reporta
