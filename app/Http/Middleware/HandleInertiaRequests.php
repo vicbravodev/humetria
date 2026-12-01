@@ -14,6 +14,7 @@ use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Data\CompanyBrand;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Inertia\Inertia;
 use Inertia\Middleware;
 use stdClass;
@@ -69,6 +70,8 @@ final class HandleInertiaRequests extends Middleware
             'support' => ['email' => $this->supportEmail()],
             // The profiles configured for the landing footer: only https links, in a fixed order.
             'social' => $this->socialLinks(),
+            // Where the landing's films and their posters live (R2's public bucket in production).
+            'filmsUrl' => Config::string('app.films_url'),
             'auth' => [
                 'user' => $request->user(),
                 'isSuperadmin' => $request->user()?->isSuperadmin() ?? false,
@@ -132,6 +135,7 @@ final class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'support' => ['email' => $this->supportEmail()],
             'social' => $this->socialLinks(),
+            'filmsUrl' => Config::string('app.films_url'),
             'auth' => ['user' => null, 'isSuperadmin' => false, 'isStaff' => false],
             'impersonator' => null,
             'tenant' => null,

@@ -37,6 +37,8 @@ declare module '@inertiajs/core' {
                 network: 'linkedin' | 'facebook' | 'instagram';
                 url: string;
             }[];
+            /** Where the landing's films and their posters live (R2's public bucket in production): `{filmsUrl}/{name}.webm`. */
+            filmsUrl: string;
             auth: Auth;
             /** The superadmin working as auth.user; null outside an impersonation. */
             impersonator: string | null;

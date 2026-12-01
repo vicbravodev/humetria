@@ -28,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
@@ -61,6 +62,14 @@ pest()->beforeEach(function (): void {
         Storage::fake(config()->string("filesystems.{$key}"));
     }
 })->in('Feature/Demo');
+
+// The landing's films live in R2 (app.films_url), never in the repository; tests point it at /video (phpunit.xml) and serve
+// there a tiny fixture of each kind for any film's name: 27 s, long enough for every chapter the tests jump to. A file
+// response, not a static file: a browser can only seek inside a film when the server answers byte ranges, as R2 does.
+pest()->beforeEach(function (): void {
+    Route::get('/video/{film}', fn (string $film) => response()->file(__DIR__.'/Browser/fixtures/films/film.'.pathinfo($film, PATHINFO_EXTENSION)))
+        ->where('film', 'humetria-[a-z0-9-]+\\.(mp4|webm|jpg)');
+})->in('Browser');
 
 // Each CI runner drives four browsers at once: an action that waits for a button or a page gets 15 s instead of Pest's 5 s,
 // which a busy runner ran out of now and then (a click, a calendar day). It waits longer, it asserts nothing less.
