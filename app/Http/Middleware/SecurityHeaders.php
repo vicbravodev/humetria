@@ -155,7 +155,8 @@ final class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'nonce-{$nonce}'{$eval}{$devServer}",
             "style-src 'self' 'nonce-{$nonce}' ".self::SONNER_STYLES.$bunny.$devServer,
-            "img-src 'self' data:".$this->publicFiles().($maps ? ' '.self::MAP_TILES : '').$devServer,
+            "img-src 'self' data:".$this->publicFiles().$this->films().($maps ? ' '.self::MAP_TILES : '').$devServer,
+            "media-src 'self'".$this->films(),
             "font-src 'self'{$bunny}{$devServer}",
             "connect-src 'self'{$devServer}{$socket}{$posthog}",
             "object-src 'none'",
@@ -184,6 +185,17 @@ final class SecurityHeaders
         }
 
         return implode('', $origins);
+    }
+
+    /**
+     * The landing's films and their posters come from R2's public domain (app.films_url): that origin may paint images and
+     * play media, nothing else. Films served by the app itself add nothing.
+     */
+    private function films(): string
+    {
+        $origin = self::originOf(Config::string('app.films_url'));
+
+        return $origin === null || $origin === self::originOf(Config::string('app.url')) ? '' : " {$origin}";
     }
 
     private static function originOf(string $url): ?string

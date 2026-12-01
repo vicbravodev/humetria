@@ -1,3 +1,14 @@
+import {
+    Building,
+    Contact,
+    Ear,
+    Hourglass,
+    type LucideIcon,
+    Scale,
+    Sparkles,
+    Wallet,
+} from 'lucide-react';
+
 /** The panel's groups by area of HR, in the sidebar's order. */
 export type AreaKey =
     | 'people'
@@ -20,4 +31,18 @@ export const NAV_GROUPS: Record<AreaKey, string> = {
     compliance: 'Cumplimiento',
     listening: 'Escucha',
     company: 'Empresa',
+};
+
+/**
+ * Each group's icon, so a folded group reads as an entry beside Panel and Pendientes. None repeats one of its tools'
+ * (Personas is not Empleados' Users) nor the console's Building2.
+ */
+export const NAV_GROUP_ICONS: Record<AreaKey, LucideIcon> = {
+    people: Contact,
+    talent: Sparkles,
+    time: Hourglass,
+    pay: Wallet,
+    compliance: Scale,
+    listening: Ear,
+    company: Building,
 };
