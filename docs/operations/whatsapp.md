@@ -1,8 +1,10 @@
 # WhatsApp: operación
 
 WhatsApp es un canal de salida de Humetría (módulo `Messaging`): un solo número, con su nombre y su logo, manda por todas
-las empresas, solo con plantillas de categoría UTILITY (invitaciones a encuestas). No hay marketing, no hay
-conversaciones. Diseño y decisiones: `docs/superpowers/specs/2026-11-18-whatsapp-channel.md`. El correo se maneja aparte
+las empresas, solo con plantillas: invitaciones a encuestas y avisos de los trámites de la persona (asistencia, vacaciones,
+gastos, documentos, nuevo ingreso) y del candidato (reclutamiento). Casi todas son UTILITY; Meta tomó 7 como MARKETING (§4 bis).
+No hay publicidad, no hay conversaciones. Diseño y decisiones: `docs/superpowers/specs/2026-11-18-whatsapp-channel.md` y,
+para los avisos, `docs/superpowers/specs/2026-11-30-avisos-whatsapp-y-preferencias-design.md`. El correo se maneja aparte
 (`docs/operations/resend-webhook.md`).
 
 ## 1. Interruptores
@@ -11,6 +13,8 @@ conversaciones. Diseño y decisiones: `docs/superpowers/specs/2026-11-18-whatsap
 |----------|----------|
 | `WHATSAPP_ENABLED` | `false` por omisión: la función no existe en ese despliegue (gateway nulo, el ajuste de canales no ofrece WhatsApp). Se enciende al último, después de la Fase 3. |
 | `WHATSAPP_PAUSED` | Parada de emergencia: ningún mensaje sale para ninguna empresa, sin quitar la función. Los mensajes quedan `paused` y no se reenvían solos. |
+| `WHATSAPP_TEMPLATES_ENABLED` | Plantillas que se suman, separadas por coma, a las que el código ya sabe aprobadas (`config/whatsapp.php`, `templates.enabled`). Vacía por omisión. Ver §4 bis. |
+| `WHATSAPP_WORKER_INVITE` | La invitación al portal (`worker_invite_v2`) sale también por WhatsApp. `false` por omisión. |
 
 Además hay una **pausa automática**: `messaging:watch-failures` (cada 5 minutos) abre una pausa de toda la función cuando,
 en la ventana, los bloqueos y reportes de spam llegan al umbral. Solo la quita un operador con `messaging:resume`, después
@@ -28,10 +32,10 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
 3. Después de cargar los secretos, el webhook de Meta (y, además, **suscribir la app al WABA** con `POST /{waba}/subscribed_apps`: sin eso no llega ningún evento, ver `docs/operations/whatsapp-validacion.md`): dirección `https://<dominio>/webhooks/whatsapp`, el token de
    verificación es `WHATSAPP_VERIFY_TOKEN`, y se suscribe el campo `messages` (y `phone_number_quality_update`). La
    firma `X-Hub-Signature-256` de cada POST se comprueba con el secreto de la app sobre el cuerpo crudo.
-4. Las plantillas `survey_invite_v1` y `engagement_invite_v1` (es_MX, categoría UTILITY, dos parámetros de cuerpo y un
-   botón de URL) se envían a Meta para su aprobación en cuanto existe el gateway; su texto está en `TemplateRegistry`.
-   Si Meta reclasifica una plantilla como MARKETING, WhatsApp queda limitado a las invitaciones NOM-035 y se recalcula el
-   presupuesto antes de activarlo.
+4. Las plantillas (es_MX) se envían a Meta para su aprobación; su texto, tal como se mandó, está en `TemplateRegistry`. Las
+   primeras fueron `survey_invite_v1` (NOM-035) y `engagement_invite_v1`; clima manda hoy `engagement_invite_v2` (la v1
+   quedó registrada como se envió). La lista de todas, con su estado en Meta, está en
+   `docs/superpowers/specs/2026-11-28-whatsapp-plantillas-levantamiento.md`; cuáles salen, en §4 bis.
 5. La app de Meta se publica al final.
 
 ## 3. Rotación
@@ -53,9 +57,47 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
   comunicación». Cada mensaje aceptado se cobra: el cupo del plan no son mensajes incluidos, es el techo del mes. El tope que
   elige el dueño lo reemplaza, más bajo o más alto (de 1 a 20,000); sin tope propio rige el del plan, y sin plan no hay
   WhatsApp (`LedgerWhatsAppQuota`). El tope diario por empresa y el mensual de la plataforma siguen frenando por encima de
-  ambos. Costo de Meta y margen: `billing.whatsapp` (supuestos por confirmar). Cada línea de uso guarda el costo y el
+  ambos. Costo de Meta (por categoría de plantilla: UTILITY o MARKETING) y margen: `billing.whatsapp` (supuestos por confirmar). Cada línea de uso guarda el costo y el
   precio; el estado de cuenta suma «Mensajes de WhatsApp» del mes anterior (a mes vencido: el borrador de diciembre se hace el
   1 de diciembre y cobra los mensajes de noviembre) y `PlatformOverview` muestra el margen del mes.
+
+## 4 bis. Plantillas habilitadas y avisos
+
+**Qué sale.** Una plantilla sale por WhatsApp solo si está registrada en `TemplateRegistry` y su nombre está en
+`whatsapp.templates.enabled`: las que Meta aprobó (la lista `$approved` de `config/whatsapp.php`, las 7 MARKETING incluidas)
+más las de `WHATSAPP_TEMPLATES_ENABLED`. Si no, su mensaje va por correo. Cuando Meta aprueba una plantilla nueva:
+
+1. Se agrega su nombre a `WHATSAPP_TEMPLATES_ENABLED` en Dokploy (`nombre_v1,otra_v1`) y se reinicia: sale desde ese momento,
+   sin deploy.
+2. En el siguiente PR se pasa a `$approved` y se quita de la variable. Nunca se agrega una plantilla que Meta no aprobó: su
+   envío fallaría con `TemplateNotApproved`.
+
+**Invitaciones y avisos.** Las invitaciones a encuestas y los enlaces de acceso de un solo uso siguen saliendo por **un solo
+canal**, el primero que sirve en el orden de la empresa (en la demo, por todos). Los avisos de trámites salen **siempre por
+correo** a quien tiene correo y, **además**, por WhatsApp (`WorkerAccess\Contracts\PortalNotices`) si: la persona está activa,
+la plantilla está habilitada, el WhatsApp de la empresa está abierto y su celular es válido y sin baja, la empresa no apagó el
+tema por WhatsApp, la persona no lo apagó (si el tema lo permite) y cabe en el cupo (abajo). Si no, queda
+`worker_access.notice_whatsapp_skipped` con la razón (`inactive`, `template_disabled`, `closed`, `muted`, `quota`), sin
+persona. La empresa configura sus temas en Canales → Avisos y la persona los suyos en el portal → Mis avisos. A los
+candidatos de Reclutamiento les llega WhatsApp solo si marcaron la casilla al postularse (o la aceptaron en su seguimiento),
+para el celular de su ficha.
+
+**Cupo de los avisos.** Un aviso solo aparta su mensaje si el uso del mes queda por debajo del 80 % del techo (el cupo
+del plan o el tope del dueño; `WhatsAppQuota::NOTICE_PERCENT`). Pasado eso, el aviso va solo por correo y el resto del cupo
+queda para invitaciones y lanzamientos, que usan el 100 %. Los candidatos de Reclutamiento siguen la misma regla.
+
+**MARKETING.** Meta tomó como MARKETING 7 plantillas (`trauma_invite_v1`, `engagement_feedback_v1`, `seating_questions_v1`,
+`telework_invite_v1`, `telework_reminder_v1`, `support_waiting_v1`, `leave_days_granted_v1`). Salen igual, pero cada mensaje
+se cobra a la tarifa MARKETING (`billing.whatsapp.costs`, por categoría; supuesto por confirmar). Meta limita cuántos mensajes
+MARKETING recibe cada persona: el error **131049** (`FailureCause::MarketingLimited`) es de esa persona, no del número: no
+cuenta para la pausa automática, y una invitación que lo recibe cae a correo (un aviso ya mandó su correo).
+
+**El texto que acepta el dueño.** El dueño acepta el texto de `whatsapp.consent` al encender WhatsApp en Canales. Al subir
+`whatsapp.consent.version` (hoy `2026-12-01`), el WhatsApp de cada empresa que aceptó otra versión queda **en pausa** hasta que
+su dueño acepte el texto nuevo: lo ve en Pendientes y en Canales, y Humi lo sabe. `tenancy:ask-whatsapp-consent` (diario,
+09:30 hora de México) le manda al dueño un correo, una sola vez por versión (`tenancy.whatsapp_consent_asked`); nunca a la
+demo, que vuelve a aceptar el texto al preparar cada sesión, ni con `WHATSAPP_ENABLED=false`. Se puede correr a mano después
+del deploy que sube la versión; correrlo dos veces no repite correos.
 
 ## 5. Conciliación mensual
 

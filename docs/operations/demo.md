@@ -88,11 +88,12 @@ pulso sembrado se puede enseñar aparte.
 ### Lo que sale por correo y WhatsApp
 
 - Las personas que das de alta en el centro de la sesión reciben **correos y WhatsApp reales** en su correo y su número.
-  En la demo los mensajes salen **por todos los canales a la vez** (correo **y** WhatsApp); en una empresa real, solo
-  por el primero que sirve. WhatsApp sigue sus reglas de siempre (encendido en la plataforma, número válido, sin baja;
+  En la demo las invitaciones salen **por todos los canales a la vez** (correo **y** WhatsApp); en una empresa real, solo
+  por el primero que sirve. Los avisos de trámites (como la decisión de vacaciones) salen por correo y, además, por
+  WhatsApp, en la demo igual que en una empresa real. WhatsApp sigue sus reglas de siempre (encendido en la plataforma, número válido, sin baja;
   `docs/operations/whatsapp.md`) y en la demo no aparta cupo ni cuenta en cobros.
 - Lo que sale: las invitaciones de la evaluación NOM-035 y de la encuesta de clima (correo y WhatsApp), el acceso al
-  portal del paso de Asistencia y el aviso de la decisión de vacaciones (correo).
+  portal del paso de Asistencia (correo, ver abajo) y el aviso de la decisión de vacaciones (correo y WhatsApp).
 - **El acceso al portal sale solo por correo** mientras `WHATSAPP_WORKER_INVITE` esté apagada (lo está por omisión). La
   plantilla `worker_invite_v2` ya está aprobada como UTILITY; al encender la variable el acceso sale también por WhatsApp,
   sin tocar código.
@@ -137,6 +138,7 @@ personas que diste de alta (sus correos, teléfonos, respuestas, marcas, llaves 
 | Un paso no avanza | El hecho no ha pasado (¿llegó el correo? ¿abriste la página con «Llévame»?). Pulsar «Seguir con N…» o «Saltar paso» | `demo.session_guide_moved`, `demo.session_page_visited`, `demo.session_step_skipped` |
 | No llega el WhatsApp del acceso al portal | Es lo esperado mientras `WHATSAPP_WORKER_INVITE` esté apagada: sale por correo | — |
 | No llega ningún WhatsApp | Número no válido, la persona se dio de baja o WhatsApp pausado en la plataforma | los de `docs/operations/whatsapp.md` |
+| No llega ningún WhatsApp y la sesión se preparó antes del último deploy | El deploy subió la versión del texto que acepta el dueño: el WhatsApp de la demo quedó en pausa. Terminar la sesión y preparar otra (la preparación acepta el texto nuevo) | — |
 | El enlace de acceso de una persona ya no sirve | Abriste su portal en tu computadora (Vacaciones): reemitirle el acceso | `demo.portal_link_issued` |
 | La persona no está en «Persona del público» | No está activa en el centro de la sesión | — |
 
@@ -231,8 +233,8 @@ Para la puerta sin sesión guiada. Con una sesión no hace falta: empezarla ya r
   `@demo.humetria.test` y un listener cancela todo mensaje cuyos destinatarios son todos de ese dominio
   (`demo.mail_blocked`, nivel debug: no llega a PostHog con `LOG_POSTHOG_LEVEL=info`). Cada preparación encola y cancela
   más de mil avisos (el número cambia con cada historia que se suma).
-- **Las personas que das de alta en una sesión guiada sí reciben** correos y WhatsApp reales, por todos los canales a la
-  vez; el acceso al portal, solo por correo mientras `WHATSAPP_WORKER_INVITE` esté apagada (§2). Sin sesión, la demo no
+- **Las personas que das de alta en una sesión guiada sí reciben** correos y WhatsApp reales: las invitaciones por todos
+  los canales a la vez y los avisos por correo y WhatsApp; el acceso al portal, solo por correo mientras `WHATSAPP_WORKER_INVITE` esté apagada (§2). Sin sesión, la demo no
   tiene a nadie con un correo o un número real.
 - La demo no cuenta en cobros, métricas ni conteos de la consola, y los resúmenes y recordatorios programados se la
   saltan.

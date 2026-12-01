@@ -129,20 +129,23 @@ it('documents in the WhatsApp manual the variables, the commands and the phases 
     foreach ([
         'WHATSAPP_ENABLED', 'WHATSAPP_PAUSED', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_APP_SECRET_PREVIOUS',
         'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_API_VERSION', 'WHATSAPP_MAX_PER_SECOND', 'WHATSAPP_DAILY_CAP_PER_COMPANY', 'WHATSAPP_PLATFORM_MONTHLY_CAP',
-        'MESSAGING_RECIPIENT_KEYS', 'MESSAGING_RETENTION_MONTHS',
+        'MESSAGING_RECIPIENT_KEYS', 'MESSAGING_RETENTION_MONTHS', 'WHATSAPP_TEMPLATES_ENABLED',
     ] as $variable) {
         expect(str_contains($config, $variable))->toBeTrue("The config no longer reads {$variable}")
             ->and(str_contains($manual, $variable))->toBeTrue("The WhatsApp manual does not mention {$variable}");
     }
 
-    foreach (['messaging:resume', 'messaging:forget', 'messaging:purge', 'messaging:watch-failures', 'messaging:reconcile-unknown', 'messaging:replay-orphans', 'billing:whatsapp-reconcile'] as $command) {
+    foreach (['messaging:resume', 'messaging:forget', 'messaging:purge', 'messaging:watch-failures', 'messaging:reconcile-unknown', 'messaging:replay-orphans', 'billing:whatsapp-reconcile', 'tenancy:ask-whatsapp-consent'] as $command) {
         expect(str_contains($code, $command))->toBeTrue("The code has no command {$command}")
             ->and(str_contains($manual, $command))->toBeTrue("The WhatsApp manual does not mention {$command}");
     }
 
-    foreach (['survey_invite_v1', 'engagement_invite_v1', 'UTILITY', 'Fase 2', 'Fase 3', 'x-hub-signature-256'] as $topic) {
+    foreach (['survey_invite_v1', 'engagement_invite_v2', 'UTILITY', 'MARKETING', '131049', 'Fase 2', 'Fase 3', 'x-hub-signature-256'] as $topic) {
         expect(str_contains(mb_strtolower($manual), mb_strtolower($topic)))->toBeTrue("The WhatsApp manual does not mention {$topic}");
     }
+
+    // The share of the month a notice may use, as the quota spells it.
+    expect(str_contains((string) preg_replace('/\s+/', ' ', $manual), App\Modules\Billing\Contracts\WhatsAppQuota::NOTICE_PERCENT.' %'))->toBeTrue('The WhatsApp manual does not give the share of the quota a notice may use');
 });
 
 /** Everything under app/ and config/ as one text: what the PWA manual names must be spelled in it. */

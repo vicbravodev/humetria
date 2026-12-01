@@ -17,6 +17,9 @@ es una herramienta del catálogo.
   es credencial.
 - `worker_sent_notices`: un aviso del portal que va por WhatsApp (persona, plantilla, sus palabras, página y de qué trata); se
   borra al mes (`model:prune`).
+- `worker_notice_mutes`: los temas de avisos que la persona apagó por WhatsApp (solo los que se pueden apagar: asistencia,
+  vacaciones, gastos y resultados de encuestas); una fila por tema apagado. El correo nunca se apaga. Se configuran en el
+  portal → Mis avisos.
 
 ## Sesión
 
@@ -146,8 +149,10 @@ y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitác
   que solo redirige a la página exacta, que pide la llave o la sesión de siempre. `reachesByWhatsApp(employeeId, mobile,
   template)` aplica las mismas reglas sin el cupo (la persona activa incluida); los repartos de acuses lo usan antes de
   despachar. Si el WhatsApp falla por cualquier causa, `AnnounceUndeliveredNotice` solo deja `worker_access.notice_undelivered`:
-  el correo ya salió. `access_link_v1` y `key_registered_v1` siguen solo por correo: un
+  el correo ya salió; no hay segundo correo ni otro canal (quien no tiene correo ni WhatsApp no recibe el aviso). `access_link_v1` y `key_registered_v1` siguen solo por correo: un
   código de página no puede llevar el enlace de un solo uso ni el «No fui yo» firmado sin volverse credencial.
+- `NoticeMutes`: `mutedTopics(employeeId)` (los temas que apagó la persona) y `counts()` (cuántas personas apagaron cada tema,
+  nunca quién), para Humi y la pantalla de la empresa (Canales → Avisos).
 - `WorkerSection::for(WorkerIdentity): ?WorkerSectionLink`: lo que cada herramienta ofrece en el inicio (`/me/{slug}`). Cada
   módulo etiqueta la suya `worker.sections`; `Support/WorkerSections` las junta en un orden fijo y una que falla se reporta
   y se omite sin tumbar el inicio.
