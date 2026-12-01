@@ -29,25 +29,30 @@ final readonly class CancelCandidateData
      */
     public function handle(DataRequest $request, int $by): void
     {
+        // Every ficha of their email still visible: a second application RH has not merged is the same person, and the
+        // personal link that filed the request proves the inbox.
         $candidate = Candidate::query()->findOrFail($request->candidate_id);
-        $works = $candidate->employment_ended_at === null
-            && Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Hired)->exists();
+        $fichas = Candidate::query()->whereNull('blocked_at')
+            ->where(fn ($same) => $same->whereKey($candidate->id)->when($candidate->email !== null, fn ($query) => $query->orWhere('email', $candidate->email)))
+            ->pluck('id');
+        $works = Application::query()->whereIn('candidate_id', $fichas)->where('disposition', Disposition::Hired)
+            ->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('employment_ended_at'))->exists();
 
         if ($works) {
             throw ValidationException::withMessages(['request' => 'Trabaja en la empresa: sus datos no se cancelan mientras trabaje. Responde con la razón.']);
         }
 
-        DB::transaction(function () use ($request, $candidate, $by): void {
+        DB::transaction(function () use ($request, $candidate, $fichas, $by): void {
             if (! $this->answer->handle($request, $by)) {
                 return;
             }
 
-            $withdrawn = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->get()
+            $withdrawn = Application::query()->whereIn('candidate_id', $fichas)->where('disposition', Disposition::Active)->get()
                 ->filter(fn (Application $application): bool => $this->withdraw->handle($application))->count();
-            Candidate::query()->whereKey($candidate->id)->whereNull('blocked_at')->update(['blocked_at' => CarbonImmutable::now()]);
+            Candidate::query()->whereIn('id', $fichas)->whereNull('blocked_at')->update(['blocked_at' => CarbonImmutable::now()]);
 
-            $this->audit->handle('recruitment.candidate_data_cancelled', $candidate, ['data_request_id' => $request->id, 'kind' => $request->type->value, 'applications_withdrawn' => $withdrawn]);
-            Log::info('recruitment.candidate_data_cancelled', ['candidate_id' => $candidate->id, 'data_request_id' => $request->id, 'applications_withdrawn' => $withdrawn]);
+            $this->audit->handle('recruitment.candidate_data_cancelled', $candidate, ['data_request_id' => $request->id, 'kind' => $request->type->value, 'applications_withdrawn' => $withdrawn, 'candidates' => $fichas->count()]);
+            Log::info('recruitment.candidate_data_cancelled', ['candidate_id' => $candidate->id, 'data_request_id' => $request->id, 'applications_withdrawn' => $withdrawn, 'candidates' => $fichas->count()]);
         });
     }
 }

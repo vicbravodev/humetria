@@ -534,6 +534,8 @@ it('leaves the talent pool from the link at once: the data goes back to the comp
     foreach ([23, 1] as $months) {
         CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $this->candidate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonths($months)]);
     }
+    $duplicate = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'possible_duplicate' => true]);
+    $duplicatePool = CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $duplicate->id, 'purpose' => ConsentPurpose::TalentPool, 'given_at' => now()->subMonth()]);
     $retention = resolve(App\Modules\Recruitment\Support\Retention::class);
     expect($retention->expired($setting)->whereKey($this->candidate->id)->exists())->toBeFalse();
     $cookie = signedIn($this->candidate);
@@ -542,12 +544,15 @@ it('leaves the talent pool from the link at once: the data goes back to the comp
     statusPost('/empleos/acme/seguimiento/bolsa/salir', $cookie)->assertRedirect('/empleos/acme/seguimiento');
 
     expect(CandidateConsent::query()->withoutGlobalScopes()->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')->exists())->toBeFalse()
-        ->and(CandidateConsent::query()->withoutGlobalScopes()->where('purpose', ConsentPurpose::TalentPool)->pluck('revoked_at')->map->toIso8601String()->unique()->all())->toBe([now()->toIso8601String()])
+        ->and(CandidateConsent::query()->withoutGlobalScopes()->where('candidate_id', $this->candidate->id)->where('purpose', ConsentPurpose::TalentPool)->pluck('revoked_at')->map->toIso8601String()->unique()->all())->toBe([now()->toIso8601String()])
         ->and($retention->expired($setting)->whereKey($this->candidate->id)->exists())->toBeTrue();
     expect(App\Models\AuditEntry::query()->where('event', 'recruitment.talent_pool_left')->sole()->only(['tenant_id', 'subject_id', 'metadata']))
         ->toBe(['tenant_id' => $this->tenant->id, 'subject_id' => $this->candidate->id, 'metadata' => []]);
     Log::shouldHaveReceived('info')->with('recruitment.talent_pool_left', ['candidate_id' => $this->candidate->id])->once();
     statusPage($cookie)->assertInertia(fn (Assert $page) => $page->where('talentPool', null)->where('talentPoolLeftOn', '27 de noviembre de 2026'));
+
+    // Every ficha of their email leaves it: a second application RH has not merged is the same person.
+    expect(CandidateConsent::query()->withoutGlobalScopes()->whereKey($duplicatePool->id)->value('revoked_at'))->not->toBeNull();
 
     // Leaving again changes nothing and records nothing more.
     statusPost('/empleos/acme/seguimiento/bolsa/salir', $cookie)->assertRedirect('/empleos/acme/seguimiento');

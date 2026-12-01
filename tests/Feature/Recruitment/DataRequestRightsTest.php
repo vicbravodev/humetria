@@ -135,8 +135,8 @@ it('cancels the data a candidate asked to erase: answers them, blocks them today
         ->and($ended->refresh()->disposition)->toBe(Disposition::Rejected)
         ->and(StageTransition::query()->where('application_id', $active->id)->sole()->actor_key)->toBe('candidate');
     expect(AuditEntry::query()->where('event', 'recruitment.candidate_data_cancelled')->sole()->only(['subject_id', 'metadata']))
-        ->toEqual(['subject_id' => $this->rogelio->id, 'metadata' => ['data_request_id' => $request->id, 'kind' => $type->value, 'applications_withdrawn' => 1]]);
-    Log::shouldHaveReceived('info')->with('recruitment.candidate_data_cancelled', ['candidate_id' => $this->rogelio->id, 'data_request_id' => $request->id, 'applications_withdrawn' => 1])->once();
+        ->toEqual(['subject_id' => $this->rogelio->id, 'metadata' => ['data_request_id' => $request->id, 'kind' => $type->value, 'applications_withdrawn' => 1, 'candidates' => 1]]);
+    Log::shouldHaveReceived('info')->with('recruitment.candidate_data_cancelled', ['candidate_id' => $this->rogelio->id, 'data_request_id' => $request->id, 'applications_withdrawn' => 1, 'candidates' => 1])->once();
     // The answer still reaches them, though nobody sees them anymore; their link no longer opens.
     Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com');
     test()->withUnencryptedCookie('candidate_access', $cookie)->get('/empleos/acme/seguimiento')->assertStatus(410);
@@ -222,4 +222,28 @@ it('keeps the day of a block that started while RH was cancelling', function ():
     resolve(CancelCandidateData::class)->handle($request, $this->owner->id);
 
     expect($this->rogelio->refresh()->blocked_at?->toIso8601String())->toBe(now()->subHour()->toIso8601String());
+});
+
+it('cancels every ficha of the person\'s email, not only the one that asked: their link proves the inbox', function (): void {
+    $request = rightsRequest($this, DataRequestType::Cancellation);
+    $june = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'rogelio@example.com', 'possible_duplicate' => true]);
+    $offered = Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $june->id, 'vacancy_id' => $this->vacancy->id]);
+    $someoneElse = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'otra@example.com']);
+
+    cancelData($request)->assertSessionHasNoErrors();
+
+    expect($june->refresh()->blocked_at)->not->toBeNull()->and($offered->refresh()->disposition)->toBe(Disposition::Withdrawn)
+        ->and($someoneElse->refresh()->blocked_at)->toBeNull()
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidate_data_cancelled')->sole()->metadata)
+        ->toEqual(['data_request_id' => $request->id, 'kind' => 'cancellation', 'applications_withdrawn' => 1, 'candidates' => 2]);
+});
+
+it('refuses to cancel while any ficha of the email belongs to someone working in the company', function (): void {
+    $request = rightsRequest($this, DataRequestType::Cancellation);
+    $hired = Candidate::factory()->create(['tenant_id' => $this->a->id, 'email' => 'rogelio@example.com', 'possible_duplicate' => true]);
+    Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $hired->id, 'vacancy_id' => $this->vacancy->id, 'disposition' => Disposition::Hired, 'disposed_at' => now()->subYear()]);
+
+    cancelData($request)->assertSessionHasErrors('request');
+
+    expect($this->rogelio->refresh()->blocked_at)->toBeNull();
 });

@@ -24,7 +24,9 @@ final readonly class LeaveTalentPool
     public function handle(Candidate $candidate): void
     {
         DB::transaction(function () use ($candidate): void {
-            $left = CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')
+            // Every ficha of their email: a second application RH has not merged is the same person, and the link proves the inbox.
+            $fichas = Candidate::query()->select('id')->where(fn ($same) => $same->whereKey($candidate->id)->when($candidate->email !== null, fn ($query) => $query->orWhere('email', $candidate->email)));
+            $left = CandidateConsent::query()->whereIn('candidate_id', $fichas)->where('purpose', ConsentPurpose::TalentPool)->whereNull('revoked_at')
                 ->update(['revoked_at' => CarbonImmutable::now()]);
 
             if ($left === 0) {
