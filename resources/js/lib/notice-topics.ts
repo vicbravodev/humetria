@@ -94,3 +94,18 @@ export function noticesPayload(rows: NoticeTopicRow[]) {
         })),
     };
 }
+
+/** What each topic of «Mis avisos» brings the person, in usted (the approved design of the portal); recruitment and survey invitations are not shown there. */
+export const PERSON_TOPIC_ABOUT: Partial<Record<NoticeTopicKey, string>> = {
+    attendance:
+        'Su semana por confirmar, una salida sin registrar y las respuestas a sus correcciones. Si le responden una objeción, le llega siempre.',
+    leave: 'La respuesta a sus solicitudes, sus días disponibles y los que están por vencer.',
+    expenses:
+        'Sus anticipos, reembolsos y comprobantes. Un plazo vencido o un saldo por devolver le llega siempre.',
+    approvals: 'Solicitudes de su equipo que le toca responder.',
+    documents:
+        'Políticas por confirmar, la evaluación de su puesto y el teletrabajo.',
+    survey_results: 'Lo que hará su empresa a partir de la encuesta de clima.',
+    wellbeing: 'Un aviso privado de RH en su portal.',
+    onboarding: 'Documentos por subir, su contrato y su primer día.',
+};

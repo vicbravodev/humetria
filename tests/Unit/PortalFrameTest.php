@@ -31,6 +31,7 @@ it('renders the page of the portal in WorkerFrame once, in every state', functio
     'leave/portal-team',
     'leave/portal-statement',
     'organization/portal-team',
+    'worker-access/notices',
 ]);
 
 it('keeps no frame of its own for the portal', function (string $frame): void {

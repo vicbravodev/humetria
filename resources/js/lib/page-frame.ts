@@ -44,6 +44,8 @@ const STANDALONE_NAMES = new Set([
     'worker-access/key',
     'worker-access/not-me',
     'worker-access/proof',
+    // «Mis avisos» in the person's portal: their own session, no account.
+    'worker-access/notices',
     // The report of a contract scenario opened from a temporary link: nobody signed in.
     'compensation/shared-report',
     // A first-time configuration has its own frame (SetupFrame): one question at a time, nothing else around it.

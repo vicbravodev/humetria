@@ -23,3 +23,11 @@ export type NoticeTopicRow = {
     monthlyCostMicros: number | null;
     mutedCount: number;
 };
+
+/** A topic of «Mis avisos» in the person's portal: what they muted on WhatsApp and whether they may (the company's choice too). */
+export type NoticePreference = {
+    topic: NoticeTopicKey;
+    label: string;
+    muted: boolean;
+    canMute: boolean;
+};
