@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Modules\Expenses\Support\BusinessDays;
-use App\Modules\Expenses\Support\StatutoryHolidays;
+use App\Support\BusinessDays;
+use App\Support\StatutoryHolidays;
 use Carbon\CarbonImmutable;
 
 mutates(BusinessDays::class);
