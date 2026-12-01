@@ -171,6 +171,7 @@ final class CompanyRoster implements Roster
             $employee->staff_group?->value,
             $employee->mobile,
             hiredOn: $employee->hired_on,
+            terminatedOn: $employee->terminated_on,
         );
     }
 }

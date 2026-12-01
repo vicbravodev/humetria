@@ -280,3 +280,13 @@ it('lists the names of everyone in the company, deactivated ones included, and n
     workIn($other);
     expect(resolve(Roster::class)->names())->toBe(['Carla Ajena']);
 });
+
+it('gives the day a person left, or null while they work here', function (): void {
+    $left = rosterEmployee($this->tenant, $this->plant, $this->production, ['deactivated_at' => now(), 'terminated_on' => '2026-11-04']);
+    $works = rosterEmployee($this->tenant, $this->plant, $this->production, []);
+
+    workIn($this->tenant);
+
+    expect(resolve(Roster::class)->find($left->id)?->terminatedOn?->toDateString())->toBe('2026-11-04')
+        ->and(resolve(Roster::class)->find($works->id)?->terminatedOn)->toBeNull();
+});
