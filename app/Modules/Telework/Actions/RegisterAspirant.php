@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Telework\Actions;
 
 use App\Actions\RecordAudit;
-use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Telework\Data\AddressData;
@@ -14,6 +13,7 @@ use App\Modules\Telework\Jobs\SendPortalInvitation;
 use App\Modules\Telework\Models\Checklist;
 use App\Modules\Telework\Models\Teleworker;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Registers an active employee as an aspirant to telework: their workplaces, a Sección I checklist for each, and their
- * personal portal link, sent by a queued job by WhatsApp or email (only ids travel in it). Someone the company does not reach, RH hands a link over from the page. The employee's work center is the one whose list they answer, so it must have
+ * personal portal link, sent by a queued job by email and WhatsApp (only ids travel in it). Someone the company does not reach, RH hands a link over from the page. The employee's work center is the one whose list they answer, so it must have
  * a published one.
  */
 final readonly class RegisterAspirant
@@ -31,7 +31,7 @@ final readonly class RegisterAspirant
         private CurrentTenant $tenant,
         private AddWorkplace $addWorkplace,
         private RecordAudit $audit,
-        private ChannelPicker $channels,
+        private PortalNotices $notices,
     ) {}
 
     /**
@@ -69,8 +69,8 @@ final readonly class RegisterAspirant
             return $teleworker;
         });
 
-        // Whoever the company reaches: the job writes by WhatsApp or by email (PortalNotices).
-        if ($person->email !== null || isset($this->channels->route($person->email, $person->mobile)['whatsapp'])) {
+        // Whoever the company reaches: the job mails whoever has an address and sends the WhatsApp apart (PortalNotices).
+        if ($person->email !== null || $this->notices->reachesByWhatsApp($person->id, $person->mobile, SendPortalInvitation::TEMPLATE)) {
             SendPortalInvitation::dispatch($this->tenant->id(), $person->id);
         }
 

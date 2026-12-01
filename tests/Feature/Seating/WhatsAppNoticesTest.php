@@ -126,7 +126,8 @@ it('logs the questions as sent only when an email goes, not to a person with no 
     Illuminate\Support\Facades\Log::shouldNotHaveReceived('info', fn (string $message): bool => $message === 'seating.standing_questions_sent');
 });
 
-it('asks a center by WhatsApp who has only a mobile, holds the mail only for who goes by mail, and counts who the company cannot reach', function (): void {
+// Decision 1: everyone with an address is mailed, so the quota holds them all, also who goes by WhatsApp too.
+it('asks a center by WhatsApp who has only a mobile, holds the mail for everyone with an address, and counts who the company cannot reach', function (): void {
     $people = ['mobile only' => [null, '+528186875768'], 'both' => ['beto@autopartes.test', '+528186875769'], 'mail only' => ['carla@autopartes.test', null], 'neither' => [null, null]];
     $ids = [];
 
@@ -142,5 +143,5 @@ it('asks a center by WhatsApp who has only a mobile, holds the mail only for who
         Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids[$who]);
     }
     Queue::assertNotPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids['neither']);
-    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(1);
+    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(2);
 });

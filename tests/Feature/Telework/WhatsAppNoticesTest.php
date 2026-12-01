@@ -152,7 +152,8 @@ function teleworkPerson(object $test, ?string $email, ?string $mobile): Employee
     return Employee::factory()->create(['tenant_id' => $test->tenant->id, 'work_center_id' => $test->center->id, 'area_id' => $test->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
 }
 
-it('asks by WhatsApp who has only a mobile to acknowledge a document, and holds the mail only for who goes by mail', function (): void {
+// Decision 1: everyone with an address is mailed, so the quota holds them all, also who goes by WhatsApp too.
+it('asks by WhatsApp who has only a mobile to acknowledge a document, and holds the mail for everyone with an address', function (): void {
     $this->ana->update(['email' => null]);
     $both = teleworkPerson($this, 'beto@autopartes.test', '+528186875769');
     $mailOnly = teleworkPerson($this, 'carla@autopartes.test', null);
@@ -166,10 +167,12 @@ it('asks by WhatsApp who has only a mobile to acknowledge a document, and holds 
         Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $person->id);
     }
     Queue::assertNotPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $neither->id);
-    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(1);
+    Queue::assertNotPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => ! $job->mail);
+    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(2);
 });
 
-it('still asks by WhatsApp when the mail quota runs out: only who goes by mail is withheld', function (): void {
+// Decision 1 and amendment (a): Ana has an address too, so she counts in the mail withheld and gets her WhatsApp without it.
+it('still asks by WhatsApp, without the mail, when the mail quota runs out; who has only an address gets nothing', function (): void {
     teleworkPerson($this, 'carla@autopartes.test', null);
     teleworkPerson($this, 'dora@autopartes.test', null);
     $document = TeleworkDocumentFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
@@ -180,8 +183,8 @@ it('still asks by WhatsApp when the mail quota runs out: only who goes by mail i
     resolve(RequestAcknowledgements::class)->handle([$document->id]);
 
     Queue::assertPushed(SendPortalReminder::class, 1);
-    Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $this->ana->id);
-    Log::shouldHaveReceived('info')->with('telework.acknowledgement_mail_withheld', ['document_ids' => [$document->id], 'employees' => 2, 'users' => 0])->once();
+    Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->employeeId === $this->ana->id && ! $job->mail);
+    Log::shouldHaveReceived('info')->with('telework.acknowledgement_mail_withheld', ['document_ids' => [$document->id], 'employees' => 3, 'users' => 0])->once();
 });
 
 it('invites a new teleworker who has only a mobile, for the job to send by WhatsApp', function (): void {
@@ -200,4 +203,33 @@ it('invites nobody the company cannot reach: no email and no mobile', function (
     resolve(RegisterAspirant::class)->handle($this->ana->id, 50, [new AddressData('Calle Hidalgo', '45', null, 'Centro', '76000', 'Querétaro', 'QUE')], memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr)->id);
 
     Queue::assertNotPushed(SendPortalInvitation::class);
+});
+
+it('invites nobody whose only channel is a WhatsApp the template cannot be sent to', function (): void {
+    config(['whatsapp.templates.enabled' => []]);
+    $this->ana->update(['email' => null]);
+    ChecklistFactory::new()->published()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+
+    resolve(RegisterAspirant::class)->handle($this->ana->id, 50, [new AddressData('Calle Hidalgo', '45', null, 'Centro', '76000', 'Querétaro', 'QUE')], memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr)->id);
+
+    Queue::assertNotPushed(SendPortalInvitation::class);
+});
+
+it('sends the WhatsApp of the reminder and no mail when it goes without mail', function (): void {
+    teleworkPending();
+
+    app()->call([new SendPortalReminder($this->tenant->id, $this->ana->id, null, false), 'handle']);
+
+    expect(whatsAppNotices())->toHaveCount(1);
+    Notification::assertSentOnDemandTimes(PortalReminder::class, 0);
+});
+
+it('queues a reminder with mail though one without mail waits for the same person, and keeps one of each', function (): void {
+    foreach ([false, false, true, true] as $mail) {
+        SendPortalReminder::dispatch($this->tenant->id, $this->ana->id, null, $mail);
+    }
+
+    Queue::assertPushed(SendPortalReminder::class, 2);
+    Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}");
+    Queue::assertPushed(SendPortalReminder::class, fn (SendPortalReminder $job): bool => ! $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}:nomail");
 });

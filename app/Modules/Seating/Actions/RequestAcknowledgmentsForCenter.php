@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace App\Modules\Seating\Actions;
 
 use App\Modules\Billing\Contracts\MailQuota;
-use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Jobs\SendRisksToConfirm;
 use App\Modules\Seating\Models\RiskAcknowledgment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Asks everyone in a center whose current assessment is not confirmed yet to confirm it, each by the channel the company
- * reaches them by. Those it does not reach (no email, and no WhatsApp from the company) are counted, not told: RH shows them
- * their page.
+ * Asks everyone in a center whose current assessment is not confirmed yet to confirm it: by mail whoever has an address, and
+ * besides by WhatsApp whoever the company writes there (decision 1). Those it does not reach (no email, and no WhatsApp from the
+ * company) are counted, not told: RH shows them their page.
  */
 final readonly class RequestAcknowledgmentsForCenter
 {
-    public function __construct(private CurrentTenant $tenant, private Roster $roster, private MailQuota $mail, private ChannelPicker $channels) {}
+    public function __construct(private CurrentTenant $tenant, private Roster $roster, private MailQuota $mail, private PortalNotices $notices) {}
 
     /**
      * @return array{queued: int, withoutEmail: int}
@@ -45,12 +45,12 @@ final readonly class RequestAcknowledgmentsForCenter
                 continue;
             }
 
-            // The job tells each by their channel (PortalNotices): WhatsApp when the company writes them there, else mail.
-            if (isset($this->channels->route($person->email, $person->mobile)['whatsapp'])) {
-                $reachable[] = $person->id;
-            } elseif ($person->email !== null) {
+            // The job mails whoever has an address and sends the WhatsApp apart (PortalNotices).
+            if ($person->email !== null) {
                 $reachable[] = $person->id;
                 $byMail++;
+            } elseif ($this->notices->reachesByWhatsApp($person->id, $person->mobile, SendRisksToConfirm::TEMPLATE)) {
+                $reachable[] = $person->id;
             } else {
                 $withoutEmail++;
             }

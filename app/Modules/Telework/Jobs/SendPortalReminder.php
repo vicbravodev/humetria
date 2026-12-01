@@ -31,7 +31,8 @@ use Illuminate\Support\Facades\Notification;
  * email of the documents to confirm and the link to the documents page. Only ids travel in the job. The email lists everything
  * pending when it runs, and a person has at most one waiting (the lock is released when it starts, so an item that arrives while
  * it runs queues the next). Nothing is sent when they have nothing pending any more. The mail goes first and then the WhatsApp
- * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
+ * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one. One queued `mail: false` (the month's mail
+ * quota ran out) sends only the WhatsApp, and waits apart (`:nomail`), so it never keeps out a later one with mail.
  */
 final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQueue, ShouldQueueAfterCommit
 {
@@ -52,7 +53,7 @@ final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'telework_reminder_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly ?string $employeeId, public readonly ?int $userId) {}
+    public function __construct(public readonly string $tenantId, public readonly ?string $employeeId, public readonly ?int $userId, public readonly bool $mail = true) {}
 
     /** Queues the reminder of an employee, waiting so a burst of pending items becomes one email. */
     public static function remind(string $tenantId, string $employeeId): void
@@ -62,7 +63,7 @@ final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
 
     public function uniqueId(): string
     {
-        return "{$this->tenantId}:".($this->employeeId ?? "user-{$this->userId}");
+        return "{$this->tenantId}:".($this->employeeId ?? "user-{$this->userId}").($this->mail ? '' : ':nomail');
     }
 
     public function handle(Companies $companies, Roster $roster, Members $members, WorkerLinks $links, PortalPending $portal, PortalNotices $notices): void
@@ -81,7 +82,7 @@ final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
                 $pending = $portal->for(new OpenedPortal($company->id, $person->id, $teleworker?->id, $company->tradeName, $person->name));
 
                 if ($pending->checklists !== [] || $pending->documents !== [] || $pending->equipment !== [] || $pending->photos !== [] || $pending->visits !== []) {
-                    if ($person->email !== null) {
+                    if ($this->mail && $person->email !== null) {
                         Notification::route('mail', $person->email)->notify(new PortalReminder($links->to('portal.telework.show'), $person->name, $company, $pending));
                     }
 

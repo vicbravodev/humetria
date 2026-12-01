@@ -74,7 +74,8 @@ function policyPerson(object $test, ?string $email, ?string $mobile): Employee
     return Employee::factory()->create(['tenant_id' => $test->tenant->id, 'work_center_id' => $test->plant->id, 'area_id' => $test->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
 }
 
-it('asks by WhatsApp who has only a mobile, and holds the mail only for who goes by mail', function (): void {
+// Decision 1: everyone with an address is mailed, so the quota holds them all, also who goes by WhatsApp too.
+it('asks by WhatsApp who has only a mobile, and holds the mail for everyone with an address', function (): void {
     $mobileOnly = policyPerson($this, null, '+528186875768');
     $both = policyPerson($this, 'beto@autopartes.test', '+528186875769');
     $mailOnly = policyPerson($this, 'carla@autopartes.test', null);
@@ -87,7 +88,8 @@ it('asks by WhatsApp who has only a mobile, and holds the mail only for who goes
         Queue::assertPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->employeeId === $person->id);
     }
     Queue::assertNotPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->employeeId === $neither->id);
-    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(1);
+    Queue::assertNotPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => ! $job->mail);
+    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(2);
 });
 
 it('still asks by WhatsApp when the mail quota runs out: only who goes by mail is withheld', function (): void {
@@ -103,4 +105,46 @@ it('still asks by WhatsApp when the mail quota runs out: only who goes by mail i
     Queue::assertPushed(SendPolicyReminder::class, 1);
     Queue::assertPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->employeeId === $mobileOnly->id);
     Log::shouldHaveReceived('info')->with('disclosure.acknowledgment_mail_withheld', ['document_id' => $this->policy->id, 'employees' => 2])->once();
+});
+
+it('still writes by WhatsApp, without the mail, to who has both when the mail quota runs out; who has only an address gets nothing', function (): void {
+    $both = policyPerson($this, 'beto@autopartes.test', '+528186875769');
+    $mailOnly = policyPerson($this, 'carla@autopartes.test', null);
+    // The plan of the company, with room for one campaign email this month.
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    Log::spy();
+
+    resolve(RequestAcknowledgments::class)->handle($this->policy->id);
+
+    Queue::assertPushed(SendPolicyReminder::class, 1);
+    Queue::assertPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->employeeId === $both->id && ! $job->mail);
+    Queue::assertNotPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->employeeId === $mailOnly->id);
+    Log::shouldHaveReceived('info')->with('disclosure.acknowledgment_mail_withheld', ['document_id' => $this->policy->id, 'employees' => 2])->once();
+});
+
+it('asks by mail only who has a mobile the template cannot be sent to', function (): void {
+    config(['whatsapp.templates.enabled' => []]);
+    $mobileOnly = policyPerson($this, null, '+528186875768');
+
+    resolve(RequestAcknowledgments::class)->handle($this->policy->id);
+
+    Queue::assertNotPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->employeeId === $mobileOnly->id);
+});
+
+it('sends the WhatsApp and no mail when the reminder goes without mail', function (): void {
+    app()->call([new SendPolicyReminder($this->tenant->id, $this->ana->id, false), 'handle']);
+
+    expect(whatsAppNotices())->toHaveCount(1);
+    Notification::assertSentOnDemandTimes(PolicyToConfirm::class, 0);
+});
+
+it('queues a reminder with mail though one without mail waits for the same person, and keeps one of each', function (): void {
+    SendPolicyReminder::remind($this->tenant->id, $this->ana->id, false);
+    SendPolicyReminder::remind($this->tenant->id, $this->ana->id, false);
+    SendPolicyReminder::remind($this->tenant->id, $this->ana->id);
+    SendPolicyReminder::remind($this->tenant->id, $this->ana->id);
+
+    Queue::assertPushed(SendPolicyReminder::class, 2);
+    Queue::assertPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}");
+    Queue::assertPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => ! $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}:nomail");
 });
