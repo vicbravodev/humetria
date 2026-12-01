@@ -32,3 +32,18 @@ it('names the instruments a work center applies by its number of workers', funct
     'fifty' => [50, ['nom035.guide-i', 'nom035.guide-ii']],
     'fifty-one' => [51, ['nom035.guide-i', 'nom035.guide-iii']],
 ]);
+
+// N35-1: an evaluation applied for a smaller center does not cover the guide its size asks for today; Guía III covers II.
+it('says which risk guide a center owes when it grew past what its evaluation applied', function (int $workers, array $applied, ?string $owed): void {
+    expect(resolve(Nom035Guides::class)->outgrown($applied, $workers))->toBe($owed);
+})->with([
+    'fifteen, Guía I' => [15, ['nom035.guide-i'], null],
+    'sixteen, Guía I' => [16, ['nom035.guide-i'], 'II'],
+    'fifty, Guía II' => [50, ['nom035.guide-i', 'nom035.guide-ii'], null],
+    'fifty-one, Guía II' => [51, ['nom035.guide-i', 'nom035.guide-ii'], 'III'],
+    'fifty-one, Guía I' => [51, ['nom035.guide-i'], 'III'],
+    'fifty-one, Guía III' => [51, ['nom035.guide-i', 'nom035.guide-iii'], null],
+    'shrank to forty, Guía III' => [40, ['nom035.guide-i', 'nom035.guide-iii'], null],
+    'shrank to ten, Guía II' => [10, ['nom035.guide-i', 'nom035.guide-ii'], null],
+    'nobody' => [0, ['nom035.guide-i'], null],
+]);

@@ -67,7 +67,7 @@ final class WorkCenterController extends Controller
                 ...$this->row($workCenter, $headcount[$workCenter->id] ?? 0),
                 'areas' => array_slice($areas[$workCenter->id] ?? [], 0, self::AREAS_SHOWN),
                 'more_areas' => max(0, count($areas[$workCenter->id] ?? []) - self::AREAS_SHOWN),
-                'evaluation' => $this->evaluation($standings[$workCenter->id] ?? null),
+                'evaluation' => $this->evaluation($standings[$workCenter->id] ?? null, $workCenter->id, $headcount[$workCenter->id] ?? 0),
             ]),
             'states' => collect(MexicanState::cases())
                 ->map(fn (MexicanState $state): array => ['value' => $state->value, 'label' => $state->label()])
@@ -144,11 +144,26 @@ final class WorkCenterController extends Controller
     }
 
     /**
-     * @return array{state: string, day: string|null}|null
+     * Where the center stands with its evaluations; one in force that the center outgrew says which guide it owes today
+     * (criterio C-58).
+     *
+     * @return array<string, string|int|null>|null
      */
-    private function evaluation(?EvaluationStanding $standing): ?array
+    private function evaluation(?EvaluationStanding $standing, string $workCenterId, int $employees): ?array
     {
-        return $standing === null ? null : ['state' => $standing->state, 'day' => $standing->day, 'answered' => $standing->answered, 'target' => $standing->target];
+        if ($standing === null) {
+            return null;
+        }
+
+        $outgrown = $standing->state === 'due' ? $this->guides->outgrown($standing->instruments, $employees, $workCenterId) : null;
+
+        return [
+            'state' => $standing->state,
+            'day' => $standing->day,
+            'answered' => $standing->answered,
+            'target' => $standing->target,
+            ...($outgrown === null ? [] : ['outgrown' => $outgrown]),
+        ];
     }
 
     /**

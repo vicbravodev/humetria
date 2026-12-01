@@ -87,6 +87,17 @@ it('keeps every answer and where the writing goes, and builds the text from them
             ->where('sections.2.text', 'La empresa se comunica con las personas en teletrabajo solo por correo de la empresa y teléfono, dentro de su horario y respetando su privacidad.'));
 });
 
+// 037-M2: 5.2 h) and art. 170 LFT let the mother choose between the two forms; the policy never chooses for her.
+it('lets the mother choose between the two forms of the lactation time, whatever the answer', function (string $answer): void {
+    $this->actingAs($this->hr);
+    saveWriting(['answers' => ['lactation' => $answer]]);
+
+    $this->get(route('tenant.telework.writing.show', [$this->tenant, 'policy']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sections.3.key', 'h')
+            ->where('sections.3.text', 'Las madres en teletrabajo en periodo de lactancia eligen entre dos descansos de 30 minutos al día para alimentar a su bebé o extraer leche, o una hora menos de jornada al día, con goce de sueldo.'));
+})->with(['breaks', 'hour']);
+
 it('keeps answers given before when only the step changes, and one draft per document', function (): void {
     $this->actingAs($this->hr);
     saveWriting(['answers' => ['frequency' => 'daily']]);

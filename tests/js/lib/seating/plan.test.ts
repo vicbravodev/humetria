@@ -46,14 +46,14 @@ describe('ruleLine', () => {
     it('says whether every medium or high assessment has its measure', () => {
         expect(ruleLine({ state: 'met', count: 0 })).toEqual({
             met: true,
-            text: 'cada evaluación de nivel medio o alto tiene una medida.',
+            text: 'cada evaluación de nivel medio o alto tiene una medida hecha o con responsable y fecha.',
         });
         expect(ruleLine({ state: 'missing', count: 1 })).toEqual({
             met: false,
-            text: '1 evaluación de nivel medio o alto no tiene medida.',
+            text: '1 evaluación de nivel medio o alto no tiene una medida hecha o con responsable y fecha.',
         });
         expect(ruleLine({ state: 'missing', count: 3 }).text).toBe(
-            '3 evaluaciones de nivel medio o alto no tienen medida.',
+            '3 evaluaciones de nivel medio o alto no tienen una medida hecha o con responsable y fecha.',
         );
         expect(ruleLine({ state: 'pending', count: 0 })).toEqual({
             met: false,

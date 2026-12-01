@@ -6,12 +6,16 @@ use App\Models\AuditEntry;
 use App\Modules\Seating\Actions\SavePosition;
 use App\Modules\Seating\Enums\BipedestationType;
 use App\Modules\Seating\Http\Controllers\PositionController;
+use App\Modules\Seating\Models\PositionAssignment;
+use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\SeatingProfile;
 use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Telework\Models\CommitteeAssignment;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use Database\Factories\Organization\EmployeeFactory;
+use Database\Factories\Seating\RiskAssessmentFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -123,6 +127,37 @@ it('updates a position and recomputes its placement', function (): void {
     $fresh = StandingPosition::query()->sole();
     expect($fresh->name)->toBe('Cajera senior')->and($fresh->placement?->value)->toBe('nearby');
 });
+
+// C-07: a change of the floor, the pauses or another condition the position gives makes its current assessments due again.
+it('marks for reassessment the current assessments of its people when a condition of the position changes, and only then', function (string $field, int $value): void {
+    $where = ['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id];
+    $position = StandingPosition::factory()->create($where);
+    $other = StandingPosition::factory()->create($where);
+    $holder = fn (StandingPosition $at, array $assignment = []): string => PositionAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => EmployeeFactory::new()->create($where)->id, 'position_id' => $at->id] + $assignment)->employee_id;
+    $signed = fn (string $employeeId, StandingPosition $at, string $on): RiskAssessment => RiskAssessmentFactory::new()->signed()->create($where + ['employee_id' => $employeeId, 'position_id' => $at->id, 'signed_at' => $on]);
+    $ana = $holder($position);
+    $older = $signed($ana, $position, '2026-01-10 12:00:00');
+    $current = $signed($ana, $position, '2026-02-10 12:00:00');
+    $gone = $signed($holder($position, ['starts_on' => '2025-01-01', 'ends_on' => '2026-01-31']), $position, '2025-06-01 12:00:00');
+    $elsewhere = $signed($holder($other), $other, '2026-02-10 12:00:00');
+    $this->actingAs($this->hr);
+    $update = fn (array $changes) => $this->put(route('tenant.seating.positions.update', [$this->tenant, $position->id]), positionForm($changes))->assertSessionHasNoErrors();
+
+    $update(['name' => 'Cajera senior', 'tools' => 'Otra báscula.']);
+    expect(RiskAssessment::query()->where('reassessment_due', true)->count())->toBe(0);
+
+    $update([$field => $value]);
+    expect($current->refresh()->reassessment_due)->toBeTrue()
+        ->and($older->refresh()->reassessment_due)->toBeFalse()
+        ->and($gone->refresh()->reassessment_due)->toBeFalse()
+        ->and($elsewhere->refresh()->reassessment_due)->toBeFalse();
+})->with([
+    'standing time' => ['default_standing_time', 1],
+    'posture change' => ['default_posture_change', 1],
+    'floor' => ['default_surface', 1],
+    'movement space' => ['default_movement_space', 3],
+    'pauses' => ['default_pauses', 3],
+]);
 
 it('rejects what a position cannot be', function (array $bad, string $field): void {
     $this->actingAs($this->hr);

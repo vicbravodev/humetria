@@ -34,6 +34,11 @@ final class CompanyRoster implements Roster
         return array_values(Employee::query()->where('work_center_id', $workCenterId)->whereNull('deactivated_at')->get(['id'])->map(fn (Employee $employee): string => $employee->id)->all()); // @pest-mutate-ignore: UnwrapArrayValues
     }
 
+    public function activeAmong(array $employeeIds): array
+    {
+        return $employeeIds === [] ? [] : array_values(Employee::query()->whereIn('id', $employeeIds)->whereNull('deactivated_at')->get(['id'])->map(fn (Employee $employee): string => $employee->id)->all()); // @pest-mutate-ignore: UnwrapArrayValues
+    }
+
     public function activeIdsInMany(array $workCenterIds): array
     {
         $byCenter = array_fill_keys($workCenterIds, []);

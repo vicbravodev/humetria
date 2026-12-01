@@ -271,6 +271,8 @@ return [
         'contact_name' => 'nombre del contacto',
         'contact_email' => 'correo del contacto',
         'contact_phone' => 'teléfono del contacto',
+        // NOM-037: the real day a person joined the telework roster.
+        'started_on' => 'fecha de alta',
         'marital_status' => 'estado civil',
         'curp' => 'CURP',
         'nss' => 'NSS',

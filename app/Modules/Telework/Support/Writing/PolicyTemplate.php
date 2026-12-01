@@ -22,7 +22,7 @@ final readonly class PolicyTemplate implements WrittenTemplate
 {
     public function version(): string
     {
-        return 'humetria-2026-11-05';
+        return 'humetria-2026-11-30';
     }
 
     public function name(): string
@@ -94,7 +94,8 @@ final readonly class PolicyTemplate implements WrittenTemplate
             new Section('e', 'Horario y desconexión', $schedule === null || $disconnect === null ? null : "La jornada en teletrabajo es {$schedule}, de lunes a viernes. {$disconnect}, nadie está obligado a responder mensajes ni llamadas de trabajo."),
             new Section('b', 'Contacto con el equipo', $frequency === null ? null : "Para evitar el aislamiento, el equipo se reúne {$frequency}, por videollamada o en persona."),
             new Section('d', 'Medios de contacto', $channels === null ? null : "La empresa se comunica con las personas en teletrabajo solo por {$channels}, dentro de su horario y respetando su privacidad."),
-            new Section('h', 'Lactancia', $lactation === null ? null : "Las personas en periodo de lactancia tienen {$lactation}, con goce de sueldo."),
+            // 5.2 h) and art. 170 LFT: she chooses between the two forms; the answer only says the topic was settled (037-M2).
+            new Section('h', 'Lactancia', $lactation === null ? null : 'Las madres en teletrabajo en periodo de lactancia eligen entre dos descansos de 30 minutos al día para alimentar a su bebé o extraer leche, o una hora menos de jornada al día, con goce de sueldo.'),
             // TODO-LEGAL: the wording of a, g, i and l is Humetría's.
             new Section('a', 'Prevención de riesgos', $prevention === null ? null : "La empresa informa a las personas en teletrabajo sobre los riesgos de su trabajo {$prevention}, para que exista una cultura de prevención de riesgos y accidentes."),
             new Section('g', 'Género y vida personal', $balance === null ? null : "Las personas en teletrabajo pueden pedir horarios escalonados que les ayuden con las responsabilidades del hogar y su vida personal. Se acuerdan {$balance}, con las mismas condiciones y cargas de trabajo sin importar el género."),

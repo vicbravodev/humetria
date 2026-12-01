@@ -48,6 +48,8 @@ export type CenterRequirement = {
     count: number;
     /** Since when the oldest thing behind it has been waiting, Y-m-d. */
     since: string | null;
+    /** Why it does not apply (criterio C-03); null when it does. */
+    reason: string | null;
 };
 
 export type RequirementsSummary = {

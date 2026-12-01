@@ -23,11 +23,18 @@ use Illuminate\Support\Collection;
 /**
  * The thirteen requirements of a work center and where each stands: the rules of the table «Qué cuenta como cumplido» of
  * the design, one by one. They are counts of what was registered, never an «apto». A position whose nature does not allow
- * sitting (industrial, with its reason) is left out of R2, R4 and R5 and counts as documented in R1.
+ * sitting (industrial, with its reason) is exempt from the seat and the pauses only (R4, R5 and R11) and counts as documented
+ * in R1: its people are assessed like everyone else (criterio C-03, Quinta D).
  */
 final readonly class ComplianceRows
 {
     public function __construct(private Committee $committee) {}
+
+    /** Why every requirement but R1 does not apply to a center that declared nobody works standing (criterio C-03). */
+    private const string NOBODY = 'el centro declaró que nadie trabaja de pie';
+
+    /** Why the rest seat and the pauses (R5, R11) do not apply where every position has its seat at the workstation. */
+    private const string NO_AWAY = 'ningún puesto con resultado B o C';
 
     /**
      * @return list<ComplianceRow>
@@ -42,12 +49,17 @@ final readonly class ComplianceRows
      */
     public function fromFacts(ComplianceFacts $facts): array
     {
+        // A center that declared nobody stands and has no position is asked nothing more (criterio C-03).
+        if ($this->askedNothing($facts)) {
+            return [$this->r1($facts), ...array_map(fn (int $number): ComplianceRow => new ComplianceRow("r{$number}", RowState::NotApplicable, reason: self::NOBODY), range(2, 13))];
+        }
+
         $eligible = $facts->positions->filter(fn (StandingPosition $position): bool => $position->nature_allows !== false);
-        $current = $this->currentOfPeople($facts, $eligible);
+        $current = $this->currentOfPeople($facts);
 
         return [
             $this->r1($facts),
-            $this->r2($facts, $eligible, $current),
+            $this->r2($facts, $current),
             $this->r3($facts),
             $this->r4($facts, $eligible),
             $this->r5($facts, $eligible),
@@ -79,21 +91,20 @@ final readonly class ComplianceRows
     }
 
     /**
-     * @param  Collection<int, StandingPosition>  $eligible
      * @param  array<string, RiskAssessment>  $current  by employee id
      */
-    private function r2(ComplianceFacts $facts, Collection $eligible, array $current): ComplianceRow
+    private function r2(ComplianceFacts $facts, array $current): ComplianceRow
     {
-        $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => $eligible->contains('id', $assignment->position_id) && ! array_key_exists($assignment->employee_id, $current));
+        $unassessed = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => ! array_key_exists($assignment->employee_id, $current));
         $due = array_filter($current, fn (RiskAssessment $assessment): bool => $assessment->reassessment_due || ($assessment->signed_at !== null && AssessmentTerm::overdue($assessment->signed_at)));
 
-        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->positions->isEmpty() && ! $this->declaredNobody($facts), notApplicable: $facts->positions->isEmpty());
+        return $this->row('r2', $unassessed->unique('employee_id')->count(), count($due), $this->oldest($unassessed->isNotEmpty() ? $unassessed->map(fn (PositionAssignment $assignment): CarbonImmutable => $assignment->starts_on)->all() : array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $due)), nothingToCheck: $facts->assignments->isEmpty());
     }
 
-    /** The center declared that nobody works standing: its position-bound requirements do not apply. */
-    private function declaredNobody(ComplianceFacts $facts): bool
+    /** The center declared that nobody works standing and has no position: nothing more is asked of it (criterio C-03). */
+    private function askedNothing(ComplianceFacts $facts): bool
     {
-        return $facts->profile !== null && $facts->profile->no_standing_positions;
+        return $facts->positions->isEmpty() && $facts->profile !== null && $facts->profile->no_standing_positions;
     }
 
     private function r3(ComplianceFacts $facts): ComplianceRow
@@ -104,16 +115,21 @@ final readonly class ComplianceRows
     }
 
     /**
+     * A position with result B or C has its seat apart from the workstation, so the rest seats nobody owns serve it too.
+     *
      * @param  Collection<int, StandingPosition>  $eligible
      */
     private function r4(ComplianceFacts $facts, Collection $eligible): ComplianceRow
     {
         $usable = $this->usableSeats($facts);
-        $none = $eligible->filter(fn (StandingPosition $position): bool => ($usable[$position->id] ?? 0) === 0);
+        $shared = array_sum($facts->seats->filter(fn (Seat $seat): bool => $seat->position_id === null && $seat->use === SeatUse::RestArea && $seat->condition !== SeatCondition::OutOfService)->map(fn (Seat $seat): int => $seat->quantity)->all());
+        $away = $this->awayFromWorkstation($eligible);
+        $seatsOf = fn (StandingPosition $position): int => ($usable[$position->id] ?? 0) + ($away->contains('id', $position->id) ? $shared : 0);
+        $none = $eligible->filter(fn (StandingPosition $position): bool => $seatsOf($position) === 0);
         $repair = $facts->seats->filter(fn (Seat $seat): bool => $seat->condition === SeatCondition::NeedsRepair)->pluck('position_id')->all();
-        $warn = $eligible->filter(fn (StandingPosition $position): bool => ($usable[$position->id] ?? 0) < $position->max_people_at_once || in_array($position->id, $repair, true));
+        $warn = $eligible->filter(fn (StandingPosition $position): bool => $seatsOf($position) < $position->max_people_at_once || in_array($position->id, $repair, true));
 
-        return $this->row('r4', $none->count(), $warn->count(), nothingToCheck: $facts->positions->isEmpty() && ! $this->declaredNobody($facts), notApplicable: $facts->positions->isEmpty());
+        return $this->row('r4', $none->count(), $warn->count(), nothingToCheck: $facts->positions->isEmpty());
     }
 
     /**
@@ -141,7 +157,7 @@ final readonly class ComplianceRows
     {
         $kept = $facts->measures->filter(fn (PreventiveMeasure $measure): bool => $measure->status !== MeasureStatus::Cancelled);
         $needing = array_filter($current, fn (RiskAssessment $assessment): bool => in_array($assessment->level, [RiskLevel::Medium, RiskLevel::High], true));
-        $without = array_filter($needing, fn (RiskAssessment $assessment): bool => ! $kept->contains(fn (PreventiveMeasure $measure): bool => $measure->assessment_id === $assessment->id || ($measure->position_id !== null && $measure->position_id === $assessment->position_id)));
+        $without = array_filter($needing, fn (RiskAssessment $assessment): bool => ! $kept->contains(fn (PreventiveMeasure $measure): bool => $this->answers($measure, $assessment)));
         $today = Today::date();
         $overdue = $kept->filter(fn (PreventiveMeasure $measure): bool => in_array($measure->status, [MeasureStatus::Planned, MeasureStatus::InProgress], true) && $measure->due_on !== null && $measure->due_on->toDateString() < $today);
 
@@ -152,6 +168,27 @@ final readonly class ComplianceRows
             $without !== [] ? $this->oldest(array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $without)) : $this->oldest($overdue->map(fn (PreventiveMeasure $measure): ?CarbonImmutable => $measure->due_on)->all()),
             nothingToCheck: $facts->signed->isEmpty(),
         );
+    }
+
+    /**
+     * Whether a measure that is not cancelled answers an assessment (criterio C-10): one still to be done needs its owner and
+     * its due date, and one of the position registered before the day the assessment was verified counts only once done,
+     * since it was not planned for what this assessment found.
+     */
+    private function answers(PreventiveMeasure $measure, RiskAssessment $assessment): bool
+    {
+        $done = $measure->status === MeasureStatus::Done;
+
+        if (! $done && ($measure->owner_user_id === null || $measure->due_on === null)) {
+            return false;
+        }
+
+        if ($measure->assessment_id === $assessment->id) {
+            return true;
+        }
+
+        return $measure->position_id !== null && $measure->position_id === $assessment->position_id
+            && ($done || $measure->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString() >= $this->verifiedOn($assessment));
     }
 
     /**
@@ -169,16 +206,33 @@ final readonly class ComplianceRows
      */
     private function r9(ComplianceFacts $facts, array $current): ComplianceRow
     {
-        $unattended = array_filter($current, fn (RiskAssessment $assessment): bool => ($assessment->scores['discomfort'] ?? 0) === 3 && ! in_array($assessment->employee_id, $facts->referred, true));
+        $unattended = array_filter($current, fn (RiskAssessment $assessment): bool => ($assessment->scores['discomfort'] ?? 0) === 3 && ! $this->referredSince($facts, $assessment));
 
         return $this->row('r9', count($unattended), since: $this->oldest(array_map(fn (RiskAssessment $assessment): ?CarbonImmutable => $assessment->signed_at, $unattended)), nothingToCheck: $facts->signed->isEmpty());
+    }
+
+    /**
+     * Whether the person was referred (or found not to need it) on or after the day their current assessment was verified:
+     * a referral made for older signs does not answer the ones this assessment found (Quinta J).
+     */
+    private function referredSince(ComplianceFacts $facts, RiskAssessment $assessment): bool
+    {
+        $referred = $facts->referred[$assessment->employee_id] ?? null;
+
+        return $referred !== null && $referred->toDateString() >= $this->verifiedOn($assessment);
+    }
+
+    /** The day the assessment was verified (or, without one, signed) in Mexico City: what R7 and R9 date from. */
+    private function verifiedOn(RiskAssessment $assessment): string
+    {
+        return ($assessment->verified_on ?? $assessment->signed_at?->setTimezone(config()->string('app.display_timezone')))?->toDateString() ?? '';
     }
 
     private function r10(ComplianceFacts $facts): ComplianceRow
     {
         $regulation = $facts->regulation;
 
-        if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || $regulation->status === RegulationStatus::Draft) {
+        if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || in_array($regulation->status, [RegulationStatus::Draft, RegulationStatus::Signed], true)) {
             return $this->row('r10', 1);
         }
 
@@ -234,14 +288,13 @@ final readonly class ComplianceRows
     }
 
     /**
-     * The latest signed assessment of each person who holds an eligible position.
+     * The latest signed assessment of each person who holds a position of the center now.
      *
-     * @param  Collection<int, StandingPosition>  $eligible
      * @return array<string, RiskAssessment> by employee id
      */
-    private function currentOfPeople(ComplianceFacts $facts, Collection $eligible): array
+    private function currentOfPeople(ComplianceFacts $facts): array
     {
-        $people = $facts->assignments->filter(fn (PositionAssignment $assignment): bool => $eligible->contains('id', $assignment->position_id))->map(fn (PositionAssignment $assignment): string => $assignment->employee_id)->all();
+        $people = $facts->assignments->map(fn (PositionAssignment $assignment): string => $assignment->employee_id)->all();
         $current = [];
 
         foreach ($facts->signed as $assessment) {
@@ -261,7 +314,7 @@ final readonly class ComplianceRows
     {
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $nothingToCheck => new ComplianceRow($key, RowState::Pending),
-            $notApplicable => new ComplianceRow($key, RowState::NotApplicable),
+            $notApplicable => new ComplianceRow($key, RowState::NotApplicable, reason: self::NO_AWAY),
             $missing > 0 => new ComplianceRow($key, RowState::Missing, $missing, $since),
             $warning > 0 => new ComplianceRow($key, RowState::Warning, $warning, $since),
             default => new ComplianceRow($key, RowState::Met),

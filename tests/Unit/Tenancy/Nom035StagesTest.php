@@ -73,3 +73,20 @@ it('takes a finished Programa, or none because nothing needed one, as done', fun
 it('asks a center of up to 15 people only for its policy, its Guía I and the channeling (num. 2 a)', function (): void {
     expect(Nom035Stages::from(nom035(onlyGuideOne: true, shared: false, program: 'none', reported: false)))->toEqual(new RouteProgress(true, [true, true, true, true, true, true], 'al día hasta el 29 oct 2028'));
 });
+
+// N35-1: the evaluation in force applied the guides of a smaller center; it is not met until the one owed today is applied.
+it('asks again for the evaluation of a center that grew past the guides it applied', function (string $guide): void {
+    expect(Nom035Stages::from(nom035(outgrown: $guide)))->toEqual(new RouteProgress(true, [true, false, true, false, false, false], "tu centro creció: hoy le toca la Guía {$guide}"))
+        ->and(Nom035Stages::from(nom035(outgrown: $guide, toChannel: 2))->done)->toBe([true, false, false, false, false, false])
+        ->and(Nom035Stages::from(nom035(outgrown: $guide, draft: true))->status)->toBe('lanza la evaluación');
+})->with(['II', 'III']);
+
+// N35-4 (criterio C-57): an evaluation that closed with no answers is not in force, and what follows it waits for one that
+// is, as for a center that grew (C-58): there are no results to share, act on or report.
+it('asks again for an evaluation that closed with no answers', function (): void {
+    expect(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 30])))->toEqual(new RouteProgress(true, [true, false, true, false, false, false], 'tu evaluación cerró sin respuestas: evalúa de nuevo'))
+        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 1, 'target' => 30]))->done)->toBe([true, true, true, true, true, true])
+        ->and(Nom035Stages::from(nom035(closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 0]))->done)->toBe([true, true, true, true, true, true])
+        // A center of up to 15 people has no chapter 7 to wait for (num. 2 a): only its evaluation is asked again.
+        ->and(Nom035Stages::from(nom035(onlyGuideOne: true, shared: false, program: 'none', reported: false, closed: ['closedOn' => '2 nov 2026', 'answered' => 0, 'target' => 8]))->done)->toBe([true, false, true, true, true, true]);
+});

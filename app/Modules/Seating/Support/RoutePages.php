@@ -41,7 +41,9 @@ final readonly class RoutePages
 
     /** What is behind a requirement with nothing registered to judge it by (pending): it is not met, and it is not missing yet. */
     private const array PENDING = [
+        'r2' => 'Aún no hay personas asignadas a los puestos', // @pest-mutate-ignore: RemoveArrayItem
         'r3' => 'Aún no hay evaluaciones firmadas', // @pest-mutate-ignore: RemoveArrayItem
+        'r4' => 'Aún no hay puestos registrados', // @pest-mutate-ignore: RemoveArrayItem
         'r5' => 'Aún no hay puestos clasificados', // @pest-mutate-ignore: RemoveArrayItem
         'r6' => 'Aún no hay asientos registrados', // @pest-mutate-ignore: RemoveArrayItem
         'r7' => 'Aún no hay evaluaciones firmadas', // @pest-mutate-ignore: RemoveArrayItem
@@ -58,7 +60,7 @@ final readonly class RoutePages
         'r4' => ['1 puesto sin asiento', '%d puestos sin asiento', '1 puesto con asientos de menos o por reparar', '%d puestos con asientos de menos o por reparar'], // @pest-mutate-ignore: RemoveArrayItem
         'r5' => ['1 puesto sin asiento de descanso', '%d puestos sin asiento de descanso', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
         'r6' => ['1 asiento sin señalizar', '%d asientos sin señalizar', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
-        'r7' => ['1 evaluación de riesgo medio o alto sin medida', '%d evaluaciones de riesgo medio o alto sin medida', '1 medida vencida', '%d medidas vencidas'], // @pest-mutate-ignore: RemoveArrayItem
+        'r7' => ['1 evaluación de riesgo medio o alto sin medida hecha o con responsable y fecha', '%d evaluaciones de riesgo medio o alto sin medida hecha o con responsable y fecha', '1 medida vencida', '%d medidas vencidas'], // @pest-mutate-ignore: RemoveArrayItem
         'r8' => ['1 persona sin confirmar su resultado', '%d personas sin confirmar su resultado', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
         'r9' => ['1 persona con malestares sin canalizar', '%d personas con malestares sin canalizar', '', ''], // @pest-mutate-ignore: RemoveArrayItem,EmptyStringToNotEmpty
         'r10' => ['Falta completarlo y firmarlo', 'Falta completarlo y firmarlo', 'Falta depositarlo o repartirlo', 'Falta depositarlo o repartirlo'], // @pest-mutate-ignore: RemoveArrayItem
@@ -98,7 +100,8 @@ final readonly class RoutePages
      */
     public function inspection(mixed $tenant, WorkCenterSummary $center, array $rows): array
     {
-        // What does not apply is neither shown nor counted: it is not «Cumple» and it is not missing.
+        // What does not apply is not counted, neither «Cumple» nor missing: one sentence says which and why (criterio C-03).
+        $notApplicable = array_values(array_filter($rows, fn (ComplianceRow $row): bool => $row->state === RowState::NotApplicable));
         $rows = array_values(array_filter($rows, fn (ComplianceRow $row): bool => $row->state !== RowState::NotApplicable));
         usort($rows, fn (ComplianceRow $a, ComplianceRow $b): int => RouteStages::rank($a->key) <=> RouteStages::rank($b->key));
         $items = fn (bool $met): array => array_values(array_map(fn (ComplianceRow $row): array => $this->item($tenant, $center, $row), array_filter($rows, fn (ComplianceRow $row): bool => ($row->state === RowState::Met) === $met)));
@@ -109,7 +112,34 @@ final readonly class RoutePages
             'ready' => $items(true),
             'missing' => $items(false),
             'dossierHref' => Gate::allows('assess-seating') ? route('tenant.seating.dossier', [$tenant, $center->id]) : null,
+            'notApplicable' => $this->notApplicable($notApplicable),
         ];
+    }
+
+    /**
+     * «R5 y R11 no aplican: ningún puesto con resultado B o C.», one sentence for each reason, its numerals in order.
+     *
+     * @param  list<ComplianceRow>  $rows
+     * @return list<string>
+     */
+    private function notApplicable(array $rows): array
+    {
+        $byReason = [];
+
+        foreach ($rows as $row) {
+            $byReason[$row->reason ?? ''][] = strtoupper($row->key);
+        }
+
+        $sentences = [];
+
+        foreach ($byReason as $reason => $numerals) {
+            natsort($numerals);
+            $last = array_pop($numerals);
+            // Always two or more: R5 and R11 go together, and so do the twelve rows of the declaration.
+            $sentences[] = implode(', ', $numerals)." y {$last} no aplican: {$reason}.";
+        }
+
+        return $sentences;
     }
 
     /**
@@ -125,7 +155,7 @@ final readonly class RoutePages
             RowState::Missing => sprintf($row->count === 1 ? $missingOne : $missingMany, $row->count),
             RowState::Warning => sprintf($row->count === 1 ? $warningOne : $warningMany, $row->count),
             RowState::Pending => self::PENDING[$row->key],
-            RowState::NotApplicable => 'Ningún puesto del centro lo requiere',
+            RowState::NotApplicable => ucfirst($row->reason ?? ''),
         };
 
         return [

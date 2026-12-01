@@ -9,7 +9,10 @@ use App\Modules\Assistant\Support\ComplianceReaders;
 use App\Modules\Assistant\Support\Readers\Nom035Reader;
 use App\Modules\Assistant\Support\Readers\Nom037Reader;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
+use App\Modules\Campaigns\Enums\InstrumentStatus;
 use App\Modules\Campaigns\Models\Campaign;
+use App\Modules\Campaigns\Models\Participant;
+use App\Modules\Campaigns\Models\ParticipantInstrument;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Telework\Models\Teleworker;
 use App\Modules\Tenancy\Enums\Module;
@@ -72,6 +75,37 @@ it('puts NOM-035 in progress when nothing is pending and an evaluation is runnin
 
     expect(normRow(toolCard(GetComplianceOverview::class, $this->scope), 'nom035')['state'])->toBe('up_to_date');
 });
+
+// N35-1 (criterio C-58): an evaluation that missed the guide a center owes since it grew does not keep it up to date.
+it('puts NOM-035 pending when a center grew past the guides its evaluation applied', function (int $people, array $applied, string $state): void {
+    $center = centerOf($this->a);
+    Employee::factory()->count($people)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'instruments' => $applied]);
+
+    expect(normRow(toolCard(GetComplianceOverview::class, $this->scope), 'nom035')['state'])->toBe($state);
+})->with([
+    '15 with the Guía I' => [15, ['nom035.guide-i'], 'up_to_date'],
+    '16 with the Guía I' => [16, ['nom035.guide-i'], 'pending'],
+    '50 with the Guía II' => [50, ['nom035.guide-i', 'nom035.guide-ii'], 'up_to_date'],
+    '51 with the Guía II' => [51, ['nom035.guide-i', 'nom035.guide-ii'], 'pending'],
+]);
+
+// N35-4 (criterio C-57): an evaluation that closed with no answers does not keep a center up to date.
+it('puts NOM-035 pending when the evaluation of a center closed with no answers', function (int $answered, string $state): void {
+    $evaluation = Campaign::factory()->closed()->create(['tenant_id' => $this->a->id, 'work_center_id' => centerOf($this->a)->id]);
+    foreach (range(1, 10) as $index) {
+        ParticipantInstrument::factory()->create([
+            'participant_id' => Participant::factory()->create(['campaign_id' => $evaluation->id])->id,
+            'instrument' => 'nom035.guide-ii',
+            ...($index <= $answered ? ['status' => InstrumentStatus::Completed, 'completed_at' => now()] : []),
+        ]);
+    }
+
+    expect(normRow(toolCard(GetComplianceOverview::class, $this->scope), 'nom035')['state'])->toBe($state);
+})->with([
+    'none answered' => [0, 'pending'],
+    'one answered' => [1, 'up_to_date'],
+]);
 
 it('ignores the work centers, the campaigns and the telework of another company', function (): void {
     $foreign = centerOf($this->b);

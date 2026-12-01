@@ -41,7 +41,7 @@ export function ruleLine(rule: MeasuresRule): { met: boolean; text: string } {
     if (rule.state === 'met') {
         return {
             met: true,
-            text: 'cada evaluación de nivel medio o alto tiene una medida.',
+            text: 'cada evaluación de nivel medio o alto tiene una medida hecha o con responsable y fecha.',
         };
     }
 
@@ -58,6 +58,6 @@ export function ruleLine(rule: MeasuresRule): { met: boolean; text: string } {
 
     return {
         met: false,
-        text: `${rule.count} ${plural(rule.count, 'evaluación de nivel medio o alto no tiene medida', 'evaluaciones de nivel medio o alto no tienen medida')}.`,
+        text: `${rule.count} ${plural(rule.count, 'evaluación de nivel medio o alto no tiene una medida hecha o con responsable y fecha', 'evaluaciones de nivel medio o alto no tienen una medida hecha o con responsable y fecha')}.`,
     };
 }

@@ -6,6 +6,7 @@ use App\Modules\Campaigns\Contracts\CampaignRecords;
 use App\Modules\Campaigns\Contracts\EvaluationSchedule;
 use App\Modules\Campaigns\Data\CampaignRecord;
 use App\Modules\Campaigns\Data\ComplianceCycle;
+use App\Modules\Campaigns\Enums\CampaignStatus;
 use App\Modules\Campaigns\Enums\InstrumentStatus;
 use App\Modules\Campaigns\Enums\Population;
 use App\Modules\Campaigns\Models\Campaign;
@@ -220,6 +221,22 @@ it('reads the latest closed evaluations in a fixed number of queries, however ma
     })();
 
     expect($count($ids))->toBe($count([$ids[0]]));
+});
+
+// N35-2 (num. 5.5): who requires a clinical assessment may come from any campaign that applied the Guía I, of any kind and age.
+it('lists every launched campaign of those centers that applied the Guía I, the latest launched first', function (): void {
+    $center = WorkCenter::factory()->for($this->tenant)->create();
+    $old = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $center->id, 'launched_at' => '2023-01-10 15:00:00', 'closed_at' => '2023-02-10 15:00:00']);
+    $event = Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $center->id, 'launched_at' => '2025-03-10 15:00:00', 'closed_at' => '2025-03-20 15:00:00']);
+    $running = Campaign::factory()->active()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $center->id, 'launched_at' => '2026-11-10 15:00:00']);
+    Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $center->id, 'status' => CampaignStatus::Draft, 'launched_at' => null]); // A draft applied nothing yet.
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $center->id, 'instruments' => ['nom035.guide-ii']]);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
+    $foreign = Campaign::factory()->closed()->create(); // Another company's never counts.
+    workIn($this->tenant);
+
+    expect(array_map(fn (CampaignRecord $campaign): string => $campaign->id, resolve(CampaignRecords::class)->withGuideOne([$center->id, $foreign->work_center_id])))->toBe([$running->id, $event->id, $old->id])
+        ->and(resolve(CampaignRecords::class)->withGuideOne([]))->toBe([]);
 });
 
 it('gives the day of the next evaluation as a date, besides how it is written', function (): void {

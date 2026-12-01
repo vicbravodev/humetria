@@ -11,6 +11,7 @@ use App\Modules\Seating\Models\PersonInput;
 use App\Modules\Seating\Models\PositionAssignment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Seating\Support\AssessmentTerm;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,8 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Opens the assessment of a person who works standing, so that answering it is confirming it (criterio C-07): it starts with
- * the conditions their position gives (a, b, c, e, g) and the person's own latest answers (d, f). Without an answer on
- * discomfort the condition f is 1, and the assessment says so. A person has one draft at a time.
+ * the conditions their position gives (a, b, c, e, g) and the person's own latest answers (d, f), while they are within the
+ * term of an assessment. Without such an answer on discomfort the condition f is 1, and the assessment says so. A person has one draft at a time.
  */
 final readonly class StartAssessment
 {
@@ -29,7 +30,9 @@ final readonly class StartAssessment
     private const array POSITION_CONDITIONS = ['standing_time', 'posture_change', 'surface', 'movement_space', 'pauses']; // @pest-mutate-ignore: RemoveArrayItem
 
     /**
-     * @throws ValidationException when the person is not active in the center or has no position the law reaches.
+     * @throws ValidationException when the person is not active in the center or holds no standing position there. A
+     *                             position whose nature does not allow the seat is assessed too: it is exempt from the seat,
+     *                             not from the risk (criterio C-03, Quinta D).
      */
     public function handle(string $workCenterId, string $employeeId, int $userId): RiskAssessment
     {
@@ -41,10 +44,6 @@ final readonly class StartAssessment
             throw ValidationException::withMessages(['employee_id' => 'Esta persona no tiene un puesto de pie asignado en este centro.']);
         }
 
-        if ($position->nature_allows === false) {
-            throw ValidationException::withMessages(['employee_id' => 'La naturaleza del trabajo de su puesto no permite el asiento: no se evalúa.']);
-        }
-
         return DB::transaction(function () use ($workCenterId, $employeeId, $userId, $position): RiskAssessment {
             $draft = RiskAssessment::query()->where('employee_id', $employeeId)->where('status', AssessmentStatus::Draft)->first();
 
@@ -52,7 +51,9 @@ final readonly class StartAssessment
                 return $draft->position_id === $position->id ? $draft : $this->follow($draft, $position, $workCenterId);
             }
 
+            // An answer older than the term of an assessment does not tell of the person today (criterio C-07).
             $input = PersonInput::query()->where('employee_id', $employeeId)->latest('submitted_at')->first();
+            $input = $input === null || AssessmentTerm::overdue($input->submitted_at) ? null : $input;
             $defaults = [
                 'standing_time' => $position->default_standing_time,
                 'posture_change' => $position->default_posture_change,

@@ -110,6 +110,14 @@ it('shows the analysis, what is missing, the follow-up, the choices to add a row
         ->where('followUpSuggestion', ['date' => '2028-11-19', 'label' => '19 nov 2028']));
 });
 
+// C-58: a center that grew past the guides of this evaluation owes the next one now, not when its two years end.
+it('suggests no day from the two-year cycle once the center grew past the guides of the evaluation', function (): void {
+    App\Modules\Organization\Models\Employee::factory()->count(51)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->campaign->work_center_id]);
+
+    $this->actingAs($this->hr)->get(route('tenant.campaigns.program', [$this->tenant, $this->campaign->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('followUpSuggestion', null));
+});
+
 it('offers the evaluations that came later and suggests no day once one has', function (): void {
     $later = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->campaign->work_center_id, 'closed_at' => '2028-11-01 12:00:00']);
     Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->campaign->work_center_id, 'closed_at' => '2020-11-01 12:00:00']);

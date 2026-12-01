@@ -29,11 +29,12 @@ interface EvaluationResults
     public function finalLevels(CampaignRecord $campaign): ?array;
 
     /**
-     * How many people of each evaluation, of those who require a clinical assessment, are already channeled or attended
-     * (num. 5.5), in one read; an evaluation with none is left out.
+     * How many people of each campaign wait to be channeled (num. 5.5): their Guía I requires a clinical assessment, they
+     * still work for the company and nobody recorded their channeling yet. In a fixed number of reads; a campaign with
+     * nobody waiting is left out. Only counted, never who.
      *
      * @param  list<string>  $campaignIds
-     * @return array<string, int> by campaign id
+     * @return array<string, int> by campaign id, in the order given
      */
-    public function channeledCounts(array $campaignIds): array;
+    public function waitingCounts(array $campaignIds): array;
 }

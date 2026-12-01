@@ -40,9 +40,11 @@ export default function RequirementRow({
                 ) : (
                     <p className="font-medium">{requirement.label}</p>
                 )}
-                {(count !== null || since !== null) && (
+                {(requirement.reason !== null ||
+                    count !== null ||
+                    since !== null) && (
                     <p className="text-sm text-muted-foreground">
-                        {[count, since]
+                        {[requirement.reason, count, since]
                             .filter((part) => part !== null)
                             .join(' · ')}
                     </p>

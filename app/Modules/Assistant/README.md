@@ -36,7 +36,7 @@ Humi lee otros módulos **solo por contratos públicos**: `Campaigns\Contracts\{
 `Results\Contracts\RiskResults`, `Telework\Contracts\TeleworkStanding`, `Interventions\Contracts\ProgramStandings`,
 `Disclosure\Contracts\DisclosureStanding`, `Seating\Contracts\SeatingRoute`, `Leave\Contracts\PendingRequests`,
 `Complaints\Contracts\{ComplaintChannels,ComplaintsToAcknowledge}`, `Engagement\Contracts\EngagementStanding`,
-`Attendance\Contracts\AttendanceStanding`, `Organization\Contracts\Headcount`, `Compensation\Contracts\CompensationStanding`, `Expenses\Contracts\ExpenseOverview`,
+`Attendance\Contracts\AttendanceStanding`, `Organization\Contracts\Headcount`, `Instruments\Contracts\Nom035Guides`, `Compensation\Contracts\CompensationStanding`, `Expenses\Contracts\ExpenseOverview`,
 `Tenancy\Contracts\{Companies,Members,WorkCenters,CompanyAccess}`.
 
 **Todo módulo de la empresa le llega.** Cada uno tiene su lector en `Support/Readers` (una línea en el estado de

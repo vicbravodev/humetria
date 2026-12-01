@@ -43,6 +43,12 @@ Disposiciones, Segunda.)*
 - **Nuestro:** la plataforma no adivina el sector. RH declara por centro si es servicios, comercio, análogo o
   industrial. En industrial, RH decide por puesto si la naturaleza del trabajo lo permite y deja la razón por escrito;
   la Comisión la ve al evaluar y puede objetarla en el acta. «Análogo» no está definido: RH lo elige y asume la clasificación.
+- La excepción del 132 V («cuando lo permita la naturaleza del trabajo») es sobre **dar el asiento**, no sobre el riesgo.
+  Las Disposiciones alcanzan a todo centro con personas en bipedestación (Segunda) y mandan determinar el nivel de riesgo
+  de **cada** persona que labora de pie (Quinta D). **Nuestro:** un puesto industrial cuya naturaleza no permite el asiento
+  queda fuera solo de lo que es asiento y pausas (asientos en el puesto, asiento de descanso y acuerdo de pausas); sus
+  personas se evalúan, se informan y se canalizan como las demás, y sus medidas preventivas se exigen igual. Si el centro
+  deja de declararse industrial, la excepción se borra y el puesto toma su resultado de la Figura 1.
 - Un centro sin personas de pie queda registrado como «sin puestos en bipedestación», con fecha. No se le exige más.
 
 **C-04. Fechas.** *(Fuente: Decreto, transitorios; Disposiciones, transitorio único; DOF 19-12-2024 y 17-07-2025.)*
@@ -102,11 +108,17 @@ su resultado:
 - Las Disposiciones **no** dicen qué medida corresponde a cada nivel («con base en el resultado», Quinta F). **Nuestro:**
   la plataforma sugiere medidas por nivel, rotuladas «sugerencia de Humetría», y nunca bloquea ni califica de «apto».
 - La Disposición no fija cada cuánto se reevalúa. **Nuestro:** al menos una vez al año, o antes si cambia el puesto, el
-  calzado, el piso, las pausas o se reporta un malestar; RH puede cambiar el plazo.
+  calzado, el piso, las pausas o se reporta un malestar. El plazo de 12 meses lo fija la plataforma para todas las
+  empresas (`config/seating.php`, `reassessment_months`); RH no lo cambia. Los cambios que piden reevaluar antes marcan a
+  cada persona por su lado.
 - Ninguna otra condicionante se agrega al puntaje: las preguntas extra de Humetría (C-19) no suman.
 - **Nuestro:** las condicionantes a, b, c, e y g describen el puesto y el área; la d y la f son de la persona. El
   formulario hereda las del puesto y la persona evaluadora las confirma o corrige para cada persona. El resultado sigue
   siendo individual.
+- **Nuestro:** de lo que contestó la persona (d y f) se toma su última respuesta solo si la dio dentro del plazo de
+  reevaluación (12 meses, contados hasta el día en que se abre la evaluación; 12 meses exactos cuentan). Una más vieja no
+  describe su calzado ni sus malestares de hoy: la evaluación empieza como si no hubiera contestado (f en 1, d vacía) y
+  dice que no hay información de la persona, para que la Comisión se la pida.
 
 **C-08. Asiento adecuado.** *(Fuente: Disposiciones, Quinta E y F.)* Cuatro tipos «por ejemplo»: banco alto o tipo
 perchero (de pie con apoyo ocasional), silla alta con respaldo medio (alternar posturas), silla ergonómica ajustable
@@ -132,13 +144,28 @@ trabajo para incorporar asientos, alternar tareas, calzado ergonómico, pisos am
 tipos de medida más «otra», cada una con estado, responsable, fecha y evidencia (el plan de acción). El «por cada hora»
 es un ejemplo de la Disposición: ni la Disposición ni la LFT fijan número ni duración de pausas.
 
+- **Nuestro:** una evaluación de riesgo Medio o Alto queda atendida (R7) solo con una medida que sea plan de verdad. Una
+  medida «Planeada» o «En curso» cuenta si tiene responsable y fecha compromiso: sin ellos no es un plan de acción, es una
+  intención (la Quinta G manda «adoptar» medidas, y este mismo criterio pide estado, responsable y fecha). Una medida del
+  puesto registrada antes del día de la verificación de la evaluación (como en C-11, en hora de la Ciudad de México)
+  cuenta solo si ya está «Hecha»: la pendiente se planeó para otro resultado, no para el que esta evaluación encontró. Las medidas canceladas nunca cuentan.
+
 **C-11. Informar, señalizar, canalizar.** *(Fuente: Disposiciones, Quinta H, I y J.)*
 
 - Informar a las personas en bipedestación de los riesgos y las medidas. **Nuestro:** acuse por persona con fecha y
   hora (confirmación en el portal personal, no firma avanzada).
 - Señalizar las áreas de asientos cuando son distintas al puesto. **Nuestro:** casilla en el inventario y foto opcional.
 - Canalizar a atención médica cuando haya signos o síntomas posiblemente relacionados. **Nuestro:** registro de la
-  canalización con fecha y nota; el detalle de salud no se copia al resto de la plataforma (C-18).
+  canalización con fecha y nota; el detalle de salud no se copia al resto de la plataforma (C-18). Cuenta para la
+  evaluación vigente solo la canalización con fecha igual o posterior a su verificación: una anterior respondió a otros
+  signos.
+- **Nuestro:** pide canalización solo la condicionante f con 3 puntos, «dolor lumbar frecuente, hinchazón y/o calambres».
+  La Quinta J no fija el umbral («signos o síntomas … que puedan estar relacionados»). Lo frecuente, la hinchazón y los
+  calambres son signos de afectación que ya pide valorar un médico; lo ocasional de la opción 2 («eventual fatiga…; dolor
+  y/o pesadez ocasional») es lo que esperan las medidas del puesto (asiento, pausas, piso, calzado; C-10), y por eso esa
+  evaluación sale de riesgo Medio o Alto y pide su medida (R7). Si el malestar ocasional se vuelve frecuente, la persona lo
+  reporta, la evaluación se marca por reevaluar (C-07) y la nueva pide la canalización. Nada impide a RH canalizar con 1 o
+  2 puntos: el registro se acepta igual.
 
 **C-12. Lo que le toca a la persona.** *(Fuente: Disposiciones, Sexta.)* Aportar la información para elegir el asiento,
 capacitarse en su uso, usarlo y cuidarlo, revisar su estado, **avisar de anomalías a través de la Comisión**, mantener

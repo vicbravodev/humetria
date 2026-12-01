@@ -4,7 +4,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { shortDate } from '@/lib/calendar-date';
 import type { DossierEquipment } from '@/types';
 
-/** 5.7: per person, the items received, refused and waiting for the person's answer (never the reason for a refusal). */
+/** 5.7: per person, the items received, refused and waiting for the person's answer (never the reason for a refusal), and RH's justification when nothing was handed. */
 export default function DossierEquipmentBlock({
     equipment,
 }: {
@@ -34,13 +34,13 @@ export default function DossierEquipmentBlock({
                     <TableCell>{item.received}</TableCell>
                     <TableCell>{item.refused}</TableCell>
                     <TableCell>{item.pending}</TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-64 break-words">
                         {(item.lastDeliveredOn === null
                             ? undefined
                             : shortDate(item.lastDeliveredOn)) ??
-                            (item.justified
-                                ? 'Sin equipo, justificado'
-                                : 'Falta')}
+                            (item.noEquipmentReason === null
+                                ? 'Falta'
+                                : `Falta. Justificación de RH: ${item.noEquipmentReason}`)}
                     </TableCell>
                 </TableRow>
             ))}

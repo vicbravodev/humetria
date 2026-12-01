@@ -18,6 +18,7 @@ use App\Modules\Seating\Models\SeatingDocument;
 use App\Modules\Seating\Models\SeatingProfile;
 use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Telework\Contracts\Committee;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,7 +33,7 @@ final readonly class ComplianceFacts
      * @param  Collection<int, Seat>  $seats
      * @param  Collection<int, RiskAssessment>  $signed  oldest first
      * @param  array<int, string>  $acknowledged  ids of the assessments confirmed
-     * @param  array<int, string>  $referred  ids of the employees with a referral or a note that none was needed
+     * @param  array<string, CarbonImmutable>  $referred  the day of the latest referral (or note that none was needed) by employee id
      * @param  Collection<int, PreventiveMeasure>  $measures
      * @param  array<int, string>  $agreed  ids of the positions with a pause agreement
      */
@@ -67,13 +68,13 @@ final readonly class ComplianceFacts
     {
         $positions = StandingPosition::query()->whereIn('work_center_id', $workCenterIds)->get(['id', 'work_center_id', 'nature_allows', 'placement', 'max_people_at_once']);
         $signed = RiskAssessment::query()->whereIn('work_center_id', $workCenterIds)->where('status', AssessmentStatus::Signed)->orderBy('signed_at')->orderBy('id')
-            ->get(['id', 'work_center_id', 'employee_id', 'position_id', 'level', 'scores', 'signed_at', 'reassessment_due', 'recorded_in_document_id']);
+            ->get(['id', 'work_center_id', 'employee_id', 'position_id', 'level', 'scores', 'verified_on', 'signed_at', 'reassessment_due', 'recorded_in_document_id']);
         $profiles = SeatingProfile::query()->whereIn('work_center_id', $workCenterIds)->get(['id', 'work_center_id', 'no_standing_positions', 'declared_on']);
         $assignments = PositionAssignment::query()->whereIn('position_id', $positions->modelKeys())->whereNull('ends_on')->get(['employee_id', 'position_id', 'starts_on']);
         $seats = Seat::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'position_id', 'use', 'quantity', 'condition', 'signposted']);
         $acknowledgments = RiskAcknowledgment::query()->whereIn('assessment_id', $signed->modelKeys())->get(['assessment_id']);
-        $referrals = MedicalReferral::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'employee_id']);
-        $measures = PreventiveMeasure::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'assessment_id', 'position_id', 'status', 'due_on']);
+        $referrals = MedicalReferral::query()->whereIn('work_center_id', $workCenterIds)->orderBy('referred_on')->get(['work_center_id', 'employee_id', 'referred_on']);
+        $measures = PreventiveMeasure::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'assessment_id', 'position_id', 'status', 'owner_user_id', 'due_on', 'created_at']);
         $agreements = PauseAgreement::query()->whereIn('work_center_id', $workCenterIds)->get(['work_center_id', 'position_id']);
         $regulations = InternalRegulation::query()->whereIn('work_center_id', $workCenterIds)->get(['id', 'work_center_id', 'parts', 'status']);
         $diagnosed = SeatingDocument::query()->whereIn('work_center_id', $workCenterIds)->where('kind', DocumentKind::DiagnosisProgram)->get(['work_center_id']);
@@ -90,7 +91,7 @@ final readonly class ComplianceFacts
                 $seats->where('work_center_id', $id)->values(),
                 $signedHere,
                 array_values($acknowledgments->filter(fn (RiskAcknowledgment $acknowledgment): bool => $signedHere->contains('id', $acknowledgment->assessment_id))->map(fn (RiskAcknowledgment $acknowledgment): string => $acknowledgment->assessment_id)->all()),
-                array_values(array_unique($referrals->where('work_center_id', $id)->map(fn (MedicalReferral $referral): string => $referral->employee_id)->all())),
+                $referrals->where('work_center_id', $id)->mapWithKeys(fn (MedicalReferral $referral): array => [$referral->employee_id => $referral->referred_on])->all(),
                 $measures->where('work_center_id', $id)->values(),
                 array_values($agreements->where('work_center_id', $id)->map(fn (PauseAgreement $agreement): string => $agreement->position_id)->all()),
                 $regulations->firstWhere('work_center_id', $id),
