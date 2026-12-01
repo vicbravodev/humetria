@@ -24,7 +24,7 @@ function channeled(Campaign $campaign, ReferralStatus $status = ReferralStatus::
 }
 
 /** A person of the evaluation whose Guía I requires a clinical assessment, not channeled yet. */
-function waiting(Campaign $campaign): TraumaScreening
+function screenedForAssessment(Campaign $campaign): TraumaScreening
 {
     return TraumaScreening::factory()->create(['campaign_id' => $campaign->id, 'requires_clinical_assessment' => true]);
 }
@@ -39,11 +39,11 @@ it('counts by evaluation the people who wait to be channeled, in a fixed number 
     $first = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
     $other = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
     $done = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
-    waiting($first);
-    waiting($first);
+    screenedForAssessment($first);
+    screenedForAssessment($first);
     channeled($first);
     channeled($first, ReferralStatus::Attended);
-    waiting($other);
+    screenedForAssessment($other);
     channeled($done);
     TraumaScreening::factory()->create(['campaign_id' => $first->id]);
 
@@ -57,9 +57,9 @@ it('counts by evaluation the people who wait to be channeled, in a fixed number 
 
 it('leaves out whoever no longer works for the company, channeled or not', function (): void {
     $campaign = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
-    $gone = waiting($campaign);
+    $gone = screenedForAssessment($campaign);
     $left = channeled($campaign);
-    waiting($campaign);
+    screenedForAssessment($campaign);
     Employee::query()->whereIn('id', [$gone->employee_id, $left->employee_id])->update(['deactivated_at' => now()]);
 
     expect(app(EvaluationResults::class)->waitingCounts([$campaign->id]))->toBe([$campaign->id => 1]);
@@ -77,7 +77,7 @@ it('reads nothing for no evaluation', function (): void {
 
 it('reads nothing of another company', function (): void {
     $campaign = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
-    waiting($campaign);
+    screenedForAssessment($campaign);
     workIn(Tenant::factory()->create());
 
     expect(app(EvaluationResults::class)->waitingCounts([$campaign->id]))->toBe([]);
