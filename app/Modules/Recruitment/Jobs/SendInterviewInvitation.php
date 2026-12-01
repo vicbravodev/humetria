@@ -48,23 +48,26 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
     /**
      * @param  string  $recipient  self::CANDIDATE or the key of an interviewer (`user:{id}`, `employee:{uuid}`)
      * @param  int  $organizerId  the member who scheduled it: their email goes as the organizer of the event
+     * @param  bool  $whatsApp  false when only the place or the link changed: its template says «cambió la fecha»
      */
     public function __construct(
         public readonly string $tenantId,
         public readonly string $interviewId,
         public readonly string $recipient,
         public readonly int $organizerId,
+        public readonly bool $whatsApp = true,
     ) {}
 
     /**
      * One job for the candidate and one for each interviewer.
      *
      * @param  list<string>  $interviewerKeys
+     * @param  bool  $whatsApp  whether the candidate also gets it by WhatsApp (an interviewer never does)
      */
-    public static function toEveryone(Interview $interview, array $interviewerKeys, int $organizerId): void
+    public static function toEveryone(Interview $interview, array $interviewerKeys, int $organizerId, bool $whatsApp = true): void
     {
         foreach ([self::CANDIDATE, ...$interviewerKeys] as $recipient) {
-            self::dispatch($interview->tenant_id, $interview->id, $recipient, $organizerId);
+            self::dispatch($interview->tenant_id, $interview->id, $recipient, $organizerId, $whatsApp);
         }
     }
 
@@ -91,7 +94,9 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
                     $company, CandidateEmail::template(EmailTemplate::Interview), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName],
                     $links->issue($candidate), $details, $ics($candidate->email), $interview->sequence > 0,
                 ));
-                $whatsApp->send($candidate, ...self::whatsApp($interview, $company->tradeName, $vacancy->title));
+                if ($this->whatsApp) {
+                    $whatsApp->send($candidate, ...self::whatsApp($interview, $company->tradeName, $vacancy->title));
+                }
             }
 
             return;

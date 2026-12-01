@@ -34,11 +34,14 @@ final readonly class RescheduleInterview
             throw ValidationException::withMessages(['date' => 'Esta entrevista ya tiene evaluaciones enviadas: ya ocurrió y no se puede mover.']);
         }
 
+        // The candidate's WhatsApp says «cambió la fecha»: a new place or link alone goes only by mail.
+        $moved = ! $interview->starts_at->equalTo($slot->startsAt);
+
         // One UPDATE that raises the sequence in the database, so two changes at once never share one.
         $interview->increment('sequence', 1, ['starts_at' => $slot->startsAt, 'ends_at' => $slot->endsAt, 'location' => $slot->location, 'meeting_url' => $slot->meetingUrl]);
 
         Log::info('recruitment.interview_rescheduled', ['interview_id' => $interview->id, 'sequence' => $interview->sequence, 'by' => $by]);
-        SendInterviewInvitation::toEveryone($interview, array_values(InterviewInterviewer::query()->where('interview_id', $interview->id)->get()->map(fn (InterviewInterviewer $interviewer): string => $interviewer->interviewer_key)->all()), $by);
+        SendInterviewInvitation::toEveryone($interview, array_values(InterviewInterviewer::query()->where('interview_id', $interview->id)->get()->map(fn (InterviewInterviewer $interviewer): string => $interviewer->interviewer_key)->all()), $by, $moved);
 
         return $interview;
     }

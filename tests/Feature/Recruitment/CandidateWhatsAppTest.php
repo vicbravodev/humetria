@@ -247,6 +247,25 @@ it('invites by WhatsApp to an interview, and says when it changed, in the compan
     'rescheduled' => [1, 'interview_rescheduled_v1', ['Técnico electricista', 'Acme', 'martes 1 de diciembre', '9:05']],
 ]);
 
+// `interview_rescheduled_v1` says «cambió la fecha»: a new place or link alone goes by mail, as the new invitation, but not by WhatsApp.
+it('writes by WhatsApp of a rescheduled interview only when its time changed', function (string $starts, string $location, array $sent): void {
+    config(['whatsapp.templates.enabled' => ['interview_rescheduled_v1']]);
+    Illuminate\Support\Facades\Notification::fake();
+    $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id,
+        'starts_at' => '2026-12-01 15:05:00', 'ends_at' => '2026-12-01 16:05:00', 'location' => 'Planta', 'meeting_url' => null]);
+
+    resolve(App\Modules\Recruitment\Actions\RescheduleInterview::class)->handle($interview, new App\Modules\Recruitment\Support\InterviewSlot(
+        CarbonImmutable::parse($starts), CarbonImmutable::parse('2026-12-01 16:05:00'), $location, null), 1);
+    Queue::assertPushed(App\Modules\Recruitment\Jobs\SendInterviewInvitation::class, 1);
+    Queue::pushed(App\Modules\Recruitment\Jobs\SendInterviewInvitation::class)->each(fn (App\Modules\Recruitment\Jobs\SendInterviewInvitation $job): mixed => app()->call([$job, 'handle']));
+
+    expect(sentNotices())->toBe($sent);
+    Illuminate\Support\Facades\Notification::assertSentOnDemandTimes(App\Modules\Recruitment\Notifications\InterviewScheduled::class, 1);
+})->with([
+    'a new time' => ['2026-12-01 15:35:00', 'Planta', [['interview_rescheduled_v1', ['Técnico electricista', 'Acme', 'martes 1 de diciembre', '9:35']]]],
+    'only a new place' => ['2026-12-01 15:05:00', 'Oficinas', []],
+]);
+
 it('never writes by WhatsApp to an interviewer', function (): void {
     config(['whatsapp.templates.enabled' => ['interview_scheduled_v1']]);
     $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id]);

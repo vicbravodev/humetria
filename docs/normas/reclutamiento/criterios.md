@@ -360,6 +360,23 @@ son decisión del diseño de avisos (2026-11-30).
 
 **Prueba obligatoria.** `tests/Feature/Onboarding/RemindNewcomersTest.php`.
 
+## F. Avisos de entrevistas
+
+### C-19. La persona candidata sabe por correo y por WhatsApp cuándo es su entrevista · Nuestro
+
+**Qué hacemos.** Agendar una entrevista manda a la persona candidata y a cada entrevistador la invitación por correo, con
+su archivo de calendario (`.ics`). Cambiar la fecha, el lugar o el enlace manda la invitación nueva, que reemplaza la
+anterior en su calendario (misma UID, secuencia más uno).
+
+A la persona candidata, además del correo, le llega un WhatsApp cuando aceptó ese canal (C-06): `interview_scheduled_v1`
+al agendarla e `interview_rescheduled_v1` al cambiarla. Esa plantilla dice «cambió la fecha», así que **solo sale si
+cambió la hora de inicio**: un lugar o un enlace nuevos van solo por correo. El WhatsApp dice la empresa, la vacante, el día
+y la hora; nunca el lugar. A quienes entrevistan nunca les llega un WhatsApp.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se avisa una entrevista. Decisión del diseño de avisos (2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/InterviewsTest.php` y `tests/Feature/Recruitment/CandidateWhatsAppTest.php`.
+
 ---
 
 ## Historial
@@ -372,3 +389,5 @@ son decisión del diseño de avisos (2026-11-30).
   pide solo por correo.
 - **2026-11-30 · C-18.** Recordatorios diarios de ingreso: documentos pendientes cada 3 días hábiles, máximo 2, y el
   primer día el día hábil anterior.
+- **2026-11-30 · C-19.** Sección F, avisos de entrevistas: el WhatsApp de una entrevista reagendada sale solo si cambió la
+  hora de inicio.
