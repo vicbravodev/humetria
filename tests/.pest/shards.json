@@ -1141,7 +1141,7 @@
         "Tests\\Feature\\WorkerAccess\\WorkerSignaturesTest": 1.924,
         "Tests\\Unit\\ActionsLogTest": 0.016,
         "Tests\\Unit\\AdminPortalScaleTest": 0.053,
-        "Tests\\Unit\\ArchitectureTest": 295.697,
+        "Tests\\Unit\\ArchitectureTest": 106.4,
         "Tests\\Unit\\Attendance\\EffectiveMarksTest": 7.645,
         "Tests\\Unit\\Attendance\\GeofenceTest": 0.069,
         "Tests\\Unit\\Attendance\\HoursCalculatorTest": 0.061,
@@ -1263,6 +1263,7 @@
         "Tests\\Unit\\Messaging\\WhatsAppErrorMapTest": 0.023,
         "Tests\\Unit\\MinimumGroupTest": 0.046,
         "Tests\\Unit\\MobileSafeAreaTest": 0.007,
+        "Tests\\Unit\\ModuleBoundariesTest": 189.3,
         "Tests\\Unit\\ModuleGatesTest": 0.078,
         "Tests\\Unit\\MotionGrammarTest": 1.22,
         "Tests\\Unit\\MutationClassesTest": 0.847,
@@ -1333,6 +1334,6 @@
         "Tests\\Unit\\WorkerLinkCopyTest": 0.086,
         "Tests\\Unit\\WorktreeEnvScriptTest": 0.03
     },
-    "checksum": "09623ccae178cb914de4f9b39fd015d0",
-    "updated_at": "2026-12-01T03:01:59+00:00"
+    "checksum": "cd15f6b99090bc87dfdad1d237fccb71",
+    "updated_at": "2026-12-01T03:17:23+00:00"
 }
