@@ -250,3 +250,21 @@ it('refuses to cancel while any ficha of the email belongs to someone working in
 
     expect($this->rogelio->refresh()->blocked_at)->toBeNull();
 });
+
+it('erases the cancelled person when the block ends, and the bitácora keeps that it was cancelled', function (): void {
+    $request = rightsRequest($this, DataRequestType::Cancellation);
+    Application::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->rogelio->id, 'vacancy_id' => $this->vacancy->id]);
+    $days = App\Modules\Recruitment\Models\RecruitmentSetting::query()->value('block_days');
+    cancelData($request)->assertSessionHasNoErrors();
+
+    $this->travel($days - 1)->days();
+    dispatch_sync(new App\Modules\Recruitment\Jobs\DeleteBlockedCandidates);
+    expect(Candidate::query()->whereKey($this->rogelio->id)->exists())->toBeTrue();
+
+    $this->travel(1)->days();
+    dispatch_sync(new App\Modules\Recruitment\Jobs\DeleteBlockedCandidates);
+
+    expect(Candidate::query()->whereKey($this->rogelio->id)->exists())->toBeFalse()
+        ->and(DataRequest::query()->whereKey($request->id)->exists())->toBeFalse()
+        ->and(AuditEntry::query()->where('event', 'recruitment.candidate_data_cancelled')->where('subject_id', $this->rogelio->id)->exists())->toBeTrue();
+});
