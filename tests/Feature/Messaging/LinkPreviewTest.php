@@ -17,7 +17,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * WhatsApp (and any chat app) fetches a link to draw its preview: opening the link must never spend it. The token is spent by the
- * POST that submits, so a preview is harmless. Production runs SESSION_DRIVER=database, which writes the `sessions` row and nothing else.
+ * POST that submits, so a preview is harmless. The visit may open a session (Redis in production) and write nothing else.
  */
 
 /**
