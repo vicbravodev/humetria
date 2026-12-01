@@ -1341,7 +1341,7 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
 function whatsAppFirstCompany(array $attributes = []): Tenant
 {
     config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
-        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, 'whatsapp.templates.portal_notices' => true]);
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, ]);
     [, $account] = paidCompany();
     $tenant = planFor($account, tenant: Tenant::factory()->create($attributes));
     Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Support;
 
+use App\Modules\Messaging\Contracts\TemplateCatalog;
 use App\Modules\Messaging\Enums\TemplateCategory;
 use InvalidArgumentException;
 
@@ -11,7 +12,7 @@ use InvalidArgumentException;
  * The templates Humetria sends, in code: Meta approves them, the app does not. Texts are the ones approved in
  * `2026-11-18-whatsapp-templates.md`; variables are named and their examples are the ones the catalog gives.
  */
-final class TemplateRegistry
+final class TemplateRegistry implements TemplateCatalog
 {
     private const string FOOTER = 'Humetria';
 
@@ -35,6 +36,11 @@ final class TemplateRegistry
     public function get(string $key): TemplateDefinition|AuthenticationTemplate
     {
         return $this->all()[$key] ?? throw new InvalidArgumentException("Unknown WhatsApp template [{$key}].");
+    }
+
+    public function enabled(string $key): bool
+    {
+        return isset($this->all()[$key]) && in_array($key, config()->array('whatsapp.templates.enabled'), true);
     }
 
     /** The category Meta gave a template; UTILITY for a delivery that names none or a key no longer registered. */

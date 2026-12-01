@@ -6,6 +6,44 @@ declare(strict_types=1);
  * WhatsApp (Cloud API de Meta): un número central de Humetria, plantillas UTILITY, solo salida.
  * docs/superpowers/specs/2026-11-18-whatsapp-channel.md. Cada valor marcado "Supuesto por confirmar (Victor)" es un supuesto.
  */
+/*
+ * The templates Meta has approved (Victor, 2026-11-30), the 7 it took as MARKETING included.
+ */
+$approved = [
+    'survey_invite_v1',
+    'seating_invite_v1',
+    'engagement_invite_v1',
+    'survey_reminder_v1',
+    'engagement_reminder_v1',
+    'engagement_invite_v2',
+    'seating_invite_v2',
+    'trauma_invite_v1',
+    'custom_survey_invite_anonymous_v1',
+    'custom_survey_invite_identified_v1',
+    'leave_decision_v1',
+    'leave_to_decide_v1',
+    'policy_to_confirm_v1',
+    'engagement_feedback_v1',
+    'seating_risks_v1',
+    'seating_questions_v1',
+    'telework_invite_v1',
+    'telework_reminder_v1',
+    'telework_answered_v1',
+    'support_waiting_v1',
+    'attendance_correction_v1',
+    'attendance_mark_corrected_v1',
+    'attendance_dispute_answered_v1',
+    'attendance_missing_exit_v1',
+    'attendance_week_to_confirm_v1',
+    'leave_days_granted_v1',
+    'leave_days_expiring_v1',
+    'worker_invite_v1',
+    'worker_invite_v2',
+    'access_link_v1',
+    'key_registered_v1',
+    'proof_code_v1',
+];
+
 return [
     // The function does not exist in this deployment while false (the null gateway). Operated by Victor in Dokploy.
     'enabled' => (bool) env('WHATSAPP_ENABLED', false),
@@ -27,13 +65,16 @@ return [
 
     'language' => 'es_MX',
 
-    // Templates that go out only once Meta approves them; until then their message goes by mail. Victor turns each on in Dokploy.
     'templates' => [
         // The invitation to the portal (WorkerAccess): v2, approved by Meta as UTILITY on 2026-11-30 (v1 was taken as MARKETING).
         'worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false),
-        // The notices of the portal (WorkerAccess's PortalNotices: vacations, attendance, telework, policy…), submitted on 2026-11-28.
-        // Off until Meta approves them and the owner's consent covers them: the current words speak only of survey invitations.
-        'portal_notices' => (bool) env('WHATSAPP_PORTAL_NOTICES', false),
+        // The templates that may go out by WhatsApp (Messaging's TemplateCatalog): the ones Meta approved, the 7 it took as MARKETING
+        // included, and those WHATSAPP_TEMPLATES_ENABLED adds (comma separated) once Meta approves one, without waiting for a deploy.
+        // A template out of this list goes by mail.
+        'enabled' => [
+            ...$approved,
+            ...array_values(array_filter(array_map(trim(...), explode(',', (string) env('WHATSAPP_TEMPLATES_ENABLED', ''))))),
+        ],
     ],
     'timeout_seconds' => 10,
 

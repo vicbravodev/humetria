@@ -6,6 +6,7 @@ namespace App\Modules\WorkerAccess\Support;
 
 use App\Modules\Billing\Contracts\WhatsAppQuota;
 use App\Modules\Messaging\Contracts\ChannelPicker;
+use App\Modules\Messaging\Contracts\TemplateCatalog;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Notification;
  */
 final readonly class PortalNoticeSender implements PortalNotices
 {
-    public function __construct(private Roster $roster, private ChannelPicker $picker, private WhatsAppQuota $quota, private CurrentTenant $tenant) {}
+    public function __construct(private Roster $roster, private ChannelPicker $picker, private WhatsAppQuota $quota, private CurrentTenant $tenant, private TemplateCatalog $templates) {}
 
     public function send(PortalNotice $notice): ?string
     {
@@ -38,7 +39,7 @@ final readonly class PortalNoticeSender implements PortalNotices
         $routes = $this->picker->route($person->email, $person->mobile);
 
         // The notices went by mail whatever the company's channels said, and still do when WhatsApp does not take them.
-        if (! isset($routes['whatsapp']) || ! config()->boolean('whatsapp.templates.portal_notices') || ! $this->quota->tryReserve(1)) {
+        if (! isset($routes['whatsapp']) || ! $this->templates->enabled($notice->template) || ! $this->quota->tryReserve(1)) {
             return $person->email;
         }
 

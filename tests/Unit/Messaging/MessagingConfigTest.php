@@ -38,6 +38,15 @@ it('accepts the current and the previous app secret during a rotation, and never
         ->and(configWith('whatsapp.php', [])['app_secrets'])->toBe([]);
 });
 
+it('adds the templates of WHATSAPP_TEMPLATES_ENABLED to the approved ones, trimmed and without blanks', function (): void {
+    $enabled = configWith('whatsapp.php', ['WHATSAPP_TEMPLATES_ENABLED' => ' new_one_v1 ,,other_v2'])['templates']['enabled'];
+
+    expect($enabled)->toContain('leave_decision_v1', 'trauma_invite_v1')
+        ->and(array_slice($enabled, -2))->toBe(['new_one_v1', 'other_v2'])
+        ->and($enabled)->not->toContain('')
+        ->and(configWith('whatsapp.php', [])['templates']['enabled'])->not->toContain('');
+});
+
 it('accepts the current and the previous Resend webhook secret, and never a null', function (): void {
     expect(configWith('services.php', ['RESEND_WEBHOOK_SECRET' => 'new', 'RESEND_WEBHOOK_SECRET_PREVIOUS' => 'old'])['resend']['webhook_secrets'])->toBe(['new', 'old'])
         ->and(configWith('services.php', [])['resend']['webhook_secrets'])->toBe([])
