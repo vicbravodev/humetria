@@ -15,8 +15,8 @@ use Throwable;
 /**
  * Each morning, mails once the owner of every company whose WhatsApp is on with words of another version: it is paused
  * until they accept the current ones. Once per company and version, however many runs (the scheduled one and a manual one)
- * meet: each company is claimed in one statement before its mail; a mail that cannot be queued gives the claim back, so the
- * next morning asks again. Never the demo, whose session accepts the words again, nor while WhatsApp is off for the platform.
+ * meet: each company is claimed in one statement before its mail; a mail that cannot be queued is reported and gives the claim
+ * back, so the next morning asks again, and the other companies are asked anyway. Never the demo, whose session accepts the words again, nor while WhatsApp is off for the platform.
  */
 final readonly class AskOwnersToReaccept
 {
@@ -49,10 +49,11 @@ final readonly class AskOwnersToReaccept
             try {
                 $this->notices->whatsAppConsentChanged($tenant);
             } catch (Throwable $failure) {
-                // Not queued: give the mark back, so the next morning asks again.
+                // Not queued: give the mark back, so the next morning asks again; one company's failure never keeps the others from being asked.
                 DB::table('tenant_channels')->where('tenant_id', $tenant->id)->where('channel', 'whatsapp')->update(['consent_asked_version' => $before]);
+                report($failure);
 
-                throw $failure;
+                continue;
             }
 
             Log::info('tenancy.whatsapp_consent_asked', ['tenant_id' => $tenant->id, 'version' => $version]);

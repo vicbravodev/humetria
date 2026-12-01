@@ -99,27 +99,38 @@ it('mails the owner of each paused company once per version, and again for a new
     Notification::assertSentToTimes($currentOwner, WhatsAppConsentChanged::class, 1);
 });
 
-it('asks again the next morning when the mail could not be sent', function (): void {
+it('reports a mail that could not be sent, goes on with the other companies, and asks that one again the next morning', function (): void {
     whatsAppAccepted($this->tenant, '2026-11-18');
-    Notification::swap(new class implements Illuminate\Contracts\Notifications\Dispatcher
+    $other = Tenant::factory()->create();
+    memberOf($other, TenantRole::Owner);
+    whatsAppAccepted($other, '2026-11-18');
+    Illuminate\Support\Facades\Exceptions::fake();
+    // The first mail cannot be queued; the second can.
+    $mailer = new class implements Illuminate\Contracts\Notifications\Dispatcher
     {
+        public int $calls = 0;
+
         public function send($notifiables, $notification): void
         {
-            throw new RuntimeException('The queue is down.');
+            if ($this->calls++ === 0) {
+                throw new RuntimeException('The queue is down.');
+            }
         }
 
         public function sendNow($notifiables, $notification, ?array $channels = null): void
         {
-            throw new RuntimeException('The queue is down.');
+            $this->send($notifiables, $notification);
         }
-    });
+    };
+    Notification::swap($mailer);
 
-    expect(fn () => resolve(AskOwnersToReaccept::class)->handle())->toThrow(RuntimeException::class);
+    expect(resolve(AskOwnersToReaccept::class)->handle())->toBe(1)
+        ->and($mailer->calls)->toBe(2);
+    Illuminate\Support\Facades\Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'The queue is down.');
 
     Notification::fake();
 
     expect(resolve(AskOwnersToReaccept::class)->handle())->toBe(1);
-    Notification::assertSentToTimes($this->owner, WhatsAppConsentChanged::class, 1);
 });
 
 it('mails once when a run starts while another is still sending, as a manual run beside the scheduled one', function (): void {
