@@ -18,6 +18,24 @@ use LogicException;
  */
 final class CorrectedSequence
 {
+    /**
+     * Whether voiding the mark breaks what was in order: the mark followed the one before it and the next followed the mark, but the
+     * next does not follow the one before (an end voided with the next day already started, the start of a break with its end). A
+     * start may always be voided: it is the first step to void a whole day, whose other marks then follow nothing and may go too.
+     */
+    public static function breaksWithout(AttendanceMark $mark): bool
+    {
+        $at = ($mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time."))->utc();
+        $others = fn (): Builder => EffectiveMarks::of($mark->employee_id)->whereKeyNot($mark->id);
+        $previous = $others()->where('marked_at', '<=', $at)->latest('marked_at')->first(['type'])?->type;
+        $next = $others()->where('marked_at', '>', $at)->oldest('marked_at')->first(['type'])?->type;
+
+        return $mark->type !== MarkType::Start && $next !== null
+            && in_array($mark->type, MarkType::allowedAfter($previous), true)
+            && in_array($next, MarkType::allowedAfter($mark->type), true)
+            && ! in_array($next, MarkType::allowedAfter($previous), true);
+    }
+
     public static function follows(string $employeeId, ?AttendanceMark $original, MarkType $type, CarbonImmutable $at): bool
     {
         $was = $original->marked_at ?? $at;
