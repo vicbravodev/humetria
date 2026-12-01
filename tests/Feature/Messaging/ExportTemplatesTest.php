@@ -104,6 +104,26 @@ it('exports a notice of the portal with the short address of its page, as submit
     ]);
 });
 
+it('exports an expense notice with the short address', function (): void {
+    URL::forceRootUrl('https://humetria.com.mx');
+    URL::forceScheme('https');
+    $template = exported()['expense_settled_v1'];
+
+    expect($template['category'])->toBe('UTILITY')
+        ->and($template['components'])->toBe([
+            ['type' => 'BODY', 'text' => 'Hola, buen día. Su anticipo de {{monto}} en {{empresa}} quedó liquidado por {{forma}}. Puede ver el detalle en su portal.', 'example' => ['body_text_named_params' => [
+                ['param_name' => 'monto', 'example' => '$2,500.00'],
+                ['param_name' => 'empresa', 'example' => 'Industrias Ejemplo'],
+                ['param_name' => 'forma', 'example' => 'descuento por nómina'],
+            ]]],
+            ['type' => 'FOOTER', 'text' => 'Humetría'],
+            ['type' => 'BUTTONS', 'buttons' => [
+                ['type' => 'URL', 'text' => 'Ver mi anticipo', 'url' => 'https://humetria.com.mx/m/{{1}}', 'example' => ['https://humetria.com.mx/m/a1b2c3']],
+                ['type' => 'QUICK_REPLY', 'text' => 'Dejar de recibir'],
+            ]],
+        ]);
+});
+
 it('exports the proof code as a template of the authentication library, with no text of ours', function (): void {
     expect(exported()['proof_code_v1'])->toBe([
         'name' => 'proof_code_v1',

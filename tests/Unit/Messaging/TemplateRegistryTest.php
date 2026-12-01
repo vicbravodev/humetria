@@ -136,6 +136,32 @@ function catalog(): array
         'attendance_week_to_confirm_v1' => [null, 'Hola, buen día. Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', ['Confirmar semana', $stop]],
         'leave_days_granted_v1' => [null, 'Hola, buen día. Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
         'leave_days_expiring_v1' => [null, 'Hola, buen día. Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
+        // Submitted on 2026-11-28 (`2026-11-28-whatsapp-plantillas-levantamiento.md`, D, E and F), as Meta holds them.
+        'custom_survey_reminder_anonymous_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta anónima de {{empresa}} sigue pendiente. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],
+        'custom_survey_reminder_identified_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta de {{empresa}} sigue pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],
+        'custom_survey_extended_v1' => [null, 'Hola, buen día. {{empresa}} amplió el plazo de su encuesta pendiente. Ahora puede contestarla hasta el {{fecha_limite}} con el mismo enlace personal.', ['Contestar', $stop]],
+        'expense_to_approve_v1' => [null, 'Hola, buen día. Tiene una solicitud de gastos de su equipo en {{empresa}} por {{monto}} que le toca responder. Puede hacerlo en su portal.', ['Responder', $stop]],
+        'expense_rejected_v1' => [null, 'Hola, buen día. {{empresa}} rechazó su solicitud de gastos por {{monto}}. El motivo está en su portal.', ['Ver solicitud', $stop]],
+        'expense_advance_released_v1' => [null, 'Hola, buen día. {{empresa}} liberó su anticipo de {{monto}}. Guarde sus comprobantes; tiene hasta el {{fecha}} para comprobarlo.', ['Ver mi anticipo', $stop]],
+        'expense_proof_due_v1' => [null, 'Hola, buen día. Su anticipo de {{monto}} en {{empresa}} debe comprobarse a más tardar el {{fecha}}. Puede subir sus comprobantes en su portal.', ['Subir comprobantes', $stop]],
+        'expense_proof_overdue_v1' => [null, 'Hola, buen día. Venció el plazo para comprobar su anticipo de {{monto}} en {{empresa}}. Si tiene sus comprobantes, súbalos cuanto antes en su portal.', ['Ver mi anticipo']],
+        'expense_receipt_rejected_v1' => [null, 'Hola, buen día. {{empresa}} rechazó un comprobante de su solicitud de gastos. Puede reemplazarlo o quitarlo en su portal; su solicitud sigue abierta.', ['Ver comprobante', $stop]],
+        'expense_approved_v1' => [null, 'Hola, buen día. {{empresa}} aprobó {{monto}} de su reembolso. Le avisaremos cuando quede pagado.', ['Ver solicitud', $stop]],
+        'expense_paid_v1' => [null, 'Hola, buen día. {{empresa}} registró el pago de su reembolso por {{monto}}. Puede ver el detalle en su portal.', ['Ver solicitud', $stop]],
+        'expense_return_due_v1' => [null, 'Hola, buen día. Tiene que devolver {{monto}} de su anticipo en {{empresa}}. Los detalles están en su portal.', ['Ver mi anticipo']],
+        'expense_settled_v1' => [null, 'Hola, buen día. Su anticipo de {{monto}} en {{empresa}} quedó liquidado por {{forma}}. Puede ver el detalle en su portal.', ['Ver mi anticipo', $stop]],
+        'application_update_v1' => [null, 'Hola, buen día. Hay novedades sobre su postulación a {{vacante}} en {{empresa}}. Puede consultarlas con su enlace.', ['Ver mi postulación', $stop]],
+        'interview_scheduled_v1' => [null, 'Hola, buen día. {{empresa}} le invita a una entrevista para {{vacante}} el {{fecha}} a las {{hora}}. Los detalles y la invitación para su calendario están en su correo y en su enlace.', ['Ver detalles', $stop]],
+        'interview_rescheduled_v1' => [null, 'Hola, buen día. Cambió la fecha de su entrevista para {{vacante}} en {{empresa}}: ahora es el {{fecha}} a las {{hora}}. Los detalles están en su enlace.', ['Ver detalles', $stop]],
+        'interview_cancelled_v1' => [null, 'Hola, buen día. {{empresa}} canceló su entrevista para {{vacante}} del {{fecha}}. Le avisaremos si hay una nueva fecha.', ['Ver detalles', $stop]],
+        'interview_reminder_v1' => [null, 'Hola, buen día. Le recordamos su entrevista para {{vacante}} en {{empresa}} mañana a las {{hora}}. Los detalles están en su enlace.', ['Ver detalles', $stop]],
+        'offer_sent_v1' => [null, 'Hola, buen día. {{empresa}} le envió una propuesta para {{vacante}}. Puede responderla antes del {{fecha}} desde su enlace personal.', ['Ver propuesta', $stop]],
+        'offer_expiring_v1' => [null, 'Hola, buen día. Su propuesta para {{vacante}} en {{empresa}} vence el {{fecha}}. Puede responderla con su enlace.', ['Ver propuesta', $stop]],
+        'onboarding_documents_v1' => [null, 'Hola, buen día. Para completar su ingreso a {{empresa}}, suba sus documentos en su portal.', ['Subir documentos', $stop]],
+        'onboarding_documents_reminder_v1' => [null, 'Hola, buen día. Le faltan {{cuantos}} documentos para completar su ingreso a {{empresa}}. Puede subirlos en su portal.', ['Subir documentos', $stop]],
+        'onboarding_document_rejected_v1' => [null, 'Hola, buen día. {{empresa}} necesita otra versión de uno de sus documentos de ingreso. El motivo está en su portal.', ['Ver documento', $stop]],
+        'contract_to_acknowledge_v1' => [null, 'Hola, buen día. {{empresa}} le pide leer su contrato y firmar el acuse en su portal.', ['Leer contrato']],
+        'first_day_reminder_v1' => [null, 'Hola, buen día. Le recordamos que su primer día en {{empresa}} es el {{fecha}}. Si tiene dudas, consulte su portal.', ['Ver mi portal', $stop]],
     ];
 }
 
@@ -159,12 +185,17 @@ function portalNotices(): array
         'telework_invite_v1', 'telework_reminder_v1', 'telework_answered_v1', 'support_waiting_v1', 'attendance_correction_v1', 'access_link_v1',
         'key_registered_v1', 'attendance_mark_corrected_v1', 'attendance_dispute_answered_v1', 'attendance_missing_exit_v1',
         'attendance_week_to_confirm_v1', 'leave_days_granted_v1', 'leave_days_expiring_v1',
+        'expense_to_approve_v1', 'expense_rejected_v1', 'expense_advance_released_v1', 'expense_proof_due_v1', 'expense_proof_overdue_v1',
+        'expense_receipt_rejected_v1', 'expense_approved_v1', 'expense_paid_v1', 'expense_return_due_v1', 'expense_settled_v1',
+        'onboarding_documents_v1', 'onboarding_documents_reminder_v1', 'onboarding_document_rejected_v1', 'contract_to_acknowledge_v1',
+        'first_day_reminder_v1', 'application_update_v1', 'interview_scheduled_v1', 'interview_rescheduled_v1', 'interview_cancelled_v1',
+        'interview_reminder_v1', 'offer_sent_v1', 'offer_expiring_v1',
     ];
 }
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(32);
+        ->and(count((new TemplateRegistry)->all()))->toBe(57);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -181,16 +212,29 @@ it('writes each text of the catalog word for word, with its footer and its butto
 })->with(array_keys(catalog()));
 
 it('gives the examples of the catalog to every variable', function (): void {
+    // Meta was shown another amount for the return of an advance: that template keeps its own.
+    $own = ['expense_return_due_v1' => ['monto' => '$350.00']];
+
     foreach ((new TemplateRegistry)->all() as $template) {
         if ($template instanceof TemplateDefinition) {
             expect($template->examples)->each->not->toBeEmpty();
-            expect(array_diff_assoc($template->examples, ['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14']))->toBe([]);
+            expect(array_diff_assoc($template->examples, [...['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina', 'cuantos' => '3', 'vacante' => 'Operador de montacargas', 'hora' => '10:30'], ...$own[$template->key] ?? []]))->toBe([], $template->key);
         }
     }
 });
 
-it('has the opt-out in every template that is not a code or a security notice', function (): void {
-    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1'];
+it('gives the examples Meta was shown', function (string $key, array $examples): void {
+    expect((new TemplateRegistry)->get($key)->examples)->toBe($examples);
+})->with([
+    'monto' => ['expense_paid_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$2,500.00']],
+    'monto of a return' => ['expense_return_due_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$350.00']],
+    'forma' => ['expense_settled_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina']],
+    'cuantos' => ['onboarding_documents_reminder_v1', ['empresa' => 'Industrias Ejemplo', 'cuantos' => '3']],
+    'vacante and hora' => ['interview_scheduled_v1', ['empresa' => 'Industrias Ejemplo', 'fecha' => 'lunes 16 de noviembre', 'vacante' => 'Operador de montacargas', 'hora' => '10:30']],
+]);
+
+it('has the opt-out in every template that is not a code, a security notice or a mandatory notice', function (): void {
+    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1', 'expense_proof_overdue_v1', 'expense_return_due_v1', 'contract_to_acknowledge_v1'];
 
     foreach (catalog() as $key => [, , $buttons]) {
         expect(in_array('Dejar de recibir', $buttons, true))->toBe(! in_array($key, $without, true));
@@ -220,6 +264,9 @@ it('points every notice of the portal at its short address, and nothing is pendi
         ->and($survey('trauma_invite_v1'))->toBe('https://humetria.com.mx/survey/{{1}}')
         ->and($survey('engagement_invite_v2'))->toBe('https://humetria.com.mx/engagement/{{1}}')
         ->and($survey('worker_invite_v2'))->toBe('https://humetria.com.mx/access/{{1}}')
+        ->and($survey('custom_survey_reminder_anonymous_v1'))->toBe('https://humetria.com.mx/s/r/{{1}}')
+        ->and($survey('custom_survey_reminder_identified_v1'))->toBe('https://humetria.com.mx/s/r/{{1}}')
+        ->and($survey('custom_survey_extended_v1'))->toBe('https://humetria.com.mx/s/r/{{1}}')
         ->and($registry->get('seating_invite_v2')->buttons[1]->url)->toBe('https://humetria.com.mx/privacy-notice');
 });
 

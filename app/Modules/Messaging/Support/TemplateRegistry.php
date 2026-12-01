@@ -27,6 +27,11 @@ final class TemplateRegistry implements TemplateCatalog
         'fecha' => 'lunes 16 de noviembre',
         'minutos' => '15',
         'dias' => '14',
+        'monto' => '$2,500.00',
+        'forma' => 'descuento por nómina',
+        'cuantos' => '3',
+        'vacante' => 'Operador de montacargas',
+        'hora' => '10:30',
     ];
 
     /** The example of the code in the short address of a notice (`/m/{code}`), as submitted. */
@@ -84,7 +89,7 @@ final class TemplateRegistry implements TemplateCatalog
     /** @return array<string, TemplateDefinition|AuthenticationTemplate> */
     public function all(): array
     {
-        return $this->templates ??= $this->indexed([...$this->surveys(), ...$this->portalNotices(), ...$this->access()]);
+        return $this->templates ??= $this->indexed([...$this->surveys(), ...$this->portalNotices(), ...$this->expenses(), ...$this->onboarding(), ...$this->candidates(), ...$this->access()]);
     }
 
     /** @return list<TemplateDefinition> */
@@ -111,6 +116,10 @@ final class TemplateRegistry implements TemplateCatalog
             // The surveys a company writes: never their name nor a question (a chat is not private), only what the mode means.
             $this->template('custom_survey_invite_anonymous_v1', $language, "{$greeting} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
             $this->template('custom_survey_invite_identified_v1', $language, "{$greeting} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
+            // Submitted on 2026-11-28 (levantamiento, D): they resend the same token, as invitations; last, so the indexes stay.
+            $this->template('custom_survey_reminder_anonymous_v1', $language, $reminder('encuesta anónima'), null, [$link('Continuar', 'surveys.respond.show'), $stop], self::ACCENTED_FOOTER),
+            $this->template('custom_survey_reminder_identified_v1', $language, 'Hola, buen día. Le recordamos que su encuesta de {{empresa}} sigue pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', null, [$link('Continuar', 'surveys.respond.show'), $stop], self::ACCENTED_FOOTER),
+            $this->template('custom_survey_extended_v1', $language, 'Hola, buen día. {{empresa}} amplió el plazo de su encuesta pendiente. Ahora puede contestarla hasta el {{fecha_limite}} con el mismo enlace personal.', null, [$link('Contestar', 'surveys.respond.show'), $stop], self::ACCENTED_FOOTER),
         ];
     }
 
@@ -122,8 +131,7 @@ final class TemplateRegistry implements TemplateCatalog
      */
     private function portalNotices(): array
     {
-        $stop = TemplateButton::quickReply(TemplateButton::OPT_OUT_LABEL);
-        $notice = fn (string $key, string $body, string $button, NoticeTopic $topic, bool $mandatory = false, bool $optOut = true, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition => $this->portalButton($key, "Hola, buen día. {$body}", $button, $optOut ? [$stop] : [], $category, $topic, $mandatory);
+        $notice = $this->notifying(...);
 
         return [
             $notice('leave_decision_v1', '{{empresa}} ya respondió su solicitud del {{fecha}}. Puede verla en su portal.', 'Ver respuesta', NoticeTopic::Leave),
@@ -144,6 +152,80 @@ final class TemplateRegistry implements TemplateCatalog
             $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave, category: TemplateCategory::Marketing),
             $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave),
         ];
+    }
+
+    /**
+     * Expenses (levantamiento, E): the button goes to the person's or the boss's expenses in the portal, not to the request.
+     *
+     * @return list<TemplateDefinition>
+     */
+    private function expenses(): array
+    {
+        $notice = $this->notifying(...);
+
+        return [
+            $notice('expense_to_approve_v1', 'Tiene una solicitud de gastos de su equipo en {{empresa}} por {{monto}} que le toca responder. Puede hacerlo en su portal.', 'Responder', NoticeTopic::Approvals, mandatory: true),
+            $notice('expense_rejected_v1', '{{empresa}} rechazó su solicitud de gastos por {{monto}}. El motivo está en su portal.', 'Ver solicitud', NoticeTopic::Expenses),
+            $notice('expense_advance_released_v1', '{{empresa}} liberó su anticipo de {{monto}}. Guarde sus comprobantes; tiene hasta el {{fecha}} para comprobarlo.', 'Ver mi anticipo', NoticeTopic::Expenses),
+            $notice('expense_proof_due_v1', 'Su anticipo de {{monto}} en {{empresa}} debe comprobarse a más tardar el {{fecha}}. Puede subir sus comprobantes en su portal.', 'Subir comprobantes', NoticeTopic::Expenses),
+            $notice('expense_proof_overdue_v1', 'Venció el plazo para comprobar su anticipo de {{monto}} en {{empresa}}. Si tiene sus comprobantes, súbalos cuanto antes en su portal.', 'Ver mi anticipo', NoticeTopic::Expenses, mandatory: true, optOut: false),
+            $notice('expense_receipt_rejected_v1', '{{empresa}} rechazó un comprobante de su solicitud de gastos. Puede reemplazarlo o quitarlo en su portal; su solicitud sigue abierta.', 'Ver comprobante', NoticeTopic::Expenses),
+            $notice('expense_approved_v1', '{{empresa}} aprobó {{monto}} de su reembolso. Le avisaremos cuando quede pagado.', 'Ver solicitud', NoticeTopic::Expenses),
+            $notice('expense_paid_v1', '{{empresa}} registró el pago de su reembolso por {{monto}}. Puede ver el detalle en su portal.', 'Ver solicitud', NoticeTopic::Expenses),
+            // Meta was shown another amount here.
+            $notice('expense_return_due_v1', 'Tiene que devolver {{monto}} de su anticipo en {{empresa}}. Los detalles están en su portal.', 'Ver mi anticipo', NoticeTopic::Expenses, mandatory: true, optOut: false, examples: ['monto' => '$350.00']),
+            $notice('expense_settled_v1', 'Su anticipo de {{monto}} en {{empresa}} quedó liquidado por {{forma}}. Puede ver el detalle en su portal.', 'Ver mi anticipo', NoticeTopic::Expenses),
+        ];
+    }
+
+    /**
+     * New hires (levantamiento, F): every one is mandatory, an entry has its paperwork and its first day.
+     *
+     * @return list<TemplateDefinition>
+     */
+    private function onboarding(): array
+    {
+        $notice = $this->notifying(...);
+
+        return [
+            $notice('onboarding_documents_v1', 'Para completar su ingreso a {{empresa}}, suba sus documentos en su portal.', 'Subir documentos', NoticeTopic::Onboarding, mandatory: true),
+            $notice('onboarding_documents_reminder_v1', 'Le faltan {{cuantos}} documentos para completar su ingreso a {{empresa}}. Puede subirlos en su portal.', 'Subir documentos', NoticeTopic::Onboarding, mandatory: true),
+            $notice('onboarding_document_rejected_v1', '{{empresa}} necesita otra versión de uno de sus documentos de ingreso. El motivo está en su portal.', 'Ver documento', NoticeTopic::Onboarding, mandatory: true),
+            $notice('contract_to_acknowledge_v1', '{{empresa}} le pide leer su contrato y firmar el acuse en su portal.', 'Leer contrato', NoticeTopic::Onboarding, mandatory: true, optOut: false),
+            $notice('first_day_reminder_v1', 'Le recordamos que su primer día en {{empresa}} es el {{fecha}}. Si tiene dudas, consulte su portal.', 'Ver mi portal', NoticeTopic::Onboarding, mandatory: true),
+        ];
+    }
+
+    /**
+     * Candidates (levantamiento, F): only with their own checkbox; a rejection never goes by WhatsApp, only «hay novedades».
+     *
+     * @return list<TemplateDefinition>
+     */
+    private function candidates(): array
+    {
+        $notice = $this->notifying(...);
+
+        return [
+            $notice('application_update_v1', 'Hay novedades sobre su postulación a {{vacante}} en {{empresa}}. Puede consultarlas con su enlace.', 'Ver mi postulación', NoticeTopic::Recruitment),
+            $notice('interview_scheduled_v1', '{{empresa}} le invita a una entrevista para {{vacante}} el {{fecha}} a las {{hora}}. Los detalles y la invitación para su calendario están en su correo y en su enlace.', 'Ver detalles', NoticeTopic::Recruitment),
+            $notice('interview_rescheduled_v1', 'Cambió la fecha de su entrevista para {{vacante}} en {{empresa}}: ahora es el {{fecha}} a las {{hora}}. Los detalles están en su enlace.', 'Ver detalles', NoticeTopic::Recruitment),
+            $notice('interview_cancelled_v1', '{{empresa}} canceló su entrevista para {{vacante}} del {{fecha}}. Le avisaremos si hay una nueva fecha.', 'Ver detalles', NoticeTopic::Recruitment),
+            $notice('interview_reminder_v1', 'Le recordamos su entrevista para {{vacante}} en {{empresa}} mañana a las {{hora}}. Los detalles están en su enlace.', 'Ver detalles', NoticeTopic::Recruitment),
+            $notice('offer_sent_v1', '{{empresa}} le envió una propuesta para {{vacante}}. Puede responderla antes del {{fecha}} desde su enlace personal.', 'Ver propuesta', NoticeTopic::Recruitment),
+            $notice('offer_expiring_v1', 'Su propuesta para {{vacante}} en {{empresa}} vence el {{fecha}}. Puede responderla con su enlace.', 'Ver propuesta', NoticeTopic::Recruitment),
+        ];
+    }
+
+    /**
+     * A notice with a topic: the greeting, the button to its short address and, unless it is a mandatory one without it, the opt-out.
+     *
+     * @param  array<string, string>  $examples  the examples Meta was shown when they differ from EXAMPLES
+     */
+    private function notifying(string $key, string $body, string $button, NoticeTopic $topic, bool $mandatory = false, bool $optOut = true, TemplateCategory $category = TemplateCategory::Utility, array $examples = []): TemplateDefinition
+    {
+        $after = $optOut ? [TemplateButton::quickReply(TemplateButton::OPT_OUT_LABEL)] : [];
+
+        return $this->portalButton($key, "Hola, buen día. {$body}", $button, $after, $category, $topic, $mandatory, $examples);
     }
 
     /** @return list<TemplateDefinition|AuthenticationTemplate> */
@@ -169,18 +251,20 @@ final class TemplateRegistry implements TemplateCatalog
      * A notice whose button opens the short address of a page of the portal (`/m/{code}`), with the accented footer.
      *
      * @param  list<TemplateButton>  $after  the buttons after the link
+     * @param  array<string, string>  $examples
      */
-    private function portalButton(string $key, string $body, string $button, array $after, TemplateCategory $category = TemplateCategory::Utility, ?NoticeTopic $topic = null, bool $mandatory = false): TemplateDefinition
+    private function portalButton(string $key, string $body, string $button, array $after, TemplateCategory $category = TemplateCategory::Utility, ?NoticeTopic $topic = null, bool $mandatory = false, array $examples = []): TemplateDefinition
     {
         $link = TemplateButton::urlWithVariable($button, $this->base('worker.notice.short'), self::CODE_EXAMPLE);
 
-        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER, $category, $topic, $mandatory);
+        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER, $category, $topic, $mandatory, $examples);
     }
 
     /**
      * @param  list<TemplateButton>  $buttons
+     * @param  array<string, string>  $examples  the examples Meta was shown for this template, over EXAMPLES
      */
-    private function template(string $key, string $language, string $body, ?string $header, array $buttons, string $footer = self::FOOTER, TemplateCategory $category = TemplateCategory::Utility, ?NoticeTopic $topic = null, bool $mandatory = false): TemplateDefinition
+    private function template(string $key, string $language, string $body, ?string $header, array $buttons, string $footer = self::FOOTER, TemplateCategory $category = TemplateCategory::Utility, ?NoticeTopic $topic = null, bool $mandatory = false, array $examples = []): TemplateDefinition
     {
         $used = [...self::variablesIn($body), ...self::variablesIn($header ?? '')];
 
@@ -188,7 +272,7 @@ final class TemplateRegistry implements TemplateCatalog
             key: $key,
             language: $language,
             body: $body,
-            examples: array_intersect_key(self::EXAMPLES, array_flip($used)),
+            examples: [...array_intersect_key(self::EXAMPLES, array_flip($used)), ...$examples],
             header: $header,
             footer: $footer,
             buttons: $buttons,
