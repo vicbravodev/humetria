@@ -27,10 +27,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $meeting_url
  * @property int $sequence
  * @property CarbonImmutable|null $cancelled_at
+ * @property CarbonImmutable|null $reminded_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'application_id', 'pipeline_stage_id', 'starts_at', 'ends_at', 'location', 'meeting_url', 'sequence', 'cancelled_at'])]
+#[Fillable(['tenant_id', 'application_id', 'pipeline_stage_id', 'starts_at', 'ends_at', 'location', 'meeting_url', 'sequence', 'cancelled_at', 'reminded_at'])]
 #[UseFactory(InterviewFactory::class)]
 final class Interview extends Model
 {
@@ -47,6 +48,7 @@ final class Interview extends Model
             'ends_at' => 'immutable_datetime',
             'sequence' => 'integer',
             'cancelled_at' => 'immutable_datetime',
+            'reminded_at' => 'immutable_datetime',
         ];
     }
 }

@@ -43,6 +43,8 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'expenses:route-requests' => '50 0 * * *',
         'onboarding:remind-newcomers' => '30 8 * * *',
         'recruitment:remind-requisitions' => '20 8 * * *',
+        'recruitment:remind-interviews' => '0 8 * * *',
+        'recruitment:remind-offers' => '5 8 * * *',
         'recruitment:block-candidates' => '5 3 * * *',
         'recruitment:delete-candidates' => '10 3 * * *',
         'recruitment:remind-talent-pool' => '0 10 * * *',

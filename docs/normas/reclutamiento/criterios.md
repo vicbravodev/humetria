@@ -384,6 +384,26 @@ verla de nuevo se agenda otra. Una entrevista con evaluaciones enviadas ya ocurr
 **Prueba obligatoria.** `tests/Feature/Recruitment/InterviewsTest.php`, `tests/Feature/Recruitment/CancelInterviewTest.php` y
 `tests/Feature/Recruitment/CandidateWhatsAppTest.php`.
 
+### C-20. Se le recuerda su entrevista la víspera y su propuesta antes de que venza · Nuestro
+
+**Qué hacemos.** Una tarea diaria, a las 8:00 (hora de la Ciudad de México), recuerda a la persona candidata cada
+entrevista **de mañana** que no se canceló, una sola vez; si se cambia la fecha después del recordatorio, se recuerda de
+nuevo la víspera de la nueva. A las 8:05 otra tarea le recuerda cada propuesta enviada que **vence en 2 días hábiles**,
+una sola vez; una que vence en sábado, domingo o día de descanso se recuerda el mismo día que las del día hábil siguiente,
+para que ninguna se quede sin recordatorio. Una propuesta ya contestada, retirada o vencida no se
+recuerda.
+
+Los días hábiles son de lunes a viernes sin los descansos obligatorios del art. 74 LFT. Correr la tarea dos veces el mismo
+día no repite ninguno. El recordatorio sale siempre por correo y, además, por WhatsApp a quien lo aceptó (C-06):
+`interview_reminder_v1` (la vacante, la empresa y la hora) y `offer_expiring_v1` (la vacante, la empresa y el día), con
+las mismas reglas de C-19: solo a quien sigue en el proceso, no está bloqueado y tiene correo. A quienes entrevistan no
+se les recuerda nada.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se recuerda. Las 8:00 de la víspera y los 2 días hábiles son decisión
+del diseño de avisos (2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/CandidateRemindersTest.php`.
+
 ---
 
 ## Historial
@@ -400,3 +420,5 @@ verla de nuevo se agenda otra. Una entrevista con evaluaciones enviadas ya ocurr
   hora de inicio.
 - **2026-11-30 · C-19.** Cancelar una entrevista avisa a la persona candidata por correo y WhatsApp, y a quienes
   entrevistan por correo con el `.ics` de cancelación (enmienda de Victor, 2026-11-30).
+- **2026-12-01 · C-20.** Recordatorios diarios a la persona candidata: la entrevista de mañana a las 8:00 y la propuesta
+  que vence en 2 días hábiles a las 8:05, una sola vez cada una.

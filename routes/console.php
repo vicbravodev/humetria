@@ -37,6 +37,8 @@ use App\Modules\Messaging\Actions\WatchFailures;
 use App\Modules\Onboarding\Actions\RemindNewcomers;
 use App\Modules\Operations\Contracts\SchedulerHeartbeat;
 use App\Modules\Organization\Actions\RehashIdentityDocuments;
+use App\Modules\Recruitment\Actions\RemindExpiringOffers;
+use App\Modules\Recruitment\Actions\RemindInterviews;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Recruitment\Jobs\BlockExpiredCandidates;
 use App\Modules\Recruitment\Jobs\DeleteBlockedCandidates;
@@ -192,6 +194,14 @@ Artisan::command('recruitment:remind-requisitions', function (RemindPendingRequi
     $this->info('Requisiciones recordadas: '.$remind->handle());
 })->purpose('Remind whoever approves requisitions of each one that waited five days without an answer, once');
 
+Artisan::command('recruitment:remind-interviews', function (RemindInterviews $remind): void {
+    $this->info('Entrevistas recordadas: '.$remind->handle());
+})->purpose('Remind each candidate, once, of their interview tomorrow that was not cancelled');
+
+Artisan::command('recruitment:remind-offers', function (RemindExpiringOffers $remind): void {
+    $this->info('Propuestas recordadas: '.$remind->handle());
+})->purpose('Remind each candidate, once, of their offer sent that runs out within 2 business days');
+
 Artisan::command('recruitment:block-candidates', function (): void {
     BlockExpiredCandidates::dispatch();
     $this->info('Bloqueo de candidatos encolado');
@@ -332,6 +342,9 @@ Schedule::command('onboarding:remind-newcomers')->dailyAt('08:30')->timezone(con
 // In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
 Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // The retention of candidates (design §6.9), at night: block whom the clock reached, erase whom the block kept enough.
+// The day before, at the start of the working day; a run again reminds nobody twice.
+Schedule::command('recruitment:remind-interviews')->dailyAt('08:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('recruitment:remind-offers')->dailyAt('08:05')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:block-candidates')->dailyAt('03:05')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:delete-candidates')->dailyAt('03:10')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:remind-talent-pool')->dailyAt('10:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();

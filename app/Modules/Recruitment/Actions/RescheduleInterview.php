@@ -44,8 +44,8 @@ final readonly class RescheduleInterview
         $moved = ! $interview->starts_at->equalTo($slot->startsAt);
 
         // One UPDATE that raises the sequence in the database, so two changes at once never share one, and never moves one
-        // cancelled since it was loaded.
-        if (Interview::query()->whereKey($interview->id)->whereNull('cancelled_at')->increment('sequence', 1, ['starts_at' => $slot->startsAt, 'ends_at' => $slot->endsAt, 'location' => $slot->location, 'meeting_url' => $slot->meetingUrl]) !== 1) {
+        // cancelled since it was loaded. It clears the reminder: the day before its new date it is reminded again (C-20).
+        if (Interview::query()->whereKey($interview->id)->whereNull('cancelled_at')->increment('sequence', 1, ['starts_at' => $slot->startsAt, 'ends_at' => $slot->endsAt, 'location' => $slot->location, 'meeting_url' => $slot->meetingUrl, 'reminded_at' => null]) !== 1) {
             throw ValidationException::withMessages(['date' => self::CANCELLED]);
         }
 
