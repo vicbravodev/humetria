@@ -79,19 +79,35 @@ it('does not bind an invitation to an account whose email was never proven', fun
         ->and($attacker->fresh()?->email_verified_at)->toBeNull();
 });
 
-it('ends the passkeys and the other sessions of an account whose password was reset', function () use ($addPasskey): void {
+it('ends the passkeys of an account whose password was reset, and no one else’s', function () use ($addPasskey): void {
     $user = User::factory()->create();
     $other = User::factory()->create();
     $addPasskey($user);
     $addPasskey($other);
-    foreach ([$user, $other] as $owner) {
-        DB::table('sessions')->insert(['id' => 's'.$owner->id, 'user_id' => $owner->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
-    }
 
     resolve(ResetUserPassword::class)->reset($user, ['password' => 'new-password-123', 'password_confirmation' => 'new-password-123']);
 
     expect($user->passkeys()->count())->toBe(0)
-        ->and(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(0)
-        ->and($other->passkeys()->count())->toBe(1)
-        ->and(DB::table('sessions')->where('user_id', $other->id)->count())->toBe(1);
+        ->and($other->passkeys()->count())->toBe(1);
+});
+
+// Whatever the session driver (Redis in production): the session remembers the password it was opened with.
+it('signs out a session that was open when its password was reset', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+
+    resolve(ResetUserPassword::class)->reset($user, ['password' => 'new-password-123', 'password_confirmation' => 'new-password-123']);
+
+    $this->get(route('profile.edit'))->assertRedirect(route('login'));
+    $this->assertGuest();
+});
+
+it('keeps a session open when nobody touched its password', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+
+    resolve(ResetUserPassword::class)->reset(User::factory()->create(), ['password' => 'new-password-123', 'password_confirmation' => 'new-password-123']);
+
+    $this->get(route('profile.edit'))->assertOk();
+    $this->assertAuthenticatedAs($user);
 });
