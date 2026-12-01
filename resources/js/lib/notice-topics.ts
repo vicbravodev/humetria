@@ -1,5 +1,5 @@
 import { countOf } from '@/lib/plural';
-import type { NoticeTopicKey, NoticeTopicRow } from '@/types';
+import type { NoticePreference, NoticeTopicKey, NoticeTopicRow } from '@/types';
 
 /** What each topic sends, in a line, and why a person cannot mute it when that is so (the approved design of «Avisos»). */
 export const TOPIC_COPY: Record<
@@ -118,4 +118,9 @@ export function noticePreferencesError(
         errors['muted'] ??
         Object.entries(errors).find(([key]) => key.startsWith('muted.'))?.[1]
     );
+}
+
+/** What the form of «Mis avisos» starts with: the topics the person muted and may still mute. */
+export function initialMuted(topics: NoticePreference[]): NoticeTopicKey[] {
+    return topics.filter((t) => t.canMute && t.muted).map((t) => t.topic);
 }

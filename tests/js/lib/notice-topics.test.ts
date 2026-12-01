@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+    initialMuted,
     messagePrice,
     mutedLabel,
     noticePreferencesError,
     noticesPayload,
     topicCost,
 } from '@/lib/notice-topics';
-import type { NoticeTopicRow } from '@/types';
+import type { NoticePreference, NoticeTopicRow } from '@/types';
 
 const row = (over: Partial<NoticeTopicRow> = {}): NoticeTopicRow => ({
     topic: 'leave',
@@ -102,5 +103,25 @@ describe('noticePreferencesError', () => {
         expect(
             noticePreferencesError({ 'muted.2': 'El tema no es válido.' }),
         ).toBe('El tema no es válido.');
+    });
+});
+
+describe('initialMuted', () => {
+    const topic = (over: Partial<NoticePreference>): NoticePreference => ({
+        topic: 'leave',
+        label: 'Vacaciones',
+        muted: false,
+        canMute: true,
+        ...over,
+    });
+
+    it('starts the form with what the person muted and may still mute', () => {
+        expect(
+            initialMuted([
+                topic({ topic: 'attendance', muted: true }),
+                topic({ topic: 'leave', muted: false }),
+                topic({ topic: 'expenses', muted: true, canMute: false }),
+            ]),
+        ).toEqual(['attendance']);
     });
 });

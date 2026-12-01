@@ -5,7 +5,7 @@ import PersonHeading from '@/components/humetria/person-heading';
 import { Button } from '@/components/ui/button';
 import NoticeTopicLocked from '@/components/worker-access/notice-topic-locked';
 import NoticeTopicSwitch from '@/components/worker-access/notice-topic-switch';
-import { noticePreferencesError } from '@/lib/notice-topics';
+import { initialMuted, noticePreferencesError } from '@/lib/notice-topics';
 import { update } from '@/routes/portal/notice-preferences';
 import type { NoticeTopicKey, NoticePreference } from '@/types';
 
@@ -26,7 +26,7 @@ export default function NoticePreferences({
     topics: NoticePreference[];
 }) {
     const form = useForm<{ muted: NoticeTopicKey[] }>({
-        muted: topics.filter((t) => t.muted).map((t) => t.topic),
+        muted: initialMuted(topics),
     });
     const toggle = (topic: NoticeTopicKey) =>
         form.setData(
