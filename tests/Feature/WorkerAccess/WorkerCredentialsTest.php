@@ -54,3 +54,15 @@ it('never shows the keys of another company', function (): void {
     expect($this->credentials->countsByEmployee([$other->employee_id]))->toBe([])
         ->and($this->credentials->ofEmployees([$other->employee_id]))->toBe([]);
 });
+
+it('says since when the person\'s earlier sessions and offline tickets stop counting: when their access was last revoked', function (): void {
+    expect($this->credentials->validAfter($this->ana->id))->toBeNull();
+
+    App\Modules\WorkerAccess\Models\WorkerAccessState::moveValidAfter($this->tenant->id, $this->ana->id);
+
+    expect($this->credentials->validAfter($this->ana->id)?->toIso8601String())->toBe('2026-11-07T15:00:00+00:00')
+        ->and($this->credentials->validAfter($this->beto->id))->toBeNull();
+
+    workIn(Tenant::factory()->create());
+    expect($this->credentials->validAfter($this->ana->id))->toBeNull();
+});

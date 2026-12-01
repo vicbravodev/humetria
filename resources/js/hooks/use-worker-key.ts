@@ -48,7 +48,10 @@ export function useWorkerKey(request: {
         });
         setWorking(false);
 
-        if (typeof outcome === 'string') {
+        if (outcome === 'proof') {
+            // The page sends a session opened with a key to prove it is them, and back here.
+            router.reload();
+        } else if (typeof outcome === 'string') {
             setFailure(outcome);
         } else {
             router.visit(outcome.redirect);

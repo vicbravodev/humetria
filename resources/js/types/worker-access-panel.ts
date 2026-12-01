@@ -21,6 +21,8 @@ export type AccessPerson = {
     jobTitle: string;
     center: string;
     hasEmail: boolean;
+    /** Without email, the invitation still reaches them by WhatsApp (the company may send it). */
+    reachableByWhatsApp: boolean;
     status: Exclude<AccessView, 'all'>;
     /** The link RH issued waiting for them: sent (and the hours it has left) or expired; null when none waits. */
     link: {

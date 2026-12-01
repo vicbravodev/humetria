@@ -63,6 +63,14 @@ describe('registerKey', () => {
             });
 
         expect(await register(server(json({}, 403)))).toBe('forbidden');
+        expect(await register(server(json({ proofRequired: true }, 403)))).toBe(
+            'proof',
+        );
+        expect(
+            await register(
+                server(json(options), json({ proofRequired: true }, 403)),
+            ),
+        ).toBe('proof');
         expect(await register(server(json({}, 409)))).toBe('full');
         expect(await register(server(json(options), json({}, 422)))).toBe(
             'refused',
@@ -112,6 +120,7 @@ describe('registerKey', () => {
     it('says what happened and what to do for every failure', () => {
         expect(keyProblem('full').title).toBe('Ya tiene 3 llaves');
         expect(keyProblem('forbidden').text).toContain('enlace');
+        expect(keyProblem('proof').title).toBe('Confirme que es usted');
         expect(keyProblem('unsupported').text).toContain('Safari o Chrome');
         expect(keyProblem('cancelled').text).toContain('huella');
         expect(keyProblem('refused').title).toContain('guardar');

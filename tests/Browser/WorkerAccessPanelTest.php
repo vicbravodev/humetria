@@ -104,7 +104,7 @@ it('invites everyone of a center without a key, leaving who has no email to RH',
         ->click('Invitar a todos los que no tienen llave')
         ->assertSee('¿Invitar a las 2 personas de Planta Norte sin llave?')
         ->click('Enviar invitaciones')
-        ->waitForText('Enviamos 1 invitación. 1 persona no tiene correo')
+        ->waitForText('Estamos enviando 1 invitación. 1 persona no tiene correo')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
