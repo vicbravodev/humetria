@@ -362,6 +362,8 @@ return [
         $visited = 0;
 
         foreach ([DemoRoster::OWNER, DemoRoster::HR] as $member) {
+            // Each person in their own browser: a session keeps the password of whoever opened it (AuthenticateSession).
+            $this->flushSession();
             $this->actingAs(User::query()->where('email', DemoRoster::person($member)->email)->sole());
 
             foreach ($pages as $name => $url) {

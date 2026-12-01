@@ -89,6 +89,20 @@ test('password can be updated', function () {
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
 
+test('the session that changed its own password stays signed in', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+    $this->from(route('security.edit'))->put(route('user-password.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('profile.edit'))->assertOk();
+    $this->assertAuthenticatedAs($user);
+});
+
 test('correct password must be provided to update password', function () {
     $user = User::factory()->create();
 

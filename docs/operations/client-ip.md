@@ -18,20 +18,12 @@ Lo fija `tests/Feature/TrustedProxiesTest.php`.
 
 ## Verificarlo en producción (2 minutos)
 
-1. Desde tu computadora, sin VPN, anota tu IP pública: `curl -s https://ifconfig.me`.
-2. Entra al panel (`/admin`) con tu cuenta. La sesión guarda la IP que vio la app (`SESSION_DRIVER=database`).
-3. En la consola del contenedor de la app en Dokploy:
+Las sesiones viven en Redis (`SESSION_DRIVER=redis`) y no guardan la IP, así que la prueba es por la conducta de los límites:
 
-   ```bash
-   php artisan tinker --execute="echo DB::table('sessions')->whereNotNull('user_id')->orderByDesc('last_activity')->value('ip_address');"
-   ```
-
-   Debe salir la IP del paso 1. (Si hay otras personas usando el panel, filtra por tu `user_id`.)
-4. Prueba de cubetas: desde tu teléfono con datos móviles (otra IP) y desde tu computadora, abre el seguimiento de denuncias
-   y equivócate de clave varias veces en uno solo: el otro aparato no debe ver «Demasiados intentos».
-5. Si la IP sale de Cloudflare (empieza con `172.64.`, `104.16.`–`104.31.`, `162.158.`, `2606:4700:`…), el dominio no manda
-   `CF-Connecting-IP` o Traefik lo quita: revisa que el registro DNS esté «Proxied» (nube naranja) y que Traefik no tenga un
-   middleware de encabezados que lo borre.
+1. Desde tu teléfono con datos móviles (otra IP) y desde tu computadora, abre el seguimiento de denuncias y equivócate de clave
+   varias veces en uno solo: el otro aparato no debe ver «Demasiados intentos».
+2. Si los dos se bloquean juntos, la app ve la IP de Cloudflare: el dominio no manda `CF-Connecting-IP` o Traefik lo quita.
+   Revisa que el registro DNS esté «Proxied» (nube naranja) y que Traefik no tenga un middleware de encabezados que lo borre.
 
 ## Mantenimiento
 
