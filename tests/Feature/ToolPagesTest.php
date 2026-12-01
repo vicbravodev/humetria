@@ -183,7 +183,7 @@ it('cites a source for every rule it says the law sets', function (string $key):
 })->with(array_keys(ToolPages::SLUGS));
 
 it('tells search engines what each page is: the software, its questions, its film and where it sits', function (string $key, string $slug): void {
-    config(['app.url' => 'https://humetria.example']);
+    config(['app.url' => 'https://humetria.example', 'app.films_url' => 'https://files.example.com/films/1']);
     $page = ToolPages::page($key);
     $graph = toolJsonLd($key);
 
@@ -196,22 +196,19 @@ it('tells search engines what each page is: the software, its questions, its fil
         ->and($app)->not->toHaveKey('aggregateRating')->not->toHaveKey('review')
         ->and(array_column($faq['mainEntity'], 'name'))->toBe(array_column($page['faqs'], 'question'))
         ->and($faq['mainEntity'][0]['acceptedAnswer']['text'])->toBe($page['faqs'][0]['answer'])
-        ->and($video['contentUrl'])->toBe("https://humetria.example/media/films/{$page['film']['name']}.mp4")
-        ->and($video['thumbnailUrl'])->toBe("https://humetria.example/video/{$page['film']['name']}.jpg")
+        ->and($video['contentUrl'])->toBe("https://files.example.com/films/1/{$page['film']['name']}.mp4")
+        ->and($video['thumbnailUrl'])->toBe("https://files.example.com/films/1/{$page['film']['name']}.jpg")
         ->and($video['duration'])->toBe('PT'.$page['film']['duration'].'S')
         ->and($video['uploadDate'])->toBe($page['film']['uploaded'])
         ->and(array_column($crumbs['itemListElement'], 'name'))->toBe(['Inicio', $page['name']])
         ->and($crumbs['itemListElement'][1]['item'])->toBe("https://humetria.example/{$slug}");
 })->with(toolPageCases());
 
-it('names a film that exists in public/video, with the duration the landing plays', function (string $key): void {
+it('names the film the landing plays, with its duration', function (string $key): void {
     $film = ToolPages::page($key)['film'];
     $tools = (string) file_get_contents(resource_path('js/components/landing/landing-tools.ts'));
 
-    expect(public_path("video/{$film['name']}.mp4"))->toBeFile()
-        ->and(public_path("video/{$film['name']}.webm"))->toBeFile()
-        ->and(public_path("video/{$film['name']}.jpg"))->toBeFile()
-        ->and(preg_match("/name: '{$film['name']}',\\s*timing: \\{[^}]*duration: ([0-9.]+)/", $tools, $match))->toBe(1)
+    expect(preg_match("/name: '{$film['name']}',\\s*timing: \\{[^}]*duration: ([0-9.]+)/", $tools, $match))->toBe(1)
         ->and($film['duration'])->toBe((int) round((float) $match[1]));
 })->with(array_keys(ToolPages::SLUGS));
 

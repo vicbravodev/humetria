@@ -1,4 +1,4 @@
-import { WhenMounted } from '@inertiajs/react';
+import { usePage, WhenMounted } from '@inertiajs/react';
 import { useReducedMotion } from 'motion/react';
 import LoopVideoControls from '@/components/landing/loop-video-controls';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -6,7 +6,7 @@ import { useLoopVideo } from '@/hooks/use-loop-video';
 import { cn } from '@/lib/utils';
 
 type Props = {
-    /** The film's files in public/video: `{name}.webm`, `{name}.mp4` and the poster `{name}.jpg`, and the same with `-light` for the light theme (rendered in video/). */
+    /** The film's files under the shared `filmsUrl` (R2): `{name}.webm`, `{name}.mp4` and the poster `{name}.jpg`, and the same with `-light` for the light theme (rendered in video/). */
     name: string;
     /** What shows under the film. */
     caption: string;
@@ -40,6 +40,7 @@ export default function LoopVideo({
         onPause,
     } = useLoopVideo(still);
     const { resolvedAppearance } = useAppearance();
+    const { filmsUrl } = usePage().props;
     const film = resolvedAppearance === 'light' ? `${name}-light` : name;
 
     return (
@@ -67,13 +68,19 @@ export default function LoopVideo({
                         loop
                         playsInline
                         preload="none"
-                        poster={`/video/${film}.jpg`}
+                        poster={`${filmsUrl}/${film}.jpg`}
                         onPlay={onPlay}
                         onPause={onPause}
                         className={cn('block w-full', className)}
                     >
-                        <source src={`/video/${film}.webm`} type="video/webm" />
-                        <source src={`/video/${film}.mp4`} type="video/mp4" />
+                        <source
+                            src={`${filmsUrl}/${film}.webm`}
+                            type="video/webm"
+                        />
+                        <source
+                            src={`${filmsUrl}/${film}.mp4`}
+                            type="video/mp4"
+                        />
                     </video>
                 </WhenMounted>
             </div>
