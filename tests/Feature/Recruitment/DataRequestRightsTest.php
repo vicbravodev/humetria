@@ -130,7 +130,7 @@ it('cancels the data a candidate asked to erase: answers them, blocks them today
     cancelData($request)->assertRedirect()->assertSessionHasNoErrors();
 
     expect($this->rogelio->refresh()->blocked_at?->toIso8601String())->toBe(now()->toIso8601String())
-        ->and($request->refresh()->only(['status', 'answered_by_user_id']))->toBe(['status' => 'answered', 'answered_by_user_id' => $this->owner->id])
+        ->and($request->refresh()->only(['status', 'answered_by_user_id', 'outcome']))->toBe(['status' => 'answered', 'answered_by_user_id' => $this->owner->id, 'outcome' => 'cancelled'])
         ->and($active->refresh()->disposition)->toBe(Disposition::Withdrawn)
         ->and($ended->refresh()->disposition)->toBe(Disposition::Rejected)
         ->and(StageTransition::query()->where('application_id', $active->id)->sole()->actor_key)->toBe('candidate');
