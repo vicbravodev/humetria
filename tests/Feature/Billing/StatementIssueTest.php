@@ -12,6 +12,7 @@ use App\Modules\Billing\Enums\StatementStatus;
 use App\Modules\Billing\Exceptions\InvalidStatement;
 use App\Modules\Billing\Models\Statement;
 use App\Modules\Billing\Models\StatementLine;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -53,6 +54,28 @@ it('does not issue what is already issued, and from then on the database refuses
         ->and(AuditEntry::query()->where('event', 'billing.statement_issued')->count())->toBe(1)
         ->and(fn () => DB::transaction(fn () => Statement::query()->findOrFail($statement->id)->update(['subtotal_cents' => 1, 'total_cents' => 1 + 78_400])))->toThrow(QueryException::class, 'an issued statement is immutable')
         ->and(fn () => DB::transaction(fn () => StatementLine::query()->where('statement_id', $statement->id)->delete()))->toThrow(QueryException::class, 'the lines of an issued statement are immutable');
+});
+
+it('refuses to issue a draft made before the plan changed, so it is made again at the plan the company has', function (array $change): void {
+    $statement = statementDraft();
+    App\Modules\Billing\Models\Subscription::query()->where('tenant_id', $statement->tenant_id)->update($change);
+
+    expect(fn () => resolve(IssueStatement::class)->handle($statement, User::factory()->create()))
+        ->toThrow(InvalidStatement::class, 'El plan de la empresa cambió desde que se hizo este borrador: descártalo y vuelve a generarlo.')
+        ->and($statement->refresh()->status)->toBe(StatementStatus::Draft);
+})->with([
+    'more people' => [['seats' => 200]],
+    'more centers' => [['centers' => 3]],
+    'another plan' => [['plan' => 'integral']],
+    'another profile' => [['profile' => 'negotiated', 'negotiated_price_cents' => 300_000]],
+    'a negotiated price' => [['negotiated_price_cents' => 300_000]],
+]);
+
+it('issues a draft whose plan only has a reduction waiting for the next cut', function (): void {
+    $statement = statementDraft();
+    App\Modules\Billing\Models\Subscription::query()->where('tenant_id', $statement->tenant_id)->update(['pending_seats' => 50, 'pending_effective_on' => '2027-01-01']);
+
+    expect(resolve(IssueStatement::class)->handle($statement, User::factory()->create())->status)->toBe(StatementStatus::Issued);
 });
 
 /** @return array{0: Statement, 1: Statement} the issued statement and an adjustment to it */
@@ -124,6 +147,17 @@ it('refuses to adjust a draft, an adjustment, an amount of nothing, or a credit 
         ->and($adjust($original, -390_001))->toThrow(InvalidStatement::class, 'El crédito es mayor que lo que suma ese estado de cuenta.')
         ->and($adjust($original, -390_000))->not->toThrow(InvalidStatement::class)
         ->and(Statement::query()->count())->toBe(4);
+});
+
+it('refuses a credit bigger than what is left to pay of a statement already paid, so it never disappears unseen', function (): void {
+    $original = resolve(IssueStatement::class)->handle(statementDraft(), User::factory()->create());
+    $account = App\Modules\Billing\Models\BillingAccount::query()->findOrFail($original->billing_account_id);
+    resolve(App\Modules\Billing\Actions\RecordPayment::class)->handle($account, new App\Modules\Billing\Data\PaymentData(500_000, CarbonImmutable::parse('2026-12-05'), 'SPEI-1', null, [$original->id => 500_000]), User::factory()->create());
+    $adjust = fn (int $cents) => fn () => resolve(AdjustStatement::class)->handle($original, new AdjustmentData('Crédito WhatsApp', $cents, 'Mensajes no entregados'), User::factory()->create());
+
+    // $5,684.00 issued, $5,000.00 paid: $684.00 left, a credit of $589.66 + $94.35 of VAT = $684.01.
+    expect($adjust(-58_966))->toThrow(InvalidStatement::class, 'El crédito es mayor que lo que falta por pagar de ese estado de cuenta ($684.00). Revierte el pago, emite el crédito y vuelve a registrar el pago: lo que sobre queda a favor para el siguiente estado de cuenta.')
+        ->and($adjust(-58_965))->not->toThrow(InvalidStatement::class);
 });
 
 it('does not change the company', function (): void {

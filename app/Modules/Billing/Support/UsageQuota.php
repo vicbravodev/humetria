@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Support;
 
 use App\Modules\Billing\Contracts\UsageMeter;
+use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Models\UsageGrant;
 use Carbon\CarbonImmutable;
@@ -23,6 +24,11 @@ final class UsageQuota
 
         if ($subscription === null) {
             return config()->integer("billing.unplanned_quotas.{$meter}");
+        }
+
+        // A plan that ended is billed no more: nothing of it is left to use (a grant still adds).
+        if ($subscription->status === SubscriptionStatus::Ended) {
+            return 0;
         }
 
         $catalog = Catalog::current();

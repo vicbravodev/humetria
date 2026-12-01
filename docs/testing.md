@@ -139,6 +139,8 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
    que alguna prueba pase a `not->toContain('Rosa')` o `assertDontSee`: las lee de las propias pruebas, no hay lista que mantener.
    `memberOf()` da a cada miembro un nombre fijo (`Miembro owner`).
 9. **Ninguna prueba depende de otra, del orden, del puerto ni de un id.** Cada una crea sus datos con factories.
+   Un id «que no existe» se deriva del registro (`$user->id + 1`), nunca es un número fijo: las secuencias de Postgres no se
+   revierten con la transacción de cada prueba y, en un shard largo, el usuario recién creado puede tomar justo el id 123.
 10. **Quien recorre `resources/js` usa `frontendSourceFiles()`** (`tests/Pest.php`), no un `RecursiveDirectoryIterator` ni
     un `glob` propios: las sondas de lint de `FrontendArchitectureTest` crean y borran `zz-probe-*` mientras otras pruebas
     corren en paralelo, y un recorrido a mano tropieza con la carpeta que desapareció (`UnexpectedValueException`).

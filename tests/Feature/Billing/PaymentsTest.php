@@ -168,13 +168,30 @@ it('counts only issued statements when it adds up what an account owes, and none
         ->and($statement->exists)->toBeTrue();
 });
 
-it('does not change any company: recording and reversing a payment touch no access, date or restriction', function (): void {
+it('gives the company access to the end of the month it paid in full, midnight in Mexico City (D2)', function (): void {
+    $this->travelTo('2026-12-05 18:00 UTC');
     [$account, [$statement]] = paymentAccount([100_000]);
     $tenant = App\Modules\Tenancy\Models\Tenant::query()->findOrFail($statement->tenant_id);
-    $before = $tenant->getAttributes();
+    $tenant->update(['trial_started_at' => now()->subDays(20), 'active_until' => null]);
 
-    $payment = resolve(RecordPayment::class)->handle($account, paymentData(100_000, [$statement->id => 100_000]), User::factory()->create());
-    resolve(ReversePayment::class)->handle($payment, 'Error', User::factory()->create());
+    resolve(RecordPayment::class)->handle($account, paymentData(100_000, [$statement->id => 100_000]), User::factory()->create());
 
-    expect($tenant->refresh()->getAttributes())->toBe($before);
+    expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-01-01T06:00:00+00:00')
+        ->and($tenant->status())->toBe(App\Modules\Tenancy\Enums\TenantStatus::Active)
+        ->and(AuditEntry::query()->where('event', 'tenant.term_extended')->count())->toBe(1);
+});
+
+it('leaves the access alone while the statement is not paid in full, and a reversal takes back nothing', function (): void {
+    [$account, [$statement]] = paymentAccount([100_000]);
+    $tenant = App\Modules\Tenancy\Models\Tenant::query()->findOrFail($statement->tenant_id);
+    $tenant->update(['active_until' => '2026-12-20 06:00:00']);
+
+    resolve(RecordPayment::class)->handle($account, paymentData(99_999, [$statement->id => 99_999]), User::factory()->create());
+    expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2026-12-20T06:00:00+00:00');
+
+    $rest = resolve(RecordPayment::class)->handle($account, paymentData(1, [$statement->id => 1], 'SPEI-002'), User::factory()->create());
+    resolve(ReversePayment::class)->handle($rest, 'Error', User::factory()->create());
+
+    expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-01-01T06:00:00+00:00')
+        ->and($tenant->restriction)->toBeNull();
 });

@@ -38,9 +38,9 @@ final readonly class NotifyManagers
         $company = $this->companies->current();
         $told = 0;
 
-        foreach ($groups as $managerId => $rows) {
+        foreach (array_keys($groups) as $managerId) {
             $person = $people[$managerId] ?? null;
-            $reads = array_filter($results->managerItems($rows), fn (ItemResult $item): bool => $item->shown) !== [];
+            $reads = array_filter($results->managerItems((string) $managerId), fn (ItemResult $item): bool => $item->shown) !== [];
 
             if ($person === null || ! $person->active || ($person->email ?? '') === '' || ! $reads) {
                 continue;

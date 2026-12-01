@@ -16,7 +16,6 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CompanyExpenseOverview;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
-use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Support\RoutePermissions;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -36,8 +35,8 @@ beforeEach(function (): void {
     $this->travelTo('2026-11-26 18:00:00');
     Queue::fake();
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana Solís', 'email' => 'ana@acme.test']);
-    $this->carla = memberOf($this->tenant, TenantRole::Accounting);
-    $this->owner = ownerOf($this->tenant);
+    $this->carla = accountantOf($this->tenant);
+    $this->owner = inRoster(ownerOf($this->tenant), $this->tenant);
 });
 
 /** An advance of Ana of $5,000, given and overdue since today. */

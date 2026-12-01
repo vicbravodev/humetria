@@ -115,7 +115,7 @@ final class PlanEmployeeImport
         foreach ($valid as $line => $row) {
             $manager = $resolved['managers'][$line] ?? null;
             $managerLine = $manager !== null && str_starts_with($manager, 'row:') ? (int) substr($manager, 4) : null;
-            $valid[$line] = new EmployeeImportRow($row->data, $row->existingId, $row->absent, $managerLine === null ? $manager : null, $managerLine === null ? null : ($places[$managerLine] ?? null), $row->changes, $row->warnings);
+            $valid[$line] = new EmployeeImportRow($row->data, $row->existingId, $row->absent, $managerLine === null ? $manager : null, $managerLine === null ? null : ($places[$managerLine] ?? null), $row->changes, $row->warnings, $row->inactive);
         }
 
         foreach ($resolved['errors'] as $line => $message) {
@@ -220,7 +220,7 @@ final class PlanEmployeeImport
         );
         $absent = [...$payScale['absent'], ...(array_key_exists('jefe', $row) ? [] : ['manager_id'])];
 
-        return [new EmployeeImportRow($data, $existingId, $absent, changes: $this->changesOf($existingId, $data, $absent), warnings: $this->warningsOf($existingId, $data, $absent)), []];
+        return [new EmployeeImportRow($data, $existingId, $absent, changes: $this->changesOf($existingId, $data, $absent), warnings: $this->warningsOf($existingId, $data, $absent), inactive: $this->inactive($existingId)), []];
     }
 
     /**
@@ -269,7 +269,7 @@ final class PlanEmployeeImport
             ])),
         ];
 
-        return [new EmployeeImportRow($data, $existingId, $absent, changes: $this->unionChangesOf($existingId, $data, $absent), warnings: $this->warningsOf($existingId, $data, $absent)), []];
+        return [new EmployeeImportRow($data, $existingId, $absent, changes: $this->unionChangesOf($existingId, $data, $absent), warnings: $this->warningsOf($existingId, $data, $absent), inactive: $this->inactive($existingId)), []];
     }
 
     /**
@@ -346,6 +346,12 @@ final class PlanEmployeeImport
         $keepsGroup = $existingId !== null && in_array('staff_group', $absent, true) && ($this->people[$existingId] ?? null)?->staff_group !== null;
 
         return $keepsGroup ? [] : ['Tiene categoría pero no grupo: sin grupo (sindicalizado o de confianza) no entra en el costo de Compensación.'];
+    }
+
+    /** Whether the row updates someone dado de baja: the file alone never brings them back (decision D3). */
+    private function inactive(?string $existingId): bool
+    {
+        return $existingId !== null && ! ($this->existing[$existingId]['active'] ?? true);
     }
 
     /**

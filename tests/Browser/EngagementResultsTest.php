@@ -46,6 +46,8 @@ it('shows RH the results of a closed survey and its cut by area', function (bool
         ->assertSee('Ventas')
         ->assertSee('Bodega')
         ->assertSee('Protegido')
+        // Bodega answered nothing about recognition: its theme is protected, and the legend says why.
+        ->assertSee('Un tema protegido en un grupo: muy pocas personas de ese grupo contestaron alguna de sus preguntas')
         ->assertDontSee('Net Promoter');
 })->with([
     'light, desktop' => [false, false],

@@ -38,7 +38,7 @@ final class ManagerFeedback
         }
 
         $company = $results->managerItems();
-        $shown = array_values(array_filter($results->managerItems($rows), fn (ItemResult $item): bool => $item->shown));
+        $shown = array_values(array_filter($results->managerItems($managerId), fn (ItemResult $item): bool => $item->shown));
 
         if ($shown === []) {
             return null;
