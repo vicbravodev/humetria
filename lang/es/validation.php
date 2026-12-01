@@ -261,6 +261,11 @@ return [
         'preferred' => 'canal preferido',
         'whatsapp_monthly_cap' => 'tope mensual de WhatsApp',
         'consent_accepted' => 'aceptación del aviso',
+        // «Avisos» in Canales: one row per topic.
+        'topics' => 'temas de avisos',
+        'topics.*.topic' => 'tema',
+        'topics.*.whatsapp_enabled' => 'WhatsApp del tema',
+        'topics.*.person_can_mute' => 'la persona puede apagarlo',
         'min_group' => 'mínimo de personas por grupo',
         'plan' => 'plan',
         'seats' => 'personas contratadas',

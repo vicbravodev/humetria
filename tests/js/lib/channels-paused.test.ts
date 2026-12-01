@@ -12,6 +12,9 @@ const page = (
     costNotice: 'Cuesta',
     whatsAppQuota: { used: 0, quota: 1000 },
     whatsAppPrice: { micros: 130_000, currency: 'MXN' },
+    marketingPrice: { micros: 650_000, currency: 'MXN' },
+    noticeTopics: [],
+    consentPaused: false,
     isDemo: false,
     ...over,
 });

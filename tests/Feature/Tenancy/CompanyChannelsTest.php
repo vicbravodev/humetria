@@ -33,7 +33,7 @@ function whatsAppRow(Tenant $tenant): ?TenantChannel
 }
 
 it('shows the owner the channels with their defaults, the words to accept and the extra cost (CUJ 1)', function (): void {
-    config(['billing.whatsapp.costs' => [['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 100_000]], 'billing.whatsapp.margin_percent' => 30]);
+    config(['billing.whatsapp.costs' => [['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 100_000], ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 500_000, 'category' => 'MARKETING']], 'billing.whatsapp.margin_percent' => 30]);
 
     $this->actingAs($this->owner)->get(route('tenant.channels.edit', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tenancy/channels')
@@ -45,7 +45,7 @@ it('shows the owner the channels with their defaults, the words to accept and th
         ->where('hasPlan', true)
         ->where('consent.version', config('whatsapp.consent.version'))
         ->where('consent.text', str_replace('{empresa}', 'Autopartes del Bajío', config('whatsapp.consent.text')))
-        ->where('costNotice', "WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a \$0.13\u{A0}MXN más IVA.")
+        ->where('costNotice', "WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a \$0.13\u{A0}MXN más IVA; los avisos e invitaciones que Meta clasifica como marketing, a \$0.65\u{A0}MXN más IVA.")
         ->where('whatsAppQuota', ['used' => 0, 'quota' => 1000])
         // What one message costs, so each cap the owner picks says the most it would cost in the month.
         ->where('whatsAppPrice', ['micros' => 130_000, 'currency' => 'MXN']));

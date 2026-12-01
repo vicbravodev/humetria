@@ -9,17 +9,17 @@ mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue
 
 ## API pública (solo `Contracts`, `Events` y `Data`)
 
-| Contrato             | Para qué                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `WhatsAppGateway`    | `send(OutboundMessage)` y `sendText(to, body)`: `SendOutcome` (Cloud API, nulo con `WHATSAPP_ENABLED=false`, falso en pruebas)        |
-| `ChannelConsent`     | `canSend(tenantId, channel, phone)`: canal activo con opt-in vigente y sin baja                                                       |
+| Contrato             | Para qué                                                                                                                                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WhatsAppGateway`    | `send(OutboundMessage)` y `sendText(to, body)`: `SendOutcome` (Cloud API, nulo con `WHATSAPP_ENABLED=false`, falso en pruebas)                                                                                                      |
+| `ChannelConsent`     | `canSend(tenantId, channel, phone)`: canal activo con opt-in vigente y sin baja                                                                                                                                                     |
 | `ChannelPicker`      | un solo canal por persona (el de menor preferencia entre los activos con dato de contacto); en la demo, todos los que sirven. Con un tema (`Tenancy\Data\NoticeTopic`), WhatsApp solo si la empresa lo dejó encendido para ese tema |
-| `TemplateCatalog`    | `enabled(key)`: la plantilla está registrada y habilitada (`whatsapp.templates.enabled`); `notice(key)`: su tema y si es obligatoria   |
-| `TracksDelivery`     | la notificación dice a qué invitación pertenece, para seguir su entrega                                                               |
-| `InvitationLinks`    | cada módulo entrega el enlace y los parámetros de su plantilla (Campaigns, Engagement, Surveys, WorkerAccess y sus avisos del portal) |
-| `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5)                                                                           |
-| `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                                     |
-| `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas       |
+| `TemplateCatalog`    | `enabled(key)`: la plantilla está registrada y habilitada (`whatsapp.templates.enabled`); `notice(key)`: su tema y si es obligatoria                                                                                                |
+| `TracksDelivery`     | la notificación dice a qué invitación pertenece, para seguir su entrega                                                                                                                                                             |
+| `InvitationLinks`    | cada módulo entrega el enlace y los parámetros de su plantilla (Campaigns, Engagement, Surveys, WorkerAccess y sus avisos del portal)                                                                                               |
+| `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5); aceptados por tema de aviso y categoría (costo de «Avisos»)                                                                                                            |
+| `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                                                                                                                                   |
+| `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas                                                                                                     |
 
 Los contratos se agregan en el commit que los usa; el diseño fija sus firmas.
 

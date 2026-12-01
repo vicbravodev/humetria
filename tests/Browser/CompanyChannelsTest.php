@@ -79,3 +79,40 @@ it('tells the owner that WhatsApp is paused until they accept the new words', fu
         ->assertSee('WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.')
         ->assertNoJavaScriptErrors();
 });
+
+it('shows the owner the notice topics and saves one turned off by WhatsApp', function (bool $dark, bool $mobile): void {
+    config(['whatsapp.enabled' => true]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Acme']));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create();
+    App\Modules\Messaging\Models\Delivery::factory()->create(['tenant_id' => $tenant->id, 'template' => 'leave_decision_v1', 'invitation_type' => 'worker_portal_notice', 'accepted_at' => now()->subDay()]);
+    test()->actingAs(ownerOf($tenant));
+
+    visitPage('tenancy/channels', '/admin/acme/channels', $dark, $mobile)
+        ->assertSee('Avisos')
+        ->assertSee('La persona puede apagarlo')
+        ->assertSee('La NOM-035 tiene plazos')
+        ->assertSee('Lo decide cada candidato con su casilla')
+        ->assertSee('MXN al mes')
+        ->assertSee('Nadie')
+        ->assertDontSee('En pausa')
+        ->click('[aria-label="WhatsApp: Vacaciones"]')
+        ->assertSee('Apagado')
+        ->click('Guardar avisos')
+        ->assertSee('Guardamos los avisos.');
+
+    expect(App\Modules\Tenancy\Models\TenantNoticeTopic::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->sole()->whatsapp_enabled)->toBeFalse();
+})->with($looks);
+
+it('tells the owner the notices go only by mail while WhatsApp is paused', function (): void {
+    config(['whatsapp.enabled' => true]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Acme']));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['consent_wording_version' => '2026-11-18']);
+    test()->actingAs(ownerOf($tenant));
+
+    visit('/admin/acme/channels')
+        ->assertSee('En pausa')
+        ->assertSee('Mientras WhatsApp esté en pausa, todos los avisos salen solo por correo.')
+        ->assertNoJavaScriptErrors();
+});

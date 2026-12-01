@@ -132,5 +132,5 @@ return [
         'opted_in' => 'A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.',
     ],
 
-    'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA.',
+    'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA; los avisos e invitaciones que Meta clasifica como marketing, a {precio_marketing} más IVA.',
 ];
