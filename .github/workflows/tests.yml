@@ -276,9 +276,6 @@ jobs:
         timeout-minutes: 15
         # Three processes, not the four of composer test:browser: on the 4 cores of the runner, four Chromium, four PHP and
         # Postgres fought for the CPU and steps timed out at random.
-        # Each test records a Playwright trace, kept only when it fails (tests/Pest.php, BROWSER_TRACE).
-        env:
-          BROWSER_TRACE: '1'
         run: php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/8 --log-junit=junit-browser-${{ matrix.shard }}.xml
 
       # The time of each test class this shard measured (docs/testing.md, «Los shards»).
@@ -298,6 +295,17 @@ jobs:
           path: tests/Browser/Screenshots
           if-no-files-found: ignore
           retention-days: 7
+
+      # Only the tests that failed run again, now with a Playwright trace (tests/Pest.php, BROWSER_TRACE): a trace on every
+      # test slowed the shards to their timeout. A test that passes this time leaves no trace, which also tells it is flaky.
+      - name: Browser tests that failed, again with a trace
+        if: failure()
+        timeout-minutes: 10
+        env:
+          BROWSER_TRACE: '1'
+        run: |
+          mapfile -t again < <(php scripts/browser-failures.php junit-browser-${{ matrix.shard }}.xml)
+          if [ "${#again[@]}" -gt 0 ]; then php artisan test "${again[@]}"; fi
 
       # What the browser did up to the failure, step by step: `npx playwright show-trace <file>.zip`.
       - name: Traces of the failures
