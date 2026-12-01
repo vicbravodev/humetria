@@ -174,6 +174,25 @@ it('settles an accepted message as used, with its cost and price, once', functio
         ->and(DB::table('usage_events')->where('id', $row->id)->first())->toMatchObject(['unit_cost_micros' => 170_000, 'unit_price_micros' => 221_000, 'cost_currency' => 'MXN']);
 });
 
+it('charges an accepted MARKETING message at its own price', function (): void {
+    $tenant = whatsAppCompany(100);
+    resolve(WhatsAppQuota::class)->reserve(1);
+    $id = (string) Str::uuid();
+
+    event(new WhatsAppMessageAccepted($id, $tenant->id, category: 'MARKETING'));
+
+    $row = UsageEvent::query()->where('tenant_id', $tenant->id)->where('meter', 'whatsapp')->sole();
+    expect(DB::table('usage_events')->where('id', $row->id)->first())->toMatchObject(['unit_cost_micros' => 750_000, 'unit_price_micros' => 975_000, 'cost_currency' => 'MXN']);
+});
+
+it('quotes the price of a message by the category of its template, UTILITY when none is named', function (): void {
+    whatsAppCompany(100);
+
+    expect(resolve(WhatsAppQuota::class)->price()->micros)->toBe(221_000)
+        ->and(resolve(WhatsAppQuota::class)->price('MARKETING')->micros)->toBe(975_000)
+        ->and(resolve(WhatsAppQuota::class)->price('MARKETING')->currency)->toBe('MXN');
+});
+
 it('gives back the hold of a message that failed', function (): void {
     $tenant = whatsAppCompany(100);
     resolve(WhatsAppQuota::class)->reserve(3);

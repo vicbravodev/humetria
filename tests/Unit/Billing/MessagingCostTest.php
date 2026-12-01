@@ -72,7 +72,28 @@ it('refuses when there are no entries at all', function (): void {
     (new MessagingCost)->at(CarbonImmutable::parse('2026-11-18'));
 })->throws(LogicException::class);
 
+it('takes the entry of the category asked for', function (): void {
+    costs([
+        ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000, 'category' => 'UTILITY'],
+        ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 750_000, 'category' => 'MARKETING'],
+    ]);
+
+    expect((new MessagingCost)->at(CarbonImmutable::parse('2026-11-18'))->costMicros)->toBe(170_000)
+        ->and((new MessagingCost)->at(CarbonImmutable::parse('2026-11-18'), 'UTILITY')->costMicros)->toBe(170_000)
+        ->and((new MessagingCost)->at(CarbonImmutable::parse('2026-11-18'), 'MARKETING')->costMicros)->toBe(750_000);
+});
+
+it('refuses a category with no entry in force', function (): void {
+    costs([['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000, 'category' => 'UTILITY']]);
+
+    (new MessagingCost)->at(CarbonImmutable::parse('2026-11-18'), 'MARKETING');
+})->throws(LogicException::class);
+
 it('ships with the provisional cost of the design: 0.17 MXN from July 2026 and a 30 % margin', function (): void {
-    expect(config('billing.whatsapp.costs'))->toBe([['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000]])
+    expect(config('billing.whatsapp.costs'))->toBe([
+        ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000, 'category' => 'UTILITY'],
+        ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 750_000, 'category' => 'MARKETING'],
+        ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000, 'category' => 'AUTHENTICATION'],
+    ])
         ->and(config('billing.whatsapp.margin_percent'))->toBe(30);
 });

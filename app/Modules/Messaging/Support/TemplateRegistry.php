@@ -37,6 +37,16 @@ final class TemplateRegistry
         return $this->all()[$key] ?? throw new InvalidArgumentException("Unknown WhatsApp template [{$key}].");
     }
 
+    /** The category Meta gave a template; UTILITY for a delivery that names none or a key no longer registered. */
+    public function categoryOf(?string $key): TemplateCategory
+    {
+        if ($key === null || ! isset($this->all()[$key])) {
+            return TemplateCategory::Utility;
+        }
+
+        return $this->all()[$key]->category;
+    }
+
     /** The template of an invitation type (an InvitationReference constant). */
     public function forInvitation(string $invitationType): TemplateDefinition
     {

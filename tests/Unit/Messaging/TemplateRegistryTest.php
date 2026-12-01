@@ -297,3 +297,13 @@ it('marks the seven templates Meta took as MARKETING, and the rest as UTILITY bu
         ->and(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Authentication)))->toBe(['proof_code_v1'])
         ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 8);
 });
+
+it('names the category of a template by its key, UTILITY when there is no key or it is unknown', function (?string $key, TemplateCategory $category): void {
+    expect((new TemplateRegistry)->categoryOf($key))->toBe($category);
+})->with([
+    'marketing' => ['telework_invite_v1', TemplateCategory::Marketing],
+    'utility' => ['survey_invite_v1', TemplateCategory::Utility],
+    'authentication' => ['proof_code_v1', TemplateCategory::Authentication],
+    'no key' => [null, TemplateCategory::Utility],
+    'unknown' => ['nope_v9', TemplateCategory::Utility],
+]);

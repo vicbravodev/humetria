@@ -26,9 +26,9 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
         private DemoCompanies $demos,
     ) {}
 
-    public function price(): MessagePrice
+    public function price(string $category = 'UTILITY'): MessagePrice
     {
-        $cost = $this->costs->at(CarbonImmutable::now());
+        $cost = $this->costs->at(CarbonImmutable::now(), $category);
 
         return new MessagePrice($cost->priceMicros, $cost->currency);
     }
