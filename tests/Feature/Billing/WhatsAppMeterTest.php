@@ -73,6 +73,36 @@ it('tries a hold without throwing: true when it fits, false and nothing held whe
         ->and(whatsAppCounter($tenant)->reserved)->toBe(2);
 });
 
+// Notices only use the month's WhatsApp up to 80 % of the quota; invitations and launches keep the whole of it.
+it('lets a notice in up to 80 % of the quota: the 800th of 1000 fits, the 801st does not, and the quota shown stays 1000', function (): void {
+    $tenant = whatsAppCompany(1000);
+    resolve(WhatsAppQuota::class)->reserve(799);
+
+    expect(resolve(WhatsAppQuota::class)->tryReserve(1, WhatsAppQuota::NOTICE_PERCENT))->toBeTrue()
+        ->and(resolve(WhatsAppQuota::class)->tryReserve(1, WhatsAppQuota::NOTICE_PERCENT))->toBeFalse()
+        ->and(whatsAppCounter($tenant)->reserved)->toBe(800)
+        ->and(whatsAppCounter($tenant)->quota)->toBe(1000)
+        ->and(resolve(WhatsAppQuota::class)->tryReserve(1))->toBeTrue()
+        ->and(whatsAppCounter($tenant)->reserved)->toBe(801);
+});
+
+it('takes the 80 % of notices from the cap the owner set', function (): void {
+    $tenant = whatsAppCompany(1000);
+    TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['monthly_cap' => 500]);
+
+    expect(resolve(WhatsAppQuota::class)->tryReserve(400, WhatsAppQuota::NOTICE_PERCENT))->toBeTrue()
+        ->and(resolve(WhatsAppQuota::class)->tryReserve(1, WhatsAppQuota::NOTICE_PERCENT))->toBeFalse()
+        ->and(whatsAppCounter($tenant)->quota)->toBe(500);
+});
+
+it('always lets the demo send its notices', function (): void {
+    $demo = Tenant::factory()->demo()->create();
+    resolve(Companies::class)->enter($demo->id);
+
+    expect(WhatsAppQuota::NOTICE_PERCENT)->toBe(80)
+        ->and(resolve(WhatsAppQuota::class)->tryReserve(5000, WhatsAppQuota::NOTICE_PERCENT))->toBeTrue();
+});
+
 it('tells the person how many are left and how many are missing', function (): void {
     whatsAppCompany(100);
     resolve(WhatsAppQuota::class)->reserve(90);

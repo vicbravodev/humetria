@@ -33,10 +33,10 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
         return new MessagePrice($cost->priceMicros, $cost->currency);
     }
 
-    public function tryReserve(int $count): bool
+    public function tryReserve(int $count, int $percent = 100): bool
     {
         try {
-            $this->reserve($count);
+            $this->hold($count, $percent);
 
             return true;
         } catch (WhatsAppQuotaExceeded) {
@@ -45,6 +45,11 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
     }
 
     public function reserve(int $count): void
+    {
+        $this->hold($count, 100);
+    }
+
+    private function hold(int $count, int $percent): void
     {
         if ($count < 1) {
             return;
@@ -61,7 +66,7 @@ final readonly class LedgerWhatsAppQuota implements WhatsAppQuota
         // charged and the plan's quota is only a ceiling: the cap the owner chose replaces it, lower or higher.
         $planned = $this->quota->for($tenantId, UsageMeter::WHATSAPP, UsagePeriod::containing(CarbonImmutable::now()));
         $limit = $planned === 0 ? 0 : $this->channels->monthlyCap($tenantId, 'whatsapp') ?? $planned;
-        $left = $this->hold->take($tenantId, UsageMeter::WHATSAPP, $count, $limit);
+        $left = $this->hold->take($tenantId, UsageMeter::WHATSAPP, $count, $limit, intdiv($limit * $percent, 100));
 
         if ($left !== null) {
             Log::info('usage.whatsapp_refused', ['tenant_id' => $tenantId, 'count' => $count, 'quota' => $limit]);
