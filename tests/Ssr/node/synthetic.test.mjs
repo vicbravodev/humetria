@@ -153,3 +153,17 @@ void test('--wait retries until the new version answers', async () => {
         1,
     );
 });
+
+// Staging is never indexed: there the check asks for the noindex that production must not have, and everything else alike.
+void test('--staging asks for noindex instead of forbidding it', async () => {
+    const noindex = {
+        headers: { ...goodHeaders, 'x-robots-tag': 'noindex, nofollow' },
+    };
+
+    assert.equal((await checkSite([noindex], ['--staging'])).code, 0);
+
+    const { code, stderr } = await checkSite([{}], ['--staging']);
+
+    assert.equal(code, 1);
+    assert.match(stderr, /X-Robots-Tag/);
+});

@@ -1,7 +1,7 @@
 // The check from outside: does the site serve the landing the way the design says? It reads the document like a crawler
 // that runs no JavaScript. Without dependencies: Node 20 or newer (fetch) is all it needs.
 //
-//   node scripts/synthetic/check-landing.mjs [--url https://humetria.com.mx/] [--expect-revision <commit>] [--wait 600] [--every 15]
+//   node scripts/synthetic/check-landing.mjs [--url https://humetria.com.mx/] [--expect-revision <commit>] [--wait 600] [--every 15] [--staging]
 //
 // Exit 0 when everything holds, 1 with one line per problem on stderr. With --wait it tries again every --every seconds until
 // it passes or the seconds run out (after a deploy the new version takes a moment to answer).
@@ -13,6 +13,9 @@ const option = (name, fallback) => {
 
     return at === -1 ? fallback : args[at + 1];
 };
+
+// Staging is never indexed: there noindex is required instead of forbidden.
+const staging = args.includes('--staging');
 
 const decode = (text) =>
     text
@@ -48,7 +51,10 @@ const headerProblems = (response) => {
             `X-Rendered-By is «${header('x-rendered-by')}», expected «ssr»`,
         );
     }
-    if (header('x-robots-tag') !== null) {
+    if (staging && header('x-robots-tag') === null) {
+        problems.push('X-Robots-Tag is missing: staging must never be indexed');
+    }
+    if (!staging && header('x-robots-tag') !== null) {
         problems.push(
             `X-Robots-Tag is present («${header('x-robots-tag')}»): the landing must be indexable`,
         );
