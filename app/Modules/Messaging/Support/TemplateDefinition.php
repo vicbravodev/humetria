@@ -6,6 +6,7 @@ namespace App\Modules\Messaging\Support;
 
 use App\Modules\Messaging\Enums\TemplateButtonType;
 use App\Modules\Messaging\Enums\TemplateCategory;
+use App\Modules\Tenancy\Data\NoticeTopic;
 use InvalidArgumentException;
 
 /**
@@ -31,6 +32,8 @@ final readonly class TemplateDefinition
         public ?string $footer = null,
         public array $buttons = [],
         public TemplateCategory $category = TemplateCategory::Utility,
+        public ?NoticeTopic $topic = null,
+        public bool $mandatory = false,
     ) {
         if (preg_match('/^[a-z][a-z0-9_]*_v[0-9]+$/', $key) !== 1) {
             throw new InvalidArgumentException("A template name carries its version [{$key}].");

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Support;
 
 use App\Modules\Messaging\Contracts\TemplateCatalog;
+use App\Modules\Messaging\Data\NoticeTemplate;
 use App\Modules\Messaging\Enums\TemplateCategory;
+use App\Modules\Tenancy\Data\NoticeTopic;
 use InvalidArgumentException;
 
 /**
@@ -41,6 +43,17 @@ final class TemplateRegistry implements TemplateCatalog
     public function enabled(string $key): bool
     {
         return isset($this->all()[$key]) && in_array($key, config()->array('whatsapp.templates.enabled'), true);
+    }
+
+    public function notice(string $key): NoticeTemplate
+    {
+        $template = $this->all()[$key] ?? null;
+
+        if (! $template instanceof TemplateDefinition || $template->topic === null) {
+            throw new InvalidArgumentException("WhatsApp template [{$key}] is not a notice with a topic.");
+        }
+
+        return new NoticeTemplate($key, $template->topic, $template->mandatory, $this->enabled($key));
     }
 
     /** The category Meta gave a template; UTILITY for a delivery that names none or a key no longer registered. */
@@ -110,26 +123,26 @@ final class TemplateRegistry implements TemplateCatalog
     private function portalNotices(): array
     {
         $stop = TemplateButton::quickReply(TemplateButton::OPT_OUT_LABEL);
-        $notice = fn (string $key, string $body, string $button, bool $optOut = true, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition => $this->notice($key, "Hola, buen día. {$body}", $button, $optOut ? [$stop] : [], $category);
+        $notice = fn (string $key, string $body, string $button, NoticeTopic $topic, bool $mandatory = false, bool $optOut = true, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition => $this->portalButton($key, "Hola, buen día. {$body}", $button, $optOut ? [$stop] : [], $category, $topic, $mandatory);
 
         return [
-            $notice('leave_decision_v1', '{{empresa}} ya respondió su solicitud del {{fecha}}. Puede verla en su portal.', 'Ver respuesta'),
-            $notice('leave_to_decide_v1', 'Tiene una solicitud de su equipo en {{empresa}} que le toca responder. Puede hacerlo en su portal.', 'Responder'),
-            $notice('policy_to_confirm_v1', '{{empresa}} publicó su política de prevención y necesita que confirme que la leyó. Puede leerla y dar su acuse en su página.', 'Leer y confirmar'),
-            $notice('engagement_feedback_v1', '{{empresa}} publicó lo que hará a partir de la encuesta de clima. Puede leerlo en su página.', 'Leer', category: TemplateCategory::Marketing),
-            $notice('seating_risks_v1', '{{empresa}} ya evaluó su puesto de trabajo. Puede leer el resultado y confirmar que se lo explicaron en su página.', 'Ver resultado'),
-            $notice('seating_questions_v1', '{{empresa}} quiere hacerle dos preguntas sobre su trabajo de pie. Contestar es voluntario y toma un minuto.', 'Contestar', category: TemplateCategory::Marketing),
-            $notice('telework_invite_v1', '{{empresa}} le pide completar su lista de verificación de teletrabajo. Puede hacerlo en su portal.', 'Completar lista', category: TemplateCategory::Marketing),
-            $notice('telework_reminder_v1', 'Tiene pendientes en su portal de teletrabajo de {{empresa}}. Puede revisarlos cuando guste.', 'Ver pendientes', category: TemplateCategory::Marketing),
-            $notice('telework_answered_v1', '{{empresa}} respondió el aviso que usted envió. El detalle solo se ve en su portal.', 'Ver respuesta', false),
-            $notice('support_waiting_v1', '{{empresa}} le dejó un aviso en su portal personal. Solo usted puede verlo.', 'Ver aviso', false, TemplateCategory::Marketing),
-            $notice('attendance_correction_v1', '{{empresa}} respondió su solicitud de corrección de asistencia. Puede verla en su portal.', 'Ver respuesta'),
-            $notice('attendance_mark_corrected_v1', '{{empresa}} corrigió una marca de su asistencia del {{fecha}}. Puede revisarla en su portal.', 'Ver mi semana'),
-            $notice('attendance_dispute_answered_v1', '{{empresa}} respondió la objeción que hizo a su semana de asistencia. Puede verla en su portal.', 'Ver respuesta', false),
-            $notice('attendance_missing_exit_v1', 'No quedó registrada su salida del {{fecha}} en {{empresa}}. Si salió, puede pedir la corrección en su portal.', 'Pedir corrección'),
-            $notice('attendance_week_to_confirm_v1', 'Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', 'Confirmar semana'),
-            $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones', category: TemplateCategory::Marketing),
-            $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones'),
+            $notice('leave_decision_v1', '{{empresa}} ya respondió su solicitud del {{fecha}}. Puede verla en su portal.', 'Ver respuesta', NoticeTopic::Leave),
+            $notice('leave_to_decide_v1', 'Tiene una solicitud de su equipo en {{empresa}} que le toca responder. Puede hacerlo en su portal.', 'Responder', NoticeTopic::Approvals, mandatory: true),
+            $notice('policy_to_confirm_v1', '{{empresa}} publicó su política de prevención y necesita que confirme que la leyó. Puede leerla y dar su acuse en su página.', 'Leer y confirmar', NoticeTopic::Documents, mandatory: true),
+            $notice('engagement_feedback_v1', '{{empresa}} publicó lo que hará a partir de la encuesta de clima. Puede leerlo en su página.', 'Leer', NoticeTopic::SurveyResults, category: TemplateCategory::Marketing),
+            $notice('seating_risks_v1', '{{empresa}} ya evaluó su puesto de trabajo. Puede leer el resultado y confirmar que se lo explicaron en su página.', 'Ver resultado', NoticeTopic::Documents, mandatory: true),
+            $notice('seating_questions_v1', '{{empresa}} quiere hacerle dos preguntas sobre su trabajo de pie. Contestar es voluntario y toma un minuto.', 'Contestar', NoticeTopic::Documents, mandatory: true, category: TemplateCategory::Marketing),
+            $notice('telework_invite_v1', '{{empresa}} le pide completar su lista de verificación de teletrabajo. Puede hacerlo en su portal.', 'Completar lista', NoticeTopic::Documents, mandatory: true, category: TemplateCategory::Marketing),
+            $notice('telework_reminder_v1', 'Tiene pendientes en su portal de teletrabajo de {{empresa}}. Puede revisarlos cuando guste.', 'Ver pendientes', NoticeTopic::Documents, mandatory: true, category: TemplateCategory::Marketing),
+            $notice('telework_answered_v1', '{{empresa}} respondió el aviso que usted envió. El detalle solo se ve en su portal.', 'Ver respuesta', NoticeTopic::Documents, mandatory: true, optOut: false),
+            $notice('support_waiting_v1', '{{empresa}} le dejó un aviso en su portal personal. Solo usted puede verlo.', 'Ver aviso', NoticeTopic::Wellbeing, mandatory: true, optOut: false, category: TemplateCategory::Marketing),
+            $notice('attendance_correction_v1', '{{empresa}} respondió su solicitud de corrección de asistencia. Puede verla en su portal.', 'Ver respuesta', NoticeTopic::Attendance),
+            $notice('attendance_mark_corrected_v1', '{{empresa}} corrigió una marca de su asistencia del {{fecha}}. Puede revisarla en su portal.', 'Ver mi semana', NoticeTopic::Attendance),
+            $notice('attendance_dispute_answered_v1', '{{empresa}} respondió la objeción que hizo a su semana de asistencia. Puede verla en su portal.', 'Ver respuesta', NoticeTopic::Attendance, mandatory: true, optOut: false),
+            $notice('attendance_missing_exit_v1', 'No quedó registrada su salida del {{fecha}} en {{empresa}}. Si salió, puede pedir la corrección en su portal.', 'Pedir corrección', NoticeTopic::Attendance),
+            $notice('attendance_week_to_confirm_v1', 'Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', 'Confirmar semana', NoticeTopic::Attendance),
+            $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave, category: TemplateCategory::Marketing),
+            $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave),
         ];
     }
 
@@ -146,8 +159,8 @@ final class TemplateRegistry implements TemplateCatalog
             $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER),
             // Submitted with the short address of the portal too; they go by mail only: a page code cannot carry a one-use link
             // or the signed «No fui yo» without becoming a credential.
-            $this->notice('access_link_v1', 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', 'Entrar al portal', []),
-            $this->notice('key_registered_v1', 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', 'No fui yo', []),
+            $this->portalButton('access_link_v1', 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', 'Entrar al portal', []),
+            $this->portalButton('key_registered_v1', 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', 'No fui yo', []),
             new AuthenticationTemplate('proof_code_v1', $language),
         ];
     }
@@ -157,17 +170,17 @@ final class TemplateRegistry implements TemplateCatalog
      *
      * @param  list<TemplateButton>  $after  the buttons after the link
      */
-    private function notice(string $key, string $body, string $button, array $after, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition
+    private function portalButton(string $key, string $body, string $button, array $after, TemplateCategory $category = TemplateCategory::Utility, ?NoticeTopic $topic = null, bool $mandatory = false): TemplateDefinition
     {
         $link = TemplateButton::urlWithVariable($button, $this->base('worker.notice.short'), self::CODE_EXAMPLE);
 
-        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER, $category);
+        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER, $category, $topic, $mandatory);
     }
 
     /**
      * @param  list<TemplateButton>  $buttons
      */
-    private function template(string $key, string $language, string $body, ?string $header, array $buttons, string $footer = self::FOOTER, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition
+    private function template(string $key, string $language, string $body, ?string $header, array $buttons, string $footer = self::FOOTER, TemplateCategory $category = TemplateCategory::Utility, ?NoticeTopic $topic = null, bool $mandatory = false): TemplateDefinition
     {
         $used = [...self::variablesIn($body), ...self::variablesIn($header ?? '')];
 
@@ -180,6 +193,8 @@ final class TemplateRegistry implements TemplateCatalog
             footer: $footer,
             buttons: $buttons,
             category: $category,
+            topic: $topic,
+            mandatory: $mandatory,
         );
     }
 
