@@ -19,6 +19,14 @@ final class NextEvaluationDue extends Notification implements MailBag, ShouldQue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  list<string>  $centers  the names of the centers, by name
      * @param  string  $dueOn  the day they turn 2 years old, "4 ene 2027"

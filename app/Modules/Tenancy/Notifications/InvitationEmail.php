@@ -24,6 +24,14 @@ final class InvitationEmail extends Notification implements MailBag, ShouldBeEnc
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     public function __construct(
         private readonly string $tradeName,
         private readonly string $email,

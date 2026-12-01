@@ -95,8 +95,8 @@ configuración se cachea al arrancar).
   quedarse ahí **al menos 35 días**, el horizonte de un boleto (`attendance.offline.ticket_horizon_days`). Rotar `APP_KEY` sin
   ponerla ahí invalida boletos y pases y deja marcas «No aceptada» en los teléfonos.
   También son HMAC con `APP_KEY` las huellas de CURP, RFC y NSS (`employees.curp_hash`, `rfc_hash`, `nss_hash`), que
-  `APP_PREVIOUS_KEYS` no cubre: tras rotarla, recalcula cada huella con la llave nueva desde su valor cifrado (que aún se lee
-  con la anterior) antes de volver a abrir la app; si no, la unicidad por empresa deja de valer contra las filas viejas.
+  `APP_PREVIOUS_KEYS` no cubre: tras rotarla, `php artisan organization:rehash-identity-documents` las recalcula. El
+  procedimiento completo: `docs/operations/app-key.md`.
 - **VAPID** (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`): se generan con `sail artisan notifications:vapid-keys`
   (las imprime; no escribe el `.env`) y se cargan en Dokploy. `VAPID_SUBJECT` empieza con `mailto:` o `https://`. Sin las tres,
   no se manda ningún aviso (señal `push.unconfigured`). **Rotarlas invalida toda suscripción**: la app se vuelve a suscribir al
@@ -153,8 +153,9 @@ en su edad al entregar.
 - La versión de la caché es `app-revision` (`APP_REVISION`, la `GIT_SHA` de la imagen): `humetria-pwa-{slug}-{revision}`. Cada
   empresa tiene su caché y un despliegue nuevo no borra la de otra empresa instalada en el mismo teléfono.
 - Un teléfono con el worker viejo y el servidor nuevo sigue entregando (reto `v1`, boleto `v1`).
-- El esquema solo avanza: las migraciones son aditivas y no se borran columnas, así que volver a una imagen anterior no pierde
-  marcas.
+- Volver a una imagen anterior no deshace el esquema, y no toda migración es aditiva (p. ej.
+  `2027_01_25_100000_drop_position_from_seat_reports` borra una columna): antes de un rollback revisa las migraciones de en medio
+  y, si alguna borró o cambió algo, restaura la base (`docs/operations/despliegue.md`).
 - El worker se compila con `npm run build:sw`, que corre en shell POSIX (Linux y macOS); `npm run build` ya lo incluye.
 - Reversa por función, sin desplegar: las tres variables de la sección 3.
 

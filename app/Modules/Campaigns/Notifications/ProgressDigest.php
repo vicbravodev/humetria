@@ -19,6 +19,14 @@ final class ProgressDigest extends Notification implements MailBag, ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  list<array{name: string, completed: int, total: int}>  $areas
      * @param  array{name: string, pending: int}|null  $behind  the area with the most people still to answer.

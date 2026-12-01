@@ -78,6 +78,7 @@ it('fades the tabs where more continue, and shows the one chosen though it is th
     visit('/admin/acme/pending')->resize(1100, 900)
         ->assertScript(eventually('() => document.querySelector(\'nav[aria-label="Pendientes por herramienta"]\').hasAttribute("data-more-end")'), true);
 
-    visit('/admin/acme/pending?tool=screenings')->resize(1100, 900)
+    // Opened wide, where every tab fits, and narrowed after it shows: the chosen tab slides back into sight.
+    visit('/admin/acme/pending?tool=screenings')->assertScript(currentInertiaComponent('tenancy/pending'), 'tenancy/pending')->resize(1100, 900)
         ->assertScript(eventually('() => { const track = document.querySelector(\'nav[aria-label="Pendientes por herramienta"]\').getBoundingClientRect(); const tab = document.querySelector(\'nav[aria-label="Pendientes por herramienta"] [aria-current="page"]\').getBoundingClientRect(); return tab.left >= track.left - 1 && tab.right <= track.right + 1; }'), true);
 });
