@@ -15,6 +15,7 @@ use App\Modules\Leave\Models\LeaveStatement;
 use App\Modules\Leave\Models\LeaveTermination;
 use App\Modules\Leave\Support\Balances;
 use App\Modules\Leave\Support\StartDateCorrection;
+use App\Modules\Organization\Events\EmployeeStartDateChanged;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -65,6 +66,17 @@ it('never grants a second period on an anniversary that already has one when the
     workIn($this->tenant);
     expect(anasPeriods())->toBe([[5, '2025-06-01', 20], [7, '2026-06-01', 22]])
         ->and(LeaveStartDateReview::query()->sole()->only(['employee_id', 'confirmed_at']))->toBe(['employee_id' => $this->ana->id, 'confirmed_at' => null]);
+});
+
+it('asks RH to confirm as soon as the hire date is corrected, without waiting for the night job', function (): void {
+    correctAnasStart('2019-06-01');
+
+    event(new EmployeeStartDateChanged($this->tenant->id, $this->ana->id));
+
+    workIn($this->tenant);
+    expect(LeaveStartDateReview::query()->sole()->only(['employee_id', 'start_on', 'confirmed_at']))
+        ->toMatchArray(['employee_id' => $this->ana->id, 'confirmed_at' => null])
+        ->and(LeaveStartDateReview::query()->sole()->start_on->toDateString())->toBe('2019-06-01');
 });
 
 it('moves each period to the year its anniversary is under the confirmed date, with the days of that year, signed by who confirmed', function (): void {
