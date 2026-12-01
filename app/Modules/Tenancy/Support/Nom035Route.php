@@ -101,18 +101,18 @@ final readonly class Nom035Route
     }
 
     /**
-     * The evaluations whose Guía I may still have people to channel: the latest closed one of each center and any campaign
-     * launched, a Guía I by event included; each once.
+     * The campaigns whose Guía I may still have people to channel: every one that applied it, of any age (N35-2), and any
+     * campaign launched, a Guía I by event included; each once.
      *
-     * @param  array<string, CampaignRecord>  $latest  the latest closed evaluation of each center
+     * @param  list<CampaignRecord>  $screened  the campaigns that applied the Guía I (CampaignRecords::withGuideOne())
      * @param  list<CampaignRecord>  $current  what is on the go (CampaignRecords::current())
      * @return list<CampaignRecord>
      */
-    public static function channelable(array $latest, array $current): array
+    public static function channelable(array $screened, array $current): array
     {
         $channelable = [];
 
-        foreach ([...array_values($latest), ...$current] as $campaign) {
+        foreach ([...$screened, ...$current] as $campaign) {
             if ($campaign->launchedOn !== null) {
                 $channelable[$campaign->id] ??= $campaign;
             }
