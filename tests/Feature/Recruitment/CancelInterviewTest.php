@@ -30,7 +30,9 @@ use App\Modules\Recruitment\Support\InterviewSlot;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -200,4 +202,21 @@ it('does not move an interview cancelled after it was loaded to be rescheduled',
     expect($this->interview->refresh()->starts_at->equalTo(CarbonImmutable::parse('2026-12-01 18:00:00')))->toBeTrue()
         ->and($this->interview->sequence)->toBe(0);
     Notification::assertSentOnDemandTimes(InterviewScheduled::class, 3);
+});
+
+it('does not cancel an interview whose scorecard arrives while it is being cancelled', function (): void {
+    // The scorecard lands just before the cancellation writes: it must still see it.
+    $landed = false;
+    Event::listen(TransactionBeginning::class, function () use (&$landed): void {
+        if (! $landed) {
+            $landed = true;
+            Scorecard::factory()->create(['tenant_id' => $this->a->id, 'interview_id' => $this->interview->id, 'interviewer_key' => $this->team[0], 'submitted_at' => now()]);
+        }
+    });
+
+    expect(fn () => resolve(CancelInterview::class)->handle($this->interview->id, $this->owner->id))
+        ->toThrow(ValidationException::class, 'Esta entrevista ya tiene evaluaciones enviadas: ya ocurrió y no se puede cancelar.');
+
+    expect($this->interview->refresh()->cancelled_at)->toBeNull();
+    Notification::assertSentOnDemandTimes(InterviewCancelled::class, 0);
 });

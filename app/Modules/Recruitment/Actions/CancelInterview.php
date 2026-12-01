@@ -9,6 +9,7 @@ use App\Modules\Recruitment\Jobs\SendInterviewCancellation;
 use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\InterviewInterviewer;
 use App\Modules\Recruitment\Models\Scorecard;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -26,14 +27,16 @@ final readonly class CancelInterview
      */
     public function handle(string $interviewId, int $by): void
     {
-        if (Scorecard::query()->where('interview_id', $interviewId)->whereNotNull('submitted_at')->exists()) {
-            throw ValidationException::withMessages(['interview' => 'Esta entrevista ya tiene evaluaciones enviadas: ya ocurrió y no se puede cancelar.']);
-        }
-
         DB::transaction(function () use ($interviewId, $by): void {
-            // One conditional UPDATE: two cancellations at once never both go through.
-            if (Interview::query()->whereKey($interviewId)->whereNull('cancelled_at')->update(['cancelled_at' => now(), 'sequence' => DB::raw('sequence + 1')]) !== 1) {
-                throw ValidationException::withMessages(['interview' => 'Esta entrevista ya se canceló.']);
+            // One conditional UPDATE: two cancellations at once never both go through, nor one whose scorecard was sent.
+            $cancelled = Interview::query()->whereKey($interviewId)->whereNull('cancelled_at')
+                ->whereNotExists(fn (Builder $scorecards): Builder => $scorecards->from('scorecards')->whereColumn('scorecards.interview_id', 'interviews.id')->whereNotNull('submitted_at'))
+                ->update(['cancelled_at' => now(), 'sequence' => DB::raw('sequence + 1')]);
+
+            if ($cancelled !== 1) {
+                throw ValidationException::withMessages(['interview' => Scorecard::query()->where('interview_id', $interviewId)->whereNotNull('submitted_at')->exists()
+                    ? 'Esta entrevista ya tiene evaluaciones enviadas: ya ocurrió y no se puede cancelar.'
+                    : 'Esta entrevista ya se canceló.']);
             }
 
             $interview = Interview::query()->findOrFail($interviewId);
