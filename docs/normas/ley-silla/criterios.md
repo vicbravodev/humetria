@@ -163,7 +163,7 @@ es un ejemplo de la Disposición: ni la Disposición ni la LFT fijan número ni 
   La Quinta J no fija el umbral («signos o síntomas … que puedan estar relacionados»). Lo frecuente, la hinchazón y los
   calambres son signos de afectación que ya pide valorar un médico; lo ocasional de la opción 2 («eventual fatiga…; dolor
   y/o pesadez ocasional») es lo que esperan las medidas del puesto (asiento, pausas, piso, calzado; C-10), y por eso esa
-  evaluación sale de riesgo Medio o Alto y pide su medida (R7). Si la molestia ocasional se vuelve frecuente, la persona lo
+  evaluación sale de riesgo Medio o Alto y pide su medida (R7). Si el malestar ocasional se vuelve frecuente, la persona lo
   reporta, la evaluación se marca por reevaluar (C-07) y la nueva pide la canalización. Nada impide a RH canalizar con 1 o
   2 puntos: el registro se acepta igual.
 
