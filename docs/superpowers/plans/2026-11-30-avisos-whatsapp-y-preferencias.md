@@ -39,7 +39,7 @@
 
 Aprobados tal cual; «Humetría» con acento en todos. **Sin plantillas nuevas en Meta** (Victor, 2026-11-30): se usan solo las ya aprobadas; las 7 que Meta tomó como MARKETING salen como están, cobradas a su tarifa.
 
-**Consentimiento del dueño** (versión `2026-12-01`): el texto del diseño, tal cual. Respuestas de servicio: STOP → «A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.»; ALTA → «A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.» Banner de Canales: «WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.» Pendiente: «Aceptar el texto nuevo de WhatsApp» · «Revisar». Correo al dueño, asunto «WhatsApp está en pausa en {empresa}», cuerpo «Actualizamos el texto que aceptas para escribirle a tu gente por WhatsApp: ahora cubre también los avisos de sus trámites. Mientras no lo aceptes, todo sale por correo.» · botón «Revisar Canales».
+**Consentimiento del dueño** (versión `2026-12-01`), cadena exacta de `consent.text`: «Declaro que las personas cuyo celular {empresa} registra en Humetría aceptaron recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia, vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.» («Humetría» con acento en toda cadena nueva.) Respuestas de servicio: STOP → «A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.»; ALTA → «A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.» Banner de Canales: «WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.» Pendiente: «Aceptar el texto nuevo de WhatsApp» · «Revisar». Correo al dueño, asunto «WhatsApp está en pausa en {empresa}», cuerpo «Actualizamos el texto que aceptas para escribirle a tu gente por WhatsApp: ahora cubre también los avisos de sus trámites. Mientras no lo aceptes, todo sale por correo.» · botón «Revisar Canales».
 
 **Candidatos:** casilla «Quiero recibir por WhatsApp los avisos de esta postulación (novedades, entrevistas y propuestas). Puedo darme de baja respondiendo STOP.» Párrafo nuevo del aviso de privacidad por omisión: «Si usted lo acepta, usaremos su celular para enviarle por WhatsApp, desde el número de Humetría, avisos de su postulación: novedades, entrevistas y propuestas. Puede retirar este consentimiento en su página de seguimiento o respondiendo STOP.»
 
@@ -51,6 +51,7 @@ Aprobados tal cual; «Humetría» con acento en todos. **Sin plantillas nuevas e
 
 **Files:** ninguno del repo.
 
+- [ ] **Step 0:** `git fetch origin && git merge origin/main` (la rama ya está en 98154bfad, con #220 y #222; repetir si main avanzó). Las migraciones nuevas del plan van después de la última de main (hoy `2027_02_18_140000`).
 - [ ] **Step 1:** `composer worktree:setup` (base de pruebas propia, `.env`, `vendor`, build). Esperado: termina sin error y crea la base del worktree.
 - [ ] **Step 2:** `php artisan test --compact tests/Unit/Messaging/TemplateRegistryTest.php` → PASS (la base y el arranque funcionan).
 
@@ -61,16 +62,17 @@ Victor aprobó los textos el 2026-11-30 (sección «Textos aprobados»). Nada qu
 ### Task 2: Categoría MARKETING y 131049 que cae a correo
 
 **Files:**
-- Modify: `app/Modules/Messaging/Enums/TemplateCategory.php`, `app/Modules/Messaging/Support/TemplateDefinition.php`, `app/Modules/Messaging/Support/TemplateRegistry.php`, `app/Modules/Messaging/Support/WhatsAppErrorMap.php`, `app/Modules/Messaging/Data/FailureCause.php`
-- Test: `tests/Unit/Messaging/TemplateRegistryTest.php`, `tests/Unit/Messaging/WhatsAppErrorMapTest.php`
+- Create: `database/migrations/2027_02_19_090000_allow_marketing_limited_failure_cause.php` (drop y recreate de `messaging_delivery_events_failure_cause_check` con `'marketing_limited'`)
+- Modify: `app/Modules/Messaging/Enums/TemplateCategory.php`, `app/Modules/Messaging/Support/TemplateDefinition.php`, `app/Modules/Messaging/Support/TemplateRegistry.php`, `app/Modules/Messaging/Support/WhatsAppErrorMap.php`, `app/Modules/Messaging/Data/FailureCause.php`, `resources/js/types/operations.ts` (`category` suma `'MARKETING'`), `resources/js/lib/operations-messaging.ts` (etiqueta «Marketing»)
+- Test: `tests/Unit/Messaging/TemplateRegistryTest.php`, `tests/Unit/Messaging/WhatsAppErrorMapTest.php`, `tests/Unit/Messaging/FailureCauseTest.php`, `tests/Feature/Messaging/AutoPauseTest.php` (prueba `WatchFailures`), `tests/Feature/Operations/MessagingConsoleTest.php` (caso MARKETING), el test de Vitest de `lib/operations-messaging`
 
 **Interfaces:**
 - Produces: `TemplateCategory::Marketing = 'MARKETING'`; `TemplateDefinition` con `public TemplateCategory $category` promovido (por omisión `Utility`); `FailureCause::MarketingLimited = 'marketing_limited'`, en `fallsBackToMail()`.
 
-- [ ] **Step 1:** Tests: `it('marks the seven templates Meta took as MARKETING')` → `get($k)->category === TemplateCategory::Marketing` para `trauma_invite_v1, leave_days_granted_v1, support_waiting_v1, telework_reminder_v1, telework_invite_v1, seating_questions_v1, engagement_feedback_v1` (solo las siete del diseño: `engagement_invite_v1`, `seating_invite_v1` y `worker_invite_v1` quedan `Utility` en el código, como afirman `MessagingConsoleTest:57` y el dataset de `TemplateRegistryTest:18`); el resto `Utility` salvo `proof_code_v1`. `it('maps 131049 to a cause that falls back to mail')` → `fromCode(131049) === FailureCause::MarketingLimited` y `->fallsBackToMail()` true. El test que hoy afirma `EcosystemBlocked` para 131049 cambia (decisión 3).
-- [ ] **Step 2:** `php artisan test --compact --filter='TemplateRegistryTest|WhatsAppErrorMapTest'` → FAIL (caso inexistente).
-- [ ] **Step 3:** Implementar: caso del enum; `category` como parámetro del constructor; `template(...)` del registro recibe `TemplateCategory $category = TemplateCategory::Utility`; 131049 → `MarketingLimited`. `tests/Feature/Operations/MessagingConsoleTest.php` no cambia (sus plantillas siguen `UTILITY`).
-- [ ] **Step 4:** Mismo comando → PASS; `vendor/bin/pint --dirty` y `vendor/bin/phpstan analyse app/Modules/Messaging` → `[OK] No errors`.
+- [ ] **Step 1:** Tests: `it('marks the seven templates Meta took as MARKETING')` → `get($k)->category === TemplateCategory::Marketing` para `trauma_invite_v1, leave_days_granted_v1, support_waiting_v1, telework_reminder_v1, telework_invite_v1, seating_questions_v1, engagement_feedback_v1` (solo las siete del diseño: `engagement_invite_v1`, `seating_invite_v1` y `worker_invite_v1` quedan `Utility` en el código, como afirman `MessagingConsoleTest:57` y el dataset de `TemplateRegistryTest:18`); el resto `Utility` salvo `proof_code_v1`. `it('maps 131049 to a cause that falls back to mail')` → `fromCode(131049) === FailureCause::MarketingLimited` y `->fallsBackToMail()` true. El test que hoy afirma `EcosystemBlocked` para 131049 cambia (decisión 3). `FailureCauseTest` pasa a 17 causas y suma `MarketingLimited` a la lista de `fallsBackToMail()` (decisión 3). `it('no longer counts a marketing limit towards the automatic pause')`: `WatchFailures` (`Actions/WatchFailures.php:41`) cuenta `SpamLimited` y `EcosystemBlocked`; un 131049 ya no cuenta (el límite de marketing es por persona, no del número). `MessagingConsoleTest`: `trauma_invite_v1` sale con `category` `MARKETING`. Vitest: `MARKETING` → «Marketing».
+- [ ] **Step 2:** `php artisan test --compact --filter='TemplateRegistryTest|WhatsAppErrorMapTest|FailureCauseTest|AutoPauseTest|MessagingConsoleTest'` → FAIL (caso inexistente).
+- [ ] **Step 3:** Implementar: caso del enum; `category` como parámetro del constructor; `template(...)` del registro recibe `TemplateCategory $category = TemplateCategory::Utility`; el helper privado de avisos (que hoy se llama `notice()` y la Tarea 5 renombra a `portalButton()`) y el closure `$notice` de `portalNotices()` reciben y reenvían la categoría, porque seis de las siete MARKETING se arman por ahí; 131049 → `MarketingLimited`; la migración del CHECK; tipo y etiqueta en TS. Las aserciones existentes de `MessagingConsoleTest:57` no cambian (sus plantillas siguen `UTILITY`).
+- [ ] **Step 4:** Mismo comando → PASS; `npx vitest run tests/js/lib/operations-messaging*`; `npm run types:check`; `vendor/bin/pint --dirty` y `vendor/bin/phpstan analyse app/Modules/Messaging` → `[OK] No errors`.
 - [ ] **Step 5:** `git commit -m "Messaging distingue las plantillas que Meta tomó como MARKETING y un 131049 cae a correo"`
 
 ### Task 3: Cobro por categoría
@@ -92,13 +94,13 @@ Victor aprobó los textos el 2026-11-30 (sección «Textos aprobados»). Nada qu
 ### Task 4: Lista `whatsapp.templates.enabled` y contrato `TemplateCatalog`
 
 **Files:**
-- Modify: `config/whatsapp.php`, `.env.example`, `app/Modules/Messaging/Support/TemplateRegistry.php`, `app/Modules/Messaging/Providers/MessagingServiceProvider.php`, `tests/Pest.php:1294`, `tests/Feature/WorkerAccess/PortalNoticesTest.php:41,99`
+- Modify: `config/whatsapp.php`, `.env.example`, `app/Modules/Messaging/Support/TemplateRegistry.php`, `app/Modules/Messaging/Providers/MessagingServiceProvider.php`, `tests/Pest.php:1344`, `tests/Feature/WorkerAccess/PortalNoticesTest.php:41,99`
 - Create: `app/Modules/Messaging/Contracts/TemplateCatalog.php`
 - Test: `tests/Unit/Messaging/TemplateCatalogTest.php`
 
 **Interfaces:**
 - Produces: `interface TemplateCatalog { public function enabled(string $key): bool; public function notice(string $key): NoticeTemplate; }` (`notice()` llega en la Tarea 5). `TemplateRegistry implements TemplateCatalog`, enlazado en el provider.
-- Config: `'templates' => ['worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false), 'enabled' => [...APPROVED, ...extra]]`, donde `APPROVED` es la lista literal en `config/whatsapp.php` de las plantillas que Meta tiene **aprobadas** (la Tarea 6a la confirma con el MCP; incluye las 7 MARKETING, que Meta aprobó como tales) y `extra` sale de `env('WHATSAPP_TEMPLATES_ENABLED', '')` separada por comas (para sumar una plantilla que Meta apruebe después sin esperar un deploy). Se quita `portal_notices` y `WHATSAPP_PORTAL_NOTICES`. Decisión de Victor: lo aprobado sale solo, sin configurar nada en Dokploy. Las invitaciones que hoy salen no consultan la lista.
+- Config: `'templates' => ['worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false), 'enabled' => [...APPROVED, ...extra]]`, donde `APPROVED` es la lista literal en `config/whatsapp.php` de las plantillas que Meta tiene **aprobadas** (la Tarea 32 la confirma con el MCP; incluye las 7 MARKETING, que Meta aprobó como tales) y `extra` sale de `env('WHATSAPP_TEMPLATES_ENABLED', '')` separada por comas (para sumar una plantilla que Meta apruebe después sin esperar un deploy). Se quita `portal_notices` y `WHATSAPP_PORTAL_NOTICES`. Decisión de Victor: lo aprobado sale solo, sin configurar nada en Dokploy. Las invitaciones que hoy salen no consultan la lista; las invitaciones nuevas de Encuestas (recordatorio y ampliación, Tarea 17) sí. Clima pasa a `engagement_invite_v2` sin condición (Tarea 25).
 
 - [ ] **Step 1:** Tests: `enabled('leave_decision_v1')` true con la config por omisión (está aprobada); `enabled('trauma_invite_v1')` true (MARKETING aprobada); false con `config(['whatsapp.templates.enabled' => []])`; una plantilla registrada pero fuera de la lista, false por omisión y true al agregarla en la config; `enabled('nope_v1')` false (no lanza). Los dos tests y el helper de `Pest.php` que ponían `portal_notices => true` pasan a poner la lista con la plantilla que usan (decisión 3 del diseño: la lista sustituye al interruptor).
 - [ ] **Step 2:** `php artisan test --compact --filter='TemplateCatalogTest|PortalNoticesTest'` → FAIL (`TemplateCatalog` no existe).
@@ -110,7 +112,7 @@ Victor aprobó los textos el 2026-11-30 (sección «Textos aprobados»). Nada qu
 
 **Files:**
 - Create: `app/Modules/Tenancy/Data/NoticeTopic.php`, `app/Modules/Messaging/Data/NoticeTemplate.php`
-- Modify: `TemplateDefinition.php`, `TemplateRegistry.php`, `Contracts/TemplateCatalog.php`
+- Modify: `TemplateDefinition.php`, `TemplateRegistry.php` (el helper privado `notice(string $key, string $body, string $button, array $after)` se renombra `portalButton()`: choca con el público `TemplateCatalog::notice()`), `Contracts/TemplateCatalog.php`
 - Test: `tests/Unit/Tenancy/NoticeTopicTest.php`, `tests/Unit/Messaging/TemplateCatalogTest.php`
 
 **Interfaces:**
@@ -120,7 +122,7 @@ Victor aprobó los textos el 2026-11-30 (sección «Textos aprobados»). Nada qu
 
 - [ ] **Step 1:** Tests: la tabla «Temas» del diseño, plantilla por plantilla, como dataset de los 17 avisos del portal (`notice('attendance_dispute_answered_v1')->mandatory` true; `leave_decision_v1` false…); `it('gives every notice of the portal a topic')`; `it('leaves access and invitations out of the topics')` (`worker_invite_v2`, `access_link_v1`, `survey_invite_v1` → `notice()` lanza). Las invitaciones de encuesta no llevan tema en el registro: su tema `SurveyInvitations` lo pasa quien enruta (Tarea 10).
 - [ ] **Step 2:** `php artisan test --compact --filter='NoticeTopicTest|TemplateCatalogTest'` → FAIL (`NoticeTopic` no existe).
-- [ ] **Step 3:** Implementar: `notice()` del registro recibe `NoticeTopic $topic, bool $mandatory = false`.
+- [ ] **Step 3:** Implementar: `portalButton()` (el antiguo helper `notice()`) recibe `?NoticeTopic $topic = null, bool $mandatory = false` además de la categoría de la Tarea 2, y el closure `$notice` los reenvía; `access_link_v1` y `key_registered_v1` lo llaman sin tema. El público `notice(string $key): NoticeTemplate` implementa el contrato.
 - [ ] **Step 4:** `php artisan test --compact --filter='NoticeTopicTest|TemplateCatalogTest|TemplateRegistryTest'` → PASS; Pint; PHPStan.
 - [ ] **Step 5:** `git commit -m "Cada plantilla de aviso declara su tema y si es obligatoria"`
 
@@ -129,7 +131,7 @@ Victor aprobó los textos el 2026-11-30 (sección «Textos aprobados»). Nada qu
 Sin puerta: se mandaron el 2026-11-28.
 
 **Files:**
-- Modify: `TemplateRegistry.php` (`EXAMPLES`, grupos nuevos `expenses()`, `onboarding()`, `candidates()`, y los recordatorios en `surveys()`), `tests/Unit/Messaging/TemplateRegistryTest.php` (catálogo escrito, líneas ~98–160), `tests/Feature/Messaging/ExportTemplatesTest.php`
+- Modify: `TemplateRegistry.php` (`EXAMPLES`, grupos nuevos `expenses()`, `onboarding()`, `candidates()`, y los recordatorios **al final** de `surveys()`, para no mover los índices que afirma `MessagingConsoleTest:57`), `tests/Unit/Messaging/TemplateRegistryTest.php` (catálogo escrito, líneas ~98–160), `tests/Feature/Messaging/ExportTemplatesTest.php`
 
 **Interfaces:**
 - Produces (texto, botones y tema según el levantamiento §D, §E, §F y la tabla «Temas»): `expense_to_approve_v1` (Approvals) · `expense_rejected_v1, expense_advance_released_v1, expense_approved_v1, expense_paid_v1, expense_settled_v1, expense_receipt_rejected_v1, expense_proof_due_v1` (Expenses) · `expense_proof_overdue_v1, expense_return_due_v1` (Expenses, obligatorias) · `onboarding_documents_v1, onboarding_documents_reminder_v1, onboarding_document_rejected_v1, contract_to_acknowledge_v1, first_day_reminder_v1` (Onboarding) · `application_update_v1, interview_scheduled_v1, interview_rescheduled_v1, interview_cancelled_v1, interview_reminder_v1, offer_sent_v1, offer_expiring_v1` (Recruitment) · `custom_survey_reminder_anonymous_v1, custom_survey_reminder_identified_v1, custom_survey_extended_v1` (botón al token de `surveys.respond.show`, sin tema).
@@ -137,7 +139,7 @@ Sin puerta: se mandaron el 2026-11-28.
 - `EXAMPLES` suma `monto`, `forma`, `cuantos`, `vacante`, `hora`.
 
 - [ ] **Step 1: Leer lo enviado.** `whatsapp_biz_list_templates` y `whatsapp_biz_get_template` (business `378046832777399`, WABA `2209506663278421`, solo lectura): el ejemplo de cada variable nueva y la URL del botón de las plantillas de gastos, ingreso y candidatos. Si una URL no es `…/m/{{1}}`, parar y reportar al orquestador (la Tarea 21 depende de eso). Si una variable tiene ejemplos distintos en dos plantillas, `template()` recibe `array $examples = []` que manda sobre `EXAMPLES` para esa plantilla (no se inventa ninguno).
-- [ ] **Step 2:** Tests: el catálogo escrito del test suma cada plantilla con su texto palabra por palabra, pie y botones; el dataset de temas de la Tarea 5 suma las nuevas (`expense_proof_overdue_v1` y `expense_return_due_v1` obligatorias); `it('gives the examples Meta was shown')` por variable; ExportTemplates: `it('exports an expense notice with the short address')`.
+- [ ] **Step 2:** Tests: el catálogo escrito del test suma cada plantilla con su texto palabra por palabra, pie y botones; el dataset de temas de la Tarea 5 suma las nuevas (`expense_proof_overdue_v1` y `expense_return_due_v1` obligatorias); `it('gives the examples Meta was shown')` por variable; ExportTemplates: `it('exports an expense notice with the short address')`. El test existente `has the opt-out in every template that is not a code or a security notice` (`TemplateRegistryTest:186`) cambia: suma `expense_proof_overdue_v1`, `expense_return_due_v1` y `contract_to_acknowledge_v1` a `$without` y se renombra «…that is not a code, a security notice or a mandatory notice» (regla del diseño: obligatoria = sin botón «Dejar de recibir»).
 - [ ] **Step 3:** `php artisan test --compact --filter='TemplateRegistryTest|ExportTemplatesTest'` → FAIL (`Unknown WhatsApp template [expense_paid_v1]`).
 - [ ] **Step 4:** Registrar.
 - [ ] **Step 5:** Mismo comando → PASS; Pint; PHPStan.
@@ -146,8 +148,8 @@ Sin puerta: se mandaron el 2026-11-28.
 ### Task 7: Temas de la empresa (Tenancy, datos y contrato)
 
 **Files:**
-- Create: `database/migrations/2027_02_18_100000_create_company_notice_topics_table.php`, `app/Modules/Tenancy/Models/TenantNoticeTopic.php`, `database/factories/Tenancy/TenantNoticeTopicFactory.php`, `app/Modules/Tenancy/Data/NoticeTopicSetting.php`, `app/Modules/Tenancy/Contracts/CompanyNoticeTopics.php`, `app/Modules/Tenancy/Support/EloquentCompanyNoticeTopics.php`, `app/Modules/Tenancy/Actions/SaveNoticeTopics.php`
-- Modify: `TenancyServiceProvider.php`, `tests/Feature/TenantScopedModelsTest.php`, `tests/Unit/AuditEventLabelsTest.php` (etiqueta)
+- Create: `database/migrations/2027_02_19_100000_create_company_notice_topics_table.php`, `app/Modules/Tenancy/Models/TenantNoticeTopic.php`, `database/factories/Tenancy/TenantNoticeTopicFactory.php`, `app/Modules/Tenancy/Data/NoticeTopicSetting.php`, `app/Modules/Tenancy/Contracts/CompanyNoticeTopics.php`, `app/Modules/Tenancy/Support/EloquentCompanyNoticeTopics.php`, `app/Modules/Tenancy/Actions/SaveNoticeTopics.php`
+- Modify: `TenancyServiceProvider.php`, `tests/Feature/TenantScopedModelsTest.php`, `resources/js/lib/audit.ts` (etiqueta de `tenancy.notice_topics_saved`; `AuditEventLabelsTest` la lee de ahí y se corre, no se modifica)
 - Test: `tests/Feature/Tenancy/CompanyNoticeTopicsTest.php`
 
 **Interfaces:**
@@ -165,7 +167,7 @@ Sin puerta: se mandaron el 2026-11-28.
 ### Task 8: Silencios de la persona (WorkerAccess, datos y contrato)
 
 **Files:**
-- Create: `database/migrations/2027_02_18_110000_create_worker_notice_mutes_table.php`, `app/Modules/WorkerAccess/Models/NoticeMute.php`, `database/factories/WorkerAccess/NoticeMuteFactory.php`, `app/Modules/WorkerAccess/Contracts/NoticeMutes.php`, `app/Modules/WorkerAccess/Support/EloquentNoticeMutes.php`, `app/Modules/WorkerAccess/Actions/SaveNoticeMutes.php`
+- Create: `database/migrations/2027_02_19_110000_create_worker_notice_mutes_table.php`, `app/Modules/WorkerAccess/Models/NoticeMute.php`, `database/factories/WorkerAccess/NoticeMuteFactory.php`, `app/Modules/WorkerAccess/Contracts/NoticeMutes.php`, `app/Modules/WorkerAccess/Support/EloquentNoticeMutes.php`, `app/Modules/WorkerAccess/Actions/SaveNoticeMutes.php`
 - Modify: `WorkerAccessServiceProvider.php`, `TenantScopedModelsTest.php`
 - Test: `tests/Feature/WorkerAccess/NoticeMutesTest.php`
 
@@ -219,8 +221,8 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 **Files:**
 - Modify: `app/Modules/WorkerAccess/Contracts/PortalNotices.php`, `app/Modules/WorkerAccess/Support/PortalNoticeSender.php`, `app/Modules/WorkerAccess/Listeners/AnnounceUndeliveredNotice.php` (solo `worker_access.notice_undelivered`)
 - Modify (correo primero, luego `$notices->send(...)`; se quita `$mailOnly` y su variante de `uniqueId`): Attendance `Jobs/{SendCorrectionAnswer,SendDisputeAnswer,SendMarkCorrected,SendMissingExit,SendWeekToConfirm}.php`; Disclosure `Jobs/SendPolicyReminder.php`; Engagement `Jobs/SendFeedbackPublished.php`; Leave `Jobs/{RequestDecided,RequestToDecide,SendDaysExpiring,SendDaysGranted}.php`; Results `Jobs/SendSupportNotice.php`; Seating `Jobs/{SendRisksToConfirm,SendStandingQuestions}.php`; Telework `Jobs/{SendNoticeAnswer,SendPortalInvitation,SendPortalReminder}.php`
-- Delete: `app/Modules/WorkerAccess/Events/PortalNoticeUndelivered.php` y los `Listeners/MailUndeliveredNotice.php` de Attendance, Disclosure, Engagement, Leave, Results, Seating y Telework, con su registro en cada provider.
-- Tests: `tests/Feature/WorkerAccess/PortalNoticesTest.php`, `tests/Feature/Messaging/DemoChannelRulesTest.php`, `tests/Feature/{Attendance,Disclosure,Engagement,Leave,Results,Seating,Telework}/WhatsAppNoticesTest.php`, `tests/Feature/Attendance/{DisputeAnswered,MarkCorrected,MissingExit,WeekToConfirm}NoticeTest.php`, `tests/Feature/Leave/DaysNoticesTest.php`
+- Delete: `app/Modules/WorkerAccess/Events/PortalNoticeUndelivered.php` y los `Listeners/MailUndeliveredNotice.php` de Attendance, Disclosure, Engagement, Leave, Results, Seating y Telework, con su registro en cada provider; `app/Modules/Engagement/Jobs/MailFeedbackPublished.php` (solo lo despachaba el listener de Engagement) y su fila en `tests/Unit/MailJobRetriesTest.php`; el docblock de `SendFeedbackPublished` deja de citarlo. Antes de borrar, `grep -rn "Mail[A-Z].*::dispatch" app/Modules/*/Listeners/MailUndeliveredNotice.php` por si otro módulo tiene un job equivalente.
+- Tests: `tests/Unit/MailJobRetriesTest.php`, `tests/Feature/Engagement/WhatsAppNoticesTest.php` (deja de usar `MailFeedbackPublished`), `tests/Feature/WorkerAccess/PortalNoticesTest.php`, `tests/Feature/Messaging/DemoChannelRulesTest.php`, `tests/Feature/{Attendance,Disclosure,Engagement,Leave,Results,Seating,Telework}/WhatsAppNoticesTest.php`, `tests/Feature/Attendance/{DisputeAnswered,MarkCorrected,MissingExit,WeekToConfirm}NoticeTest.php`, `tests/Feature/Leave/DaysNoticesTest.php`
 
 **Interfaces:**
 - `interface PortalNotices { public function send(PortalNotice $notice): void; public function reachesByWhatsApp(string $employeeId, ?string $mobile, string $template): bool; }` — el módulo manda su correo siempre, aparte.
@@ -231,7 +233,7 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 - [ ] **Step 2: Tests de los módulos** (cambian por la decisión 1; el commit lo dice): en cada `WhatsAppNoticesTest`, «a person reached by WhatsApp gets the mail too»; los de «mails it when the WhatsApp fails» pasan a «a failed WhatsApp mails nothing more: the mail already went»; `it('queues one WhatsApp when the mail fails and the job retries')` en `tests/Feature/Leave/WhatsAppNoticesTest.php` (Review Focus 1: el envío del correo lanza en el primer intento —`Mail` con un transporte que falla una vez— y tras el reintento hay un solo `SentNotice`).
 - [ ] **Step 3:** `php artisan test --compact` sobre los archivos de test listados → FAIL (`send()` devuelve la dirección; los jobs no mandan correo a quien va por WhatsApp).
 - [ ] **Step 4:** Implementar remitente, contrato, jobs y borrados.
-- [ ] **Step 5:** Mismos tests → PASS; `vendor/bin/phpstan analyse app/Modules` → `[OK] No errors`; Pint.
+- [ ] **Step 5:** Mismos tests → PASS, y además los cinco de la Tarea 12 (`tests/Feature/Disclosure/RequestAcknowledgmentsTest.php tests/Feature/Disclosure/SendPolicyReminderTest.php tests/Feature/Seating/AcknowledgmentsTest.php tests/Feature/Telework/AcknowledgementsTest.php tests/Feature/Telework/RegisterAspirantTest.php`): este commit no puede dejarlos en rojo. Si alguno falla porque ahora sale correo sin cupo reservado, los repartos de la Tarea 12 entran en este mismo commit. `vendor/bin/phpstan analyse app/Modules` → `[OK] No errors`; Pint.
 - [ ] **Step 6:** `git commit -m "Todo aviso del portal sale por correo y además por WhatsApp según tema, silencio y cupo; el WhatsApp fallido ya no pide correo"`
 
 ### Task 12: Repartos antes de despachar
@@ -242,11 +244,12 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 
 **Interfaces:**
 - Dejan `ChannelPicker` y usan `PortalNotices::reachesByWhatsApp($person->id, $person->mobile, <TEMPLATE del job>)`.
-- Disclosure y Telework reservan `MailQuota` por **todos** los que tienen correo; si no alcanza, los que el WhatsApp alcanza reciben el job con `mail: false` y el resto nada (`disclosure.acknowledgment_mail_withheld` igual). `SendPolicyReminder::remind(string $tenantId, string $employeeId, bool $mail = true)`; `SendPortalReminder` suma `bool $mail = true` al final.
+- Disclosure y Telework reservan `MailQuota` por **todos** los que tienen correo; si no alcanza, los que el WhatsApp alcanza reciben el job con `mail: false` y el resto nada (`disclosure.acknowledgment_mail_withheld` igual). `SendPolicyReminder::remind(string $tenantId, string $employeeId, bool $mail = true)`; `SendPortalReminder` suma `bool $mail = true` al final. En ambos, `$mail` entra en `uniqueId()` (sufijo `:nomail`), para que un recordatorio `mail: false` en espera no se trague uno con correo.
+- Seating (`RequestAcknowledgmentsForCenter`): `$byMail` pasa a ser todos los activos con correo (el correo sale siempre); `reserve($byMail)` sigue siendo todo o nada; `withoutEmail` cuenta a quien no tiene correo ni WhatsApp.
 - `RegisterAspirant`: despacha si tiene correo o si `reachesByWhatsApp`.
 
-- [ ] **Step 1:** Tests: con cupo de correo agotado, la persona con WhatsApp recibe el WhatsApp sin correo y la de solo correo no recibe job; con cupo, quien tiene ambos recibe los dos; el conteo reservado de correo es el de quienes tienen correo.
-- [ ] **Step 2:** `php artisan test --compact tests/Feature/Disclosure/RequestAcknowledgmentsTest.php tests/Feature/Disclosure/SendPolicyReminderTest.php tests/Feature/Seating/AcknowledgmentsTest.php tests/Feature/Telework/AcknowledgementsTest.php tests/Feature/Telework/RegisterAspirantTest.php` → FAIL (con el cupo de correo agotado nadie recibe el job).
+- [ ] **Step 1:** Tests: con cupo de correo agotado, la persona con WhatsApp recibe el WhatsApp sin correo y la de solo correo no recibe job; con cupo, quien tiene ambos recibe los dos; el conteo reservado de correo es el de quienes tienen correo (Disclosure, Telework y Seating); un recordatorio `mail: false` en espera no impide encolar uno con correo.
+- [ ] **Step 2:** `php artisan test --compact tests/Feature/Disclosure/RequestAcknowledgmentsTest.php tests/Feature/Disclosure/SendPolicyReminderTest.php tests/Feature/Seating/AcknowledgmentsTest.php tests/Feature/Telework/AcknowledgementsTest.php tests/Feature/Telework/RegisterAspirantTest.php` → FAIL (quien va por WhatsApp recibe también correo sin cupo reservado, y el conteo reservado no incluye a quien tiene WhatsApp).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Disclosure/RequestAcknowledgmentsTest.php tests/Feature/Disclosure/SendPolicyReminderTest.php tests/Feature/Seating/AcknowledgmentsTest.php tests/Feature/Telework/AcknowledgementsTest.php tests/Feature/Telework/RegisterAspirantTest.php` → PASS; Pint; PHPStan.
 - [ ] **Step 5:** `git commit -m "Los acuses reparten correo y WhatsApp con la misma regla de los avisos"`
@@ -254,10 +257,11 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 ### Task 14: `BusinessDays` al kernel
 
 **Files:**
-- Move: `app/Modules/Expenses/Support/BusinessDays.php` → `app/Support/BusinessDays.php` (namespace `App\Support`); actualizar sus usos en Expenses y su test.
+- Move: `app/Modules/Expenses/Support/BusinessDays.php` → `app/Support/BusinessDays.php` y `app/Modules/Expenses/Support/StatutoryHolidays.php` → `app/Support/StatutoryHolidays.php` (namespace `App\Support`; `BusinessDays` la usa y el kernel no puede depender de un interno de Expenses); actualizar sus usos en Expenses y su test. La de Leave (`Leave/Support/StatutoryHolidays.php`) se queda; unificarla es otro trabajo.
+- Modify: `tests/.pest/shards.json` (la clave `Tests\\Unit\\Expenses\\BusinessDaysTest` pasa a la nueva ruta del test).
 
 - [ ] **Step 1:** `git mv` y renombrar el namespace; su test unitario se mueve con él (mismo contenido).
-- [ ] **Step 2:** `php artisan test --compact --filter=BusinessDays` → PASS; `vendor/bin/phpstan analyse app/Support app/Modules/Expenses` → OK.
+- [ ] **Step 2:** `php artisan test --compact --filter=BusinessDays` y `php artisan test --compact tests/Unit/ArchitectureTest.php` → PASS; `vendor/bin/phpstan analyse app/Support app/Modules/Expenses` → OK.
 - [ ] **Step 3:** `git commit -m "Los días hábiles pasan al kernel: Reclutamiento e Ingreso también los cuentan"`
 
 ### Task 15: Gastos — los avisos de hoy también por WhatsApp
@@ -283,34 +287,35 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 
 **Files:**
 - Modify primero: `docs/normas/gastos/criterios.md` (aviso de pago y de saldo a devolver a la persona)
-- Modify: `app/Modules/Expenses/Actions/MarkPaid.php` (llama a `ExpenseNotifier::moved()`), `ExpenseNotifier.php` (`Settled` de reembolso → `ExpenseDecided`; `cancelledOwing` además despacha `ExpenseReturnDue`), `Jobs/ExpenseDecided.php`, `Notifications/ExpenseDecided.php` (texto de «pagado», en el tono del correo actual)
-- Create: `app/Modules/Expenses/Jobs/ExpenseReturnDue.php`, `app/Modules/Expenses/Notifications/ExpenseReturnDue.php`; entrada en `MailJobRetriesTest`
+- Modify: `app/Modules/Expenses/Actions/MarkPaid.php` (llama a `ExpenseNotifier::moved()`), `ExpenseNotifier.php` (`Settled` de reembolso → `ExpenseDecided`; `cancelledOwing` además despacha `ExpenseDecided(…, RequestStatus::Approved, cancelled: true)`), `Jobs/ExpenseDecided.php` (suma `bool $cancelled = false`), `Notifications/ExpenseDecided.php` (texto de «pagado» y de «canceló debiendo», en el tono del correo actual)
+- Sin job nuevo: un solo job (`ExpenseDecided`) manda `expense_return_due_v1`, venga del cierre de la comprobación o de la cancelación.
 - Test: `tests/Feature/Expenses/WhatsAppNoticesTest.php`, `tests/Feature/Expenses/AccountingDecisionsTest.php`
 
 **Interfaces:**
-- `ExpenseReturnDue(string $tenantId, string $requestId)`: si sigue `Approved` y `ProofClosing::owed() > 0`, correo y `expense_return_due_v1 [Mxn(owed), empresa]`.
-- `ExpenseDecided`: `Approved` de anticipo con saldo → `expense_return_due_v1`; `Settled` de reembolso → `expense_paid_v1 [empresa, Mxn(toPay)]`; `Settled` de anticipo → `expense_settled_v1 [Mxn(released), empresa, forma]` con `forma` = `overdue_resolution`: Returned «devolución», Payroll «descuento por nómina», Income «registro como ingreso»; sin resolución, `returned_cents > 0` «devolución», si no «comprobación completa».
+- `ExpenseDecided(…, bool $cancelled = false)`: `Approved` de anticipo con `ProofClosing::owed() > 0` → correo (el de cancelación si `$cancelled`) y `expense_return_due_v1 [Mxn(owed), empresa]`.
+- `ExpenseDecided`: `Approved` de anticipo con saldo → `expense_return_due_v1`; `Settled` de reembolso → `expense_paid_v1 [empresa, Mxn(toPay)]`; `Settled` de anticipo → `expense_settled_v1 [Mxn(released), empresa, forma]` con `forma` = `overdue_resolution`: Returned «devolución», Payroll «descuento por nómina» (decisión de Victor, 2026-11-30; la spec se corrigió), Income «registro como ingreso»; sin resolución, `returned_cents > 0` «devolución», si no «comprobación completa».
 - Log de `MarkPaid` sin cambio; el aviso sale después del commit.
 
 - [ ] **Step 1:** Tests: marcar pagado manda correo y `expense_paid_v1`; cancelar debiendo avisa a contabilidad (como hoy) y a la persona; las cuatro formas de liquidar dan su `forma`.
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Expenses/WhatsAppNoticesTest.php tests/Feature/Expenses/AccountingDecisionsTest.php` → FAIL (`MarkPaid` no avisa).
 - [ ] **Step 3:** Implementar.
-- [ ] **Step 4:** `php artisan test --compact tests/Feature/Expenses/WhatsAppNoticesTest.php tests/Feature/Expenses/AccountingDecisionsTest.php` → PASS; `MailJobRetriesTest` → PASS; Pint; PHPStan.
+- [ ] **Step 4:** `php artisan test --compact tests/Feature/Expenses/WhatsAppNoticesTest.php tests/Feature/Expenses/AccountingDecisionsTest.php` → PASS; Pint; PHPStan.
 - [ ] **Step 5:** `git commit -m "Gastos avisa a la persona cuando su reembolso se paga, cuando debe devolver y cómo se liquidó su anticipo"`
 
 ### Task 17: Encuestas personalizadas — recordatorio y ampliación por WhatsApp
 
 **Files:**
-- Modify: `app/Modules/Surveys/Notifications/SurveyInvitation.php`, `app/Modules/Surveys/Jobs/SendInvitations.php`, `app/Modules/Surveys/Actions/QueueInvitations.php`, `app/Modules/Surveys/Actions/ExtendApplication.php`, `app/Modules/Surveys/Support/SurveyInvitationLinks.php`, `app/Modules/Surveys/Support/InvitationComposer.php`
+- Modify: `app/Modules/Surveys/Notifications/SurveyInvitation.php`, `app/Modules/Surveys/Jobs/SendInvitations.php`, `app/Modules/Surveys/Actions/QueueInvitations.php`, `app/Modules/Surveys/Actions/RemindPending.php` (pasa `SurveyMessage::Reminder`), `app/Modules/Surveys/Actions/ExtendApplication.php`, `app/Modules/Surveys/Support/SurveyInvitationLinks.php`, `app/Modules/Surveys/Support/InvitationComposer.php`
 - Test: `tests/Feature/Surveys/ReminderChannelsTest.php`, `tests/Feature/Surveys/ApplicationsTest.php` (ampliar)
 
 **Interfaces:**
 - `enum SurveyMessage: string { case Invitation = 'invitation'; case Reminder = 'reminder'; case Extended = 'extended'; }` en `app/Modules/Surveys/Enums/`.
 - `QueueInvitations::handle(Application $application, bool $mustFit = true, SurveyMessage $message = SurveyMessage::Invitation): int`; `SendInvitations` lleva el mensaje y pone en la `InvitationReference` la plantilla (`custom_survey_reminder_{mode}_v1`, `custom_survey_extended_v1`), mismo token.
 - `SurveyInvitation::routes(RosterEntry $person, bool $reminder, ?string $invitedVia = null)`: un recordatorio o ampliación va por WhatsApp solo a quien fue invitado por WhatsApp y si su plantilla está habilitada; tema `SurveyInvitations`.
-- `ExtendApplication` encola `SurveyMessage::Extended` para quien no ha contestado, después del commit, sin pedir cupo entero (`mustFit: false`). Log `surveys.application_extended` igual.
+- `ExtendApplication` encola `SurveyMessage::Extended` solo si la aplicación está `Open`, y solo a invitaciones con `invited_at` no nulo, no contestadas ni canceladas; después del commit, sin pedir cupo entero (`mustFit: false`). Una aplicación `Scheduled` se amplía sin avisar a nadie. Log `surveys.application_extended` igual.
+- `RemindPending` llama `handle($locked, message: SurveyMessage::Reminder)`; `LaunchApplication` y `OpenDueApplications` quedan con el valor por omisión.
 
-- [ ] **Step 1:** Tests: recordar a quien fue invitado por WhatsApp encola `custom_survey_reminder_anonymous_v1` con el mismo enlace; a quien fue por correo, correo; ampliar avisa a pendientes y no a quien contestó; la respuesta sigue sin ligarse (`tests/Feature/Surveys/*Privacy*` en verde).
+- [ ] **Step 1:** Tests: recordar a quien fue invitado por WhatsApp encola `custom_survey_reminder_anonymous_v1` con el mismo enlace; a quien fue por correo, correo; ampliar avisa a pendientes ya invitados y no a quien contestó ni a quien nunca fue invitado; `it('extends a scheduled application without telling anyone')`; el recordatorio de `RemindPending` usa la plantilla de recordatorio; la respuesta sigue sin ligarse (`tests/Feature/Surveys/*Privacy*` en verde).
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Surveys/ReminderChannelsTest.php tests/Feature/Surveys/ApplicationsTest.php` → FAIL (el recordatorio no va por WhatsApp).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Surveys` acotado → PASS; Pint; PHPStan.
@@ -326,7 +331,7 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 
 **Interfaces:**
 - Botón: `portal.onboarding.show`. `onboarding_document_rejected_v1 [empresa]`, `contract_to_acknowledge_v1 [empresa]`, `onboarding_documents_v1 [empresa]`.
-- `OpenOnboardingFile` despacha `SendOnboardingDocuments(tenantId, fileId)` al abrir, con `->delay(now()->addMinutes(5))`: en una contratación, la invitación al portal (que `HireApplicant` encola en la misma petición) sale antes. WorkerAccess no publica un evento de invitación y no hace falta uno.
+- `OpenOnboardingFile` despacha `SendOnboardingDocuments(tenantId, fileId)` al abrir, con `->delay(now()->addMinutes(5))` (enmienda de la spec aprobada por Victor, 2026-11-30): en una contratación, la invitación al portal (que `HireApplicant` encola en la misma petición) sale antes. WorkerAccess no publica un evento de invitación y no hace falta uno.
 - Quien Organization deja fuera del `Roster` (un padrón sindical incompleto, sin género o centro) recibe solo correo: `PortalNoticeSender` lee el `Roster` y `Newcomers` no expone el celular (a propósito). Va en el README de Ingreso.
 
 - [ ] **Step 1:** Tests: abrir un expediente encola el job con retraso y manda correo y `onboarding_documents_v1`; un expediente ya completo al correr no avisa; documento rechazado y contrato por acusar encolan su plantilla.
@@ -339,7 +344,7 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 
 **Files:**
 - Modify primero: `docs/normas/reclutamiento/criterios.md` §E (cada 3 días hábiles, máximo 2; el día hábil anterior al primer día)
-- Create: `database/migrations/2027_02_18_120000_add_reminders_to_onboarding_files.php` (`documents_reminders` smallint default 0, `documents_reminded_at` timestampTz null, `first_day_reminded_at` timestampTz null), `app/Modules/Onboarding/Actions/RemindNewcomers.php`, `Jobs/SendDocumentsReminder.php`, `Jobs/SendFirstDayReminder.php`, `Notifications/OnboardingDocumentsReminder.php`, `Notifications/FirstDayReminder.php`
+- Create: `database/migrations/2027_02_19_120000_add_reminders_to_onboarding_files.php` (`documents_reminders` smallint default 0, `documents_reminded_at` timestampTz null, `first_day_reminded_at` timestampTz null), `app/Modules/Onboarding/Actions/RemindNewcomers.php`, `Jobs/SendDocumentsReminder.php`, `Jobs/SendFirstDayReminder.php`, `Notifications/OnboardingDocumentsReminder.php`, `Notifications/FirstDayReminder.php`
 - Modify: `routes/console.php` (`onboarding:remind-newcomers` y su `Schedule` `dailyAt('08:30')` en `app.display_timezone`), `MailJobRetriesTest`
 - Test: `tests/Feature/Onboarding/RemindNewcomersTest.php`
 
@@ -354,12 +359,11 @@ Un solo commit: el contrato cambia a `void` y sus 17 usos con él, para que el �
 
 ### Task 20: Reclutamiento — consentimiento de WhatsApp del candidato
 
-Depende de la Tarea 1 (casilla y párrafo).
-
 **Files:**
 - Modify primero: `docs/normas/reclutamiento/criterios.md` C-06 (casilla opcional sin marcar; RH no consiente por la persona; se acepta o retira en la página de seguimiento)
 - Modify: `app/Modules/Recruitment/Enums/ConsentPurpose.php` (`WhatsApp = 'whatsapp'`), `Http/Requests/ApplyRequest.php` (`consent_whatsapp` nullable boolean), `Support/ApplicantData.php`, `Actions/Apply.php`, `Actions/MergeCandidates.php`, `Support/CandidateStatusPage.php`, `Http/Controllers/Public/CandidateStatusController.php`, `routes/recruitment-public.php`, `Support/RecruitmentDefaults.php` (párrafo del aviso de privacidad), `resources/js/components/recruitment/careers-apply-consents.tsx` (casilla), `resources/js/pages/recruitment/public/status.tsx` (interruptor; si pasa de 300 líneas, un componente `candidate-whatsapp-consent.tsx`), `lang/es/validation.php`
-- Create: `app/Modules/Recruitment/Actions/SetWhatsAppConsent.php`, `app/Modules/Recruitment/Http/Requests/WhatsAppConsentRequest.php`
+- Modify también: `tests/Feature/RouteSecurityTest.php` en sus tres lugares (lista pública ~116 con «guest: el candidato de la cookie da o retira su permiso de WhatsApp; desde este sitio», dataset ~201 y mapa de credenciales ~276 con «no es credencial: el slug público de la empresa; la credencial es la cookie firmada»)
+- Create: `database/migrations/2027_02_19_125000_allow_whatsapp_candidate_consent.php` (recrea `candidate_consents_purpose_known` con `'whatsapp'`), `app/Modules/Recruitment/Actions/SetWhatsAppConsent.php`, `app/Modules/Recruitment/Http/Requests/WhatsAppConsentRequest.php`
 - Test: `tests/Feature/Recruitment/WhatsAppConsentTest.php`
 
 **Interfaces:**
@@ -369,7 +373,7 @@ Depende de la Tarea 1 (casilla y párrafo).
 - La página de seguimiento expone `whatsApp: {hasMobile: bool, given: bool}`.
 
 - [ ] **Step 1:** Tests: postular con la casilla guarda el consentimiento; sin celular la casilla no guarda nada; `AddCandidateManually` nunca lo guarda; aceptar y retirar desde seguimiento; fusionar conserva el más reciente; la casilla y el párrafo con el texto aprobado.
-- [ ] **Step 2:** `php artisan test --compact tests/Feature/Recruitment/WhatsAppConsentTest.php` → FAIL (`ConsentPurpose::WhatsApp` no existe).
+- [ ] **Step 2:** `php artisan test --compact tests/Feature/Recruitment/WhatsAppConsentTest.php` → FAIL (`ConsentPurpose::WhatsApp` no existe; sin la migración, Postgres rechaza `purpose = 'whatsapp'`).
 - [ ] **Step 3:** Implementar (backend y la casilla/interruptor en sus componentes existentes).
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Recruitment/WhatsAppConsentTest.php` → PASS; `RouteSecurityTest`, `FormRequestAuthorizationTest` → PASS; Pint; PHPStan; `npm run types:check`.
 - [ ] **Step 5:** `git commit -m "El candidato acepta o retira los avisos por WhatsApp; RH nunca lo acepta por él"`
@@ -377,9 +381,9 @@ Depende de la Tarea 1 (casilla y párrafo).
 ### Task 21: Reclutamiento — envío al candidato y código corto
 
 **Files:**
-- Create: `database/migrations/2027_02_18_130000_create_recruitment_status_codes_table.php`, `database/migrations/2027_02_18_140000_create_recruitment_sent_notices_table.php`, `app/Modules/Recruitment/Models/CareersStatusCode.php`, `app/Modules/Recruitment/Models/SentCandidateNotice.php` (prunable como `SentNotice`), factories, `app/Modules/Recruitment/Contracts/CandidateStatusCodes.php`, `app/Modules/Recruitment/Support/EloquentCandidateStatusCodes.php`, `app/Modules/Recruitment/Support/CandidateWhatsApp.php`, `app/Modules/Recruitment/Support/CandidateNoticeLinks.php`, `app/Modules/Recruitment/Notifications/CandidateNoticeMessage.php`
+- Create: `database/migrations/2027_02_19_130000_create_recruitment_status_codes_table.php`, `database/migrations/2027_02_19_140000_create_recruitment_sent_notices_table.php`, `database/migrations/2027_02_19_145000_allow_candidate_notices_in_messaging_deliveries.php` (recrea `messaging_deliveries_invitation_type_check` y `messaging_deliveries_source_type_check` con `'candidate_notice'`, como `2027_02_08_100000_allow_survey_invitations_in_messaging_deliveries.php`), `app/Modules/Recruitment/Models/CareersStatusCode.php`, `app/Modules/Recruitment/Models/SentCandidateNotice.php` (prunable como `SentNotice`), factories, `app/Modules/Recruitment/Contracts/CandidateStatusCodes.php`, `app/Modules/Recruitment/Support/EloquentCandidateStatusCodes.php`, `app/Modules/Recruitment/Support/CandidateWhatsApp.php`, `app/Modules/Recruitment/Support/CandidateNoticeLinks.php`, `app/Modules/Recruitment/Notifications/CandidateNoticeMessage.php`
 - Modify: `app/Modules/Messaging/Data/InvitationReference.php` (`CANDIDATE_NOTICE = 'candidate_notice'`), `RecruitmentServiceProvider.php` (tag `InvitationLinks::TAG`), `app/Modules/WorkerAccess/Http/Controllers/NoticeLinkController.php`, `routes/console.php` (prune), `TenantScopedModelsTest`
-- Test: `tests/Feature/Recruitment/CandidateWhatsAppTest.php`, `tests/Feature/WorkerAccess/NoticeLinkTest.php` (el que hoy prueba `/m/{code}`)
+- Test: `tests/Feature/Recruitment/CandidateWhatsAppTest.php`, `tests/Feature/WorkerAccess/NoticeLinkTest.php` (el que hoy prueba `/m/{code}`), `tests/Unit/Messaging/TemplateRegistryTest.php:71` (cambia: la lista de tipos etiquetados suma `candidate_notice` y `forInvitation('candidate_notice')` lanza, como `worker_portal_notice`)
 
 **Interfaces:**
 - `recruitment_status_codes`: `tenant_id` unique, `code` unique (24, `Str::random`). Un código por empresa, como `PortalCode`: no dice nada de nadie.
@@ -412,16 +416,16 @@ Depende de la Tarea 1 (casilla y párrafo).
 
 **Files:**
 - Modify primero: `docs/normas/reclutamiento/criterios.md` (cancelar entrevista avisa al candidato y a los entrevistadores)
-- Create: `database/migrations/2027_02_18_150000_add_cancelled_at_to_interviews.php`, `app/Modules/Recruitment/Actions/CancelInterview.php`, `Http/Requests/CancelInterviewRequest.php`, `Jobs/SendInterviewCancellation.php`, `Notifications/InterviewCancelled.php`
-- Modify: `Http/Controllers/Panel/InterviewController.php` (`cancel`), `routes/recruitment.php` (`POST admin/{tenant}/recruitment/interviews/{interview}/cancel` → `tenant.recruitment.interviews.cancel`, junto a `…interviews.update`), `Support/IcsInvite.php` (`METHOD:CANCEL`, misma UID, `sequence + 1`), las lecturas de entrevistas que excluyen canceladas (`Support/PipelineBoard.php`, `Support/CandidateProfile.php`, `Support/HiringPortalPage.php`, `Support/HiringScope.php`), el botón «Cancelar entrevista» con `ConfirmDialog` en `resources/js/components/recruitment/candidate-interview-sheet.tsx`, `MailJobRetriesTest`, `AuditEventLabelsTest`
+- Create: `database/migrations/2027_02_19_150000_add_cancelled_at_to_interviews.php`, `app/Modules/Recruitment/Actions/CancelInterview.php`, `Http/Requests/CancelInterviewRequest.php`, `Jobs/SendInterviewCancellation.php`, `Notifications/InterviewCancelled.php`
+- Modify: `Http/Controllers/Panel/InterviewController.php` (`cancel`), `Actions/RescheduleInterview.php` (una cancelada no se reprograma: 422), `routes/recruitment.php` (`POST admin/{tenant:slug}/recruitment/interviews/{interview}/cancel` → `tenant.recruitment.applications.interviews.cancel`, junto a `tenant.recruitment.applications.interviews.update`), `Support/IcsInvite.php` (`METHOD:CANCEL`, misma UID, `sequence + 1`), las lecturas de entrevistas que excluyen canceladas (`Support/PipelineBoard.php`, `Support/CandidateProfile.php`, `Support/HiringPortalPage.php`, `Support/HiringScope.php`), el botón «Cancelar entrevista» con `ConfirmDialog` en `resources/js/components/recruitment/candidate-interview-sheet.tsx`, `MailJobRetriesTest`, `resources/js/lib/audit.ts` (etiqueta de `recruitment.interview_cancelled`; `AuditEventLabelsTest` se corre)
 - Test: `tests/Feature/Recruitment/CancelInterviewTest.php`
 
 **Interfaces:**
-- `CancelInterview::handle(string $interviewId, int $by): void` — `cancelled_at`, `sequence + 1`, bitácora `recruitment.interview_cancelled`, log igual; `SendInterviewCancellation::toEveryone()` (mismo patrón que la invitación): candidato con correo + `interview_cancelled_v1 [empresa, vacante, día]`; entrevistadores solo correo con el ICS de cancelación (su calendario también la tenía: agregado al diseño, se reporta).
+- `CancelInterview::handle(string $interviewId, int $by): void` — `cancelled_at`, `sequence + 1`, bitácora `recruitment.interview_cancelled`, log igual; `SendInterviewCancellation::toEveryone()` (mismo patrón que la invitación): candidato con correo + `interview_cancelled_v1 [empresa, vacante, día]`; entrevistadores solo correo con el ICS de cancelación (su calendario también la tenía; enmienda de la spec aprobada por Victor, 2026-11-30).
 - Autorización igual que reprogramar (`InterviewRequest`).
 
 - [ ] **Step 1:** Tests: cancelar avisa a todos con ICS `CANCEL`; una cancelada no se reprograma ni se cancela otra vez (422); otra empresa 404; sin permiso 403.
-- [ ] **Step 2:** `php artisan test --compact tests/Feature/Recruitment/CancelInterviewTest.php` → FAIL (la ruta `tenant.recruitment.interviews.cancel` no existe).
+- [ ] **Step 2:** `php artisan test --compact tests/Feature/Recruitment/CancelInterviewTest.php` → FAIL (la ruta `tenant.recruitment.applications.interviews.cancel` no existe).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Recruitment/CancelInterviewTest.php` → PASS; `RouteSecurityTest`, `FormRequestAuthorizationTest`; Pint; PHPStan; `npm run types:check`.
 - [ ] **Step 5:** Navegador: el botón en claro, oscuro y 375 px (`visitPage` de la página de la vacante sigue en verde).
@@ -431,15 +435,15 @@ Depende de la Tarea 1 (casilla y párrafo).
 
 **Files:**
 - Modify primero: `docs/normas/reclutamiento/criterios.md` (8:00 del día anterior; ofertas 2 días hábiles antes)
-- Create: `database/migrations/2027_02_18_160000_add_reminded_at_to_interviews_and_offers.php` (`interviews.reminded_at`, `offers.expiry_reminded_at`), `app/Modules/Recruitment/Actions/RemindInterviews.php`, `Actions/RemindExpiringOffers.php`, `Jobs/SendInterviewReminder.php`, `Jobs/SendOfferExpiring.php`, `Notifications/InterviewReminder.php`, `Notifications/OfferExpiring.php`
-- Modify: `routes/console.php` (`recruitment:remind-interviews` `dailyAt('08:00')`, `recruitment:remind-offers` `dailyAt('08:05')`, en `app.display_timezone`), `MailJobRetriesTest`
+- Create: `database/migrations/2027_02_19_160000_add_reminded_at_to_interviews_and_offers.php` (`interviews.reminded_at`, `offers.expiry_reminded_at`), `app/Modules/Recruitment/Actions/RemindInterviews.php`, `Actions/RemindExpiringOffers.php`, `Jobs/SendInterviewReminder.php`, `Jobs/SendOfferExpiring.php`, `Notifications/InterviewReminder.php`, `Notifications/OfferExpiring.php`
+- Modify: `routes/console.php` (`recruitment:remind-interviews` `dailyAt('08:00')`, `recruitment:remind-offers` `dailyAt('08:05')`, en `app.display_timezone`), `app/Modules/Recruitment/Actions/RescheduleInterview.php` (pone `reminded_at = null`), `MailJobRetriesTest`
 - Test: `tests/Feature/Recruitment/CandidateRemindersTest.php`
 
 **Interfaces:**
 - `RemindInterviews::handle(): int` — entrevistas no canceladas de mañana sin `reminded_at` → `interview_reminder_v1 [vacante, empresa, hora]` + correo.
 - `RemindExpiringOffers::handle(): int` — ofertas `Sent` con `expires_at` en `BusinessDays::add(hoy, 2)` sin `expiry_reminded_at` → `offer_expiring_v1 [vacante, empresa, día]` + correo. Logs `recruitment.interviews_reminded`, `recruitment.offers_reminded`.
 
-- [ ] **Step 1:** Tests: recuerda la de mañana, no la de hoy ni una cancelada; dos corridas no duplican; la oferta a 2 días hábiles sí y a 3 no; una oferta contestada no.
+- [ ] **Step 1:** Tests: recuerda la de mañana, no la de hoy ni una cancelada; dos corridas no duplican; `it('reminds again an interview moved to tomorrow after its reminder')`; la oferta a 2 días hábiles sí y a 3 no; una oferta contestada no.
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Recruitment/CandidateRemindersTest.php` → FAIL (`RemindInterviews` no existe).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Recruitment/CandidateRemindersTest.php` → PASS; Pint; PHPStan.
@@ -451,21 +455,19 @@ Depende de la Tarea 1 (casilla y párrafo).
 - Modify: `app/Modules/Engagement/Support/EngagementInvitationLinks.php`, `TemplateRegistry::forInvitation()` (`engagement_invitation`)
 - Test: `tests/Feature/Engagement/WhatsAppInvitationsTest.php`, `tests/Unit/Messaging/TemplateRegistryTest.php`
 
-- [ ] **Step 1:** Tests: con `engagement_invite_v2` habilitada, la invitación usa v2; sin ella, v1 (la que funciona hoy, para no apagar Clima mientras Victor no la enciende).
+- [ ] **Step 1:** Tests: la invitación de Clima usa `engagement_invite_v2`, sin condición (spec: «Clima pasa a `engagement_invite_v2`»). Cambian `TemplateRegistryTest:71` (`forInvitation('engagement_invitation')` → `engagement_invite_v2`) y los tests de Clima que afirman v1, citando la spec.
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Engagement/WhatsAppInvitationsTest.php` → FAIL (la invitación usa `engagement_invite_v1`).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Engagement/WhatsAppInvitationsTest.php` → PASS; Pint; PHPStan.
-- [ ] **Step 5:** `git commit -m "Clima invita con engagement_invite_v2 en cuanto está habilitada"`
+- [ ] **Step 5:** `git commit -m "Clima invita con engagement_invite_v2"`
 
 ### Task 26: Consentimiento del dueño — texto, versión y respuestas
 
-Depende de la Tarea 1.
-
 **Files:**
-- Modify: `config/whatsapp.php` (`consent.version` `2026-12-01`, `consent.text`, `replies`)
+- Modify: `config/whatsapp.php` (`consent.version` `2026-12-01`, `consent.text` y `replies` con las cadenas exactas de «Textos aprobados», «Humetría» con acento)
 - Test: `tests/Feature/Tenancy/CompanyChannelsTest.php`, `tests/Feature/Messaging/ServiceReplyTest.php` (las respuestas)
 
-- [ ] **Step 1:** Tests: el texto y las respuestas aprobadas; una empresa con la versión `2026-11-18` queda con WhatsApp cerrado (`ChannelRules`) y su formulario pide aceptar (`needsConsent`).
+- [ ] **Step 1:** Tests: el texto y las respuestas aprobadas, palabra por palabra; una empresa con la versión `2026-11-18` queda con WhatsApp cerrado (`ChannelRules`) y su formulario pide aceptar (`needsConsent`).
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Tenancy/CompanyChannelsTest.php tests/Feature/Messaging/ServiceReplyTest.php` → FAIL (versión y textos viejos).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Tenancy/CompanyChannelsTest.php tests/Feature/Messaging/ServiceReplyTest.php` → PASS; Pint.
@@ -473,39 +475,39 @@ Depende de la Tarea 1.
 
 ### Task 27: Consentimiento del dueño — pendiente y correo
 
-Depende de la Tarea 1 (textos del pendiente y del correo).
-
 **Files:**
-- Create: `app/Modules/Tenancy/Support/WhatsAppConsentPending.php` (`PendingWork`), `app/Modules/Tenancy/Actions/AskOwnersToReaccept.php`, `app/Modules/Tenancy/Notifications/WhatsAppConsentChanged.php`, `database/migrations/2027_02_18_170000_add_consent_asked_version_to_tenant_channels.php`
+- Create: `app/Modules/Tenancy/Support/WhatsAppConsentPending.php` (`PendingWork`), `app/Modules/Tenancy/Actions/AskOwnersToReaccept.php`, `app/Modules/Tenancy/Notifications/WhatsAppConsentChanged.php`, `database/migrations/2027_02_19_170000_add_consent_asked_version_to_tenant_channels.php`
 - Modify: `app/Contracts/PendingWork.php` (`public const string COMPANY = 'company';` — una fuente de la empresa, no de un módulo), `app/Modules/Tenancy/Support/PendingInbox.php` (esa fuente no pide módulo; `TOOLS['company'] => 'channels'`), `app/Data/PendingItem.php` (docblock del `tool`), la etiqueta de la herramienta `channels` en `resources/js/lib/pending.ts`, `TenancyServiceProvider.php` (tag), `routes/console.php` (`tenancy:ask-whatsapp-consent`, `dailyAt('09:30')`), `app/Modules/Tenancy/Support/OwnerNotices.php` (`whatsAppConsentChanged(Tenant $tenant): void`, como `reactivated()`: sin job, el comando es el reintento)
 - Test: `tests/Feature/Tenancy/WhatsAppConsentPendingTest.php`
 
 **Interfaces:**
 - Pendiente para quien tiene `manage-members`, cuando WhatsApp está encendido con otra versión; `href` a `tenant.channels.edit`.
+- `WhatsAppConsentChanged` va en cola como sus hermanas de `OwnerNotices` (`CompanyReactivated`): lleva `tries = 3` y `backoff = [60, 300]`, que exige el `MailJobRetriesTest` de main (#220: toda notificación en cola).
 - `AskOwnersToReaccept::handle(): int` — por empresa con WhatsApp encendido, versión distinta y `consent_asked_version` distinta de la vigente: correo al dueño (`OwnerNotices`), marca la versión; log `tenancy.whatsapp_consent_asked`. Dos corridas no mandan dos correos.
 
 - [ ] **Step 1:** Tests: pendiente visible al dueño y no a RH; desaparece al aceptar; el correo sale una vez por empresa y versión; la demo no recibe correo.
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Tenancy/WhatsAppConsentPendingTest.php` → FAIL (`WhatsAppConsentPending` no existe).
 - [ ] **Step 3:** Implementar.
-- [ ] **Step 4:** `php artisan test --compact tests/Feature/Tenancy/WhatsAppConsentPendingTest.php` → PASS; Pint; PHPStan.
+- [ ] **Step 4:** `php artisan test --compact tests/Feature/Tenancy/WhatsAppConsentPendingTest.php tests/Unit/MailJobRetriesTest.php` → PASS; Pint; PHPStan.
 - [ ] **Step 5:** `git commit -m "El dueño ve en Pendientes y recibe un correo cuando WhatsApp queda en pausa por un texto nuevo"`
 
 ### Task 28: Pantalla de la empresa — «Avisos» en Canales
 
-Depende de la Tarea 1 (banner) y de la aprobación del artefacto de diseño.
+Depende de la aprobación del artefacto de diseño.
 
 **Files:**
-- Modify: `app/Modules/Tenancy/Http/Controllers/CompanyChannelsController.php` (props `noticeTopics`, `consentPaused`), `routes/company.php` (`PUT admin/{tenant}/channels/notices` → `tenant.channels.notices.update`), `app/Modules/Messaging/Contracts/DeliverySummary.php` + su implementación (`acceptedByTopicSince(CarbonImmutable $since): array<string, int>`), `resources/js/pages/tenancy/channels.tsx`, `resources/js/components/tenancy/channels-notices.tsx`, `lib/company-settings.ts` si la sección se nombra ahí, `lang/es/validation.php`
+- Modify: `app/Modules/Tenancy/Http/Controllers/CompanyChannelsController.php` (props `noticeTopics`, `consentPaused`), `routes/company.php` (`PUT admin/{tenant}/channels/notices` → `tenant.channels.notices.update`), `app/Modules/Messaging/Contracts/DeliverySummary.php` + su implementación (`acceptedByTopicSince(CarbonImmutable $since): array<string, array<string, int>>`, tema → categoría → aceptados; las entregas de invitaciones a encuestas cuentan en `SurveyInvitations` por su tipo de invitación), `resources/js/pages/tenancy/channels.tsx`, `resources/js/components/tenancy/channels-notices.tsx`, `lib/company-settings.ts` si la sección se nombra ahí, `lang/es/validation.php`
 - Create: `app/Modules/Tenancy/Http/Requests/UpdateNoticeTopicsRequest.php`, `resources/js/components/tenancy/notice-topics-table.tsx`, `resources/js/components/tenancy/notice-topic-row.tsx`, `resources/js/types/notice-topics.ts`
 - Test: `tests/Feature/Tenancy/NoticeTopicsScreenTest.php`, `tests/Browser/CompanyChannelsTest.php`
 
 **Interfaces:**
-- Prop por tema: `{topic, label, whatsAppEnabled, personCanMute, personMayMute, monthlyCostMicros, mutedCount}`. `monthlyCostMicros` = aceptados del tema en los últimos 30 días (`acceptedByTopicSince(now()->subDays(30))`) × `WhatsAppQuota::price('UTILITY')->micros`; la pantalla lo dice «aprox.» y «—» sin historial. `mutedCount` = `NoticeMutes::counts()` (solo conteos).
+- Prop por tema: `{topic, label, whatsAppEnabled, personCanMute, personMayMute, monthlyCostMicros, mutedCount}`. `monthlyCostMicros` = suma, por categoría, de los aceptados del tema en los últimos 30 días (`acceptedByTopicSince(now()->subDays(30))`) × `WhatsAppQuota::price($categoría)->micros`; la pantalla lo dice «aprox.» y «—» sin historial. `mutedCount` = `NoticeMutes::counts()` (solo conteos).
 - Request: `authorize()` = `Gate::allows('manage-members')`; `topics` array con cada `NoticeTopic` una vez, `whatsapp_enabled` y `person_can_mute` booleanos; `toData(): list<NoticeTopicSetting>`.
 - `consentPaused`: WhatsApp encendido con otra versión → banner del texto aprobado.
+- `costNotice`: además del precio UTILITY, dice el de MARKETING (algunos avisos e invitaciones se cobran a esa tarifa).
 
 - [ ] **Step 1: Artefacto de diseño.** `Artifact` `action: quickstart`, `intent: design`, con el DS Humetría; parte de `channels.tsx` (tarjetas, tabla `muted`, interruptores) y muestra la tabla y el banner en claro, oscuro y 375 px. El orquestador manda el enlace a Victor; se construye lo aprobado.
-- [ ] **Step 2:** Tests: props sin personas (`assertInertia` sin nombres ni celulares); guardar audita y redirige con toast; RH 403; otra empresa 404; un tema obligatorio no acepta `person_can_mute` true (se guarda false).
+- [ ] **Step 2:** Tests: el costo de un tema con plantillas MARKETING usa su tarifa; «Invitaciones a encuestas» cuenta las entregas de invitaciones; props sin personas (`assertInertia` sin nombres ni celulares); guardar audita y redirige con toast; RH 403; otra empresa 404; un tema obligatorio no acepta `person_can_mute` true (se guarda false).
 - [ ] **Step 3:** `php artisan test --compact tests/Feature/Tenancy/NoticeTopicsScreenTest.php` → FAIL (sin prop `noticeTopics` ni ruta `tenant.channels.notices.update`).
 - [ ] **Step 4:** Implementar (backend, luego componentes ≤ 300 líneas cada uno).
 - [ ] **Step 5:** `php artisan test --compact tests/Feature/Tenancy/NoticeTopicsScreenTest.php` → PASS; `RouteSecurityTest`, `FormRequestAuthorizationTest`, `npm run types:check`, `npm run check`; Pint; PHPStan.
@@ -514,7 +516,7 @@ Depende de la Tarea 1 (banner) y de la aprobación del artefacto de diseño.
 
 ### Task 29: Pantalla de la persona — «Mis avisos»
 
-Depende de la Tarea 1 (textos) y de la aprobación del artefacto de diseño.
+Depende de la aprobación del artefacto de diseño.
 
 **Files:**
 - Create: `routes/notices-portal.php` (requerido desde `routes/web.php` junto a `notifications-portal.php`), `app/Modules/WorkerAccess/Http/Controllers/NoticePreferencesController.php`, `app/Modules/WorkerAccess/Http/Requests/UpdateNoticePreferencesRequest.php`, `resources/js/pages/worker-access/notices.tsx`, `resources/js/components/worker-access/notice-topic-switch.tsx`, `tests/Browser/WorkerNoticesTest.php`
@@ -522,7 +524,7 @@ Depende de la Tarea 1 (textos) y de la aprobación del artefacto de diseño.
 - Test: `tests/Feature/WorkerAccess/NoticePreferencesTest.php`
 
 **Interfaces:**
-- Rutas con `ResolveWorkerTenant`, `RequireWorkerSession`, `worker.proof`: `GET me/{tenant}/notices` → `portal.notices.show`, `PUT` → `portal.notices.update` (throttle `portal-views` / `portal-actions`).
+- Rutas con `ResolveWorkerTenant`, `RequireWorkerSession`, `worker.proof`: `GET me/{tenant:slug}/notices` → `portal.notices.show` (`prefix('me/{tenant:slug}/notices')`, como `notifications-portal.php`), `PUT` → `portal.notices.update` (throttle `portal-views` / `portal-actions`).
 - Props: `hasMobile: bool`, `topics: list<{topic, label, muted, canMute}>` (solo temas del portal: sin Recruitment ni SurveyInvitations). `canMute` = `personMayMute()` y empresa `personCanMute`.
 - Request: `muted` array de valores de `NoticeTopic`; llama a `SaveNoticeMutes`.
 - Parte de `push-offer.tsx` y las piezas de `home-account` (no hay página de push: `portal.push.show` es JSON).
@@ -539,13 +541,13 @@ Depende de la Tarea 1 (textos) y de la aprobación del artefacto de diseño.
 
 **Files:**
 - Create: `app/Modules/Assistant/Support/Readers/WhatsAppReader.php`
-- Modify: `AssistantServiceProvider.php` (registro), `tests/Feature/Assistant/ModuleCoverageTest.php` solo si una exención cambia de razón (Messaging y WorkerAccess siguen exentos; el lector lee `NoticeMutes::counts()` por contrato, lo que la exención permite)
+- Modify: `AssistantServiceProvider.php` (registro en la lista y `WhatsAppReader::class => 'manage-members'` en el mapa de permisos, como `BrandReader`: la pantalla es del dueño), `tests/Feature/Assistant/ModuleCoverageTest.php` (la razón de WorkerAccess en `humiExemptCodeModules()` pasa a «Llaves e identidad de la persona trabajadora: Humi nunca las ve; de avisos solo lee conteos por tema (`NoticeMutes`).»)
 - Test: `tests/Feature/Assistant/WhatsAppReaderTest.php`
 
 **Interfaces:**
 - `ComplianceReader` con `ComplianceStatus('whatsapp', 'WhatsApp', 'not_applicable', 'Informativo', …)`: encendido o apagado; versión vigente o «en pausa: acepta el texto nuevo»; temas apagados por la empresa; cuántas personas apagaron cada tema. Lee `CompanyChannels`, `CompanyNoticeTopics` y `NoticeMutes`. Nunca nombres, celulares ni quién.
 
-- [ ] **Step 1:** Tests: los tres estados; los conteos; sin nombres ni números en el texto.
+- [ ] **Step 1:** Tests: los tres estados; los conteos; sin nombres ni números en el texto; RH y viewer no lo reciben (solo `manage-members`).
 - [ ] **Step 2:** `php artisan test --compact tests/Feature/Assistant/WhatsAppReaderTest.php tests/Feature/Assistant/ModuleCoverageTest.php` → FAIL (`WhatsAppReader` no existe).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** `php artisan test --compact tests/Feature/Assistant/WhatsAppReaderTest.php tests/Feature/Assistant/ModuleCoverageTest.php` → PASS (`ModuleCoverageTest` también); Pint; PHPStan.
@@ -580,24 +582,25 @@ Solo lectura. **No se crea ni se edita ninguna plantilla** (Victor, 2026-11-30).
 ## Contradicciones del diseño con el código, resueltas aquí
 
 1. **Dónde vive `NoticeTopic`:** `Tenancy\Data` (los demás módulos ya dependen de Tenancy, que guarda los temas).
-2. **Repartos antes de despachar** (Disclosure, Seating, Telework): el diseño dice «misma regla con `ChannelPicker`», pero son avisos, que ya no eligen canal: usan `PortalNotices::reachesByWhatsApp()`. Con `MailQuota` agotado, el WhatsApp sí sale y el correo no (`mail: false`).
-3. **Botón del candidato:** Meta fijó `/m/{{1}}`, que sirve WorkerAccess; `NoticeLinkController` cae a `Recruitment\Contracts\CandidateStatusCodes`. El código es por empresa (como `PortalCode`), no por candidato: no revela a nadie.
-4. **`{{forma}}`:** el diseño dice «descuento en nómina»; el enum y lo enviado a Meta, «descuento por nómina». Se usa «descuento por nómina».
+2. **Repartos antes de despachar** (Disclosure, Seating, Telework): el diseño dice «misma regla con `ChannelPicker`», pero son avisos, que ya no eligen canal: usan `PortalNotices::reachesByWhatsApp()`. Con `MailQuota` agotado, el WhatsApp sí sale y el correo no (`mail: false`): enmienda de la spec aprobada por Victor.
+3. **Botón del candidato:** Meta fijó `/m/{{1}}`, que sirve WorkerAccess; `NoticeLinkController` cae a `Recruitment\Contracts\CandidateStatusCodes`. El código es por empresa (como `PortalCode`), no por candidato: no revela a nadie (spec enmendada).
+4. **`{{forma}}`:** «descuento por nómina», como el enum y lo enviado a Meta (Victor; la spec se corrigió).
 5. **Nuevo ingreso sin celular en `Newcomers`:** quien el `Roster` deja fuera (padrón incompleto) recibe solo correo; no se amplía `Newcomers`.
-6. **«Después de la invitación al portal»:** no hay evento de invitación; el aviso de documentos se retrasa 5 minutos.
-7. **`BusinessDays`** era interno de Gastos: pasa a `App\Support`.
+6. **«Después de la invitación al portal»:** no hay evento de invitación; el aviso de documentos se retrasa 5 minutos (spec enmendada).
+7. **`BusinessDays`** y su `StatutoryHolidays` eran internos de Gastos: pasan a `App\Support`.
 8. **Pendientes** solo cuenta fuentes con módulo: se agrega `PendingWork::COMPANY`.
 9. **80 %:** `CounterHold` escribe el límite en `quota`; el techo va aparte para no falsear la cuota que muestra Canales.
-10. **Lista por omisión = lo aprobado en Meta** (incluidas las 7 MARKETING); las invitaciones de hoy no la leen. `worker_invite_v2` conserva su interruptor. Clima usa `engagement_invite_v2` (ya aprobada).
-11. **Costo por tema:** el diseño no da fórmula: aceptados del tema en 30 días × precio UTILITY.
+10. **Lista por omisión = lo aprobado en Meta** (incluidas las 7 MARKETING); las invitaciones de hoy no la leen, las nuevas de Encuestas (Tarea 17) sí. `worker_invite_v2` conserva su interruptor. Clima usa `engagement_invite_v2` sin condición.
+11. **Costo por tema:** el diseño no da fórmula: aceptados del tema en 30 días, por categoría, × el precio de cada categoría.
 12. **Ejemplos de Meta:** se leen con el MCP antes de registrarlos; si difieren entre plantillas, cada una lleva los suyos.
-13. **Agregado al diseño:** cancelar entrevista también manda a los entrevistadores el ICS de cancelación (solo correo): su calendario tenía la invitación.
+13. **Cancelar entrevista:** también manda a los entrevistadores el ICS de cancelación (solo correo): su calendario tenía la invitación (spec enmendada, aprobado por Victor).
 14. **MARKETING:** solo las siete del diseño cambian de categoría en el código; `engagement_invite_v1`, `seating_invite_v1` y `worker_invite_v1` (que el levantamiento dice que Meta también tomó así) quedan `UTILITY`, como fijan `MessagingConsoleTest` y `TemplateRegistryTest`. Si Victor quiere cobrarlas como MARKETING, es un cambio aparte.
 15. **Tareas nocturnas:** `expenses:route-requests` corre a las 00:50 y despacha recordatorios y el plan B: esos avisos esperan a las 8:00 con `PortalNotice::morning`.
 16. **Tareas 11 y 12 del borrador se fundieron:** cambiar el contrato a `void` sin ajustar sus 17 usos dejaría un commit en rojo.
 
 ## Autorrevisión
 
-- **Cobertura del diseño:** estado actual 1–12 → tareas 2, 4, 6a, 11–13, 15–27; decisiones 1 (11–12), 2 (16–19, 23–24), 3 enmendada: sin plantillas nuevas (2–4, 6a, 32), 4 (7, 9, 28), 5 (20–21), 6 (fuera de alcance); temas (5, 7, 8); avisos nuevos (16, 17, 18, 19, 23, 24); Gastos (15–16); avisos de tareas nocturnas con `PortalNotice::morning` (15; Ingreso y Reclutamiento corren de día); Reclutamiento (20–24); Encuestas (17); consentimiento (26–27); MARKETING y cobro (2–3, 25, 32); cupo (9, 11); pantallas (28–29); datos (7–8, 20–21); Humi (30); documentos (15–16, 18–20, 23–24, 31); pruebas que exige el repo (en cada tarea). Sin huecos.
-- **Tipos:** `PortalNotices::send(): void` y `reachesByWhatsApp(string, ?string, string): bool` (11, 13); `TemplateCatalog::enabled/notice` (4, 5, 11, 14, 22, 26); `NoticeTopic` (5 en adelante); `tryReserve(int, int = 100)` y `NOTICE_PERCENT` (9, 11, 22); `ChannelPicker::route(..., ?NoticeTopic)` (10, 11, 22); `NoticeMutes::counts()` (8, 29, 31).
+- **Cobertura del diseño:** estado actual 1–12 → tareas 2, 4, 6a, 11–12, 15–27; decisiones 1 (11–12), 2 (16–19, 23–24), 3 enmendada: sin plantillas nuevas (2–4, 6a, 32), 4 (7, 9, 28), 5 (20–21), 6 (fuera de alcance); temas (5, 7, 8); avisos nuevos (16, 17, 18, 19, 23, 24); Gastos (15–16); avisos de tareas nocturnas con `PortalNotice::morning` (15; Ingreso y Reclutamiento corren de día); Reclutamiento (20–24); Encuestas (17); consentimiento (26–27); MARKETING y cobro (2–3, 25, 32); cupo (9, 11); pantallas (28–29); datos (7–8, 20–21); Humi (30); documentos (15–16, 18–20, 23–24, 31); pruebas que exige el repo (en cada tarea). Sin huecos.
+- **Tipos:** `PortalNotices::send(): void` y `reachesByWhatsApp(string, ?string, string): bool` (11, 12); `TemplateCatalog::enabled/notice` (4, 5, 11, 17, 21, 25); `NoticeTopic` (5 en adelante); `tryReserve(int, int = 100)` y `NOTICE_PERCENT` (9, 11, 21); `ChannelPicker::route(..., ?NoticeTopic)` (10, 11, 17, 21); `NoticeMutes::counts()` (8, 28, 30); `WhatsAppQuota::price(string)` (3, 28).
 - **Review Focus:** 1, 2 y 4 → Tarea 11; 3 → Tarea 9; 5 → Tarea 21.
+- **Migraciones:** todas con sello `2027_02_19_*`, posteriores a la última de main; tres de ellas recrean CHECK existentes (`failure_cause`, `candidate_consents.purpose`, `messaging_deliveries` tipo y origen).

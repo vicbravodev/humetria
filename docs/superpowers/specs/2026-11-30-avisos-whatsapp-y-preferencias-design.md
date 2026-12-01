@@ -90,6 +90,10 @@ empresa y la persona elijan qué temas reciben por ese canal, sin que nadie se q
   usan la misma regla para que el reparto de cupo coincida.
 - **Demo:** sigue mandando por todos los canales, respetando la preferencia de la persona (test en `DemoChannelRulesTest`).
 - Notificaciones de tareas nocturnas se retrasan con `PortalNotice::morning`.
+- Enmiendas (Victor, 2026-11-30, preflight del plan):
+  (a) si se agota el cupo de correo, el WhatsApp de un aviso sale igual (solo se retiene el correo);
+  (b) el aviso de documentos de nuevo ingreso se retrasa 5 minutos tras abrir el expediente;
+  (c) cancelar entrevista manda el ICS de cancelación a los entrevistadores, solo por correo.
 
 ## Temas
 
@@ -146,7 +150,7 @@ silencio cuando la persona no tiene correo.
 | Reembolso aprobado | `expense_approved_v1` | `ProofClosing::toPay` |
 | Reembolso pagado | `expense_paid_v1` | lo pagado |
 | Debe devolver | `expense_return_due_v1` | `ProofClosing::owed` |
-| Liquidado | `expense_settled_v1` | `{{forma}}`: «comprobación completa», «devolución», «descuento en nómina» o «registro como ingreso» según el camino (`ProofClosing::settle`, `ConfirmReturn`, `OverdueResolution`) |
+| Liquidado | `expense_settled_v1` | `{{forma}}`: «comprobación completa», «devolución», «descuento por nómina» o «registro como ingreso» según el camino (`ProofClosing::settle`, `ConfirmReturn`, `OverdueResolution`) |
 | Comprobación por vencer / vencida | `expense_proof_due_v1` / `expense_proof_overdue_v1` | monto, `proof_due_on` |
 | Comprobante rechazado | `expense_receipt_rejected_v1` | — |
 
@@ -158,7 +162,7 @@ Botones: `PortalCode` solo acepta rutas GET del portal sin parámetros extra, as
 - Celular en `Candidate.mobile` (E.164). Consentimiento: nuevo `ConsentPurpose` versionado con el aviso de privacidad del candidato;
   casilla en `ApplyRequest`; en `AddCandidateRequest` no hay casilla (RH no consiente por la persona); la página de estado permite
   aceptarlo o retirarlo. `MergeCandidates` conserva el consentimiento más reciente.
-- Botón: código corto propio del candidato (no `PortalCode`) que lleva a `careers.status.show`, donde se pide un enlace nuevo por
+- Botón: código corto propio de Reclutamiento, por empresa, no PortalCode, que lleva a `careers.status.show`, donde se pide un enlace nuevo por
   correo (el correo del candidato es obligatorio). Nunca un token de un solo uso dentro del WhatsApp.
 - El texto del dueño no cubre a candidatos (que escriben su propio número): la casilla es su consentimiento.
 
@@ -170,7 +174,7 @@ Recordatorios y ampliación van como **invitación** (`InvitationReference` + `C
 
 ## Consentimiento del dueño
 
-- Texto nuevo (aprobado por Victor el 2026-11-30): «Declaro que las personas cuyo celular {empresa} registra en Humetria aceptaron
+- Texto nuevo (aprobado por Victor el 2026-11-30): «Declaro que las personas cuyo celular {empresa} registra en Humetría aceptaron
   recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia,
   vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.» Versión `2026-12-01` (o la fecha
   del merge).
