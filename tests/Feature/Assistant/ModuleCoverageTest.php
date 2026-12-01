@@ -32,7 +32,7 @@ function humiExemptCodeModules(): array
         'Notifications' => 'Solo manda avisos push sin contenido a la persona trabajadora: no guarda nada de la empresa que Humi informe, y Humi nunca ve suscripciones.',
         'Responses' => 'Respuestas anónimas: Humi solo las ve agregadas y con el mínimo por grupo, a través de Results.',
         'Sso' => 'Es un ajuste de cómo se entra a la cuenta, no algo de la empresa que informar.',
-        'WorkerAccess' => 'Llaves e identidad de la persona trabajadora: Humi nunca las ve.',
+        'WorkerAccess' => 'Llaves e identidad de la persona trabajadora: Humi nunca las ve; de avisos solo lee conteos por tema (`NoticeMutes`).',
     ];
 }
 
