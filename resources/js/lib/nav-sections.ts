@@ -12,7 +12,7 @@ import {
     talentNavItems,
     timeNavItems,
 } from '@/lib/area-navigation';
-import { type AreaKey, NAV_GROUPS } from '@/lib/nav-groups';
+import { type AreaKey, NAV_GROUP_ICONS, NAV_GROUPS } from '@/lib/nav-groups';
 import {
     clientNavItems,
     consoleNavItems,
@@ -75,6 +75,7 @@ export function navSections({
         },
         ...areas(tenant, inCourse).map(([key, items]) => ({
             key,
+            icon: NAV_GROUP_ICONS[key],
             label: NAV_GROUPS[key],
             items,
         })),
