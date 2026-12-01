@@ -29,7 +29,7 @@ const HIRED_FIELD = '[data-slot="date-picker"]:has(#employee-hired_on)';
 it('takes a day typed in digits, writes the slashes and sends it as Y-m-d', function (): void {
     $ana = pickerEmployee();
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
         ->type('#employee-hired_on', '07102018')
         ->assertValue('#employee-hired_on', '07/10/2018')
@@ -44,7 +44,7 @@ it('takes a day typed in digits, writes the slashes and sends it as Y-m-d', func
 it('takes a pasted day in words with spaces around it and writes it as dd/mm/aaaa when the field is left', function (): void {
     pickerEmployee();
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
         ->fill('#employee-seniority_on', '  7 de octubre de 2018 ')
         ->assertScript(sent('seniority_on'), '2018-10-07')
@@ -55,7 +55,7 @@ it('takes a pasted day in words with spaces around it and writes it as dd/mm/aaa
 it('clears an optional day, and sends it empty', function (): void {
     $ana = pickerEmployee('2018-10-07');
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
         ->assertValue('#employee-hired_on', '07/10/2018')
         ->click(HIRED_FIELD.' button:has-text("Borrar la fecha")')
@@ -73,7 +73,7 @@ it('says when the text is no date or falls after the last day allowed, and sends
     // Two days ahead: the device's today may already be the server's tomorrow.
     $future = now('America/Mexico_City')->addDays(2);
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
         ->fill('#employee-hired_on', '31/02/2018')
         ->keys('#employee-hired_on', 'Tab')
@@ -89,7 +89,7 @@ it('says when the text is no date or falls after the last day allowed, and sends
 it('opens the calendar from the field without taking the focus, and closes it with Escape', function (): void {
     pickerEmployee();
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
         ->click('#employee-hired_on')
         ->assertVisible('[data-slot="popover-content"] [data-slot="calendar"]')
@@ -104,7 +104,7 @@ it('opens the calendar from the field without taking the focus, and closes it wi
 it('picks a day with the keyboard from the calendar button, jumping to its year, and gives the focus back to the field', function (): void {
     pickerEmployee();
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
         ->click(HIRED_FIELD.' button:has-text("Abrir el calendario")')
         ->assertScript('() => document.activeElement.closest("[data-day]") !== null', true)
@@ -176,7 +176,7 @@ it('closes the days after today for the last day of work, and offers no «Borrar
     pickerEmployee('2026-01-10');
     $today = now('America/Mexico_City');
 
-    visit('/admin/acme/employees')
+    openOnAppClock(visit('/admin/acme/employees'))
         ->click('[aria-label="Acciones de Ana López"]')->click('Dar de baja')
         ->type('#terminated-on', $today->format('dmY'))
         ->assertMissing('[data-slot="date-picker"]:has(#terminated-on) button:has-text("Borrar la fecha")')

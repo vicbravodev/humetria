@@ -129,7 +129,7 @@ it('adds an action to a row from its side panel', function (): void {
     [$url, $campaign] = programEvaluation();
     resolve(CreateProgram::class)->handle($campaign, null);
 
-    visit("{$url}/campaigns/{$campaign}/program")
+    openOnAppClock(visit("{$url}/campaigns/{$campaign}/program"))
         ->click('[aria-label="Acciones de Calificación final"]')
         ->click('Agregar acción')
         ->assertSee('No escribas nombres ni datos de personas.')
