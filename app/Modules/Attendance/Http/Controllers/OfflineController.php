@@ -12,6 +12,7 @@ use App\Modules\Attendance\Http\Requests\OfflinePunchRequest;
 use App\Modules\Attendance\Http\Requests\OfflineTicketsRequest;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class OfflineController
 {
-    public function __construct(private Roster $roster) {}
+    public function __construct(private Roster $roster, private WorkerCredentials $credentials) {}
 
     /**
      * The delivery of the marks a phone made without a connection: each one is judged apart, in the order of the phone's own
@@ -45,7 +46,7 @@ final readonly class OfflineController
     /**
      * A new batch of tickets for a valid ticket of the person, of any age within the horizon of a correction. A ticket is
      * inert without the signature of a mark, and a newer one only narrows the lower bound of the next, so this asks for no
-     * more than the ticket. The same 404 for a ticket that does not verify, is too old, or is of someone who left.
+     * more than the ticket. The same 404 for a ticket that does not verify, is too old, is of someone who left, or was issued before the person's access was last revoked (a revoked key renews nothing).
      */
     public function tickets(OfflineTicketsRequest $request, OfflineTicket $tickets): JsonResponse
     {
@@ -53,7 +54,8 @@ final readonly class OfflineController
         $person = $verified === null ? null : $this->roster->find($verified['employee_id']);
 
         if ($verified === null || $person === null || ! $person->active
-            || $verified['issued_at']->addDays(config()->integer('attendance.offline.ticket_horizon_days'))->lessThan(CarbonImmutable::now())) {
+            || $verified['issued_at']->addDays(config()->integer('attendance.offline.ticket_horizon_days'))->lessThan(CarbonImmutable::now())
+            || $this->credentials->validAfter($person->id)?->greaterThanOrEqualTo($verified['issued_at']) === true) {
             abort(404);
         }
 

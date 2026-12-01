@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Providers;
 
 use App\Models\User;
+use App\Modules\Billing\Contracts\AccessRenewals;
 use App\Modules\Billing\Contracts\CompanyPlans;
 use App\Modules\Billing\Contracts\MailQuota;
 use App\Modules\Billing\Contracts\PlanNames;
@@ -17,6 +18,7 @@ use App\Modules\Billing\Contracts\UsageMeter;
 use App\Modules\Billing\Contracts\WhatsAppQuota;
 use App\Modules\Billing\Listeners\CountSentMail;
 use App\Modules\Billing\Listeners\CountWhatsApp;
+use App\Modules\Billing\Support\AccessRenewal;
 use App\Modules\Billing\Support\ContractedRevenue;
 use App\Modules\Billing\Support\LedgerMailQuota;
 use App\Modules\Billing\Support\LedgerPlatformCost;
@@ -43,6 +45,7 @@ final class BillingServiceProvider extends ServiceProvider
     {
         $this->app->bind(PlanSteps::class, SubscriptionSteps::class);
         $this->app->bind(CompanyPlans::class, SubscriptionPlans::class);
+        $this->app->bind(AccessRenewals::class, AccessRenewal::class);
         $this->app->bind(PlanNames::class, SubscriptionPlans::class);
         $this->app->bind(PlatformRevenue::class, ContractedRevenue::class);
         $this->app->bind(Receivables::class, LedgerReceivables::class);

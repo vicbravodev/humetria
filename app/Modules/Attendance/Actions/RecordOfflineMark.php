@@ -191,6 +191,11 @@ final readonly class RecordOfflineMark
         // The start of the day the mark falls in, when it is still open: a day open 16 hours lost its end (MarkSequence).
         $openedAt = $previous === null || $previous->type === MarkType::End ? null
             : EffectiveMarks::of($v->person->id)->where('type', MarkType::Start)->where('marked_at', '<=', $reference)->latest('marked_at')->first(['marked_at'])?->marked_at;
+
+        if ($this->afterLeaving($v, $openedAt)) {
+            return $this->keep($v, OfflineRejection::PersonInactive);
+        }
+
         $follows = in_array($s->type, MarkSequence::allowed($previous?->type, $openedAt, $at), true)
             && ($next?->marked_at === null || in_array($next->type, MarkSequence::allowed($s->type, $s->type === MarkType::Start ? $at : $openedAt, $next->marked_at), true));
 
@@ -228,6 +233,19 @@ final readonly class RecordOfflineMark
         event(new OfflineMarkAccepted($mark->id, $v->person->id, $row->id));
 
         return $row->setRelation('mark', $mark);
+    }
+
+    /**
+     * Whether the mark is of a day after the one the person left (their center's date), though RH recorded the departure later and
+     * the key still held when it was declared. The end and the breaks belong to the day they follow: a night shift that started
+     * the day they left still closes.
+     */
+    private function afterLeaving(VerifiedOfflineMark $v, ?CarbonImmutable $openedAt): bool
+    {
+        $day = $v->submission->type === MarkType::Start ? $v->submission->declaredAt : ($openedAt ?? $v->submission->declaredAt);
+
+        return $v->person->terminatedOn !== null
+            && $day->setTimezone($this->timezones->forCenter($v->person->workCenterId))->toDateString() > $v->person->terminatedOn->toDateString();
     }
 
     /** A row for a delivery that is rejected, with its reason. */

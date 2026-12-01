@@ -152,8 +152,8 @@ final readonly class RoutePages
         [$missingOne, $missingMany, $warningOne, $warningMany] = self::DETAIL[$row->key];
         $detail = match ($row->state) {
             RowState::Met => null,
-            RowState::Missing => sprintf($row->count === 1 ? $missingOne : $missingMany, $row->count),
-            RowState::Warning => sprintf($row->count === 1 ? $warningOne : $warningMany, $row->count),
+            RowState::Missing => $row->step?->missing() ?? sprintf($row->count === 1 ? $missingOne : $missingMany, $row->count),
+            RowState::Warning => $row->step?->missing() ?? sprintf($row->count === 1 ? $warningOne : $warningMany, $row->count),
             RowState::Pending => self::PENDING[$row->key],
             RowState::NotApplicable => ucfirst($row->reason ?? ''),
         };

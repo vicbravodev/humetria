@@ -6,6 +6,7 @@ use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Http\Request;
@@ -75,6 +76,27 @@ it('answers the same 404 to a ticket that was altered, of another company or of 
 
     ticketsFor($ticket, slug: $slug)->assertNotFound()->assertJsonMissingPath('tickets');
 })->with(['altered', 'another company', 'someone who left', 'a person that does not exist', 'no module']);
+
+it('gives no tickets for one issued before the access of the person was revoked, and does for one issued after', function (string $revokedAt, bool $served): void {
+    // The ticket is of 15:00:00.
+    WorkerAccessState::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'valid_after' => $revokedAt]);
+    $this->travelTo(CarbonImmutable::parse('2026-11-09 16:00:00', 'UTC'));
+
+    $response = ticketsFor($this->ticket);
+
+    $served ? expect($response->assertOk()->json('tickets'))->toHaveCount(8) : $response->assertNotFound()->assertJsonMissingPath('tickets');
+})->with([
+    'revoked after it was issued' => ['2026-11-09 15:30:00', false],
+    'revoked the instant it was issued' => ['2026-11-09 15:00:00', false],
+    'revoked before, and entered again' => ['2026-11-09 14:59:59', true],
+]);
+
+it('gives tickets to a person though the access of another was revoked', function (): void {
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    WorkerAccessState::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'valid_after' => '2026-11-09 15:30:00']);
+
+    ticketsFor($this->ticket)->assertOk();
+});
 
 it('answers a JSON 404 to a company that does not exist, with no Accept header', function (): void {
     $this->post(route('attendance.device.tickets', 'nowhere'), ['ticket' => $this->ticket])->assertNotFound()->assertHeader('Content-Type', 'application/json');

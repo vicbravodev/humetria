@@ -199,6 +199,7 @@ final readonly class BuildAuthorityReport
             ->keyBy(fn (WeeklyConfirmation $answer): string => $answer->employee_id.' '.$answer->week_start->toDateString());
         $away = $this->away($employeeIds, $weeks[0]->start(), $weeks[1]->end());
         $people = $this->roster->findMany($employeeIds);
+        $latest = self::latestOfOpen($byPerson);
         $rows = [];
 
         foreach ($employeeIds as $id) {
@@ -232,13 +233,28 @@ final readonly class BuildAuthorityReport
                     if (($marks !== [] || $dayVoids !== []) && $date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), isset($holidays[$date]));
+                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), isset($holidays[$date]), $latest[$id] ?? null);
                     }
                 }
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * The last mark of whoever has a day open that may still be going (from two days ago, whatever the zone), past the period too:
+     * a start after it closes nothing. No query when nobody has one.
+     *
+     * @param  array<string, array<string, list<AttendanceMark>>>  $byPerson
+     * @return array<string, string> mark id by employee id
+     */
+    private static function latestOfOpen(array $byPerson): array
+    {
+        $since = CarbonImmutable::now('UTC')->subDays(2)->toDateString();
+        $open = array_filter($byPerson, fn (array $days): bool => array_any($days, fn (array $marks, string $date): bool => $date >= $since && WorkedDay::missingEnd($marks)));
+
+        return EffectiveMarks::latestIds(array_keys($open));
     }
 
     /**
@@ -330,8 +346,9 @@ final readonly class BuildAuthorityReport
      * @param  'vacation'|'leave'|null  $absence
      * @param  list<string>  $voidIds  the corrections that voided a mark of the day
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline  by mark id: see offlineMarks()
+     * @param  string|null  $latestId  the person's last effective mark, when a day of theirs may still be going
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, bool $holiday): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, bool $holiday, ?string $latestId): AuthorityRow
     {
         $first = $marks[0] ?? null;
         $last = $marks === [] ? null : $marks[count($marks) - 1];
@@ -364,7 +381,7 @@ final readonly class BuildAuthorityReport
             },
             weekDigest: $confirmed ? ($answer->digest ?? '') : '',
             flags: [
-                ...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline),
+                ...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline, $latestId),
                 ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : []),
                 // What the law pays apart, for RH to pay it (criterios 2.5 and 2.9): the hours stay where 2.9 counts them.
                 ...($holiday && $day->workedMinutes > 0 ? [self::HOLIDAY_WORKED] : []),
@@ -528,15 +545,14 @@ final readonly class BuildAuthorityReport
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline
      * @return list<string>
      */
-    private static function flags(array $marks, DayHours $day, int $overtime, int $triple, WeekSummary $week, array $offline): array
+    private static function flags(array $marks, DayHours $day, int $overtime, int $triple, WeekSummary $week, array $offline, ?string $latestId): array
     {
         if ($marks === []) {
             return ['Sin marcas vigentes'];
         }
 
-        // A day that started today, where it started, is still being worked (as «Mi semana» says): not missing its end yet.
-        $today = CarbonImmutable::now($marks[0]->timezone)->toDateString();
-        $open = WorkedDay::missingEnd($marks) && $marks[0]->type === MarkType::Start && $day->date->toDateString() === $today;
+        // A day the person is still working, as «Mi semana» says, by the date where it started: not missing its end yet.
+        $open = WorkedDay::missingEnd($marks) && WorkedDay::stillOpen($marks, $day->date, $latestId, $marks[0]->timezone);
 
         $fromOffline = array_filter(array_map(fn (AttendanceMark $mark): ?array => $offline[$mark->id] ?? null, $marks));
         // Only a mark that is itself made without a connection waits for review (or was verified): a correction of one does not.

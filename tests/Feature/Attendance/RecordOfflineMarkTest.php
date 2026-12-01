@@ -506,6 +506,35 @@ describe('what is refused', function (): void {
             ->and($after->status)->toBe('rejected');
     })->with(['passkey', 'device_key']);
 
+    it('refuses a start declared after the day the person left, though RH recorded the departure later, and keeps the one of that day', function (string $declared, string $status): void {
+        // RH records today, the 9th, that Ana left on the 4th; her phone delivers what it kept. Mexico City is UTC-6.
+        $mark = romMark(['issued' => '2026-11-03 12:00:00', 'declared' => $declared]);
+        resolve(DeactivateEmployee::class)->handle($this->ana['employee'], effectiveOn: CarbonImmutable::parse('2026-11-04'));
+
+        $outcome = romDeliver($mark, '15:00:00');
+
+        expect($outcome->status)->toBe($status)
+            ->and($outcome->reason)->toBe($status === 'received' ? null : 'person_inactive')
+            ->and(AttendanceOfflineMark::query()->sole()->outcome)->toBe($status === 'received' ? 'accepted' : 'rejected')
+            ->and(AttendanceMark::query()->count())->toBe($status === 'received' ? 1 : 0);
+    })->with([
+        'two days ago' => ['2026-11-07 14:00:00', 'rejected'],
+        'the first minute of the day after' => ['2026-11-05 06:00:00', 'rejected'],
+        'the last second of the day they left' => ['2026-11-05 05:59:59', 'received'],
+        'the day before' => ['2026-11-03 14:00:00', 'received'],
+    ]);
+
+    it('keeps the end of a night shift that started the day the person left', function (): void {
+        $start = romMark(['issued' => '2026-11-04 12:00:00', 'declared' => '2026-11-05 04:00:00']);
+        $end = romMark(['issued' => '2026-11-04 12:00:00', 'declared' => '2026-11-05 12:00:00', 'type' => MarkType::End, 'seq' => 1]);
+        $late = romMark(['issued' => '2026-11-04 12:00:00', 'declared' => '2026-11-06 14:00:00', 'seq' => 2]);
+        resolve(DeactivateEmployee::class)->handle($this->ana['employee'], effectiveOn: CarbonImmutable::parse('2026-11-04'));
+
+        $outcomes = array_map(fn (OfflineSubmission $mark): string => romDeliver($mark, '2026-11-06 15:00:00')->status, [$start, $end, $late]);
+
+        expect($outcomes)->toBe(['received', 'received', 'rejected']);
+    });
+
     it('does not reject a mark for a version of the agreement published while the phone was without a connection', function (): void {
         // The ticket is of 8 November; version 2 of the text appears on the 9th and Ana only accepted version 1.
         DB::table('attendance_agreements')->insert(['id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'version' => 2, 'body' => 'Texto nuevo', 'created_at' => romAt('12:00:00')]);

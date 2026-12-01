@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Seating\Support;
 
+use App\Modules\Seating\Enums\RegulationStep;
 use App\Modules\Seating\Enums\RowState;
 use Carbon\CarbonImmutable;
 
@@ -13,6 +14,9 @@ use Carbon\CarbonImmutable;
  */
 final readonly class ComplianceRow
 {
-    /** `$reason`: why it does not apply, in lower case; null when it does. */
-    public function __construct(public string $key, public RowState $state, public int $count = 0, public ?CarbonImmutable $since = null, public ?string $reason = null) {}
+    /**
+     * `$reason`: why it does not apply, in lower case; null when it does. `$step`: the one step of the regulation that is missing
+     * (R10); null when none is, or when it is everything from the start.
+     */
+    public function __construct(public string $key, public RowState $state, public int $count = 0, public ?CarbonImmutable $since = null, public ?string $reason = null, public ?RegulationStep $step = null) {}
 }

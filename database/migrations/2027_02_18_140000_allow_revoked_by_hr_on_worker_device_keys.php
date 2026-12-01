@@ -19,6 +19,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        // The key stays revoked, since the same moment, under the closest reason the older rule knows: RH ended the access.
+        DB::table('worker_device_keys')->where('revoked_reason', 'revoked_by_hr')->update(['revoked_reason' => 'reissued']);
+
         DB::unprepared(<<<'SQL'
             ALTER TABLE worker_device_keys
                 DROP CONSTRAINT worker_device_keys_revoked_reason_valid,

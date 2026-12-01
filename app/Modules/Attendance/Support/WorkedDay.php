@@ -85,6 +85,19 @@ final class WorkedDay
     }
 
     /**
+     * The day the person is still working: its last mark is the last one they have, from yesterday on (a night shift ends the day
+     * after it started). It is not missing its end yet.
+     *
+     * @param  list<AttendanceMark>  $marks  the day's marks, in order of time
+     * @param  string|null  $latestId  the person's last effective mark
+     */
+    public static function stillOpen(array $marks, CarbonImmutable $date, ?string $latestId, string $timezone): bool
+    {
+        return $marks !== [] && end($marks)->id === $latestId
+            && $date->toDateString() >= CarbonImmutable::now($timezone)->subDay()->toDateString();
+    }
+
+    /**
      * The minutes of the day's breaks: from each break's start to the next mark (its end, or the day's end when the person
      * closed the day during it). What minutes() leaves out between marks. A stretch a new start follows lost its end: it
      * counts nothing.

@@ -10,13 +10,16 @@ que revisa solo la landing: si Horizon o el scheduler mueren, la landing sigue e
 
 | Respuesta | Cuándo |
 |---|---|
-| `200` `{"status":"ok","queues":"running","scheduler":"on_time"}` | Horizon procesa y el scheduler latió en los últimos 15 minutos |
-| `503` `{"status":"failing",…}` | Cualquiera de los dos falla |
+| `200` `{"status":"ok","queues":"running","scheduler":"on_time"}` | Horizon procesa, el scheduler latió en los últimos 15 minutos y Postgres responde |
+| `503` `{"status":"failing",…}` | Cualquiera de los tres falla (nunca 500) |
 
 - `queues`: `running`, `paused` (alguien corrió `horizon:pause`), `inactive` (no hay supervisor: el contenedor `horizon` cayó) o
   `unreachable` (Valkey no responde).
 - `scheduler`: `on_time` o `late`. El comando `schedule:heartbeat` corre cada 5 minutos y escribe el log `schedule.heartbeat` y
   su marca en la caché; pasados 15 minutos enteros sin marca, `late`. Es el mismo criterio de la consola («Salud del sistema»).
+  `unreachable` si la caché que guarda la marca no responde (en producción vive en Postgres).
+- `database`: solo aparece, como `unreachable`, cuando Postgres no responde.
+- No abre sesión ni manda cookies: preguntar cada minuto no deja filas en `sessions`.
 - Nunca dice nombres de colas, conteos, trabajos, empresas ni personas. `Cache-Control: no-store` (Cloudflare no la guarda) y
   `throttle:60,1` por dirección.
 - `/up` sigue siendo el healthcheck de los contenedores (Laravel, solo dice que PHP arranca). **No** apuntes el healthcheck de

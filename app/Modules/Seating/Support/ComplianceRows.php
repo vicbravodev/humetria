@@ -8,6 +8,7 @@ use App\Modules\Instruments\Data\RiskLevel;
 use App\Modules\Instruments\Data\SeatPlacement;
 use App\Modules\Seating\Enums\MeasureStatus;
 use App\Modules\Seating\Enums\RegulationStatus;
+use App\Modules\Seating\Enums\RegulationStep;
 use App\Modules\Seating\Enums\RowState;
 use App\Modules\Seating\Enums\SeatCondition;
 use App\Modules\Seating\Enums\SeatUse;
@@ -232,11 +233,22 @@ final readonly class ComplianceRows
     {
         $regulation = $facts->regulation;
 
-        if ($regulation === null || count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) < 4 || in_array($regulation->status, [RegulationStatus::Draft, RegulationStatus::Signed], true)) {
+        if ($regulation === null) {
             return $this->row('r10', 1);
         }
 
-        return $this->row('r10', 0, $regulation->status === RegulationStatus::Distributed ? 0 : 1);
+        $complete = count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) >= 4;
+        $step = match (true) { // @pest-mutate-ignore: TrueToFalse
+            ! $complete => RegulationStep::Complete,
+            $regulation->status === RegulationStatus::Draft => RegulationStep::Sign,
+            $regulation->status === RegulationStatus::Signed => RegulationStep::Deposit,
+            $regulation->status === RegulationStatus::Deposited => RegulationStep::Distribute,
+            default => null,
+        };
+        $inForce = $step === RegulationStep::Distribute;
+
+        // An incomplete draft is missing everything from the start: it has no one step to name.
+        return $this->row('r10', (int) ($step !== null && ! $inForce), (int) $inForce, step: ! $complete && $regulation->status === RegulationStatus::Draft ? null : $step);
     }
 
     /**
@@ -310,13 +322,13 @@ final readonly class ComplianceRows
      * A row is missing while `$missing` is above none, with a warning while `$warning` is, and met otherwise; its count is
      * what is behind its state. With `$nothingToCheck` there is nothing registered to judge it by, so it is pending: never met. With `$notApplicable` (positions are placed, none needs the requirement) it does not apply.
      */
-    private function row(string $key, int $missing, int $warning = 0, ?CarbonImmutable $since = null, bool $nothingToCheck = false, bool $notApplicable = false): ComplianceRow
+    private function row(string $key, int $missing, int $warning = 0, ?CarbonImmutable $since = null, bool $nothingToCheck = false, bool $notApplicable = false, ?RegulationStep $step = null): ComplianceRow
     {
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $nothingToCheck => new ComplianceRow($key, RowState::Pending),
             $notApplicable => new ComplianceRow($key, RowState::NotApplicable, reason: self::NO_AWAY),
-            $missing > 0 => new ComplianceRow($key, RowState::Missing, $missing, $since),
-            $warning > 0 => new ComplianceRow($key, RowState::Warning, $warning, $since),
+            $missing > 0 => new ComplianceRow($key, RowState::Missing, $missing, $since, step: $step),
+            $warning > 0 => new ComplianceRow($key, RowState::Warning, $warning, $since, step: $step),
             default => new ComplianceRow($key, RowState::Met),
         };
     }

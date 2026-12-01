@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Actions;
 
 use App\Models\User;
+use App\Modules\Billing\Contracts\AccessRenewals;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Notifications\AccessEnding;
@@ -18,14 +19,14 @@ use Illuminate\Support\Facades\Notification;
 /**
  * Each morning, tells the owner of a company and the superadmins that its access (its «Activa hasta», or its trial) ends soon:
  * once seven days before its last day and once the day before, by the day of Mexico City. A date that moves is told again when
- * the new one comes near; a company a person stopped, or the demo, is not told. A missed morning is made up by the next.
+ * the new one comes near; a company a person stopped, the demo, or one whose subscription renews itself is not told. A missed morning is made up by the next.
  */
 final readonly class WarnAccessEnding
 {
     /** The days before the last day at which the company is told, farthest first. */
     private const array MARKS = [7, 1];
 
-    public function __construct(private DemoCompanies $demos) {}
+    public function __construct(private DemoCompanies $demos, private AccessRenewals $renewals) {}
 
     /** @return int companies warned */
     public function handle(): int
@@ -50,7 +51,7 @@ final readonly class WarnAccessEnding
             $lastDay = $endsAt->setTimezone($timezone)->subMicrosecond()->startOfDay();
             $mark = $this->mark((int) $today->diffInDays($lastDay));
 
-            if ($mark !== null && $this->claim($tenant, $endsAt, $mark)) {
+            if ($mark !== null && ! $this->renewals->renewsPast($tenant->id, $endsAt) && $this->claim($tenant, $endsAt, $mark)) {
                 $this->tell($tenant, $lastDay, $tenant->active_until === null);
                 Log::info('tenant.access_ending_warned', ['tenant_id' => $tenant->id, 'days' => $mark, 'ends_at' => $endsAt->toIso8601String()]);
                 $warned++;
