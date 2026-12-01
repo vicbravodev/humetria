@@ -7,7 +7,6 @@ declare(strict_types=1);
  * WorkerAccess design, goal 1). No text may still send them to a personal link of their own, or warn them not to share it.
  */
 it('never sends the person to a personal link of their own, nor tells them not to share it', function (): void {
-    // frontendSourceFiles() leaves out the zz-probe-* folders FrontendArchitectureTest creates and deletes in parallel.
     $promising = [];
 
     foreach (frontendSourceFiles() as $file) {

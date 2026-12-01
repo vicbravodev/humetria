@@ -8,8 +8,7 @@ use App\Modules\Demos\Support\TourCatalog;
 function tourAnchorsIn(string $glob, string $pattern): array
 {
     $found = [];
-    // The lint probes of FrontendArchitectureTest come and go under components/ while this runs (frontendSourceFiles).
-    $files = array_filter(glob(dirname(__DIR__, 2).'/'.$glob, GLOB_BRACE) ?: [], fn (string $file): bool => ! str_contains($file, '/zz-probe-'));
+    $files = glob(dirname(__DIR__, 2).'/'.$glob, GLOB_BRACE) ?: [];
 
     foreach ($files as $file) {
         preg_match_all($pattern, (string) file_get_contents($file), $matches);
@@ -37,7 +36,7 @@ it('runs exactly one tour runner per page: the dock owns it, the bare component 
         fn (string $file): string => str_replace($root.'/', '', $file),
         array_values(array_filter(
             glob($root.'/{pages,layouts,components}/{*,*/*,*/*/*}.tsx', GLOB_BRACE) ?: [],
-            fn (string $file): bool => ! str_contains($file, '/zz-probe-') && str_contains((string) file_get_contents($file), '<FirstStepsTour'),
+            fn (string $file): bool => str_contains((string) file_get_contents($file), '<FirstStepsTour'),
         )),
     );
 
