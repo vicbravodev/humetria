@@ -8,7 +8,6 @@ use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantChannel;
 use App\Modules\Tenancy\Support\OwnerNotices;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -34,22 +33,20 @@ final readonly class AskOwnersToReaccept
             ->when($this->demos->id(), fn ($query, string $demo) => $query->whereKeyNot($demo))
             ->orderBy('id')->get();
 
+        // Told first, marked after: a mail that could not go out is asked again the next morning (the schedule runs it on one
+        // server without overlapping, so no two runs tell the same company).
         foreach ($tenants as $tenant) {
-            if ($this->claim($tenant, $version)) {
-                $this->notices->whatsAppConsentChanged($tenant);
-                Log::info('tenancy.whatsapp_consent_asked', ['tenant_id' => $tenant->id, 'version' => $version]);
-                $asked++;
-            }
+            $this->notices->whatsAppConsentChanged($tenant);
+            $this->mark($tenant, $version);
+            Log::info('tenancy.whatsapp_consent_asked', ['tenant_id' => $tenant->id, 'version' => $version]);
+            $asked++;
         }
 
         return $asked;
     }
 
-    /** Takes the right to ask for this version, in one statement: true for the one run that may. */
-    private function claim(Tenant $tenant, string $version): bool
+    private function mark(Tenant $tenant, string $version): void
     {
-        return DB::table('tenant_channels')->where('tenant_id', $tenant->id)->where('channel', 'whatsapp')
-            ->where(fn (Builder $query): Builder => $query->whereNull('consent_asked_version')->orWhere('consent_asked_version', '<>', $version))
-            ->update(['consent_asked_version' => $version]) === 1;
+        DB::table('tenant_channels')->where('tenant_id', $tenant->id)->where('channel', 'whatsapp')->update(['consent_asked_version' => $version]);
     }
 }

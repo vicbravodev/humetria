@@ -99,6 +99,29 @@ it('mails the owner of each paused company once per version, and again for a new
     Notification::assertSentToTimes($currentOwner, WhatsAppConsentChanged::class, 1);
 });
 
+it('asks again the next morning when the mail could not be sent', function (): void {
+    whatsAppAccepted($this->tenant, '2026-11-18');
+    Notification::swap(new class implements Illuminate\Contracts\Notifications\Dispatcher
+    {
+        public function send($notifiables, $notification): void
+        {
+            throw new RuntimeException('The queue is down.');
+        }
+
+        public function sendNow($notifiables, $notification, ?array $channels = null): void
+        {
+            throw new RuntimeException('The queue is down.');
+        }
+    });
+
+    expect(fn () => resolve(AskOwnersToReaccept::class)->handle())->toThrow(RuntimeException::class);
+
+    Notification::fake();
+
+    expect(resolve(AskOwnersToReaccept::class)->handle())->toBe(1);
+    Notification::assertSentToTimes($this->owner, WhatsAppConsentChanged::class, 1);
+});
+
 it('says in the mail that WhatsApp is paused and everything goes by mail until the owner accepts', function (): void {
     $mail = (new WhatsAppConsentChanged(App\Modules\Tenancy\Support\CompanyDirectory::summaryOf($this->tenant)))->toMail($this->owner);
 

@@ -35,7 +35,7 @@ final readonly class WhatsAppConsentPending implements PendingWork
 
     public function items(User $user, int $limit): array
     {
-        if ($limit < 1 || ! $this->paused()) {
+        if (! $this->paused()) {
             return [];
         }
 
@@ -44,7 +44,8 @@ final readonly class WhatsAppConsentPending implements PendingWork
             'Aceptar el texto nuevo de WhatsApp',
             null,
             null,
-            // The current version is the day its words took effect: since then the company waits.
+            // The current version is the day its words took effect: since then the company waits (Pendientes reads a day
+            // still ahead as today).
             config()->string('whatsapp.consent.version'),
             null,
             route('tenant.channels.edit', ['tenant' => $this->companies->current()->slug], false),
