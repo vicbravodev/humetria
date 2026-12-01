@@ -40,8 +40,8 @@ beforeEach(function (): void {
     $this->travelTo('2026-11-05 18:00:00');
     Queue::fake();
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana Solís', 'email' => 'ana@acme.test']);
-    $this->carla = memberOf($this->tenant, TenantRole::Accounting);
-    $this->owner = ownerOf($this->tenant);
+    $this->carla = accountantOf($this->tenant);
+    $this->owner = inRoster(ownerOf($this->tenant), $this->tenant);
 });
 
 /**
@@ -152,7 +152,7 @@ it('accounting_cannot_reject_a_whole_reimbursement: its receipts are rejected on
 
 it('lets one accountant decide: the second one is told it was answered', function (): void {
     $request = toRelease();
-    $other = memberOf($this->tenant, TenantRole::Accounting);
+    $other = accountantOf($this->tenant);
     release($request, Decider::accountant($this->carla->id));
 
     expect(fn () => release($request, Decider::accountant($other->id)))->toThrow(AlreadyDecided::class)
@@ -174,7 +174,81 @@ it('never lets an accountant decide what they asked for themself; another accoun
         ->and(fn () => rejectWhole($request, Decider::accountant($this->carla->id)))->toThrow(AuthorizationException::class);
     expect($request->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
 
-    expect(release($request, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id))->status)->toBe(RequestStatus::Released);
+    expect(release($request, Decider::accountant(accountantOf($this->tenant)->id))->status)->toBe(RequestStatus::Released);
+});
+
+// Money A4 (auditoría 2026-11-30): whoever decides at accounting is told apart from whoever asked only through the roster.
+// Without an active person of the company with their email, they could be anyone, so they decide nothing (save the owner
+// alone, final ruling #6). An email is one person per company (employees_tenant_email_unique).
+it('lets no one decide at accounting whom the roster cannot tell apart from the person who asked', function (Closure $by): void {
+    $request = toRelease();
+    $by = $by();
+
+    expect(fn () => release($request, $by))->toThrow(AuthorizationException::class)
+        ->and(fn () => rejectWhole($request, $by))->toThrow(AuthorizationException::class)
+        ->and(resolve(AccountingStep::class)->mayDecide($by->userId ?? 0, $request->employee_id))->toBeFalse();
+    expect($request->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
+})->with([
+    'an accountant without a person of the company with their email' => [fn () => Decider::accountant(memberOf(test()->tenant, TenantRole::Accounting)->id)],
+    'an accountant whose person was deactivated' => [function (): Decider {
+        $user = accountantOf(test()->tenant);
+        Employee::query()->where('email', $user->email)->update(['deactivated_at' => now()]);
+
+        return Decider::accountant($user->id);
+    }],
+    'the person who asked, deactivated since, with an account of their email' => [function (): Decider {
+        test()->ana->update(['deactivated_at' => now()]);
+        $user = memberOf(test()->tenant, TenantRole::Accounting);
+        $user->forceFill(['email' => 'ANA@acme.test'])->save();
+
+        return Decider::accountant($user->id);
+    }],
+    'an accountant whose person is of another company' => [function (): Decider {
+        $user = memberOf(test()->tenant, TenantRole::Accounting);
+        Employee::factory()->create(['email' => $user->email]);
+
+        return Decider::accountant($user->id);
+    }],
+    'the owner without a person of the company, while someone else approves as accounting' => [function (): Decider {
+        Employee::query()->where('email', test()->owner->email)->delete();
+
+        return Decider::owner(test()->owner->id);
+    }],
+]);
+
+it('lets the owner alone decide at accounting with no person of the company: nobody else could', function (): void {
+    DB::table('model_has_roles')->where('model_id', $this->carla->id)->delete();
+    Employee::query()->where('email', $this->owner->email)->delete();
+
+    expect(release(toRelease(), Decider::owner($this->owner->id))->status)->toBe(RequestStatus::Released);
+});
+
+it('lets the owner decide in place of an accountant the roster cannot tell apart, as if alone: somebody always can', function (): void {
+    Employee::query()->where('email', $this->carla->email)->delete();
+    Employee::query()->where('email', $this->owner->email)->delete();
+    $request = toRelease();
+
+    expect(fn () => release($request, Decider::accountant($this->carla->id)))->toThrow(AuthorizationException::class)
+        ->and(release($request, Decider::owner($this->owner->id))->status)->toBe(RequestStatus::Released);
+});
+
+it('lets an accountant who was the manager of whoever asked decide at accounting too: it is not what they asked for', function (): void {
+    $boss = Employee::query()->where('email', $this->carla->email)->sole();
+    $request = toRelease();
+    ExpenseApproval::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'approver_employee_id' => $boss->id]);
+
+    expect(release($request, Decider::accountant($this->carla->id))->status)->toBe(RequestStatus::Released);
+});
+
+it('tells an accountant the roster cannot tell apart why they cannot decide, and lists them nothing to approve', function (): void {
+    $request = toRelease();
+    $stranger = memberOf($this->tenant, TenantRole::Accounting);
+
+    $this->actingAs($stranger)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('canDecide', false)->where('ownRequest', false)->where('unlinked', true));
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('canDecide', true)->where('unlinked', false));
+    $this->actingAs($stranger)->post(route('tenant.expenses.requests.release', [$this->tenant, $request]))->assertForbidden();
 });
 
 it('keeps the owner deciding in place of accounting in the audit trail, never with the reason', function (bool $releases): void {

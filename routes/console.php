@@ -49,6 +49,7 @@ use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Telework\Actions\RemindUnansweredAccidents;
 use App\Modules\Telework\Actions\ScheduleReviews;
 use App\Modules\Telework\Actions\SendTeleworkDigests;
+use App\Modules\Tenancy\Actions\WarnAccessEnding;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
@@ -258,13 +259,18 @@ Artisan::command('billing:measure-storage', function (MeasureStorage $measure): 
 
 // After the day is closed and the limits recounted: sum the real size of the files of every company.
 Schedule::command('billing:measure-storage')->dailyAt('03:45')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Artisan::command('tenancy:warn-access-ending', function (WarnAccessEnding $warn): void {
+    $this->info('Avisos: '.$warn->handle());
+})->purpose('Tell the owner and the superadmins, 7 days and 1 day before, that a company\'s access or trial ends');
+Schedule::command('tenancy:warn-access-ending')->dailyAt('09:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Artisan::command('billing:renew', function (RenewSubscriptions $renew): void {
     $summary = $renew->handle();
     $this->info("Borradores: {$summary->drafted}; ya hechos: {$summary->alreadyDrafted}; planes terminados: {$summary->ended}; omitidas: ".count($summary->skipped));
 })->purpose('At the cut, end the cancellations scheduled for it and draft the month of every company that pays, for a person to review and issue');
 
-// The cut is the first of the month, Mexico City. Running it again changes nothing, so a retry or a late start is safe.
-Schedule::command('billing:renew')->monthlyOn(1, '02:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// The cut is the first of the month, Mexico City, but it runs every night: a run again changes nothing, so a night the scheduler
+// missed is made up by the next one, and a plan that starts mid-month gets its prorated first month the night after.
+Schedule::command('billing:renew')->dailyAt('02:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Artisan::command('billing:notify', function (SendBillingNotices $notices): void {
     $this->info('Avisos: '.$notices->handle());
 })->purpose('Email each account the next amount and the loss of the channel discount before the cut, and a balance past due; once each');

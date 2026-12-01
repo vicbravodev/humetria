@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Support;
 
 use App\Modules\Organization\Events\EmployeeMoved;
+use App\Modules\Organization\Events\EmployeeStartDateChanged;
 use App\Modules\Organization\Models\Employee;
 
 /**
@@ -45,6 +46,15 @@ final class Placement
     {
         if ($from !== null && $to !== null && $to !== $from) {
             event(new EmployeeMoved($employee->tenant_id, $employee->id, $from, $to));
+        }
+    }
+
+    /** Announces that the dates that count the person's years changed, right after the save that changed them. */
+    public static function announceStartDate(Employee $employee): void
+    {
+        fwrite(STDERR, json_encode($employee->getChanges())."\n");
+        if ($employee->wasChanged(['hired_on', 'seniority_on'])) {
+            event(new EmployeeStartDateChanged($employee->tenant_id, $employee->id));
         }
     }
 }

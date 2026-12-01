@@ -4,7 +4,7 @@ import GroupMapTable from '@/components/engagement/results/group-map-table';
 import CountTabs from '@/components/humetria/count-tabs';
 import { useEngagementRoutes } from '@/hooks/use-engagement-routes';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { mapColumns } from '@/lib/engagement/results';
+import { hasProtectedScore, mapColumns } from '@/lib/engagement/results';
 import type { EngagementResults } from '@/types';
 
 /**
@@ -58,7 +58,13 @@ export default function GroupMap({ results }: { results: EngagementResults }) {
                         groups={results.groups}
                         hasHidden={results.hasHidden}
                     />
-                    <GroupMapLegend hasHidden={results.hasHidden} />
+                    <GroupMapLegend
+                        hasHidden={results.hasHidden}
+                        hasProtected={hasProtectedScore(
+                            results.groups,
+                            columns,
+                        )}
+                    />
                 </>
             )}
         </section>

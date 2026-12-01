@@ -20,6 +20,11 @@ resultados agregados. Este módulo existe sobre una promesa: **nadie en la empre
   ningún texto promete ocultar: avisa que el resultado de un grupo muy pequeño podría permitir identificar respuestas. Los comentarios exigen 10 personas que escribieron (`ENGAGEMENT_MIN_COMMENTS`; cada persona escribe a lo más un texto por pregunta, así que se cuenta la pregunta con más textos, sin ligar un comentario con otro) y el
   índice de recomendación y las tendencias 30 (`ENGAGEMENT_MIN_TREND`); esas dos llaves no pueden bajar de su piso.
   Nunca se muestra el conteo exacto de un grupo oculto, y los resultados solo existen con la encuesta cerrada.
+- **Cortes sin resta.** Antes de cortar, las celdas (centro, área, antigüedad, jefe) se generalizan (`App\Support\CellGeneralizer`)
+  para que dos grupos de atributos distintos nunca difieran por 1 a 4 personas. Como se puede saltar una pregunta, cada
+  pregunta de un grupo cuenta su propio corte, solo de quienes la contestaron (`SurveyResults::itemRows`): un grupo visible
+  puede tener una pregunta protegida, y con ella el tema o el índice que la promedian; la leyenda del mapa dice por qué.
+  Lo mismo para las preguntas sobre el jefe de cada equipo.
 - **El jefe nunca lee comentarios.** Recibe únicamente el resumen de IA, generado una vez al cierre. Si la IA falla o
   está apagada, no hay resumen: jamás se cae al texto original. RH lee los originales solo desde 10 personas que escribieron, y quien
   tiene el rol `viewer` solo ve el resumen.

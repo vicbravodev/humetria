@@ -74,7 +74,7 @@ it('queues one invitation per active person of the center without a key, skippin
 
     inviteCenter($this->plant->id)
         ->assertRedirect(route('tenant.worker-access.index', 'acme'))
-        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Enviamos 2 invitaciones. 1 persona no tiene correo: crea su enlace desde su renglón y entrégaselo.']);
+        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Estamos enviando 2 invitaciones. 1 persona no tiene correo: crea su enlace desde su renglón y entrégaselo.']);
 
     Queue::assertPushed(SendWorkerInvitation::class, fn (SendWorkerInvitation $job): bool => $job->tenantId === $this->tenant->id && $job->userId === $this->hr->id);
     expect(invitedPeople())->toEqualCanonicalizing([$this->ana->id, $this->carla->id])
@@ -222,6 +222,37 @@ it('logs ids only and fails the job when the email cannot be sent', function ():
     Log::shouldHaveReceived('error')->once()->with('worker_access.invitation_email_failed', ['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
 });
 
+it('leaves no link that opens when the email fails, so the retry sends a new one and the person is not counted as invited', function (): void {
+    app()->forgetInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::clearResolvedInstance(Illuminate\Notifications\ChannelManager::class);
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
+    $job = new SendWorkerInvitation($this->tenant->id, $this->ana->id, $this->hr->id);
+    Log::spy();
+
+    expect(fn () => app()->call($job->handle(...)))->toThrow(Symfony\Component\Mailer\Exception\TransportException::class)
+        ->and(WorkerAccessLink::issuedWaiting([$this->ana->id]))->toBe([]);
+    $revoked = WorkerAccessLink::query()->sole();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_revoked_unsent' && $context === ['link_id' => $revoked->id, 'employee_id' => $this->ana->id])->once();
+
+    // The mail server is back by the retry: the person gets a link that opens.
+    Notification::fake();
+    app()->call($job->handle(...));
+
+    Notification::assertSentOnDemandTimes(WorkerInvitation::class, 1);
+    expect(WorkerAccessLink::issuedWaiting([$this->ana->id])[$this->ana->id]->open())->toBeTrue();
+});
+
+it('is invited again by the next batch when every try of the email failed: a link that never arrived does not count as one that opens', function (): void {
+    app()->forgetInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::clearResolvedInstance(Illuminate\Notifications\ChannelManager::class);
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
+    expect(fn () => app()->call((new SendWorkerInvitation($this->tenant->id, $this->ana->id, $this->hr->id))->handle(...)))->toThrow(Symfony\Component\Mailer\Exception\TransportException::class);
+    Queue::fake();
+
+    expect(resolve(InviteCenter::class)->handle($this->plant->id, $this->hr->id))->toMatchArray(['sent' => 2, 'with_link' => 0])
+        ->and(invitedPeople())->toEqualCanonicalizing([$this->ana->id, $this->carla->id]);
+});
+
 it('writes the batch to the audit trail before queueing anything, so a failed audit leaves no job behind', function (): void {
     Queue::fake();
     AuditEntry::creating(function (): never {
@@ -241,7 +272,7 @@ it('leaves alone who already has a link that still opens: the batch queues nobod
     $bobLink = waitingLink($this->bob->id);
 
     inviteCenter($this->plant->id)
-        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Enviamos 2 invitaciones. Omitimos 2 personas que ya tenían un enlace vigente.']);
+        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Estamos enviando 2 invitaciones. Omitimos 2 personas que ya tenían un enlace vigente.']);
 
     expect(invitedPeople())->toEqualCanonicalizing([$this->ana->id, $this->carla->id])
         ->and(WorkerAccessLink::query()->whereNull('revoked_at')->pluck('id')->all())->toEqualCanonicalizing([$evaLink->id, $bobLink->id])
@@ -266,7 +297,7 @@ it('invites again who has a link that expired, was used or is only one they aske
     waitingLink($this->carla->id)->forceFill(['used_at' => now()])->save();
     WorkerAccessLink::factory()->requested()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->carla->id]);
 
-    inviteCenter($this->plant->id)->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Enviamos 2 invitaciones. 1 persona no tiene correo: crea su enlace desde su renglón y entrégaselo.']);
+    inviteCenter($this->plant->id)->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Estamos enviando 2 invitaciones. 1 persona no tiene correo: crea su enlace desde su renglón y entrégaselo.']);
 
     $queued = invitedPeople();
     expect($queued)->toEqualCanonicalizing([$this->ana->id, $this->carla->id]);
@@ -286,4 +317,12 @@ it('only counts the links of the company: another company\'s waiting link does n
     inviteCenter($this->plant->id);
 
     Queue::assertPushed(SendWorkerInvitation::class, 2);
+});
+
+it('gives a failed invitation two more tries, a minute and five minutes later, and blocks a second one for an hour', function (): void {
+    $job = new SendWorkerInvitation($this->tenant->id, $this->ana->id, $this->hr->id);
+
+    expect($job->tries)->toBe(3)
+        ->and($job->backoff)->toBe([60, 300])
+        ->and($job->uniqueFor)->toBe(3600);
 });

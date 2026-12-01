@@ -127,7 +127,11 @@ describe('the road of a person to their key', () => {
 
 describe('what comes next for a person', () => {
     it('is to invite them when they have an email, or to hand the link over when they do not', () => {
-        const base = { status: 'not_invited' as const, link: null };
+        const base = {
+            status: 'not_invited' as const,
+            link: null,
+            reachableByWhatsApp: false,
+        };
 
         expect(nextForPerson({ ...base, hasEmail: true })).toBe(
             'Tiene correo registrado: se le puede invitar.',
@@ -135,6 +139,13 @@ describe('what comes next for a person', () => {
         expect(nextForPerson({ ...base, hasEmail: false })).toBe(
             'Sin correo no podemos enviarle la invitación: crea su enlace y entrégaselo.',
         );
+        expect(
+            nextForPerson({
+                ...base,
+                hasEmail: false,
+                reachableByWhatsApp: true,
+            }),
+        ).toBe('Sin correo, pero le llega por WhatsApp: se le puede invitar.');
     });
 
     it('is to wait for an open invitation, and to send another once it expired', () => {
@@ -145,12 +156,18 @@ describe('what comes next for a person', () => {
         };
 
         expect(
-            nextForPerson({ status: 'invited', hasEmail: true, link: open }),
+            nextForPerson({
+                status: 'invited',
+                hasEmail: true,
+                reachableByWhatsApp: false,
+                link: open,
+            }),
         ).toBe('Esperando que abra su invitación.');
         expect(
             nextForPerson({
                 status: 'not_invited',
                 hasEmail: true,
+                reachableByWhatsApp: false,
                 link: { ...open, state: 'expired', hoursLeft: null },
             }),
         ).toBe('La invitación ya no abre: envía otra.');
@@ -158,7 +175,12 @@ describe('what comes next for a person', () => {
 
     it('is nothing for someone with a key', () => {
         expect(
-            nextForPerson({ status: 'with_key', hasEmail: true, link: null }),
+            nextForPerson({
+                status: 'with_key',
+                hasEmail: true,
+                reachableByWhatsApp: false,
+                link: null,
+            }),
         ).toBeNull();
     });
 });
@@ -166,16 +188,46 @@ describe('what comes next for a person', () => {
 describe('revoking a key and reissuing an access', () => {
     it('says what revoking a key stops, what is kept, and that a lost phone is a reissue', () => {
         expect(revokeKeyText('Ana López', 'Pixel 8')).toBe(
-            'Con «Pixel 8» Ana López ya no podrá entrar ni marcar. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso: también cierra las sesiones que tenga abiertas.',
+            'Con «Pixel 8» Ana López ya no podrá entrar ni marcar. Se cierran sus sesiones abiertas y su app deberá activarse otra vez para marcar sin conexión; entra de nuevo con sus otras llaves. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso.',
         );
     });
 
     it('says that reissuing stops every key and session, and where the new link goes', () => {
-        expect(reissueText({ name: 'Ana López', hasEmail: true }, 48)).toBe(
+        expect(
+            reissueText(
+                {
+                    name: 'Ana López',
+                    hasEmail: true,
+                    reachableByWhatsApp: false,
+                },
+                48,
+            ),
+        ).toBe(
             'Todas las llaves de Ana López dejan de servir y se cierran sus sesiones abiertas. Le llega a su correo un enlace nuevo para crear su llave otra vez; funciona una vez y vence en 48 h.',
         );
-        expect(reissueText({ name: 'Bob Díaz', hasEmail: false }, 24)).toBe(
+        expect(
+            reissueText(
+                {
+                    name: 'Bob Díaz',
+                    hasEmail: false,
+                    reachableByWhatsApp: false,
+                },
+                24,
+            ),
+        ).toBe(
             'Todas las llaves de Bob Díaz dejan de servir y se cierran sus sesiones abiertas. No tiene correo: verás el enlace nuevo una sola vez para entregárselo; funciona una vez y vence en 24 h.',
+        );
+        expect(
+            reissueText(
+                {
+                    name: 'Eva Ríos',
+                    hasEmail: false,
+                    reachableByWhatsApp: true,
+                },
+                48,
+            ),
+        ).toBe(
+            'Todas las llaves de Eva Ríos dejan de servir y se cierran sus sesiones abiertas. Le llega por WhatsApp un enlace nuevo para crear su llave otra vez; funciona una vez y vence en 48 h.',
         );
     });
 });

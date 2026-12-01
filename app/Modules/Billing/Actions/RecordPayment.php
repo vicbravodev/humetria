@@ -21,8 +21,8 @@ final readonly class RecordPayment
 
     /**
      * Records a transfer of the account and applies it to issued statements of that account, in whole or in part; what is not
-     * applied stays unapplied. It changes nothing of any company's access, dates, restriction or modules: paying is not
-     * activating.
+     * applied stays unapplied. A statement it pays in full gives its company access to the end of that month (D2); it never
+     * lifts a restriction nor touches modules.
      *
      * @throws InvalidPayment
      */

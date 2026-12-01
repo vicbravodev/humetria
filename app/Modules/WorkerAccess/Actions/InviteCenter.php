@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -17,12 +18,12 @@ use Illuminate\Support\Facades\Log;
 /**
  * RH invites every active person of a center in use with no key in use and no link RH issued that still opens: one queued
  * job each, which makes the link in the worker (see SendWorkerInvitation). Who already has a link that opens keeps it
- * (resending is the one-by-one action), and is counted. A person with no email is left for RH to hand theirs over one by
- * one, and counted. The batch goes to the audit trail once, with counts only.
+ * (resending is the one-by-one action), and is counted. A person no channel reaches (no email, and no WhatsApp for them) is
+ * left for RH to hand theirs over one by one, and counted as `without_email`. The batch goes to the audit trail once, with counts only.
  */
 final readonly class InviteCenter
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private WorkerCredentials $credentials, private CurrentTenant $tenant, private RecordAudit $audit) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private WorkerCredentials $credentials, private CurrentTenant $tenant, private RecordAudit $audit, private ChannelPicker $channels) {}
 
     /**
      * @return array{sent: int, without_email: int, with_key: int, with_link: int}|null null when the center is not one in use of the company
@@ -46,7 +47,7 @@ final readonly class InviteCenter
             $outcome = match (true) {
                 ($keys[$person->id]->active ?? 0) > 0 => 'with_key',
                 isset($links[$person->id]) && $links[$person->id]->open() => 'with_link',
-                $person->email === null => 'without_email',
+                ! $this->reachable($person) => 'without_email',
                 default => 'sent',
             };
             $counts[$outcome]++;
@@ -66,5 +67,11 @@ final readonly class InviteCenter
         }
 
         return $counts;
+    }
+
+    /** Whether a channel reaches the person: their email, or a WhatsApp the company may send them the invitation by. */
+    private function reachable(RosterEntry $person): bool
+    {
+        return $person->email !== null || $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v2')) !== [];
     }
 }

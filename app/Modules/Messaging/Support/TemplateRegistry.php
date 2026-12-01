@@ -42,7 +42,7 @@ final class TemplateRegistry
         $template = $this->get(match ($invitationType) {
             'campaign_participant' => 'survey_invite_v1',
             'engagement_invitation' => 'engagement_invite_v1',
-            'worker_access_link' => 'worker_invite_v1',
+            'worker_access_link' => 'worker_invite_v2',
             'survey_invitation_anonymous' => 'custom_survey_invite_anonymous_v1',
             'survey_invitation_identified' => 'custom_survey_invite_identified_v1',
             default => throw new InvalidArgumentException("No WhatsApp template for invitation type [{$invitationType}]."),
@@ -123,7 +123,8 @@ final class TemplateRegistry
         $short = fn (string $text): TemplateButton => TemplateButton::urlWithVariable($text, $this->base('worker.link.short'), 'abc123');
 
         return [
-            // Submitted to Meta on 2026-11-26: the button opens the short route of the one-use link, which ends in the token.
+            // Submitted to Meta on 2026-11-26: the button opens the short route of the one-use link, which ends in the token. Meta took
+            // v1 as MARKETING; the portal invitation sends v2, approved as UTILITY (2026-11-30). v1 stays registered, as submitted.
             $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER),
             $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER),
             // Submitted with the short address of the portal too; they go by mail only: a page code cannot carry a one-use link

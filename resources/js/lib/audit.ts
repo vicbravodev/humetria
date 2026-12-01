@@ -9,6 +9,7 @@ const LABELS: Record<string, string> = {
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',
+    'tenant.term_extended': 'Vigencia extendida',
     'tenant.reactivated': 'Empresa reactivada',
     'tenant.trial_started': 'Prueba iniciada',
     'tenant.trial_extended': 'Prueba extendida',

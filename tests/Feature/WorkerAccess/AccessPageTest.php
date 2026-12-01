@@ -94,14 +94,14 @@ describe('the list', function (): void {
             ->where('people.total', 3)
             ->where('people.per_page', 25)
             ->where('people.data.0', [
-                'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte', 'hasEmail' => true, 'status' => 'with_key', 'link' => null,
+                'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte', 'hasEmail' => true, 'reachableByWhatsApp' => false, 'status' => 'with_key', 'link' => null,
                 'keys' => [
                     ['id' => $this->phone->id, 'label' => 'iPhone de Ana', 'synced' => false, 'registeredAt' => '2026-11-02 09:00', 'lastUsedAt' => '2026-11-10 08:05', 'revokedAt' => null],
                     ['id' => $this->old->id, 'label' => 'Moto viejo', 'synced' => false, 'registeredAt' => '2026-10-01 09:00', 'lastUsedAt' => null, 'revokedAt' => '2026-11-01 09:00'],
                 ],
             ])
             ->where('people.data.1', [
-                'id' => $this->bob->id, 'name' => 'Bob Díaz', 'jobTitle' => 'Almacenista', 'center' => 'Planta Norte', 'hasEmail' => false, 'status' => 'not_invited', 'link' => null, 'keys' => [],
+                'id' => $this->bob->id, 'name' => 'Bob Díaz', 'jobTitle' => 'Almacenista', 'center' => 'Planta Norte', 'hasEmail' => false, 'reachableByWhatsApp' => false, 'status' => 'not_invited', 'link' => null, 'keys' => [],
             ])
             ->where('people.data.2.status', 'not_invited')
             ->where('people.data.2.keys.0.synced', true));
@@ -248,7 +248,7 @@ describe('inviting a person', function (): void {
 
         $this->from(accessUrl())->post(route('tenant.worker-access.invite', 'acme'), ['employee_id' => $this->carla->id])
             ->assertRedirect(accessUrl())
-            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Enviamos la invitación al correo de Carla Ruiz.'])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Enviamos la invitación a Carla Ruiz.'])
             ->assertSessionMissing('inertia.flash_data.accessLink');
 
         $url = null;
@@ -281,6 +281,19 @@ describe('inviting a person', function (): void {
         Log::shouldNotHaveReceived('info', fn (string $message, array $context = []): bool => str_contains(json_encode($context, JSON_THROW_ON_ERROR), basename($link['url'])));
 
         $this->get(accessUrl())->assertInertia(fn (AssertableInertia $page) => $page->missingFlash('accessLink'));
+    });
+
+    it('never hands RH a link for a person without email who has a key in use: RH would add a key of its own beside theirs', function (): void {
+        WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->bob->id]);
+        $this->actingAs($this->hr);
+
+        $this->from(accessUrl())->post(route('tenant.worker-access.invite', 'acme'), ['employee_id' => $this->bob->id])
+            ->assertRedirect(accessUrl())
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Bob Díaz ya tiene una llave. Si la perdió, reemite su acceso: sus llaves dejan de servir y verás el enlace nuevo.'])
+            ->assertSessionMissing('inertia.flash_data.accessLink');
+
+        expect(WorkerAccessLink::query()->count())->toBe(0)
+            ->and(AuditEntry::query()->where('event', 'worker_access.link_issued')->count())->toBe(0);
     });
 
     it('answers 404 for a person who left, of another company or unknown, and 422 without one', function (): void {
@@ -319,7 +332,7 @@ describe('reissuing a person\'s access', function (): void {
 
         $this->from(accessUrl())->post(route('tenant.worker-access.reissue', 'acme'), ['employee_id' => $this->ana->id])
             ->assertRedirect(accessUrl())
-            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Reemitimos el acceso de Ana López: sus llaves y sesiones dejaron de servir y le enviamos un enlace nuevo a su correo.']);
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Reemitimos el acceso de Ana López: sus llaves y sesiones dejaron de servir y le enviamos un enlace nuevo.']);
 
         expect($this->phone->refresh()->revoked_reason)->toBe('reissued')
             ->and(resolve(WorkerSessionStore::class)->current())->toBeNull()
