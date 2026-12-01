@@ -59,7 +59,7 @@ final class CompanyChannelsController extends Controller
             'noticeTopics' => $this->noticeTopics($tenant->id, $quota),
             'consentPaused' => $channels->whatsAppAwaitingConsent($tenant->id),
             'whatsAppQuota' => ['used' => $snapshot->used, 'quota' => $snapshot->quota],
-            // The demo never writes by WhatsApp (Messaging's rule): the page says so instead of letting it look on.
+            // The demo writes by every channel (ChannelRules): in a guided session its WhatsApp goes for real, and the page says so.
             'isDemo' => $demo->isDemo($tenant->id),
         ]);
     }
