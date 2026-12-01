@@ -31,4 +31,3 @@ it('keeps the mark out of the way: top center, clear of the notch, unannounced a
         ->assertSee('print:hidden', false)
         ->assertDontSee('bottom-2 left-2', false);
 });
-
