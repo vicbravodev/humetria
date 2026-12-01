@@ -184,6 +184,17 @@ it('weighs a word in a title as six in the text, counts a word at most five time
     'five times in the text beat four' => ['delta', 'C-06'],
 ]);
 
+it('matches whole words, their plural too, never a longer word that only starts the same', function (string $question, array $found): void {
+    config()->set('humi.regulations', ['Prueba' => 'tests/Fixtures/regulations/words.md']);
+
+    expect(array_map(fn (RegulationChunk $chunk): string => $chunk->id, resolve(RegulationIndex::class)->search($question, 3)))->toBe($found);
+})->with([
+    'mole is not molestia' => ['receta de mole poblano', []],
+    'the word itself' => ['molestia', ['C-02']],
+    'its plural' => ['asiento', ['C-01']],
+    'its plural in es' => ['trabajador', ['C-02']],
+]);
+
 it('finds nothing for a question of only short words or words that say nothing', function (string $question): void {
     expect(resolve(RegulationIndex::class)->search($question, 3))->toBe([]);
 })->with(['de la NOM', 'cual como para']);

@@ -5,42 +5,99 @@ declare(strict_types=1);
 use Symfony\Component\Process\Process;
 
 /*
- * Each case writes throwaway files into resources/js, runs the project's real
- * linter (`vp lint`, configured in vite.config.ts) on them and checks the verdict.
- * The files and the folders created for them are removed right after the run.
+ * Each case writes throwaway files into a copy of the project, runs the project's real linter (`vp lint`, configured in
+ * vite.config.ts and frontend-architecture.ts) on them and checks the verdict. The copy lives outside the repository: other
+ * tests walk resources/js while these run in parallel, and a probe folder that vanished halfway broke their walk.
  */
 
 const FRONTEND_ROOT = __DIR__.'/../..';
 
 /**
- * @param  array<string, string>  $files  path relative to resources/js => contents
- * @return array{passed: bool, output: string}
+ * A copy of the project made of links to it, in the system's temporary folder: every folder on the way to a probe is a real
+ * folder of links to the original's entries, so the probe sits where its path says and the repository never sees it.
+ *
+ * @param  list<string>  $paths  paths of the probes, relative to the project
  */
-function lintFrontendProbe(array $files): array
+function probeSandbox(array $paths): string
 {
-    $paths = [];
-    $createdDirectories = [];
+    $sandbox = sys_get_temp_dir().'/humetria-lint-probe-'.bin2hex(random_bytes(6));
+    $root = (string) realpath(FRONTEND_ROOT);
+    mkdir($sandbox);
+    linkEntriesOf($root, $sandbox);
 
-    foreach ($files as $path => $contents) {
-        $absolute = FRONTEND_ROOT.'/resources/js/'.$path;
+    foreach ($paths as $path) {
+        $original = $root;
+        $copy = $sandbox;
 
-        for ($directory = dirname($absolute); ! is_dir($directory); $directory = dirname($directory)) {
-            $createdDirectories[] = $directory;
+        foreach (explode('/', dirname($path)) as $folder) {
+            $original .= '/'.$folder;
+            $copy .= '/'.$folder;
+
+            if (is_link($copy)) {
+                unlink($copy);
+            }
+
+            if (! is_dir($copy)) {
+                mkdir($copy);
+
+                if (is_dir($original)) {
+                    linkEntriesOf($original, $copy);
+                }
+            }
         }
-
-        if (! is_dir(dirname($absolute))) {
-            mkdir(dirname($absolute), 0777, true);
-        }
-
-        file_put_contents($absolute, $contents);
-        $paths[] = 'resources/js/'.$path;
     }
 
-    $process = new Process([FRONTEND_ROOT.'/node_modules/.bin/vp', 'lint', ...$paths], FRONTEND_ROOT);
-    $process->run();
+    return $sandbox;
+}
 
-    array_map(unlink(...), array_map(fn (string $path): string => FRONTEND_ROOT.'/'.$path, $paths));
-    array_map(rmdir(...), array_unique($createdDirectories));
+function linkEntriesOf(string $original, string $copy): void
+{
+    foreach (scandir($original) ?: [] as $entry) {
+        if ($entry !== '.' && $entry !== '..') {
+            symlink($original.'/'.$entry, $copy.'/'.$entry);
+        }
+    }
+}
+
+/** Removes the copy: its links, never what they point to. */
+function removeProbeSandbox(string $path): void
+{
+    if (is_link($path) || ! is_dir($path)) {
+        unlink($path);
+
+        return;
+    }
+
+    foreach (scandir($path) ?: [] as $entry) {
+        if ($entry !== '.' && $entry !== '..') {
+            removeProbeSandbox($path.'/'.$entry);
+        }
+    }
+
+    rmdir($path);
+}
+
+/**
+ * @param  array<string, string>  $files  path relative to resources/js => contents
+ * @param  Closure|null  $whileWritten  runs while the probes exist, right after the linter
+ * @return array{passed: bool, output: string}
+ */
+function lintFrontendProbe(array $files, ?Closure $whileWritten = null): array
+{
+    $paths = array_map(fn (string $path): string => 'resources/js/'.$path, array_keys($files));
+    $sandbox = probeSandbox($paths);
+
+    try {
+        foreach (array_values($files) as $index => $contents) {
+            file_put_contents($sandbox.'/'.$paths[$index], $contents);
+        }
+
+        $process = new Process([$sandbox.'/node_modules/.bin/vp', 'lint', ...$paths], $sandbox);
+        $process->run();
+        $whileWritten?->__invoke();
+    } finally {
+        removeProbeSandbox($sandbox);
+    }
 
     return ['passed' => $process->isSuccessful(), 'output' => $process->getOutput().$process->getErrorOutput()];
 }
@@ -55,6 +112,20 @@ function linesOf(int $count, string $line): string
 {
     return implode("\n", array_fill(0, $count, $line))."\n";
 }
+
+it('keeps its probes out of resources/js, which other tests walk while it lints', function (): void {
+    $seen = [];
+
+    lintFrontendProbe(['components/'.probeId().'/probe.tsx' => "export const probe = 1;\n"], function () use (&$seen): void {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(FRONTEND_ROOT.'/resources/js', FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $file) {
+            if ($file instanceof SplFileInfo && str_starts_with($file->getFilename(), 'zz-probe-')) {
+                $seen[] = $file->getFilename();
+            }
+        }
+    });
+
+    expect($seen)->toBe([]);
+});
 
 it('accepts a small component that imports shared building blocks', function (): void {
     $module = probeId();

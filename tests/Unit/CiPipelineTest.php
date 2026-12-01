@@ -161,6 +161,14 @@ it('splits the browser tests into eight shards', function (): void {
         ->and(jobRuns($browser))->toContain('php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/8');
 });
 
+it('splits Unit and Feature into four shards', function (): void {
+    $tests = workflowJobs('tests.yml')['tests'];
+
+    // Four shards: with three, one ran its 7358 tests in 856 s and its coverage was cut at the 15 min of the step (#228).
+    expect($tests['strategy']['matrix']['shard'] ?? null)->toBe([1, 2, 3, 4])
+        ->and(jobRuns($tests))->toContain('vendor/bin/pest --parallel --exclude-testsuite=Browser,Ssr --shard=${{ matrix.shard }}/4 ');
+});
+
 it('audits the dependencies of a pull request only when it changes them, and main every day', function (): void {
     $jobs = workflowJobs('tests.yml');
     $audit = array_values(array_filter((array) ($jobs['checks']['steps'] ?? []), fn (mixed $step): bool => is_array($step) && str_contains((string) ($step['run'] ?? ''), 'composer audit')));

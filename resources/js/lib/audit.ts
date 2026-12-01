@@ -282,6 +282,8 @@ const LABELS: Record<string, string> = {
         'Saldos iniciales de vacaciones importados',
     'leave.balance_adjusted': 'Saldo de vacaciones ajustado',
     'leave.policy_assigned': 'Política de vacaciones asignada',
+    'leave.start_date_confirmed':
+        'Fecha de ingreso confirmada para las vacaciones',
 };
 
 /** An event as a person reads it; one the map does not know yet shows its own name. */
