@@ -32,7 +32,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-mutates(CandidateWhatsApp::class, CandidateNoticeLinks::class, CareersStatusCode::class, SentCandidateNotice::class, App\Modules\Recruitment\Support\EloquentCandidateStatusCodes::class);
+mutates(CandidateWhatsApp::class, CandidateNoticeLinks::class, CareersStatusCode::class, SentCandidateNotice::class, App\Modules\Recruitment\Support\EloquentCandidateStatusCodes::class,
+    App\Modules\Recruitment\Jobs\SendStageChanged::class, App\Modules\Recruitment\Jobs\SendRejection::class, App\Modules\Recruitment\Jobs\SendInterviewInvitation::class, App\Modules\Recruitment\Jobs\SendOfferEmail::class);
 
 /*
  * Reclutamiento writes by WhatsApp only to a candidate who accepted it for their number (C-06), with the template's words and a
@@ -202,3 +203,69 @@ it('forgets a notice a month after it was sent: by then its message ended long a
 
     expect(SentCandidateNotice::query()->pluck('parameters')->all())->toBe([['Otra', 'Acme']]);
 });
+
+/*
+ * Task 22: each notice the module mails to the candidate also goes by WhatsApp, after the mail, with only the words its
+ * template asks for. A rejection says only «hay novedades»; an interviewer never gets a WhatsApp.
+ */
+
+function candidateApplication(Candidate $candidate, array $attributes = []): App\Modules\Recruitment\Models\Application
+{
+    $vacancy = App\Modules\Recruitment\Models\Vacancy::factory()->create(['tenant_id' => $candidate->tenant_id, 'title' => 'Técnico electricista']);
+
+    return App\Modules\Recruitment\Models\Application::factory()->create(['tenant_id' => $candidate->tenant_id, 'candidate_id' => $candidate->id, 'vacancy_id' => $vacancy->id, ...$attributes]);
+}
+
+/** @return list<array{string, list<string>}> */
+function sentNotices(): array
+{
+    return SentCandidateNotice::query()->get()->map(fn (SentCandidateNotice $notice): array => [$notice->template, $notice->parameters])->all();
+}
+
+it('tells by WhatsApp, after the mail, that the application has news when it moves or is rejected', function (string $job): void {
+    config(['whatsapp.templates.enabled' => ['application_update_v1']]);
+    $application = candidateApplication($this->candidate, $job === 'rejection' ? ['disposition' => App\Modules\Recruitment\Enums\Disposition::Rejected, 'disposed_at' => now()] : []);
+
+    match ($job) {
+        'stage' => app()->call([new App\Modules\Recruitment\Jobs\SendStageChanged($this->tenant->id, $application->id), 'handle']),
+        'rejection' => app()->call([new App\Modules\Recruitment\Jobs\SendRejection($this->tenant->id, $application->id, now()->toIso8601String()), 'handle']),
+    };
+
+    expect(sentNotices())->toBe([['application_update_v1', ['Técnico electricista', 'Acme']]]);
+})->with(['stage', 'rejection']);
+
+it('invites by WhatsApp to an interview, and says when it changed, in the company\'s clock', function (int $sequence, string $template, array $parameters): void {
+    config(['whatsapp.templates.enabled' => ['interview_scheduled_v1', 'interview_rescheduled_v1']]);
+    $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id,
+        'starts_at' => '2026-12-01 15:05:00', 'ends_at' => '2026-12-01 16:05:00', 'sequence' => $sequence]);
+
+    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewInvitation($this->tenant->id, $interview->id, App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE, 0), 'handle']);
+
+    expect(sentNotices())->toBe([[$template, $parameters]]);
+})->with([
+    'first time' => [0, 'interview_scheduled_v1', ['Acme', 'Técnico electricista', 'martes 1 de diciembre', '9:05']],
+    'rescheduled' => [1, 'interview_rescheduled_v1', ['Técnico electricista', 'Acme', 'martes 1 de diciembre', '9:05']],
+]);
+
+it('never writes by WhatsApp to an interviewer', function (): void {
+    config(['whatsapp.templates.enabled' => ['interview_scheduled_v1']]);
+    $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id]);
+    $employee = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'entrevista@acme.test', 'mobile' => '+528112345678']);
+
+    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewInvitation($this->tenant->id, $interview->id, "employee:{$employee->id}", 0), 'handle']);
+
+    expect(SentCandidateNotice::query()->count())->toBe(0);
+});
+
+it('tells by WhatsApp about an offer and until which day it can be answered, and nothing when it has no end', function (?string $expiresAt, array $sent): void {
+    config(['whatsapp.templates.enabled' => ['offer_sent_v1']]);
+    $offer = App\Modules\Recruitment\Models\Offer::factory()->sent()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id, 'expires_at' => $expiresAt]);
+
+    app()->call([new App\Modules\Recruitment\Jobs\SendOfferEmail($this->tenant->id, $offer->id), 'handle']);
+
+    expect(sentNotices())->toBe($sent);
+})->with([
+    // 05:00 UTC is still Thursday night in Mexico City.
+    'with an end' => ['2026-12-04 05:00:00', [['offer_sent_v1', ['Acme', 'Técnico electricista', 'jueves 3 de diciembre']]]],
+    'without one' => [null, []],
+]);

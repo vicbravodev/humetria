@@ -14,10 +14,12 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\InterviewScheduled;
 use App\Modules\Recruitment\Support\CandidateEmail;
 use App\Modules\Recruitment\Support\CandidateLinks;
+use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Recruitment\Support\IcsInvite;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -66,7 +68,7 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
         }
     }
 
-    public function handle(Companies $companies, Members $members, Roster $roster, CandidateLinks $links): void
+    public function handle(Companies $companies, Members $members, Roster $roster, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
         $interview = Interview::query()->find($this->interviewId);
@@ -89,6 +91,7 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
                     $company, CandidateEmail::template(EmailTemplate::Interview), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName],
                     $links->issue($candidate), $details, $ics($candidate->email), $interview->sequence > 0,
                 ));
+                $whatsApp->send($candidate, ...self::whatsApp($interview, $company->tradeName, $vacancy->title));
             }
 
             return;
@@ -115,6 +118,21 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
         $url = $kind === 'user' ? route('tenant.recruitment.candidates.show', [$company->slug, Application::query()->whereKey($interview->application_id)->value('candidate_id'), 'application' => $interview->application_id]) : null;
 
         Notification::route('mail', $email)->notify(InterviewScheduled::toInterviewer($company, ['candidate' => $candidate, 'vacancy' => $vacancy], $details, $url, $ics($email), $interview->sequence > 0));
+    }
+
+    /**
+     * The template and the words of the candidate's WhatsApp: the day and the hour in the company's clock, nothing of the place.
+     *
+     * @return array{string, list<string>}
+     */
+    private static function whatsApp(Interview $interview, string $company, string $vacancy): array
+    {
+        $at = $interview->starts_at->setTimezone(config()->string('app.display_timezone'));
+        $when = [PortalNotice::day($at), $at->isoFormat('H:mm')];
+
+        return $interview->sequence === 0
+            ? ['interview_scheduled_v1', [$company, $vacancy, ...$when]]
+            : ['interview_rescheduled_v1', [$vacancy, $company, ...$when]];
     }
 
     /**
