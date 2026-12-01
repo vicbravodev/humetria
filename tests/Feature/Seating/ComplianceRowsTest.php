@@ -452,6 +452,33 @@ it('r10: goes from missing to met as the regulation is signed, deposited and dis
     ];
 });
 
+it('r10: names the step of the regulation that is really missing, in the words of the inspection', function (?string $stage, array $parts, ?string $detail): void {
+    InternalRegulation::query()->delete();
+    $signed = ['signed_on' => '2026-08-01', 'file_path' => 'regulations/rit.pdf'];
+    $factory = match ($stage) {
+        null => null,
+        'draft' => InternalRegulation::factory(),
+        'signed' => InternalRegulation::factory()->state(['status' => RegulationStatus::Signed, ...$signed]),
+        'deposited' => InternalRegulation::factory()->state(['status' => RegulationStatus::Deposited, ...$signed, 'deposited_on' => '2026-09-01', 'deposit_folio' => 'F-1']),
+        'distributed' => InternalRegulation::factory()->distributed(),
+    };
+    $factory?->create([...$this->where, 'parts' => ['risk_factors' => 'a', 'pauses' => 'b', 'seat_location' => 'c', 'usage_rule' => 'd', ...$parts]]);
+    $center = new App\Modules\Tenancy\Data\WorkCenterSummary($this->where['work_center_id'], 'Planta', false, 'Ensamble');
+
+    $page = resolve(App\Modules\Seating\Support\RoutePages::class)->inspection($this->tenant, $center, [row($this, 'r10')]);
+
+    expect([...$page['ready'], ...$page['missing']][0]['detail'])->toBe($detail);
+})->with([
+    'no regulation' => [null, [], 'Falta completarlo y firmarlo'],
+    'a draft with a part empty' => ['draft', ['pauses' => '  '], 'Falta completarlo y firmarlo'],
+    'a complete draft' => ['draft', [], 'Falta firmarlo'],
+    'signed' => ['signed', [], 'Falta depositarlo'],
+    'deposited' => ['deposited', [], 'Falta repartirlo'],
+    'distributed' => ['distributed', [], null],
+    'signed, with a part empty' => ['signed', ['usage_rule' => ''], 'Falta completarlo'],
+    'distributed, with a part empty' => ['distributed', ['usage_rule' => ''], 'Falta completarlo'],
+]);
+
 it('r10: is missing without a regulation', function (): void {
     InternalRegulation::query()->delete();
 
