@@ -95,9 +95,18 @@ it('names Meta and Resend as who delivers the messages, what each receives, the 
 });
 
 it('only has WhatsApp templates that are UTILITY, plus the authentication code, which is what the notice promises: never advertising', function (): void {
+    // Meta bills these ten as MARKETING; what they say is never advertising, so the notice keeps its promise (Victor, 2026-12-01).
+    // Only this list may differ: a new template that is not UTILITY still fails here until someone decides it on purpose.
+    $takenAsMarketing = [
+        'engagement_feedback_v1', 'engagement_invite_v1', 'leave_days_granted_v1', 'seating_invite_v1', 'seating_questions_v1',
+        'support_waiting_v1', 'telework_invite_v1', 'telework_reminder_v1', 'trauma_invite_v1', 'worker_invite_v1',
+    ];
     $categories = array_map(fn ($template): string => $template->category->value, (new App\Modules\Messaging\Support\TemplateRegistry)->all());
+    $notUtility = array_keys(array_filter($categories, fn (string $category): bool => $category !== 'UTILITY'));
 
-    expect($categories)->not->toBe([])->and(array_values(array_unique($categories)))->toEqualCanonicalizing(['UTILITY', 'AUTHENTICATION']);
+    expect($categories)->not->toBe([])
+        ->and(array_values(array_unique(array_diff_key($categories, array_flip($takenAsMarketing)))))->toEqualCanonicalizing(['UTILITY', 'AUTHENTICATION'])
+        ->and($notUtility)->toEqualCanonicalizing([...$takenAsMarketing, 'proof_code_v1']);
 });
 
 it('keeps the legal items marked as pending review', function (): void {
