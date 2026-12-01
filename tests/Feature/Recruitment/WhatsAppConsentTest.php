@@ -30,7 +30,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
-mutates(SetWhatsAppConsent::class, WhatsAppConsentRequest::class, MergeCandidates::class, App\Modules\Recruitment\Actions\Apply::class, App\Modules\Recruitment\Http\Requests\ApplyRequest::class, App\Modules\Recruitment\Support\CandidateStatusPage::class);
+mutates(SetWhatsAppConsent::class, App\Modules\Recruitment\Actions\RectifyCandidateData::class, WhatsAppConsentRequest::class, MergeCandidates::class, App\Modules\Recruitment\Actions\Apply::class, App\Modules\Recruitment\Http\Requests\ApplyRequest::class, App\Modules\Recruitment\Support\CandidateStatusPage::class);
 
 // The candidate decides whether the company's notices of their application reach them by WhatsApp (C-06, decision 5 of the
 // design): a box of the public form, optional and unticked; RH never consents for them; they accept it or take it back
@@ -213,7 +213,7 @@ it('a merge keeps the person\'s latest decision: a later revocation wins over an
 
 it('a merge keeps a later consent over an older revocation', function (): void {
     $target = whatsAppCandidate();
-    $source = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'possible_duplicate' => true]);
+    $source = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'mobile' => '+528112345678', 'possible_duplicate' => true]);
     CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $target->id, 'purpose' => ConsentPurpose::WhatsApp, 'given_at' => now()->subDays(10), 'revoked_at' => now()->subDays(8)]);
     CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $source->id, 'purpose' => ConsentPurpose::WhatsApp, 'given_at' => now()->subDays(2)]);
 
@@ -226,3 +226,64 @@ it('the form and the default privacy notice say it in the approved words', funct
     expect(RecruitmentDefaults::privacyNotice('Acme Industrial S.A. de C.V.', 'Acme Industrial', 'rh@acme.example'))->toContain(WHATSAPP_NOTICE)
         ->and((string) file_get_contents(resource_path('js/components/recruitment/careers-apply-consents.tsx')))->toContain(WHATSAPP_BOX);
 });
+
+it('taking it back reaches every ficha of their email; accepting, only the one of the link', function (): void {
+    $candidate = whatsAppCandidate();
+    $duplicate = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'mobile' => '+528112345678', 'possible_duplicate' => true]);
+    $cookie = whatsAppSignedIn($candidate);
+
+    whatsAppChoose($cookie, '1');
+    expect(whatsAppConsents()->pluck('candidate_id')->all())->toBe([$candidate->id]);
+
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $duplicate->id, 'purpose' => ConsentPurpose::WhatsApp]);
+    whatsAppChoose($cookie, '0');
+
+    expect(whatsAppConsents()->whereNull('revoked_at')->exists())->toBeFalse()
+        ->and(whatsAppConsents()->count())->toBe(2);
+});
+
+it('different mobiles: the consent of the source does not pass to the number of the target', function (): void {
+    $target = whatsAppCandidate(['mobile' => '+528199999999']);
+    $source = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'mobile' => '+528112345678', 'possible_duplicate' => true]);
+    $mine = CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $target->id, 'purpose' => ConsentPurpose::WhatsApp, 'given_at' => now()->subDays(9)]);
+    $theirs = CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $source->id, 'purpose' => ConsentPurpose::WhatsApp, 'given_at' => now()->subDays(2)]);
+
+    resolve(MergeCandidates::class)->handle($source, $target, 1);
+
+    expect($theirs->fresh()?->revoked_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($mine->fresh()?->revoked_at)->toBeNull();
+});
+
+it('a source whose mobile the target takes keeps its consent', function (?string $mobile, bool $valid): void {
+    $target = whatsAppCandidate(['mobile' => null]);
+    $source = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'mobile' => $mobile, 'possible_duplicate' => true]);
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $source->id, 'purpose' => ConsentPurpose::WhatsApp]);
+
+    resolve(MergeCandidates::class)->handle($source, $target, 1);
+
+    expect(whatsAppConsents()->whereNull('revoked_at')->exists())->toBe($valid);
+})->with(['the target takes the source\'s mobile' => ['+528112345678', true]]);
+
+it('on the same instant a revocation wins the merge', function (): void {
+    $target = whatsAppCandidate();
+    $source = Candidate::factory()->create(['tenant_id' => $this->tenant->id, 'email' => 'rogelio@example.com', 'mobile' => '+528112345678', 'possible_duplicate' => true]);
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $source->id, 'purpose' => ConsentPurpose::WhatsApp, 'given_at' => now()->subDay()]);
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $target->id, 'purpose' => ConsentPurpose::WhatsApp, 'given_at' => now()->subDays(5), 'revoked_at' => now()->subDay()]);
+
+    resolve(MergeCandidates::class)->handle($source, $target, 1);
+
+    expect(whatsAppConsents()->whereNull('revoked_at')->exists())->toBeFalse();
+});
+
+it('a rectified mobile takes back the consent given for the old number; the same number keeps it', function (string $mobile, bool $valid): void {
+    $candidate = whatsAppCandidate();
+    CandidateConsent::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $candidate->id, 'purpose' => ConsentPurpose::WhatsApp]);
+    $request = App\Modules\Recruitment\Models\DataRequest::factory()->create(['tenant_id' => $this->tenant->id, 'candidate_id' => $candidate->id, 'type' => App\Modules\Recruitment\Enums\DataRequestType::Rectification, 'status' => 'open']);
+
+    resolve(App\Modules\Recruitment\Actions\RectifyCandidateData::class)->handle($request, 'Rogelio Cantú', $mobile, App\Models\User::factory()->create()->id);
+
+    expect(whatsAppConsents()->whereNull('revoked_at')->exists())->toBe($valid);
+})->with([
+    'another number' => ['+528199999999', false],
+    'the same number' => ['+528112345678', true],
+]);

@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The candidate accepts or takes back, from their personal link, the notices of their application by WhatsApp (C-06): a
- * consent of the current notice, or every valid one revoked at once. Only the person does this, never RH, and only with a
- * mobile to send to. Asking for what already is changes nothing; the earlier rows stay as history.
+ * The candidate accepts or takes back, from their personal link, the notices of their application by WhatsApp (C-06).
+ * Accepting is narrow: a consent of the current notice for the number of this ficha, only with one. Taking it back is wide:
+ * every valid one of every ficha of their email, at once. Only the person does this, never RH. Asking for what already is
+ * changes nothing; the earlier rows stay as history.
  */
 final readonly class SetWhatsAppConsent
 {
@@ -23,11 +24,16 @@ final readonly class SetWhatsAppConsent
     {
         $changed = DB::transaction(function () use ($candidate, $given): bool {
             Candidate::query()->whereKey($candidate->id)->lockForUpdate()->first();
-            $valid = CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::WhatsApp)->whereNull('revoked_at');
+            $valid = CandidateConsent::query()->where('purpose', ConsentPurpose::WhatsApp)->whereNull('revoked_at');
 
             if (! $given) {
-                return $valid->update(['revoked_at' => CarbonImmutable::now()]) > 0;
+                // Every ficha of their email, as leaving the talent pool: a second application RH has not merged is the same person.
+                $fichas = Candidate::query()->select('id')->where(fn ($same) => $same->whereKey($candidate->id)->when($candidate->email !== null, fn ($query) => $query->orWhere('email', $candidate->email)));
+
+                return $valid->whereIn('candidate_id', $fichas)->update(['revoked_at' => CarbonImmutable::now()]) > 0;
             }
+
+            $valid->where('candidate_id', $candidate->id);
 
             if ($candidate->mobile === null || $valid->exists()) {
                 return false;

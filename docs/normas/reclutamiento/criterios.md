@@ -113,7 +113,10 @@ candidate there».
 consentimiento. Sin la casilla del proceso no hay postulación. Cada consentimiento se puede revocar.
 Los avisos por WhatsApp tienen su propia casilla, opcional y sin marcar, que solo cuenta si la persona escribió su
 celular. RH nunca consiente por la persona: quien entra capturado a mano no recibe WhatsApp hasta que lo acepta en su
-página de seguimiento, donde también lo retira cuando quiera. Al unir dos candidaturas manda la decisión más reciente.
+página de seguimiento, donde también lo retira cuando quiera. El consentimiento vale para el número de esa ficha:
+aceptar solo toca la ficha del enlace; retirar alcanza todas las fichas del mismo correo. Al unir dos candidaturas manda
+la decisión más reciente (en empate, el retiro), y el consentimiento de una ficha nunca pasa a un celular distinto que
+conserve la otra. Si RH rectifica el celular, el consentimiento del número anterior se retira.
 
 **Qué dice la ley.** El aviso se pone a disposición al recabar los datos [LFPDPPP, arts. 15 y 16]; el consentimiento
 puede ser tácito con el aviso y es revocable [LFPDPPP, art. 7].
