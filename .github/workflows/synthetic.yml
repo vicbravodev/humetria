@@ -3,7 +3,8 @@ name: synthetic
 # The check from outside, every 15 minutes and on demand: does https://humetria.com.mx/ serve the landing rendered by Node
 # (X-Rendered-By: ssr, the h1 and the nine tools in the HTML, the head, no noindex) and do the app and the SSR bundle come from
 # the same commit? Node failing is silent by design (the page falls back to the browser), so this is the alarm: when it
-# fails, GitHub emails it, like the weekly mutation run (mutation.yml). deploy.yml runs the same script after each deploy.
+# fails, GitHub emails it, like the weekly mutation run (mutation.yml). promote.yml runs the same script after each promotion
+# (and deploy.yml against staging, with --staging). Around 22:00 Mexico City a failure may be the nightly restart.
 on:
   schedule:
     - cron: '*/15 * * * *'

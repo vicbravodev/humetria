@@ -124,9 +124,9 @@ contrario (`noindex` presente) y revisa todo lo demás igual. Con su prueba.
 2. Dokploy: crear el servicio Database `humetria-staging-db` y el Compose `humetria-staging` (mismo repo y mismo archivo),
    con su `.env` (plantilla en `docs/operations/staging.md`) y `HUMETRIA_TAG=staging`.
 3. Dokploy: crear el servicio Mailpit (imagen `axllent/mailpit`) en `dokploy-network`, con dominio
-   `mail.staging.humetria.com.mx` protegido por usuario y contraseña.
-4. Producción: cambiar `HUMETRIA_TAG` a `production` (después del primer promote, para no quedar sin imagen).
-5. Cloudflare: DNS de `staging` y `mail.staging`.
+   `staging-mail.humetria.com.mx` protegido por usuario y contraseña.
+4. Producción: crear la etiqueta `production` sobre el commit que corre hoy **antes** de fusionar, y no fijar `HUMETRIA_TAG` (el orden exacto está en `docs/operations/despliegue.md`, sección 5).
+5. Cloudflare: DNS de `staging` y `staging-mail`.
 6. R2: un bucket nuevo con su llave. PostHog: un proyecto nuevo, o nada. Anthropic: una llave nueva con tope.
 7. GitHub: el secreto `DOKPLOY_STAGING_WEBHOOK_URL` y la variable `PROMOTE_PAUSED=false`.
 
