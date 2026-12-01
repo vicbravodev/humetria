@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+use Symfony\Component\Yaml\Yaml;
+
+/*
+ * promote.yml, pinned: every night it moves production to the version staging runs, without building, and puts the previous
+ * one back when production does not answer. None of it runs here (no Docker, no Dokploy, no GitHub): these tests fail the day
+ * someone loosens what docs/superpowers/specs/2026-12-01-staging-design.md (section 4.4) says.
+ */
+
+/** @return array<string, mixed> */
+function promoteWorkflow(): array
+{
+    $parsed = Yaml::parseFile(dirname(__DIR__, 2).'/.github/workflows/promote.yml');
+
+    return is_array($parsed) ? $parsed : [];
+}
+
+/** @return array<string, mixed> */
+function promoteStep(string $name): array
+{
+    $steps = promoteWorkflow()['jobs']['production']['steps'] ?? [];
+    $step = collect(is_array($steps) ? $steps : [])->firstWhere('name', $name);
+
+    return is_array($step) ? $step : [];
+}
+
+/** The names of the steps, in order. @return list<string> */
+function promoteStepNames(): array
+{
+    $steps = promoteWorkflow()['jobs']['production']['steps'] ?? [];
+
+    return array_values(array_map(fn (mixed $step): string => is_array($step) ? (string) ($step['name'] ?? $step['uses'] ?? '') : '', is_array($steps) ? $steps : []));
+}
+
+it('runs every night at 22:00 in Mexico City, and on demand with an optional commit', function (): void {
+    // `on` reads as true in YAML 1.1.
+    $on = promoteWorkflow()[true] ?? promoteWorkflow()['on'] ?? [];
+
+    expect($on['schedule'] ?? null)->toBe([['cron' => '0 4 * * *']])
+        ->and($on['workflow_dispatch']['inputs']['sha']['required'] ?? null)->toBeFalse();
+});
+
+it('skips the nightly run while PROMOTE_PAUSED is true, but never the one asked by hand', function (): void {
+    expect(promoteWorkflow()['jobs']['production']['if'] ?? null)
+        ->toBe("github.event_name == 'workflow_dispatch' || vars.PROMOTE_PAUSED != 'true'");
+});
+
+it('never runs at the same time as a deploy to staging', function (): void {
+    $deploy = Yaml::parseFile(dirname(__DIR__, 2).'/.github/workflows/deploy.yml');
+
+    expect(promoteWorkflow()['concurrency'] ?? null)->toBe(['group' => 'deploy', 'cancel-in-progress' => false])
+        ->and(is_array($deploy) ? $deploy['concurrency'] : null)->toBe(promoteWorkflow()['concurrency']);
+});
+
+it('reads the commit each site runs and refuses to promote without one to go back to', function (): void {
+    $run = (string) (promoteStep('Qué corre en cada sitio')['run'] ?? '');
+
+    expect($run)->toContain('meta name="app-revision"')
+        ->toContain('"$STAGING_URL"')
+        ->toContain('"$PRODUCTION_URL"')
+        ->toContain('target=${REQUESTED:-$staging}')
+        ->toContain('^[0-9a-f]{40}$')
+        ->toContain('if [ -z "$production" ]')
+        ->and(promoteStep('Qué corre en cada sitio')['env']['REQUESTED'] ?? null)->toBe('${{ inputs.sha }}');
+});
+
+it('does nothing when production already runs that commit', function (): void {
+    foreach (['Promover', 'Comprobar producción', 'Revisar staging antes de promover'] as $name) {
+        expect((string) (promoteStep($name)['if'] ?? ''))->toContain("steps.versions.outputs.changed == 'true'");
+    }
+});
+
+it('checks staging before promoting what staging runs', function (): void {
+    $check = promoteStep('Revisar staging antes de promover');
+
+    expect($check['run'] ?? null)->toBe('node scripts/synthetic/check-landing.mjs --url "$STAGING_URL" --staging --expect-revision ${{ steps.versions.outputs.target }}')
+        ->and($check['if'] ?? null)->toContain("steps.versions.outputs.from_staging == 'true'")
+        ->and(array_search('Revisar staging antes de promover', promoteStepNames(), true))
+        ->toBeLessThan(array_search('Promover', promoteStepNames(), true));
+});
+
+it('moves the production tag of both images to the tested commit, without building, then redeploys', function (): void {
+    $promote = promoteStep('Promover');
+
+    expect(file_get_contents(dirname(__DIR__, 2).'/.github/workflows/promote.yml'))->not->toContain('build-push-action')
+        ->and($promote['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$TARGET"')
+        ->toContain('docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$TARGET"')
+        ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET"')
+        ->and($promote['env']['DOKPLOY_WEBHOOK_URL'] ?? null)->toBe('${{ secrets.DOKPLOY_WEBHOOK_URL }}');
+});
+
+it('checks production from outside against the promoted commit, without stopping the job when it fails', function (): void {
+    $check = promoteStep('Comprobar producción');
+
+    expect($check['run'] ?? null)->toBe('node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision ${{ steps.versions.outputs.target }} --wait 600')
+        ->and($check['continue-on-error'] ?? null)->toBeTrue()
+        ->and($check['id'] ?? null)->toBe('check');
+});
+
+it('puts the previous commit back when production fails, checks it and ends red', function (): void {
+    $rollback = promoteStep('Regresar a la versión anterior');
+
+    expect($rollback['if'] ?? null)->toBe("steps.check.outcome == 'failure'")
+        ->and($rollback['env']['PREVIOUS'] ?? null)->toBe('${{ steps.versions.outputs.previous }}')
+        ->and($rollback['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$PREVIOUS"')
+        ->toContain('docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$PREVIOUS"')
+        ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS"')
+        ->toContain('--expect-revision "$PREVIOUS" --wait 600')
+        ->toEndWith("exit 1\n");
+});
