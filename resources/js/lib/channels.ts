@@ -52,6 +52,16 @@ export function needsConsent(
     );
 }
 
+/** Whether WhatsApp is on with words of another version: paused until the owner accepts the current ones. */
+export function whatsAppPaused(page: CompanyChannelsPage): boolean {
+    const current = page.channels.find((row) => row.channel === 'whatsapp');
+
+    return (
+        current?.enabled === true &&
+        current.consentVersion !== page.consent.version
+    );
+}
+
 /** What is sent: explicit yes and no for each channel, a preferred channel that is on, and the cap or nothing. */
 export function channelsPayload(choice: ChannelChoice): ChannelsPayload {
     const preferred =

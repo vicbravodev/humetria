@@ -16,7 +16,7 @@ export default function Channels(props: CompanyChannelsPage) {
                     title="Canales de comunicación"
                     description="Por dónde les escribe Humetría a las personas de tu empresa: invitaciones a las encuestas y, después, otros avisos."
                 />
-                <ChannelsNotices isDemo={props.isDemo} />
+                <ChannelsNotices page={props} />
                 <CompanyChannelsForm page={props} />
             </div>
         </CompanySettingsFrame>

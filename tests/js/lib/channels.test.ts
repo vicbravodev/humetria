@@ -6,6 +6,7 @@ import {
     channelsPayload,
     initialChoice,
     needsConsent,
+    whatsAppPaused,
 } from '@/lib/channels';
 import type { CompanyChannelsPage } from '@/types';
 
@@ -261,5 +262,30 @@ describe('capCost', () => {
         expect(capCost(12_000, { micros: 130_000, currency: 'MXN' })).toBe(
             'Como máximo 12,000 mensajes al mes: hasta $1,560.00 MXN más IVA.',
         );
+    });
+});
+
+describe('whatsAppPaused', () => {
+    const whatsapp = (enabled: boolean, consentVersion: string | null) =>
+        page({
+            channels: [
+                {
+                    channel: 'whatsapp',
+                    enabled,
+                    preference: 2,
+                    monthlyCap: null,
+                    consentVersion,
+                },
+            ],
+        });
+
+    it('pauses WhatsApp that is on with words of another version', () => {
+        expect(whatsAppPaused(whatsapp(true, '2026-11-01'))).toBe(true);
+    });
+
+    it('does not pause WhatsApp with the current words, nor one that is off', () => {
+        expect(whatsAppPaused(whatsapp(true, '2026-11-18'))).toBe(false);
+        expect(whatsAppPaused(whatsapp(false, '2026-11-01'))).toBe(false);
+        expect(whatsAppPaused(page())).toBe(false);
     });
 });
