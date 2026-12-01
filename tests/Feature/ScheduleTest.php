@@ -34,6 +34,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'billing:expire-usage-reservations' => '*/10 * * * *',
         'billing:measure-storage' => '45 3 * * *',
         'tenancy:warn-access-ending' => '0 9 * * *',
+        'tenancy:ask-whatsapp-consent' => '30 9 * * *',
         'billing:renew' => '0 2 * * *',
         'billing:notify' => '15 9 * * *',
         'billing:release-holds' => '50 3 * * *',

@@ -50,6 +50,7 @@ use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Telework\Actions\RemindUnansweredAccidents;
 use App\Modules\Telework\Actions\ScheduleReviews;
 use App\Modules\Telework\Actions\SendTeleworkDigests;
+use App\Modules\Tenancy\Actions\AskOwnersToReaccept;
 use App\Modules\Tenancy\Actions\WarnAccessEnding;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
 use App\Support\PhoneNumber;
@@ -268,6 +269,10 @@ Artisan::command('tenancy:warn-access-ending', function (WarnAccessEnding $warn)
     $this->info('Avisos: '.$warn->handle());
 })->purpose('Tell the owner and the superadmins, 7 days and 1 day before, that a company\'s access or trial ends');
 Schedule::command('tenancy:warn-access-ending')->dailyAt('09:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Artisan::command('tenancy:ask-whatsapp-consent', function (AskOwnersToReaccept $ask): void {
+    $this->info('Avisos: '.$ask->handle());
+})->purpose('Mail once the owner of each company whose WhatsApp waits for the current words to accept them');
+Schedule::command('tenancy:ask-whatsapp-consent')->dailyAt('09:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Artisan::command('billing:renew', function (RenewSubscriptions $renew): void {
     $summary = $renew->handle();
     $this->info("Borradores: {$summary->drafted}; ya hechos: {$summary->alreadyDrafted}; planes terminados: {$summary->ended}; omitidas: ".count($summary->skipped));
