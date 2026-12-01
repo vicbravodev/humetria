@@ -92,8 +92,8 @@ pulso sembrado se puede enseñar aparte.
 - Lo que sale: las invitaciones de la evaluación NOM-035 y de la encuesta de clima (correo y WhatsApp), el acceso al
   portal del paso de Asistencia y el aviso de la decisión de vacaciones (correo).
 - **El acceso al portal sale solo por correo** mientras `WHATSAPP_WORKER_INVITE` esté apagada (lo está por omisión). La
-  plantilla `worker_invite_v1` espera la aprobación de Meta; aprobada, se enciende la variable y el acceso sale también
-  por WhatsApp, sin tocar código.
+  plantilla `worker_invite_v2` ya está aprobada como UTILITY; al encender la variable el acceso sale también por WhatsApp,
+  sin tocar código.
 - Nadie recibe acceso al portal por darlo de alta: solo el paso de Asistencia lo manda, a quien va a marcar desde su
   teléfono. Las encuestas llegan por su enlace.
 - Las 180 personas ficticias siguen sin recibir nada (§6).
