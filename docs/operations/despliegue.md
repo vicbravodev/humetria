@@ -85,7 +85,7 @@ encendidas las notificaciones de Actions (GitHub → *Settings* → *Notificatio
 
 Hasta que staging exista, `deploy.yml` solo publica imágenes y **producción deja de recibir merges**. Por eso, en este orden:
 
-1. Haz los pasos 1 a 6 de `staging.md` (sección 2) **antes** de fusionar el PR: base, Mailpit, servicio, DNS y secretos.
+1. Haz los pasos 1 a 7 de `staging.md` (sección 2) **antes** de fusionar el PR: DNS, base, Mailpit, llaves, servicio y secretos.
 2. **Antes de fusionar**, crea la etiqueta `production` sobre **el commit que producción corre hoy** (su `app-revision`; no
    `latest`, que puede ser más nuevo si tenías `HUMETRIA_TAG` fijo). Después del merge, el compose de producción ya pide
    `production`; si aún no existiera, cualquier *Deploy* en Dokploy dejaría a producción sin imagen. Desde tu máquina:
