@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Instruments\Contracts\Instruments;
 use App\Modules\Sso\Contracts\DomainOwnership;
+use App\Modules\Sso\Contracts\HostAddresses;
 use App\Modules\Sso\Models\SsoConnection;
 use App\Modules\Sso\Models\SsoDomain;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -1281,8 +1282,9 @@ function ssoReady(string $slug = 'acme', string $domain = 'acme.mx', string $iss
  *
  * @param  array<string, mixed>  $claims  over the defaults of a good token.
  * @param  array<string, mixed>  $discovery  over the defaults of its discovery document.
+ * @param  array<string, list<string>>  $addresses  where each host points; any other is public.
  */
-function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery = [], string $issuer = 'https://idp.acme.test'): void
+function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery = [], string $issuer = 'https://idp.acme.test', array $addresses = [], ?string $discoveryRedirect = null): void
 {
     $encode = fn (array $part): string => rtrim(strtr(base64_encode(json_encode($part, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
     $token = $encode(['alg' => 'RS256']).'.'.$encode([
@@ -1291,8 +1293,20 @@ function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery
         ...$claims,
     ]).'.firma';
 
+    // Every host is public unless the test says where it points.
+    app()->instance(HostAddresses::class, new class($addresses) implements HostAddresses
+    {
+        /** @param array<string, list<string>> $addresses */
+        public function __construct(private readonly array $addresses) {}
+
+        public function of(string $host): array
+        {
+            return $this->addresses[$host] ?? ['93.184.215.14'];
+        }
+    });
+
     Http::fake([
-        "{$issuer}/.well-known/openid-configuration" => Http::response(['issuer' => $issuer, 'authorization_endpoint' => "{$issuer}/authorize", 'token_endpoint' => "{$issuer}/token", ...$discovery]),
+        "{$issuer}/.well-known/openid-configuration" => $discoveryRedirect !== null ? Http::response(status: 302, headers: ['Location' => $discoveryRedirect]) : Http::response(['issuer' => $issuer, 'authorization_endpoint' => "{$issuer}/authorize", 'token_endpoint' => "{$issuer}/token", ...$discovery]),
         "{$issuer}/token" => $tokenStatus === 200 ? Http::response(['id_token' => $token, 'access_token' => 'a', 'token_type' => 'Bearer']) : Http::response(['error' => 'invalid_grant'], $tokenStatus),
     ]);
 }

@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Data\CompanyBrand;
 use App\Modules\Tenancy\Exceptions\NoCurrentTenant;
 use App\Modules\Tenancy\Models\Tenant;
+use Illuminate\Log\Context\Repository;
 use Illuminate\Support\Facades\Context;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -42,6 +43,13 @@ final readonly class TenantContext implements CurrentTenant
         // The company's minimum and its modules come with the company already read, so asking for them costs no query of its own.
         resolve(CompanyGroupMinimums::class)->prime($tenant);
         resolve(ModuleStates::class)->prime($tenant);
+    }
+
+    /** Makes the company a queued job carries (or none) Spatie's team, so nothing of the worker's previous job is read. */
+    public function adopt(Repository $context): void
+    {
+        $id = $context->get(self::KEY);
+        $this->registrar->setPermissionsTeamId(is_string($id) ? $id : null);
     }
 
     public function id(): string
