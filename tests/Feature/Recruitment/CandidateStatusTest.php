@@ -462,6 +462,7 @@ it('says the request was not kept, and how to come back, when the access of the 
         ->postJson('/empleos/acme/seguimiento/datos', ['type' => 'rectification', 'details' => 'Mi celular es otro'], ['Sec-Fetch-Site' => 'same-origin'])
         ->assertUnprocessable()
         ->assertJsonMissingPath('filed')
+        ->assertJsonPath('message', 'No guardamos su solicitud: su acceso a esta página venció. Vuelva a entrar con su enlace o pida uno nuevo.')
         ->assertJsonValidationErrors(['details' => 'No guardamos su solicitud: su acceso a esta página venció. Vuelva a entrar con su enlace o pida uno nuevo.'])
         ->assertHeader('Cache-Control', 'no-store, private');
 
