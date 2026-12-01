@@ -145,3 +145,46 @@ it('asks a center by WhatsApp who has only a mobile, holds the mail for everyone
     Queue::assertNotPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids['neither']);
     expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(2);
 });
+
+// Amendment (a) of the spec: when the mail quota runs out, the WhatsApp of the risks goes anyway; only the mail is withheld.
+it('still writes by WhatsApp, without the mail, when the mail quota runs out; who has only an address gets nothing', function (): void {
+    $people = ['mobile only' => [null, '+528186875768'], 'both' => ['beto@autopartes.test', '+528186875769'], 'mail only' => ['carla@autopartes.test', null]];
+    $ids = [];
+
+    foreach ($people as $who => [$email, $mobile]) {
+        $person = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'area_id' => $this->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
+        RiskAssessment::factory()->signed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id]);
+        $ids[$who] = $person->id;
+    }
+
+    // The plan of the company, with room for one campaign email this month.
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    Illuminate\Support\Facades\Log::spy();
+
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 2, 'withoutEmail' => 0]);
+
+    Queue::assertPushed(SendRisksToConfirm::class, 2);
+    foreach (['mobile only', 'both'] as $who) {
+        Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids[$who] && ! $job->mail);
+    }
+    Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('seating.acknowledgment_mail_withheld', ['work_center_id' => $this->center->id, 'employees' => 2])->once();
+});
+
+it('sends the WhatsApp of the risks and no mail when it goes without mail', function (): void {
+    seatingAssessment(signed: true);
+
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id, false), 'handle']);
+
+    expect(whatsAppNotices())->toHaveCount(1);
+    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 0);
+});
+
+it('queues the risks with mail though one without mail waits for the same person, and keeps one of each', function (): void {
+    foreach ([false, false, true, true] as $mail) {
+        SendRisksToConfirm::dispatch($this->tenant->id, $this->ana->id, $mail);
+    }
+
+    Queue::assertPushed(SendRisksToConfirm::class, 2);
+    Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}");
+    Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => ! $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}:nomail");
+});

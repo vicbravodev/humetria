@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\Notification;
  * there, by WhatsApp: by WhatsApp a notice with no detail whose button opens their Ley Silla page, by email the address of that
  * page (no credential: they enter first). Only ids travel in the job. Nothing is sent when they already confirmed it, have no
  * channel, left, or the company may not be used; a person has at most one waiting. The mail goes first and then the WhatsApp
- * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
+ * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one. One queued `mail: false` (the month's mail
+ * quota ran out) sends only the WhatsApp, and waits apart (`:nomail`), so it never keeps out a later one with mail.
  */
 final class SendRisksToConfirm implements ShouldBeUniqueUntilProcessing, ShouldQueue, ShouldQueueAfterCommit
 {
@@ -42,11 +43,11 @@ final class SendRisksToConfirm implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'seating_risks_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly string $employeeId) {}
+    public function __construct(public readonly string $tenantId, public readonly string $employeeId, public readonly bool $mail = true) {}
 
     public function uniqueId(): string
     {
-        return "{$this->tenantId}:{$this->employeeId}";
+        return "{$this->tenantId}:{$this->employeeId}".($this->mail ? '' : ':nomail');
     }
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
@@ -64,7 +65,7 @@ final class SendRisksToConfirm implements ShouldBeUniqueUntilProcessing, ShouldQ
             return;
         }
 
-        if ($person->email !== null) {
+        if ($this->mail && $person->email !== null) {
             Notification::route('mail', $person->email)->notify(new RisksToConfirm($links->to('portal.seating.show'), $person->name, $company));
         }
 
