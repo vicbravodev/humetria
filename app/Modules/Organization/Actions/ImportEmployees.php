@@ -12,6 +12,7 @@ use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Organization\Support\EmployeeAttributes;
+use App\Modules\Organization\Support\Placement;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -19,17 +20,22 @@ use Illuminate\Support\Facades\Log;
 
 final readonly class ImportEmployees
 {
-    public function __construct(private CurrentTenant $currentTenant, private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private SetManager $setManager, private CompanyLimits $limits) {}
+    public function __construct(private CurrentTenant $currentTenant, private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private SetManager $setManager, private CompanyLimits $limits, private ReactivateEmployee $reactivateEmployee) {}
 
     /**
      * Writes a valid plan in one transaction: every row or none, and none when the new people do not fit in the seats the plan has left.
-     * The managers go last, once everybody the file names is there.
+     * The managers go last, once everybody the file names is there. Someone dado de baja is updated and stays so,
+     * unless HR picked them in `$reactivate` (decision D3): then they come back as from their record, taking a seat.
      *
-     * @return array{created: int, updated: int}
+     * @param  list<string>  $reactivate  ids as the request sent them; only the plan's people dados de baja count.
+     * @return array{created: int, updated: int, reactivated: int}
      */
-    public function handle(EmployeeImportPlan $plan): array
+    public function handle(EmployeeImportPlan $plan, array $reactivate = []): array
     {
-        return DB::transaction(function () use ($plan): array {
+        return DB::transaction(function () use ($plan, $reactivate): array {
+            $reactivating = $plan->reactivating($reactivate);
+            // Said before anything is written: those who come back take a seat each, as the new people do.
+            $this->limits->ensureRoom(CompanyLimits::SEATS, $plan->created() + count($reactivating), 'file');
             $this->limits->reserve(CompanyLimits::SEATS, $plan->created(), 'file');
 
             /** One lookup per area name and per category and level, not per row. */
@@ -54,9 +60,11 @@ final readonly class ImportEmployees
                     $employee = Employee::query()->findOrFail($row->existingId);
                     $from = $employee->work_center_id;
                     $employee->update($attributes);
+                    Placement::announceStartDate($employee);
 
                     // As moving them by hand: an open evaluation of the old work center lets them go (criterio C-24).
-                    if ($from !== null && $row->data->workCenterId !== null && $row->data->workCenterId !== $from) {
+                    // Someone dado de baja has none to leave.
+                    if (! $row->inactive && $from !== null && $row->data->workCenterId !== null && $row->data->workCenterId !== $from) {
                         event(new EmployeeMoved($employee->tenant_id, $employee->id, $from, $row->data->workCenterId));
                     }
                 }
@@ -64,10 +72,18 @@ final readonly class ImportEmployees
                 $employees[$place] = $employee;
             }
 
-            $counts = ['created' => $plan->created(), 'updated' => $plan->updated()];
+            foreach ($reactivating as $id) {
+                $this->reactivateEmployee->handle(Employee::query()->findOrFail($id));
+            }
+
+            $counts = ['created' => $plan->created(), 'updated' => $plan->updated(), 'reactivated' => count($reactivating)];
             $managers = $this->managers($plan, $employees);
             // Only the counts: the people's data stays out of logs.
-            Log::info('employees.imported', [...$counts, ...($managers === null ? [] : ['managers_changed' => $managers])]);
+            Log::info('employees.imported', [
+                'created' => $counts['created'], 'updated' => $counts['updated'],
+                ...($counts['reactivated'] === 0 ? [] : ['reactivated' => $counts['reactivated']]),
+                ...($managers === null ? [] : ['managers_changed' => $managers]),
+            ]);
 
             return $counts;
         });

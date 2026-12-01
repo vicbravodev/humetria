@@ -73,7 +73,10 @@ export function inviteCaption(
 
 /** What to do about a person who has no key yet, or null when they have one. */
 export function nextForPerson(
-    person: Pick<AccessPerson, 'status' | 'link' | 'hasEmail'>,
+    person: Pick<
+        AccessPerson,
+        'status' | 'link' | 'hasEmail' | 'reachableByWhatsApp'
+    >,
 ): string | null {
     if (person.status === 'with_key') {
         return null;
@@ -87,24 +90,30 @@ export function nextForPerson(
         return 'La invitación ya no abre: envía otra.';
     }
 
-    return person.hasEmail
-        ? 'Tiene correo registrado: se le puede invitar.'
+    if (person.hasEmail) {
+        return 'Tiene correo registrado: se le puede invitar.';
+    }
+
+    return person.reachableByWhatsApp
+        ? 'Sin correo, pero le llega por WhatsApp: se le puede invitar.'
         : 'Sin correo no podemos enviarle la invitación: crea su enlace y entrégaselo.';
 }
 
-/** What revoking one key does: it stops at once, the marks stay, and a lost phone is better reissued. */
+/** What revoking one key does: it stops at once with the sessions and the offline keys, the marks stay, and a lost phone is better reissued. */
 export function revokeKeyText(owner: string, label: string): string {
-    return `Con «${label}» ${owner} ya no podrá entrar ni marcar. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso: también cierra las sesiones que tenga abiertas.`;
+    return `Con «${label}» ${owner} ya no podrá entrar ni marcar. Se cierran sus sesiones abiertas y su app deberá activarse otra vez para marcar sin conexión; entra de nuevo con sus otras llaves. Las marcas que ya hizo se conservan. Si perdió el teléfono, mejor reemite su acceso.`;
 }
 
 /** What reissuing a person's access does (CUJ 7): every key and session stops, and a new link goes to them or to RH. */
 export function reissueText(
-    person: Pick<AccessPerson, 'name' | 'hasEmail'>,
+    person: Pick<AccessPerson, 'name' | 'hasEmail' | 'reachableByWhatsApp'>,
     linkHours: number,
 ): string {
-    const delivery = person.hasEmail
-        ? 'Le llega a su correo un enlace nuevo para crear su llave otra vez'
-        : 'No tiene correo: verás el enlace nuevo una sola vez para entregárselo';
+    const reached = person.hasEmail ? 'a su correo' : 'por WhatsApp';
+    const delivery =
+        person.hasEmail || person.reachableByWhatsApp
+            ? `Le llega ${reached} un enlace nuevo para crear su llave otra vez`
+            : 'No tiene correo: verás el enlace nuevo una sola vez para entregárselo';
 
     return `Todas las llaves de ${person.name} dejan de servir y se cierran sus sesiones abiertas. ${delivery}; funciona una vez y vence en ${linkHours} h.`;
 }

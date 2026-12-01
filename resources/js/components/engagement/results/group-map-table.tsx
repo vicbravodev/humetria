@@ -9,6 +9,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { groupScore } from '@/lib/engagement/results';
 import type { EngagementDriver, EngagementGroup } from '@/types';
 
 /**
@@ -24,9 +25,6 @@ export default function GroupMapTable({
     groups: EngagementGroup[];
     hasHidden: boolean;
 }) {
-    const scoreOf = (group: EngagementGroup, key: string): number | null =>
-        group.drivers.find((driver) => driver.key === key)?.score ?? null;
-
     return (
         <div data-group-table className="hidden card p-6 sm:block">
             <Table className="min-w-[640px] table-fixed">
@@ -72,7 +70,7 @@ export default function GroupMapTable({
                             {columns.map((column) => (
                                 <GroupMapCell
                                     key={column.key}
-                                    score={scoreOf(group, column.key)}
+                                    score={groupScore(group, column.key)}
                                     label={`${group.name} · ${column.label}`}
                                 />
                             ))}

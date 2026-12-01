@@ -114,7 +114,7 @@ final readonly class CorrectionPages
         $requestZones = [];
 
         foreach ($requests as $request) {
-            // The person's clock, in their center's zone; the mark before it at the hour where it was taken.
+            // The hour where the mark was taken, the time asked and the one before; a mark added, the person's center's.
             $center = $people[$request->employee_id]->workCenterId ?? null;
             $zone = $requestZones[$request->id] = $center === null ? $this->zones->forTenant() : $zones[$center];
             $mark = $request->mark_id === null ? null : $marks->get($request->mark_id);
@@ -122,7 +122,8 @@ final readonly class CorrectionPages
                 'id' => $request->id,
                 'person' => ['name' => $people[$request->employee_id]->name ?? '—', 'jobTitle' => $people[$request->employee_id]->jobTitle ?? ''],
                 'type' => $request->type->value,
-                'requestedAt' => $request->proposed_at->setTimezone($zone)->format('Y-m-d H:i'),
+                // In the zone of the mark it corrects, as the person asked it and as its time before is shown.
+                'requestedAt' => $request->proposed_at->setTimezone($mark->timezone ?? $zone)->format('Y-m-d H:i'),
                 // The mark's time when it was asked: after an approval, the time before the correction.
                 'previousAt' => $mark === null ? null : $mark->marked_at?->setTimezone($mark->timezone)->format('Y-m-d H:i'),
                 'reason' => $manage ? $request->reason : null,

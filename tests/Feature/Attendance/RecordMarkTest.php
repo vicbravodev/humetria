@@ -10,6 +10,9 @@ use App\Modules\Attendance\Exceptions\InvalidMarkSequence;
 use App\Modules\Attendance\Exceptions\MarkRejected;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Support\EffectiveMarks;
+use App\Modules\Attendance\Support\WeekPeriod;
+use App\Modules\Attendance\Support\WorkedDay;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -85,6 +88,51 @@ it('rejects a mark that breaks the sequence and creates no row', function (array
     'a break end without a break' => [[MarkType::Start], MarkType::BreakEnd, 'not_on_break'],
     'a break end with no day' => [[], MarkType::BreakEnd, 'not_on_break'],
     'a second end' => [[MarkType::Start, MarkType::End], MarkType::End, 'day_not_open'],
+]);
+
+it('lets a person whose day opened 16 hours ago or more start a new one, leaving that day without its end and with no hours', function (array $before): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-09 08:00:00', 'America/Mexico_City'));
+    foreach ($before as $type) {
+        markAll($this->ana->id, [$type]);
+        $this->travel(1)->minutes();
+    }
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 00:00:00', 'America/Mexico_City'));
+
+    resolve(RecordMark::class)->handle($this->ana->id, MarkType::Start, onsite());
+
+    $days = EffectiveMarks::byDay($this->ana->id, WeekPeriod::containing(now(), 'America/Mexico_City'));
+    expect($days['2026-11-10'])->toHaveCount(1)
+        ->and(WorkedDay::missingEnd($days['2026-11-09']))->toBeTrue()
+        ->and(WorkedDay::hours(CarbonImmutable::parse('2026-11-09'), $days['2026-11-09'], null)->workedMinutes)->toBe(count($before) > 1 ? 1 : 0);
+})->with([
+    'still working' => [[MarkType::Start]],
+    'on a break' => [[MarkType::Start, MarkType::BreakStart]],
+    'back from a break' => [[MarkType::Start, MarkType::BreakStart, MarkType::BreakEnd]],
+]);
+
+it('keeps the day open under 16 hours: a start is refused, the end and a break still follow', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-09 08:00:00', 'America/Mexico_City'));
+    markAll($this->ana->id, [MarkType::Start]);
+    $this->travelTo(CarbonImmutable::parse('2026-11-09 23:59:00', 'America/Mexico_City'));
+
+    expect(fn () => markAll($this->ana->id, [MarkType::Start]))
+        ->toThrow(fn (InvalidMarkSequence $e) => expect($e->reason)->toBe('day_already_open'));
+
+    markAll($this->ana->id, [MarkType::BreakStart, MarkType::End]);
+    expect(AttendanceMark::query()->count())->toBe(3);
+});
+
+it('refuses the end or a break of a day that opened 16 hours ago or more: it waits for RH, never a day of 24 hours', function (MarkType $type, string $reason): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-09 08:00:00', 'America/Mexico_City'));
+    markAll($this->ana->id, [MarkType::Start]);
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 00:00:00', 'America/Mexico_City'));
+
+    expect(fn () => markAll($this->ana->id, [$type]))
+        ->toThrow(fn (InvalidMarkSequence $e) => expect($e->reason)->toBe($reason))
+        ->and(AttendanceMark::query()->count())->toBe(1);
+})->with([
+    'the end' => [MarkType::End, 'day_not_open'],
+    'a break' => [MarkType::BreakStart, 'day_not_open'],
 ]);
 
 it('follows each person\'s own sequence', function (): void {

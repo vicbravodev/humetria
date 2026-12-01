@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Enums\ShiftType;
+use Carbon\CarbonInterface;
 
 /**
  * The limits of the 2026 reform of the working day, in minutes (docs/normas/jornada/criterios.md, 2.1 to 2.4).
@@ -38,6 +39,15 @@ final class LegalLimits
     public static function weeklyOvertimeCapMinutes(int $year): int
     {
         return self::WEEKLY_OVERTIME_HOURS[self::reformYear($year)] * 60;
+    }
+
+    /**
+     * The year whose limits a week takes (criterio 2.1): its Sunday's. A week that crosses the 1st of January takes the new
+     * year's, the lower ordinary maximum, as the reading most favourable to the person (art. 18).
+     */
+    public static function yearOfWeek(CarbonInterface $monday): int
+    {
+        return $monday->addDays(6)->year;
     }
 
     public static function dailyOrdinaryMinutes(ShiftType $shift): int

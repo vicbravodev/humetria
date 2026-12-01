@@ -1,5 +1,6 @@
 import { Lock } from 'lucide-react';
 import GroupMapFigure from '@/components/engagement/results/group-map-figure';
+import { groupScore } from '@/lib/engagement/results';
 import type { EngagementDriver, EngagementGroup } from '@/types';
 
 /**
@@ -15,8 +16,6 @@ export default function GroupMapList({
     groups: EngagementGroup[];
     hasHidden: boolean;
 }) {
-    const scoreOf = (group: EngagementGroup, key: string): number | null =>
-        group.drivers.find((driver) => driver.key === key)?.score ?? null;
     const cards: { key: string; name: string; scores: (number | null)[] }[] = [
         {
             key: 'all',
@@ -26,7 +25,7 @@ export default function GroupMapList({
         ...groups.map((group) => ({
             key: group.key,
             name: group.name,
-            scores: columns.map((column) => scoreOf(group, column.key)),
+            scores: columns.map((column) => groupScore(group, column.key)),
         })),
         ...(hasHidden
             ? [

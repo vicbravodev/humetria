@@ -254,7 +254,7 @@ it('shows what is left of a statement after its credits, the same balance the ac
             ->where('statements.data.0.balance', '$0.00')
             ->where('receivable.outstanding', '$1,524.00'));
 
-    $credit(-200_000); // -$2,320: more than the $1,524 left
+    $credit(-131_379); // -$1,313.79 and $210.21 of VAT: exactly the $1,524 left (a credit beyond it is refused, M8)
     $this->get(route('billing.statements.show', $statement))
         ->assertInertia(fn (Assert $page) => $page->where('statement.balance', '$0.00')->where('statement.state', 'paid'));
     $this->get(route('billing.accounts.show', $account))

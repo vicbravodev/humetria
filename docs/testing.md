@@ -125,6 +125,9 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
 4. **Una fecha fija en la prueba se acompaña de un reloj fijo.** Si el código compara contra «hoy» (vigencias, vencimientos,
    «la fecha no puede ser futura»), la prueba hace `$this->travelTo('2027-01-10 12:00:00')` antes de crear los datos; una
    prueba con `expires_at = '2027-02-01'` y el reloj real dejó de dar su resultado el 1 feb 2027.
+   En el navegador, la página se abre con `visitPage()` u `openOnAppClock(visit(…))`: el navegador toma la zona de México y,
+   si la prueba movió el reloj, la misma hora que el servidor. Con `visit()` solo, el calendario abría en el mes real, y el día
+   que la prueba pedía del mes fijado no estaba en pantalla (falló el 1 dic 2026).
 5. **Hora de México, no UTC.** De 18:00 a 24:00 en México ya es el día siguiente en UTC. Las pruebas de «hoy», «este mes» o
    «vencido» se fijan con `config('app.display_timezone')` (ver el commit 323c49c8).
 6. **Orden total.** Una consulta que se compara con `toBe([...])` lleva `orderBy` con desempate (`id`), y las marcas
@@ -139,6 +142,8 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
    que alguna prueba pase a `not->toContain('Rosa')` o `assertDontSee`: las lee de las propias pruebas, no hay lista que mantener.
    `memberOf()` da a cada miembro un nombre fijo (`Miembro owner`).
 9. **Ninguna prueba depende de otra, del orden, del puerto ni de un id.** Cada una crea sus datos con factories.
+   Un id «que no existe» se deriva del registro (`$user->id + 1`), nunca es un número fijo: las secuencias de Postgres no se
+   revierten con la transacción de cada prueba y, en un shard largo, el usuario recién creado puede tomar justo el id 123.
 10. **Quien recorre `resources/js` usa `frontendSourceFiles()`** (`tests/Pest.php`), no un `RecursiveDirectoryIterator` ni
     un `glob` propios: las sondas de lint de `FrontendArchitectureTest` crean y borran `zz-probe-*` mientras otras pruebas
     corren en paralelo, y un recorrido a mano tropieza con la carpeta que desapareció (`UnexpectedValueException`).

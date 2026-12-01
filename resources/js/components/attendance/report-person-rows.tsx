@@ -66,7 +66,7 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
                 </TableCell>
             </TableRow>
             {person.days.map((day) => (
-                <ReportDayRow key={day.date} day={day} />
+                <ReportDayRow key={day.date} day={day} person={person} />
             ))}
         </>
     );

@@ -4,6 +4,7 @@ import { hidesSmallGroups } from '@/lib/group-minimum';
 import type {
     EngagementBands,
     EngagementDriver,
+    EngagementGroup,
     EngagementItemDetail,
     EngagementParticipation,
     EngagementPriority,
@@ -72,6 +73,21 @@ export function mapColumns(
     const { main, rest } = topicOrder(drivers, priorities);
 
     return [...main, ...rest].slice(0, 5).map((topic) => topic.driver);
+}
+
+/** The figure of a group on the map for a theme; null when it is protected. */
+export function groupScore(group: EngagementGroup, key: string): number | null {
+    return group.drivers.find((driver) => driver.key === key)?.score ?? null;
+}
+
+/** Whether a group the map shows has a theme of its columns protected, so the legend says why. */
+export function hasProtectedScore(
+    groups: EngagementGroup[],
+    columns: EngagementDriver[],
+): boolean {
+    return groups.some((group) =>
+        columns.some((column) => groupScore(group, column.key) === null),
+    );
 }
 
 /** The tier of a figure on the map, in one hue: under 50, 50 to 69, 70 or more; none when it is hidden. */

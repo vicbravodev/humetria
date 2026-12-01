@@ -40,8 +40,8 @@ final class PersonWeek
     public static function of(string $employeeId, string $name, WeekPeriod $week, string $slug): array
     {
         $timezone = $week->timezone();
-        $byDay = EffectiveMarks::byDay($employeeId, $week);
         $schedules = ScheduleTimeline::of([$employeeId]);
+        $byDay = EffectiveMarks::byDay($employeeId, $week, $schedules);
         $latest = EffectiveMarks::of($employeeId)->latest('marked_at')->first(['id'])?->id;
         $yesterday = CarbonImmutable::now($timezone)->subDay()->startOfDay();
         $absences = WeekDigest::absences($employeeId, $week);
@@ -80,7 +80,7 @@ final class PersonWeek
             ];
         }
 
-        $summary = HoursCalculator::week($hours, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, $week->start()->year);
+        $summary = HoursCalculator::week($hours, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, LegalLimits::yearOfWeek($week->start()));
         // Of each day's minutes, how many were overtime (for the bar of the week): the calculator's, never a second count.
         $days = array_map(fn (array $day): array => [...$day, 'overtimeMinutes' => $summary->overtimeByDay[$day['date']] ?? 0], $days);
         $answer = WeeklyConfirmation::query()->where('employee_id', $employeeId)->where('week_start', $week->start()->toDateString())->first();
@@ -175,6 +175,11 @@ final class PersonWeek
     private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone): array
     {
         $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $marks);
+        // A request of a mark is shown at the hour where the mark was taken, as it was asked; one of a mark added, the week's.
+        $zones = [];
+        foreach ($marks as $mark) {
+            $zones[$mark->corrects_mark_id ?? $mark->id] = $zones[$mark->id] = $mark->timezone;
+        }
 
         return array_values(CorrectionRequest::query()->where('employee_id', $employeeId)
             ->where(fn (Builder $query) => $query->whereBetween('proposed_at', [$week->startUtc(), $week->nextStartUtc()->subMicrosecond()])->orWhereIn('mark_id', $ids))
@@ -184,8 +189,8 @@ final class PersonWeek
                 'id' => $request->id,
                 'markId' => $request->mark_id,
                 'type' => $request->type->value,
-                'date' => $request->proposed_at->setTimezone($timezone)->toDateString(),
-                'time' => $request->proposed_at->setTimezone($timezone)->format('H:i'),
+                'date' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->toDateString(),
+                'time' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->format('H:i'),
                 'status' => $request->status->value,
                 'note' => $request->note,
             ])->all());

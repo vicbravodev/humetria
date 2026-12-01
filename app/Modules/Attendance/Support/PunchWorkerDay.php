@@ -31,7 +31,7 @@ final readonly class PunchWorkerDay implements WorkerDays
             return null;
         }
 
-        $marks = PunchDay::models($entry->id, $this->timezones->forCenter($entry->workCenterId));
+        [$marks, $next] = PunchDay::day($entry->id, $this->timezones->forCenter($entry->workCenterId));
 
         return new WorkerDay(
             $this->centers->findActive($entry->workCenterId)->name ?? '',
@@ -40,7 +40,7 @@ final readonly class PunchWorkerDay implements WorkerDays
 
                 return ['type' => $mark->type->value, 'time' => $at->setTimezone($mark->timezone)->format('H:i'), 'at' => $at->getTimestampMs()];
             })->all()),
-            array_map(fn (MarkType $type): string => $type->value, MarkType::allowedAfter($marks->last()?->type)),
+            array_map(fn (MarkType $type): string => $type->value, $next),
         );
     }
 }

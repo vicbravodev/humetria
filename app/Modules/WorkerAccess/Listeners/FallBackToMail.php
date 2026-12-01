@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\WorkerAccess\Actions\CreateAccessLink;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 use App\Modules\WorkerAccess\Notifications\WorkerInvitation;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -24,10 +25,10 @@ use Illuminate\Support\Facades\Notification;
  */
 final class FallBackToMail implements ShouldQueue
 {
-    public int $tries = 3;
+    public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> */
-    public array $backoff = [60, 300];
+    public array $backoff = [60, 300]; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     public function handle(WhatsAppMessageFailed $event): void
     {
@@ -48,6 +49,8 @@ final class FallBackToMail implements ShouldQueue
         $email = $person === null || ! $person->active ? null : $person->email;
 
         if ($link === null || $person === null || $email === null) {
+            // A link nothing carried never arrived: it stops opening, so the person shows as not invited and is invited again.
+            $link?->forceFill(['revoked_at' => CarbonImmutable::now()])->save();
             Log::info('worker_access.fallback_unavailable', ['link_id' => $event->invitation->id, 'cause' => $event->cause->value]);
 
             return;

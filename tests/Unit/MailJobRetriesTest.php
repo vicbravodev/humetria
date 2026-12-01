@@ -39,6 +39,7 @@ it('retries a job that sends one email', function (string $job): void {
     expect($instance->tries)->toBe(3)
         ->and($instance->backoff)->toBe([60, 300]);
 })->with([
+    SendWorkerInvitation::class,
     SendAccidentAlert::class,
     SendCorrectionAnswer::class,
     SendMarkCorrected::class,
@@ -79,13 +80,11 @@ it('retries a job that sends one email', function (string $job): void {
 ]);
 
 /**
- * Not these. SendWorkerInvitation stores the link before mailing it, so a retry finds the link and skips the email; a batch
- * (SendFeedbackPublished) would send again, by mail or a paid WhatsApp, to everyone before the one that failed.
+ * Not this one: a batch (SendFeedbackPublished) would send again, by mail or a paid WhatsApp, to everyone before the one that failed.
  */
 it('runs once a job that a retry would not repeat safely', function (string $job): void {
     expect(property_exists($job, 'tries'))->toBeFalse()
         ->and(property_exists($job, 'backoff'))->toBeFalse();
 })->with([
-    SendWorkerInvitation::class,
     SendFeedbackPublished::class,
 ]);

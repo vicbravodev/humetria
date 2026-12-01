@@ -113,10 +113,13 @@ El worker se compila aparte (`npm run build:sw`, `PWA_WORKER=sw`) a `public/buil
 herramientas; un sindicato recibe 404. `view-worker-access` (owner, hr, viewer) lo ve; `manage-worker-access` (owner, hr)
 actúa. Por persona: con llave, invitada (un enlace `issued` que aún abre) o sin invitar; sus llaves, respaldo y último uso.
 Acciones: invitar (`IssueAccessLink`), invitar a un centro (`InviteCenter`, un job `SendWorkerInvitation` por persona sin
-llave ni invitación vigente; las sin correo se cuentan), reemitir (`ReissueAccess`, CUJ 7: en una transacción revoca todas
+llave ni invitación vigente, con 3 intentos; si el envío falla, el enlace se revoca y la persona vuelve a «sin invitar»; quien no
+tiene correo pero sí celular recibe la invitación por WhatsApp si la empresa puede mandarla, y las que nada alcanza se cuentan),
+reemitir (`ReissueAccess`, CUJ 7: en una transacción revoca todas
 las llaves con `reissued`, mueve `valid_after`, anula sus enlaces y emite uno nuevo) y revocar una llave (`RevokeCredential`,
-`revoked_by_hr`: deja de verificar; no cierra sesiones, para eso está reemitir). Para una persona sin correo el enlace se
-muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issued`, `delivered_by_rh`) guarda quién lo mostró.
+`revoked_by_hr`: deja de verificar, mueve `valid_after` para cerrar toda sesión abierta de la persona y revoca sus llaves de
+dispositivo con la misma razón). Para una persona a quien no alcanza ningún canal (sin correo
+y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issued`, `delivered_by_rh`) guarda quién lo mostró.
 
 ## Contratos
 

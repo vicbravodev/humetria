@@ -104,6 +104,33 @@ it('lets a session opened with a key add another one, registered via the session
     expect(WorkerCredential::query()->where('label', 'Mac')->sole()->registered_via)->toBe('session');
 });
 
+it('asks a session opened with a key for a recent proof before it adds another: a shared phone left open is not enough', function (): void {
+    config(['worker_access.max_keys' => 3]);
+    $first = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    enteredAs($this->ana->id, EntryVia::Key, $first->id);
+    // The entry is the proof: it counts for less than 5 minutes, and not at the fifth.
+    $this->travel(4)->minutes();
+    $this->get(route('worker.key.show', 'acme'))->assertOk();
+    $this->travel(1)->minutes();
+
+    $this->get(route('worker.key.show', 'acme'))->assertRedirect(route('worker.proof.show', 'acme'));
+    $this->postJson(route('worker.key.options', 'acme'))->assertForbidden()->assertJson(['proofRequired' => true]);
+    $this->postJson(route('worker.key.store', 'acme'), ['label' => 'Mac', 'credential' => ['id' => 'x']])->assertForbidden()->assertJson(['proofRequired' => true]);
+
+    resolve(App\Modules\WorkerAccess\Support\WorkerSessionStore::class)->prove();
+
+    registerWith($this->phone, 'Mac')->assertOk();
+    expect(WorkerCredential::query()->where('label', 'Mac')->exists())->toBeTrue();
+});
+
+it('needs no proof for the first key of a session opened with RH\'s link, however long ago it opened', function (): void {
+    enteredAs($this->ana->id, EntryVia::IssuedLink);
+    $this->travel(20)->minutes();
+
+    $this->get(route('worker.key.show', 'acme'))->assertOk();
+    registerWith($this->phone)->assertOk();
+});
+
 it('never lets a session opened with a link the person asked for register a key', function (): void {
     enteredAs($this->ana->id, EntryVia::RequestedLink);
 

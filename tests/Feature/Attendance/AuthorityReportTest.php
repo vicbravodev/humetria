@@ -8,6 +8,7 @@ use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
@@ -15,6 +16,9 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CorrectionHistory;
+use App\Modules\Attendance\Support\PersonWeek;
+use App\Modules\Attendance\Support\TeamWeek;
+use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Organization\Models\Employee;
@@ -180,6 +184,55 @@ it('puts a day on the local date of its start, even when its UTC date is the nex
 
     expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(fn ($row) => $row
         ->localDate->toBe('2027-01-06')->start->toBe('23:50')->end->toBe('07:00')->endDate->toBe('2027-01-07')->workedMinutes->toBe(430));
+});
+
+it('puts a night shift entered after midnight, late, on the night it belongs to, with its lateness and no overtime', function (): void {
+    // 23:00 Monday to Saturday, 7 h: Monday's night entered on Tuesday at 00:10, and Tuesday's on time.
+    AttendanceSchedule::query()->update([
+        'shift_type' => ShiftType::Night,
+        'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0],
+        'starts_by_weekday' => [1 => 1380, 2 => 1380, 3 => 1380, 4 => 1380, 5 => 1380, 6 => 1380, 7 => null],
+    ]);
+    reportDay($this->ana, '2027-01-05 00:10', '2027-01-05 07:00');
+    reportDay($this->ana, '2027-01-05 23:00', '2027-01-06 06:00');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        fn ($row) => $row->localDate->toBe('2027-01-04')->start->toBe('00:10')->workedMinutes->toBe(410)->lateMinutes->toBe(70)
+            ->doubleMinutes->toBe(0)->flags->toBe([]),
+        fn ($row) => $row->localDate->toBe('2027-01-05')->workedMinutes->toBe(420)->lateMinutes->toBe(0)->doubleMinutes->toBe(0),
+    )->and(array_map(fn (AuthorityRow $row): string => $row->localDate, authorityRows($this->plant, '2027-01-04', '2027-01-04')))->toBe(['2027-01-04']);
+});
+
+it('reads a week that crosses the year with the limits of its Sunday: 46 h in 2027, so 6 days of 8 h have 2 h of overtime', function (): void {
+    AttendanceSchedule::query()->update(['minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 480, 7 => 0]]);
+    foreach (['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'] as $date) {
+        reportDay($this->ana, "{$date} 08:00", "{$date} 16:00");
+    }
+
+    expect(array_sum(array_map(fn (AuthorityRow $row): int => $row->doubleMinutes, authorityRows($this->plant, '2026-12-28', '2027-01-03'))))->toBe(120)
+        ->and(PersonWeek::of($this->ana->id, 'Ana López', WeekPeriod::ofDate(CarbonImmutable::parse('2026-12-28'), 'America/Mexico_City'), 'acme')['summary']['overtimeMinutes'])->toBe(120)
+        ->and(TeamWeek::withDays([$this->ana->id], WeekPeriod::ofDate(CarbonImmutable::parse('2026-12-28'), 'America/Mexico_City'))[0][$this->ana->id]->overtimeMinutes)->toBe(120);
+});
+
+it('flags a Sunday worked, for its prima dominical (art. 71), and a holiday worked (art. 75), each apart and in the CSV', function (): void {
+    // Friday 1 January 2027 is a holiday of art. 74; Sunday the 3rd is Ana's rest day.
+    reportDay($this->ana, '2027-01-01 08:00', '2027-01-01 16:00');
+    reportDay($this->ana, '2027-01-03 08:00', '2027-01-03 12:00');
+    reportDay($this->ana, '2027-01-04 08:00', '2027-01-04 16:00');
+
+    expect(authorityRows($this->plant, '2026-12-28', '2027-01-04'))->sequence(
+        fn ($row) => $row->localDate->toBe('2027-01-01')->flags->toBe([BuildAuthorityReport::HOLIDAY_WORKED]),
+        fn ($row) => $row->localDate->toBe('2027-01-03')->flags->toBe([BuildAuthorityReport::SUNDAY_WORKED]),
+        fn ($row) => $row->localDate->toBe('2027-01-04')->flags->toBe([]),
+    )->and(BuildAuthorityReport::HOLIDAY_WORKED)->toBe('Trabajó en día festivo (art. 75)')
+        ->and(BuildAuthorityReport::SUNDAY_WORKED)->toBe('Trabajó en domingo (prima dominical, art. 71)');
+});
+
+it('does not flag a Sunday or a holiday with no minutes worked', function (): void {
+    reportMark($this->ana, MarkType::Start, '2027-01-01 08:00');
+    reportMark($this->ana, MarkType::Start, '2027-01-03 08:00');
+
+    expect(array_map(fn (AuthorityRow $row): array => $row->flags, authorityRows($this->plant, '2027-01-01', '2027-01-03')))->toBe([['Sin marca de fin'], ['Sin marca de fin']]);
 });
 
 it('keeps a night from Sunday 22:00 to Monday 06:00 on Sunday, a rest day of the schedule', function (): void {
@@ -638,8 +691,8 @@ it('streams hundreds of people in chunks, every row in order, in the same querie
     $names = array_map(fn (AuthorityRow $row): string => $row->personName, authorityRows($this->plant, '2027-01-04', '2027-01-10'));
 
     expect($names)->toBe(array_map(fn (int $index): string => sprintf('Persona %03d', $index), range(0, 449)))
-        // Who has days and their order, the center's zone, then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and who was away among them).
-        ->and(count(DB::getQueryLog()))->toBe(3 + 3 * 9);
+        // Who has days and their order, the center's zone, the company's holidays once, then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and who was away among them).
+        ->and(count(DB::getQueryLog()))->toBe(4 + 3 * 9);
 });
 
 it('holds at most a thousand person-weeks of marks at once, so a long period takes fewer people per chunk', function (string $to, int $perChunk): void {

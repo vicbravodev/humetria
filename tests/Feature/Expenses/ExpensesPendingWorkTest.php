@@ -21,7 +21,7 @@ mutates(ExpensesPendingWork::class);
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
     $this->travelTo('2026-11-04 18:00:00');
-    $this->accountant = memberHolding($this->tenant, ['approve-expenses-accounting', 'view-expenses']);
+    $this->accountant = inRoster(memberHolding($this->tenant, ['approve-expenses-accounting', 'view-expenses']), $this->tenant);
     $area = Area::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ventas']);
     $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'area_id' => $area->id, 'name' => 'Ana Solís']);
     $this->source = resolve(ExpensesPendingWork::class);
@@ -99,7 +99,7 @@ it('brings a review only while it has a receipt for accounting to look at', func
 });
 
 it('never shows whoever approves as accounting what they asked for themself', function (): void {
-    $own = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'email' => $this->accountant->email]);
+    $own = Employee::query()->where('email', $this->accountant->email)->sole();
     expenseWaiting($own, RequestStatus::AwaitingAccounting);
     expenseWaiting($this->ana, RequestStatus::AwaitingAccounting, ['amount_cents' => 100_00]);
 
@@ -107,7 +107,7 @@ it('never shows whoever approves as accounting what they asked for themself', fu
         ->and($this->source->count($this->accountant))->toBe(1);
 });
 
-it('shows the owner what they asked for when nobody else approves as accounting, and not once somebody does', function (): void {
+it('shows the owner what they asked for when nobody else may decide as accounting, and not once somebody does', function (): void {
     $alone = Tenant::factory()->create(['slug' => 'sola']);
     workIn($alone);
     $owner = ownerOf($alone);
@@ -117,7 +117,7 @@ it('shows the owner what they asked for when nobody else approves as accounting,
     expect($this->source->items($owner, 10))->toHaveCount(1)
         ->and($this->source->count($owner))->toBe(1);
 
-    memberOf($alone, TenantRole::Accounting);
+    accountantOf($alone);
 
     expect($this->source->items($owner, 10))->toBe([])
         ->and($this->source->count($owner))->toBe(0);
@@ -139,14 +139,14 @@ it('never brings the requests of another company', function (): void {
         ->and($this->source->count($this->accountant))->toBe(0);
 });
 
-it('counts in two queries: who the person is, and how many wait', function (): void {
+it('counts in five queries: who the person is, whether they are the owner alone (money A4), and how many wait', function (): void {
     expenseWaiting($this->ana, RequestStatus::AwaitingAccounting);
     receiptOf(expenseWaiting($this->ana, RequestStatus::InReview), LineStatus::Pending);
 
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->accountant);
 
-    $this->expectsDatabaseQueryCount(2);
+    $this->expectsDatabaseQueryCount(5);
     expect($this->source->count($this->accountant))->toBe(2);
 });
 
@@ -158,8 +158,9 @@ it('reads its rows in the same queries whatever their number', function (): void
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->accountant);
 
-    // Who the person is, the requests, the people and their areas, the settings and the company's slug.
-    $this->expectsDatabaseQueryCount(6);
+    // Who the person is, whether they are the owner alone (three), the requests, the people and their areas, the settings
+    // and the company's slug.
+    $this->expectsDatabaseQueryCount(9);
     expect($this->source->items($this->accountant, 10))->toHaveCount(3);
 });
 
@@ -174,7 +175,6 @@ it('needs the page it links to: whoever may resolve but not view expenses gets n
 });
 
 it('counts in five queries when the person also asks for expenses: whether they are the owner alone', function (): void {
-    Employee::factory()->create(['tenant_id' => $this->tenant->id, 'email' => $this->accountant->email]);
     expenseWaiting($this->ana, RequestStatus::AwaitingAccounting);
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->accountant);
@@ -182,4 +182,13 @@ it('counts in five queries when the person also asks for expenses: whether they 
     // Who the person is, the member, who else approves as accounting (two), and how many wait.
     $this->expectsDatabaseQueryCount(5);
     expect($this->source->count($this->accountant))->toBe(1);
+});
+
+it('brings nothing to whoever approves as accounting whom the roster cannot tell apart (money A4)', function (): void {
+    expenseWaiting($this->ana, RequestStatus::AwaitingAccounting);
+    $stranger = memberOf($this->tenant, TenantRole::Accounting);
+
+    expect($this->source->items($stranger, 10))->toBe([])
+        ->and($this->source->count($stranger))->toBe(0)
+        ->and($this->source->count($this->accountant))->toBe(1);
 });

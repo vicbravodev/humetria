@@ -205,6 +205,30 @@ it('offers to shorten a period too long for the screen to what the screen shows'
         ->assertNoJavaScriptErrors();
 });
 
+it('lets RH add the end a day misses, saying beside the time why it refuses one, from a phone too', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = reportPanel();
+
+    accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+        ->click('Agregar salida')
+        ->waitForText('¿Qué día salió?'), 1)
+        ->fill('#end-time', '08:00')
+        ->type('#end-note', 'Salió a las 18:00; olvidó marcar su salida.')
+        ->click('button[type="submit"]:has-text("Agregar salida")')
+        ->waitForText('Con esa hora el día queda en desorden')
+        ->fill('#end-time', '18:00')
+        ->click('button[type="submit"]:has-text("Agregar salida")')
+        ->waitForText('Marca agregada')
+        ->assertSee('marca agregada (fin 18:00')
+        ->assertDontSee('Agregar salida')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(AttendanceMark::query()->where('type', MarkType::End)->whereNull('corrects_mark_id')->whereNotNull('corrected_by')->sole()->reason)->toBe('Salió a las 18:00; olvidó marcar su salida.');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
 it('lets RH correct a mark of a day with no request first, from a phone too', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 

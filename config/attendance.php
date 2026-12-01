@@ -47,10 +47,21 @@ return [
     ],
 
     /*
+    | A start belongs to the day whose shift starts nearest it, within these hours, instead of its calendar date (ASI-A1 of
+    | the 2026-11-30 audit): a night shift entered at 00:10, late for 23:00, is the night before's; a start at 23:55 for a
+    | shift of 00:00 is the next day's. Past them, or with no start time, a start keeps its own date.
+    */
+    'shift_start_window_hours' => 4,
+
+    /*
     | Minutes the Marcar page of a browser remembers who marked last, to offer their next step.
     */
     'punch' => [
         'remember_minutes' => (int) env('ATTENDANCE_PUNCH_REMEMBER_MINUTES', 10),
+        // A day open this many hours or more lost its end (D1 of the 2026-11-30 audit): the person may start a new one, and that
+        // one stays «sin salida» for RH to correct; its end or a break no longer follow it, so no forgotten end makes a day of
+        // 24 hours. Past the longest legal day (12 h, art. 68) with its breaks.
+        'forgotten_end_hours' => 16,
     ],
 
     /*

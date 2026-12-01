@@ -26,8 +26,8 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(ReportController::class, ReportPages::class);
 
-/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), and the zone of the center, read once. */
-const REPORT_PAGE_QUERIES = 37;
+/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), and the zone of the center, read once. */
+const REPORT_PAGE_QUERIES = 39;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.
@@ -156,6 +156,36 @@ describe('the page', function (): void {
 
         $this->get(authorityReportUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('presets.2', ['key' => 'last-month', 'label' => 'Último mes', 'from' => '2027-02-01', 'to' => '2027-02-28']));
+    });
+
+    it('does not count a Sunday or a holiday worked as a warning: they are for RH to pay', function (): void {
+        // Sunday 31 January 2027.
+        pageDay($this->ana, '2027-01-31 08:00', '2027-01-31 12:00');
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.flaggedPeople', 0)
+            ->where('people.data.0.days.0.flags', ['Trabajó en domingo (prima dominical, art. 71)']));
+    });
+
+    it('says who left the company, so RH knows only it can close their last day', function (): void {
+        pageDay($this->ana, '2027-01-26 08:00', null);
+        pageDay($this->bob, '2027-01-26 08:00', '2027-01-26 16:00');
+        $this->ana->update(['deactivated_at' => now(), 'terminated_on' => '2027-01-26']);
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.name', 'Ana López')->where('people.data.0.active', false)
+            ->where('people.data.1.active', true));
+    });
+
+    it('neither counts nor lists a person whose only start is the day after the period, by a day shift', function (): void {
+        pageDay($this->ana, '2027-02-01 08:00', '2027-02-01 12:00');
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.people', 0)
+            ->where('people.total', 0));
     });
 
     it('does not count a person whose days were only marked in the field as one with warnings', function (): void {

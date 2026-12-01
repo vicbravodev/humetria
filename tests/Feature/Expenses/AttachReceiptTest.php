@@ -497,7 +497,8 @@ it('tells accounting a request is back for review once a rejected receipt is rep
 
     $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     $proving = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00]);
-    resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+    // Another ticket: the same one is already held by the line of the reimbursement (money M6).
+    resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, null, receiptFixture('photo.png'));
 
     Queue::assertPushed(ExpenseToAccounting::class, 1);
 });
@@ -574,4 +575,73 @@ it('refuses an XML heavier than its limit as an invoice, never as a photo or a P
 
     expect(attachRefusal(fn () => resolve(ReceiptFiles::class)->keepXml('<cfdi:Comprobante/>', $this->tenant->id)))->toBe('invoice_too_large')
         ->and(App\Modules\Expenses\Http\Requests\PortalExpenseRequest::refusal(new RequestRefused('invoice_too_large', 2))->errors())->toBe(['invoice_2' => ['El archivo pasa de 0 MB.']]);
+});
+
+// The same receipt never pays twice (auditoría 2026-11-30, money M6): a photo or a PDF without invoice, sent again (the
+// retry of a phone with poor signal, or the same ticket weeks later), is refused within the company as an invoice is.
+
+/** Another live line of Ana's company, in a request of its own, already holding `$receipt` as its photo. */
+function lineHolding(string $receipt): ExpenseLine
+{
+    $request = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $request->id, 'category_id' => test()->taxi->id, 'amount_cents' => 350_00]);
+
+    return resolve(AttachReceipt::class)->handle($line->id, null, null, $receipt);
+}
+
+it('refuses a photo or a PDF another live line of the company already holds, and keeps nothing of it', function (?string $pdf, ?string $photo): void {
+    lineHolding(receiptFixture('photo.jpg'));
+    $pdf === null ?: resolve(AttachReceipt::class)->handle(lineHolding(receiptFixture('photo.png'))->id, null, $pdf, null);
+    $kept = receiptDisk()->allFiles();
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, $pdf, $photo)))->toBe('receipt_used')
+        ->and(receiptDisk()->allFiles())->toEqualCanonicalizing($kept)
+        ->and($this->line->fresh()?->only(['pdf_path', 'photo_path', 'receipt_sha256']))->toBe(['pdf_path' => null, 'photo_path' => null, 'receipt_sha256' => null]);
+})->with([
+    'the same photo' => [null, fn () => receiptFixture('photo.jpg')],
+    'the same PDF' => [fn () => receiptFixture('policy.pdf'), null],
+]);
+
+it('keeps the fingerprint of the file as it came, before the photo is re-encoded', function (): void {
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo-with-gps.jpg'));
+
+    expect($line->fresh()?->receipt_sha256)->toBe(hash_file('sha256', receiptFixture('photo-with-gps.jpg')));
+});
+
+it('keeps no fingerprint for an invoice: its UUID already keeps it from paying twice', function (): void {
+    invoicedCompany();
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), receiptFixture('policy.pdf'), null)->fresh()?->receipt_sha256)->toBeNull();
+});
+
+it('takes the same receipt again for the line that holds it, for another company, or once its line was voided', function (): void {
+    $held = lineHolding(receiptFixture('photo.jpg'));
+    $foreign = ExpenseLine::factory()->actual()->create();
+    DB::table('expense_lines')->where('id', $foreign->id)->update(['receipt_sha256' => hash_file('sha256', receiptFixture('photo.png'))]);
+
+    expect(resolve(AttachReceipt::class)->handle($held->id, null, null, receiptFixture('photo.jpg'))->receipt_sha256)->toBe(hash_file('sha256', receiptFixture('photo.jpg')))
+        ->and(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.png'))->receipt_sha256)->toBe(hash_file('sha256', receiptFixture('photo.png')));
+
+    ExpenseLine::voidOf($held->request_id);
+
+    expect(lineHolding(receiptFixture('photo.jpg'))->receipt_sha256)->toBe(hash_file('sha256', receiptFixture('photo.jpg')));
+});
+
+it('refuses the same receipt sent twice at once (a retry from a phone): the database keeps one, and the other answers', function (): void {
+    $raced = false;
+    ExpenseLine::saving(function (ExpenseLine $line) use (&$raced): void {
+        if ($raced || $line->receipt_sha256 === null) {
+            return;
+        }
+
+        $raced = true;
+        $other = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $line->tenant_id, 'employee_id' => test()->ana->id]);
+        ExpenseLine::withoutEvents(fn () => ExpenseLine::factory()->actual()->create(['tenant_id' => $line->tenant_id, 'request_id' => $other->id, 'category_id' => $line->category_id, 'receipt_sha256' => $line->receipt_sha256, 'photo_path' => 'receipts/ticket.jpg']));
+    });
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))))->toBe('receipt_used')
+        ->and($raced)->toBeTrue()
+        ->and($this->line->fresh()?->only(['photo_path', 'receipt_sha256']))->toBe(['photo_path' => null, 'receipt_sha256' => null])
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and(($this->used)())->toBe(0);
 });

@@ -19,4 +19,10 @@ final readonly class OpenSession
         public ?string $credentialId,
         public ?CarbonImmutable $proofAt,
     ) {}
+
+    /** Whether the person proved it is them less than `worker_access.proof.minutes` ago: what is delicate takes it. */
+    public function provedRecently(): bool
+    {
+        return $this->proofAt instanceof CarbonImmutable && $this->proofAt->addMinutes(config()->integer('worker_access.proof.minutes'))->gt(CarbonImmutable::now());
+    }
 }
