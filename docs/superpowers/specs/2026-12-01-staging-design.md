@@ -1,6 +1,6 @@
 # Staging y deploy nocturno a producción — diseño
 
-Estado: **Propuesto** (2026-12-01). Nada construido.
+Estado: **Construido** (2026-12-01) en la rama `claude/staging-nightly-deploy`. Las decisiones de la §7 se tomaron con la recomendación. La operación vive en `docs/operations/staging.md` y `docs/operations/despliegue.md`, que mandan si algo de aquí cambió.
 
 ## 1. Qué cambia, en una frase
 
@@ -97,7 +97,7 @@ contrario (`noindex` presente) y revisa todo lo demás igual. Con su prueba.
   4. Pone `production` en `sha-<staging>` (en `app` y en `ssr`) y llama al webhook de producción.
   5. Revisa producción con `--expect-revision` (hasta 10 min, como hoy).
   6. **Si falla:** pone `production` en el sha anterior (el del paso 1), vuelve a llamar al webhook y revisa otra vez. El
-     job termina en rojo para que GitHub mande correo. Deja un log `deploy.rolled_back` con los dos commits.
+     job termina en rojo para que GitHub mande correo.
 - `concurrency: deploy`, compartida con `deploy.yml`, para que nunca corran dos deploys a la vez.
 
 ### 4.5 Documentación
