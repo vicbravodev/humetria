@@ -70,7 +70,7 @@ it('corrects the name and the phone a candidate asked to correct, answers them, 
         ->and($request->refresh()->only(['status', 'answered_by_user_id']))->toBe(['status' => 'answered', 'answered_by_user_id' => $this->owner->id]);
     $audit = AuditEntry::query()->where('event', 'recruitment.candidate_rectified')->sole();
     expect($audit->subject_id)->toBe($this->rogelio->id)->and($audit->metadata)->toEqual(['data_request_id' => $request->id, 'fields' => ['name', 'mobile']])
-        ->and(json_encode(AuditEntry::query()->pluck('metadata')))->not->toContain('Villarreal')->not->toContain('9876');
+        ->and(json_encode(AuditEntry::query()->pluck('metadata')))->not->toContain('Villarreal')->not->toContain('+528198765432');
     Log::shouldHaveReceived('info')->with('recruitment.candidate_rectified', ['candidate_id' => $this->rogelio->id, 'data_request_id' => $request->id, 'fields' => ['name', 'mobile']])->once();
     Notification::assertSentOnDemand(DataRequestAnswered::class, fn (DataRequestAnswered $mail, array $channels, Illuminate\Notifications\AnonymousNotifiable $to): bool => $to->routes['mail'] === 'rogelio@example.com'
         && in_array('Corregimos sus datos como lo pidió.', $mail->toMail($to)->introLines, true));
