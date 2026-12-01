@@ -12,6 +12,7 @@ use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Support\SurveyClock;
 use App\Modules\Tenancy\Data\CompanySummary;
+use App\Modules\Tenancy\Data\NoticeTopic;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -48,7 +49,7 @@ final class SurveyInvitation extends Notification implements MailBag, TracksDeli
      */
     public static function routes(RosterEntry $person, bool $reminder): array
     {
-        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder);
+        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder, NoticeTopic::SurveyInvitations);
     }
 
     /** The one channel a person is reached by first, or null when no channel the company has on reaches them. */
