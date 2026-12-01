@@ -99,6 +99,10 @@ return [
 
     'support_email' => env('SUPPORT_EMAIL'),
 
+    // Where the landing's films and their posters live: R2's public bucket, under a folder per render (docs/operations/storage.md).
+    // A new render goes to a new folder, so each file can be cached for a year without ever being purged.
+    'films_url' => env('FILMS_URL', 'https://files.humetria.com.mx/films/1'),
+
     // The company's social profiles, shown in the landing footer; a network left empty shows no link.
     'social' => [
         'linkedin' => env('SOCIAL_LINKEDIN_URL'),

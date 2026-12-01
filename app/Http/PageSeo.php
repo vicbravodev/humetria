@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Lang;
 use InvalidArgumentException;
 
@@ -46,6 +47,7 @@ final class PageSeo
         $base = self::base();
         $url = $base.route(ToolPages::route($key), [], false);
         $film = $page['film'];
+        $films = Config::string('app.films_url');
 
         return self::build(route(ToolPages::route($key), [], false), $page['title'], $page['description'], $page['h1'], [
             [
@@ -69,8 +71,8 @@ final class PageSeo
                 '@type' => 'VideoObject',
                 'name' => $film['title'],
                 'description' => $film['description'],
-                'thumbnailUrl' => "{$base}/video/{$film['name']}.jpg",
-                'contentUrl' => "{$base}/media/films/{$film['name']}.mp4",
+                'thumbnailUrl' => "{$films}/{$film['name']}.jpg",
+                'contentUrl' => "{$films}/{$film['name']}.mp4",
                 'uploadDate' => $film['uploaded'],
                 'duration' => "PT{$film['duration']}S",
                 'inLanguage' => 'es-MX',

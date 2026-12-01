@@ -1,7 +1,6 @@
-import { WhenMounted } from '@inertiajs/react';
+import { usePage, WhenMounted } from '@inertiajs/react';
 import { useReducedMotion } from 'motion/react';
 import { useAppearance } from '@/hooks/use-appearance';
-import { show as showFilm } from '@/routes/films';
 import FilmChapters from '@/components/landing/film-chapters';
 import FilmControls from '@/components/landing/film-controls';
 import type { ToolFilm } from '@/components/landing/landing-tools';
@@ -28,6 +27,7 @@ export default function ToolFilmPlayer({ film }: { film: ToolFilm }) {
     const { canFullscreen, fullscreen } = useVideoFullscreen(video);
     // The film is drawn with the design tokens of each theme, so it sits in the page instead of being a dark block in it.
     const { resolvedAppearance } = useAppearance();
+    const { filmsUrl } = usePage().props;
     const name =
         resolvedAppearance === 'light' ? `${film.name}-light` : film.name;
 
@@ -50,18 +50,18 @@ export default function ToolFilmPlayer({ film }: { film: ToolFilm }) {
                         loop
                         playsInline
                         preload="none"
-                        poster={`/video/${name}.jpg`}
+                        poster={`${filmsUrl}/${name}.jpg`}
                         onTimeUpdate={onTimeUpdate}
                         onPlay={onPlay}
                         onPause={onPause}
                         className="block aspect-video w-full bg-muted object-contain"
                     >
                         <source
-                            src={showFilm.url({ film: `${name}.webm` })}
+                            src={`${filmsUrl}/${name}.webm`}
                             type="video/webm"
                         />
                         <source
-                            src={showFilm.url({ film: `${name}.mp4` })}
+                            src={`${filmsUrl}/${name}.mp4`}
                             type="video/mp4"
                         />
                     </video>
