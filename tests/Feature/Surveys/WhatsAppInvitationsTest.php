@@ -360,7 +360,8 @@ describe('sending by WhatsApp', function (): void {
             ->and(array_values(array_unique(waSurveysChannelsSent())))->toBe(['mail']);
     });
 
-    it('never reminds through WhatsApp: whoever has only WhatsApp keeps the link they got, and invited_via stays as it went out', function (): void {
+    it('reminds through WhatsApp whoever the invitation reached there, with the same link, and invited_via stays as it went out', function (): void {
+        // Spec 2026-11-30, «Encuestas personalizadas»: before, a reminder never went by WhatsApp and a person with only WhatsApp got none.
         $staff = waSurveysPeople($this->tenant, 6);
         $staff[5]->update(['email' => null]);
         $application = waSurveysLaunch(waSurveysApplication($this->tenant));
@@ -374,11 +375,12 @@ describe('sending by WhatsApp', function (): void {
         }
 
         $invitations = Invitation::query()->get()->keyBy('employee_id');
-        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 5);
-        expect(array_values(array_unique(waSurveysChannelsSent())))->toBe(['mail'])
+        Notification::assertSentOnDemandTimes(SurveyInvitation::class, 6);
+        expect(array_values(array_unique(waSurveysChannelsSent())))->toBe(['whatsapp'])
             ->and($invitations[$staff[0]->id]->invited_via)->toBe('whatsapp')
             ->and($invitations[$staff[5]->id]->token_hash)->toBe($hash)
-            ->and($invitations[$staff[5]->id]->invitation_status)->toBe(InvitationStatus::Sent);
+            ->and($invitations[$staff[5]->id]->invitation_status)->toBe(InvitationStatus::Sent)
+            ->and(waSurveysReserved('whatsapp'))->toBe(12);
     });
 
     it('sends by WhatsApp, on a reminder, to whoever was never invited and is reached first by WhatsApp: never unreachable', function (): void {
@@ -405,8 +407,11 @@ describe('sending by WhatsApp', function (): void {
         expect($invited->invitation_status)->toBe(InvitationStatus::Sent)
             ->and($invited->invited_via)->toBe('whatsapp')
             ->and($invited->invited_at)->not->toBeNull();
-        Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $message, array $channels, Illuminate\Notifications\AnonymousNotifiable $notifiable): bool => $channels === ['whatsapp'] && $notifiable->routes === ['whatsapp' => '+528186879999']);
-        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 6, 'unreachable' => 0, 'by_whatsapp' => 1])->once();
+        Notification::assertSentOnDemand(SurveyInvitation::class, fn (SurveyInvitation $message, array $channels, Illuminate\Notifications\AnonymousNotifiable $notifiable): bool => $channels === ['whatsapp'] && $notifiable->routes === ['whatsapp' => '+528186879999']
+            // Their first message: the invitation's template, not the reminder's.
+            && $message->deliveryReference()?->template === null);
+        // The other five were invited by WhatsApp and are reminded there too (spec 2026-11-30, «Encuestas personalizadas»).
+        Log::shouldHaveReceived('info')->with('surveys.invitations_queued', ['application_id' => $application->id, 'queued' => 6, 'unreachable' => 0, 'by_whatsapp' => 6])->once();
     });
 });
 

@@ -86,6 +86,27 @@ function customSurveyMailReserved(Tenant $tenant): int
     return (int) UsageCounter::query()->where('tenant_id', $tenant->id)->where('meter', 'email_campaign')->sum('reserved');
 }
 
+it('leaves the link alone when a reminder or the news of a later last day fails on WhatsApp: the person still holds the invitation that reached them', function (string $template): void {
+    Log::spy();
+    $failure = customSurveyWaFailure($this->invitation, $this->application);
+
+    event(new WhatsAppMessageFailed($failure->deliveryId, $failure->tenantId, $failure->createdAt, new InvitationReference(InvitationReference::SURVEY_INVITATION_ANONYMOUS, $this->invitation->id, InvitationReference::SURVEY_APPLICATION, $this->application->id, $template), $failure->cause));
+
+    expect($this->invitation->refresh()->surveyToken())->toBe($this->oldToken)
+        ->and($this->invitation->invited_via)->toBe('whatsapp');
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('info')->with('surveys.fallback_unneeded', ['invitation_id' => $this->invitation->id])->once();
+})->with(['custom_survey_reminder_anonymous_v1', 'custom_survey_reminder_identified_v1', 'custom_survey_extended_v1']);
+
+it('still falls back when the invitation itself fails, its template named as Messaging names it', function (): void {
+    $failure = customSurveyWaFailure($this->invitation, $this->application);
+
+    event(new WhatsAppMessageFailed($failure->deliveryId, $failure->tenantId, $failure->createdAt, new InvitationReference(InvitationReference::SURVEY_INVITATION_ANONYMOUS, $this->invitation->id, InvitationReference::SURVEY_APPLICATION, $this->application->id, 'custom_survey_invite_anonymous_v1'), $failure->cause));
+
+    expect($this->invitation->refresh()->surveyToken())->not->toBe($this->oldToken);
+    Notification::assertSentOnDemandTimes(SurveyInvitation::class, 1);
+});
+
 it('rotates the link and mails the person when WhatsApp fails for good, the unapproved template included', function (FailureCause $cause): void {
     expect($this->invitation->invited_via)->toBe('whatsapp');
     $reservedBefore = customSurveyMailReserved($this->tenant);

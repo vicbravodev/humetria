@@ -6,6 +6,7 @@ namespace App\Modules\Surveys\Notifications;
 
 use App\Modules\Billing\Contracts\MailBag;
 use App\Modules\Messaging\Contracts\ChannelPicker;
+use App\Modules\Messaging\Contracts\TemplateCatalog;
 use App\Modules\Messaging\Contracts\TracksDelivery;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Data\RosterEntry;
@@ -20,9 +21,9 @@ use Illuminate\Notifications\Notification;
 
 /**
  * The email that carries a person's link to a survey of their company, written as the survey speaks («usted»): the invitation
- * and, with the same link, each reminder. It never names the survey nor any of its questions: the inbox is not private. What
- * it says of who sees the answers is the truth of the mode: an identified survey keeps the name. The plain token lives only
- * here and in the link.
+ * and, with the same link, each reminder and the news of a later last day. It never names the survey nor any of its
+ * questions: the inbox is not private. What it says of who sees the answers is the truth of the mode: an identified survey
+ * keeps the name. The plain token lives only here and in the link.
  */
 final class SurveyInvitation extends Notification implements MailBag, TracksDelivery
 {
@@ -42,20 +43,24 @@ final class SurveyInvitation extends Notification implements MailBag, TracksDeli
 
     /**
      * How a person is reached: at most one route, the channel the company put first among the ones it has on for which the
-     * person has a contact (every one that works in the demo). A reminder never goes through WhatsApp: the person already has
-     * their link.
+     * person has a contact (every one that works in the demo). A reminder, or the news of a later last day, goes through WhatsApp
+     * only to whoever the invitation reached there and while its template is on, with the same link; the rest get it by mail.
      *
+     * @param  string|null  $invitedVia  the channel the invitation went through, for a reminder
+     * @param  string|null  $template  the WhatsApp template of the reminder or the news
      * @return array<string, string>
      */
-    public static function routes(RosterEntry $person, bool $reminder): array
+    public static function routes(RosterEntry $person, bool $reminder = false, ?string $invitedVia = null, ?string $template = null): array
     {
-        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, ! $reminder, NoticeTopic::SurveyInvitations);
+        $whatsApp = ! $reminder || ($invitedVia === 'whatsapp' && $template !== null && resolve(TemplateCatalog::class)->enabled($template));
+
+        return resolve(ChannelPicker::class)->route($person->email, $person->mobile, $whatsApp, NoticeTopic::SurveyInvitations);
     }
 
     /** The one channel a person is reached by first, or null when no channel the company has on reaches them. */
-    public static function channel(RosterEntry $person, bool $reminder): ?string
+    public static function channel(RosterEntry $person, bool $reminder = false, ?string $invitedVia = null, ?string $template = null): ?string
     {
-        return array_key_first(self::routes($person, $reminder));
+        return array_key_first(self::routes($person, $reminder, $invitedVia, $template));
     }
 
     public function deliveryReference(): ?InvitationReference
