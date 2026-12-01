@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Modules\Disclosure\Actions\RequestAcknowledgments;
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
-use App\Modules\Disclosure\Listeners\MailUndeliveredNotice;
 use App\Modules\Disclosure\Models\Acknowledgment;
 use App\Modules\Disclosure\Models\Document;
 use App\Modules\Disclosure\Models\DocumentCenter;
@@ -12,18 +11,17 @@ use App\Modules\Disclosure\Notifications\PolicyToConfirm;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\WorkCenter;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendPolicyReminder::class, MailUndeliveredNotice::class);
+mutates(SendPolicyReminder::class);
 
 /*
- * The policy waiting for a person's confirmation reaches them through the channel the company put first for them: by WhatsApp, a
- * notice with no detail whose button opens their policy page; by mail, the email as always. A WhatsApp that fails becomes the email.
+ * The policy waiting for a person's confirmation reaches them by mail, as always, and also by WhatsApp when the company reaches
+ * them there (decision 1): a notice with no detail whose button opens their policy page. A failed WhatsApp asks nothing more.
  */
 
 beforeEach(function (): void {
@@ -45,7 +43,7 @@ it('tells the person the policy waits for their confirmation by WhatsApp, with n
         ->and(SentNotice::query()->sole()->route_name)->toBe('portal.policy.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($this->pending->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(PolicyToConfirm::class, 0);
+    Notification::assertSentOnDemandTimes(PolicyToConfirm::class, 1);
 });
 
 it('mails the person who has no mobile, as always, and tells nobody once it was confirmed', function (): void {
@@ -61,21 +59,13 @@ it('mails the person who has no mobile, as always, and tells nobody once it was 
     Notification::assertSentOnDemand(PolicyToConfirm::class, fn (PolicyToConfirm $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
 });
 
-it('mails the policy when its WhatsApp could not be delivered, past the lock of the reminder that sent it', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'policy_to_confirm_v1', $this->pending->id, $this->ana->id));
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
+    app()->call([new SendPolicyReminder($this->tenant->id, $this->ana->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(SendPolicyReminder::class, fn (SendPolicyReminder $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && $job->mailOnly
-        && $job->uniqueId() !== (new SendPolicyReminder($this->tenant->id, $this->ana->id))->uniqueId() && $job->delay === null);
-    app()->call([new SendPolicyReminder($this->tenant->id, $this->ana->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(SendPolicyReminder::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(PolicyToConfirm::class, 1);
-});
-
-it('leaves the notices of other modules to them', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->pending->id, $this->ana->id));
-
-    Queue::assertNothingPushed();
 });
 
 /** A person of the plant with only the data given: `$email` and `$mobile` each or none. */

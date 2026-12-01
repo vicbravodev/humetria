@@ -13,13 +13,11 @@ use App\Modules\Seating\Events\PersonInputSubmitted;
 use App\Modules\Seating\Events\RiskAssessmentSigned;
 use App\Modules\Seating\Listeners\EndOnDeactivationOrMove;
 use App\Modules\Seating\Listeners\FlagOnPersonInput;
-use App\Modules\Seating\Listeners\MailUndeliveredNotice;
 use App\Modules\Seating\Listeners\RequestOnSignature;
 use App\Modules\Seating\Support\CompanyCommitteeWork;
 use App\Modules\Seating\Support\CompanySeatingApplicability;
 use App\Modules\Seating\Support\CompanySeatingRoute;
 use App\Modules\Seating\Support\SeatingWorkerSection;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -42,6 +40,5 @@ final class SeatingServiceProvider extends ServiceProvider
         Event::listen([EmployeeDeactivated::class, EmployeeMoved::class], EndOnDeactivationOrMove::class);
         Event::listen(PersonInputSubmitted::class, FlagOnPersonInput::class);
         Event::listen(RiskAssessmentSigned::class, RequestOnSignature::class);
-        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
     }
 }

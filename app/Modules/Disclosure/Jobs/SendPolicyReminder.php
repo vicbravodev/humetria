@@ -19,12 +19,12 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells a person the policy in force in their center is waiting for their confirmation, through the channel the company reaches
- * them by: by WhatsApp a notice with no detail whose button opens their policy page, by email the address of that page (no
- * credential: they enter first). Only ids travel in the job. Nothing is sent when they already confirmed it, were never asked,
- * have no channel, left, or the company may not be used; a person has at most one waiting (the lock is released when it starts,
- * so a request that arrives while it runs queues the next). `$mailOnly`: the WhatsApp could not be delivered, so the email goes;
- * it has its own lock, so a reminder waiting does not swallow it.
+ * Tells a person the policy in force in their center is waiting for their confirmation, by email and, when the company reaches
+ * them there, by WhatsApp: by WhatsApp a notice with no detail whose button opens their policy page, by email the address of that
+ * page (no credential: they enter first). Only ids travel in the job. Nothing is sent when they already confirmed it, were never
+ * asked, have no channel, left, or the company may not be used; a person has at most one waiting (the lock is released when it
+ * starts, so a request that arrives while it runs queues the next). The mail goes first and then the WhatsApp (PortalNotices,
+ * decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendPolicyReminder implements ShouldBeUniqueUntilProcessing, ShouldQueue, ShouldQueueAfterCommit
 {
@@ -45,7 +45,7 @@ final class SendPolicyReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'policy_to_confirm_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly string $employeeId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $employeeId) {}
 
     /** Queues the reminder of an employee, waiting so a burst of requests becomes one email. */
     public static function remind(string $tenantId, string $employeeId): void
@@ -55,7 +55,7 @@ final class SendPolicyReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
 
     public function uniqueId(): string
     {
-        return "{$this->tenantId}:{$this->employeeId}".($this->mailOnly ? ':mail' : '');
+        return "{$this->tenantId}:{$this->employeeId}";
     }
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PolicyStanding $standing, PortalNotices $notices): void
@@ -74,10 +74,10 @@ final class SendPolicyReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.policy.show', [$company->tradeName], $pending->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new PolicyToConfirm($links->to('portal.policy.show'), $person->name, $company));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new PolicyToConfirm($links->to('portal.policy.show'), $person->name, $company));
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.policy.show', [$company->tradeName], $pending->id));
     }
 }

@@ -20,11 +20,11 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells a person their current signed assessment is waiting for their confirmation, through the channel the company reaches them
- * by: by WhatsApp a notice with no detail whose button opens their Ley Silla page, by email the address of that page (no
- * credential: they enter first). Only ids travel in the job. Nothing is sent when they already confirmed it, have no channel,
- * left, or the company may not be used; a person has at most one waiting. `$mailOnly`: the WhatsApp could not be delivered, so
- * the email goes, under its own lock.
+ * Tells a person their current signed assessment is waiting for their confirmation, by email and, when the company reaches them
+ * there, by WhatsApp: by WhatsApp a notice with no detail whose button opens their Ley Silla page, by email the address of that
+ * page (no credential: they enter first). Only ids travel in the job. Nothing is sent when they already confirmed it, have no
+ * channel, left, or the company may not be used; a person has at most one waiting. The mail goes first and then the WhatsApp
+ * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendRisksToConfirm implements ShouldBeUniqueUntilProcessing, ShouldQueue, ShouldQueueAfterCommit
 {
@@ -42,11 +42,11 @@ final class SendRisksToConfirm implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'seating_risks_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly string $employeeId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $employeeId) {}
 
     public function uniqueId(): string
     {
-        return "{$this->tenantId}:{$this->employeeId}".($this->mailOnly ? ':mail' : '');
+        return "{$this->tenantId}:{$this->employeeId}";
     }
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
@@ -64,10 +64,10 @@ final class SendRisksToConfirm implements ShouldBeUniqueUntilProcessing, ShouldQ
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.seating.show', [$company->tradeName], $current->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new RisksToConfirm($links->to('portal.seating.show'), $person->name, $company));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new RisksToConfirm($links->to('portal.seating.show'), $person->name, $company));
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.seating.show', [$company->tradeName], $current->id));
     }
 }

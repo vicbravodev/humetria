@@ -20,9 +20,10 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Tells a person that a week of theirs is ready to confirm (criterio 5.2), through the channel the company reaches them by: no
- * detail, and their week. Only ids travel in the job. Nothing goes for a week answered since, to a person who left or has no
- * channel, or when the company may not use Asistencia. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Tells a person that a week of theirs is ready to confirm (criterio 5.2), by email and, when the company reaches them there, by
+ * WhatsApp: no detail, and their week. Only ids travel in the job. Nothing goes for a week answered since, to a person who left
+ * or has no channel, or when the company may not use Asistencia. The mail goes first and then the WhatsApp (PortalNotices,
+ * decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendWeekToConfirm implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -40,7 +41,7 @@ final class SendWeekToConfirm implements ShouldQueue, ShouldQueueAfterCommit
     /** The person's week, where it is confirmed. */
     private const string PAGE = 'attendance.device.week.show';
 
-    public function __construct(public readonly string $tenantId, public readonly string $confirmationId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $confirmationId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -52,11 +53,11 @@ final class SendWeekToConfirm implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName], $week->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new WeekToConfirm($links->to(self::PAGE), $person->name, $company));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new WeekToConfirm($links->to(self::PAGE), $person->name, $company));
             Log::info('attendance.week_to_confirm_mailed', ['confirmation_id' => $week->id]);
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName], $week->id));
     }
 }

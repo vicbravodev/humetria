@@ -16,10 +16,10 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells a new teleworker, through the channel the company reaches them by, where their telework section is: by WhatsApp a notice
- * with no detail whose button opens it, by email its address; no credential in either: they enter first (WorkerAccess) and land
- * on their checklist. It is dispatched only once the surrounding transaction commits. `$mailOnly`: the WhatsApp could not be
- * delivered, so the email goes.
+ * Tells a new teleworker, by email and, when the company reaches them there, by WhatsApp, where their telework section is: by
+ * WhatsApp a notice with no detail whose button opens it, by email its address; no credential in either: they enter first
+ * (WorkerAccess) and land on their checklist. It is dispatched only once the surrounding transaction commits. The mail goes first
+ * and then the WhatsApp (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendPortalInvitation implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -34,7 +34,7 @@ final class SendPortalInvitation implements ShouldQueue, ShouldQueueAfterCommit
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'telework_invite_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly string $employeeId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $employeeId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -45,10 +45,10 @@ final class SendPortalInvitation implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.telework.show', [$company->tradeName], $person->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new PortalInvitation($links->to('portal.telework.show'), $person->name, $company));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new PortalInvitation($links->to('portal.telework.show'), $person->name, $company));
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.telework.show', [$company->tradeName], $person->id));
     }
 }

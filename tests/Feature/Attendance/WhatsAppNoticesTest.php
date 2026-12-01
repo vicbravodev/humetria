@@ -5,25 +5,23 @@ declare(strict_types=1);
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Events\CorrectionResolved;
 use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
-use App\Modules\Attendance\Listeners\MailUndeliveredNotice;
 use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Notifications\CorrectionAnswered;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendCorrectionAnswer::class, TellCorrectionAnswer::class, MailUndeliveredNotice::class, CorrectionAnswered::class);
+mutates(SendCorrectionAnswer::class, TellCorrectionAnswer::class, CorrectionAnswered::class);
 
 /*
- * RH answered a person's request to correct their record: besides the push, they are told through the channel the company put
- * first for them: by WhatsApp a notice with no detail whose button opens their week, by mail an email that says only that it was
- * answered (never the reason, the note or a time). A WhatsApp that fails becomes the email.
+ * RH answered a person's request to correct their record: besides the push, they are told by mail, an email that says only that
+ * it was answered (never the reason, the note or a time), and also by WhatsApp when the company reaches them there (decision 1):
+ * a notice with no detail whose button opens their week. A WhatsApp that fails asks nothing more: the mail already went.
  */
 
 beforeEach(function (): void {
@@ -37,7 +35,7 @@ beforeEach(function (): void {
 it('queues the notice in the company once RH answers the request, after the commit, with two more tries after a mail hiccup', function (): void {
     resolve(TellCorrectionAnswer::class)->handle(new CorrectionResolved($this->request->id, $this->ana->id, false));
 
-    Queue::assertPushed(SendCorrectionAnswer::class, fn (SendCorrectionAnswer $job): bool => $job->tenantId === $this->tenant->id && $job->requestId === $this->request->id && ! $job->mailOnly
+    Queue::assertPushed(SendCorrectionAnswer::class, fn (SendCorrectionAnswer $job): bool => $job->tenantId === $this->tenant->id && $job->requestId === $this->request->id
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
@@ -48,7 +46,7 @@ it('tells the person their request was answered by WhatsApp, with no detail, who
         ->and(SentNotice::query()->sole()->route_name)->toBe('attendance.device.week.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($this->request->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(CorrectionAnswered::class, 0);
+    Notification::assertSentOnDemandTimes(CorrectionAnswered::class, 1);
 });
 
 it('mails who has no mobile, as usted, that it was answered and where to see it, with nothing of the request', function (): void {
@@ -77,7 +75,6 @@ it('tells nobody of a request still pending, a person who left or a company that
     $arrange($this);
 
     app()->call([new SendCorrectionAnswer($this->tenant->id, $this->request->id), 'handle']);
-    app()->call([new SendCorrectionAnswer($this->tenant->id, $this->request->id, mailOnly: true), 'handle']);
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
@@ -87,18 +84,11 @@ it('tells nobody of a request still pending, a person who left or a company that
     'the company may not be used' => [fn ($test) => Tenant::query()->whereKey($test->tenant->id)->update(suspension())],
 ]);
 
-it('mails the answer when its WhatsApp could not be delivered', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'attendance_correction_v1', $this->request->id, $this->ana->id));
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
+    app()->call([new SendCorrectionAnswer($this->tenant->id, $this->request->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(SendCorrectionAnswer::class, fn (SendCorrectionAnswer $job): bool => $job->tenantId === $this->tenant->id && $job->requestId === $this->request->id && $job->mailOnly);
-    app()->call([new SendCorrectionAnswer($this->tenant->id, $this->request->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(SendCorrectionAnswer::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(CorrectionAnswered::class, 1);
-});
-
-it('leaves the notices of other modules to them', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->request->id, $this->ana->id));
-
-    Queue::assertNothingPushed();
 });

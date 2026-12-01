@@ -7,13 +7,16 @@ namespace App\Modules\WorkerAccess\Contracts;
 use App\Modules\WorkerAccess\Data\PortalNotice;
 
 /**
- * Sends a notice of the portal through the channel the company reaches the person by. When that is WhatsApp it queues the message
- * (its button opens the page by its short address) and holds it from the month's WhatsApp; when it is mail, or WhatsApp cannot go,
- * the module writes the mail itself, to the address this returns. If the WhatsApp fails for good, PortalNoticeUndelivered asks the
- * module for the mail. In the current company.
+ * The WhatsApp of a notice of the portal, besides its mail: the module always mails the notice itself to whoever has an address
+ * (decision 1), and this queues the WhatsApp when the company reaches the person there (its button opens the page by its short
+ * address), holding one message of the month's 80 % for notices. If the WhatsApp fails for good the mail already went. In the
+ * current company.
  */
 interface PortalNotices
 {
-    /** The address the module mails the notice to (in the demo, as well as the WhatsApp); null when nobody is to be mailed. */
-    public function send(PortalNotice $notice): ?string;
+    /** Queues the WhatsApp of the notice, or logs `worker_access.notice_whatsapp_skipped` with why it does not go. */
+    public function send(PortalNotice $notice): void;
+
+    /** Whether the notice would go by WhatsApp to the person, by the same rules as `send` but the month's quota (nothing is held). */
+    public function reachesByWhatsApp(string $employeeId, ?string $mobile, string $template): bool;
 }

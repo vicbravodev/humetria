@@ -1358,6 +1358,15 @@ function whatsAppNotices(): array
         ->map(fn (App\Modules\WorkerAccess\Models\SentNotice $notice): array => [$notice->template, $notice->employee_id, $notice->parameters])->all();
 }
 
+/** Every WhatsApp notice of the portal fails for good, as Messaging reports it when Meta gives up. */
+function failWhatsAppNotices(): void
+{
+    foreach (App\Modules\WorkerAccess\Models\SentNotice::query()->get() as $notice) {
+        $reference = new App\Modules\Messaging\Data\InvitationReference(App\Modules\Messaging\Data\InvitationReference::WORKER_PORTAL_NOTICE, $notice->id, App\Modules\Messaging\Data\InvitationReference::WORKER_PORTAL_NOTICE, $notice->id, $notice->template);
+        event(new App\Modules\Messaging\Events\WhatsAppMessageFailed((string) Str::uuid(), $notice->tenant_id, Carbon\CarbonImmutable::now(), $reference, App\Modules\Messaging\Data\FailureCause::UnknownError));
+    }
+}
+
 /**
  * Puts the company on a plan whose campaign email quota for the month is exactly `$quota` (the floor, with nothing per seat).
  */

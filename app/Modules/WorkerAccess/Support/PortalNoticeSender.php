@@ -9,7 +9,9 @@ use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Messaging\Contracts\TemplateCatalog;
 use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Tenancy\Contracts\CompanyNoticeTopics;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Data\PortalNotice;
 use App\Modules\WorkerAccess\Models\PortalCode;
@@ -19,28 +21,36 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * The channel of the person (ChannelPicker: the company's first one that reaches them; in the demo, every one). WhatsApp takes one
- * message of the month first. Otherwise the notice goes by mail, to whoever has an address, as it always did: the company's
- * channels choose between WhatsApp and mail, they never leave a notice of the portal without its mail. The code of the page is made
- * now, so the message finds it when it runs.
+ * The WhatsApp of a notice, apart from its mail, which the module always sends. In order, the first rule that fails is the
+ * reason it does not go: the person is active; the template is enabled; ChannelPicker reaches their mobile by WhatsApp with the
+ * topic on (the company's order of channels does not matter: the mail never goes through here); a person who may mute the topic
+ * did not; and one message fits under the 80 % of the month. The code of the page is made now, so the message finds it.
  */
 final readonly class PortalNoticeSender implements PortalNotices
 {
-    public function __construct(private Roster $roster, private ChannelPicker $picker, private WhatsAppQuota $quota, private CurrentTenant $tenant, private TemplateCatalog $templates) {}
+    public function __construct(
+        private Roster $roster,
+        private ChannelPicker $picker,
+        private WhatsAppQuota $quota,
+        private CurrentTenant $tenant,
+        private TemplateCatalog $templates,
+        private CompanyNoticeTopics $topics,
+        private NoticeMutes $mutes,
+    ) {}
 
-    public function send(PortalNotice $notice): ?string
+    public function send(PortalNotice $notice): void
     {
         $person = $this->roster->find($notice->employeeId);
+        $reach = $person === null || ! $person->active ? 'inactive' : $this->reach($person->id, $person->mobile, $notice->template);
 
-        if ($person === null || ! $person->active) {
-            return null;
+        if (is_array($reach) && ! $this->quota->tryReserve(1, WhatsAppQuota::NOTICE_PERCENT)) {
+            $reach = 'quota';
         }
 
-        $routes = $this->picker->route($person->email, $person->mobile);
+        if (! is_array($reach) || $person === null) {
+            Log::info('worker_access.notice_whatsapp_skipped', ['template' => $notice->template, 'reason' => $reach]);
 
-        // The notices went by mail whatever the company's channels said, and still do when WhatsApp does not take them.
-        if (! isset($routes['whatsapp']) || ! $this->templates->enabled($notice->template) || ! $this->quota->tryReserve(1)) {
-            return $person->email;
+            return;
         }
 
         PortalCode::for($notice->routeName);
@@ -49,9 +59,36 @@ final readonly class PortalNoticeSender implements PortalNotices
             'parameters' => $notice->parameters, 'route_name' => $notice->routeName, 'subject_id' => $notice->subjectId,
         ]);
         $reference = new InvitationReference(InvitationReference::WORKER_PORTAL_NOTICE, $sent->id, InvitationReference::WORKER_PORTAL_NOTICE, $sent->id, $notice->template);
-        Notification::route('whatsapp', $routes['whatsapp'])->notify(new PortalNoticeMessage($reference));
+        Notification::route('whatsapp', $reach['whatsapp'])->notify(new PortalNoticeMessage($reference));
         Log::info('worker_access.notice_queued', ['notice_id' => $sent->id, 'template' => $notice->template]);
+    }
 
-        return $routes['mail'] ?? null;
+    public function reachesByWhatsApp(string $employeeId, ?string $mobile, string $template): bool
+    {
+        return is_array($this->reach($employeeId, $mobile, $template));
+    }
+
+    /**
+     * The WhatsApp route of the notice, the quota aside, or why it may not go.
+     *
+     * @return array{whatsapp: string}|string
+     */
+    private function reach(string $employeeId, ?string $mobile, string $template): array|string
+    {
+        $notice = $this->templates->notice($template);
+
+        if (! $notice->enabled) {
+            return 'template_disabled';
+        }
+
+        $to = $this->picker->route(null, $mobile, true, $notice->topic)['whatsapp'] ?? null;
+
+        if ($to === null) {
+            return 'closed';
+        }
+
+        $mutable = ! $notice->mandatory && $this->topics->settings($this->tenant->id())[$notice->topic->value]->personCanMute;
+
+        return $mutable && in_array($notice->topic, $this->mutes->mutedTopics($employeeId), true) ? 'muted' : ['whatsapp' => $to];
     }
 }

@@ -25,12 +25,13 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells a person what is waiting for them. An employee, through the channel the company reaches them by: by WhatsApp a notice
- * with no detail whose button opens their telework section, by email everything pending in their portal with the address of that
- * section (no credential: they enter first); `$mailOnly`, when the WhatsApp could not be delivered, sends the email under its own
- * lock. A Comisión member (an account, not the portal) always gets the email of the documents to confirm and the link to the
- * documents page. Only ids travel in the job. The email lists everything pending
- * when it runs, and a person has at most one waiting (the lock is released when it starts, so an item that arrives while it runs queues the next). Nothing is sent when they have nothing pending any more.
+ * Tells a person what is waiting for them. An employee, by email and, when the company reaches them there, by WhatsApp: by
+ * WhatsApp a notice with no detail whose button opens their telework section, by email everything pending in their portal with
+ * the address of that section (no credential: they enter first). A Comisión member (an account, not the portal) always gets the
+ * email of the documents to confirm and the link to the documents page. Only ids travel in the job. The email lists everything
+ * pending when it runs, and a person has at most one waiting (the lock is released when it starts, so an item that arrives while
+ * it runs queues the next). Nothing is sent when they have nothing pending any more. The mail goes first and then the WhatsApp
+ * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQueue, ShouldQueueAfterCommit
 {
@@ -51,7 +52,7 @@ final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'telework_reminder_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly ?string $employeeId, public readonly ?int $userId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly ?string $employeeId, public readonly ?int $userId) {}
 
     /** Queues the reminder of an employee, waiting so a burst of pending items becomes one email. */
     public static function remind(string $tenantId, string $employeeId): void
@@ -61,7 +62,7 @@ final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
 
     public function uniqueId(): string
     {
-        return "{$this->tenantId}:".($this->employeeId ?? "user-{$this->userId}").($this->mailOnly ? ':mail' : '');
+        return "{$this->tenantId}:".($this->employeeId ?? "user-{$this->userId}");
     }
 
     public function handle(Companies $companies, Roster $roster, Members $members, WorkerLinks $links, PortalPending $portal, PortalNotices $notices): void
@@ -80,11 +81,11 @@ final class SendPortalReminder implements ShouldBeUniqueUntilProcessing, ShouldQ
                 $pending = $portal->for(new OpenedPortal($company->id, $person->id, $teleworker?->id, $company->tradeName, $person->name));
 
                 if ($pending->checklists !== [] || $pending->documents !== [] || $pending->equipment !== [] || $pending->photos !== [] || $pending->visits !== []) {
-                    $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.telework.show', [$company->tradeName], $person->id));
-
-                    if ($mail !== null) {
-                        Notification::route('mail', $mail)->notify(new PortalReminder($links->to('portal.telework.show'), $person->name, $company, $pending));
+                    if ($person->email !== null) {
+                        Notification::route('mail', $person->email)->notify(new PortalReminder($links->to('portal.telework.show'), $person->name, $company, $pending));
                     }
+
+                    $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.telework.show', [$company->tradeName], $person->id));
                 }
             }
 
