@@ -9,16 +9,18 @@ use App\Data\PendingItem;
 use App\Models\User;
 use App\Modules\Leave\Enums\RequestStatus;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * What Vacaciones leaves in Pendientes: the requests that reached RH (the tab «Por atender»), the one that starts soonest
- * first, with who asked and their work center. Never the note, the type nor the reason of a rejection.
+ * first, with who asked and their work center; then each corrected start date to confirm, on the person's record. Never the note, the type nor the reason of a rejection.
  */
 final readonly class VacationsPendingWork implements PendingWork
 {
@@ -41,7 +43,10 @@ final readonly class VacationsPendingWork implements PendingWork
             return 0;
         }
 
-        return self::waiting()->count();
+        // One query: the requests, with the reviews counted beside them.
+        $counts = self::waiting()->toBase()->selectRaw('count(*)::int as requests')->selectSub(self::reviews()->toBase()->selectRaw('count(*)::int'), 'reviews')->first();
+
+        return (is_int($counts?->requests) ? $counts->requests : 0) + (is_int($counts?->reviews) ? $counts->reviews : 0);
     }
 
     public function items(User $user, int $limit): array
@@ -51,12 +56,29 @@ final readonly class VacationsPendingWork implements PendingWork
         }
 
         $requests = self::waiting()->orderBy('starts_on')->orderBy('escalated_at')->orderBy('id')->limit($limit)->get();
-        $people = $this->roster->findMany(array_values(array_unique($requests->map(fn (LeaveRequest $request): string => $request->employee_id)->all())));
+        $room = $limit - $requests->count();
+        $reviews = $room > 0 ? self::reviews()->orderBy('raised_at')->orderBy('id')->limit($room)->get() : new Collection;
+        $people = $this->roster->findMany(array_values(array_unique([
+            ...$requests->map(fn (LeaveRequest $request): string => $request->employee_id)->all(),
+            ...$reviews->map(fn (LeaveStartDateReview $review): string => $review->employee_id)->all(),
+        ])));
         $centers = array_column(array_map(fn (WorkCenterSummary $center): array => ['id' => $center->id, 'name' => $center->name], $this->centers->all()), 'name', 'id');
-        $href = route('tenant.vacations.requests.index', ['tenant' => $this->companies->current()->slug, 'tab' => 'attend'], absolute: false);
+        $slug = $this->companies->current()->slug;
+        $href = route('tenant.vacations.requests.index', ['tenant' => $slug, 'tab' => 'attend'], absolute: false);
         $zone = config()->string('app.display_timezone');
 
-        return array_values($requests->map(fn (LeaveRequest $request): PendingItem => new PendingItem(
+        $corrected = array_values($reviews->map(fn (LeaveStartDateReview $review): PendingItem => new PendingItem(
+            'vacations',
+            'Fecha de ingreso corregida: confirma sus periodos',
+            ($people[$review->employee_id] ?? null)?->name,
+            $centers[($people[$review->employee_id] ?? null)->workCenterId ?? ''] ?? null,
+            $review->raised_at->setTimezone($zone)->toDateString(),
+            null,
+            route('tenant.vacations.employees.show', ['tenant' => $slug, 'employee' => $review->employee_id], absolute: false),
+            'Revisar',
+        ))->all());
+
+        return [...array_values($requests->map(fn (LeaveRequest $request): PendingItem => new PendingItem(
             'vacations',
             self::title($request),
             ($people[$request->employee_id] ?? null)?->name,
@@ -65,7 +87,17 @@ final readonly class VacationsPendingWork implements PendingWork
             $request->starts_on->toDateString(),
             $href,
             'Revisar',
-        ))->all());
+        ))->all()), ...$corrected];
+    }
+
+    /**
+     * The corrected start dates RH has not confirmed (criterio C-21).
+     *
+     * @return Builder<LeaveStartDateReview>
+     */
+    private static function reviews(): Builder
+    {
+        return LeaveStartDateReview::query()->whereNull('confirmed_at');
     }
 
     /** @return Builder<LeaveRequest> */

@@ -155,6 +155,11 @@ cancela y devuelve sus días; la que empieza antes o ese día y la cruza se acor
 ajustes los días laborables posteriores (primero al periodo más reciente, y los extra antes que los legales). Al liquidar,
 si el saldo de hoy no es el que la baja registró, se liquida igual y se avisa.
 
+Si la persona regresa: con la baja aún sin liquidar, se toma como una baja deshecha y todo vuelve a valer, también los
+aniversarios del tiempo fuera. Con la baja ya liquidada es un reingreso: los aniversarios que cayeron después de la baja y
+hasta el día del regreso, ese día incluido, no se otorgan (ese año de servicios no se trabajó, LFT art. 76); el de la baja
+sí, porque ese año se cumplió. Los siguientes se otorgan con la antigüedad que la empresa reconozca.
+
 **Qué dice la ley.** «Las vacaciones no podrán compensarse con una remuneración. Si la relación de trabajo termina
 antes de que se cumpla el año de servicios, el trabajador tendrá derecho a una remuneración proporcionada al tiempo de
 servicios prestados.» [LFT, art. 79].
@@ -281,7 +286,9 @@ prescribir o de caducar) y deja claro qué periodo cubre cada solicitud.
 
 **Qué hacemos.** Una solicitud por más días de los que la persona tiene se puede enviar, pero solo se aprueba si su
 política permite adelantar vacaciones (apagado por defecto). Los días adelantados quedan como saldo negativo explícito,
-con el nombre de quien los autorizó y registro en la bitácora.
+con el nombre de quien los autorizó y registro en la bitácora. Los días adelantados ya están usados: mientras se deban,
+de lo que tengan los periodos solo cubre una solicitud lo que pase de ellos. Si a quien debe 5 días le llega un periodo
+de 12, puede pedir 7 sin adelanto; una solicitud de 12 adelanta 5 más, con su autorización y su registro.
 
 **Por qué.** La ley no prohíbe dar vacaciones antes del aniversario ni obliga a darlas. Como el derecho aún no nació
 (C-03), tiene que quedar claro que fue una decisión de la empresa y de quién.
@@ -339,7 +346,17 @@ ni lo pasa al mes siguiente.
 **Qué hacemos.** Cada empresa tiene una fecha de arranque: el día en que empieza a usar Vacaciones. Desde ese día el
 sistema otorga los periodos en cada aniversario. Los periodos anteriores no se otorgan solos: la empresa carga por
 archivo los días que cada persona tenía pendientes, periodo por periodo, y queda en la bitácora. Nunca hay dos periodos
-del mismo año de servicio para una persona.
+del mismo año de servicio en una misma relación de trabajo, ni dos del mismo aniversario. Quien regresa con una fecha de
+ingreso nueva empieza otra relación: su año 1 vuelve a otorgarse y los periodos de antes se quedan con la relación anterior.
+
+Si RH corrige la fecha de ingreso o la antigüedad reconocida después de otorgar periodos, nada se otorga dos veces: un
+aniversario que ya tiene periodo no recibe otro. Cada periodo se ubica en el aniversario de la nueva fecha más cercano al
+suyo: si es su mismo año (una corrección de días) se queda como está; si cambia de año y su día es ese aniversario, pasa a
+ese año; cualquier otro queda para que RH lo revise. RH confirma la fecha en el expediente de la persona: entonces cada
+periodo toma su año con los días de ese año según la política con que se otorgó (C-15), la diferencia queda como ajuste a
+nombre de quien confirma, su constancia se emite de nuevo (C-10) y se otorga lo que la fecha deje pendiente. Ejemplo: Ana
+entró el 1 jun 2020 y recibió su año 5 (20 días) el 1 jun 2025; RH corrige la fecha al 1 jun 2019 y confirma: ese periodo
+pasa al año 6 y suma 2 días.
 
 **Por qué.** Sin esto, una persona con 20 años recibiría 20 periodos con saldo completo. Lo que se debía antes del
 arranque solo lo sabe la empresa.
@@ -372,6 +389,16 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-11-30 · C-21.** Corregir la fecha de ingreso ya no otorga dos veces un aniversario ni pierde un periodo: los
+  periodos se reacomodan cuando RH confirma la fecha (auditoría VAC-A1; decisión del dueño: reacomodar y avisar).
+
+- **2026-11-30 · C-07 y C-21.** Reingreso: tras una baja liquidada no se otorgan los aniversarios del tiempo fuera, y quien
+  vuelve con fecha de ingreso nueva empieza otra relación desde su año 1 (antes ese año chocaba con el de la relación
+  anterior y no se otorgaba). Decisión del dueño (auditoría VAC-M2).
+
+- **2026-11-30 · C-17.** Los días adelantados cuentan como usados al aprobar: antes, al llegar el periodo nuevo, una
+  solicitud que solo cabía en él se aprobaba sin pasar por la política ni dejar quién la autorizó (auditoría VAC-M1).
 
 - **2026-11-21 · C-07.** La baja cuenta a su fecha efectiva: anula con ajuste los periodos posteriores, devuelve los días
   laborables posteriores de una vacación que la cruza y avisa si al liquidar el saldo no es el registrado. Es la lectura

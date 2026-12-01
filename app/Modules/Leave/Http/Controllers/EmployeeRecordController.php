@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Leave\Http\Controllers;
 
 use App\Modules\Leave\Actions\AdjustBalance;
+use App\Modules\Leave\Actions\ConfirmStartDate;
 use App\Modules\Leave\Actions\SettleTermination;
 use App\Modules\Leave\Exceptions\AlreadyDecided;
 use App\Modules\Leave\Exceptions\PersonWorksHere;
 use App\Modules\Leave\Http\Requests\AdjustmentRequest;
+use App\Modules\Leave\Http\Requests\ConfirmStartDateRequest;
 use App\Modules\Leave\Http\Requests\SettleRequest;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveTermination;
@@ -65,6 +67,17 @@ final readonly class EmployeeRecordController
         } catch (AlreadyDecided) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Estas vacaciones ya estaban pagadas o la baja se canceló.']);
         }
+
+        return back();
+    }
+
+    /**
+     * RH confirms a corrected start date: the periods take the year that date gives them. One of another company is a 404.
+     */
+    public function confirmStartDate(ConfirmStartDateRequest $request, mixed $tenant, string $review, ConfirmStartDate $confirm): RedirectResponse
+    {
+        $moved = $confirm->handle($review, $request->userId());
+        Inertia::flash('toast', ['type' => 'success', 'message' => $moved === 0 ? 'Fecha confirmada.' : 'Fecha confirmada: reacomodamos '.($moved === 1 ? '1 periodo.' : "{$moved} periodos.")]);
 
         return back();
     }

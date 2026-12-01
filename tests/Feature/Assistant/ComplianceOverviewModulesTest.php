@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Assistant\Support\Readers\AttendanceReader;
 use App\Modules\Assistant\Support\Readers\ClimateReader;
 use App\Modules\Assistant\Support\Readers\CompensationReader;
@@ -19,6 +20,7 @@ use App\Modules\Engagement\Models\Comment;
 use App\Modules\Engagement\Models\Invitation;
 use App\Modules\Engagement\Models\Survey;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Leave\Support\CompanyPendingRequests;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Seating\Contracts\SeatingRoute;
@@ -184,6 +186,20 @@ it('counts the vacation requests that wait for RH, never those of another compan
     LeaveRequest::factory()->escalated()->create(['tenant_id' => $this->a->id]);
 
     expect(overviewLine($this, 'vacations')['summary'])->toBe('Hay 2 solicitudes de vacaciones por atender.');
+});
+
+it('tells the corrected hire dates RH has to confirm, alone or with the requests, never whose', function (): void {
+    LeaveStartDateReview::factory()->create(['tenant_id' => $this->a->id]);
+    LeaveStartDateReview::factory()->create(['tenant_id' => $this->b->id]);
+    LeaveStartDateReview::factory()->create(['tenant_id' => $this->a->id, 'confirmed_at' => now(), 'confirmed_by' => User::factory()->create()->id]);
+    workIn($this->a);
+
+    expect(overviewLine($this, 'vacations'))->toMatchArray(['state' => 'pending', 'summary' => 'Hay 1 fecha de ingreso corregida por confirmar.']);
+
+    LeaveStartDateReview::factory()->create(['tenant_id' => $this->a->id]);
+    LeaveRequest::factory()->escalated()->create(['tenant_id' => $this->a->id]);
+
+    expect(overviewLine($this, 'vacations')['summary'])->toBe('Hay 1 solicitud de vacaciones por atender y 2 fechas de ingreso corregidas por confirmar.');
 });
 
 it('does not tell vacations to a company without them, and offers the overview to a company with only vacations', function (): void {
