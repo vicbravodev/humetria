@@ -65,7 +65,7 @@ final class SecurityHeaders
             unset($headers['Content-Security-Policy']);
         }
 
-        if (App::isProduction()) {
+        if (App::environment('production', 'staging')) {
             $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }
 
