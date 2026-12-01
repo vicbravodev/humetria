@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 
 /**
  * A one-time link a person enters with (spec «Identidad única de la persona trabajadora»): `issued` by RH or `requested` by
@@ -54,14 +55,25 @@ final class WorkerAccessLink extends Model
     public static function tokenFor(string $id): string
     {
         // ponytail: derived from APP_KEY, so rotating the key leaves the WhatsApp job and the fallback unable to rebuild the token of
-        // a link already out (it still opens, by its hash); keep the old key until those links expire (48 h) if that matters.
+        // a link already out (it still opens, by its hash: token() skips it); keep the old key until those links expire (48 h) if that matters.
         return hash_hmac('sha256', "worker-access-link:{$id}", config()->string('app.key'));
     }
 
-    /** The token of this link (see tokenFor()). */
-    public function token(): string
+    /**
+     * The token of this link (see tokenFor()), or null when it no longer derives to the kept hash (APP_KEY rotated since it was
+     * issued): a rebuilt token would not open it, so nothing goes out with it.
+     */
+    public function token(): ?string
     {
-        return self::tokenFor($this->id);
+        $token = self::tokenFor($this->id);
+
+        if (! hash_equals($this->token_hash, self::hashToken($token))) {
+            Log::warning('worker_access.link_token_unrecoverable', ['link_id' => $this->id]);
+
+            return null;
+        }
+
+        return $token;
     }
 
     /** The link of `$id` in the current company while it may still open. */
