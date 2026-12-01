@@ -105,8 +105,9 @@ final class TemplateRegistry implements TemplateCatalog
 
         return [
             $this->template('survey_invite_v1', $language, "{$greeting} Como parte de la NOM-035, tiene pendiente contestar una evaluación sobre su trabajo. Es confidencial y puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.", 'Su evaluación de la NOM-035', $invite('survey.show')),
-            $this->template('seating_invite_v1', $language, "{$greeting} Como parte de la Ley Silla, queremos saber cómo son los asientos y las pausas en su trabajo. Son unos minutos y puede contestar hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.", 'Encuesta sobre su puesto de trabajo', $invite('survey.show')),
-            $this->template('engagement_invite_v1', $language, "{$greeting} Queremos saber cómo le va en su trabajo con esta encuesta anónima: nadie verá sus respuestas individuales. Tiene hasta el {{fecha_limite}} para contestarla y su enlace es personal.", 'Encuesta anónima de clima', $invite('engagement.survey.show')),
+            // Meta took seating and engagement v1 as MARKETING; nothing sends them since v2 (UTILITY) replaced them.
+            $this->template('seating_invite_v1', $language, "{$greeting} Como parte de la Ley Silla, queremos saber cómo son los asientos y las pausas en su trabajo. Son unos minutos y puede contestar hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.", 'Encuesta sobre su puesto de trabajo', $invite('survey.show'), category: TemplateCategory::Marketing),
+            $this->template('engagement_invite_v1', $language, "{$greeting} Queremos saber cómo le va en su trabajo con esta encuesta anónima: nadie verá sus respuestas individuales. Tiene hasta el {{fecha_limite}} para contestarla y su enlace es personal.", 'Encuesta anónima de clima', $invite('engagement.survey.show'), category: TemplateCategory::Marketing),
             $this->template('survey_reminder_v1', $language, $reminder('evaluación'), null, [$link('Continuar', 'survey.show'), $stop]),
             $this->template('engagement_reminder_v1', $language, $reminder('encuesta anónima'), null, [$link('Continuar', 'engagement.survey.show'), $stop]),
             // Submitted on 2026-11-28 as notices, not invitations (the _v1 of seating and engagement were taken as MARKETING).
@@ -237,7 +238,7 @@ final class TemplateRegistry implements TemplateCatalog
         return [
             // Submitted to Meta on 2026-11-26: the button opens the short route of the one-use link, which ends in the token. Meta took
             // v1 as MARKETING; the portal invitation sends v2, approved as UTILITY (2026-11-30). v1 stays registered, as submitted.
-            $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER),
+            $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER, TemplateCategory::Marketing),
             $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER),
             // Submitted with the short address of the portal too; they go by mail only: a page code cannot carry a one-use link
             // or the signed «No fui yo» without becoming a credential.

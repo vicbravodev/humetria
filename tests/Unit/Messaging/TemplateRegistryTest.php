@@ -15,17 +15,20 @@ uses(TestCase::class);
 
 mutates(TemplateRegistry::class);
 
-it('registers the two invitation templates as UTILITY in es_MX, with the variables of their text in order', function (string $key): void {
+it('registers the two invitation templates in es_MX with the category Meta gave them, and the variables of their text in order', function (string $key, TemplateCategory $category): void {
     $template = (new TemplateRegistry)->get($key);
 
     expect($template->key)->toBe($key)
         ->and($template->language)->toBe('es_MX')
-        ->and($template->category)->toBe(TemplateCategory::Utility)
+        ->and($template->category)->toBe($category)
         ->and($template->bodyVariables())->toBe(['empresa', 'fecha_limite'])
         ->and($template->bodyParameterCount)->toBe(2)
         ->and($template->footer)->toBe('Humetria')
         ->and($template->isPending())->toBeFalse();
-})->with(['survey_invite_v1', 'engagement_invite_v1']);
+})->with([
+    ['survey_invite_v1', TemplateCategory::Utility],
+    ['engagement_invite_v1', TemplateCategory::Marketing],
+]);
 
 it('keeps the approved texts of the catalog, word for word', function (): void {
     $registry = new TemplateRegistry;
@@ -172,10 +175,14 @@ function unaccented(): array
     return ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1'];
 }
 
-/** The seven templates Meta took as MARKETING (decision 3 of the design); the rest stay UTILITY. */
+/**
+ * The templates Meta took as MARKETING: the seven that are sent (decision 3 of the design) and the three invitations v1 that v2
+ * replaced (Meta, 2026-12-01). The rest stay UTILITY.
+ */
 function marketing(): array
 {
-    return ['trauma_invite_v1', 'leave_days_granted_v1', 'support_waiting_v1', 'telework_reminder_v1', 'telework_invite_v1', 'seating_questions_v1', 'engagement_feedback_v1'];
+    return ['trauma_invite_v1', 'leave_days_granted_v1', 'support_waiting_v1', 'telework_reminder_v1', 'telework_invite_v1', 'seating_questions_v1', 'engagement_feedback_v1',
+        'seating_invite_v1', 'engagement_invite_v1', 'worker_invite_v1'];
 }
 
 /** The notices whose button opens the short address of a page of the portal (`/m/{code}`). */
@@ -338,12 +345,12 @@ it('points every button URL at https, with the variable only at the end, as Meta
     }
 });
 
-it('marks the seven templates Meta took as MARKETING, and the rest as UTILITY but the proof code', function (): void {
+it('marks the templates Meta took as MARKETING, and the rest as UTILITY but the proof code', function (): void {
     $categories = array_map(fn (TemplateDefinition|AuthenticationTemplate $template): TemplateCategory => $template->category, (new TemplateRegistry)->all());
 
     expect(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Marketing)))->toEqualCanonicalizing(marketing())
         ->and(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Authentication)))->toBe(['proof_code_v1'])
-        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 8);
+        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 11);
 });
 
 it('names the category of a template by its key, UTILITY when there is no key or it is unknown', function (?string $key, TemplateCategory $category): void {

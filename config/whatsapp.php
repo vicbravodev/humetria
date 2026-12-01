@@ -93,7 +93,7 @@ return [
     'templates' => [
         // The invitation to the portal (WorkerAccess): v2, approved by Meta as UTILITY on 2026-11-30 (v1 was taken as MARKETING).
         'worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false),
-        // The templates that may go out by WhatsApp (Messaging's TemplateCatalog): the ones Meta approved, the 7 it took as MARKETING
+        // The templates that may go out by WhatsApp (Messaging's TemplateCatalog): the ones Meta approved, those it took as MARKETING
         // included, and those WHATSAPP_TEMPLATES_ENABLED adds (comma separated) once Meta approves one, without waiting for a deploy.
         // A template out of this list goes by mail.
         'enabled' => [

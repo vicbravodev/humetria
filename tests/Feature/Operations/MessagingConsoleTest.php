@@ -54,7 +54,7 @@ it('lists every template in code with what it sent in 30 days', function (): voi
 
     messagingConsole()->assertInertia(fn (Assert $page) => $page
         ->where('templates.0', ['key' => 'survey_invite_v1', 'category' => 'UTILITY', 'pendingInCode' => false, 'total' => 0, 'delivered' => 0, 'rejected' => 0])
-        ->where('templates.2', ['key' => 'engagement_invite_v1', 'category' => 'UTILITY', 'pendingInCode' => false, 'total' => 1, 'delivered' => 1, 'rejected' => 0]));
+        ->where('templates.2', ['key' => 'engagement_invite_v1', 'category' => 'MARKETING', 'pendingInCode' => false, 'total' => 1, 'delivered' => 1, 'rejected' => 0]));
 });
 
 it('says which templates Meta took as MARKETING', function (): void {
