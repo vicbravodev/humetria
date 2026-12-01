@@ -25,6 +25,8 @@ $looks = [
 /** A company with one new person whose file has a document to review and another still owed; returns the panel's address. */
 function onboardingBrowserSetup(object $test): string
 {
+    // A week before the person starts: «Ingresa el 1 de diciembre» stays a future date whatever day the suite runs.
+    $test->travelTo('2026-11-24 18:00:00');
     Notification::fake();
     Storage::fake(config()->string('filesystems.onboarding_files'));
     $url = signInToPanel();
