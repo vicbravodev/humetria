@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Notification;
  * The invitation of an interview to one person: the candidate («usted», the company's words, their personal link) or one
  * interviewer («tú»). Everything is read when it runs, so it carries the interview as it is now (its latest sequence), and
  * the candidate's link is issued here: no token waits in the queue. A candidate out of the process or blocked, a member
- * who left the company, and an employee with no email get nothing.
+ * who left the company, an employee with no email, and an interview cancelled since get nothing.
  */
 final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -79,7 +79,8 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
         $candidate = $application === null ? null : Candidate::query()->find($application->candidate_id);
         $vacancy = $application === null ? null : Vacancy::query()->find($application->vacancy_id);
 
-        if ($interview === null || $application === null || $candidate === null || $vacancy === null) {
+        // One cancelled while this waited in the queue: a REQUEST now would put it back in their calendar.
+        if ($interview === null || $interview->cancelled_at !== null || $application === null || $candidate === null || $vacancy === null) {
             return;
         }
 
@@ -146,7 +147,7 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
      *
      * @return list<string>
      */
-    private static function details(Interview $interview): array
+    public static function details(Interview $interview): array
     {
         $zone = config()->string('app.display_timezone');
         $local = fn (CarbonImmutable $at): CarbonImmutable => $at->setTimezone($zone);

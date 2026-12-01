@@ -80,6 +80,7 @@ const LABELS: Record<string, string> = {
     'recruitment.applications_rejected': 'Postulaciones rechazadas',
     'recruitment.candidate_viewed': 'Ficha de un candidato consultada',
     'recruitment.candidates_merged': 'Candidaturas unidas',
+    'recruitment.interview_cancelled': 'Entrevista cancelada',
     'recruitment.candidate_exported': 'Datos de un candidato exportados',
     'recruitment.evidence_exported': 'Evidencia NMX-R-025 descargada',
     'recruitment.data_request_resent':

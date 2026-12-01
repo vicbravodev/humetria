@@ -30,6 +30,10 @@ final readonly class RescheduleInterview
             throw ValidationException::withMessages(['date' => ScheduleInterview::NOT_SCHEDULABLE]);
         }
 
+        if ($interview->cancelled_at !== null) {
+            throw ValidationException::withMessages(['date' => 'Esta entrevista se canceló: agenda una nueva.']);
+        }
+
         if (Scorecard::query()->where('interview_id', $interview->id)->whereNotNull('submitted_at')->exists()) {
             throw ValidationException::withMessages(['date' => 'Esta entrevista ya tiene evaluaciones enviadas: ya ocurrió y no se puede mover.']);
         }

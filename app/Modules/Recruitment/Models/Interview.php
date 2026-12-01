@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An interview of an application in one stage: when, where or by which link. Its sequence goes up each time its
- * invitation changes.
+ * invitation changes; a cancelled one stays for the record and counts nowhere.
  *
  * @property string $id
  * @property string $tenant_id
@@ -26,10 +26,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $location
  * @property string|null $meeting_url
  * @property int $sequence
+ * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'application_id', 'pipeline_stage_id', 'starts_at', 'ends_at', 'location', 'meeting_url', 'sequence'])]
+#[Fillable(['tenant_id', 'application_id', 'pipeline_stage_id', 'starts_at', 'ends_at', 'location', 'meeting_url', 'sequence', 'cancelled_at'])]
 #[UseFactory(InterviewFactory::class)]
 final class Interview extends Model
 {
@@ -45,6 +46,7 @@ final class Interview extends Model
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'sequence' => 'integer',
+            'cancelled_at' => 'immutable_datetime',
         ];
     }
 }

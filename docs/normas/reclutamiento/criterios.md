@@ -362,7 +362,7 @@ son decisión del diseño de avisos (2026-11-30).
 
 ## F. Avisos de entrevistas
 
-### C-19. La persona candidata sabe por correo y por WhatsApp cuándo es su entrevista · Nuestro
+### C-19. La persona candidata sabe por correo y por WhatsApp cuándo es su entrevista, o si se canceló · Nuestro
 
 **Qué hacemos.** Agendar una entrevista manda a la persona candidata y a cada entrevistador la invitación por correo, con
 su archivo de calendario (`.ics`). Cambiar la fecha, el lugar o el enlace manda la invitación nueva, que reemplaza la
@@ -373,9 +373,16 @@ al agendarla e `interview_rescheduled_v1` al cambiarla. Esa plantilla dice «cam
 cambió la hora de inicio**: un lugar o un enlace nuevos van solo por correo. El WhatsApp dice la empresa, la vacante, el día
 y la hora; nunca el lugar. A quienes entrevistan nunca les llega un WhatsApp.
 
+**Cancelar una entrevista** también avisa a todos: a la persona candidata por correo y por WhatsApp
+(`interview_cancelled_v1`: la empresa, la vacante y el día), y a cada entrevistador solo por correo. Ambos correos llevan
+el `.ics` de cancelación (misma UID, secuencia más uno), que la quita de su calendario. Una entrevista cancelada no se
+reagenda ni se cancela otra vez, y deja de contar en el tablero, la ficha, el portal de quien entrevista y Humi; para
+verla de nuevo se agenda otra. Una entrevista con evaluaciones enviadas ya ocurrió: no se cancela.
+
 **Lo que es nuestro.** Todo: la ley no regula cómo se avisa una entrevista. Decisión del diseño de avisos (2026-11-30).
 
-**Prueba obligatoria.** `tests/Feature/Recruitment/InterviewsTest.php` y `tests/Feature/Recruitment/CandidateWhatsAppTest.php`.
+**Prueba obligatoria.** `tests/Feature/Recruitment/InterviewsTest.php`, `tests/Feature/Recruitment/CancelInterviewTest.php` y
+`tests/Feature/Recruitment/CandidateWhatsAppTest.php`.
 
 ---
 
@@ -391,3 +398,5 @@ y la hora; nunca el lugar. A quienes entrevistan nunca les llega un WhatsApp.
   primer día el día hábil anterior.
 - **2026-11-30 · C-19.** Sección F, avisos de entrevistas: el WhatsApp de una entrevista reagendada sale solo si cambió la
   hora de inicio.
+- **2026-11-30 · C-19.** Cancelar una entrevista avisa a la persona candidata por correo y WhatsApp, y a quienes
+  entrevistan por correo con el `.ics` de cancelación (enmienda de Victor, 2026-11-30).

@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 mutates(CandidateWhatsApp::class, CandidateNoticeLinks::class, CareersStatusCode::class, SentCandidateNotice::class, App\Modules\Recruitment\Support\EloquentCandidateStatusCodes::class,
-    App\Modules\Recruitment\Jobs\SendStageChanged::class, App\Modules\Recruitment\Jobs\SendRejection::class, App\Modules\Recruitment\Jobs\SendInterviewInvitation::class, App\Modules\Recruitment\Jobs\SendOfferEmail::class);
+    App\Modules\Recruitment\Jobs\SendStageChanged::class, App\Modules\Recruitment\Jobs\SendRejection::class, App\Modules\Recruitment\Jobs\SendInterviewInvitation::class, App\Modules\Recruitment\Jobs\SendInterviewCancellation::class, App\Modules\Recruitment\Jobs\SendOfferEmail::class);
 
 /*
  * Reclutamiento writes by WhatsApp only to a candidate who accepted it for their number (C-06), with the template's words and a
@@ -265,6 +265,18 @@ it('writes by WhatsApp of a rescheduled interview only when its time changed', f
     'a new time' => ['2026-12-01 15:35:00', 'Planta', [['interview_rescheduled_v1', ['Técnico electricista', 'Acme', 'martes 1 de diciembre', '9:35']]]],
     'only a new place' => ['2026-12-01 15:05:00', 'Oficinas', []],
 ]);
+
+it('tells by WhatsApp, after the mail, that an interview was cancelled and of which day', function (): void {
+    config(['whatsapp.templates.enabled' => ['interview_cancelled_v1']]);
+    Illuminate\Support\Facades\Notification::fake();
+    $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id,
+        'starts_at' => '2026-12-01 15:05:00', 'ends_at' => '2026-12-01 16:05:00', 'sequence' => 1, 'cancelled_at' => now()]);
+
+    app()->call([new App\Modules\Recruitment\Jobs\SendInterviewCancellation($this->tenant->id, $interview->id, App\Modules\Recruitment\Jobs\SendInterviewInvitation::CANDIDATE, 0), 'handle']);
+
+    expect(sentNotices())->toBe([['interview_cancelled_v1', ['Acme', 'Técnico electricista', 'martes 1 de diciembre']]]);
+    Illuminate\Support\Facades\Notification::assertSentOnDemandTimes(App\Modules\Recruitment\Notifications\InterviewCancelled::class, 1);
+});
 
 it('never writes by WhatsApp to an interviewer', function (): void {
     config(['whatsapp.templates.enabled' => ['interview_scheduled_v1']]);
