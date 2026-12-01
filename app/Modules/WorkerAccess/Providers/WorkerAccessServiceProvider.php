@@ -8,6 +8,7 @@ use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
+use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
@@ -25,6 +26,7 @@ use App\Modules\WorkerAccess\Support\CeremonySignatures;
 use App\Modules\WorkerAccess\Support\CompanyDeviceKeySignatures;
 use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
+use App\Modules\WorkerAccess\Support\EloquentNoticeMutes;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
 use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
 use App\Modules\WorkerAccess\Support\PortalNoticeSender;
@@ -57,6 +59,7 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
         $this->app->bind(PortalNotices::class, PortalNoticeSender::class);
+        $this->app->bind(NoticeMutes::class, EloquentNoticeMutes::class);
         $this->app->tag([WorkerInvitationLinks::class, PortalNoticeLinks::class], InvitationLinks::TAG);
     }
 
