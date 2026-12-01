@@ -318,3 +318,11 @@ it('only counts the links of the company: another company\'s waiting link does n
 
     Queue::assertPushed(SendWorkerInvitation::class, 2);
 });
+
+it('gives a failed invitation two more tries, a minute and five minutes later, and blocks a second one for an hour', function (): void {
+    $job = new SendWorkerInvitation($this->tenant->id, $this->ana->id, $this->hr->id);
+
+    expect($job->tries)->toBe(3)
+        ->and($job->backoff)->toBe([60, 300])
+        ->and($job->uniqueFor)->toBe(3600);
+});

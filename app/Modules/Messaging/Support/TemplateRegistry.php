@@ -125,7 +125,7 @@ final class TemplateRegistry
         return [
             // Submitted to Meta on 2026-11-26: the button opens the short route of the one-use link, which ends in the token. Meta took
             // v1 as MARKETING; the portal invitation sends v2, approved as UTILITY (2026-11-30). v1 stays registered, as submitted.
-            $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER),
+            $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER),
             $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER),
             // Submitted with the short address of the portal too; they go by mail only: a page code cannot carry a one-use link
             // or the signed «No fui yo» without becoming a credential.

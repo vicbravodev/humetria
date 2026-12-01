@@ -78,11 +78,11 @@ it('has a template for each invitation type the modules register', function (): 
         ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class);
 });
 
-it('builds worker_invite_v2 with the access button and the accented footer', function (): void {
+it('builds worker_invite_v1 with the access button and the accented footer', function (): void {
     // As submitted to Meta on 2026-11-26: the button opens the short route of the one-use link.
     URL::forceRootUrl('https://humetria.com.mx');
     URL::forceScheme('https');
-    $template = (new TemplateRegistry)->get('worker_invite_v2');
+    $template = (new TemplateRegistry)->get('worker_invite_v1');
 
     expect($template)->toBeInstanceOf(TemplateDefinition::class)
         ->and($template->footer)->toBe('Humetría')
@@ -120,7 +120,7 @@ function catalog(): array
         'telework_answered_v1' => [null, 'Hola, buen día. {{empresa}} respondió el aviso que usted envió. El detalle solo se ve en su portal.', ['Ver respuesta']],
         'support_waiting_v1' => [null, 'Hola, buen día. {{empresa}} le dejó un aviso en su portal personal. Solo usted puede verlo.', ['Ver aviso']],
         'attendance_correction_v1' => [null, 'Hola, buen día. {{empresa}} respondió su solicitud de corrección de asistencia. Puede verla en su portal.', ['Ver respuesta', $stop]],
-        'worker_invite_v2' => [null, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', ['Crear mi acceso']],
+        'worker_invite_v1' => [null, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', ['Crear mi acceso']],
         'access_link_v1' => [null, 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', ['Entrar al portal']],
         'key_registered_v1' => [null, 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', ['No fui yo']],
         'custom_survey_invite_anonymous_v1' => [null, "{$hello} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", ['Contestar ahora', 'Aviso de privacidad', $stop]],
@@ -184,7 +184,7 @@ it('gives the examples of the catalog to every variable', function (): void {
 });
 
 it('has the opt-out in every template that is not a code or a security notice', function (): void {
-    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v2', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1'];
+    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1'];
 
     foreach (catalog() as $key => [, , $buttons]) {
         expect(in_array('Dejar de recibir', $buttons, true))->toBe(! in_array($key, $without, true));

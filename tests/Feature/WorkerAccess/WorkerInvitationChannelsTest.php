@@ -306,3 +306,9 @@ it('skips and logs a link whose token no longer derives after APP_KEY rotates, b
     Notification::assertNothingSent();
     Log::shouldHaveReceived('warning')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_token_unrecoverable' && $context === ['link_id' => $link->id])->twice();
 });
+
+it('tries the mail that takes over three times, a minute and five minutes apart', function (): void {
+    $listener = new FallBackToMail;
+
+    expect($listener->tries)->toBe(3)->and($listener->backoff)->toBe([60, 300]);
+});
