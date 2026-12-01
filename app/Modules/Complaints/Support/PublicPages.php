@@ -66,7 +66,8 @@ final readonly class PublicPages
      */
     public function unavailable(): array
     {
-        return ['reason' => 'invalid', 'company' => null, 'alternative' => $this->alternative()];
+        // No brand either: a company found on the way (one whose channel is stopped) must not tell this 404 from the others.
+        return ['reason' => 'invalid', 'company' => null, 'brand' => null, 'alternative' => $this->alternative()];
     }
 
     /**

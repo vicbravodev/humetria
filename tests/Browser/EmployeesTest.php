@@ -241,7 +241,7 @@ it('shows Empleados in the sidebar to owner and hr, never to a viewer', function
 
     $this->actingAs(memberOf($tenant, TenantRole::Hr));
 
-    visit('/admin/acme')->click('Empleados')->assertPathIs('/admin/acme/employees');
+    visit('/admin/acme')->click('[data-sidebar="group-label"] >> text=Personas')->click('[data-sidebar="sidebar"] >> text=Empleados')->assertPathIs('/admin/acme/employees');
 });
 
 // E-08: RH opens a person's access (invite, reissue, their keys) from their row, in «Accesos» narrowed to them.

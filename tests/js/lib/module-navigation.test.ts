@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
+import { listeningNavItems } from '@/lib/area-navigation';
+import { navSections } from '@/lib/nav-sections';
 import { can, templateCan } from '../support/tenant-can';
 
 const acme = (role: 'owner' | 'complaints' = 'owner') => ({
@@ -18,26 +19,34 @@ describe('the menu of a company with only some modules', () => {
         complianceNavItems(withModules(modules)).map((item) => item.title);
     const listening = (modules: string[]) =>
         listeningNavItems(withModules(modules)).map((item) => item.title);
+    // The tools of Personas, Tiempo and Pagos, in the order of the menu.
     const operations = (modules: string[]) =>
-        operationsNavItems(withModules(modules)).map((item) => item.title);
+        navSections({ tenant: withModules(modules), isStaff: false })
+            .filter(
+                ({ key }) =>
+                    key === 'people' || key === 'time' || key === 'pay',
+            )
+            .flatMap((section) => section.items)
+            .map((item) => item.title)
+            .filter((title) => title !== 'Empleados' && title !== 'Accesos');
 
     it('lists only the compliance tools whose module the company has', () => {
         expect(
             compliance(['attendance', 'nom035', 'nom037', 'seating']),
-        ).toEqual(['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia']);
+        ).toEqual(['NOM-035', 'NOM-037', 'Ley Silla']);
         expect(compliance(['nom035', 'seating'])).toEqual([
             'NOM-035',
             'Ley Silla',
         ]);
-        expect(compliance(['attendance'])).toEqual(['Asistencia']);
+        expect(compliance(['attendance'])).toEqual([]);
         expect(compliance(['pulse'])).toEqual([]);
     });
 
     it('lists only the tools that listen whose module the company has', () => {
         expect(listening(['complaints', 'climate', 'pulse'])).toEqual([
-            'Quejas',
             'Clima',
             'Pulso',
+            'Quejas',
         ]);
         expect(listening(['climate'])).toEqual(['Clima']);
         expect(listening(['pulse'])).toEqual(['Pulso']);
@@ -48,18 +57,19 @@ describe('the menu of a company with only some modules', () => {
 
     it('lists only the tools that order the operation whose module the company has, Compensación included: it is a module like the rest', () => {
         expect(operations(['vacations', 'org_chart', 'compensation'])).toEqual([
-            'Vacaciones',
             'Organigrama',
+            'Vacaciones',
             'Compensación',
         ]);
         expect(operations(['vacations', 'org_chart'])).toEqual([
-            'Vacaciones',
             'Organigrama',
+            'Vacaciones',
         ]);
         expect(operations(['vacations'])).toEqual(['Vacaciones']);
         expect(operations(['org_chart'])).toEqual(['Organigrama']);
         expect(operations(['compensation'])).toEqual(['Compensación']);
-        expect(operations(['attendance'])).toEqual([]);
+        expect(operations(['attendance'])).toEqual(['Asistencia']);
+        expect(operations(['nom035'])).toEqual([]);
     });
 
     it('lists everything when the page has no module list yet', () => {
@@ -67,21 +77,29 @@ describe('the menu of a company with only some modules', () => {
             'NOM-035',
             'NOM-037',
             'Ley Silla',
-            'Asistencia',
         ]);
         expect(listeningNavItems(owner).map((item) => item.title)).toEqual([
-            'Quejas',
             'Clima',
             'Pulso',
             'Encuestas',
+            'Quejas',
         ]);
-        expect(operationsNavItems(owner).map((item) => item.title)).toEqual([
-            'Vacaciones',
-            'Gastos',
+        expect(
+            navSections({ tenant: owner, isStaff: false })
+                .filter(({ key }) =>
+                    ['people', 'time', 'pay'].includes(key ?? ''),
+                )
+                .flatMap((section) => section.items)
+                .map((item) => item.title),
+        ).toEqual([
+            'Empleados',
             'Organigrama',
-            'Compensación',
-            'Reclutamiento',
             'Ingresos',
+            'Accesos',
+            'Asistencia',
+            'Vacaciones',
+            'Compensación',
+            'Gastos',
         ]);
     });
 

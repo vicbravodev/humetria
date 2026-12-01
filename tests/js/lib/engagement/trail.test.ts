@@ -5,7 +5,7 @@ import { engagementTrail } from '@/lib/engagement/trail';
 describe('engagementTrail', () => {
     it('opens every trail of Clima and Pulso with their family', () => {
         expect(engagementTrail('Pulso', '/pulse')).toEqual([
-            { title: 'Escucha a tu gente' },
+            { title: 'Escucha' },
             { title: 'Pulso' },
         ]);
     });
@@ -19,7 +19,7 @@ describe('engagementTrail', () => {
                 { title: 'Resultados' },
             ),
         ).toEqual([
-            { title: 'Escucha a tu gente' },
+            { title: 'Escucha' },
             { title: 'Clima', href: '/climate' },
             { title: 'Clima · junio 2026', href: '/climate/1' },
             { title: 'Resultados' },

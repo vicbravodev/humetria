@@ -25,7 +25,7 @@ it('sends guests to the login', function (): void {
     $workCenter = existingWorkCenter();
 
     $this->put(route('tenant.work-centers.update', [$workCenter->tenant, $workCenter->id]), workCenterForm(['name' => 'Otro']))
-        ->assertRedirect(route('login'));
+        ->assertRedirect(route('company.login', $workCenter->tenant->slug));
 
     expect(reloaded($workCenter)->name)->toBe('Planta Querétaro');
 });

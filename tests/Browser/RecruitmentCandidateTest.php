@@ -248,7 +248,7 @@ it('keeps every crumb of a long trail readable, folding the middle ones into «�
         ->assertSeeIn('[role="menu"]', 'Reclutamiento')
         ->assertSeeIn('[role="menu"]', 'Vacantes')
         // A group of the menu without its own page folds too: the crumbs on screen are the vacancy and the candidate.
-        ->assertSeeIn('[role="menu"]', 'Ordena tu operación')
+        ->assertSeeIn('[role="menu"]', 'Talento')
         ->assertNoJavaScriptErrors();
 });
 

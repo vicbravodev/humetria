@@ -14,9 +14,20 @@ final readonly class EndedAssignments
      */
     public function of(string $tenantId, int $userId, string $reason): int
     {
+        return $this->ofMany($tenantId, [$userId], $reason);
+    }
+
+    /**
+     * The same for several people at once, in one query.
+     *
+     * @param  list<int>  $userIds
+     * @return int how many assignments ended.
+     */
+    public function ofMany(string $tenantId, array $userIds, string $reason): int
+    {
         return ComplaintAssignment::query()->withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
+            ->whereIn('user_id', $userIds)
             ->whereNull('ended_on')
             ->update(['ended_on' => Dates::today()->toDateString(), 'end_reason' => $reason]);
     }

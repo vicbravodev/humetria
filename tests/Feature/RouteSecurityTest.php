@@ -40,6 +40,8 @@ function publicRouteNames(): array
         'passkey.login', // guest: passkey sign-in submit
         'passkey.login-options', // guest: passkey sign-in challenge
         'well-known.passkeys', // spec-mandated discovery document for password managers
+        'reply-to.show', // guest: quien lee la dirección de respuesta que pidió una empresa puede no tener cuenta; la firma (7 días, ligada a esa dirección) es la credencial; abrirlo no confirma nada; throttled
+        'reply-to.confirm', // guest: confirma esa dirección con un clic; la misma firma, que muere si la dirección cambia; throttled
         'invitations.show', // guest: invitation link from the email; the token is the credential
         'invitations.accept', // guest: accepts the invitation; throttled, single-use token
         'survey.show', // guest: survey link from the email; the token is the credential; throttled
@@ -98,6 +100,7 @@ function publicRouteNames(): array
         'sso.staff.start', // guest: starts the sign-in of Humetría's staff with the platform provider (state, nonce, PKCE in the session); 404 when none is configured; throttled per address
         'sso.staff.callback', // guest: the provider comes back with a code; the session of the start is the credential, the ID token must name our issuer, client and nonce, with a verified email at the staff domain of an existing account that holds a platform role; never creates an account; the same generic refusal for everything else; throttled per address
         'sso.discover', // guest: finds the company whose proven domain is the one after the @ of a work email and sends there; the same generic refusal when none has it or SSO is not available; throttled per address
+        'company.login', // guest: the sign-in of the company in the address, with its brand (M4); a GET only, its form posts to the general login.store (same throttles and answers, nothing says who belongs to the company); the same 404 for a company that does not exist, or that a person suspended or archived; noindex, no SSR; whoever is signed in is sent into the company
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
         'careers.index', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales; el slug de la empresa no es credencial; una empresa desconocida, bloqueada o sin Reclutamiento da el mismo 404; throttled por una huella de la dirección
         'careers.show', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales: una vacante abierta y pública; cerrada, en pausa o en borrador da 410; interna o ajena, 404; throttled por una huella de la dirección
@@ -111,6 +114,7 @@ function publicRouteNames(): array
         'careers.data.enter', // guest: el enlace de la respuesta a una solicitud de acceso (R27): token aleatorio de un solo uso que vence en 7 días; abrirlo no lo gasta (solo muestra «Descargar mis datos»); throttled; sin sesión, sirve aunque la persona esté bloqueada
         'careers.data.download', // guest: «Descargar mis datos» gasta el enlace (UPDATE condicional) y baja el ZIP, en la bitácora como exportación del candidato; desde este sitio
         'careers.status.pool', // guest: el candidato de la cookie renueva su permiso de la bolsa de talento (un consentimiento nuevo); sin bolsa vigente no hace nada; desde este sitio
+        'careers.status.pool.leave', // guest: el candidato de la cookie sale de la bolsa de talento al instante (revoca su consentimiento); sin bolsa vigente no hace nada; desde este sitio
         'careers.status.offers.accept', // guest: el candidato de la cookie acepta la oferta vigente de una postulación suya (versión, hora UTC, IP y navegador como constancia); una ajena da 404; desde este sitio
         'careers.status.offers.decline', // guest: el candidato de la cookie declina esa oferta, sin motivo; una ajena da 404; desde este sitio
         'careers.status.link', // guest: pedir un enlace nuevo por correo: la misma respuesta exista o no el correo; throttled por dirección y por correo; desde este sitio
@@ -121,6 +125,7 @@ function publicRouteNames(): array
         'surveys.kiosk.show', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; no-store y sin referrer
         'surveys.kiosk.submit', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; bajo el candado de la aplicación
         'surveys.open.submit', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; bajo el candado de la aplicación
+        'operations.status', // guest: el monitor externo (Cloudflare) sin cuenta; solo dice si las colas procesan y el scheduler late, sin nombres, conteos, empresas ni personas; throttle por dirección y no-store
     ];
 }
 
@@ -193,7 +198,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.status.pool.leave', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));
@@ -269,6 +274,7 @@ function credentialAddresses(): array
         'careers.data.enter' => 'el enlace de la respuesta a una solicitud de acceso: un solo uso, vence en 7 días; mostrarlo no lo gasta',
         'careers.data.download' => 'gasta el mismo enlace al descargar: de dos a la vez solo uno gana',
         'careers.status.pool' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
+        'careers.status.pool.leave' => 'no es credencial: el slug público de la empresa; la credencial es la cookie firmada',
         'careers.status.offers.accept' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
         'careers.status.offers.decline' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
         'careers.status.link' => 'no es credencial: el slug público de la empresa; el correo va en el cuerpo',

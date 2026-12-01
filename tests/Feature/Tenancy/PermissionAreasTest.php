@@ -98,8 +98,8 @@ it('starts every area with no access and makes each level include the one before
     }
 });
 
-it('puts every area in one of the four groups of the sidebar', function (): void {
-    expect(array_values(array_unique(array_column(permissionAreas(), 'section'))))->toEqualCanonicalizing(['general', 'compliance', 'listening', 'operations'])
+it('puts the areas in the groups of the menu, in its order, General first and «Empresa» left without one', function (): void {
+    expect(array_values(array_unique(array_column(permissionAreas(), 'section'))))->toBe(['general', 'people', 'talent', 'time', 'pay', 'compliance', 'listening'])
         ->and(array_column(permissionAreas(), 'key'))->toHaveCount(count(array_unique(array_column(permissionAreas(), 'key'))));
 });
 

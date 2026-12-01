@@ -20,9 +20,9 @@ export default function QrDenied({
                 <ToneTile icon={CameraOff} tone="muted" size="portal" />
                 <h2 className="text-title-portal">La cámara está apagada</h2>
                 <p className="text-base text-pretty text-muted-foreground">
-                    Humetría no puede leer el código sin la cámara. Permítala en
-                    los ajustes de su teléfono, para Humetría o para su
-                    navegador. Después regrese y toque «Intentar de nuevo».
+                    La app no puede leer el código sin la cámara. Permítala en
+                    los ajustes de su teléfono, para la app o para su navegador.
+                    Después regrese y toque «Intentar de nuevo».
                 </p>
                 <Notice tone="info" size="portal">
                     <span className="font-medium">

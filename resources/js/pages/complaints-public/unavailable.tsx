@@ -18,7 +18,7 @@ export default function Unavailable({
     const paused = reason === 'paused';
 
     return (
-        <PublicFrame company={company ?? 'Quejas y denuncias'}>
+        <PublicFrame company={company ?? 'Quejas y denuncias'} seal="denuncias">
             <Head title={paused ? 'Canal en pausa' : 'Enlace no disponible'} />
             <div className="flex w-full max-w-2xl flex-col items-center gap-8">
                 {paused ? (

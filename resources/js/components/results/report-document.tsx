@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Logo from '@/components/humetria/logo';
+import Seal from '@/components/humetria/seal';
 import ReportAnnex from '@/components/results/report-annex';
 import ReportAreas from '@/components/results/report-areas';
 import ReportDomains from '@/components/results/report-domains';
@@ -43,7 +43,7 @@ export default function ReportDocument({
                     Resultados agregados y confidenciales. Ningún dato permite
                     identificar a una persona.
                 </span>
-                <Logo kind="seal" className="h-4" />
+                <Seal link="reporte" className="h-4" />
             </footer>
         </article>
     );

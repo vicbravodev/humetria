@@ -157,7 +157,7 @@ it('links the Guía I channeling as evidence once nobody waits, and never to who
 ]);
 
 it('finds only the centers of the company, and only for whoever is signed in', function (): void {
-    nom035Dossier()->assertRedirect(route('login'));
+    nom035Dossier()->assertRedirect(route('company.login', $this->tenant->slug));
 
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
     nom035Dossier(center: WorkCenter::factory()->create())->assertNotFound();

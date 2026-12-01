@@ -5,19 +5,21 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { currentTab, mobileTabs } from '@/lib/mobile-tabs';
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 /**
- * The phone's menu (board 40, V4-Menu-Roles): a bar of frosted glass floating at the bottom with Panel, Normas, Quejas
- * and Más, as the role's sidebar has them. Normas opens the standards of "Cumple la norma"; Más opens the whole menu, so
+ * The phone's menu: a bar of frosted glass floating at the bottom with Panel, Pendientes (with its count) and Más, as
+ * the role's sidebar has them (Quejas for whoever only handles cases). Más opens the whole menu, so
  * the top bar carries no menu button on a phone. A chip in the brand color sits under the tab of where the person is and
  * glides to the next one, as the landing's sections do.
  */
 export function MobileTabBar() {
-    const { auth, inCourse } = usePage().props;
+    const { auth } = usePage().props;
+    const pending = usePendingCount();
     const tenant = useNavTenant();
     const { setOpenMobile } = useSidebar();
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
-    const tabs = mobileTabs(tenant, auth.isStaff, inCourse?.count);
+    const tabs = mobileTabs(tenant, auth.isStaff, pending);
     const here = currentTab(
         tabs,
         (url) => isCurrentUrl(url),

@@ -20,6 +20,14 @@ final class TeleworkDigest extends Notification implements MailBag, ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  list<string>  $lines
      */
@@ -51,7 +59,7 @@ final class TeleworkDigest extends Notification implements MailBag, ShouldQueue
             $mail->line($line);
         }
 
-        return $mail->action($this->pending === null ? 'Abrir Humetría' : 'Ver mis pendientes', $this->url);
+        return $mail->action($this->pending === null ? 'Abrir el panel' : 'Ver mis pendientes', $this->url);
     }
 
     public function mailBag(): string

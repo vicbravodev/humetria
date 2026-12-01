@@ -13,7 +13,7 @@ it('lives at /admin/{company}/settings/tools', function (): void {
 it('sends guests to the login', function (): void {
     Tenant::factory()->create(['slug' => 'acme']);
 
-    $this->get(route('tenant.settings.tools', 'acme'))->assertRedirect(route('login'));
+    $this->get(route('tenant.settings.tools', 'acme'))->assertRedirect(route('company.login', 'acme'));
 });
 
 it("shows the owner the index of each tool's settings", function (): void {

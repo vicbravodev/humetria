@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Http\Controllers;
 
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\CompanyBranding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
 /**
  * The installable app of a company's people: what the browser reads to put their pages on the phone's home screen. No
@@ -20,35 +20,46 @@ final readonly class InstallableAppController
     /** The page's own background (app.blade.php), so the phone paints no flash of another color while the app opens. */
     private const string BACKGROUND = '#FBFDFC';
 
-    public function __construct(private Companies $companies) {}
+    public function __construct(private Companies $companies, private CompanyBranding $branding) {}
 
     /**
      * The manifest of the company of the slug. The app is one per company, inside `/me/{slug}`; the icon opens Marcar when
      * the company has the registro de jornada (without the module, Marcar answers 404) and the person's start otherwise.
+     * With it, a long press of the icon offers Marcar, Mi semana and Mi portal; without it there is only the start to open.
      */
     public function manifest(string $tenant): JsonResponse
     {
         $company = $this->companies->current();
         $home = route('worker.home', $tenant, absolute: false);
         $punch = route('attendance.device.punch.show', $tenant, absolute: false);
+        $marks = $company->allows('attendance');
+        $icon = $company->appIcon;
+        $shortcuts = $marks ? ['shortcuts' => [
+            ['name' => 'Marcar', 'url' => $punch],
+            ['name' => 'Mi semana', 'url' => route('attendance.device.week.show', $tenant, absolute: false)],
+            ['name' => 'Mi portal', 'url' => $home],
+        ]] : [];
 
         return response()->json([
             'id' => $punch,
             'scope' => $home,
-            'start_url' => $company->allows('attendance') ? $punch : $home,
+            'start_url' => $marks ? $punch : $home,
             'name' => $company->tradeName,
-            'short_name' => Str::limit($company->tradeName, 12, ''),
+            'short_name' => $company->shortName(),
             'lang' => 'es-MX',
             'dir' => 'ltr',
             'display' => 'standalone',
             'background_color' => self::BACKGROUND,
             'theme_color' => self::BACKGROUND,
+            // The company's icon when it gave one (Configuración › Marca), Humetría's otherwise. The first `any` of 192 is the one
+            // the service worker puts on a notice (sw-rules, iconOf).
             'icons' => [
-                ['src' => '/apple-touch-icon-180.png', 'sizes' => '180x180', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => $icon->apple180 ?? '/apple-touch-icon-180.png', 'sizes' => '180x180', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon->any192 ?? '/app-icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon->any512 ?? '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon->maskable512 ?? '/app-icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
+            ...$shortcuts,
         ], headers: ['Content-Type' => 'application/manifest+json']);
     }
 
@@ -84,11 +95,15 @@ final readonly class InstallableAppController
 
         return view('worker-access.offline', [
             'company' => $company->tradeName,
+            'shortName' => $company->shortName(),
+            'appIcon' => $company->appIcon,
             'homeUrl' => route('worker.home', $tenant, absolute: false),
             'punchUrl' => $marks ? route('attendance.device.punch.show', $tenant, absolute: false) : '',
             'deliverUrl' => $marks ? route('attendance.device.punch.offline', $tenant, absolute: false) : '',
             'ticketsUrl' => $marks ? route('attendance.device.tickets', $tenant, absolute: false) : '',
             'swKill' => config()->boolean('worker_access.pwa_sw_kill'),
+            // The company's accent (always readable): the shell is kept at install, so a new accent reaches it with the next revision.
+            'brandCss' => $this->branding->current()?->css,
         ]);
     }
 

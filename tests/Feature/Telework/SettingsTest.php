@@ -121,7 +121,7 @@ it('lets only manage-telework change settings', function (TenantRole $role, int 
 ]);
 
 it('sends a guest to sign in', function (): void {
-    $this->get(route('tenant.telework.settings.edit', $this->tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.telework.settings.edit', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('records the change in the audit trail without the consent text', function (): void {

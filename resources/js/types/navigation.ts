@@ -25,6 +25,8 @@ export type NavItem = {
     children?: NavItem[];
     /** Pages that belong to this one though their address does not hang from it (the poster of the channel lights Canal). */
     also?: NonNullable<InertiaLinkProps['href']>[];
+    /** Pages it claims whose own pages below are another entry's (each tool's «Ajustes» under «Por herramienta»): it is not lit there. */
+    yields?: NonNullable<InertiaLinkProps['href']>[];
     /** The sections behind one entry, with their own menu on the page (Configuración · Usuarios): they name the trail. */
     sections?: NavItem[];
 };

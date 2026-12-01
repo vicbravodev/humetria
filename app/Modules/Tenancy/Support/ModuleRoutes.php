@@ -46,16 +46,21 @@ final class ModuleRoutes
             'tenant.dashboard',
             'tenant.areas.*',
             'tenant.assistant.*',
+            'tenant.brand.*',
             'tenant.channels.*',
             'tenant.employees.*',
             'tenant.first-steps.*',
             'tenant.job-grades.*',
             'tenant.members.*',
             'tenant.no-access',
+            // Pendientes: each source answers only for a module the company has (PendingInbox).
+            'tenant.pending.*',
             'tenant.plan',
             'tenant.privacy.*',
             'tenant.roles.*',
             'tenant.settings.*',
+            // The «Ajustes» of one tool: its FormRequest answers 404 for a tool the company does not have.
+            'tenant.tool-settings.*',
             'tenant.work-centers.*',
             'tenant.worker-access.*',
         ];

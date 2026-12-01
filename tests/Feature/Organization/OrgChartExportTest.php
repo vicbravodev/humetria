@@ -69,7 +69,7 @@ it('is for whoever may see the org chart, and says in the log that it was export
 ]);
 
 it('is not for outsiders, nor for another company, nor for a union account', function (): void {
-    $this->get(route('tenant.org-chart.quality.export', $this->tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.org-chart.quality.export', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
 
     $this->actingAs(memberOf(Tenant::factory()->create(), TenantRole::Owner))->get(route('tenant.org-chart.quality.export', $this->tenant))->assertNotFound();
 

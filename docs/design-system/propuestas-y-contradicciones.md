@@ -56,6 +56,12 @@ dueño las pide.
 
 25. Lista de clientes del consultor (tablero V2-Consultor). Ver también la contradicción de «Agregar cliente».
 
+### Menú por área de RH y Pendientes — [artifact](https://claude.ai/artifact/PQ4CQWau2kuC1Y4YtPcPT4)
+
+26. **Abierta, la decide el dueño:** la bandeja de Pendientes lleva hasta 9 pestañas en `CountTabs` («Todo» y una por
+    herramienta), contra el «como máximo 4» de `DESIGN.md`. Hoy la pista se desvanece en la orilla y trae a la vista la
+    elegida. Opciones: aceptar la excepción para filtros por herramienta, o pasar el filtro a un `Select` desde la quinta.
+
 ## Contradicciones
 
 Dónde los artifacts no coinciden entre sí o con la app. En todas manda la app; la columna dice qué hace.
@@ -67,8 +73,8 @@ Dónde los artifacts no coinciden entre sí o con la app. En todas manda la app;
 | Profundidad | El DS de claude.ai: una sola sombra, `shadow-float`. | Dos niveles: `shadow-raised` (panel de la página) y `shadow-float`. |
 | Arriba del sidebar | Sidebar con submenú: logo de Humetría. Rediseño de pantallas: la empresa con su número de personas. | `CompanyMark` y debajo `TenantSwitcher`. |
 | Fila activa del sidebar | Sidebar con submenú: relleno `sidebar-accent`. Rediseño de pantallas: tarjeta con anillo. | Tarjeta: fondo `card` y anillo de 1 px. |
-| Títulos de grupo del menú | «CUMPLIMIENTO» en caption mayúsculas (Sidebar, NOM-037); «Cumplimiento / Herramientas». | `NavGroup` plegables con ícono: Cumple la norma, Escucha a tu gente, Ordena tu operación, Administración. |
-| Menú en el celular | Sidebar: cajón de 300 px. Rediseño de pantallas: el sidebar se vuelve una fila a 900 px. | `MobileTabBar` abajo y el sidebar como `Sheet` desde «Más», bajo 768 px. |
+| Títulos de grupo del menú | «CUMPLIMIENTO» en caption mayúsculas (Sidebar, NOM-037); «Cumplimiento / Herramientas». | `NavGroup` plegables por área de RH, sin ícono: Personas, Talento, Tiempo, Pagos, Cumplimiento, Escucha, Empresa (diseño del 2026-11-29). |
+| Menú en el celular | Sidebar: cajón de 300 px. Rediseño de pantallas: el sidebar se vuelve una fila a 900 px. | `MobileTabBar` abajo (Panel · Pendientes · Más) y el sidebar como `Sheet` desde «Más», bajo 768 px. |
 | Contadores del menú | Acento (panel v1), rojo (Asistencia), rojo solo al vencer (tablero V4). | Cifra en `primary` sobre `accent`, a la derecha de la fila (evaluaciones en curso de NOM-035); nunca rojo. |
 | Badge | Consola y roles: rectángulo de 6 px sin punto. Asistencia: chip con borde. Clima: píldora con punto. | Píldora `rounded-full` con punto (`components/ui/badge.tsx`, `componentes/Badge.md`). |
 | Tamaño de texto base | Consola: 14 px. | 16 px en todo el panel. |

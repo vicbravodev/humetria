@@ -186,7 +186,8 @@ export function usePage() {
                 const contents =
                     `const BRAND_FILES: Record<string, string> = ${JSON.stringify(map)};\n` +
                     src.replace(
-                        /`\/brand\/\$\{(\w+)\}\.svg`/g,
+                        // `/brand/${light}.svg` and `/brand/${tone === 'light' ? light : dark}.svg` (Logo's `tone`).
+                        /`\/brand\/\$\{([^}`]+)\}\.svg`/g,
                         'BRAND_FILES[$1]',
                     );
                 return { contents, loader: 'tsx' };

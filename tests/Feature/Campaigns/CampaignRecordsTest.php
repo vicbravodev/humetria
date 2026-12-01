@@ -74,6 +74,7 @@ it('describes a campaign of the company with who answered each guide, counted', 
         closesOn: '19 nov 2026',
         daysLeft: null,
         closedDate: '2026-11-19',
+        launchedDate: '2026-11-02',
     ));
 });
 
@@ -90,6 +91,7 @@ it('describes a campaign still open, or a draft, as not closed', function (): vo
         ->closedOn->toBeNull()
         ->closedDate->toBeNull()
         ->launchedOn->toBe('20 nov 2026')
+        ->launchedDate->toBe('2026-11-20')
         ->closesOn->toBe('4 dic 2026')
         // Its last day, 4 dic, counted from today in Mexico City (20 nov).
         ->daysLeft->toBe(14)
@@ -98,6 +100,7 @@ it('describes a campaign still open, or a draft, as not closed', function (): vo
         ->and($records->find($draft->id))
         ->closed->toBeFalse()
         ->launchedOn->toBeNull()
+        ->launchedDate->toBeNull()
         ->closesOn->toBeNull()
         ->daysLeft->toBeNull();
 });

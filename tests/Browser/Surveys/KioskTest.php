@@ -201,7 +201,8 @@ it('never shows the panel again with «Atrás» once the tablet is open: the bro
     $page = openTablet(visit(tabletApplicationPage($application))->resize(1024, 768))->assertSee('Empezar');
     $page->script('() => history.back()');
 
-    $page->assertPathIs('/admin/login')
+    // Signed out, the panel sends it to the company's own sign-in, never to the panel.
+    $page->assertPathIs('/admin/acme/login')
         ->assertDontSee('Laura Garza')
         ->assertDontSee('Seguridad en almacén · Monterrey')
         ->assertNoJavaScriptErrors();

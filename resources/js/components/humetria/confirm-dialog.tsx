@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import type { ComponentProps, ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +59,9 @@ type Props = Confirm &
  */
 export default function ConfirmDialog(props: Props) {
     const [ownOpen, setOwnOpen] = useState(false);
+    // Opened through `open`, it has no trigger to give the focus back to: it goes back to what had it (the field where
+    // Escape asked «¿Descartar los cambios?»), not to the page.
+    const returnTo = useRef<Element | null>(null);
     const open = props.open ?? ownOpen;
     const setOpen = props.onOpenChange ?? setOwnOpen;
     const confirm =
@@ -96,7 +99,22 @@ export default function ConfirmDialog(props: Props) {
                 <DialogTrigger asChild>{props.trigger}</DialogTrigger>
             )}
             {/* Its form lives in a portal, but React bubbles its submit to the form the dialog is written in: it stops here. */}
-            <DialogContent onSubmit={(event) => event.stopPropagation()}>
+            <DialogContent
+                onSubmit={(event) => event.stopPropagation()}
+                onOpenAutoFocus={() => {
+                    returnTo.current = document.activeElement;
+                }}
+                onCloseAutoFocus={(event) => {
+                    if (
+                        props.trigger === undefined &&
+                        returnTo.current instanceof HTMLElement &&
+                        returnTo.current.isConnected
+                    ) {
+                        event.preventDefault();
+                        returnTo.current.focus();
+                    }
+                }}
+            >
                 <DialogTitle>{props.title}</DialogTitle>
                 <DialogDescription>{props.description}</DialogDescription>
                 {props.children}

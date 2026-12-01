@@ -138,6 +138,15 @@
         "DiscardChangesDialog": {
             "cardMode": "single",
             "viewport": "720x420"
+        },
+        "SaveBar": {
+            "cardMode": "column"
+        },
+        "SegmentedBar": {
+            "cardMode": "column"
+        },
+        "SwitchField": {
+            "cardMode": "column"
         }
     },
     "readmeHeader": ".design-sync/conventions.md",

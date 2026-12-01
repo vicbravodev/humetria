@@ -16,9 +16,20 @@ final readonly class PanelLinks
         return $this->path('tenant.dashboard');
     }
 
+    /** The person's Pendientes. */
+    public function pending(): string
+    {
+        return $this->path('tenant.pending.index');
+    }
+
     public function roles(): string
     {
         return $this->path('tenant.roles.index');
+    }
+
+    public function brand(): string
+    {
+        return $this->path('tenant.brand.edit');
     }
 
     public function workCenters(): string

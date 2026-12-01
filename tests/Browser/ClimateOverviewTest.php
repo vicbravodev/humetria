@@ -53,7 +53,7 @@ it('leads with the latest result and a new survey when nothing is in progress', 
     climateResultsSurvey($tenant, 12);
 
     visitPage('engagement/index', "{$url}/climate")
-        ->assertSeeIn('nav[aria-label="Ruta"]', 'Escucha a tu gente')
+        ->assertSeeIn('nav[aria-label="Ruta"]', 'Escucha')
         ->assertSee('Último resultado')
         ->assertSee('100 % favorable')
         ->assertSee('Ver resultados')

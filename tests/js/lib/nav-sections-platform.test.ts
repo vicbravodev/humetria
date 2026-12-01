@@ -1,3 +1,4 @@
+import { Building2, HandCoins, ServerCog } from 'lucide-react';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { navSections } from '@/lib/nav-sections';
@@ -87,5 +88,39 @@ describe('navSections for the console', () => {
 
         expect(queues?.href).toBe('/horizon');
         expect(queues?.external).toBe(true);
+    });
+});
+
+describe('the icons of the groups', () => {
+    const icons = (tenant: Parameters<typeof navSections>[0]['tenant']) =>
+        navSections({ tenant, isStaff: true, isSuperadmin: true }).map(
+            ({ key, icon }) => [key, icon],
+        );
+
+    it('keeps the console its groups’ icons, as it had them', () => {
+        expect(icons(null)).toEqual([
+            ['main', undefined],
+            ['clients', Building2],
+            ['sales', HandCoins],
+            ['platform', ServerCog],
+        ]);
+    });
+
+    it('gives the company’s groups none: each of their entries has its own', () => {
+        expect(
+            icons({ slug: 'acme', role: 'owner', can: can(true, true) }),
+        ).toEqual([
+            ['main', undefined],
+            ['people', undefined],
+            ['talent', undefined],
+            ['time', undefined],
+            ['pay', undefined],
+            ['compliance', undefined],
+            ['listening', undefined],
+            ['company', undefined],
+            ['console', Building2],
+            ['sales', HandCoins],
+            ['platform', ServerCog],
+        ]);
     });
 });

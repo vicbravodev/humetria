@@ -80,7 +80,7 @@ it('lets RH fix a schedule, with the week\'s total and a note above the year\'s 
         ->assertDontSee('al día:')
         ->click('[aria-label="Cambiar la jornada"]')
         ->click('Nocturna')
-        ->assertSee('La jornada nocturna es de hasta 7 h al día: el lunes, el martes, el miércoles, el jueves y el viernes tienen más.')
+        ->assertSee('La jornada nocturna es de hasta 7 h al día: el lunes, el martes, el miércoles, el jueves y el viernes tienen más, y lo que pase de 7 h cuenta como tiempo extra.')
         ->click('Trabaja a distancia')
         ->click('Personalizar días')
         ->click('#schedule-rest-6')

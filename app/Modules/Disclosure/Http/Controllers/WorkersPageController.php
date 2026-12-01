@@ -70,6 +70,7 @@ final class WorkersPageController extends Controller
     /** The page that says the link is not active, as a 404 and with nothing that tells one reason from another. */
     private function inactive(Request $request): HttpResponse|SymfonyResponse
     {
-        return Inertia::render('disclosure-public/inactive')->toResponse($request)->setStatusCode(404);
+        // No brand either: a link found on the way (a valid one, with a center that is not there) must not tell this 404 apart.
+        return Inertia::render('disclosure-public/inactive', ['brand' => null])->toResponse($request)->setStatusCode(404);
     }
 }

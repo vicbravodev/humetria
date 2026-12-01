@@ -1,49 +1,63 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { settingsTools } from '@/lib/settings-tools';
+import {
+    settingsEntry,
+    settingsTool,
+    settingsTools,
+} from '@/lib/settings-tools';
 import { toUrl } from '@/lib/utils';
 import type { NavTenant } from '@/types';
 import { can } from '../support/tenant-can';
 
-const ALL = ['nom035', 'nom037', 'complaints', 'attendance', 'vacations'];
-const acme = (modules: string[] = ALL, manage = true): NavTenant => ({
+const acme = (modules?: string[], manage = true): NavTenant => ({
     slug: 'acme',
     role: 'owner',
-    modules,
+    ...(modules === undefined ? {} : { modules }),
     can: can(manage, true),
 });
 const shape = (tenant: NavTenant) =>
     settingsTools(tenant).map((tool) => [
-        tool.family,
+        tool.group,
         tool.name,
         tool.links.map((link) => [link.title, toUrl(link.href)]),
     ]);
+/** Whoever only reads the vacations: the policies, never their configuration or the import. */
+const vacationsReader: NavTenant = {
+    slug: 'acme',
+    role: 'custom_1',
+    can: {
+        ...can(false, false),
+        ...Object.fromEntries(
+            Object.keys(can(false, false)).map((key) => [key, false]),
+        ),
+        view_vacations: true,
+    },
+};
 
 describe('settingsTools', () => {
-    it("lists each tool's settings by family, where they live in the tool", () => {
+    it("lists each tool's settings by the menu's groups, where they live in the tool", () => {
         expect(shape(acme())).toEqual([
             [
-                'Cumple la norma',
-                'NOM-035',
-                [['Política y difusión', '/admin/acme/disclosure']],
+                'Personas',
+                'Ingresos',
+                [['Ajustes de ingreso', '/admin/acme/onboarding/settings']],
             ],
             [
-                'Cumple la norma',
-                'NOM-037',
-                [['Ajustes de NOM-037', '/admin/acme/telework/settings']],
-            ],
-            [
-                'Cumple la norma',
-                'Canal de denuncias',
+                'Talento',
+                'Reclutamiento',
                 [
                     [
-                        'Canal de quejas y denuncias',
-                        '/admin/acme/complaints/channel',
+                        'Ajustes de reclutamiento',
+                        '/admin/acme/recruitment/settings',
+                    ],
+                    [
+                        'Privacidad de candidatos',
+                        '/admin/acme/recruitment/privacy',
                     ],
                 ],
             ],
             [
-                'Ordena tu operación',
+                'Tiempo',
                 'Asistencia',
                 [
                     ['Política', '/admin/acme/attendance/policy'],
@@ -51,29 +65,45 @@ describe('settingsTools', () => {
                 ],
             ],
             [
-                'Ordena tu operación',
+                'Tiempo',
                 'Vacaciones',
                 [
-                    ['Configuración', '/admin/acme/vacations/settings'],
                     ['Políticas', '/admin/acme/vacations/policies'],
+                    ['Configuración', '/admin/acme/vacations/settings'],
+                    ['Cargar saldos iniciales', '/admin/acme/vacations/import'],
+                ],
+            ],
+            [
+                'Pagos',
+                'Gastos',
+                [
+                    ['Ajustes', '/admin/acme/expenses/settings'],
+                    ['Políticas', '/admin/acme/expenses/policies'],
+                    ['Catálogos', '/admin/acme/expenses/catalogs'],
+                ],
+            ],
+            [
+                'Cumplimiento',
+                'NOM-035',
+                [['Política y difusión', '/admin/acme/disclosure']],
+            ],
+            [
+                'Cumplimiento',
+                'NOM-037',
+                [['Ajustes de NOM-037', '/admin/acme/telework/settings']],
+            ],
+            [
+                'Escucha',
+                'Quejas',
+                [
+                    [
+                        'Canal de quejas y denuncias',
+                        '/admin/acme/complaints/channel',
+                    ],
+                    ['Quiénes atienden', '/admin/acme/complaints/handlers'],
                 ],
             ],
         ]);
-    });
-
-    it('offers the settings of Gastos, after the other tools of the operation, where they live in Gastos', () => {
-        expect(shape(acme([...ALL, 'expenses'])).at(-1)).toEqual([
-            'Ordena tu operación',
-            'Gastos',
-            [
-                ['Ajustes', '/admin/acme/expenses/settings'],
-                ['Políticas', '/admin/acme/expenses/policies'],
-                ['Catálogos', '/admin/acme/expenses/catalogs'],
-            ],
-        ]);
-        expect(
-            settingsTools(acme(['expenses'], false)).map((tool) => tool.name),
-        ).toEqual([]);
     });
 
     it('leaves out the tools the company does not have', () => {
@@ -83,9 +113,55 @@ describe('settingsTools', () => {
         expect(settingsTools(acme([]))).toEqual([]);
     });
 
-    it('leaves out a tool whose settings the role may not change', () => {
+    it('keeps to each link the permission it is seen with in the menu, and leaves out a tool with none the role may open', () => {
         expect(
-            settingsTools(acme(ALL, false)).map((tool) => tool.name),
+            settingsTools(vacationsReader).map((tool) => [
+                tool.name,
+                tool.links.map((link) => link.title),
+            ]),
+        ).toEqual([['Vacaciones', ['Políticas']]]);
+        expect(
+            settingsTools({
+                ...vacationsReader,
+                can: { ...vacationsReader.can, view_vacations: false },
+            }),
         ).toEqual([]);
+    });
+});
+
+describe('settingsTool', () => {
+    it('finds one tool of the company by its key, or nothing', () => {
+        expect(settingsTool(acme(), 'vacations')?.name).toBe('Vacaciones');
+        expect(settingsTool(acme(['attendance']), 'vacations')).toBeUndefined();
+        expect(settingsTool(vacationsReader, 'expenses')).toBeUndefined();
+    });
+});
+
+describe('settingsEntry', () => {
+    it("is the tool's one «Ajustes», lit on each of its settings pages", () => {
+        const [entry] = settingsEntry(vacationsReader, 'vacations');
+
+        expect(entry?.title).toBe('Ajustes');
+        expect(toUrl(entry?.href ?? '')).toBe(
+            '/admin/acme/settings/tools/vacations',
+        );
+        expect((entry?.also ?? []).map(toUrl)).toEqual([
+            '/admin/acme/vacations/policies',
+        ]);
+    });
+
+    it('carries the pages the channel claims, so Ajustes stays lit on its poster and its evidence', () => {
+        expect(
+            (settingsEntry(acme(), 'complaints')[0]?.also ?? []).map(toUrl),
+        ).toEqual([
+            '/admin/acme/complaints/channel',
+            '/admin/acme/complaints/poster',
+            '/admin/acme/complaints/evidence',
+            '/admin/acme/complaints/handlers',
+        ]);
+    });
+
+    it('is nothing when the role may open none of its settings', () => {
+        expect(settingsEntry(vacationsReader, 'expenses')).toEqual([]);
     });
 });

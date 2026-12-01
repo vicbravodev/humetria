@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Instruments\Contracts\Instruments;
 use App\Modules\Sso\Contracts\DomainOwnership;
+use App\Modules\Sso\Contracts\HostAddresses;
 use App\Modules\Sso\Models\SsoConnection;
 use App\Modules\Sso\Models\SsoDomain;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -479,6 +480,23 @@ function memberOf(Tenant $tenant, TenantRole $role): User
 }
 
 /**
+ * A new user who approves as accounting in `$tenant`, told apart by the roster: an active person of the company has their
+ * email (Gastos, money A4).
+ */
+function accountantOf(Tenant $tenant): User
+{
+    return inRoster(memberOf($tenant, TenantRole::Accounting), $tenant);
+}
+
+/** `$user`, with an active person of `$tenant` that has their email: whom the roster tells apart (Gastos, money A4). */
+function inRoster(User $user, Tenant $tenant): User
+{
+    App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $tenant->id, 'email' => $user->email]);
+
+    return $user;
+}
+
+/**
  * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
  */
@@ -650,6 +668,27 @@ function currentInertiaComponent(string $component): string
 }
 
 /**
+ * In the browser: opens the page on the app's clock, as a person in Mexico sees it. The browser lives in Mexico City's time
+ * zone (from 18:00 there UTC is already tomorrow, and a calendar would mark the wrong today), and a test that moved the
+ * server's clock (travelTo) moves the browser's too: on the real clock a calendar opened in the real month, and the day a
+ * test picked from the month it set was not on screen. The browser's clock runs from the server's instant, it is not frozen.
+ */
+function openOnAppClock(PendingAwaitablePage $pending): AwaitableWebpage
+{
+    // Touching the pending page opens it; a plain assertion returns the real page to keep chaining on.
+    $page = $pending->withTimezone(config()->string('app.display_timezone'))->assertNoJavaScriptErrors();
+
+    if (! Carbon\Carbon::hasTestNow()) {
+        return $page;
+    }
+
+    $at = now()->getTimestampMs();
+    $page->page()->context()->addInitScript("(() => { const Real = Date; const offset = {$at} - Real.now(); class AppDate extends Real { constructor(...parts) { if (parts.length === 0) { super(Real.now() + offset); } else { super(...parts); } } static now() { return Real.now() + offset; } } window.Date = AppDate; })();");
+
+    return reloadPage($page);
+}
+
+/**
  * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
  * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
  * and no English left in what it shows (see ENGLISH_STOPLIST).
@@ -662,9 +701,7 @@ function visitPage(string $component, string $url, bool $dark = false, bool $mob
 {
     $pending = $mobile ? visit($url)->on()->mobile() : visit($url);
     $pending = $dark ? $pending->inDarkMode() : $pending->inLightMode();
-
-    // Touching the pending page opens it; a plain assertion returns the real page to keep chaining on.
-    $page = $pending->assertNoJavaScriptErrors();
+    $page = openOnAppClock($pending);
 
     if ($reach !== null) {
         $reach($page);
@@ -1245,8 +1282,9 @@ function ssoReady(string $slug = 'acme', string $domain = 'acme.mx', string $iss
  *
  * @param  array<string, mixed>  $claims  over the defaults of a good token.
  * @param  array<string, mixed>  $discovery  over the defaults of its discovery document.
+ * @param  array<string, list<string>>  $addresses  where each host points; any other is public.
  */
-function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery = [], string $issuer = 'https://idp.acme.test'): void
+function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery = [], string $issuer = 'https://idp.acme.test', array $addresses = [], ?string $discoveryRedirect = null): void
 {
     $encode = fn (array $part): string => rtrim(strtr(base64_encode(json_encode($part, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
     $token = $encode(['alg' => 'RS256']).'.'.$encode([
@@ -1255,8 +1293,20 @@ function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery
         ...$claims,
     ]).'.firma';
 
+    // Every host is public unless the test says where it points.
+    app()->instance(HostAddresses::class, new class($addresses) implements HostAddresses
+    {
+        /** @param array<string, list<string>> $addresses */
+        public function __construct(private readonly array $addresses) {}
+
+        public function of(string $host): array
+        {
+            return $this->addresses[$host] ?? ['93.184.215.14'];
+        }
+    });
+
     Http::fake([
-        "{$issuer}/.well-known/openid-configuration" => Http::response(['issuer' => $issuer, 'authorization_endpoint' => "{$issuer}/authorize", 'token_endpoint' => "{$issuer}/token", ...$discovery]),
+        "{$issuer}/.well-known/openid-configuration" => $discoveryRedirect !== null ? Http::response(status: 302, headers: ['Location' => $discoveryRedirect]) : Http::response(['issuer' => $issuer, 'authorization_endpoint' => "{$issuer}/authorize", 'token_endpoint' => "{$issuer}/token", ...$discovery]),
         "{$issuer}/token" => $tokenStatus === 200 ? Http::response(['id_token' => $token, 'access_token' => 'a', 'token_type' => 'Bearer']) : Http::response(['error' => 'invalid_grant'], $tokenStatus),
     ]);
 }
@@ -1598,4 +1648,64 @@ function memberHolding(Tenant $tenant, array $permissions): User
     $user->unsetRelation('roles')->unsetRelation('permissions');
 
     return $user;
+}
+
+/** A row of the inbox of Pendientes for a test: of `$tool`, waiting since `$since`, due on `$dueOn` (none when null). */
+function pendingRow(string $tool, string $since, ?string $dueOn = null, string $title = 'Solicitud'): App\Data\PendingItem
+{
+    return new App\Data\PendingItem($tool, $title, 'Mariana López', 'Planta Apodaca', $since, $dueOn, "/admin/acme/{$tool}", 'Revisar');
+}
+
+/**
+ * A source of Pendientes for a test: of the company module `$module`, that applies to everyone or no one, with `$items`.
+ * It keeps every `$limit` it was asked for in `asked`, and how many times it was counted in `counted`.
+ *
+ * @param  list<App\Data\PendingItem>  $items
+ */
+function pendingWorkSource(string $module, array $items, bool $applies = true): App\Contracts\PendingWork
+{
+    return new class($module, $items, $applies) implements App\Contracts\PendingWork
+    {
+        /** @var list<int> */
+        public array $asked = [];
+
+        /** How many times it was counted. */
+        public int $counted = 0;
+
+        /** @param  list<App\Data\PendingItem>  $rows */
+        public function __construct(private readonly string $key, private readonly array $rows, private readonly bool $applies) {}
+
+        public function module(): string
+        {
+            return $this->key;
+        }
+
+        public function appliesTo(User $user): bool
+        {
+            return $this->applies;
+        }
+
+        public function count(User $user): int
+        {
+            $this->counted++;
+
+            return count($this->rows);
+        }
+
+        public function items(User $user, int $limit): array
+        {
+            $this->asked[] = $limit;
+
+            return array_slice($this->rows, 0, $limit);
+        }
+    };
+}
+
+/** Makes `$sources` what the inbox of Pendientes reads, as a module's provider tags its source. */
+function tagPendingWork(App\Contracts\PendingWork ...$sources): void
+{
+    foreach ($sources as $index => $source) {
+        app()->instance("tests.pending.{$index}", $source);
+        app()->tag(["tests.pending.{$index}"], App\Contracts\PendingWork::TAG);
+    }
 }

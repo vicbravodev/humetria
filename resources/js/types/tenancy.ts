@@ -278,15 +278,3 @@ export type TimezoneRules = {
     municipalities: Record<string, Record<string, string>>;
     fallback: string;
 };
-
-/** What makes the pages of the company its own (white label); null outside a company. */
-export type Brand = {
-    name: string;
-    initials: string;
-    /** Shown at this size in px (the image is twice that); null while it has none. */
-    logo: { url: string; width: number; height: number } | null;
-    /** The version for dark mode, shown instead of `logo` on a dark page; null while it has none. */
-    darkLogo: { url: string; width: number; height: number } | null;
-    /** The css of its accent, already applied to the page; null while it keeps Humetría's. */
-    css: string | null;
-};

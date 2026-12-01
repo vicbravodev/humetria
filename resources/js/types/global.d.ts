@@ -4,12 +4,14 @@ import type { DemoGuide } from '@/types/demo-guide';
 import type { DemoShareLink } from '@/types/demos';
 import type { FirstSteps } from '@/types/first-steps';
 import type { InCourse } from '@/types/navigation';
+import type { PendingCount } from '@/types/pending';
 import type { LeaveImportSummary } from '@/types/leave-policy';
 import type { EmployeeImportSummary } from '@/types/organization';
 import type { KitQuestion } from '@/types/recruitment';
 import type { ReportLink } from '@/types/results';
 import type { PlatformNotice } from '@/types/announcements';
-import type { Brand, CurrentTenant, TenantSummary } from '@/types/tenancy';
+import type { Brand } from '@/types/brand';
+import type { CurrentTenant, TenantSummary } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
 import type { ProofStep } from '@/types/worker-access';
 
@@ -47,6 +49,8 @@ declare module '@inertiajs/core' {
             tenants: { data: TenantSummary[]; total: number };
             /** The company's campaigns in course and how close the soonest is to its last day; null outside a company. */
             inCourse: InCourse | null;
+            /** How many things wait for the person in Pendientes: only inside a company (absent elsewhere, so Node's SSR contract keeps its keys), and loaded after the page (absent until it arrives: read it with usePendingCount); null when no tool sends them anything. */
+            pending?: PendingCount | null;
             /** The owner's guided tour of the company; null for anyone else, outside a company, once finished or when switched off. */
             firstSteps: FirstSteps | null;
             /** The guide of the demo session the superadmin presents; null for anyone else, outside the demo or without a session. */

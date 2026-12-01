@@ -20,7 +20,7 @@ export function useEngagementName(): 'Clima' | 'Pulso' {
     return useEngagementKind() === 'pulse' ? 'Pulso' : 'Clima';
 }
 
-/** The breadcrumbs of the page: «Escucha a tu gente › Clima|Pulso › …», the tool linking to its home. */
+/** The breadcrumbs of the page: «Escucha › Clima|Pulso › …», the tool linking to its home. */
 export function useEngagementTrail(
     ...rest: BreadcrumbItem[]
 ): BreadcrumbItem[] {

@@ -81,7 +81,8 @@ it('opens a link with «Continuar», and its start names the person', function (
         ->assertSee('Su enlace está listo')
         ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center']), 1);
 
-    $page->press('Continuar')->waitForText('Todavía sin marcas')->assertSee('Cuenta');
+    $page->press('Continuar')->waitForText('Todavía sin marcas')->assertSee('Cuenta')
+        ->assertPresent('footer a[href="/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=portal"][target="_blank"][rel="noopener noreferrer"]');
 })->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],
@@ -239,7 +240,7 @@ it('shows an iPhone the steps to add the app to its home screen, as the last thi
     $pending = visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent(SAFARI_IPHONE);
 
     accessible(anaStartOn($dark ? $pending->inDarkMode() : $pending->inLightMode())
-        ->assertSee('Instale la app en su teléfono')
+        ->assertSee('Instale la app de Acme')
         ->assertSee('Toque Compartir')
         ->assertSee('Agregar a pantalla de inicio')
         ->assertSee('El ícono abre Marcar.')
@@ -253,7 +254,7 @@ it('shows an iPhone the steps to add the app to its home screen, as the last thi
 
 it('shows an Android phone how to install the app', function (): void {
     accessible(anaStartOn(visit('/me/acme/link/install-token')->on()->pixel8()->withUserAgent(CHROME_ANDROID)->inLightMode())
-        ->assertSee('Instale la app en su teléfono')
+        ->assertSee('Instale la app de Acme')
         ->assertSee('El ícono abre Marcar.')
         ->assertDontSee('Agregar a pantalla de inicio')
         ->assertScript(settled(), true), 1);
@@ -270,7 +271,7 @@ it('asks to open the link in Safari or Chrome from the browser inside another ap
 
 it('does not show the install guide on a computer', function (): void {
     anaStartOn(visit('/me/acme/link/install-token')->inLightMode())
-        ->assertDontSee('Instale la app en su teléfono')
+        ->assertDontSee('Instale la app de Acme')
         ->assertDontSee('Ábralo en Safari o Chrome');
 });
 
@@ -347,7 +348,7 @@ it('offers the notices after a first mark, saying what they will say before the 
     accessible(reopenStart($page)
         ->assertSee('¿Le avisamos?')
         ->assertSee('¿Le avisamos cuando Recursos Humanos revise sus marcas sin internet o responda sus correcciones?')
-        ->assertSee('Tiene un aviso en Humetría')
+        ->assertSee('El aviso solo dirá «Registro de jornada» y qué pasó, sin nombres ni horas.')
         ->assertSee('Sí, avisarme')
         ->assertSee('Ahora no')
         ->assertScript(spilledOut(), '')

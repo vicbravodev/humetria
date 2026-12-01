@@ -304,17 +304,17 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 ### Tables, Tabs and Empty States
 
 - **Tablas:** cabecera `muted` en `caption`, filas de 52 px con divisor, cifras a la derecha, acciones de la fila en `RowMenu`, paginadas en el servidor con `Pagination` fija al pie en escritorio.
-- **Pestañas:** `CountTabs`, una pastilla `card` sobre la pista `muted`, con conteo; como máximo 4.
+- **Pestañas:** `CountTabs`, una pastilla `card` sobre la pista `muted`, con conteo; como máximo 4. Si no caben, la pista se desvanece en la orilla donde siguen más y trae a la vista la pestaña elegida.
 - **Vacío:** `EmptyState` dice qué llena la lista y ofrece el siguiente paso.
 
 ### Navigation
 
-- **Marca:** `CompanyMark` (el logo de la empresa o sus iniciales; nunca `Logo` directo). Humetría solo como el sello «hecho con humetría».
-- **Sidebar:** marco del panel; la página se levanta en un panel con radio 14px y Raised. Arriba la marca de la empresa y su tarjeta; los grupos, en este orden: uno sin título (Panel, Centros, Empleados, Accesos), Administración, Cumple la norma, Escucha a tu gente y Ordena tu operación, cada uno plegable con ícono.
+- **Marca:** `CompanyMark` (el logo de la empresa o sus iniciales; nunca `Logo` directo). Humetría solo como el sello «hecho con humetría» (`Seal`; con `link`, enlace medido a la landing con `noreferrer`; con `tone`, fijo a un modo dentro de una miniatura del otro).
+- **Sidebar:** marco del panel; la página se levanta en un panel con radio 14px y Raised. Arriba la marca de la empresa y su tarjeta; los grupos por área de RH, en este orden: uno sin título (Panel, Pendientes con su conteo), Personas, Talento, Tiempo, Pagos, Cumplimiento, Escucha y Empresa, cada uno plegable; el ícono va en cada entrada. Los ajustes de cada herramienta, en una sola entrada «Ajustes» al final de su submenú. Los grupos de la consola no cambian.
 - **Activo:** fondo `card` con anillo de 1 px en `sidebar-border`, texto en 500, ícono en `sidebar-primary`; hover en `secondary`. Se pliega a íconos (⌘B).
 - **Barra superior:** fija al desplazar, con divisor al pasar contenido por debajo; migas a la izquierda, ⌘K y tema a la derecha.
 - **Foco no tapado (WCAG 2.4.11):** la página se desplaza bajo barras fijas, así que `html` lleva `scroll-padding` según la barra que hay (`app.css`): 64 px arriba en el panel y `--tab-bar-clearance` abajo (barra del celular o paginación fija); en el portal, su barra inferior o las acciones fijas de una tarea. El `scroll-mt-*` de una sección solo suma lo que queda debajo de la barra (las pestañas de sección).
-- **Celular, panel:** barra inferior flotante (Panel, Normas, Operación cuando aplica, Quejas y Más; cada una según el rol); «Más» abre el sidebar como `Sheet`.
+- **Celular, panel:** barra inferior flotante (Panel, Pendientes y Más; Quejas para quien solo atiende casos; cada una según el rol); «Más» abre el sidebar como `Sheet`.
 - **Portal:** encabezado de 60 px con la marca de la empresa y «Mi portal» o «Atrás»; barra inferior (Inicio, Marcar, Pendientes, Cuenta) solo en el inicio y solo para navegar. Una tarea lleva «Atrás» arriba y su acción fija abajo, sobre la zona segura.
 
 ### Icons

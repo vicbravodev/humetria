@@ -19,115 +19,90 @@ const acme = (role: Role, allowed = true, type?: 'union') => ({
     ...(type === undefined ? {} : { type }),
 });
 
-const shape = (tabs: ReturnType<typeof mobileTabs>) =>
-    tabs.map((tab) =>
-        tab.key === 'compliance' || tab.key === 'operation'
-            ? [tab.title, tab.items.map((item) => item.title)]
-            : tab.title,
-    );
+const keys = (tabs: ReturnType<typeof mobileTabs>) =>
+    tabs.map((tab) => tab.key);
 
 describe('mobileTabs', () => {
-    it('folds the menu of whoever runs the company into Panel, Normas, Operación, Quejas and Más (board 40, named after the sidebar families), never more than five', () => {
-        const tabs = mobileTabs(acme('owner'), false);
+    it('gives whoever runs the company Panel, Pendientes with its count and Más', () => {
+        const tabs = mobileTabs(acme('owner'), false, 4);
+        const pending = tabs.find((tab) => tab.key === 'pending');
 
-        expect(shape(tabs)).toEqual([
+        expect(keys(tabs)).toEqual(['panel', 'pending', 'more']);
+        expect(tabs.map((tab) => tab.title)).toEqual([
             'Panel',
-            ['Normas', ['NOM-035', 'NOM-037', 'Ley Silla', 'Asistencia']],
-            ['Operación', ['Empleados', 'Vacaciones', 'Gastos', 'Asistencia']],
-            'Quejas',
+            'Pendientes',
             'Más',
         ]);
-        expect(tabs.length).toBeLessThanOrEqual(5);
-    });
-
-    it('leaves Operación out for whoever has none of its tools, and for a union', () => {
-        const noTools = {
-            ...acme('owner'),
-            can: {
-                ...can(true, true),
-                manage_organization: false,
-                view_vacations: false,
-                view_expenses: false,
-                view_attendance: false,
-            },
-        };
-
         expect(
-            shape(mobileTabs(noTools, false)).some(
-                (tab) => Array.isArray(tab) && tab[0] === 'Operación',
-            ),
-        ).toBe(false);
+            pending !== undefined && 'item' in pending
+                ? pending.item.badge
+                : null,
+        ).toBe(4);
     });
 
-    it('leaves Quejas out for whoever neither handles complaints nor manages the channel', () => {
-        expect(shape(mobileTabs(acme('viewer', false), false))).toEqual([
-            'Panel',
-            ['Normas', ['NOM-035', 'NOM-037', 'Ley Silla']],
-            'Más',
+    it('leaves Pendientes out when no source of pending work applies to the person', () => {
+        expect(keys(mobileTabs(acme('owner'), false, null))).toEqual([
+            'panel',
+            'more',
         ]);
-    });
-
-    it('gives the Comisión its two standards and the outside handler its cases, as their menus do', () => {
-        expect(shape(mobileTabs(acme('committee', false), false))).toEqual([
-            ['Normas', ['NOM-037', 'Ley Silla']],
-            'Más',
-        ]);
-        expect(shape(mobileTabs(acme('complaints'), false))).toEqual([
-            'Quejas',
-            'Más',
+        expect(keys(mobileTabs(acme('viewer', false), false))).toEqual([
+            'panel',
+            'more',
         ]);
     });
 
-    it('keeps a union and someone outside any company to Panel and Más', () => {
-        expect(shape(mobileTabs(acme('owner', true, 'union'), false))).toEqual([
-            'Panel',
-            'Más',
+    it('gives the outside handler its cases, as its menu does, and never Pendientes', () => {
+        expect(keys(mobileTabs(acme('complaints'), false, 2))).toEqual([
+            'complaints',
+            'more',
         ]);
-        expect(shape(mobileTabs(null, false))).toEqual(['Panel', 'Más']);
-        expect(shape(mobileTabs(null, true))).toEqual(['Más']);
+    });
+
+    it('keeps the Comisión, a union and someone outside any company to what they have, and Más', () => {
+        expect(keys(mobileTabs(acme('committee', false), false))).toEqual([
+            'more',
+        ]);
+        expect(
+            keys(mobileTabs(acme('owner', true, 'union'), false, 1)),
+        ).toEqual(['panel', 'more']);
+        expect(keys(mobileTabs(null, false))).toEqual(['panel', 'more']);
+        expect(keys(mobileTabs(null, true))).toEqual(['more']);
     });
 });
 
 describe('currentTab', () => {
-    const tabs = mobileTabs(acme('owner'), false);
+    const tabs = mobileTabs(acme('owner'), false, 3);
     // As useCurrentUrl answers: the exact page, or the page or one below it.
-    const at = (url: string) => ({
-        exact: (href: string) => href === url,
-        within: (href: string) => url === href || url.startsWith(`${href}/`),
-    });
-    const on = (url: string) => {
-        const { exact, within } = at(url);
-
-        return currentTab(tabs, exact, within);
-    };
+    const on = (url: string, of = tabs) =>
+        currentTab(
+            of,
+            (href) => href === url,
+            (href) => url === href || url.startsWith(`${href}/`),
+        );
 
     it('marks Panel only on the panel itself, not on the pages below the company', () => {
         expect(on('/admin/acme')).toBe('panel');
         expect(on('/admin/acme/work-centers')).toBe('more');
     });
 
-    it('marks Normas on any of its standards and on the pages below them', () => {
-        expect(on('/admin/acme/seating')).toBe('compliance');
-        expect(on('/admin/acme/attendance/schedules')).toBe('compliance');
+    it('marks Pendientes on the inbox', () => {
+        expect(on('/admin/acme/pending')).toBe('pending');
     });
 
-    it('marks Operación on its pages and on the ones below them', () => {
-        expect(on('/admin/acme/employees')).toBe('operation');
-        expect(on('/admin/acme/vacations/requests')).toBe('operation');
-    });
-
-    it('marks Quejas on its cases', () => {
-        const complaints = tabs.find((tab) => tab.key === 'complaints');
+    it('marks Quejas on the cases of whoever only handles them', () => {
+        const handler = mobileTabs(acme('complaints'), false);
+        const complaints = handler.find((tab) => tab.key === 'complaints');
         const href =
             complaints !== undefined && 'item' in complaints
                 ? toUrl(complaints.item.href)
                 : '';
 
-        expect(on(href)).toBe('complaints');
-        expect(on(`${href}/42`)).toBe('complaints');
+        expect(on(href, handler)).toBe('complaints');
+        expect(on(`${href}/42`, handler)).toBe('complaints');
     });
 
     it('marks Más on everything else the whole menu holds', () => {
         expect(on('/admin/acme/org-chart')).toBe('more');
+        expect(on('/admin/acme/seating')).toBe('more');
     });
 });

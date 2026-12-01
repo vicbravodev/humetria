@@ -1,77 +1,115 @@
-import { router } from '@inertiajs/react';
+import { FileText, Hand, PencilLine, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import CandidateAiRow from '@/components/recruitment/candidate-ai-row';
+import CandidateEraseDialog from '@/components/recruitment/candidate-erase-dialog';
+import CandidatePoolLeftRow from '@/components/recruitment/candidate-pool-left-row';
+import CandidateRequestButton from '@/components/recruitment/candidate-request-button';
+import CandidateRequestDialog from '@/components/recruitment/candidate-request-dialog';
+import type { WordedRequestKind } from '@/hooks/use-candidate-data-request';
+import { useSingleSend } from '@/hooks/use-single-send';
 import type { CandidateStatusProps } from '@/types';
 
-/** «Sus datos y su decisión»: ask for a copy of their data (ARCO) and oppose the review of the CV with AI. */
+type Props = Pick<
+    CandidateStatusProps,
+    | 'dataRequests'
+    | 'opposesAi'
+    | 'dataRequestDays'
+    | 'urls'
+    | 'talentPoolLeftOn'
+>;
+
+/**
+ * «Sus datos y su decisión» (C-09): each right as a row of one card, with its button, or what became of it while its
+ * request is on its way: a copy, a correction, an opposition to their use, the review of the CV with AI and an erasure.
+ */
 export default function CandidatePrivacyActions({
-    dataRequest,
+    dataRequests,
     opposesAi,
     dataRequestDays,
     urls,
-}: Pick<
-    CandidateStatusProps,
-    'dataRequest' | 'opposesAi' | 'dataRequestDays' | 'urls'
->) {
-    // One send at a time: a double tap files one request.
-    const [sending, setSending] = useState(false);
-    const send = (url: string) =>
-        router.post(
-            url,
-            {},
-            {
-                onStart: () => setSending(true),
-                onFinish: () => setSending(false),
-            },
-        );
+    talentPoolLeftOn,
+}: Props) {
+    const { sending, send } = useSingleSend();
+    const [writing, setWriting] = useState<WordedRequestKind | null>(null);
+    const [erasing, setErasing] = useState(false);
 
     return (
         <section aria-labelledby="data" className="flex flex-col gap-3">
             <h2 id="data" className="text-h3">
                 Sus datos y su decisión
             </h2>
-            <p>
-                Puede pedir una copia de sus datos u oponerse a que se revise su
-                CV con inteligencia artificial. La empresa responde en{' '}
-                {dataRequestDays} días.
+            <p className="text-base text-muted-foreground">
+                Son sus derechos sobre sus datos personales. La empresa responde
+                en {dataRequestDays} días.
             </p>
-            <div className="flex flex-col gap-2.5">
-                {dataRequest === null ? (
-                    <Button
-                        variant="outline"
-                        className="h-12 w-full text-base"
-                        disabled={sending}
-                        onClick={() => send(urls.data)}
-                    >
-                        Pedir mis datos
-                    </Button>
-                ) : (
-                    <p
-                        role="status"
-                        className="text-base text-muted-foreground"
-                    >
-                        Pidió sus datos el {dataRequest.receivedOn}. La empresa
-                        responde a más tardar el {dataRequest.dueOn}.
-                    </p>
+            <div className="flex flex-col gap-7 card p-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
+                <CandidateRequestButton
+                    kind="access"
+                    icon={FileText}
+                    title="Una copia de mis datos"
+                    description="Le mandamos un enlace para descargar todo lo que la empresa guarda de usted: su CV, sus respuestas y sus evaluaciones."
+                    filed={dataRequests.access}
+                    disabled={sending}
+                    onClick={() => send(urls.data)}
+                >
+                    Pedir mis datos
+                </CandidateRequestButton>
+                <CandidateRequestButton
+                    kind="rectification"
+                    icon={PencilLine}
+                    title="Corregir mis datos"
+                    description="Si un dato está mal, díganos cuál y cuál es el correcto."
+                    filed={dataRequests.rectification}
+                    disabled={sending}
+                    onClick={() => setWriting('rectification')}
+                >
+                    Corregir mis datos
+                </CandidateRequestButton>
+                <CandidateRequestButton
+                    kind="opposition"
+                    icon={Hand}
+                    title="Oponerme al uso de mis datos"
+                    description="Díganos para qué no quiere que usemos sus datos."
+                    filed={dataRequests.opposition}
+                    disabled={sending}
+                    onClick={() => setWriting('opposition')}
+                >
+                    Oponerme
+                </CandidateRequestButton>
+                <CandidateAiRow
+                    opposesAi={opposesAi}
+                    disabled={sending}
+                    onOppose={() => send(urls.ai)}
+                />
+                {talentPoolLeftOn !== null && (
+                    <CandidatePoolLeftRow leftOn={talentPoolLeftOn} />
                 )}
-                {opposesAi ? (
-                    <p
-                        role="status"
-                        className="text-base text-muted-foreground"
-                    >
-                        Se opuso a la revisión con IA: una persona revisa su CV.
-                    </p>
-                ) : (
-                    <Button
-                        variant="outline"
-                        className="h-12 w-full text-base"
-                        disabled={sending}
-                        onClick={() => send(urls.ai)}
-                    >
-                        Me opongo a la revisión con IA
-                    </Button>
-                )}
+                <CandidateRequestButton
+                    kind="cancellation"
+                    icon={Trash2}
+                    title="Borrar mis datos"
+                    description="La empresa deja de usarlos, retira sus postulaciones en proceso y los borra al terminar el plazo de bloqueo."
+                    filed={dataRequests.cancellation}
+                    disabled={sending}
+                    onClick={() => setErasing(true)}
+                >
+                    Pedir que los borren
+                </CandidateRequestButton>
             </div>
+            {writing !== null && (
+                <CandidateRequestDialog
+                    kind={writing}
+                    url={urls.data}
+                    days={dataRequestDays}
+                    onClose={() => setWriting(null)}
+                />
+            )}
+            <CandidateEraseDialog
+                open={erasing}
+                days={dataRequestDays}
+                onOpenChange={setErasing}
+                onConfirm={() => send(urls.data, { type: 'cancellation' })}
+            />
         </section>
     );
 }

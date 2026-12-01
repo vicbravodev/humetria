@@ -67,8 +67,8 @@ it('shows the list of the reporting line to whoever may see the org chart', func
 ]);
 
 it('is not for outsiders nor for a union account', function (): void {
-    $this->get(route('tenant.org-chart.quality', $this->tenant))->assertRedirect(route('login'));
-    $this->put(route('tenant.org-chart.manager.update', [$this->tenant, $this->alone]), ['manager_id' => $this->dir->id])->assertRedirect(route('login'));
+    $this->get(route('tenant.org-chart.quality', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
+    $this->put(route('tenant.org-chart.manager.update', [$this->tenant, $this->alone]), ['manager_id' => $this->dir->id])->assertRedirect(route('company.login', $this->tenant->slug));
 
     $union = Tenant::factory()->union()->create();
     $person = Employee::factory()->create(['tenant_id' => $union->id]);

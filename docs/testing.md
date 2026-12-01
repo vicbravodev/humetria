@@ -125,10 +125,15 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
 4. **Una fecha fija en la prueba se acompaña de un reloj fijo.** Si el código compara contra «hoy» (vigencias, vencimientos,
    «la fecha no puede ser futura»), la prueba hace `$this->travelTo('2027-01-10 12:00:00')` antes de crear los datos; una
    prueba con `expires_at = '2027-02-01'` y el reloj real dejó de dar su resultado el 1 feb 2027.
+   En el navegador, la página se abre con `visitPage()` u `openOnAppClock(visit(…))`: el navegador toma la zona de México y,
+   si la prueba movió el reloj, la misma hora que el servidor. Con `visit()` solo, el calendario abría en el mes real, y el día
+   que la prueba pedía del mes fijado no estaba en pantalla (falló el 1 dic 2026).
 5. **Hora de México, no UTC.** De 18:00 a 24:00 en México ya es el día siguiente en UTC. Las pruebas de «hoy», «este mes» o
    «vencido» se fijan con `config('app.display_timezone')` (ver el commit 323c49c8).
 6. **Orden total.** Una consulta que se compara con `toBe([...])` lleva `orderBy` con desempate (`id`), y las marcas
    que se crean en el mismo instante no se distinguen por su hora.
+   `created_at` guarda segundos: dos registros de la misma prueba casi siempre empatan, con o sin `travelTo`, y Postgres
+   los devuelve en cualquier orden. El desempate es `id` cuando es UUID v7 (`HasUuids`), como hace la bitácora.
 7. **Navegador: se espera lo que se afirma.** Nada de `->wait(n)` antes de medir; `->assertScript(eventually('() => …'), true)`
    espera la condición (hasta 10 s), `settled()` espera a que terminen las animaciones (un toast, un menú que cierra) y
    `pathBecomes()` la ruta tras un clic que navega. La excepción son las ventanas de observación de algo que *no* debe pasar.
@@ -137,6 +142,8 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
    que alguna prueba pase a `not->toContain('Rosa')` o `assertDontSee`: las lee de las propias pruebas, no hay lista que mantener.
    `memberOf()` da a cada miembro un nombre fijo (`Miembro owner`).
 9. **Ninguna prueba depende de otra, del orden, del puerto ni de un id.** Cada una crea sus datos con factories.
+   Un id «que no existe» se deriva del registro (`$user->id + 1`), nunca es un número fijo: las secuencias de Postgres no se
+   revierten con la transacción de cada prueba y, en un shard largo, el usuario recién creado puede tomar justo el id 123.
 10. **Quien recorre `resources/js` usa `frontendSourceFiles()`** (`tests/Pest.php`), no un `RecursiveDirectoryIterator` ni
     un `glob` propios: las sondas de lint de `FrontendArchitectureTest` crean y borran `zz-probe-*` mientras otras pruebas
     corren en paralelo, y un recorrido a mano tropieza con la carpeta que desapareció (`UnexpectedValueException`).
@@ -189,7 +196,7 @@ Los jobs corren en paralelo; `ci`, el check obligatorio, espera a todos:
 | `checks` | Auditoría (solo si el cambio toca `composer.*`, `package*.json` o `scripts/npm-audit.sh`; `audit.yml` audita `main` cada día), Pint, PHPStan (con su caché de resultados), `vp check`, tsc y Vitest. No construye: genera Wayfinder con `wayfinder:generate --with-form`. |
 | `tests` (3 shards) | Unit y Feature con PCOV; cada shard guarda su cobertura (`--coverage-php`) y sus tiempos (`timings-tests-N`). |
 | `coverage` | Junta la cobertura de los shards (`scripts/coverage-merge.php`, con el merger de php-code-coverage) y aplica el 90 % (`scripts/coverage-min.php`). |
-| `browser` (6 shards) | Pest Browser con 3 procesos por shard (con 4, cuatro Chromium, cuatro PHP y Postgres se peleaban los 4 núcleos y los pasos vencían al azar); guarda sus tiempos (`timings-browser-N`). Si falla, sube las capturas (`tests/Browser/Screenshots`) como artefacto. |
+| `browser` (8 shards) | Pest Browser con 3 procesos por shard (con 4, cuatro Chromium, cuatro PHP y Postgres se peleaban los 4 núcleos y los pasos vencían al azar); guarda sus tiempos (`timings-browser-N`). Si falla, sube las capturas (`tests/Browser/Screenshots`) como artefacto. |
 | `ssr` | El bundle SSR con un Node real (usa el del job `build`: `SSR_PREBUILT=true`) y la imagen `ssr` con Docker. |
 
 ## Los shards

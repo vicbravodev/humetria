@@ -149,7 +149,7 @@ it('answers 404, never 403, for the evaluation or the Programa of another compan
 it('sends a guest to sign in', function (): void {
     $campaign = plantEvaluation($this, 'always');
 
-    $this->get(route('tenant.campaigns.program', [$this->tenant, $campaign->id]))->assertRedirect(route('login'));
+    $this->get(route('tenant.campaigns.program', [$this->tenant, $campaign->id]))->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('reads the Programa with a fixed number of queries, however many actions it has', function (): void {

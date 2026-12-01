@@ -92,7 +92,9 @@ it('opens with what the system keeps and shows, in «usted», and no promise of 
         ->assertSee('Hasta el')
         ->assertDontSee('nadie sabrá')
         ->assertDontSee('100 %')
-        ->assertDontSee('totalmente anónim');
+        ->assertDontSee('totalmente anónim')
+        // In the middle of a survey the seal is the image alone.
+        ->assertScript('() => document.querySelectorAll("footer img[src*=humetria-sello]").length > 0 && document.querySelector("footer a") === null', true);
 })->with($looks);
 
 // The same welcome as NOM-035: «Comenzar» alone at the foot, no «Anterior» that leads nowhere; the AI notice goes where the person writes.
@@ -244,7 +246,8 @@ it('shows the thanks when the used link is opened again', function (bool $dark, 
     Invitation::query()->withoutGlobalScopes()->update(['answered' => true]);
 
     visitPage('engagement/survey', '/engagement/the-token', $dark, $mobile)
-        ->assertSee('Gracias. Sus respuestas ya se enviaron.');
+        ->assertSee('Gracias. Sus respuestas ya se enviaron.')
+        ->assertPresent('footer a[href="/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=encuesta-fin"][rel="noopener noreferrer"]');
 })->with($looks);
 
 // One closing for both surveys: the arch of the logo filled to the end with the check, centered; no word on clinical attention.

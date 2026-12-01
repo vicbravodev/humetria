@@ -78,7 +78,7 @@ function ticketsRow(tickets: number): ReadinessRow {
         blocking: true,
         text: ok
             ? 'Tiene permisos para marcar sin internet'
-            : 'Aún no tiene permisos para marcar sin internet: abra Humetría con internet',
+            : 'Aún no tiene permisos para marcar sin internet: abra la app con internet',
         fix: ok ? null : 'open-online',
     };
 }

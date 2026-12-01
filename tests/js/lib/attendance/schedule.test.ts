@@ -93,7 +93,7 @@ describe("a day above its shift's daily limit", () => {
         expect(
             overDailyLimit(week(480, 420, 450, 0, 0, 0, 0), 'night', limits),
         ).toBe(
-            'La jornada nocturna es de hasta 7 h al día: el lunes y el miércoles tienen más.',
+            'La jornada nocturna es de hasta 7 h al día: el lunes y el miércoles tienen más, y lo que pase de 7 h cuenta como tiempo extra.',
         );
         expect(
             overDailyLimit(week(450, 450, 0, 0, 0, 0, 0), 'mixed', limits),
@@ -101,7 +101,7 @@ describe("a day above its shift's daily limit", () => {
         expect(
             overDailyLimit(week(0, 0, 0, 0, 0, 0, 480), 'mixed', limits),
         ).toBe(
-            'La jornada mixta es de hasta 7 h 30 min al día: el domingo tiene más.',
+            'La jornada mixta es de hasta 7 h 30 min al día: el domingo tiene más, y lo que pase de 7 h 30 min cuenta como tiempo extra.',
         );
         expect(
             overDailyLimit(
@@ -110,7 +110,7 @@ describe("a day above its shift's daily limit", () => {
                 limits,
             ),
         ).toBe(
-            'La jornada nocturna es de hasta 7 h al día: el lunes, el martes, el miércoles, el jueves y el viernes tienen más.',
+            'La jornada nocturna es de hasta 7 h al día: el lunes, el martes, el miércoles, el jueves y el viernes tienen más, y lo que pase de 7 h cuenta como tiempo extra.',
         );
     });
 

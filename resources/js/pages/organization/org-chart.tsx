@@ -11,6 +11,7 @@ import type {
     OrgNode,
     Paginated,
 } from '@/types';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 /**
  * «Organigrama»: who reports to whom, drawn as a canvas on a wide screen and as one person at a time on a phone.
@@ -35,10 +36,7 @@ export default function OrgChart(page: {
 
     // With a search or a filter the address names no sidebar page: say where the page sits.
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Ordena tu operación' },
-            { title: 'Organigrama' },
-        ],
+        breadcrumbs: [{ title: NAV_GROUPS.people }, { title: 'Organigrama' }],
     });
 
     return (

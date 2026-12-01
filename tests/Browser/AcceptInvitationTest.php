@@ -26,6 +26,7 @@ it('shows the form to create the owner account', function (bool $dark, bool $mob
         ->assertSee('Grupo Ejemplo')
         ->assertSee('como Ayuda con las rutas · opera evaluaciones, centros y empleados')
         ->assertSee('Crea tu cuenta')
+        ->assertSee('Con este correo entrarás a Grupo Ejemplo.')
         ->assertValue('#email', 'ana@acme.mx')
         ->assertValue('name', 'Ana Pérez')
         ->assertAttribute('#password', 'passwordrules', Password::defaults()->toPasswordRulesString());
@@ -46,7 +47,8 @@ it('asks an existing account to sign in', function (bool $dark, bool $mobile): v
         ->withToken(str_repeat('a', 64))->create(['email' => 'ana@acme.mx']);
 
     visitPage('tenancy/accept-invitation', '/admin/invitations/'.str_repeat('a', 64), $dark, $mobile)
-        ->assertSee('Ya tienes una cuenta en Humetría')
+        ->assertSee('Ya tienes una cuenta')
+        ->assertDontSee('Ya tienes una cuenta en Humetría')
         ->assertSee('Inicia sesión para unirte a Grupo Ejemplo.')
         ->assertSee('Iniciar sesión')
         ->assertDontSee('Contraseña');
@@ -59,6 +61,7 @@ it('asks the signed-in invited account to confirm', function (bool $dark, bool $
 
     visitPage('tenancy/accept-invitation', '/admin/invitations/'.str_repeat('a', 64), $dark, $mobile)
         ->assertSee('Únete a Grupo Ejemplo')
+        ->assertSee('Entrarás a Grupo Ejemplo con la cuenta que ya tienes.')
         ->assertSee('Aceptar invitación')
         ->assertDontSee('Contraseña');
 })->with($looks);
@@ -84,8 +87,9 @@ it('signs out another account, signs in the invited one and accepts', function (
         ->assertScript(pathBecomes('/admin/invitations/'.$token), true)
         ->assertPathIs('/admin/invitations/'.$token)
         ->click('Iniciar sesión')
-        ->assertScript(pathBecomes('/admin/login'), true)
-        ->assertPathIs('/admin/login')
+        // The sign-in of the company that invited (M4), which still returns to the invitation.
+        ->assertScript(pathBecomes('/admin/'.$invitation->tenant->slug.'/login'), true)
+        ->assertPathIs('/admin/'.$invitation->tenant->slug.'/login')
         ->type('email', 'ana@acme.mx')
         ->type('password', 'password')
         ->press('Iniciar sesión')
@@ -94,7 +98,7 @@ it('signs out another account, signs in the invited one and accepts', function (
         ->press('Aceptar invitación')
         ->assertScript(pathBecomes('/admin/'.$invitation->tenant->slug), true)
         ->assertPathIs('/admin/'.$invitation->tenant->slug)
-        ->assertSee('Te damos la bienvenida a Humetría.')
+        ->assertSee("Te damos la bienvenida a {$invitation->tenant->trade_name}.")
         ->assertNoJavaScriptErrors();
 
     expect(TenantMembership::query()->sole()->user_id)->toBe($ana->id);
@@ -110,7 +114,7 @@ it('accepts an invitation and lands on the dashboard', function (): void {
         ->press('Crear cuenta y entrar')
         ->assertScript(pathBecomes('/admin/'.$invitation->tenant->slug), true)
         ->assertPathIs('/admin/'.$invitation->tenant->slug)
-        ->assertSee('Te damos la bienvenida a Humetría.')
+        ->assertSee("Te damos la bienvenida a {$invitation->tenant->trade_name}.")
         ->assertNoJavaScriptErrors();
 
     expect(User::query()->sole()->email)->toBe('ana@acme.mx');

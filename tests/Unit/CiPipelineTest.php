@@ -152,12 +152,13 @@ it('checks out only the scripts in the jobs that read nothing else', function (s
         ->and($checkout['with']['filter'] ?? null)->toBe('blob:none');
 })->with(['changes', 'ci']);
 
-it('splits the browser tests into six shards', function (): void {
+it('splits the browser tests into eight shards', function (): void {
     $browser = workflowJobs('tests.yml')['browser'];
 
     // Three processes on the four cores: a Chromium per process, PHP and Postgres fit without a step waiting on the CPU.
-    expect($browser['strategy']['matrix']['shard'] ?? null)->toBe([1, 2, 3, 4, 5, 6])
-        ->and(jobRuns($browser))->toContain('php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/6');
+    // Eight shards, so the slowest stays well under the 15 min of its step (with six it reached 898 s).
+    expect($browser['strategy']['matrix']['shard'] ?? null)->toBe([1, 2, 3, 4, 5, 6, 7, 8])
+        ->and(jobRuns($browser))->toContain('php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/8');
 });
 
 it('audits the dependencies of a pull request only when it changes them, and main every day', function (): void {

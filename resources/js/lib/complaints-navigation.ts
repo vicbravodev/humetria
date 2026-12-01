@@ -1,17 +1,13 @@
 import { BookOpenText, MessageSquareWarning } from 'lucide-react';
-import {
-    index as complaintCases,
-    evidence,
-    poster,
-    procedure,
-} from '@/routes/tenant/complaints';
+import { settingsEntry } from '@/lib/settings-tools';
+import { index as complaintCases, procedure } from '@/routes/tenant/complaints';
 import { show as channel } from '@/routes/tenant/complaints/channel';
-import { index as complaintHandlers } from '@/routes/tenant/complaints/handlers';
 import type { NavItem, NavTenant } from '@/types';
 
 /**
- * The channel for complaints and reports of NOM-035 (8.1 b): the cases of whoever handles them, and the channel and who
- * handles it for whoever manages it. A handler's start is its cases; a manager who handles none starts at the channel.
+ * The channel for complaints and reports of NOM-035 (8.1 b): the cases of whoever handles them, and «Ajustes» with the
+ * channel and who handles it for whoever manages it. A handler's start is its cases; a manager who handles none starts at
+ * the channel.
  */
 export const complaints = (tenant: NavTenant): NavItem => ({
     title: 'Quejas',
@@ -23,19 +19,7 @@ export const complaints = (tenant: NavTenant): NavItem => ({
         ...(tenant.can.handle_complaints
             ? [{ title: 'Casos', href: complaintCases(tenant.slug) }]
             : []),
-        ...(tenant.can.manage_complaint_channel
-            ? [
-                  {
-                      title: 'Canal',
-                      href: channel(tenant.slug),
-                      also: [poster(tenant.slug), evidence(tenant.slug)],
-                  },
-                  {
-                      title: 'Quiénes atienden',
-                      href: complaintHandlers(tenant.slug),
-                  },
-              ]
-            : []),
+        ...settingsEntry(tenant, 'complaints'),
     ],
 });
 

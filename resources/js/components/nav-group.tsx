@@ -11,8 +11,8 @@ import { counterClass } from '@/lib/counter';
 import { cn } from '@/lib/utils';
 
 /**
- * A family of tools in the sidebar (Cumple la norma…): folded until its name is pressed, so the sidebar shows the
- * families and not every tool at once. It starts open on one of its pages. Folded, it carries its tools' count (the
+ * A group of the sidebar by area of HR (Personas, Tiempo…): folded until its name is pressed, so the sidebar shows the
+ * groups and not every tool at once. It starts open on one of its pages. Folded, it carries its tools' count (the
  * evaluations in course) so the signal is not lost. It is the parent of its tools and reads as one: a row as big as a
  * tool (36 px on a short screen, touched 44 px tall), in semibold, and its tools hang indented under it along a guide line.
  */
@@ -56,7 +56,7 @@ export function NavGroup({
                         <ChevronRight className="ml-auto transition-transform duration-base ease-out group-data-[state=open]/family:rotate-90" />
                     </CollapsibleTrigger>
                 </SidebarGroupLabel>
-                {/* Under the family's icon, a guide line its tools hang from. */}
+                {/* Under the group's name, a guide line its tools hang from. */}
                 <CollapsibleContent className="ml-[21px] unfold border-l border-sidebar-border pl-1.5">
                     {children}
                 </CollapsibleContent>

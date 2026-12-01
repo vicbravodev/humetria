@@ -188,7 +188,7 @@ El servidor reporta sus errores con solo el token (ver "Errores").
 - Excepción: la grabación anónima del panel de una empresa (`resources/js/lib/session-recording.ts`), solo con
   `POSTHOG_SESSION_RECORDING=true`. Una segunda instancia de PostHog (`posthog-js/full/no-external`, el grabador dentro del
   bundle) que se descarga en la primera pantalla grabable: hay empresa, sesión propia y nadie suplanta, y la pantalla no está
-  en `UNRECORDED` (quejas, Guía I por acontecimiento, lista de Guía I, Humi, cuenta personal, Gastos, proceso de una vacante, ficha del candidato, ofertas, privacidad de candidatos, páginas públicas y portal del candidato, Ingreso); el dock de Humi lleva
+  en `UNRECORDED` (quejas, Guía I por acontecimiento, lista de Guía I, Humi, cuenta personal, Gastos, proceso de una vacante, ficha del candidato, ofertas, privacidad de candidatos, páginas públicas y portal del candidato, Ingreso, Pendientes); el dock de Humi lleva
   `ph-no-capture`. Muestra la interfaz y oculta los datos de la empresa (`resources/js/lib/recording-mask.ts`): todo texto que
   contenga un valor de las props de la página (nombres, empresa, quien inició sesión), lo que tenga forma de correo, teléfono,
   CURP, RFC o monto, las opciones de búsqueda y lo marcado `ph-mask` (las iniciales); además todos los campos y todo atributo
@@ -243,6 +243,11 @@ landing que se difunda (anuncios, correos, publicaciones, firma) lleva `utm_sour
 `utm_medium` (cómo: `cpc`, `social`, `email`) y `utm_campaign` (qué: `nom-035`, `registro-de-jornada-2027`), en minúsculas y con
 guiones; `utm_term` y `utm_content` los pone Google Ads con su sufijo de URL final. Solo esas llegan a PostHog
 (`Analytics::pageLocation`). Una solicitud de prueba lleva `utm_medium=test` para poder excluirla de los números.
+
+El sello «hecho con humetría» de las páginas de cada empresa y de sus correos enlaza a la landing con `utm_source=sello`,
+`utm_medium=producto` (o `correo`), `utm_campaign=hecho-con` y `utm_content` = la superficie (`portal`, `encuesta-fin`, `empleos`,
+`reporte`, `denuncias`, `login` —la entrada de una empresa—, `correo`); nunca la empresa. Abre en otra pestaña con `rel="noopener noreferrer"`: la dirección de una encuesta o
+de un reporte no llega a PostHog como referente (`tests/Unit/SealLinkTest.php`).
 
 ### Conversiones para Google Ads
 

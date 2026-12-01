@@ -15,6 +15,7 @@ import {
 } from '@/hooks/use-command-palette';
 import { matchCommands, moveActive } from '@/lib/commands';
 import { paletteCommands } from '@/lib/palette-commands';
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 const RESULTS = 'command-results';
 
@@ -45,6 +46,7 @@ export function CommandPalette() {
     useCommandPaletteShortcut();
     const open = useCommandPaletteOpen();
     const { auth, impersonator, tenant: current } = usePage().props;
+    const pending = usePendingCount();
     const tenant = useNavTenant();
     const { state, toggleSidebar } = useSidebar();
     const { updateAppearance } = useAppearance();
@@ -57,6 +59,7 @@ export function CommandPalette() {
             isSuperadmin: auth.isSuperadmin,
             tenant,
             writing: current?.can,
+            pending,
             sidebarExpanded: state === 'expanded',
             impersonating: impersonator !== null,
             actions: {

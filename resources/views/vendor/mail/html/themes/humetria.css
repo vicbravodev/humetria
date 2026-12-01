@@ -419,3 +419,9 @@ strong {
 .footer .seal {
     color: #6b7472;
 }
+
+/* The seal links to the landing but still reads as the gray seal, not as a link of the email. */
+.footer .seal a {
+    color: #6b7472;
+    text-decoration: none;
+}

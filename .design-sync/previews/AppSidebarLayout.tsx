@@ -53,6 +53,7 @@ Object.assign(globalThis, {
             inCourse: { count: 1, daysLeft: 9, elapsed: 64 },
             firstSteps: null,
             demoGuide: null,
+            pending: null,
             demo: false,
             brand: null,
             sidebarOpen: true,

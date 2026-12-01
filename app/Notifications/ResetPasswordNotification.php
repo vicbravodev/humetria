@@ -20,6 +20,14 @@ final class ResetPasswordNotification extends ResetPassword implements ShouldBeE
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  string|null  $origin  "Chrome en macOS · Monterrey, Nuevo León · 30 oct, 14:02", never the address itself.
      */

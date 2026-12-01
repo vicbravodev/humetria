@@ -197,6 +197,23 @@ describe('the request in view', function (): void {
         return test()->get(queueUrl($id === null ? [] : ['request' => $id]))->assertOk();
     }
 
+    it('shows the time asked and the mark\'s in the same zone, the mark\'s, for a mark taken on a trip', function (): void {
+        $tijuana = AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->start->work_center_id, 'type' => MarkType::End,
+            'marked_at' => CarbonImmutable::parse('2026-11-10 18:00', 'America/Tijuana')->utc(), 'timezone' => 'America/Tijuana',
+        ]);
+        CorrectionRequest::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'mark_id' => $tijuana->id, 'type' => MarkType::End,
+            'reason' => 'Salí a las 17:50 en Tijuana.', 'proposed_at' => CarbonImmutable::parse('2026-11-10 17:50', 'America/Tijuana')->utc(),
+        ]);
+        $this->actingAs($this->hr);
+
+        openRequest()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('requests.data.0.requestedAt', '2026-11-10 17:50')
+            ->where('requests.data.0.previousAt', '2026-11-10 18:00')
+            ->where('detail.day.asked', ['type' => 'end', 'time' => '17:50', 'nextDay' => false]));
+    });
+
     it('opens the oldest request of the page, with its person, what they ask and why', function (): void {
         $first = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 2);
         queued($this->ana, null, MarkType::End, '2026-11-10 18:00', 0, 'Olvidé mi salida.');

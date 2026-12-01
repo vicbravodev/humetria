@@ -582,6 +582,19 @@ it('a blocked person added by hand is unblocked, with the retention clock starte
     board($this)->assertInertia(fn (Assert $page) => $page->where('lanes.0.cards.0.name', 'Brenda Castillo'));
 });
 
+it('a person whose data was cancelled at their request, added by hand, is a new ficha: the cancelled one stays blocked until it is erased', function (): void {
+    $cancelled = Candidate::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'blocked_at' => now()->subDay()]);
+    App\Modules\Recruitment\Models\DataRequest::factory()->answered()->create(['tenant_id' => $this->a->id, 'candidate_id' => $cancelled->id, 'type' => 'cancellation', 'outcome' => 'cancelled']);
+
+    $this->post(route('tenant.recruitment.applications.store', [$this->a, $this->vacancy->id]), ['name' => 'Brenda Castillo', 'email' => 'brenda@example.com', 'source_id' => Source::query()->whereNull('system_key')->firstOrFail()->id])
+        ->assertSessionHasNoErrors();
+
+    $again = Application::query()->sole()->candidate_id;
+    expect($cancelled->refresh()->blocked_at?->toIso8601String())->toBe(now()->subDay()->toIso8601String())
+        ->and($again)->not->toBe($cancelled->id)
+        ->and(Candidate::query()->findOrFail($again)->only(['email', 'blocked_at', 'possible_duplicate']))->toBe(['email' => 'brenda@example.com', 'blocked_at' => null, 'possible_duplicate' => true]);
+});
+
 it('a move back to an earlier stage tells the candidate nothing, even when that stage tells', function (): void {
     $back = applicant($this->vacancy, 'Rogelio Cantú', StageType::Interview);
     $returned = applicant($this->vacancy, 'Itzel Garza', StageType::Assessment);

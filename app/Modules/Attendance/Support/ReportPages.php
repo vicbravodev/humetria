@@ -23,6 +23,12 @@ final readonly class ReportPages
 {
     private const int PER_PAGE = 25; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
+    /** The flags of a day that only inform: they never count the person among those with warnings. */
+    private const array INFORMATIVE = [
+        BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED,
+        BuildAuthorityReport::SUNDAY_WORKED, BuildAuthorityReport::HOLIDAY_WORKED,
+    ];
+
     public function __construct(private BuildAuthorityReport $report, private Roster $roster, private Timezones $timezones) {}
 
     /**
@@ -106,11 +112,13 @@ final readonly class ReportPages
         $totals = ['days' => 0, 'workedMinutes' => 0, 'confirmed' => 0, 'withCorrections' => 0, 'unconfirmed' => 0, 'ordinary' => 0, 'overtime' => 0, 'overTwelve' => 0, 'withoutEnd' => 0, 'toVerify' => 0];
         $flagged = [];
         $unconfirmed = [];
+        $present = [];
 
         // ponytail: every person-day of the period is computed for the figures, a chunk of people at a time, and only the
         // figures are kept (never a day); a year of a center of thousands takes seconds. The days of the 25 listed are
         // computed again below. Keep daily totals if RH opens such reports often.
         foreach ($this->report->rowsOf($ids, $center->id, $from, $to) as $row) {
+            $present[$row->employeeId] = true;
             $totals['days']++;
             $totals['workedMinutes'] += $row->workedMinutes;
             $totals['ordinary'] += $row->ordinaryMinutes;
@@ -123,9 +131,9 @@ final readonly class ReportPages
 
             $totals['toVerify'] += in_array(BuildAuthorityReport::TO_VERIFY, $row->flags, true) ? 1 : 0;
 
-            // A day still going, one marked in the field, one marked without a connection (it carries the key that signed it) and
-            // one RH verified only inform: what waits for RH's review does mark the person.
-            if (array_filter($row->flags, fn (string $flag): bool => ! in_array($flag, [BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED], true) && ! str_starts_with($flag, BuildAuthorityReport::OFFLINE)) !== []) {
+            // A day still going, one marked in the field, one marked without a connection (it carries the key that signed it), one
+            // RH verified and a Sunday or a holiday worked (for RH to pay) only inform: what waits for RH's review does mark the person.
+            if (array_filter($row->flags, fn (string $flag): bool => ! in_array($flag, self::INFORMATIVE, true) && ! str_starts_with($flag, BuildAuthorityReport::OFFLINE)) !== []) {
                 $flagged[$row->employeeId] = true;
             }
             if ($row->confirmation === 'sin confirmar') {
@@ -133,6 +141,8 @@ final readonly class ReportPages
             }
         }
 
+        // A person read for a start a day beyond the period (it may be a shift of its edge) who has no day in it is not of it.
+        $ids = array_values(array_filter($ids, fn (string $id): bool => isset($present[$id])));
         $listed = match ($show) {
             'flagged' => array_values(array_filter($ids, fn (string $id): bool => isset($flagged[$id]))),
             'unconfirmed' => array_values(array_filter($ids, fn (string $id): bool => isset($unconfirmed[$id]))),
@@ -164,6 +174,8 @@ final readonly class ReportPages
                 'id' => $person->id,
                 'name' => $person->name,
                 'jobTitle' => $person->jobTitle,
+                // Who left can no longer ask for a correction: only RH closes their days (ASI-M6).
+                'active' => $person->active,
                 'days' => $days[$person->id] ?? [],
             ]),
             'generatedAt' => [

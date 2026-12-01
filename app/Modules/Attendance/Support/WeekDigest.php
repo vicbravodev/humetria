@@ -19,7 +19,7 @@ final class WeekDigest
 {
     public static function of(string $employeeId, WeekPeriod $week): string
     {
-        return self::ofMarks(EffectiveMarks::forWeek($employeeId, $week), self::absences($employeeId, $week));
+        return self::ofMarks(EffectiveMarks::forWeek($employeeId, $week, ScheduleTimeline::of([$employeeId])), self::absences($employeeId, $week));
     }
 
     /**

@@ -1,100 +1,62 @@
-import { complianceNavItems, mainNavItems } from '@/lib/app-navigation';
+import { mainNavItems } from '@/lib/app-navigation';
 import { handlesCasesOnly } from '@/lib/complaints-navigation';
-import { listeningNavItems, operationsNavItems } from '@/lib/tool-navigation';
 import { toUrl } from '@/lib/utils';
 import type { NavItem, NavTenant } from '@/types';
 
 export type MobileTab =
     | { key: 'panel' | 'complaints'; title: string; item: NavItem }
-    | { key: 'compliance' | 'operation'; title: string; items: NavItem[] }
+    /** The inbox, with what waits in it as the item's `badge`. */
+    | { key: 'pending'; title: 'Pendientes'; item: NavItem }
     | { key: 'more'; title: string };
 
-/** Empleados, Vacaciones, Gastos and Asistencia: what a company's day-to-day runs on, for whoever has their tools. A union has none of them here. */
-function operationItems(
-    tenant: NavTenant | null,
-    main: NavItem[],
-    compliance: NavItem[],
-): NavItem[] {
-    if (tenant === null || tenant.type === 'union') {
-        return [];
-    }
-
-    const operations = operationsNavItems(tenant);
-
-    return [
-        main.find(({ title }) => title === 'Empleados'),
-        operations.find(({ title }) => title === 'Vacaciones'),
-        operations.find(({ title }) => title === 'Gastos'),
-        compliance.find(({ title }) => title === 'Asistencia'),
-    ].filter((item) => item !== undefined);
-}
-
 /**
- * The phone's bottom bar (board 40, V4-Menu-Roles): Panel, Normas (the sidebar's "Cumple la norma"), Quejas and Más,
- * which opens the whole menu. Each tab appears only when the sidebar of that role has it, so it is role-aware the same way.
+ * The phone's bottom bar: Panel, Pendientes (for whoever some source of pending work applies to, with its count) and
+ * Más, which opens the whole menu; whoever only handles complaints gets its cases instead. Each tab appears only when the
+ * sidebar of that role has it, so it is role-aware the same way.
  */
 export function mobileTabs(
     tenant: NavTenant | null,
     isStaff: boolean,
-    inCourse = 0,
+    pending: number | null = null,
 ): MobileTab[] {
-    const main = mainNavItems(tenant, isStaff);
-    const compliance = complianceNavItems(tenant, inCourse);
+    const main = mainNavItems(tenant, isStaff, pending);
     const panel = main.find((item) => item.title === 'Panel');
-    const complaints =
-        listeningNavItems(tenant).find((item) => item.title === 'Quejas') ??
-        (tenant !== null && handlesCasesOnly(tenant) ? main[0] : undefined);
-
-    const operation = operationItems(tenant, main, compliance);
-
+    const inbox = main.find((item) => item.title === 'Pendientes');
+    const cases =
+        tenant !== null && handlesCasesOnly(tenant) ? main[0] : undefined;
     const tabs: MobileTab[] = [];
 
     if (panel !== undefined) {
         tabs.push({ key: 'panel', title: 'Panel', item: panel });
     }
 
-    if (compliance.length > 0) {
-        tabs.push({
-            key: 'compliance',
-            title: 'Normas',
-            items: compliance,
-        });
+    if (inbox !== undefined) {
+        tabs.push({ key: 'pending', title: 'Pendientes', item: inbox });
     }
 
-    if (operation.length > 0) {
-        tabs.push({ key: 'operation', title: 'Operación', items: operation });
-    }
-
-    if (complaints !== undefined) {
-        tabs.push({ key: 'complaints', title: 'Quejas', item: complaints });
+    if (cases !== undefined) {
+        tabs.push({ key: 'complaints', title: 'Quejas', item: cases });
     }
 
     return [...tabs, { key: 'more', title: 'Más' }];
 }
 
 /**
- * The tab of the page the person is on, so the bar always shows where they are: Panel on the panel itself, Normas on any of
- * its standards (or a page below one), Quejas on its cases, and Más on anything else the whole menu holds.
+ * The tab of the page the person is on, so the bar always shows where they are: Panel on the panel itself, Pendientes on
+ * the inbox, Quejas on its cases (or a page below one), and Más on anything else the whole menu holds.
  */
 export function currentTab(
     tabs: MobileTab[],
     isCurrentUrl: (url: string) => boolean,
     isCurrentOrParentUrl: (url: string) => boolean,
 ): MobileTab['key'] {
-    const within = (item: NavItem): boolean =>
-        isCurrentOrParentUrl(toUrl(item.href)) ||
-        (item.children ?? []).some((child) =>
-            isCurrentOrParentUrl(toUrl(child.href)),
-        );
     const current = tabs.find((tab) => {
         switch (tab.key) {
             case 'panel':
                 return isCurrentUrl(toUrl(tab.item.href));
+            case 'pending':
             case 'complaints':
-                return within(tab.item);
-            case 'compliance':
-            case 'operation':
-                return tab.items.some(within);
+                return isCurrentOrParentUrl(toUrl(tab.item.href));
             default:
                 return false;
         }

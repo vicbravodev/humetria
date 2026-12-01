@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Telework\Providers;
 
+use App\Contracts\PendingWork;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeMoved;
@@ -22,6 +23,7 @@ use App\Modules\Telework\Support\CommitteeGate;
 use App\Modules\Telework\Support\CompanyTeleworkApplicability;
 use App\Modules\Telework\Support\CompanyTeleworkRoute;
 use App\Modules\Telework\Support\CompanyTeleworkStanding;
+use App\Modules\Telework\Support\TeleworkPendingWork;
 use App\Modules\Telework\Support\TeleworkWorkerSection;
 use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Support\Facades\Event;
@@ -40,6 +42,7 @@ final class TeleworkServiceProvider extends ServiceProvider
         $this->app->bind(TeleworkRoute::class, CompanyTeleworkRoute::class);
         $this->app->bind(TeleworkApplicability::class, CompanyTeleworkApplicability::class);
         $this->app->tag([TeleworkWorkerSection::class], 'worker.sections');
+        $this->app->tag([TeleworkPendingWork::class], PendingWork::TAG);
     }
 
     public function boot(): void

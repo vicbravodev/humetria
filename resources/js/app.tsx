@@ -1,7 +1,7 @@
 import { createInertiaApp, resetLayoutProps, router } from '@inertiajs/react';
 import AppErrorBoundary from '@/components/app-error-boundary';
 import MotionProvider from '@/components/humetria/motion-provider';
-import { documentTitle } from '@/lib/document-title';
+import { pageTitle } from '@/lib/document-title';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import RecentProofDialog from '@/components/worker-access/recent-proof-dialog';
@@ -12,6 +12,7 @@ import {
     type AnalyticsEngine,
 } from '@/lib/analytics';
 import { applyBrandAccent, brandCssOf } from '@/lib/brand-accent';
+import { applyIconLinks, iconLinksOf } from '@/lib/brand-icons';
 import { cspNonce } from '@/lib/csp-nonce';
 import { deferResizeObserver } from '@/lib/defer-resize-observer';
 import {
@@ -80,6 +81,11 @@ if (typeof document !== 'undefined') {
             brandCssOf(event.detail.page.props),
             cspNonce,
         );
+        // The tab's icon too: the company's app icon inside it, Humetría's outside.
+        applyIconLinks<HTMLLinkElement>(
+            document,
+            iconLinksOf(event.detail.page.props),
+        );
         setErrorContext(event.detail.page);
         void followPage(event.detail.page);
         watchWorker();
@@ -91,7 +97,7 @@ if (typeof document !== 'undefined') {
 }
 
 void createInertiaApp({
-    title: (title) => documentTitle(title, appName),
+    title: (title, page) => pageTitle(title, page.props, appName),
     layout: frameFor,
     strictMode: true,
     defaults: {

@@ -95,13 +95,15 @@ it('rejects in the database an entry on the period of another person or of anoth
         ->and(fn () => insertEntry($period, ['tenant_id' => $stranger->tenant_id, 'employee_id' => $stranger->id]))->toThrow(QueryException::class);
 });
 
-it('rejects in the database a second period for the same year of service of a person', function (): void {
-    $period = LeaveEntitlement::factory()->create(['years_of_service' => 2]);
-    LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'employee_id' => $period->employee_id, 'years_of_service' => 3]);
-    LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'years_of_service' => 2]);
+it('rejects in the database a second period of the same anniversary of a person, and takes the same year of another relation', function (): void {
+    $period = LeaveEntitlement::factory()->create(['years_of_service' => 2, 'anniversary_on' => '2025-03-15']);
+    LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'employee_id' => $period->employee_id, 'years_of_service' => 3, 'anniversary_on' => '2026-03-15']);
+    LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'years_of_service' => 2, 'anniversary_on' => '2025-03-15']);
+    // Back with a new hire date: the second year of the new relation.
+    LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'employee_id' => $period->employee_id, 'years_of_service' => 2, 'anniversary_on' => '2029-01-10']);
 
-    expect(fn () => LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'employee_id' => $period->employee_id, 'years_of_service' => 2]))
-        ->toThrow(QueryException::class, 'leave_entitlements_one_per_year_of_service');
+    expect(fn () => LeaveEntitlement::factory()->create(['tenant_id' => $period->tenant_id, 'employee_id' => $period->employee_id, 'years_of_service' => 4, 'anniversary_on' => '2025-03-15']))
+        ->toThrow(QueryException::class, 'leave_entitlements_one_per_anniversary');
 });
 
 it('rejects in the database a period that breaks its own rules', function (array $attributes, string $constraint): void {

@@ -86,3 +86,27 @@ it('the notice of an answer that has not reached the person follows it up, never
         ->assertDontSee('¿Registrar la respuesta?')
         ->assertNoJavaScriptErrors();
 });
+
+it('corrects the data of a rectification and cancels the data of an erasure from the menu of each request', function (): void {
+    askedForDataInBrowser();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $rogelio = Candidate::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Rogelio Cantú Villareal', 'email' => 'rogelio@example.com', 'mobile' => '+528112345678']);
+    DataRequest::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $rogelio->id, 'type' => 'rectification', 'status' => 'open', 'details' => 'Mi segundo apellido es Villarreal.']);
+    $mariana = Candidate::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Mariana López Ríos', 'email' => 'mariana@example.com']);
+    DataRequest::factory()->create(['tenant_id' => $tenant->id, 'candidate_id' => $mariana->id, 'type' => 'cancellation', 'status' => 'open']);
+
+    $page = visitPage('recruitment/privacy', '/admin/acme/recruitment/privacy', false, false)
+        ->assertSee('Mi segundo apellido es Villarreal.');
+    $page->click('[aria-label="Acciones de la solicitud de rogelio@example.com"]')->click('Corregir datos')
+        ->assertSee('Corregir datos de Rogelio Cantú Villareal')
+        ->fill('#rectify-name', 'Rogelio Cantú Villarreal')
+        ->click('[role="dialog"] button:has-text("Guardar y responder")')
+        ->assertSee('Corregimos sus datos y le escribimos a la persona.');
+    $page->click('[aria-label="Acciones de la solicitud de mariana@example.com"]')->click('Cancelar sus datos')
+        ->assertSee('¿Cancelar los datos de Mariana López Ríos?')
+        ->click('[role="dialog"] button:has-text("Cancelar sus datos")')
+        ->assertSee('Cancelamos sus datos y le escribimos a la persona.')
+        ->assertNoJavaScriptErrors();
+
+    expect($rogelio->refresh()->name)->toBe('Rogelio Cantú Villarreal')->and($mariana->refresh()->blocked_at)->not->toBeNull();
+});

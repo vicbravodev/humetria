@@ -1,14 +1,12 @@
 import { Armchair, ClipboardCheck, Laptop } from 'lucide-react';
-import { attendance } from '@/lib/attendance-navigation';
 import { hasModule } from '@/lib/modules';
+import { settingsEntry } from '@/lib/settings-tools';
 import { index as campaigns } from '@/routes/tenant/campaigns';
-import { index as disclosure } from '@/routes/tenant/disclosure';
 import { index as programs } from '@/routes/tenant/interventions';
 import { index as seatingIndex } from '@/routes/tenant/seating';
 import { index as teleworkIndex } from '@/routes/tenant/telework';
 import { index as teleworkDocuments } from '@/routes/tenant/telework/documents';
 import { index as teleworkNotices } from '@/routes/tenant/telework/notices';
-import { edit as teleworkSettings } from '@/routes/tenant/telework/settings';
 import { index as teleworkTrainings } from '@/routes/tenant/telework/trainings';
 import type { NavItem, NavTenant } from '@/types';
 
@@ -26,14 +24,7 @@ const telework = (tenant: NavTenant): NavItem => ({
         ...(tenant.can.review_workplaces
             ? [{ title: 'Avisos', href: teleworkNotices(tenant.slug) }]
             : []),
-        ...(tenant.can.manage_telework
-            ? [
-                  {
-                      title: 'Configuración',
-                      href: teleworkSettings(tenant.slug),
-                  },
-              ]
-            : []),
+        ...settingsEntry(tenant, 'nom037'),
     ],
 });
 
@@ -45,7 +36,7 @@ const seating = (tenant: NavTenant): NavItem => ({
 });
 
 /**
- * NOM-035's entry: the evaluations, the Programas de intervención (num. 8.3 to 8.5) and the policy and its disclosure (5.1,
+ * NOM-035's entry: the evaluations, the Programas de intervención (num. 8.3 to 8.5) and «Ajustes» with the policy and its disclosure (5.1,
  * 5.7), for whoever may read each; with only the evaluations it stays a plain link.
  */
 const nom035 = (tenant: NavTenant, inCourse: number): NavItem => {
@@ -54,14 +45,7 @@ const nom035 = (tenant: NavTenant, inCourse: number): NavItem => {
         ...(tenant.can.view_interventions
             ? [{ title: 'Programas', href: programs(tenant.slug) }]
             : []),
-        ...(tenant.can.view_disclosure
-            ? [
-                  {
-                      title: 'Política y difusión',
-                      href: disclosure(tenant.slug),
-                  },
-              ]
-            : []),
+        ...settingsEntry(tenant, 'nom035'),
     ];
 
     return {
@@ -75,8 +59,8 @@ const nom035 = (tenant: NavTenant, inCourse: number): NavItem => {
 
 /**
  * The compliance tools of the current company, for every role: who may change them is the page's to say. Only those whose
- * module the company has and whose permission the role holds (the committee's are NOM-037 and Ley Silla). Quejas, with Clima
- * and Pulso, is in the family «Escucha a tu gente».
+ * module the company has and whose permission the role holds (the committee's are NOM-037 and Ley Silla): the group
+ * «Cumplimiento». Quejas is under «Escucha» and Asistencia under «Tiempo».
  */
 export const complianceNavItems = (
     tenant: NavTenant | null,
@@ -95,11 +79,6 @@ export const complianceNavItems = (
             ],
             ['nom037', tenant.can.view_telework, () => [telework(tenant)]],
             ['seating', tenant.can.view_seating, () => [seating(tenant)]],
-            [
-                'attendance',
-                tenant.can.view_attendance,
-                () => [attendance(tenant)],
-            ],
         ];
 
     return tools

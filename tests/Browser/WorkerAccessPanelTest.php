@@ -104,7 +104,7 @@ it('invites everyone of a center without a key, leaving who has no email to RH',
         ->click('Invitar a todos los que no tienen llave')
         ->assertSee('¿Invitar a las 2 personas de Planta Norte sin llave?')
         ->click('Enviar invitaciones')
-        ->waitForText('Enviamos 1 invitación. 1 persona no tiene correo')
+        ->waitForText('Estamos enviando 1 invitación. 1 persona no tiene correo')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
@@ -124,6 +124,8 @@ it('takes RH from the sidebar to Accesos, lighting it', function (): void {
     $url = accessPanel();
 
     visit($url)
+        // Accesos is under «Personas», folded until it is opened.
+        ->click('[data-sidebar="group-label"] >> text=Personas')
         ->click('[data-sidebar="sidebar"] >> text=Accesos')
         ->waitForText('Invítala para que cree la suya')
         ->assertPathIs("{$url}/access")

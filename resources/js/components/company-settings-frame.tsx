@@ -7,7 +7,8 @@ import { cn, toPath } from '@/lib/utils';
 
 /**
  * «Configuración» of the company (pantallas: Configuración de la empresa): its sections at the left, as the personal
- * account does, and the open one at the right. The section's page brings its own PageHeader, captioned «Configuración».
+ * account does, and the open one at the right (from 1024 px: below that, with the panel's menu open, they go above it). The
+ * section's page brings its own PageHeader, captioned «Configuración».
  */
 export default function CompanySettingsFrame({
     children,
@@ -19,7 +20,7 @@ export default function CompanySettingsFrame({
     const items = companySettingsItems(tenant);
 
     return (
-        <div className="grid w-full items-start gap-8 px-4 py-6 md:grid-cols-[240px_minmax(0,1fr)] md:px-10 md:py-8">
+        <div className="grid w-full items-start gap-8 px-4 py-6 md:px-10 md:py-8 lg:grid-cols-[240px_minmax(0,1fr)]">
             <nav
                 aria-label="Configuración de la empresa"
                 className="flex flex-col gap-0.5"

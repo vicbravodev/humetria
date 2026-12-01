@@ -52,7 +52,7 @@ it('filters the trail by a first day typed in the field, once the field is left'
     rangeTrail();
     $from = now('America/Mexico_City')->subDays(5);
 
-    visit('/admin/audit')
+    openOnAppClock(visit('/admin/audit'))
         ->assertScript(rowsBecome(2), 2)
         ->click('button:has-text("Fechas")')
         ->type('#audit-period-from', $from->format('dmY'))
@@ -71,7 +71,7 @@ it('picks the two ends of the period in one calendar and closes it', function ()
     // Both ends inside the month the calendar opens on, and after the older entry.
     [$first, $last] = [$today->copy()->subDays(min(5, $today->day - 1)), $today];
 
-    visit('/admin/audit')
+    openOnAppClock(visit('/admin/audit'))
         ->click('button:has-text("Fechas")')
         ->click('[data-slot="date-range-picker"] button:has-text("Abrir el calendario")')
         ->assertVisible('[data-slot="popover-content"] [data-slot="calendar"]')
@@ -89,7 +89,7 @@ it('fills both ends from a shortcut of the period', function (): void {
     rangeTrail();
     $monday = now('America/Mexico_City')->startOfWeek();
 
-    visit('/admin/audit')
+    openOnAppClock(visit('/admin/audit'))
         ->click('button:has-text("Fechas")')
         ->click('#audit-period-from')
         ->click('[data-slot="popover-content"] button:has-text("Semana pasada")')
@@ -102,7 +102,7 @@ it('fills both ends from a shortcut of the period', function (): void {
 it('closes the calendar of the period with Escape and keeps the focus in the field', function (): void {
     rangeTrail();
 
-    visit('/admin/audit')
+    openOnAppClock(visit('/admin/audit'))
         ->click('button:has-text("Fechas")')
         ->click('#audit-period-to')
         ->assertVisible('[data-slot="popover-content"] [data-slot="calendar"]')
@@ -133,7 +133,7 @@ it('asks for the attendance report of «Otro» period from one field with both d
     workIn($tenant);
     $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
 
-    visit("{$url}/attendance/report?center={$plant->id}")
+    openOnAppClock(visit("{$url}/attendance/report?center={$plant->id}"))
         ->click('label:has-text("Otro")')
         ->assertCount('[data-slot="date-range-picker"]', 1)
         ->fill('#report-from', '1 ene 2026')

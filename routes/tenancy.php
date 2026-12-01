@@ -10,6 +10,7 @@ use App\Modules\Tenancy\Http\Controllers\CompanyStaffController;
 use App\Modules\Tenancy\Http\Controllers\ImpersonateOwnerController;
 use App\Modules\Tenancy\Http\Controllers\InvitationConsoleController;
 use App\Modules\Tenancy\Http\Controllers\PlatformOverviewController;
+use App\Modules\Tenancy\Http\Controllers\ReplyToController;
 use App\Modules\Tenancy\Http\Controllers\TenantConsoleController;
 use App\Modules\Tenancy\Http\Controllers\TenantLogoController;
 use App\Modules\Tenancy\Http\Controllers\UserConsoleController;
@@ -142,6 +143,18 @@ Route::get('admin/invitations/{token}', [AcceptInvitationController::class, 'sho
 Route::post('admin/invitations/{token}', [AcceptInvitationController::class, 'accept'])
     ->middleware('throttle:invitation-attempts')
     ->name('invitations.accept');
+
+// Public: whoever reads the address a company wants its replies at may have no account. The signature (7 days, bound to
+// that address) is the credential; opening the link only asks, so a mail scanner that follows it confirms nothing.
+Route::get('reply-to/{tenant}/confirm', [ReplyToController::class, 'show'])
+    ->whereUuid('tenant')
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('reply-to.show');
+
+Route::post('reply-to/{tenant}/confirm', [ReplyToController::class, 'confirm'])
+    ->whereUuid('tenant')
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('reply-to.confirm');
 
 // Signed in as someone else: Fortify's logout would lose the link, so this one comes back to it.
 Route::post('admin/invitations/{token}/switch-account', [AcceptInvitationController::class, 'switchAccount'])

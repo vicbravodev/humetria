@@ -45,16 +45,17 @@
             <script type="application/json" id="error-tracking-config">{!! App\Http\Analytics::errorConfiguration($errorToken) !!}</script>
         @endif
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-        <link rel="apple-touch-icon" href="/apple-touch-icon-180.png">
+        @include('partials.icons', ['appIcon' => data_get($page['props']['brand'] ?? null, 'appIcon')])
         @if (request()->is('me/*') && ($page['component'] ?? '') !== 'error' && is_string($appSlug = request()->route('tenant')))
             {{-- The installable app of the company of the person's pages (WorkerAccess): only under /me/{slug}. --}}
             <link rel="manifest" href="{{ route('worker.app.manifest', $appSlug) }}">
             {{-- The phone's status bar takes the page's own background, light and dark (the tokens of resources/css/app.css). --}}
             <meta name="theme-color" content="#fbfdfc" media="(prefers-color-scheme: light)">
             <meta name="theme-color" content="#0f1716" media="(prefers-color-scheme: dark)">
+            @if (is_string($appName = data_get($page['props']['brand'] ?? null, 'shortName')))
+                {{-- The name iOS proposes for the icon: the manifest's short name (CompanySummary::shortName). --}}
+                <meta name="apple-mobile-web-app-title" content="{{ $appName }}">
+            @endif
             @if (config('worker_access.pwa_sw_kill'))
                 {{-- The service worker is switched off (PWA_SW_KILL): the page neither registers it nor keeps the one that is there. --}}
                 <meta name="pwa-sw-kill" content="1">

@@ -13,6 +13,7 @@ import type { QualityFilters } from '@/lib/org-chart/quality';
 import { index } from '@/routes/tenant/org-chart';
 import type { Paginated, QualityPerson, ReportingIssue } from '@/types';
 import ClearFiltersAction from '@/components/humetria/clear-filters-action';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 /**
  * «Lista» of the org chart: the people as a table, paged and searched on the server, with the views that ask for action
@@ -43,7 +44,7 @@ export default function OrgChartQuality({
     // The query of the list keeps the sidebar from naming it: its family, the chart and then the list.
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Ordena tu operación' },
+            { title: NAV_GROUPS.people },
             { title: 'Organigrama', href: index(tenantSlug) },
             { title: 'Lista' },
         ],

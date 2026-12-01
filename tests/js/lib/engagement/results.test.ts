@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     anonymityText,
     closedText,
+    hasProtectedScore,
     hiddenQuestionsText,
     surveyPrivacyText,
     mostMentions,
@@ -15,7 +16,11 @@ import {
     tierOf,
     topicOrder,
 } from '@/lib/engagement/results';
-import type { EngagementDriver, EngagementPriority } from '@/types';
+import type {
+    EngagementDriver,
+    EngagementGroup,
+    EngagementPriority,
+} from '@/types';
 
 const driver = (key: string, score: number | null = 60): EngagementDriver => ({
     key,
@@ -228,5 +233,44 @@ describe('the minimum per group in the texts of Clima y pulso', () => {
         expect(surveyPrivacyText(1)).toBe(
             'El sistema no guarda quién contestó qué. Su empresa no fijó un mínimo de personas por grupo: el resultado de un grupo muy pequeño podría permitir identificar sus respuestas.',
         );
+    });
+});
+
+describe('hasProtectedScore', () => {
+    const group = (scores: Record<string, number | null>): EngagementGroup => ({
+        key: 'g',
+        name: 'Ventas',
+        responses: 8,
+        index: null,
+        vsCompany: null,
+        recommendation: { shown: false, index: null, bands: null },
+        drivers: Object.entries(scores).map(([key, score]) => ({
+            key,
+            label: key,
+            descriptive: false,
+            favorable: score,
+            score,
+            vsCompany: null,
+        })),
+        strengths: [],
+        opportunities: [],
+    });
+
+    it('says whether a group shown has a theme of the map protected', () => {
+        const columns = [driver('clarity'), driver('growth')];
+
+        expect(
+            hasProtectedScore([group({ clarity: 70, growth: 50 })], columns),
+        ).toBe(false);
+        expect(
+            hasProtectedScore([group({ clarity: 70, growth: null })], columns),
+        ).toBe(true);
+        expect(
+            hasProtectedScore(
+                [group({ clarity: 70, growth: 50, other: null })],
+                columns,
+            ),
+        ).toBe(false);
+        expect(hasProtectedScore([], columns)).toBe(false);
     });
 });

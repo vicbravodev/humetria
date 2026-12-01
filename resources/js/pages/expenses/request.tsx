@@ -9,7 +9,7 @@ import RequestResolveOverdue from '@/components/expenses/request-resolve-overdue
 import RequestSettlement from '@/components/expenses/request-settlement';
 import ReviewContext from '@/components/expenses/review-context';
 import ReviewWorkspace from '@/components/expenses/review-workspace';
-import Notice from '@/components/humetria/notice';
+import RequestNotices from '@/components/expenses/request-notices';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -23,6 +23,7 @@ import type {
     ExpenseRequestDetail,
     ReviewExpenseLine,
 } from '@/types';
+import { NAV_GROUPS } from '@/lib/nav-groups';
 
 /**
  * One request of Gastos in the panel (lienzo Revisión): who asked and where they work, its days, who approved it and until
@@ -43,6 +44,7 @@ export default function ExpenseRequestPage({
     canPay,
     canResolveOverdue,
     ownRequest,
+    unlinked,
 }: {
     request: ExpenseRequestDetail;
     approvals: ExpenseApprovalStep[];
@@ -59,6 +61,8 @@ export default function ExpenseRequestPage({
     canResolveOverdue: boolean;
     /** Whether whoever looks asked for it: they never decide it. */
     ownRequest: boolean;
+    /** Whether no active person of the company has the email of whoever looks: they decide nothing at accounting. */
+    unlinked: boolean;
 }) {
     const tenantSlug = useTenantSlug();
     const asked = `${request.kindLabel} de ${pesosWithCode(request.amount)}`;
@@ -67,7 +71,7 @@ export default function ExpenseRequestPage({
 
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Ordena tu operación' },
+            { title: NAV_GROUPS.pay },
             { title: 'Gastos', href: expensesIndex.url(tenantSlug) },
             { title: 'Solicitudes', href: index.url(tenantSlug) },
             { title: request.name },
@@ -106,12 +110,7 @@ export default function ExpenseRequestPage({
                         <RequestResolveOverdue request={request} />
                     )}
                 </PageHeader>
-                {ownRequest && (
-                    <Notice>
-                        Tú pediste esta solicitud: la decide otra persona de
-                        contabilidad o el dueño de la empresa.
-                    </Notice>
-                )}
+                <RequestNotices ownRequest={ownRequest} unlinked={unlinked} />
                 <RequestSettlement request={request} lines={actual} />
                 <ReviewContext
                     request={request}

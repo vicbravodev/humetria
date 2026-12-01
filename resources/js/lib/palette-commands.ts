@@ -38,6 +38,8 @@ type Options = {
     tenant: NavTenant | null;
     /** What the role may write right now: a read-only company has it off. The menu's `tenant.can` keeps what it may still read. */
     writing?: TenantCan | undefined;
+    /** What waits in Pendientes, as the sidebar counts it; null leaves the inbox out. */
+    pending?: number | null | undefined;
     sidebarExpanded: boolean;
     impersonating: boolean;
     actions: {
@@ -96,13 +98,17 @@ export function paletteCommands({
     isSuperadmin,
     tenant,
     writing = tenant?.can,
+    pending = null,
     sidebarExpanded,
     impersonating,
     actions,
 }: Options): PaletteCommand[] {
-    const pages = navSections({ tenant, isStaff, isSuperadmin }).flatMap(
-        (section) => section.items,
-    );
+    const pages = navSections({
+        tenant,
+        isStaff,
+        isSuperadmin,
+        pending,
+    }).flatMap((section) => section.items);
 
     return [
         ...companyActions(tenant, writing, actions.visit),

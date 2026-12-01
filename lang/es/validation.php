@@ -241,6 +241,10 @@ return [
     ],
 
     'attributes' => [
+        'at' => 'hora',
+        // Pendientes: the tool chosen and the page of the list.
+        'tool' => 'herramienta',
+        'page' => 'página',
         'respondent_name' => 'nombre',
         // Ingreso: a document of the catalog.
         'required' => 'obligatorio',
@@ -331,6 +335,9 @@ return [
         'incisos' => 'incisos',
         'incisos.*' => 'inciso',
         'file' => 'archivo',
+        // Importar empleados: las personas dadas de baja que vuelven con el archivo.
+        'reactivate' => 'personas a reactivar',
+        'reactivate.*' => 'persona a reactivar',
         'to' => 'paso',
         'signed_on' => 'fecha de firma',
         'deposited_on' => 'fecha de depósito',
@@ -514,6 +521,12 @@ return [
         'kind' => 'tipo de solicitud',
         'legal_name' => 'razón social',
         'logo' => 'logo',
+        'logo_dark' => 'logo para modo oscuro',
+        'app_icon' => 'ícono de la app',
+        'icon_background' => 'fondo del ícono',
+        'short_name' => 'nombre corto',
+        'sender_name' => 'nombre del remitente',
+        'reply_to' => 'correo de respuesta',
         'main_activity' => 'actividad principal',
         'timezone' => 'zona horaria',
         'member_ids' => 'integrantes',
@@ -571,6 +584,7 @@ return [
         'user_id' => 'integrante',
         'template' => 'plantilla',
         'definition' => 'encuesta',
+        'details' => 'detalle',
         'visit_authorization_id' => 'autorización de la visita',
         'visited_on' => 'fecha de la visita',
         'whatsapp' => 'WhatsApp',

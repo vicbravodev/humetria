@@ -24,6 +24,14 @@ final class InvitationEmail extends Notification implements MailBag, ShouldBeEnc
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     public function __construct(
         private readonly string $tradeName,
         private readonly string $email,
@@ -47,8 +55,8 @@ final class InvitationEmail extends Notification implements MailBag, ShouldBeEnc
     public function toMail(object $notifiable): MailMessage
     {
         $subject = $this->inviter === null
-            ? "Te invitaron a {$this->tradeName} en Humetría"
-            : Str::before($this->inviter, ' ')." te invitó a {$this->tradeName} en Humetría";
+            ? "Te invitaron a {$this->tradeName}"
+            : Str::before($this->inviter, ' ')." te invitó a {$this->tradeName}";
         $expiresOn = $this->expiresAt->setTimezone(config()->string('app.display_timezone'));
 
         return (new MailMessage)

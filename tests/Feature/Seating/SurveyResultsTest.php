@@ -152,6 +152,21 @@ it('has nothing to show before a survey is launched', function (): void {
         ->where('canLaunch', true));
 });
 
+it('offers as the first last day the one the launch accepts: tomorrow in Mexico City, also on the last day of a month', function (string $now): void {
+    $other = WorkCenter::factory()->for($this->tenant)->create();
+    $this->travelTo(Carbon::parse($now, 'America/Mexico_City'));
+
+    $this->actingAs($this->hr)->get(route('tenant.seating.survey', [$this->tenant, $other->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('firstClosesOn', '2026-12-01'));
+
+    // The calendar and the rule agree: the day before it is refused, it is taken.
+    $this->post(route('tenant.seating.survey.launch', [$this->tenant, $other->id]), ['closes_on' => '2026-11-30'])->assertSessionHasErrors('closes_on');
+})->with([
+    // The last day of the month at noon, and at 23:00, when it is already 1 Dec in UTC.
+    'last day of the month' => '2026-11-30 12:00',
+    '23:00 in Mexico, the next day in UTC' => '2026-11-30 23:00',
+]);
+
 it('records in the audit trail that the results were viewed, with no answer', function (): void {
     answerSurvey($this->survey, $this->north, 6, surveyAnswers('yes'));
     closeSeatingSurvey($this->survey);

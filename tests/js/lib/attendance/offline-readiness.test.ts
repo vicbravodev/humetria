@@ -46,7 +46,7 @@ describe('offlineReadiness, what blocks', () => {
         expect(rowOf(input, 'company')).toMatchObject({
             ok: false,
             blocking: true,
-            text: 'Abra Humetría con internet',
+            text: 'Abra la app con internet',
             fix: 'open-online',
         });
     });

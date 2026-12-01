@@ -99,6 +99,7 @@ final readonly class ActionHires implements Hires
             $this->changePosition->handle($employee, new PositionChangeData($employee->id, $data->jobTitle, $data->jobCategory, $data->jobLevel, $data->workCenterId, $data->area, $data->hiredOn));
             $this->reactivateEmployee->handle($employee);
             $employee->update(['hired_on' => $data->hiredOn, 'gender' => $employee->gender ?? $gender]);
+            Placement::announceStartDate($employee);
             $this->setManager->handle($employee, $data->managerId);
             DB::afterCommit(fn () => Log::info('employee.rehired', ['employee_id' => $employee->id, 'hired_on' => $data->hiredOn->toDateString()]));
 

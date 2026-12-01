@@ -1,12 +1,13 @@
 import CompanyMark from '@/components/company-mark';
+import Seal from '@/components/humetria/seal';
 import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
-import Logo from '@/components/humetria/logo';
 import NewVersionBanner from '@/components/humetria/new-version-banner';
 import { useNewVersion } from '@/hooks/use-new-version';
 import { useRefreshOnResume } from '@/hooks/use-refresh-on-resume';
+import type { SealSurface } from '@/lib/seal';
 import { cn } from '@/lib/utils';
 
 /**
@@ -25,6 +26,7 @@ export default function PersonFrame({
     centered = false,
     back,
     bar,
+    seal,
     children,
 }: {
     company: string;
@@ -38,6 +40,8 @@ export default function PersonFrame({
     back?: string | undefined;
     /** The tabs of the portal, floating at the bottom (top-level screens only). */
     bar?: ReactNode;
+    /** The seal links to the landing from this surface; without it, the image alone (a screen that collects answers). */
+    seal?: SealSurface | undefined;
     children: ReactNode;
 }) {
     useRefreshOnResume();
@@ -89,7 +93,7 @@ export default function PersonFrame({
                 </div>
             )}
             <footer className="flex justify-center px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-                <Logo kind="seal" className="h-4" />
+                <Seal link={seal} className="h-4" />
             </footer>
             {bar}
             {version.ready && <NewVersionBanner onUpdate={version.update} />}

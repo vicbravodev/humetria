@@ -1,93 +1,60 @@
-import { Factory, House, KeyRound, Settings, Users } from 'lucide-react';
+import { House, Inbox, type LucideIcon } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editSecurity } from '@/routes/security';
 import { dashboard as tenantDashboard } from '@/routes/tenant';
-import { index as employees } from '@/routes/tenant/employees';
-import { index as workCenters } from '@/routes/tenant/work-centers';
-import { index as workerAccess } from '@/routes/tenant/worker-access';
-import { companySettingsItems } from '@/lib/company-settings';
+import { index as pendingIndex } from '@/routes/tenant/pending';
 import {
     complaintCasesItems,
     handlesCasesOnly,
 } from '@/lib/complaints-navigation';
 import { hasModule } from '@/lib/modules';
+import type { AreaKey } from '@/lib/nav-groups';
 import { toPath } from '@/lib/utils';
 import type { BreadcrumbItem, InCourse, NavItem, NavTenant } from '@/types';
 
 export type { NavTenant } from '@/types';
 export { complianceNavItems } from '@/lib/compliance-navigation';
 
-/** A union has no compliance tools (the server answers 404 to them); everything else is a company's. */
-const isUnion = (tenant: NavTenant): boolean => tenant.type === 'union';
-
 /**
- * The company's own pages the role may open: a union has no work centers, and its people are its members. Each shows only
- * where its permission is, so a role of the company's own sees no link that answers 403.
+ * The company's daily pages, without a heading: the panel and, for whoever some source of pending work applies to
+ * (`pending` is null otherwise), Pendientes with its count. The panel is drawn from the work centers: without them it is
+ * not where anyone starts (StartRoute::PANEL_ALSO_NEEDS). A union has no inbox (its tools are a company's).
  */
-const companyItems = (tenant: NavTenant): NavItem[] => {
-    const { can, slug } = tenant;
-    const union = isUnion(tenant);
-    const [first, ...others] = companySettingsItems(tenant);
-    const pages: [visible: boolean, item: NavItem][] = [
-        // The panel is drawn from the work centers: without them it is not where anyone starts (StartRoute::PANEL_ALSO_NEEDS).
-        [
-            can.view_dashboard && can.view_work_centers,
-            { title: 'Panel', href: tenantDashboard(slug), icon: House },
-        ],
-        [
-            !union && can.view_work_centers,
-            {
-                title: 'Centros de trabajo',
-                href: workCenters(slug),
-                icon: Factory,
-            },
-        ],
-        [
-            can.manage_organization,
-            {
-                title: union ? 'Agremiados' : 'Empleados',
-                href: employees(slug),
-                icon: Users,
-            },
-        ],
-        // The people's keys and invitations: every company has it, whatever its tools; a union has no people of its own here.
-        [
-            can.view_worker_access && !union,
-            { title: 'Accesos', href: workerAccess(slug), icon: KeyRound },
-        ],
-    ];
-
-    // The company's settings, behind one door: it opens the first and stays lit on the others.
-    const settings: NavItem[] =
-        first === undefined
-            ? []
-            : [
-                  {
-                      title: 'Configuración',
-                      href: first.href,
-                      icon: Settings,
-                      also: others.map((item) => item.href),
-                      sections: [first, ...others],
-                  },
-              ];
-
-    return [
-        ...pages.filter(([visible]) => visible).map(([, item]) => item),
-        ...settings,
-    ];
-};
+const dailyItems = (tenant: NavTenant, pending: number | null): NavItem[] => [
+    ...(tenant.can.view_dashboard && tenant.can.view_work_centers
+        ? [
+              {
+                  title: 'Panel',
+                  href: tenantDashboard(tenant.slug),
+                  icon: House,
+                  // Every page of the company hangs from its address: the panel is lit only on itself.
+                  yields: [tenantDashboard(tenant.slug)],
+              },
+          ]
+        : []),
+    ...(pending !== null && tenant.type !== 'union'
+        ? [
+              {
+                  title: 'Pendientes',
+                  href: pendingIndex(tenant.slug),
+                  icon: Inbox,
+                  badge: pending,
+              },
+          ]
+        : []),
+];
 
 /**
- * The pages of the panel, as the sidebar and the ⌘K palette list them (board 40, V4-Menu-Roles). Panel is the current
- * company's, or /admin without one; the company's own pages appear only inside a company, and only those its role may
- * open (by its permissions, never by its name). A superadmin outside a company gets none: /admin sends them to Empresas,
- * which is their start. Whoever only handles complaints (the outside handler) sees its cases and nothing else of the company.
+ * The panel's first pages, as the sidebar and the ⌘K palette list them: Panel is the current company's, or /admin without
+ * one, then Pendientes. A superadmin outside a company gets none: /admin sends them to Empresas, which is their start.
+ * Whoever only handles complaints (the outside handler) sees its cases and nothing else of the company, Pendientes included.
  */
 export const mainNavItems = (
     tenant: NavTenant | null,
     isStaff: boolean,
+    pending: number | null = null,
 ): NavItem[] => {
     if (tenant === null) {
         return isStaff
@@ -101,7 +68,7 @@ export const mainNavItems = (
             : [];
     }
 
-    return companyItems(tenant);
+    return dailyItems(tenant, pending);
 };
 
 /**
@@ -142,14 +109,12 @@ export const settingsEntryHref = (impersonating: boolean): NavItem['href'] =>
     impersonating ? editAppearance() : editProfile();
 
 /**
- * The sidebar's groups: the company's daily pages (no heading, «Configuración» last), the three families of tools, and
- * for Humetría staff the sales desk and the platform.
+ * The sidebar's groups: the company's daily pages (no heading), the groups by area of HR («Empresa» last), and for
+ * Humetría staff the console, the sales desk and the platform.
  */
 export type NavSectionKey =
     | 'main'
-    | 'compliance'
-    | 'listening'
-    | 'operations'
+    | AreaKey
     | 'console'
     | 'clients'
     | 'sales'
@@ -159,6 +124,8 @@ export type NavSection = {
     key?: NavSectionKey;
     label: string;
     items: NavItem[];
+    /** The console's groups keep an icon beside their name; the company's groups by area have none (each entry has one). */
+    icon?: LucideIcon;
 };
 
 /**
@@ -206,17 +173,24 @@ export const navTrail = (
 
 /**
  * Which child of a sidebar entry is lit on a page: the one that is that page or claims it (`also`), or else the closest
- * one it hangs from (the dossier of a center lights "Centros"). One at most, so only one pill shows.
+ * one it, or a page it claims, hangs from (the dossier of a center lights "Centros", a policy's form lights "Ajustes").
+ * One at most, so only one pill shows.
  */
 export const activeChild = (
     children: NavItem[],
     path: string,
-): NavItem | undefined =>
-    children.find((child) =>
-        [child.href, ...(child.also ?? [])].some(
-            (href) => toPath(href) === path,
-        ),
-    ) ??
-    children
-        .filter((child) => path.startsWith(`${toPath(child.href)}/`))
-        .toSorted((a, b) => toPath(b.href).length - toPath(a.href).length)[0];
+): NavItem | undefined => {
+    const claims = (child: NavItem) =>
+        [child.href, ...(child.also ?? [])].map((href) => toPath(href));
+
+    return (
+        children.find((child) => claims(child).includes(path)) ??
+        children
+            .flatMap((child) =>
+                claims(child)
+                    .filter((url) => path.startsWith(`${url}/`))
+                    .map((url) => ({ child, url })),
+            )
+            .toSorted((a, b) => b.url.length - a.url.length)[0]?.child
+    );
+};

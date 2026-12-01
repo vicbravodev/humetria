@@ -52,6 +52,38 @@ final readonly class EmployeeImportPlan
     }
 
     /**
+     * Who of `$ids` the plan updates while they are dados de baja: the ones HR may bring back with the file. An id the
+     * plan does not update, or of someone active, is left out, so the request never picks someone the file does not name.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function reactivating(array $ids): array
+    {
+        $inactive = array_column($this->inactive(), 'id');
+
+        return array_values(array_intersect($inactive, $ids));
+    }
+
+    /**
+     * The people dados de baja the file updates, to bring back with it if HR chooses.
+     *
+     * @return list<array{row: int, id: string, name: string}>
+     */
+    private function inactive(): array
+    {
+        $inactive = [];
+
+        foreach ($this->rows as $index => $row) {
+            if ($row->inactive && $row->existingId !== null) {
+                $inactive[] = ['row' => $index + 2, 'id' => $row->existingId, 'name' => $row->data->name ?? $row->data->employeeNumber ?? ''];
+            }
+        }
+
+        return $inactive;
+    }
+
+    /**
      * @return list<array{row: int, messages: list<string>}>
      */
     private function warnings(): array
@@ -68,7 +100,7 @@ final readonly class EmployeeImportPlan
     }
 
     /**
-     * @return array{warnings?: list<array{row: int, messages: list<string>}>, changes?: list<array{row: int, name: string, changes: list<array{label: string, before: string, after: string}>}>, status: string, rows: int, created: int, updated: int, errors: list<array{row: int, messages: list<string>}>}
+     * @return array{inactive?: list<array{row: int, id: string, name: string}>, warnings?: list<array{row: int, messages: list<string>}>, changes?: list<array{row: int, name: string, changes: list<array{label: string, before: string, after: string}>}>, status: string, rows: int, created: int, updated: int, errors: list<array{row: int, messages: list<string>}>}
      */
     public function summary(): array
     {
@@ -76,8 +108,11 @@ final readonly class EmployeeImportPlan
         $changes = $this->isValid() ? $this->changes() : [];
 
         $warnings = $this->isValid() ? $this->warnings() : [];
+        // Every one of them: HR picks there whom to bring back, and the import updates them all the same.
+        $inactive = $this->isValid() ? $this->inactive() : [];
 
         return [
+            ...($inactive === [] ? [] : ['inactive' => $inactive]),
             ...($changes === [] ? [] : ['changes' => $changes]),
             ...($warnings === [] ? [] : ['warnings' => $warnings]),
             'status' => $this->isValid() ? 'ready' : 'invalid',

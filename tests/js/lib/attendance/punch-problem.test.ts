@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     feedbackProblem,
+    hrLinkMessage,
     isSequence,
     punchProblem,
 } from '@/lib/attendance/punch-problem';
@@ -193,5 +194,13 @@ describe('feedbackProblem', () => {
             ),
         ).toBeNull();
         expect(feedbackProblem(null, null)).toBeNull();
+    });
+});
+
+describe('hrLinkMessage', () => {
+    it("asks RH for the link with the company's name, never the platform's", () => {
+        expect(hrLinkMessage('Acme')).toBe(
+            'Hola, necesito el enlace para vincular mi teléfono y marcar mi jornada en la app de Acme. Gracias.',
+        );
     });
 });

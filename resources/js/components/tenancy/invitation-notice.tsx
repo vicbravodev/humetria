@@ -2,7 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { Link2Off } from 'lucide-react';
 import AuthHeading from '@/components/auth-heading';
 import { Button } from '@/components/ui/button';
-import { login } from '@/routes';
+import { login as companyLogin } from '@/routes/company';
 import { accept, switchAccount } from '@/routes/invitations';
 import type { InvitationPage } from '@/types/invitation-page';
 
@@ -24,11 +24,13 @@ export default function InvitationNotice(props: Props) {
         case 'sign_in':
             return (
                 <>
-                    <AuthHeading title="Ya tienes una cuenta en Humetría">
+                    <AuthHeading title="Ya tienes una cuenta">
                         Inicia sesión para unirte a {props.trade_name}.
                     </AuthHeading>
                     <Button asChild className="w-full">
-                        <Link href={login()}>Iniciar sesión</Link>
+                        <Link href={companyLogin(props.slug)}>
+                            Iniciar sesión
+                        </Link>
                     </Button>
                 </>
             );
@@ -41,7 +43,8 @@ export default function InvitationNotice(props: Props) {
                     {({ processing }) => (
                         <>
                             <AuthHeading title={`Únete a ${props.trade_name}`}>
-                                Entrarás con tu cuenta de Humetría.
+                                Entrarás a {props.trade_name} con la cuenta que
+                                ya tienes.
                             </AuthHeading>
                             <Button
                                 loading={processing}

@@ -58,7 +58,7 @@ it('caches its tool definitions but not its instructions, which carry the open p
 it('works with the tools of the registry, built for its scope', function (): void {
     $tools = collect(HumiAssistant::make(scope: $this->scope)->tools());
 
-    expect($tools)->toHaveCount(8)
+    expect($tools)->toHaveCount(9)
         ->and($tools->map(fn (Tool $tool): string => $tool::class))->toContain(GetRiskResults::class, SearchRegulations::class);
 });
 
@@ -103,6 +103,14 @@ it('tells Humi when to ask with buttons and to leave the detail to the cards', f
             && str_contains($instructions, 'No repitas las filas de una tarjeta')
             && ! str_contains($instructions, 'avanza con la lectura más razonable');
     });
+});
+
+it('answers «¿qué tengo pendiente?» with what waits for the person, without asking which module', function (): void {
+    HumiAssistant::fake(['Hola.']);
+    HumiAssistant::make(scope: $this->scope)->prompt('¿Qué tengo pendiente?');
+
+    HumiAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains(instructionsOf($prompt), '«¿qué tengo pendiente?»')
+        && str_contains(instructionsOf($prompt), '`GetMyPending`'));
 });
 
 it('asks for each link as a markdown link with a short label, never as a bare path', function (): void {

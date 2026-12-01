@@ -89,7 +89,7 @@ it('writes the plain-text email as text, with the link spelled out', function ()
 });
 
 it('signs every email with the seal «hecho con humetría», also Humetría’s own (decision A15)', function (): void {
-    expect((string) genericMail()->render())->toMatch('#<p class="seal"[^>]*>hecho con <strong[^>]*>humetría</strong></p>#');
+    expect((string) genericMail()->render())->toMatch('#<p class="seal"[^>]*><a href="https?://[^"]+/\?utm_source=sello&amp;utm_medium=correo&amp;utm_campaign=hecho-con&amp;utm_content=correo" target="_blank" rel="noopener noreferrer"[^>]*>hecho con <strong[^>]*>humetría</strong></a></p>#');
 });
 
 it('heads the email of a company with its initials and name when it has no logo, and nothing confidential unless asked', function (): void {

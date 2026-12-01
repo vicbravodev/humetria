@@ -16,12 +16,15 @@ export default function SeatingSurvey({
     survey,
     results,
     canLaunch,
+    firstClosesOn,
     minGroup,
 }: {
     workCenter: { id: string; name: string };
     survey: SurveyRecord | null;
     results: Results | null;
     canLaunch: boolean;
+    /** Tomorrow in Mexico City: the first last day the launch accepts. */
+    firstClosesOn: string;
     minGroup: number;
 }) {
     const tenantSlug = useTenantSlug();
@@ -41,7 +44,10 @@ export default function SeatingSurvey({
                     facts={[{ icon: Factory, text: workCenter.name }]}
                 >
                     {canLaunch && (
-                        <SurveyLaunchForm workCenterId={workCenter.id} />
+                        <SurveyLaunchForm
+                            workCenterId={workCenter.id}
+                            firstClosesOn={firstClosesOn}
+                        />
                     )}
                 </PageHeader>
                 {survey !== null && survey.status === 'active' && (
@@ -59,6 +65,7 @@ export default function SeatingSurvey({
                                   action: (
                                       <SurveyLaunchForm
                                           workCenterId={workCenter.id}
+                                          firstClosesOn={firstClosesOn}
                                       />
                                   ),
                               }

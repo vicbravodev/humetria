@@ -45,12 +45,12 @@ it('says who invited the person, to which company and as what', function (): voi
     $mail = invitationEmail($this->tenant, $this->olga);
     $html = (string) $mail->render();
 
-    expect($mail->subject)->toBe('Olga te invitó a Autopartes Demo en Humetría')
+    expect($mail->subject)->toBe('Olga te invitó a Autopartes Demo')
         ->and($mail->actionText)->toBe('Aceptar invitación')
         ->and($mail->actionUrl)->toBe(url('admin/invitations/tok'))
         ->and($html)
         ->toContain('Entrarás con el rol Ayuda con las rutas. La invitación vence en 7 días.')
-        ->toMatch('#<h1[^>]*>Olga te invitó a Autopartes Demo en Humetría</h1>#')
+        ->toMatch('#<h1[^>]*>Olga te invitó a Autopartes Demo</h1>#')
         ->toContain('Entrarás con el rol <strong')
         ->toContain('Ayuda con las rutas</strong>: podrás dar de alta centros de trabajo y empleados, lanzar evaluaciones y ver sus resultados.')
         ->toContain('La invitación vence el 6 de noviembre y solo funciona con lucia@autopartes.mx.')
@@ -94,7 +94,7 @@ it('says one work center and one person in the singular, and a new company has n
 it('says only that the person was invited when whoever invited them is gone', function (): void {
     $mail = invitationEmail($this->tenant, null);
 
-    expect($mail->subject)->toBe('Te invitaron a Autopartes Demo en Humetría')
+    expect($mail->subject)->toBe('Te invitaron a Autopartes Demo')
         ->and((string) $mail->render())->toContain('Recibes este correo porque te invitaron a Autopartes Demo.');
 });
 

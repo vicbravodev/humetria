@@ -7,10 +7,18 @@ import SettingsToolCard from '@/components/tenancy/settings-tool-card';
 import { Button } from '@/components/ui/button';
 import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { settingsTools } from '@/lib/settings-tools';
+import { type SettingsTool, settingsTools } from '@/lib/settings-tools';
 import { plan } from '@/routes/tenant';
 
-const FAMILIES = ['Cumple la norma', 'Ordena tu operación'] as const;
+/** The menu's groups that hold a tool with settings, in its order. */
+const GROUPS: SettingsTool['group'][] = [
+    'Personas',
+    'Talento',
+    'Tiempo',
+    'Pagos',
+    'Cumplimiento',
+    'Escucha',
+];
 
 /** «Configuración › Por herramienta»: the way into the settings each tool keeps where it is used. */
 export default function SettingsTools() {
@@ -40,14 +48,14 @@ export default function SettingsTools() {
                     lanzar cada encuesta o escenario.
                 </EmptyState>
             )}
-            {FAMILIES.map((family) => {
-                const own = tools.filter((tool) => tool.family === family);
+            {GROUPS.map((group) => {
+                const own = tools.filter((tool) => tool.group === group);
 
                 return (
                     own.length > 0 && (
-                        <section key={family} className="flex flex-col gap-3">
+                        <section key={group} className="flex flex-col gap-3">
                             <h2 className="text-caption caps text-muted-foreground">
-                                {family}
+                                {group}
                             </h2>
                             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                                 {own.map((tool) => (

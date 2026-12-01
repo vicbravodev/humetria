@@ -32,7 +32,7 @@ final readonly class SurveyPages
     ) {}
 
     /**
-     * @return array{workCenter: array{id: string, name: string}, survey: array{id: string, status: string, statusLabel: string, closesOn: string|null, participants: int, answered: int}|null, results: array{answered: int, visible: bool, questions: list<array<string, mixed>>, areas: array{visible: list<array{id: string, name: string, answered: int}>, hidden: int}, area: array{value: string, label: string}|null}|null, canLaunch: bool, minGroup: int}
+     * @return array{workCenter: array{id: string, name: string}, survey: array{id: string, status: string, statusLabel: string, closesOn: string|null, participants: int, answered: int}|null, results: array{answered: int, visible: bool, questions: list<array<string, mixed>>, areas: array{visible: list<array{id: string, name: string, answered: int}>, hidden: int}, area: array{value: string, label: string}|null}|null, canLaunch: bool, firstClosesOn: string, minGroup: int}
      */
     public function show(WorkCenterSummary $center, ?string $areaId): array
     {
@@ -44,6 +44,7 @@ final readonly class SurveyPages
             'survey' => $survey === null ? null : $this->survey($survey),
             'results' => $survey !== null && $closed ? $this->results($this->distributions->at($survey->minGroup)->of($survey->id, $areaId)) : null,
             'canLaunch' => $survey === null || $closed,
+            'firstClosesOn' => Today::tomorrow(),
             // The survey's, frozen when it launched; the company's now for the one a launch from here would make.
             'minGroup' => $survey->minGroup ?? $this->groupMinimums->current(),
         ];

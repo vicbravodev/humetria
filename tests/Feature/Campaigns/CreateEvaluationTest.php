@@ -198,8 +198,8 @@ it('answers 404 for another company\'s campaign', function (string $method, stri
 ]);
 
 it('sends guests to the login', function (): void {
-    $this->get(route('tenant.campaigns.index', $this->tenant))->assertRedirect(route('login'));
-    $this->post(route('tenant.campaigns.store', $this->tenant), ['work_center_id' => $this->plant->id])->assertRedirect(route('login'));
+    $this->get(route('tenant.campaigns.index', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
+    $this->post(route('tenant.campaigns.store', $this->tenant), ['work_center_id' => $this->plant->id])->assertRedirect(route('company.login', $this->tenant->slug));
 });
 
 it('redraws or deletes nothing once the draft was launched by another request', function (string $method, string $route): void {

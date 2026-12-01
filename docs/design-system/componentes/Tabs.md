@@ -14,5 +14,8 @@ Pestañas para alternar vistas del mismo contexto. En la app no hay un `Tabs` de
   La pista mide 10 px de radio y la pestaña 6 (10 − 1 de borde − 3 de relleno), para que el hueco de la esquina mida
   lo mismo que el de los lados.
   La flecha de «Otros filtros» lleva `-me-1`, como la de `Select`.
+- Si las pestañas de enlace no caben, la pista se desliza de lado y se desvanece en la orilla donde siguen más
+  (`scroll-fade-x` con `useTabTrack`); abierta en una pestaña que queda fuera (un enlace a `?tool=…`), la pista la
+  trae a la vista sin mover la página.
 - Muestra el conteo cuando ayuda a decidir (“Activas 3”), de `counterClass` con la forma de `countPill`: con una cifra un círculo de 20 × 20; con dos o tres, una píldora (`pill-5 pill-pad-1.75`) que suma la franja de su curva y no se aprieta.
 - Máximo 4 pestañas; si son más, es navegación y va en el `Sidebar`.

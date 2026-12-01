@@ -12,8 +12,11 @@ import { launch } from '@/routes/tenant/seating/survey';
 /** Launches the survey for everyone in the center, from the side panel: HR only decides the last day people can answer. */
 export default function SurveyLaunchForm({
     workCenterId,
+    firstClosesOn,
 }: {
     workCenterId: string;
+    /** The calendar offers no day before it: the server's tomorrow, not the browser's. */
+    firstClosesOn: string;
 }) {
     const tenantSlug = useTenantSlug();
     const [open, setOpen] = useState(false);
@@ -44,6 +47,7 @@ export default function SurveyLaunchForm({
                         <DatePicker
                             id="survey-closes-on"
                             name="closes_on"
+                            min={firstClosesOn}
                             invalid={errors['closes_on'] !== undefined}
                         />
                         <InputError message={errors['closes_on']} />

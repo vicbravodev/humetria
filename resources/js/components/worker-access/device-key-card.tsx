@@ -8,7 +8,7 @@ import { useDeviceKey } from '@/hooks/use-device-key';
 import type { ProofStep } from '@/types';
 
 const READY =
-    'Este teléfono está listo para marcar sin internet. Para seguir usándolo, entre a Humetría con internet al menos una vez al día.';
+    'Este teléfono está listo para marcar sin internet. Para seguir usándolo, abra la app con internet al menos una vez al día.';
 
 /** What the person reads once preparing ended without being ready, or while it is. */
 function outcomeLine(state: ReturnType<typeof useDeviceKey>['state']) {

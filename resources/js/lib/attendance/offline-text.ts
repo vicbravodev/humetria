@@ -7,16 +7,16 @@ import { countOf } from '@/lib/plural';
 
 export const SAVED_TITLE = 'Guardada sin conexión';
 
-export const OPEN_ONLINE = 'Abra Humetría con internet';
+export const OPEN_ONLINE = 'Abra la app con internet';
 
 export const OPEN_ONLINE_SEND =
-    'Abra Humetría con internet para enviar su marca.';
+    'Abra la app con internet para enviar su marca.';
 
 export const LOSS_WARNING =
     'Si borra los datos de la app antes de que se envíe, esta marca se pierde.';
 
 export const FEW_TICKETS =
-    'Pocos boletos: abra Humetría con internet para recibir más.';
+    'Pocos boletos: abra la app con internet para recibir más.';
 
 const GENERIC_NOTE = 'Recursos Humanos la revisará';
 

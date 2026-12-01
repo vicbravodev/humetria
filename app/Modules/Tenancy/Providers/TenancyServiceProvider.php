@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Providers;
 
+use App\Contracts\PendingWork;
 use App\Models\User;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CompanyAccess;
@@ -12,11 +13,13 @@ use App\Modules\Tenancy\Contracts\CompanyChannels;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Modules\Tenancy\Contracts\CompanyTerm;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
 use App\Modules\Tenancy\Contracts\MemberLookup;
 use App\Modules\Tenancy\Contracts\Members;
+use App\Modules\Tenancy\Contracts\PendingCounts;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Support\CompanyAccessReader;
@@ -32,12 +35,17 @@ use App\Modules\Tenancy\Support\CompanyWorkCenters;
 use App\Modules\Tenancy\Support\DemoCompanyRegistry;
 use App\Modules\Tenancy\Support\EloquentCompanyChannels;
 use App\Modules\Tenancy\Support\ModuleStates;
+use App\Modules\Tenancy\Support\PendingInbox;
+use App\Modules\Tenancy\Support\ScreeningsPendingWork;
 use App\Modules\Tenancy\Support\TenantContext;
 use App\Modules\Tenancy\Support\TenantRegistry;
+use App\Modules\Tenancy\Support\TenantTerm;
 use Illuminate\Auth\Access\Response as AccessResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Log\Context\Repository;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -63,15 +71,23 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->bind(MemberLookup::class, CompanyMemberLookup::class);
         // One instance per request, so the modules of a company are read once; whoever changes them drops the memo.
         $this->app->scoped(ModuleStates::class);
+        // One instance per request, so the menu and Pendientes count each source once; ResolveTenant drops its memo.
+        $this->app->scoped(PendingInbox::class);
+        $this->app->scoped(PendingCounts::class, fn (Application $app): PendingInbox => $app->make(PendingInbox::class));
+        $this->app->tag([ScreeningsPendingWork::class], PendingWork::TAG);
         $this->app->bind(CompanyModules::class, CompanyModuleAccess::class);
         $this->app->bind(CompanyLimits::class, CompanyLimitCounters::class);
         $this->app->bind(CompanyAccess::class, CompanyAccessReader::class);
         $this->app->bind(DemoCompanies::class, DemoCompanyRegistry::class);
         $this->app->bind(CompanyChannels::class, EloquentCompanyChannels::class);
+        $this->app->bind(CompanyTerm::class, TenantTerm::class);
     }
 
     public function boot(): void
     {
+        // A worker runs one job after another: each one reads roles and permissions in its own company, or in none.
+        Context::hydrated(fn (Repository $context) => $this->app->make(TenantContext::class)->adopt($context));
+
         // Only the superadmin manages companies, through Gate::before; everyone else gets a 404 that reveals nothing.
         Gate::define('manage-tenants', fn (User $user): AccessResponse => AccessResponse::denyAsNotFound());
 

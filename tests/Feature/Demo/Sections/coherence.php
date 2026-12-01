@@ -49,6 +49,7 @@ use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\Tenancy\Support\ToolSettings;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\DemoClock;
 use Database\Seeders\Demo\DemoRoster;
@@ -268,6 +269,7 @@ return [
             'tenant.telework.documents.acknowledgements.index' => ['document' => [$teleworkPolicy]],
             'tenant.telework.documents.file' => ['document' => [$teleworkPolicy]],
             'tenant.telework.writing.show' => ['kind' => array_map(fn (TeleworkDocumentKind $kind): string => $kind->value, TeleworkDocumentKind::cases())],
+            'tenant.tool-settings.show' => ['tool' => array_keys(ToolSettings::PERMISSIONS)],
         ];
         $noFile = 'downloads a file the demo never uploads';
         $left = [
@@ -331,6 +333,8 @@ return [
             DemoRoster::HR.' tenant.privacy.edit' => '403',
             // The channels the company writes through, and the words WhatsApp asks to accept, are the owner's too.
             DemoRoster::HR.' tenant.channels.edit' => '403',
+            // So is the brand its people see (Configuración › Marca).
+            DemoRoster::HR.' tenant.brand.edit' => '403',
             // «Configuración › Por herramienta» is the owner's door to every setting; each tool's own page stays HR's.
             DemoRoster::HR.' tenant.settings.tools' => '403',
             // The inspection report of NOM-037 is uploaded, not written: it has no template.

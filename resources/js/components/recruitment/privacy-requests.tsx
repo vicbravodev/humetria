@@ -2,7 +2,7 @@ import { Inbox } from 'lucide-react';
 import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import PrivacyRequestsTable from '@/components/recruitment/privacy-requests-table';
-import type { DataRequestRow } from '@/types';
+import type { DataRequestRow, PrivacyAction } from '@/types';
 
 /** The requests of a tab, or what makes them appear when there are none. */
 export default function PrivacyRequests({
@@ -10,15 +10,13 @@ export default function PrivacyRequests({
     answered,
     searching,
     today,
-    onAnswer,
-    onDeliver,
+    onAct,
 }: {
     requests: DataRequestRow[];
     answered: boolean;
     searching: boolean;
     today: string;
-    onAnswer: (request: DataRequestRow) => void;
-    onDeliver: (request: DataRequestRow) => void;
+    onAct: (request: DataRequestRow, action: PrivacyAction) => void;
 }) {
     if (requests.length === 0) {
         const title = searching
@@ -50,8 +48,7 @@ export default function PrivacyRequests({
                 requests={requests}
                 answered={answered}
                 today={today}
-                onAnswer={onAnswer}
-                onDeliver={onDeliver}
+                onAct={onAct}
             />
         </>
     );

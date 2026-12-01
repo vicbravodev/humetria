@@ -61,6 +61,8 @@ function inventory(): array
         'survey invitation' => [fn () => new SurveyInvitation(SurveyEmail::Invitation, 'tok', 'Ana', $company, null, 'Planta', CarbonImmutable::parse('2026-12-01'), 15, 5), true],
         'climate invitation' => [fn () => new App\Modules\Engagement\Notifications\SurveyInvitation(false, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Engagement\Enums\SurveyKind::Climate, 5), true],
         'climate reminder' => [fn () => new App\Modules\Engagement\Notifications\SurveyInvitation(true, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Engagement\Enums\SurveyKind::Climate, 5), true],
+        'custom survey invitation' => [fn () => new App\Modules\Surveys\Notifications\SurveyInvitation(false, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Surveys\Enums\SurveyMode::Anonymous, 5), true],
+        'custom survey reminder' => [fn () => new App\Modules\Surveys\Notifications\SurveyInvitation(true, 'tok', 'Ana', $company, null, CarbonImmutable::parse('2026-12-01'), App\Modules\Surveys\Enums\SurveyMode::Anonymous, 5), true],
         'climate sensitive mentions' => [fn () => new App\Modules\Engagement\Notifications\SensitiveMentions($company, 'Clima · noviembre 2026', $url), true],
         'climate manager feedback' => [fn () => new App\Modules\Engagement\Notifications\ManagerFeedbackReady($company, 'Marta', 'Clima · noviembre 2026', $url), true],
         'progress digest' => [fn () => new ProgressDigest($company, 'Planta', 3, 10, 5, [], ['name' => 'Ventas', 'pending' => 7], 7, $url), true],
@@ -118,6 +120,7 @@ function inventory(): array
         'company restricted' => [fn () => new CompanyRestricted($company, TenantRestriction::Suspended, 'Falta de pago', 'soporte@humetria.mx'), true],
         'company reactivated' => [fn () => new CompanyReactivated($company, 'soporte@humetria.mx'), true],
         'trial extended' => [fn () => new App\Modules\Tenancy\Notifications\TrialExtended($company, '2 de diciembre'), true],
+        'access ending' => [fn () => new App\Modules\Tenancy\Notifications\AccessEnding($company, '1 de enero', false), true],
         'tools changed' => [fn () => new ToolsChanged($company, ['Ley Silla'], ['Asistencia'], '1 dic 2026', false, 'soporte@humetria.mx'), true],
         'owner replaced' => [fn () => new OwnerReplaced($company, 'Pedro'), true],
         'invitation' => [fn () => new InvitationEmail('Autopartes Demo', 'ana@x.mx', 'tok', CarbonImmutable::now()->addDays(7), new App\Modules\Tenancy\Data\CompanyRoleSummary('hr', TenantRole::Hr->label(), true), null, 1, 3), false],
@@ -129,7 +132,7 @@ it('lays out every email the same way: one button and the seal', function (Closu
 
     expect(substr_count($html, 'class="button button-'))->toBe(1)
         ->and($html)->toContain('class="button button-primary"')
-        ->toMatch('#<p class="seal"[^>]*>hecho con <strong[^>]*>humetría</strong></p>#');
+        ->toMatch('#<p class="seal"[^>]*><a href="https?://[^"]+/\?utm_source=sello&amp;utm_medium=correo&amp;utm_campaign=hecho-con&amp;utm_content=correo" target="_blank" rel="noopener noreferrer"[^>]*>hecho con <strong[^>]*>humetría</strong></a></p>#');
 
     if ($companys) {
         expect($html)->toContain('Autopartes Demo</span>')->not->toContain('alt="Humetría"');
@@ -159,3 +162,22 @@ it('speaks to the worker as usted under the button too', function (Closure $make
     'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'attendance week to confirm', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access proof code',
     'onboarding document rejected',
 ]))));
+
+it('opens the panel from the button of an email a company sends, never «Abrir Humetría»', function (Closure $make, bool $companys): void {
+    $notification = $make();
+    $mail = $notification->toMail(new AnonymousNotifiable);
+
+    // What the platform itself tells a company (Tenancy) may name it: the button opens Humetría's login.
+    $speaksForTheCompany = $companys && ! str_starts_with($notification::class, 'App\\Modules\\Tenancy\\');
+
+    expect($speaksForTheCompany ? $mail->actionText : null)->not->toBe('Abrir Humetría');
+})->with(inventory());
+
+it('names the panel in the button of the digests', function (Closure $make): void {
+    expect($make()->toMail(new AnonymousNotifiable)->actionText)->toBe('Abrir el panel');
+})->with([
+    'disclosure' => [fn () => new DisclosureDigest(inventoryCompany(), ['1 centro sin política.'], 'https://humetria.test/x', ['confirmed' => 1, 'total' => 3, 'pending' => 0], 'https://humetria.test/x')],
+    'program' => [fn () => new ProgramDigest(inventoryCompany(), 'Olga', ['1 acción vencida.'], 'https://humetria.test/x')],
+    'seating' => [fn () => new SeatingDigest(inventoryCompany(), 'Olga', ['1 puesto sin evaluar.'], 'https://humetria.test/x')],
+    'telework' => [fn () => new TeleworkDigest(inventoryCompany(), 'Olga', ['1 lista por revisar.'], 'https://humetria.test/x')],
+]);

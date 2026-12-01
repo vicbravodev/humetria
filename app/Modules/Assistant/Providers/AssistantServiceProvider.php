@@ -14,6 +14,7 @@ use App\Modules\Assistant\Models\ConversationParticipant;
 use App\Modules\Assistant\Support\ComplianceReaders;
 use App\Modules\Assistant\Support\Readers\AccessReader;
 use App\Modules\Assistant\Support\Readers\AttendanceReader;
+use App\Modules\Assistant\Support\Readers\BrandReader;
 use App\Modules\Assistant\Support\Readers\ClimateReader;
 use App\Modules\Assistant\Support\Readers\CompensationReader;
 use App\Modules\Assistant\Support\Readers\ComplaintsReader;
@@ -34,6 +35,7 @@ use App\Modules\Assistant\Support\ToolRegistry;
 use App\Modules\Assistant\Tools\GetCampaignProgress;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Assistant\Tools\GetFirstSteps;
+use App\Modules\Assistant\Tools\GetMyPending;
 use App\Modules\Assistant\Tools\GetRecruitmentStatus;
 use App\Modules\Assistant\Tools\GetRiskResults;
 use App\Modules\Assistant\Tools\ListPendingActions;
@@ -86,9 +88,12 @@ final class AssistantServiceProvider extends ServiceProvider
             $app->make(OnboardingReader::class),
             // Roles y permisos are not a module: every company has them.
             $app->make(AccessReader::class),
+            // Nor is the brand: every company has one, and only its owner changes it.
+            $app->make(BrandReader::class),
         ], [Nom035Reader::class => 'nom035', DisclosureReader::class => 'nom035', Nom037Reader::class => 'nom037', SeatingReader::class => 'seating', VacationsReader::class => 'vacations', ComplaintsReader::class => 'complaints', PulseReader::class => 'pulse', ClimateReader::class => 'climate', SurveysReader::class => 'custom_surveys', AttendanceReader::class => 'attendance', OrgChartReader::class => 'org_chart', CompensationReader::class => 'compensation', ExpensesReader::class => 'expenses', RecruitmentReader::class => 'recruitment', OnboardingReader::class => 'onboarding'], [
             // What each area asks to be seen in the panel (RoutePermissions). Quejas and Compensación keep their figures
             // from whoever may not see them themselves; Roles y permisos tells each person their own.
+            BrandReader::class => 'manage-members',
             Nom035Reader::class => 'view-nom035-route', DisclosureReader::class => 'view-disclosure', Nom037Reader::class => 'view-telework', SeatingReader::class => 'view-seating', VacationsReader::class => 'view-vacations', PulseReader::class => 'view-pulse', ClimateReader::class => 'view-climate', SurveysReader::class => 'view-surveys', AttendanceReader::class => 'view-attendance', OrgChartReader::class => 'view-org-chart', ExpensesReader::class => 'view-expenses', RecruitmentReader::class => 'view-recruitment', OnboardingReader::class => 'view-onboarding',
         ]));
 
@@ -102,6 +107,7 @@ final class AssistantServiceProvider extends ServiceProvider
             GetFirstSteps::class,
             OfferChoices::class,
             GetRecruitmentStatus::class,
+            GetMyPending::class,
         ], [
             // Regulations are not a module of the company: Humi always has them. A tool that reads two norms stays with either.
             GetComplianceOverview::class => ['nom035', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'custom_surveys', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding'],
@@ -109,6 +115,8 @@ final class AssistantServiceProvider extends ServiceProvider
             GetRiskResults::class => ['nom035'],
             ListPendingActions::class => ['nom035', 'nom037'],
             GetRecruitmentStatus::class => ['recruitment', 'onboarding'],
+            // What waits for the person: offered while the company has any tool of Pendientes (PendingInbox::TOOLS).
+            GetMyPending::class => ['vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'],
         ]));
     }
 

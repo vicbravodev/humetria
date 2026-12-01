@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Vite;
 use Laravel\Fortify\Features;
@@ -20,6 +21,10 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        // A test that runs the app as production turns TrustHosts on, and Symfony keeps the trusted hosts in a static of
+        // Request: each test starts with none, as a fresh process does.
+        Request::setTrustedHosts([]);
 
         // Sail's Vite service keeps public/hot in this checkout; tests render the build, never the live dev server.
         Vite::useHotFile(storage_path('framework/testing/vite-never-hot'));

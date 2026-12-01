@@ -124,3 +124,33 @@
   component exported another way is silently left out. Compare `entry: N exports` against the last run.
 - Wayfinder routes and fonts come from `npm run build`; a stale `public/build` ships stale fonts.
 - The app runs React 19; the bundle vendors it (the artifact page's own React is 18).
+
+## Re-sync 2026-11-30 (rama marca compartida; publicado después desde main, ver abajo)
+
+- Stopped before publishing on purpose: the branch merges origin/main (#184–#200) first, and the final /design-sync runs
+  after that merge. Anchor was `ANCHORED` (remote true); the driver verdict was `ok` with these previews built and graded.
+- build-dist inlined `/brand/${x}.svg` only for a bare identifier; Logo's `tone` uses `/brand/${tone === 'light' ? light : dark}.svg`,
+  which stayed a dead `/brand/…` URL in the bundle. The regex now takes any expression inside `${…}`.
+- New authored previews: `Seal` (linked, image only, fixed `tone`), and the expenses pieces main brought: `DayBars`,
+  `TrendLine`, `SegmentedBar` (`column`), `SegmentedControl`, `Switch`, `SwitchField` (`column`), `SaveBar` (`column`),
+  `PesosInput`, `GroupedList`, `GroupHeading`, `ListRow`, `StackedMxn` (its «MXN» shows only below `md`, so the desktop
+  capture shows the amount alone: expected).
+- `Logo` gained a `FixedTone` cell. `CompanyMark` gained brand cells (`BrandLogo`, `BrandLogoOnDark` — the white plate of
+  CompanyLogoImage when there is no dark logo —, `BrandWithoutLogo`): each cell sets `HumetriaPage.props.brand` in its own
+  body before CompanyMark reads it (the logo is an inline SVG data URL). A dark page in a preview is a `dark` box with
+  `bg-background`.
+- `brand` (shared prop) is optional and may now carry `appIcon`/`shortName`; `brand: null` stays valid for the frames and
+  the conventions snippet, so nothing else changed there.
+- `components/login-form.tsx` (shared login form) is NOT exported: it is not in build-dist's `FRAMES` list. Adding it is a
+  decision for the owner (it posts to Fortify routes and would need plain props or the page shim).
+
+## Re-sync 2026-11-30 (main tras #203 marca compartida y #204 menú por área; publicado, versión 14)
+
+- Run from a fresh worktree on main: `composer worktree:setup` first (vendor, .env, `npm run build` for Wayfinder routes and fonts),
+  then stage `.ds-sync/` and install `esbuild ts-morph @types/react playwright@1.64.1` there (Tailwind comes from the app).
+- 20 components graded: the 7 frames changed by #204 (menu by RH area: Personas, Tiempo, Pagos, Cumplimiento, Escucha, Empresa)
+  plus 13 new (Seal and the expenses pieces). No preview edits were needed.
+- The artifact moved under us once between LIST and `_files.json` (the type's own files updated): re-LIST until both versions match.
+- Publishing needs every sent file read in full. `bundle.js` (~4.35 MB): `split -b 460000`, `fold -w 400` each part, one reader
+  subagent per part (a reader given several parts falls back to grep and does not read them whole); one more each for `bundle.css`,
+  for `index.d.ts` + `_ds_sync.json` + the previews, and for the READMEs and guidelines.

@@ -223,6 +223,20 @@ describe('from the device', function (): void {
             ->and($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain($this->device->id);
     });
 
+    it('reads the time asked in the zone the mark was taken, not the person\'s center\'s (a trip to Tijuana)', function (): void {
+        $tijuana = AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::End,
+            'marked_at' => CarbonImmutable::parse('2026-11-10 18:00', 'America/Tijuana')->utc(), 'timezone' => 'America/Tijuana',
+        ]);
+
+        // Her week shows the request at the hour she asked it.
+        anaSends(['mark_id' => $tijuana->id, 'mark_type' => 'end', 'proposed_at' => '2026-11-10 17:50'])->assertOk()
+            ->assertJsonPath('requests.0.date', '2026-11-10')->assertJsonPath('requests.0.time', '17:50');
+
+        // 17:50 in Tijuana (UTC−8 in November), never 17:50 in Mexico City.
+        expect(CorrectionRequest::query()->sole()->proposed_at->toIso8601String())->toBe('2026-11-11T01:50:00+00:00');
+    });
+
     it('gives back the week asked for', function (): void {
         anaSends(['start' => '2026-11-02'])->assertOk()->assertJsonPath('week.start', '2026-11-02');
     });

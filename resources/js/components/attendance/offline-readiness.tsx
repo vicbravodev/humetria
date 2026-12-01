@@ -91,7 +91,7 @@ export default function OfflineReadiness({
                         />
                     ))}
                 </ul>
-                <InstallGuide />
+                <InstallGuide company={company} />
             </div>
             {scanning && (
                 <QrScanner

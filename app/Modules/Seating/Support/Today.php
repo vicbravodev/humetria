@@ -15,4 +15,10 @@ final class Today
     {
         return CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
     }
+
+    /** The first last day a survey launched now may have: the calendar offers it and the launch refuses any before it. */
+    public static function tomorrow(): string
+    {
+        return CarbonImmutable::now(config()->string('app.display_timezone'))->addDay()->toDateString();
+    }
 }

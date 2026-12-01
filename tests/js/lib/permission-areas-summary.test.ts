@@ -101,7 +101,7 @@ describe('the summary', () => {
                 subject: 'Quien tenga este rol',
             }),
         ).toBe(
-            'Quien tenga este rol administra Pulso y Vacaciones, y ve Panel.',
+            'Quien tenga este rol administra Vacaciones y Pulso, y ve Panel.',
         );
     });
 });
@@ -162,7 +162,7 @@ describe('what a person has besides their role', () => {
                 'manage-vacations',
                 'view-trauma-screenings',
             ]).map((item) => item.key),
-        ).toEqual(['nom035', 'vacations']);
+        ).toEqual(['vacations', 'nom035']);
         expect(beyondRole(AREAS, [])).toEqual([]);
     });
 });

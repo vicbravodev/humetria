@@ -219,7 +219,7 @@ it('slides the docked panel out when it closes instead of removing it at once, t
         ->assertScript('() => getComputedStyle(document.querySelector(\'aside[aria-label="Humi"]\')).animationName', 'humi-slide-in')
         ->click('[aria-label="Cerrar"]')
         ->assertScript('() => getComputedStyle(document.querySelector(\'aside[aria-label="Humi"]\')).animationName', 'humi-slide-out')
-        ->assertScript('() => new Promise((done) => setTimeout(() => done(document.querySelectorAll(\'aside[aria-label="Humi"]\').length), 600))', 0)
+        ->assertScript(eventually('() => document.querySelectorAll(\'aside[aria-label="Humi"]\').length === 0'), true)
         ->assertScript('() => document.querySelectorAll(\'[aria-label="Abrir a Humi"]\').length', 1)
         ->assertNoJavaScriptErrors();
 });

@@ -203,10 +203,19 @@ it('adds up the overtime of two entries for the same date', function (): void {
         ->and($summary->overtimeByDay)->toBe(['2027-03-01' => 90]);
 });
 
-// Criterio 2.9: the schedule is distributed by agreement (art. 58), so the shift's daily maximum of art. 61 does not
-// turn scheduled minutes into overtime; a night worker scheduled 6 × 8 h in 2026 has no overtime.
-it('gives the same split for every shift', function (ShiftType $shift): void {
+// Criterio 2.9 (D6, decision of the owner, 2026-11-30): a night or mixed day is ordinary up to its daily maximum of art. 61
+// (7 h, 7 h 30 min) whatever the schedule says; the rest is overtime. A day shift's schedule is distributed by agreement
+// (art. 58): only the weekly maximum turns its scheduled minutes into overtime.
+it('makes overtime of a night or mixed day past its daily maximum, and not of a day shift\'s', function (ShiftType $shift, WeekSummary $expected): void {
     $summary = HoursCalculator::week(attendanceWeek(array_fill(0, 6, [480, 480]), '2026-03-02'), $shift, 2026);
 
-    expect($summary)->toEqual(new WeekSummary(2880, 0, 0, 0, 0, [], []));
-})->with([ShiftType::Day, ShiftType::Night, ShiftType::Mixed]);
+    expect($summary)->toEqual($expected);
+})->with([
+    'day' => [ShiftType::Day, new WeekSummary(2880, 0, 0, 0, 0, [], [])],
+    'night: 1 h a day' => [ShiftType::Night, new WeekSummary(2520, 360, 360, 0, 0, [OverLimit::OvertimeDaysOver4], ['2026-03-02' => 60, '2026-03-03' => 60, '2026-03-04' => 60, '2026-03-05' => 60, '2026-03-06' => 60, '2026-03-07' => 60])],
+    'mixed: 30 min a day' => [ShiftType::Mixed, new WeekSummary(2700, 180, 180, 0, 0, [OverLimit::OvertimeDaysOver4], ['2026-03-02' => 30, '2026-03-03' => 30, '2026-03-04' => 30, '2026-03-05' => 30, '2026-03-06' => 30, '2026-03-07' => 30])],
+]);
+
+it('keeps a night day within its 7 hours all ordinary, to the minute', function (int $worked, int $overtime): void {
+    expect(HoursCalculator::week(attendanceWeek([[$worked, 480]]), ShiftType::Night, 2027)->overtimeMinutes)->toBe($overtime);
+})->with(['7 h' => [420, 0], 'a minute more' => [421, 1]]);

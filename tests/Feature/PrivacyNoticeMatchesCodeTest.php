@@ -136,10 +136,13 @@ it('says what the workers\' app keeps on the phone and what a push says', functi
     $store = (string) file_get_contents($root.'/resources/js/hooks/use-offline-store.ts');
 
     expect($text)->toContain('La app de las personas trabajadoras')
-        ->toContain('Tiene un aviso en Humetría')->and($worker)->toContain('Tiene un aviso en Humetría')
+        ->toContain('Registro de jornada')->and($worker)->toContain("title: 'Registro de jornada'")
+        ->and($text)->toContain('Tiene un aviso nuevo')->and($worker)->toContain("title: 'Tiene un aviso nuevo'")
+        ->and($text)->not->toContain('aviso en Humetría')
         ->toContain('Recursos Humanos revisó una de sus marcas')->and($worker)->toContain('Recursos Humanos revisó una de sus marcas')
         ->toContain('Respondieron su solicitud de corrección')->and($worker)->toContain('Respondieron su solicitud de corrección')
         ->and($text)->toContain('Tiene una encuesta pendiente')->and($worker)->toContain('Tiene una encuesta pendiente')
+        ->and($text)->toContain('con el título «Encuestas»')->and($worker)->toContain("title: 'Encuestas'")
         ->and($text)->not->toContain('de cuál de dos tipos')
         ->and($text)->toContain('almacenamiento del navegador del teléfono')->and($store)->toContain('indexedDB.open(')
         ->and($text)->toContain('nunca en segundo plano')

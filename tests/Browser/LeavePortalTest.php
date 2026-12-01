@@ -148,10 +148,13 @@ it('lets a person ask for days and see the request waiting', function (bool $dar
     expect(LeaveRequest::query()->sole()->only(['employee_id', 'note', 'working_days']))->toBe(['employee_id' => $portal['ana']->id, 'note' => 'Viaje familiar', 'working_days' => 9]);
 })->with($looks);
 
-/** A thumb on the grip, moved down by `by` px in ten steps and let go anywhere: it says whether the sheet is still open. */
+/**
+ * A thumb on the grip, moved down by `by` px in ten steps and let go anywhere: it says whether the sheet is still open.
+ * It takes a second, so it runs once (`runOnce()`): sent again, a second pull would answer the question the first one asked.
+ */
 function pullSheet(int $by): string
 {
-    return <<<JS
+    return runOnce(<<<JS
         () => new Promise((resolve) => {
             const open = () => document.querySelector('[data-sheet-grip]') !== null;
             if (!open()) { resolve(false); return; }
@@ -168,7 +171,7 @@ function pullSheet(int $by): string
             };
             setTimeout(move, 30);
         })
-        JS;
+        JS);
 }
 
 // On a phone the form is a sheet from the bottom that the thumb pulls down to close (BottomSheet); a short pull goes back.
@@ -184,7 +187,7 @@ it('closes the sheet of a request when it is pulled down from its grip, and keep
         ->assertMissing('[role="dialog"]')
         // Opened again, it starts in place, not where it was let go.
         ->press('Pedir días')
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(document.querySelector("[data-bottom-sheet] > div")).transform)), 500))', true)
+        ->assertScript(eventually('() => ["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(document.querySelector("[data-bottom-sheet] > div")).transform)'), true)
         ->keys('[data-bottom-sheet]', 'Escape')
         ->assertMissing('[role="dialog"]')
         // Esc closes it too, and the focus goes back to the button that opened it.
@@ -210,11 +213,11 @@ it('asks before a pull or Esc throws away what a person wrote in the sheet', fun
         ->assertScript(pullSheet(260), true)
         ->assertSee('¿Descartar los cambios?')
         ->assertSee('Lo que escribió se pierde si cierra ahora.')
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(document.querySelector("[data-bottom-sheet] > div")).transform)), 500))', true)
+        ->assertScript(eventually('() => ["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(document.querySelector("[data-bottom-sheet] > div")).transform)'), true)
         ->press('Seguir editando')
         ->assertValue('#leave-note', 'Viaje familiar')
         // Once the question has gone (until then Esc is still its own), Esc asks the same.
-        ->assertScript('() => new Promise((resolve) => setTimeout(() => resolve(document.querySelectorAll("[role=dialog]").length), 400))', 1)
+        ->assertScript(eventually('() => document.querySelectorAll("[role=dialog]").length === 1'), true)
         ->keys('#leave-note', 'Escape')
         ->assertSee('¿Descartar los cambios?')
         ->press('Descartar')

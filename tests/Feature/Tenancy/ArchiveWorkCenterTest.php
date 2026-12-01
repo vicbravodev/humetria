@@ -21,7 +21,7 @@ it('lives at /admin/{slug}/work-centers/{id}/archive and /restore', function ():
 it('sends guests to the login', function (string $action): void {
     $workCenter = WorkCenter::factory()->create();
 
-    $this->post(route("tenant.work-centers.{$action}", [$workCenter->tenant, $workCenter->id]))->assertRedirect(route('login'));
+    $this->post(route("tenant.work-centers.{$action}", [$workCenter->tenant, $workCenter->id]))->assertRedirect(route('company.login', $workCenter->tenant->slug));
 })->with(['archive', 'restore']);
 
 it('archives a work center without deleting it', function (): void {

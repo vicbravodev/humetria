@@ -57,6 +57,23 @@ function panelCompany(): string
     return '/admin/acme';
 }
 
+it('offers no «Ver todos» in «Atiende primero» to whoever has no inbox', function (): void {
+    visit(panelCompany())
+        ->assertSeeIn('[aria-labelledby="urgent"]', 'Atiende primero')
+        ->assertMissing('[aria-labelledby="urgent"] a[href$="/pending"]');
+});
+
+it('sends from «Atiende primero» to the whole of Pendientes', function (): void {
+    $url = panelCompany();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]));
+
+    visit($url)
+        ->assertSeeIn('[aria-labelledby="urgent"] a[href$="/pending"]', 'Ver todos')
+        ->click('[aria-labelledby="urgent"] a[href$="/pending"]')
+        ->assertScript(pathBecomes('/admin/acme/pending'), true)
+        ->assertNoJavaScriptErrors();
+});
+
 // Rediseño v2 (board V2-Panel): what is urgent, where each route goes by center, the next step and the week.
 it('shows the panel as the redesign draws it, in both themes and on a phone', function (bool $dark, bool $mobile): void {
     visitPage('dashboard', panelCompany(), $dark, $mobile)
@@ -117,8 +134,11 @@ it('scrolls the sidebar on a short screen without a scrollbar, fading the edge t
     $nav = 'document.querySelector(\'[data-sidebar="content"]\')';
     $state = "() => [getComputedStyle({$nav}).scrollbarWidth, {$nav}.hasAttribute('data-more-above'), {$nav}.hasAttribute('data-more-below')].join(' ')";
 
-    // Every family open, so the list is longer than the screen.
-    $page->click('Cumple la norma')->click('Escucha a tu gente')->click('Ordena tu operación');
+    // Three groups open, so the list is longer than a short screen; the last opens lower down, so start again at the top.
+    foreach (['Personas', 'Tiempo', 'Cumplimiento'] as $group) {
+        $page->click("[data-sidebar=\"group-label\"] >> text={$group}");
+    }
+    $page->assertScript("() => { {$nav}.scrollTop = 0; return new Promise((resolve) => requestAnimationFrame(() => resolve(true))); }", true);
 
     resizeTo($page, 1440, 560)->assertScript("() => {$nav}.scrollHeight > {$nav}.clientHeight", true)
         ->assertScript($state, 'none false true');
@@ -129,7 +149,7 @@ it('scrolls the sidebar on a short screen without a scrollbar, fading the edge t
 
 it('tightens the rows of the sidebar to 36 px on a screen 900 px tall or less, each still touched 44 px tall', function (): void {
     $page = visitPage('dashboard', panelCompany());
-    $page->click('Cumple la norma');
+    $page->click('[data-sidebar="group-label"] >> text=Cumplimiento');
     // The heights of the rows in view (a tool, a family), and the rows shorter than 44 px that a touch 3 px above them
     // misses: the touch reaches past what shows only if nothing clips it.
     $rows = <<<'JS'
@@ -208,13 +228,19 @@ it('fills the width up to 1440 px and centers the page beyond it', function (boo
 })->with(['light' => false, 'dark' => true]);
 
 // Board 40 (V4-Menu-Roles): on a phone the menu becomes a bar at the bottom with Panel, Normas, Quejas and Más.
-it('folds the menu into a bottom bar on a phone, role-aware like the sidebar', function (): void {
-    $page = visit(panelCompany())->on()->mobile();
+it('folds the menu into a bottom bar on a phone: Panel, Pendientes with its count, and Más', function (): void {
+    $url = panelCompany();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20'), pendingRow('vacations', '2026-11-21')]));
+    $page = visit($url)->on()->mobile();
 
     $chip = '() => document.querySelector(\'nav[aria-label="Menú principal"] [data-chip="current"]\')?.parentElement.textContent';
 
     $page->assertSeeIn('nav[aria-label="Menú principal"]', 'Panel')
-        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Quejas')
+        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Pendientes')
+        ->assertDontSeeIn('nav[aria-label="Menú principal"]', 'Normas')
+        ->assertDontSeeIn('nav[aria-label="Menú principal"]', 'Quejas')
+        // What waits, counted on the tab: the test's two and the company's own, a Guía I to channel and Hugo's accident notice.
+        ->assertSeeIn('nav[aria-label="Menú principal"] a[href$="/pending"]', '4')
         // «Más» opens the whole menu, so the top bar carries no second menu button.
         ->assertScript('() => getComputedStyle(document.querySelector(\'[data-sidebar="trigger"]\')).display', 'none')
         // A bar of frosted glass over the page, with a chip under the tab of where the person is.
@@ -222,20 +248,36 @@ it('folds the menu into a bottom bar on a phone, role-aware like the sidebar', f
         ->assertScript($chip, 'Panel')
         // Moving to another page cross-fades only its content: the bar and Humi are their own layers, so the content never covers them.
         ->assertScript('() => [getComputedStyle(document.querySelector(\'nav[aria-label="Menú principal"]\')).viewTransitionName, getComputedStyle(document.querySelector(\'button[aria-label="Abrir a Humi"]\')).viewTransitionName].join(" ")', 'tab-bar humi')
-        ->click('Normas')
-        ->click('[role="menu"] a[href$="/seating"]')
-        ->assertScript(pathBecomes('/admin/acme/seating'), true)
-        ->assertPathIs('/admin/acme/seating')
-        // Ley Silla is one of the standards: the chip glides to Normas.
-        ->assertScript($chip, 'Normas')
+        ->click('nav[aria-label="Menú principal"] a[href$="/pending"]')
+        ->assertScript(pathBecomes('/admin/acme/pending'), true)
+        // The chip glides to Pendientes.
+        ->assertScript("() => ({$chip})().includes('Pendientes')", true)
         ->click('Más')
-        ->assertSeeIn('[data-mobile="true"]', 'Centros de trabajo')
+        ->assertSeeIn('[data-mobile="true"]', 'Personas')
         ->assertNoJavaScriptErrors();
 });
 
-it('leaves room between each label of the bottom bar and the edge of its pill, even «Operación»', function (): void {
-    visit(panelCompany())->on()->mobile()
-        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Operación')
+it('keeps Pendientes and its count on the bar while the next page brings its own', function (): void {
+    $url = panelCompany();
+    $page = visit($url)->on()->mobile();
+    $tab = 'nav[aria-label="Menú principal"] a[href$="/pending"]';
+
+    $page->assertSeeIn($tab, '2')
+        // From here on, any moment the tab or its count is missing is remembered.
+        ->assertScript("() => { window.lostPending = false; new MutationObserver(() => { if (! document.querySelector('{$tab}')?.textContent.includes('2')) { window.lostPending = true; } }).observe(document.body, { subtree: true, childList: true, characterData: true }); return true; }", true)
+        ->click('Ver ruta')
+        ->assertScript("() => ! location.pathname.endsWith('/admin/acme')", true)
+        ->assertSeeIn($tab, '2')
+        ->assertScript('() => window.lostPending', false)
+        ->assertNoJavaScriptErrors();
+});
+
+it('leaves room between each label of the bottom bar and the edge of its pill, even «Pendientes»', function (): void {
+    $url = panelCompany();
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]));
+
+    visit($url)->on()->mobile()
+        ->assertSeeIn('nav[aria-label="Menú principal"]', 'Pendientes')
         ->assertScript(<<<'JS'
             () => [...document.querySelectorAll('nav[aria-label="Menú principal"] a, nav[aria-label="Menú principal"] button')].every((tab) => {
                 const range = document.createRange();
@@ -264,24 +306,24 @@ it('shows five centers in «Dónde vas» and sends the rest to the whole list wi
         ->assertScript('() => document.querySelector(\'#routes ~ * a[href$="/work-centers"]\') !== null', true);
 });
 
-it('groups the sidebar by the families of tools the landing offers', function (): void {
+it('groups the sidebar by area of HR', function (): void {
     visit(panelCompany())
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Cumple la norma · Escucha a tu gente · Ordena tu operación')
-        // Every family's name reads whole, with its count beside it.
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Personas · Talento · Tiempo · Pagos · Cumplimiento · Escucha · Empresa')
+        // Every group's name reads whole, with its count beside it.
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"] span:first-of-type\')].every((name) => name.scrollWidth <= name.clientWidth)', true)
-        // Each family is told by its icon too, besides the chevron that folds it.
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '2 2 2')
-        ->click('Cumple la norma')
+        // A group has no icon of its own (each of its entries has one): only the chevron that folds it.
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '1 1 1 1 1 1 1')
+        ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         ->assertSeeIn('[data-sidebar="sidebar"]', 'Ley Silla')
         ->assertNoJavaScriptErrors();
 });
 
-it('folds every family of tools until it is opened, and opens on arriving the one of the page', function (): void {
+it('folds every group until it is opened, and opens on arriving the one of the page', function (): void {
     $sidebar = 'document.querySelector(\'[data-sidebar="sidebar"]\')';
     $page = visit(panelCompany())
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false false false false')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", false)
-        ->click('Cumple la norma')
+        ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         // It unfolds, it does not pop: its tools grow in with the design system's ease-out.
         ->assertScript('() => document.querySelector(\'[data-sidebar="group"] [data-slot="collapsible-content"][data-state="open"]\').getAnimations().some((animation) => animation.animationName === "collapsible-down")', true)
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", true)
@@ -290,11 +332,11 @@ it('folds every family of tools until it is opened, and opens on arriving the on
         // Open, the count goes back to NOM-035 itself.
         ->assertMissing('[data-sidebar="group-badge"]')
         ->assertSeeIn('[data-sidebar="menu-badge"]', '1')
-        ->click('Cumple la norma')
+        ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", false);
 
     openPath($page, '/admin/acme/seating')
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'true false false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false true false false')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", true)
         ->assertNoJavaScriptErrors();
 });
@@ -313,10 +355,12 @@ it('closes the phone\'s whole menu on the way to the page picked in it, sliding 
         ->click('nav[aria-label="Menú principal"] button:has-text("Más")')
         // The menu and its veil are layers of their own, so the page fading in never paints over them while they leave.
         ->assertScript("() => [getComputedStyle({$sheet}).viewTransitionName, getComputedStyle(document.querySelector('[data-slot=\"sheet-overlay\"]')).viewTransitionName].join(' ')", 'sidebar sheet-overlay')
+        // Centros de trabajo is under «Empresa», folded until it is opened.
+        ->click('[data-mobile="true"] [data-sidebar="group-label"] >> text=Empresa')
         ->click('[data-mobile="true"] >> text=Centros de trabajo')
         ->assertScript(pathBecomes('/admin/acme/work-centers'), true)
         ->assertPathIs('/admin/acme/work-centers')
-        ->assertScript("() => new Promise((resolve) => setTimeout(() => resolve({$sheet} === null), 600))", true)
+        ->assertScript(eventually("() => {$sheet} === null"), true)
         ->assertNoJavaScriptErrors();
 });
 

@@ -69,7 +69,8 @@ it('reaches the work centers from the sidebar', function (): void {
     $url = signInToPanel();
 
     visit($url)
-        ->click('Centros de trabajo')
+        ->click('[data-sidebar="group-label"] >> text=Empresa')
+        ->click('[data-sidebar="sidebar"] >> text=Centros de trabajo')
         ->assertScript(pathBecomes('/admin/acme/work-centers'), true)
         ->assertPathIs('/admin/acme/work-centers')
         ->assertSee('Aún no hay centros de trabajo');

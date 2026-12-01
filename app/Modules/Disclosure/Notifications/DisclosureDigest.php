@@ -19,6 +19,14 @@ final class DisclosureDigest extends Notification implements MailBag, ShouldQueu
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @param  list<string>  $lines
      * @param  array{confirmed: int, total: int, pending: int}  $confirmations  the people asked to confirm the policies in force
@@ -49,7 +57,7 @@ final class DisclosureDigest extends Notification implements MailBag, ShouldQueu
             $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company])->subject('Resumen de tu política y su difusión')->greeting('Hola')
                 ->line("Esto espera tu atención en la política de prevención y su difusión de {$this->company->tradeName}:");
 
-            return $this->lines($mail)->action('Abrir Humetría', $this->url);
+            return $this->lines($mail)->action('Abrir el panel', $this->url);
         }
 
         // While people are missing (board V4-Correos-2): how many, and one button to remind them.

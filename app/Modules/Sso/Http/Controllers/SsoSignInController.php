@@ -11,6 +11,7 @@ use App\Modules\Sso\Actions\OpenSsoSignIn;
 use App\Modules\Sso\Exceptions\SsoSignInFailed;
 use App\Modules\Sso\Support\OidcProviders;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Support\CompanySignIn;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final class SsoSignInController extends Controller
 {
     private const string GENERIC = 'No pudimos iniciar tu sesión con SSO. Si el problema sigue, pide ayuda a quien administra tu cuenta.';
 
-    public function discover(Request $request, FindSsoCompany $find, OidcProviders $providers): RedirectResponse|Response
+    public function discover(Request $request, FindSsoCompany $find, OidcProviders $providers, CompanyRegistry $companies): RedirectResponse|Response
     {
         $email = $request->string('email')->toString();
 
@@ -39,7 +40,7 @@ final class SsoSignInController extends Controller
 
         $slug = $find->handle($email);
 
-        return $slug === null ? $this->refused('unknown_domain', null) : Inertia::location(route('sso.start', $slug));
+        return $slug === null ? $this->refused('unknown_domain', null, $request, $companies) : Inertia::location(route('sso.start', $slug));
     }
 
     public function start(Request $request, #[RouteParameter('tenant')] string $company, CompanyRegistry $companies, OpenSsoSignIn $open, OidcProviders $providers): RedirectResponse
@@ -53,7 +54,7 @@ final class SsoSignInController extends Controller
         try {
             $redirect = $providers->for($connection, $request, $nonce)->redirect();
         } catch (SsoSignInFailed $failed) {
-            return $this->refused($failed->reason, $brief->id);
+            return $this->refused($failed->reason, $brief->id, $request, $companies);
         }
 
         $request->session()->put(['sso.tenant_id' => $brief->id, 'sso.nonce' => $nonce]);
@@ -67,43 +68,55 @@ final class SsoSignInController extends Controller
         $nonce = $request->session()->pull('sso.nonce');
 
         if (! is_string($tenantId) || ! is_string($nonce)) {
-            return $this->refused('no_sign_in_started', null);
+            return $this->refused('no_sign_in_started', null, $request, $companies);
         }
 
         $connection = $open->handle($tenantId);
 
         if ($connection === null) {
-            return $this->refused('not_available', $tenantId);
+            return $this->refused('not_available', $tenantId, $request, $companies);
         }
 
         try {
             $user = $complete->handle($tenantId, $providers->for($connection, $request, $nonce)->identity());
         } catch (SsoSignInFailed $failed) {
-            return $this->refused($failed->reason, $tenantId);
+            return $this->refused($failed->reason, $tenantId, $request, $companies);
         } catch (InvalidStateException) {
-            return $this->refused('invalid_state', $tenantId);
+            return $this->refused('invalid_state', $tenantId, $request, $companies);
         }
 
+        // A session the person had already opened with their password (and second factor) stays as wide as it was.
+        $alreadyIn = Auth::id() === $user->id;
         Auth::login($user);
         $request->session()->regenerate();
-        $this->remember($request, $user->id, $tenantId);
+        $this->remember($request, $user->id, $tenantId, $alreadyIn);
 
         return redirect()->intended(route('tenant.dashboard', $companies->find($tenantId)->slug ?? ''));
     }
 
-    /** Marks the company in this session, for this person only: what another person's sign-in left is dropped. */
-    private function remember(Request $request, int $userId, string $tenantId): void
+    /**
+     * Marks the company in this session, for this person only: what another person's sign-in left is dropped. A session the
+     * provider opened is confined to the companies whose providers vouched for the person (RequireSsoWhenEnforced): a provider
+     * speaks for its own company, never for the rest of the account.
+     */
+    private function remember(Request $request, int $userId, string $tenantId, bool $alreadyIn): void
     {
-        $kept = $request->session()->get('sso.user_id') === $userId ? $request->session()->get('sso.tenants') : [];
+        $same = $request->session()->get('sso.user_id') === $userId;
+        $kept = $same ? $request->session()->get('sso.tenants') : [];
         $tenants = is_array($kept) ? array_values(array_filter($kept, is_string(...))) : [];
+        $confined = ! $alreadyIn || ($same && $request->session()->get('sso.confined') === true);
 
-        $request->session()->put(['sso.user_id' => $userId, 'sso.tenants' => array_values(array_unique([...$tenants, $tenantId]))]);
+        $request->session()->put(['sso.user_id' => $userId, 'sso.tenants' => array_values(array_unique([...$tenants, $tenantId])), 'sso.confined' => $confined]);
     }
 
-    private function refused(string $reason, ?string $tenantId): RedirectResponse
+    /** Back to the sign-in it started from: the company's own when it was this company's (M4), the general one otherwise. */
+    private function refused(string $reason, ?string $tenantId, Request $request, CompanyRegistry $companies): RedirectResponse
     {
         Log::info('sso.sign_in_failed', ['tenant_id' => $tenantId, 'reason' => $reason]);
 
-        return to_route('login')->withErrors(['sso' => self::GENERIC]);
+        $slug = CompanySignIn::slug($request->session());
+        $own = $slug !== null && $tenantId !== null && $companies->find($tenantId)?->slug === $slug;
+
+        return ($own ? to_route('company.login', $slug) : to_route('login'))->withErrors(['sso' => self::GENERIC]);
     }
 }

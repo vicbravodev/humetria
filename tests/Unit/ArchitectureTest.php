@@ -111,13 +111,23 @@ arch('form requests live only in Http\Requests namespaces')
  */
 $moduleInternals = array_merge([], ...array_map(internalNamespacesOf(...), modules()));
 
-foreach (['App\Models', 'App\Http', 'App\Actions', 'App\Concerns', 'App\Providers'] as $sharedNamespace) {
+foreach (['App\Models', 'App\Http', 'App\Actions', 'App\Concerns', 'App\Providers', 'App\Contracts', 'App\Data'] as $sharedNamespace) {
     if ($moduleInternals !== []) {
         arch("{$sharedNamespace} does not depend on module internals")
             ->expect($sharedNamespace)
             ->not->toUse($moduleInternals);
     }
 }
+
+// The kernel's own contracts and data (the inbox of Pendientes, the geolocation of an address) keep the modules' rules.
+arch('kernel contracts are interfaces')
+    ->expect('App\Contracts')
+    ->toBeInterfaces();
+
+arch('kernel data objects are readonly')
+    ->expect('App\Data')
+    ->classes()
+    ->toBeReadonly();
 
 foreach (modules() as $module) {
     arch("{$module} contracts are interfaces")
@@ -289,3 +299,26 @@ it('keeps the single display zone out of the modules that read zones per center'
 
     expect($readers)->toBe([]);
 })->with(['Attendance']);
+
+/*
+ * Nothing in the app writes straight to the process's stderr or stdout: in production they are the logs, which take events through
+ * Log (redacted, `modulo.accion`), never a dump of a person's data. A debug line left behind fails here. Streamed downloads use
+ * `php://output`, which is the response, and the logging channel's `php://stderr` lives in config/, not in app/.
+ */
+it('never writes to the process\'s stderr or stdout from the app', function (): void {
+    $writers = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2).'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
+            $code = (string) file_get_contents($file->getPathname());
+
+            foreach (['STDERR', 'STDOUT', 'php://stderr', 'php://stdout'] as $stream) {
+                if (str_contains($code, $stream)) {
+                    $writers[] = str_replace(dirname(__DIR__, 2).'/', '', $file->getPathname())." ({$stream})";
+                }
+            }
+        }
+    }
+
+    expect($writers)->toBe([]);
+});

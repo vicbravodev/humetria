@@ -13,6 +13,8 @@ type Props = {
     token: string;
     email: string;
     name: string;
+    /** The company the person joins: whom they will enter with this email. */
+    tradeName: string;
     passwordRules: string;
 };
 
@@ -21,12 +23,13 @@ export default function AcceptInvitationForm({
     token,
     email,
     name,
+    tradeName,
     passwordRules,
 }: Props) {
     return (
         <>
             <AuthHeading title="Crea tu cuenta">
-                Con este correo entrarás a Humetría.
+                Con este correo entrarás a {tradeName}.
             </AuthHeading>
 
             <Form

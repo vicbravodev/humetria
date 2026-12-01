@@ -174,5 +174,5 @@ it('shows the board to whoever reads the disclosure and closes it to the rest', 
 ]);
 
 it('sends a guest to sign in', function (): void {
-    $this->get(route('tenant.disclosure.index', $this->tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.disclosure.index', $this->tenant))->assertRedirect(route('company.login', $this->tenant->slug));
 });

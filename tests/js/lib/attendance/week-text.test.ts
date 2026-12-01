@@ -235,7 +235,7 @@ describe('confirmBlock, with marks that wait in the phone', () => {
 
     it('says what to do in the line under the button', () => {
         expect(confirmBlockText({ reason: 'queued_marks', dates: [] })).toBe(
-            'Tiene marcas sin enviar en este teléfono. Abra Humetría con internet para enviarlas antes de confirmar.',
+            'Tiene marcas sin enviar en este teléfono. Abra la app con internet para enviarlas antes de confirmar.',
         );
     });
 });

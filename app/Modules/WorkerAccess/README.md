@@ -113,10 +113,13 @@ El worker se compila aparte (`npm run build:sw`, `PWA_WORKER=sw`) a `public/buil
 herramientas; un sindicato recibe 404. `view-worker-access` (owner, hr, viewer) lo ve; `manage-worker-access` (owner, hr)
 actúa. Por persona: con llave, invitada (un enlace `issued` que aún abre) o sin invitar; sus llaves, respaldo y último uso.
 Acciones: invitar (`IssueAccessLink`), invitar a un centro (`InviteCenter`, un job `SendWorkerInvitation` por persona sin
-llave ni invitación vigente; las sin correo se cuentan), reemitir (`ReissueAccess`, CUJ 7: en una transacción revoca todas
+llave ni invitación vigente, con 3 intentos; si el envío falla, el enlace se revoca y la persona vuelve a «sin invitar»; quien no
+tiene correo pero sí celular recibe la invitación por WhatsApp si la empresa puede mandarla, y las que nada alcanza se cuentan),
+reemitir (`ReissueAccess`, CUJ 7: en una transacción revoca todas
 las llaves con `reissued`, mueve `valid_after`, anula sus enlaces y emite uno nuevo) y revocar una llave (`RevokeCredential`,
-`revoked_by_hr`: deja de verificar; no cierra sesiones, para eso está reemitir). Para una persona sin correo el enlace se
-muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issued`, `delivered_by_rh`) guarda quién lo mostró.
+`revoked_by_hr`: deja de verificar, mueve `valid_after` para cerrar toda sesión abierta de la persona y revoca sus llaves de
+dispositivo con la misma razón). Para una persona a quien no alcanza ningún canal (sin correo
+y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issued`, `delivered_by_rh`) guarda quién lo mostró.
 
 ## Contratos
 
@@ -124,11 +127,13 @@ muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issu
 - `WorkerLinks`: `home()` y `to($route, $parameters)`, direcciones de la persona sin credencial.
 - `WorkerInvitations::send($employeeId, $issuedBy): InvitationOutcome`: RH emite el enlace (`sent`, `without_email` con
   el enlace para mostrarlo una vez, `unavailable`).
-  La invitación (`IssueAccessLink`) sale por los canales de la empresa (`ChannelPicker`): por WhatsApp (`worker_invite_v1`,
-  con un mensaje apartado del cupo) cuando la empresa lo pone primero y `WHATSAPP_WORKER_INVITE=true` (Meta la aprobó); si no,
+  La invitación (`IssueAccessLink`) sale por los canales de la empresa (`ChannelPicker`): por WhatsApp (`worker_invite_v2`,
+  con un mensaje apartado del cupo) cuando la empresa lo pone primero y `WHATSAPP_WORKER_INVITE=true`; si no,
   o sin cupo, por correo, que sale aunque ningún canal llegue a la persona. El token del enlace se deriva de su id y de
   `APP_KEY` (`WorkerAccessLink::tokenFor`), para que el job de WhatsApp lo reconstruya (`Support/WorkerInvitationLinks`); solo
-  se guarda su hash. Si WhatsApp falla, `Listeners/FallBackToMail` manda por correo el mismo enlace (sin rotarlo), salvo en la
+  se guarda su hash; si `APP_KEY` rotó desde que salió, el token ya no coincide y no sale ni por WhatsApp ni por correo
+  (`worker_access.link_token_unrecoverable`): RH lo emite de nuevo. Si WhatsApp falla, `Listeners/FallBackToMail` manda
+  por correo el mismo enlace (sin rotarlo), salvo en la
   demo, que ya lo mandó por correo. El botón abre `access/{token}` (`worker.link.short`, `ShortLinkController`): busca el enlace
   en cualquier empresa y redirige a `worker.link.show` sin gastarlo; uno que no abre da la pantalla de enlace que no sirve.
 - `PortalNotices::send(PortalNotice): ?string`: un aviso del portal (una respuesta, un recordatorio) por el canal con que la

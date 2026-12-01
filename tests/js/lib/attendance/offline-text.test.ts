@@ -38,14 +38,14 @@ describe('the texts of a mark made without a connection', () => {
         );
         expect(alreadyRecordedText()).toBe('Ya estaba registrada.');
         expect(OPEN_ONLINE_SEND).toBe(
-            'Abra Humetría con internet para enviar su marca.',
+            'Abra la app con internet para enviar su marca.',
         );
-        expect(OPEN_ONLINE).toBe('Abra Humetría con internet');
+        expect(OPEN_ONLINE).toBe('Abra la app con internet');
         expect(LOSS_WARNING).toBe(
             'Si borra los datos de la app antes de que se envíe, esta marca se pierde.',
         );
         expect(FEW_TICKETS).toBe(
-            'Pocos boletos: abra Humetría con internet para recibir más.',
+            'Pocos boletos: abra la app con internet para recibir más.',
         );
     });
 

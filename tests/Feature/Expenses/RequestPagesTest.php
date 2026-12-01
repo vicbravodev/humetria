@@ -46,7 +46,7 @@ beforeEach(function (): void {
     $this->boss = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Beto Ruiz']);
     $this->ana = Employee::factory()->reportingTo($this->boss)->create(['name' => 'Ana Solís', 'email' => 'ana@acme.test']);
     $this->caro = Employee::factory()->reportingTo($this->boss)->create(['name' => 'Caro Luz']);
-    $this->carla = memberOf($this->tenant, TenantRole::Accounting);
+    $this->carla = accountantOf($this->tenant);
     $this->hotel = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Hospedaje']);
 });
 
@@ -313,7 +313,7 @@ it('releases from the panel the amount accounting typed, or all that was approve
 it('keeps the owner deciding in place of accounting in the audit trail', function (): void {
     $request = panelRequest($this->ana, RequestStatus::AwaitingAccounting);
 
-    $this->actingAs(ownerOf($this->tenant))->post(route('tenant.expenses.requests.reject', [$this->tenant, $request]), ['reason' => 'Sin presupuesto este mes.'])
+    $this->actingAs(inRoster(ownerOf($this->tenant), $this->tenant))->post(route('tenant.expenses.requests.reject', [$this->tenant, $request]), ['reason' => 'Sin presupuesto este mes.'])
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Solicitud rechazada.']);
 
     expect($request->refresh()->status)->toBe(RequestStatus::Rejected)

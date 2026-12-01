@@ -23,15 +23,21 @@ se puede activar SSO; si se quita el último, se apaga. Cambiar de proveedor no 
 1. `GET admin/sso/{slug}` (o `POST admin/sso/discover` desde el login, por el dominio del correo): discovery del `issuer`
    configurado; manda al proveedor con `state`, `nonce` y PKCE (Socialite guarda `state` y el verificador en la sesión). Empresa
    inexistente, sin el módulo, apagada, suspendida o sin dominio verificado: el mismo 404.
-2. `GET admin/sso/callback`: cambia el código por tokens (cliente HTTP de Laravel; secreto en el cuerpo) y valida el ID token
+2. Antes de pedirle algo al proveedor desde el servidor (discovery y endpoint de tokens), su nombre debe resolver solo a IPs
+   públicas (`Contracts/HostAddresses`, DNS en `Support/DnsHostAddresses`): una red interna, el loopback o un nombre que no
+   resuelve dan `provider_not_public`, y ninguna de las dos peticiones sigue redirecciones (SSRF).
+3. `GET admin/sso/callback`: cambia el código por tokens (cliente HTTP de Laravel; secreto en el cuerpo) y valida el ID token
    (`Support/IdToken`): `iss`, `aud`, `exp`, `nonce`. La firma no se revisa: el token llega directo del endpoint de tokens por TLS
    a cambio de nuestro código y secreto (OIDC Core §3.1.3.7). Si algún día se usa otro flujo, agregar JWKS.
-3. `Actions/CompleteSsoSignIn`: correo **verificado por el proveedor** (`email_verified`, o `xms_edov` de Entra), de un dominio
+4. `Actions/CompleteSsoSignIn`: correo **verificado por el proveedor** (`email_verified`, o `xms_edov` de Entra), de un dominio
    **verificado de esa empresa**, de alguien que **ya es miembro**. Nunca crea cuentas y nunca deja entrar al personal de Humetría.
    Todo fallo es la misma pantalla («No pudimos iniciar tu sesión con SSO…»); el motivo solo va al log (`sso.sign_in_failed`,
    `reason`), sin correo.
-4. Entra sin pasar por la contraseña, el segundo factor ni las llaves: el proveedor es quien autentica. La sesión recuerda las
-   empresas por las que esa persona entró (`sso.user_id`, `sso.tenants`). Otros módulos preguntan si la sesión entró por SSO
+5. Entra sin pasar por la contraseña, el segundo factor ni las llaves: el proveedor es quien autentica. Decisión de Victor
+   (2026-11-30): no se pide además el 2FA de Humetría; el MFA es del proveedor, y la sesión queda confinada a sus empresas. La sesión recuerda las
+   empresas por las que esa persona entró (`sso.user_id`, `sso.tenants`) y, si fue el SSO quien abrió la sesión, la **confina**
+   a esas empresas (`sso.confined`; `Tenancy\Support\ReachableCompanies` en `ResolveTenant` y en `/admin`): cualquier otra empresa de la cuenta responde 404 y no se lista hasta entrar con contraseña y 2FA (el
+   proveedor de A habla por A, nunca por B). Una sesión ya abierta con contraseña que pasa por el SSO no se estrecha. Otros módulos preguntan si la sesión entró por SSO
    con `Contracts/SsoSession` (Encuestas no abre el Modo tableta desde una: el proveedor dejaría entrar a la siguiente persona
    sin contraseña).
 

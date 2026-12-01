@@ -25,7 +25,7 @@ it('lives at /admin/{company}/privacy', function (): void {
 });
 
 it('sends guests to the login', function (): void {
-    $this->get(route('tenant.privacy.edit', 'acme'))->assertRedirect(route('login'));
+    $this->get(route('tenant.privacy.edit', 'acme'))->assertRedirect(route('company.login', 'acme'));
 });
 
 it('shows the owner the minimum the company applies, and that it follows the platform', function (): void {

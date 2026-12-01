@@ -6,6 +6,7 @@ import DashboardRoutes from '@/components/tenancy/dashboard-routes';
 import DashboardUrgencies from '@/components/tenancy/dashboard-urgencies';
 import DashboardWeek from '@/components/tenancy/dashboard-week';
 import { greeting, panelSummary } from '@/lib/dashboard';
+import { index as pendingIndex } from '@/routes/tenant/pending';
 import type {
     CenterRoutes,
     DashboardSummary,
@@ -13,6 +14,7 @@ import type {
     Urgency,
     WeekItem,
 } from '@/types';
+import { usePendingCount } from '@/hooks/use-pending-count';
 
 type Props = {
     /** "Viernes 30 de octubre", in Mexico City. */
@@ -32,6 +34,7 @@ type Props = {
  */
 export default function Dashboard(props: Props) {
     const { auth, tenant } = usePage().props;
+    const pending = usePendingCount();
 
     return (
         <>
@@ -45,7 +48,14 @@ export default function Dashboard(props: Props) {
                 {props.hasWorkCenters ? (
                     <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_340px]">
                         <div className="flex min-w-0 flex-col gap-8">
-                            <DashboardUrgencies items={props.urgencies} />
+                            <DashboardUrgencies
+                                items={props.urgencies}
+                                more={
+                                    pending === null || tenant === null
+                                        ? undefined
+                                        : pendingIndex(tenant.slug)
+                                }
+                            />
                             <DashboardRoutes
                                 centers={props.centers}
                                 norms={props.norms}

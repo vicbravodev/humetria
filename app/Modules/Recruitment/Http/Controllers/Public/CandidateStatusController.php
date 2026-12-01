@@ -6,15 +6,18 @@ namespace App\Modules\Recruitment\Http\Controllers\Public;
 
 use App\Modules\Recruitment\Actions\AnswerOffer;
 use App\Modules\Recruitment\Actions\FileDataRequest;
+use App\Modules\Recruitment\Actions\LeaveTalentPool;
 use App\Modules\Recruitment\Actions\OpposeAi;
 use App\Modules\Recruitment\Actions\RenewTalentPool;
 use App\Modules\Recruitment\Actions\WithdrawApplication;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Http\Middleware\ResolveCareersTenant;
+use App\Modules\Recruitment\Http\Requests\CandidateDataRequestRequest;
 use App\Modules\Recruitment\Http\Requests\CandidateLinkRequest;
 use App\Modules\Recruitment\Jobs\SendCandidateLink;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\CandidateStatusPage;
@@ -90,9 +93,15 @@ final readonly class CandidateStatusController
         return $this->answer($request, $company, $offer, false, $answer);
     }
 
-    public function dataRequest(Request $request, string $company, FileDataRequest $file): RedirectResponse
+    /**
+     * An ARCO request from the personal link. The page sends the ones with the person's words in the background: no session
+     * keeps a validation error here, so those answer in JSON (422 when refused); the plain button follows the redirect.
+     */
+    public function dataRequest(CandidateDataRequestRequest $request, string $company, FileDataRequest $file): RedirectResponse|JsonResponse
     {
-        return $this->asCandidate($request, $company, $file->handle(...));
+        $redirect = $this->asCandidate($request, $company, fn (Candidate $candidate): DataRequest => $file->handle($candidate, $request->type(), $request->details()));
+
+        return $request->expectsJson() ? response()->json(['filed' => true], 201)->header('Cache-Control', 'no-store, private') : $redirect;
     }
 
     public function opposeAi(Request $request, string $company, OpposeAi $oppose): RedirectResponse
@@ -106,17 +115,25 @@ final readonly class CandidateStatusController
         return $this->asCandidate($request, $company, $renew->handle(...));
     }
 
+    /** «Salir de la bolsa de talento»: at once, with no step of RH. */
+    public function leaveTalentPool(Request $request, string $company, LeaveTalentPool $leave): RedirectResponse
+    {
+        return $this->asCandidate($request, $company, $leave->handle(...));
+    }
+
     /** The same answer whether the email is a candidate's or not: the link, if any, leaves by the queue. */
     public function requestLink(CandidateLinkRequest $request): JsonResponse
     {
-        // The candidate of the email before its possible duplicates: the link reaches the same inbox either way.
-        $candidate = Candidate::query()->whereNull('blocked_at')->where('email', $request->email())->orderBy('possible_duplicate')->orderBy('created_at')->first();
+        // Every candidate of the email still in force, the newest first: a second application not yet merged by RH is its
+        // own candidate with its own link, all reaching the same inbox. Five at most, since anyone may file applications in
+        // someone else's name.
+        $candidates = Candidate::query()->whereNull('blocked_at')->where('email', $request->email())->latest()->limit(5)->get(['id', 'tenant_id']);
 
-        if ($candidate !== null) {
+        foreach ($candidates as $candidate) {
             SendCandidateLink::dispatch($candidate->tenant_id, $candidate->id);
         }
 
-        Log::info('recruitment.candidate_link_requested', ['matched' => $candidate !== null]);
+        Log::info('recruitment.candidate_link_requested', ['matched' => $candidates->isNotEmpty()]);
 
         return response()->json(['requested' => true], 202)->header('Cache-Control', 'no-store, private');
     }

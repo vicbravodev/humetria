@@ -11,6 +11,8 @@
 <p>{{ $line }}</p>
 @endforeach
 @isset($actionText)
+{{-- A company's link into its panel goes through its own sign-in (M4), which takes the person there. --}}
+@php($actionUrl = \App\Support\CompanySignInLink::to($actionUrl, ($company ?? null)?->slug))
 <x-mail::action>
 <x-mail::button :url="$actionUrl">{{ $actionText }}</x-mail::button>
 </x-mail::action>

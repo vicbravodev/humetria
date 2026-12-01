@@ -10,6 +10,8 @@
     // The one link of the person to everything of theirs (their portal), when the email goes to a person of the company.
     'portalUrl' => null,
 ])
+{{-- The seal takes to the landing, measured by medium and nothing of whose email it was; noreferrer, as every linked seal. --}}
+@php($sealUrl = url('/').'/?utm_source=sello&utm_medium=correo&utm_campaign=hecho-con&utm_content=correo')
 <x-mail::layout :preheader="$preheader">
 <x-slot:header>
 @if ($company?->brandColor)
@@ -57,7 +59,7 @@ a.button.button-primary { background-color: {{ $accent->light }}; border-bottom:
 @if ($portalUrl)
 <p class="reason">Todo lo suyo, en un solo lugar: <a href="{{ $portalUrl }}">Su portal</a>.</p>
 @endif
-<p class="seal">hecho con <strong>humetría</strong></p>
+<p class="seal"><a href="{{ $sealUrl }}" target="_blank" rel="noopener noreferrer">hecho con <strong>humetría</strong></a></p>
 @if (! $company)
 <p class="legal">Humetría{{ config('mail.legal.address') ? ' · '.config('mail.legal.address') : '' }}@if (config('mail.legal.privacy_url')) · <a href="{{ config('mail.legal.privacy_url') }}">Aviso de privacidad</a>@endif</p>
 @endif

@@ -6,6 +6,7 @@ use App\Modules\Assistant\Support\ToolRegistry;
 use App\Modules\Assistant\Tools\GetCampaignProgress;
 use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Assistant\Tools\GetFirstSteps;
+use App\Modules\Assistant\Tools\GetMyPending;
 use App\Modules\Assistant\Tools\GetRecruitmentStatus;
 use App\Modules\Assistant\Tools\GetRiskResults;
 use App\Modules\Assistant\Tools\ListPendingActions;
@@ -30,7 +31,7 @@ beforeEach(function (): void {
     $this->scope = assistantScopeIn($this->a);
 });
 
-it('gives the eight tools of Humi for a scope', function (): void {
+it('gives the nine tools of Humi for a scope', function (): void {
     $tools = resolve(ToolRegistry::class)->for($this->scope);
 
     expect(array_map(fn (Tool $tool): string => $tool::class, $tools))->toBe([
@@ -42,6 +43,7 @@ it('gives the eight tools of Humi for a scope', function (): void {
         GetFirstSteps::class,
         OfferChoices::class,
         GetRecruitmentStatus::class,
+        GetMyPending::class,
     ]);
 });
 
@@ -86,7 +88,7 @@ it('does not offer a tool of a module the company does not have, and offers it a
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['sso', 'nom037'], CarbonImmutable::now(config('app.display_timezone')));
 
     // A tool that reads two norms stays while the company has either; the one only of NOM-035 does not come back.
-    expect($offered())->toBe([GetComplianceOverview::class, ListPendingActions::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class]);
+    expect($offered())->toBe([GetComplianceOverview::class, ListPendingActions::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class, GetMyPending::class]);
 });
 
 it('offers the compliance overview to a company with only Reclutamiento or only Ingresos, with the line of each', function (string $module): void {
@@ -94,7 +96,7 @@ it('offers the compliance overview to a company with only Reclutamiento or only 
 
     $offered = array_map(fn (Tool $tool): string => $tool::class, resolve(ToolRegistry::class)->for($this->scope));
 
-    expect($offered)->toBe([GetComplianceOverview::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class, GetRecruitmentStatus::class])
+    expect($offered)->toBe([GetComplianceOverview::class, SearchRegulations::class, GetFirstSteps::class, OfferChoices::class, GetRecruitmentStatus::class, GetMyPending::class])
         ->and(array_column(toolCard(GetComplianceOverview::class, $this->scope)['rows'], 'key'))->toContain($module);
 })->with(['recruitment', 'onboarding']);
 

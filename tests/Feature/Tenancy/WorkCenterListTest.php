@@ -25,7 +25,7 @@ it('lives at /admin/{slug}/work-centers', function (): void {
 it('sends guests to the login', function (): void {
     $tenant = Tenant::factory()->create();
 
-    $this->get(route('tenant.work-centers.index', $tenant))->assertRedirect(route('login'));
+    $this->get(route('tenant.work-centers.index', $tenant))->assertRedirect(route('company.login', $tenant->slug));
 });
 
 it('lists the active work centers of the company by name, with their address in one line', function (): void {

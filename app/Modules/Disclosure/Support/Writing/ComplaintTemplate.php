@@ -47,7 +47,7 @@ final readonly class ComplaintTemplate implements WrittenTemplate
     {
         return [
             new Question('channels', 'Quejas', '¿Por dónde puede alguien presentar una queja o denuncia?', [
-                new Field('channels', 'Por dónde', ['channel' => 'El canal de quejas de Humetría, también sin dar su nombre', 'hr' => 'Con Recursos Humanos, en persona o por correo', 'person' => 'Con una persona de confianza designada', 'committee' => 'Con la Comisión de seguridad e higiene'], multiple: true, default: ['channel']),
+                new Field('channels', 'Por dónde', ['channel' => 'El canal de quejas de la empresa, también sin dar su nombre', 'hr' => 'Con Recursos Humanos, en persona o por correo', 'person' => 'Con una persona de confianza designada', 'committee' => 'Con la Comisión de seguridad e higiene'], multiple: true, default: ['channel']),
             ], 'Elige todos los que vas a ofrecer.'),
         ];
     }

@@ -115,7 +115,7 @@ it('answers every other unusable address with the same bare 404', function (stri
 
     $response = openChannelPage($this, $code)->assertNotFound();
 
-    $response->assertInertia(fn (Assert $page) => $page->component('complaints-public/unavailable')->where('reason', 'invalid')->where('company', null));
+    $response->assertInertia(fn (Assert $page) => $page->component('complaints-public/unavailable')->where('reason', 'invalid')->where('company', null)->where('brand', null));
 })->with(['unknown', 'malformed', 'never activated', 'blocked company']);
 
 it('takes the code in any case and ignores spaces around it', function (): void {
@@ -184,4 +184,31 @@ it('does not tell the page who handles the complaints, or how many', function ()
     $response = openChannelPage($this)->assertOk();
 
     expect(json_encode($response->viewData('page')['props']))->not->toContain($this->owner->email)->not->toContain($this->owner->name);
+});
+
+it('wears the brand of the company of the channel (its name, logo and accent) and adds nothing of the person', function (): void {
+    $this->tenant->update(['brand_color' => '#e91e63', 'logo_path' => 'logos/acme/a.png', 'logo_width' => 120, 'logo_height' => 40]);
+
+    $response = openChannelPage($this)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('brand.name', 'Acme Industrial')
+            ->where('brand.initials', 'AI')
+            ->where('brand.logo.width', 120)
+            ->has('brand.css'));
+
+    $props = $response->viewData('page')['props'];
+    $brand = json_decode((string) json_encode($props['brand']), true);
+
+    expect(array_keys($brand))->toBe(['name', 'initials', 'logo', 'darkLogo', 'css'])
+        ->and(array_keys($props))->toEqualCanonicalizing(['name', 'brand', 'code', 'company', 'procedure', 'acknowledgeWithinDays', 'resolveWithinDays', 'types', 'kinds', 'categories', 'descriptionLimits', 'alternative', 'ticket', 'today'])
+        ->and((string) $response->getContent())->toContain('<style id="brand-accent"')
+        ->not->toContain(MARKER_IP)->not->toContain(MARKER_AGENT);
+});
+
+it('wears the brand on the follow-up page too, and none where no company was found', function (): void {
+    $this->get('/c/'.$this->channel->access_code.'/follow-up')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('brand.name', 'Acme Industrial'));
+
+    $this->get('/c/0000000000000000')->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->where('brand', null));
 });

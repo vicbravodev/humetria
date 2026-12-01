@@ -34,7 +34,7 @@ use Throwable;
  * onto a candidate the company already has: an email it knows becomes a new candidate, flagged as a possible duplicate, with
  * its own CV, consents and personal link, which RH merges (MergeCandidates). The known one keeps their CV, their
  * opposition to the AI, their link and, if blocked, their block. An email that already applied to this vacancy records
- * nothing more. A knockout answer that does not pass is flagged, never rejected: a person decides. The text of the files is
+ * nothing more; one that withdrew it, or was blocked, applies anew. A knockout answer that does not pass is flagged, never rejected: a person decides. The text of the files is
  * read after the commit, in the queue.
  */
 final readonly class Apply
@@ -170,11 +170,15 @@ final readonly class Apply
             ->contains(fn (VacancyQuestion $question): bool => ! in_array($answers[$question->id] ?? null, is_array($question->knockout_answer) ? $question->knockout_answer : [], true));
     }
 
-    /** The application this email already made to the vacancy, by whichever of its candidates. */
+    /**
+     * The application this email already made to the vacancy, by whichever of its candidates still in force. One the person
+     * withdrew, or of a candidate the retention blocked, is not one: applying again is a new application. One rejected or
+     * hired still is.
+     */
     private function earlier(Vacancy $vacancy, string $email): ?Application
     {
-        return Application::query()->where('vacancy_id', $vacancy->id)
-            ->whereIn('candidate_id', Candidate::query()->select('id')->where('email', mb_strtolower(trim($email))))
+        return Application::query()->where('vacancy_id', $vacancy->id)->where('disposition', '<>', Disposition::Withdrawn)
+            ->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('blocked_at')->where('email', mb_strtolower(trim($email))))
             ->first();
     }
 }

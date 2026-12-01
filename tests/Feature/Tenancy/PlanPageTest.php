@@ -36,7 +36,7 @@ it('lives at /admin/{company}/plan', function (): void {
 it('sends guests to the login', function (): void {
     Tenant::factory()->create(['slug' => 'acme']);
 
-    $this->get(route('tenant.plan', 'acme'))->assertRedirect(route('login'));
+    $this->get(route('tenant.plan', 'acme'))->assertRedirect(route('company.login', 'acme'));
 });
 
 it('shows the owner the plan, the limits with what is used, and the tools', function (): void {

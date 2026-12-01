@@ -75,11 +75,11 @@ final readonly class OfflineMarkPages
     }
 
     /**
-     * The deliveries whose mark counts and nobody reviewed yet.
+     * The deliveries whose mark counts and nobody reviewed yet (the tab «Por verificar», and Pendientes).
      *
      * @return Builder<AttendanceOfflineMark>
      */
-    private static function pending(): Builder
+    public static function pending(): Builder
     {
         return AttendanceOfflineMark::query()->where('outcome', 'accepted')->whereIn(
             'mark_id',

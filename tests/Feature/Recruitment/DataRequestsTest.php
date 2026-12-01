@@ -118,6 +118,7 @@ function arcoExport(Candidate $candidate): TestResponse
 it('export contains everything and is audited', function (): void {
     arcoProcess($this);
     DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id]);
+    DataRequest::factory()->answered()->create(['tenant_id' => $this->a->id, 'candidate_id' => $this->itzel->id, 'type' => 'rectification', 'details' => 'Mi celular cambió.', 'received_at' => now()->addMinute()]);
 
     $response = arcoExport($this->itzel)->assertOk()->assertHeader('Content-Type', 'application/zip');
     $entries = arcoEntries($response->streamedContent());
@@ -144,6 +145,8 @@ it('export contains everything and is audited', function (): void {
         ->and(array_column($data['consentimientos'], 'finalidad'))->toBe(['Bolsa de talento'])
         ->and(array_column($data['archivos'], 'tipo'))->toEqualCanonicalizing(['CV', 'CV', 'Adjunto'])
         ->and($data['solicitudes'][0]['tipo'])->toBe('Acceso a sus datos')
+        ->and($data['solicitudes'][0]['detalle'])->toBeNull()
+        ->and($data['solicitudes'][1]['detalle'])->toBe('Mi celular cambió.')
         ->and(array_column($data['archivos'], 'archivo'))->toEqualCanonicalizing(['archivos/cv.pdf', 'archivos/cv (2).pdf', 'archivos/licencia.pdf']);
     // Who else took part is theirs, not the candidate's: no interviewer nor user of the company.
     expect($entries['datos.json'])->not->toContain('user:')->not->toContain((string) $this->owner->email);

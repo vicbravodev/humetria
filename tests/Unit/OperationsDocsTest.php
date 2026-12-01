@@ -218,3 +218,40 @@ it('gives in the PWA manual the figures the code has', function (): void {
         expect(str_contains($manual, $figure))->toBeTrue("The PWA manual does not say «{$figure}»");
     }
 });
+
+it('names in each runbook the commands and routes it tells the operator to use, as the code spells them', function (): void {
+    $console = repoFile('routes/console.php').repoFile('app/Console/Commands/CreateSuperadmin.php');
+    $routes = repoFile('routes/operations.php');
+
+    foreach ([
+        'docs/operations/app-key.md' => ['organization:rehash-identity-documents', 'APP_PREVIOUS_KEYS', 'PASSKEYS_USER_HANDLE_SECRET'],
+        'docs/operations/respaldo-y-restauracion.md' => ['pg_restore', 'horizon', 'scheduler'],
+        'docs/operations/despliegue.md' => ['migrate --force', 'HUMETRIA_TAG', 'respaldo-y-restauracion.md'],
+        'docs/operations/alta-de-empresa.md' => ['humetria:create-superadmin', 'Activa hasta'],
+        'docs/operations/correo-dominio.md' => ['SPF', 'DKIM', 'DMARC', 'MAIL_MAILER=resend'],
+        'docs/operations/salud.md' => ['/health', '503', 'schedule.heartbeat'],
+    ] as $runbook => $names) {
+        foreach ($names as $name) {
+            expect(repoFile($runbook))->toContain($name);
+        }
+    }
+
+    expect($console)->toContain("'organization:rehash-identity-documents'")->toContain("'humetria:create-superadmin'")
+        ->and($routes)->toContain("Route::get('health'");
+});
+
+it('documents in the storage manual every variable of R2 and every disk it moves, and the volume points to it', function (): void {
+    $manual = repoFile('docs/operations/storage.md');
+    preg_match_all("/env\\('((?:R2_[A-Z_]+)|(?:[A-Z_]+_DISK))'/", repoFile('config/filesystems.php'), $variables);
+
+    $variables = array_unique($variables[1]);
+
+    expect($variables)->toHaveCount(16); // the default disk, the nine of the modules and the six of R2
+
+    foreach ($variables as $variable) {
+        expect(str_contains($manual, $variable))->toBeTrue("The storage manual does not mention {$variable}");
+    }
+
+    expect($manual)->toContain('humetria-storage')->toContain('rclone')->toContain('geoip')
+        ->and(repoFile('compose.production.yaml'))->toContain('docs/operations/storage.md');
+});

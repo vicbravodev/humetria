@@ -592,7 +592,7 @@ involucrados (si los hay), fecha de ocurrencia y descripción» (num. 6.5).
 **Qué hacemos.** Tres tipos: queja por una práctica, denuncia de violencia laboral y aviso 6.5. La violencia se clasifica en
 hostigamiento, acoso y malos tratos (4.12); las prácticas, en cargas o jornadas, responsabilidades poco claras, falta de
 formación, falta de reconocimiento, falta de comunicación o participación, discriminación y otra (4.6, 7.3, 8.1 c y 8.2 a 2).
-La lista se rotula «clasificación de Humetría» y la persona puede no escoger. Otros marcos legales (por ejemplo, protocolos de
+La lista se rotula como una clasificación para ordenar los casos (sin nombrar a la plataforma: el canal es el de la empresa) y la persona puede no escoger. Otros marcos legales (por ejemplo, protocolos de
 acoso sexual) pueden aplicar a lo que se reporte; el texto de ayuda lo menciona sin citar artículos.
 
 **Qué dice la norma.** Violencia laboral: «actos de hostigamiento, acoso o malos tratos» (num. 4.12). Entorno organizacional
@@ -616,7 +616,9 @@ asigna a encargadas con rol RH; contra la dirección o el dueño, no a quien tie
 encargadas del centro o de la empresa (sin centro, a las de toda la empresa). Si una opción no tiene a nadie independiente
 que la reciba, el formulario **no la acepta** y ofrece la vía externa (la Dirección General de Inspección Federal del
 Trabajo): aceptarla y entregarla a la persona señalada daría una falsa protección. El panel muestra cuántas personas
-recibirían cada opción. El canal abierto no puede quedarse sin nadie que lo atienda.
+recibirían cada opción. El canal abierto no puede quedarse sin nadie que lo atienda. Quien pasa a ser la persona contra
+la que es un caso, o deja de poder atender quejas (cambio de rol, un rol propio que pierde el permiso o el permiso
+quitado), deja de tener esos casos: vuelven a contar como «sin asignar» en el canal y se reasignan desde ahí.
 
 **Límite honesto.** La plataforma no puede proteger de quien controla toda la empresa: un dueño puede quitar a las
 encargadas. Por eso los cambios en la lista quedan en la bitácora, se avisa a las demás y se ofrece designar a una persona
