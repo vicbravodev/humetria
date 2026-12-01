@@ -46,7 +46,7 @@ final readonly class AccessController
     {
         $outcome = $issue->handle($request->employeeId(), ($request->user() ?? abort(401))->id);
 
-        return $this->delivered($outcome, $request->employeeId(), 'Enviamos la invitación al correo de :name.', null);
+        return $this->delivered($outcome, $request->employeeId(), 'Enviamos la invitación a :name.', null);
     }
 
     /** CUJ 7: every key and session of the person stops, and a new link goes to them (or to RH, once, without email). */
@@ -57,7 +57,7 @@ final readonly class AccessController
         return $this->delivered(
             $outcome,
             $request->employeeId(),
-            'Reemitimos el acceso de :name: sus llaves y sesiones dejaron de servir y le enviamos un enlace nuevo a su correo.',
+            'Reemitimos el acceso de :name: sus llaves y sesiones dejaron de servir y le enviamos un enlace nuevo.',
             'Reemitimos el acceso de :name: sus llaves y sesiones dejaron de servir.',
         );
     }
@@ -72,7 +72,7 @@ final readonly class AccessController
         return back();
     }
 
-    /** Stops one key at once: it no longer enters nor marks. A lost phone is a reissue, which also ends the sessions. */
+    /** Stops one key at once, with the sessions and the device keys of the person: it no longer enters nor marks. A lost phone is a reissue. */
     public function revoke(mixed $tenant, string $credential, RevokeCredential $revoke): RedirectResponse
     {
         Gate::authorize('manage-worker-access');
@@ -98,6 +98,12 @@ final readonly class AccessController
         abort_if($outcome->status === InvitationOutcome::UNAVAILABLE, 404);
         $name = $this->people->find($employeeId)->name ?? '';
 
+        if ($outcome->status === InvitationOutcome::HAS_KEY) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => "{$name} ya tiene una llave. Si la perdió, reemite su acceso: sus llaves dejan de servir y verás el enlace nuevo."]);
+
+            return back();
+        }
+
         if ($outcome->url === null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => str_replace(':name', $name, $sent)]);
         } else {
@@ -120,8 +126,9 @@ final readonly class AccessController
         return implode(' ', array_filter([
             match ($sent) {
                 0 => 'No enviamos ninguna invitación.',
-                1 => 'Enviamos 1 invitación.',
-                default => "Enviamos {$sent} invitaciones.",
+                // Queued, not yet delivered: whom an email fails is left without a link, as not invited.
+                1 => 'Estamos enviando 1 invitación.',
+                default => "Estamos enviando {$sent} invitaciones.",
             },
             match ($withLink) {
                 0 => null,

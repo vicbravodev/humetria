@@ -39,6 +39,9 @@ esperando a la persona: un comprobante rechazado y ninguno por revisar) → `app
 - **Nadie aprueba su propia solicitud**: quien es de contabilidad, o el último jefe de su cadena, la deja a otro integrante
   o al dueño. Excepción: el dueño que pide sin nadie más con `approve-expenses-accounting` decide lo suyo en el paso de
   contabilidad (recibe su aviso); queda en la bitácora como `expenses.decided_by_owner` con `own: true`.
+  Quien decide en contabilidad se distingue de quien pidió solo por la plantilla: una persona activa de la empresa con su
+  mismo correo (`AccountingStep::ownIds`). Sin ella, no decide nada ni ve pendientes, y la solicitud le dice por qué
+  (`unlinked`); el dueño decide cuando nadie más de contabilidad puede (auditoría 2026-11-30, money A4).
 - `view-expenses` (dueño, RH, lector, contabilidad) lee; `manage-expenses` (dueño, RH) configura y exporta el CSV.
 
 Niveles, umbral, días del plan B, plazo de comprobación y bloqueo de anticipos son **por empresa** (`expense_settings`);
@@ -53,7 +56,8 @@ Las partidas de una solicitud rechazada o cancelada quedan anuladas (`voided_at`
 La revisión del panel muestra el PDF o la foto del comprobante abierto con `?inline=1` en la misma ruta autorizada de
 descarga: se sirve `inline`, enmarcable solo por su propio origen (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`)
 y auditado igual; el XML nunca se sirve para verse (se lee como texto). El estado ante el SAT se consulta en segundo plano (`VerifyCfdi`, contrato `CfdiVerifier`): es informativo y **nunca
-bloquea**. Sin factura: foto o PDF, la partida queda no deducible.
+bloquea** (criterio C-10). Sin factura: foto o PDF, la partida queda no deducible, y el mismo archivo (su SHA-256 tal como llegó, `receipt_sha256`) no
+comprueba dos partidas vivas de la empresa (`receipt_used`).
 
 ## Lo que lee de otros módulos
 

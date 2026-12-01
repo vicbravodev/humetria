@@ -13,7 +13,6 @@ use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
-use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Illuminate\Http\UploadedFile;
@@ -132,7 +131,7 @@ it('logs no reason along accounting rejecting an advance', function (): void {
     workIn($tenant = Tenant::factory()->create());
     $request = ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $tenant->id]);
 
-    resolve(RejectRequest::class)->handle($request->id, Decider::accountant(memberOf($tenant, TenantRole::Accounting)->id), 'No pagamos consultas al oncólogo');
+    resolve(RejectRequest::class)->handle($request->id, Decider::accountant(accountantOf($tenant)->id), 'No pagamos consultas al oncólogo');
 
     expect(File::get($this->logPath))->toContain('"expenses.advance_rejected"')->not->toContain('oncólogo');
 });
@@ -142,7 +141,7 @@ it('logs no reason along accounting rejecting a receipt', function (): void {
     $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $tenant->id]);
     $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id]);
 
-    resolve(ReviewLine::class)->handle($line->id, false, Decider::accountant(memberOf($tenant, TenantRole::Accounting)->id), 'Es la receta del oncólogo');
+    resolve(ReviewLine::class)->handle($line->id, false, Decider::accountant(accountantOf($tenant)->id), 'Es la receta del oncólogo');
 
     expect(File::get($this->logPath))->toContain('"expenses.receipt_reviewed"')->not->toContain('oncólogo');
 });

@@ -12,8 +12,9 @@
 # - Las variables salen del .env que Dokploy escribe junto a este archivo (pestaña Environment).
 #   Plantilla: .env.production.example.
 # - Dominio (pestaña Domains de Dokploy, TLS automático con Traefik): web -> APP_URL, puerto 8080.
-# - Los archivos (logos, evidencias, base de GeoIP) viven en el volumen humetria-storage; los logs van a stderr en JSON
-#   (pestaña Logs de Dokploy).
+# - Los archivos de las empresas (evidencias, expedientes, CVs, comprobantes, logos) viven en Cloudflare R2: ver
+#   docs/operations/storage.md. El volumen humetria-storage guarda sólo la base de GeoIP (se regenera) y la copia de lo
+#   que había antes de R2. Los logs van a stderr en JSON (pestaña Logs de Dokploy).
 
 # Rotación de los logs de Docker: sin tope, el driver json-file crece hasta llenar el disco.
 x-logging: &logging

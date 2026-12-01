@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * The step of accounting on a whole advance (diseño §5.4): whoever approves as accounting, or the owner in its place, takes
  * it once, never what they asked for themself (save the owner with nobody else approving as accounting, final ruling #6),
+ * and only once the roster tells them apart from whoever asked: an active person of the company has their email (money A4),
  * and what they decided stays as a row of the request and in the audit trail (the owner's as `expenses.decided_by_owner`,
  * with `own` when it was theirs). A reimbursement is never decided whole: its receipts are.
  */
@@ -81,12 +82,25 @@ final readonly class AccountingStep
             : $this->audit->handle($released ? 'expenses.advance_released' : 'expenses.advance_rejected', $request, $metadata);
     }
 
-    /** Whether the user is the person who asked: the same email, whatever its case. */
+    /**
+     * Whether the user may be the person who asked (money A4): their email, whatever its case, is the asker's; or the roster
+     * cannot tell them apart, since no active person of the company has it, and so it fails closed.
+     */
     public function askedBy(int $userId, string $employeeId): bool
     {
-        $email = $this->members->find($userId)->email ?? null;
+        $own = $this->ownIds($userId);
 
-        return $email !== null && in_array($employeeId, $this->roster->idsByEmail($email), true);
+        return $own === [] || in_array($employeeId, $own, true);
+    }
+
+    /**
+     * The active people of the company with the user's email: at most one (employees_tenant_email_unique).
+     *
+     * @return list<string>
+     */
+    public function ownIds(int $userId): array
+    {
+        return $this->roster->idsByEmail($this->members->find($userId)->email ?? '');
     }
 
     /**
@@ -105,17 +119,20 @@ final readonly class AccountingStep
      */
     public function own(ExpenseRequest $request, Decider $by): array
     {
-        return $by->isOwner && $by->userId !== null && $this->askedBy($by->userId, $request->employee_id) ? ['own' => true] : [];
+        return $by->isOwner && $by->userId !== null && in_array($request->employee_id, $this->ownIds($by->userId), true) ? ['own' => true] : [];
     }
 
-    /** The owner, with nobody else who approves as accounting: whoever else holds it has another email. */
+    /**
+     * The owner, with nobody else who may decide as accounting: whoever else holds it has another email and the roster tells
+     * them apart; one it cannot decides nothing, so the owner decides in their place and the company is never stuck (A4).
+     */
     public function ownerAlone(int $userId): bool
     {
         $member = $this->members->find($userId);
         $email = mb_strtolower($member->email ?? '');
 
         return $member?->role->key === 'owner'
-            && ! array_any($this->members->holding('approve-expenses-accounting'), fn (MemberSummary $holder): bool => mb_strtolower($holder->email) !== $email);
+            && ! array_any($this->members->holding('approve-expenses-accounting'), fn (MemberSummary $holder): bool => mb_strtolower($holder->email) !== $email && $this->roster->idsByEmail($holder->email) !== []);
     }
 
     /** @throws AlreadyDecided when it is no longer in one of `$statuses` once it is ours */

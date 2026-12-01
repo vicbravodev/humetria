@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Support;
 
+use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -28,7 +29,7 @@ final readonly class AccessPages
     /** with_key: a key in use; invited: no key in use and a link RH issued that still opens; not_invited: the rest. */
     private const array VIEWS = ['all', 'with_key', 'invited', 'not_invited'];
 
-    public function __construct(private Roster $roster, private WorkCenters $workCenters, private WorkerCredentials $credentials) {}
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private WorkerCredentials $credentials, private ChannelPicker $channels) {}
 
     /**
      * @return array<string, mixed>
@@ -58,6 +59,8 @@ final readonly class AccessPages
                 'jobTitle' => $person->jobTitle,
                 'center' => $names[$person->workCenterId] ?? '—',
                 'hasEmail' => $person->email !== null,
+                // Without email, the invitation still reaches them by WhatsApp when the company may send it (M5).
+                'reachableByWhatsApp' => $person->email === null && $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v2')) !== [],
                 'status' => $states[$person->id] ?? 'not_invited',
                 'link' => isset($links[$person->id]) ? self::link($links[$person->id]) : null,
                 'keys' => $keys[$person->id] ?? [],

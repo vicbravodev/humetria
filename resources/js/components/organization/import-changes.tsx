@@ -39,7 +39,7 @@ export default function ImportChanges({
                             className="group px-5 py-3"
                             open={changes.length <= OPEN_UP_TO}
                         >
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium">
+                            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
                                 <span>{person.name}</span>
                                 <span className="flex items-center gap-2 text-sm font-normal text-muted-foreground">
                                     {countOf(
