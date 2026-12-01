@@ -268,3 +268,12 @@ it('gives the Postgres of the weekly mutation run room for the locks of dropping
         ->toContain('pg_isready')
         ->and($steps[$raise]['env']['POSTGRES_CONTAINER'] ?? null)->toBe('${{ job.services.postgres.id }}');
 });
+
+it('keeps a Playwright trace of each browser test that fails in the CI and uploads it', function (): void {
+    $steps = (array) (workflowJobs('tests.yml')['browser']['steps'] ?? []);
+    $tests = collect($steps)->first(fn (array $step): bool => str_contains((string) ($step['run'] ?? ''), '--testsuite=Browser'));
+    $upload = collect($steps)->first(fn (array $step): bool => ($step['with']['path'] ?? null) === 'tests/Browser/Traces');
+
+    expect($tests['env']['BROWSER_TRACE'] ?? null)->toBe('1')
+        ->and($upload['if'] ?? null)->toBe('failure()');
+});

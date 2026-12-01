@@ -276,6 +276,9 @@ jobs:
         timeout-minutes: 15
         # Three processes, not the four of composer test:browser: on the 4 cores of the runner, four Chromium, four PHP and
         # Postgres fought for the CPU and steps timed out at random.
+        # Each test records a Playwright trace, kept only when it fails (tests/Pest.php, BROWSER_TRACE).
+        env:
+          BROWSER_TRACE: '1'
         run: php artisan test --testsuite=Browser --parallel --processes=3 --shard=${{ matrix.shard }}/8 --log-junit=junit-browser-${{ matrix.shard }}.xml
 
       # The time of each test class this shard measured (docs/testing.md, «Los shards»).
@@ -293,6 +296,16 @@ jobs:
         with:
           name: browser-screenshots-${{ matrix.shard }}
           path: tests/Browser/Screenshots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # What the browser did up to the failure, step by step: `npx playwright show-trace <file>.zip`.
+      - name: Traces of the failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-traces-${{ matrix.shard }}
+          path: tests/Browser/Traces
           if-no-files-found: ignore
           retention-days: 7
 

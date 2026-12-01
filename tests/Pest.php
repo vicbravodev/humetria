@@ -65,6 +65,13 @@ pest()->beforeEach(function (): void {
 // which a busy runner ran out of now and then (a click, a calendar day). It waits longer, it asserts nothing less.
 pest()->browser()->timeout(15_000);
 
+// BROWSER_TRACE=1 records a Playwright trace of each browser test (every step, the DOM, the network) and keeps it only when
+// the test fails, in tests/Browser/Traces (open it with `npx playwright show-trace`). The CI turns it on: a failure that
+// does not happen here comes with what the browser did. Pest's own --trace does not pass through `artisan test`.
+if (getenv('BROWSER_TRACE') === '1') {
+    Pest\Browser\Playwright\Playwright::setShouldTrace();
+}
+
 /*
 |--------------------------------------------------------------------------
 | Functions
