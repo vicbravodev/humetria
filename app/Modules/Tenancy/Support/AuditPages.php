@@ -238,6 +238,7 @@ final class AuditPages
         'ended_by' => 'Terminó', // @pest-mutate-ignore: RemoveArrayItem
         'training_id' => 'Capacitación', // @pest-mutate-ignore: RemoveArrayItem
         'topic_count' => 'Temas', // @pest-mutate-ignore: RemoveArrayItem
+        'person_can_mute' => 'La persona puede apagarlo', // @pest-mutate-ignore: RemoveArrayItem
         'attendee_count' => 'Asistentes', // @pest-mutate-ignore: RemoveArrayItem
         'notice_id' => 'Aviso', // @pest-mutate-ignore: RemoveArrayItem
         'checklist_id' => 'Lista de verificación', // @pest-mutate-ignore: RemoveArrayItem

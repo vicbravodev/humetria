@@ -136,6 +136,7 @@ const LABELS: Record<string, string> = {
     'sso.disabled': 'Inicio de sesión único desactivado',
     'tenancy.channel_enabled': 'WhatsApp activado',
     'tenancy.channel_disabled': 'WhatsApp desactivado',
+    'tenancy.notice_topics_saved': 'Temas de aviso actualizados',
     'messaging.opt_out_lifted': 'Persona volvió a recibir WhatsApp (ALTA)',
     'sso.enforced': 'Inicio de sesión único exigido',
     'sso.enforcement_lifted': 'Inicio de sesión único ya no se exige',

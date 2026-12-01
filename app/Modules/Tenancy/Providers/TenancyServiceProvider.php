@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Contracts\CompanyBranding;
 use App\Modules\Tenancy\Contracts\CompanyChannels;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Contracts\CompanyNoticeTopics;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
 use App\Modules\Tenancy\Contracts\CompanyTerm;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -34,6 +35,7 @@ use App\Modules\Tenancy\Support\CompanyTimezones;
 use App\Modules\Tenancy\Support\CompanyWorkCenters;
 use App\Modules\Tenancy\Support\DemoCompanyRegistry;
 use App\Modules\Tenancy\Support\EloquentCompanyChannels;
+use App\Modules\Tenancy\Support\EloquentCompanyNoticeTopics;
 use App\Modules\Tenancy\Support\ModuleStates;
 use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\ScreeningsPendingWork;
@@ -80,6 +82,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->bind(CompanyAccess::class, CompanyAccessReader::class);
         $this->app->bind(DemoCompanies::class, DemoCompanyRegistry::class);
         $this->app->bind(CompanyChannels::class, EloquentCompanyChannels::class);
+        $this->app->bind(CompanyNoticeTopics::class, EloquentCompanyNoticeTopics::class);
         $this->app->bind(CompanyTerm::class, TenantTerm::class);
     }
 
