@@ -8,6 +8,7 @@ use App\Modules\Recruitment\Enums\OfferStatus;
 use App\Modules\Recruitment\Jobs\SendOfferExpiring;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Support\BusinessDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,11 +19,12 @@ use Throwable;
 /**
  * Each morning (C-20), reminds the candidate of each offer sent that runs out on the second business day from today, on the
  * company's clock, once. RH picks any day for it to run out, so the reminder takes every day after the first business day up
- * to the end of the second: an offer that runs out on a weekend or a rest day goes with those of the next business day.
+ * to the end of the second: an offer that runs out on a weekend or a rest day goes with those of the next business day. The demo
+ * company is left out.
  */
 final readonly class RemindExpiringOffers
 {
-    public function __construct(private Companies $companies) {}
+    public function __construct(private Companies $companies, private DemoCompanies $demos) {}
 
     /**
      * @return int how many offers were reminded.
@@ -33,6 +35,10 @@ final readonly class RemindExpiringOffers
 
         foreach ($this->due()->withoutGlobalScopes()->distinct()->orderBy('tenant_id')->get(['tenant_id']) as $company) {
             $tenantId = $company->tenant_id;
+
+            if ($this->demos->isDemo($tenantId)) {
+                continue;
+            }
 
             try {
                 // Each in its own company, as the system.

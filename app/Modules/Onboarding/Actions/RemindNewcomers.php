@@ -13,6 +13,7 @@ use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Onboarding\Support\FirstDay;
 use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Support\BusinessDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Context;
@@ -23,7 +24,7 @@ use Throwable;
  * The daily reminders of Ingreso (criterio C-18), for every company that has the module: whoever still owes documents, every 3
  * business days since the file opened (or since the last reminder) and at most twice; whoever starts on the next business day,
  * once. Each file is marked before its reminder is queued, so running it again the same day reminds nobody twice. Days are
- * counted on the company's clock (app.display_timezone).
+ * counted on the company's clock (app.display_timezone). The demo company is left out.
  */
 final readonly class RemindNewcomers
 {
@@ -33,7 +34,7 @@ final readonly class RemindNewcomers
     /** Business days between one reminder of the documents and the next. */
     public const int DOCUMENTS_EVERY = 3;
 
-    public function __construct(private Companies $companies, private Newcomers $people, private FirstDay $firstDay) {}
+    public function __construct(private Companies $companies, private Newcomers $people, private FirstDay $firstDay, private DemoCompanies $demos) {}
 
     /**
      * @return int how many reminders were queued
@@ -45,6 +46,10 @@ final readonly class RemindNewcomers
 
         foreach ($companies as $company) {
             $tenantId = $company->tenant_id;
+
+            if ($this->demos->isDemo($tenantId)) {
+                continue;
+            }
 
             try {
                 // Each in its own company, as the system.

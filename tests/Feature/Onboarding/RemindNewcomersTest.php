@@ -174,6 +174,16 @@ it('reminds in every company with Ingreso, and none in one without it', function
     Log::shouldHaveReceived('info')->with('onboarding.newcomers_reminded', ['documents' => 2, 'firstDays' => 0])->once();
 });
 
+it('reminds nobody in the demo company', function (): void {
+    $demo = whatsAppFirstCompany(['trade_name' => 'Demo', 'slug' => 'demo', 'is_demo' => true]);
+    $person = Employee::factory()->create(['tenant_id' => $demo->id]);
+    $file = OnboardingFileFactory::new()->createOne(['tenant_id' => $demo->id, 'employee_id' => $person->id, 'created_at' => onboardingMexico('2026-11-30 10:00')]);
+    OnboardingDocumentFactory::new()->createOne(['tenant_id' => $demo->id, 'onboarding_file_id' => $file->id]);
+
+    expect(remindNewcomersOn('2026-12-03'))->toBe(1);
+    Queue::assertNotPushed(SendDocumentsReminder::class, fn (SendDocumentsReminder $job): bool => $job->tenantId === $demo->id);
+});
+
 it('tells the person by mail and WhatsApp how many documents they still owe, and opens «Mi ingreso»', function (): void {
     app()->call([new SendDocumentsReminder($this->tenant->id, $this->file->id), 'handle']);
 

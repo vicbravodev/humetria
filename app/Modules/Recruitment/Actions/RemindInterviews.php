@@ -7,6 +7,7 @@ namespace App\Modules\Recruitment\Actions;
 use App\Modules\Recruitment\Jobs\SendInterviewReminder;
 use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\DemoCompanies;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Context;
@@ -15,11 +16,11 @@ use Throwable;
 
 /**
  * Each morning (C-20), reminds the candidate of each interview of tomorrow, on the company's clock, that was not cancelled:
- * once, as `reminded_at` keeps it, until RescheduleInterview clears it. A company without Reclutamiento is left out.
+ * once, as `reminded_at` keeps it, until RescheduleInterview clears it. The demo company, or one without Reclutamiento, is left out.
  */
 final readonly class RemindInterviews
 {
-    public function __construct(private Companies $companies) {}
+    public function __construct(private Companies $companies, private DemoCompanies $demos) {}
 
     /**
      * @return int how many interviews were reminded.
@@ -30,6 +31,10 @@ final readonly class RemindInterviews
 
         foreach ($this->due()->withoutGlobalScopes()->distinct()->orderBy('tenant_id')->get(['tenant_id']) as $company) {
             $tenantId = $company->tenant_id;
+
+            if ($this->demos->isDemo($tenantId)) {
+                continue;
+            }
 
             try {
                 // Each in its own company, as the system.

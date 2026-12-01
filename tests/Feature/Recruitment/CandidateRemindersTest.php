@@ -161,6 +161,32 @@ it('reminds nothing in a company without Reclutamiento', function (): void {
         ->and(remindOffersOn('2026-12-01'))->toBe(0);
 });
 
+/** An application of the demo company, which writes by WhatsApp like Acme and has Reclutamiento. */
+function demoApplication(): Application
+{
+    workIn($demo = whatsAppFirstCompany(['trade_name' => 'Demo', 'slug' => 'demo', 'is_demo' => true]));
+    $application = Application::factory()->create(['tenant_id' => $demo->id]);
+    workIn(test()->tenant);
+
+    return $application;
+}
+
+it('reminds no interview of the demo company', function (): void {
+    $ours = reminderInterview($this->application, '2026-12-02 10:00');
+    reminderInterview(demoApplication(), '2026-12-02 10:00');
+
+    expect(remindInterviewsOn('2026-12-01'))->toBe(1);
+    Queue::assertPushed(SendInterviewReminder::class, fn (SendInterviewReminder $job): bool => $job->interviewId === $ours->id);
+});
+
+it('reminds no offer of the demo company', function (): void {
+    $ours = reminderOffer($this->application, '2026-12-03 18:00');
+    reminderOffer(demoApplication(), '2026-12-03 18:00');
+
+    expect(remindOffersOn('2026-12-01'))->toBe(1);
+    Queue::assertPushed(SendOfferExpiring::class, fn (SendOfferExpiring $job): bool => $job->offerId === $ours->id);
+});
+
 it('tells the candidate by mail and WhatsApp of the interview of tomorrow, with its hour', function (): void {
     $interview = reminderInterview($this->application, '2026-12-02 09:05', ['reminded_at' => now(), 'location' => 'Planta Apodaca']);
 
