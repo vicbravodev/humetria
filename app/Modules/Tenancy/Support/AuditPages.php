@@ -184,6 +184,9 @@ final class AuditPages
         'signed_letter' => 'Con carta firmada', // @pest-mutate-ignore: RemoveArrayItem
         'changed' => 'Campos cambiados', // @pest-mutate-ignore: RemoveArrayItem
         'fields' => 'Campos cambiados', // @pest-mutate-ignore: RemoveArrayItem
+        'data_request_id' => 'Solicitud', // @pest-mutate-ignore: RemoveArrayItem
+        'applications_withdrawn' => 'Postulaciones retiradas', // @pest-mutate-ignore: RemoveArrayItem
+        'candidates' => 'Fichas', // @pest-mutate-ignore: RemoveArrayItem
         'enabled' => 'Herramientas activadas', // @pest-mutate-ignore: RemoveArrayItem
         'disabled' => 'Herramientas quitadas', // @pest-mutate-ignore: RemoveArrayItem
         'amount_cents' => 'Monto', // @pest-mutate-ignore: RemoveArrayItem
