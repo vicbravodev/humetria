@@ -12,14 +12,18 @@ conexión y se entregan después, pero el kiosco con QR se queda sin servicio es
 
 ## 1. Qué hace promote.yml cada noche
 
-1. Lee qué commit corre en staging y cuál en producción (`<meta name="app-revision">` de cada landing).
-2. Si son el mismo, termina: no hay nada nuevo.
+1. Espera a que termine cualquier deploy a staging en curso (hasta 30 minutos).
+2. Lee qué commit corre en staging y cuál en producción (`<meta name="app-revision">` de cada landing). Si son el mismo, o si
+   ese commit ya se regresó una noche anterior (etiqueta `rejected`), termina sin hacer nada. Solo promueve commits que ya
+   están en `main`: un deploy a mano de otra rama a staging nunca llega a producción.
 3. Revisa staging desde fuera. Si staging está mal, no promueve y termina en rojo.
 4. Mueve `production` al commit de staging (las dos imágenes, `humetria` y `humetria-ssr`) y llama al webhook de Dokploy
    de producción.
 5. Revisa producción desde fuera, hasta 10 minutos.
-6. **Si falla**, mueve `production` al commit que corría antes, vuelve a desplegar y revisa otra vez. El job termina en rojo
-   aunque el regreso salga bien: GitHub manda el correo y alguien tiene que ver qué pasó.
+6. **Si la promoción o la revisión fallan**, mueve `production` al commit que corría antes, marca el rechazado con `rejected`,
+   vuelve a desplegar y revisa otra vez. El job termina en rojo aunque el regreso salga bien: GitHub manda el correo y
+   alguien tiene que ver qué pasó. Si producción ni siquiera cambió de versión, el log lo dice: casi siempre es un
+   `HUMETRIA_TAG` fijo en Dokploy.
 
 Si no pudo leer qué corre en producción, no promueve: sin eso no habría a dónde regresar.
 
@@ -29,7 +33,7 @@ Si no pudo leer qué corre en producción, no promueve: sin eso no habría a dó
   *Actions* → *Variables*). Úsala cuando encuentres en staging un error que no alcanzas a arreglar antes de las 22:00. Al
   arreglarlo, vuelve a `false`.
 - **Promover ya (urgencia):** GitHub → *Actions* → *promote* → *Run workflow* con `sha` vacío. Promueve lo que corre en staging,
-  aunque `PROMOTE_PAUSED` esté en `true`. Antes, espera a que staging ya muestre el arreglo (su `app-revision`).
+  aunque `PROMOTE_PAUSED` esté en `true` o la versión esté marcada como `rejected`. Antes, espera a que staging ya muestre el arreglo (su `app-revision`).
 - **Regresar a mano a una versión:** el mismo botón con `sha` = el commit completo (40 caracteres) que quieres en producción. Tiene
   que ser uno que ya publicó `deploy.yml`. No pasa por la revisión de staging. Mientras ese commit no sea el de staging, la
   corrida de la noche volverá a promover lo de staging: pon `PROMOTE_PAUSED` en `true` hasta arreglarlo.
@@ -54,7 +58,7 @@ El regreso cambia las imágenes, **no deshace el esquema**. Por eso:
 ## 4. Si sale mal
 
 - **El regreso automático funcionó** (job en rojo, producción en el commit anterior): revisa en staging qué falló, arréglalo y
-  deja que la siguiente noche lo promueva.
+  fusiona el arreglo. Las noches siguientes no reintentan el commit rechazado; el siguiente merge sí se promueve.
 - **Falla la aplicación pero el esquema está bien**, y el regreso automático no bastó: *promote* a mano con el `sha` del commit
   bueno.
 - **Una migración falló a la mitad o dejó datos mal:** detén `scheduler`, `horizon` y `web`; restaura el respaldo de las 21:30
@@ -67,6 +71,22 @@ El regreso cambia las imágenes, **no deshace el esquema**. Por eso:
 Hasta que staging exista, `deploy.yml` solo publica imágenes y **producción deja de recibir merges**. Por eso, en este orden:
 
 1. Haz los pasos 1 a 6 de `staging.md` (sección 2) **antes** de fusionar el PR: base, Mailpit, servicio, DNS y secretos.
-2. Fusiona el PR. `deploy.yml` despliega a staging. Producción sigue con su `latest` de antes.
-3. Borra `HUMETRIA_TAG` del *Environment* de producción si lo tenías fijado, y corre *promote* a mano. Desde ahí producción usa
+2. **Antes de fusionar**, crea la etiqueta `production` sobre lo que producción corre hoy. Después del merge, el compose de
+   producción ya pide `production`; si aún no existiera, cualquier *Deploy* en Dokploy dejaría a producción sin imagen. Desde
+   tu máquina, con un token de GitHub con permiso `write:packages`:
+
+   ```bash
+   gh auth token | docker login ghcr.io -u vicbravodev --password-stdin
+   ```
+
+   ```bash
+   docker buildx imagetools create -t ghcr.io/vicbravodev/humetria:production ghcr.io/vicbravodev/humetria:latest
+   ```
+
+   ```bash
+   docker buildx imagetools create -t ghcr.io/vicbravodev/humetria-ssr:production ghcr.io/vicbravodev/humetria-ssr:latest
+   ```
+
+3. Fusiona el PR. `deploy.yml` despliega a staging. Producción sigue con lo de antes.
+4. Borra `HUMETRIA_TAG` del *Environment* de producción si lo tenías fijado, y corre *promote* a mano. Desde ahí producción usa
    `production`. La etiqueta `latest` deja de publicarse.

@@ -48,11 +48,32 @@ it('skips the nightly run while PROMOTE_PAUSED is true, but never the one asked 
         ->toBe("github.event_name == 'workflow_dispatch' || vars.PROMOTE_PAUSED != 'true'");
 });
 
-it('never runs at the same time as a deploy to staging', function (): void {
-    $deploy = Yaml::parseFile(dirname(__DIR__, 2).'/.github/workflows/deploy.yml');
+// Sharing deploy.yml's group would let a queued deploy cancel the pending nightly run without any email.
+it('waits for a deploy to staging to finish instead of sharing its concurrency group', function (): void {
+    $wait = promoteStep('Esperar a que termine el deploy a staging');
 
-    expect(promoteWorkflow()['concurrency'] ?? null)->toBe(['group' => 'deploy', 'cancel-in-progress' => false])
-        ->and(is_array($deploy) ? $deploy['concurrency'] : null)->toBe(promoteWorkflow()['concurrency']);
+    expect(promoteWorkflow()['concurrency'] ?? null)->toBe(['group' => 'promote', 'cancel-in-progress' => false])
+        ->and($wait['run'] ?? null)->toContain('actions/workflows/deploy.yml/runs')
+        ->toContain('select(.status != "completed")')
+        ->toContain('exit 1')
+        ->and(promoteWorkflow()['permissions']['actions'] ?? null)->toBe('read')
+        ->and(array_search('Esperar a que termine el deploy a staging', promoteStepNames(), true))
+        ->toBeLessThan(array_search('Qué corre en cada sitio', promoteStepNames(), true));
+});
+
+it('promotes only commits that are already on main', function (): void {
+    expect((string) (promoteStep('Qué corre en cada sitio')['run'] ?? ''))
+        ->toContain('compare/$target...main')
+        ->toContain('[ "$status" != identical ] && [ "$status" != ahead ]');
+});
+
+it('does not try again at night a commit that was rolled back, but lets a person do it by hand', function (): void {
+    $versions = promoteStep('Qué corre en cada sitio');
+
+    expect((string) ($versions['run'] ?? ''))->toContain('digest "$IMAGE:rejected"')
+        ->toContain('[ "$NIGHTLY" = true ]')
+        ->toContain('changed=false')
+        ->and($versions['env']['NIGHTLY'] ?? null)->toBe("\${{ github.event_name == 'schedule' }}");
 });
 
 it('reads the commit each site runs and refuses to promote without one to go back to', function (): void {
@@ -68,7 +89,7 @@ it('reads the commit each site runs and refuses to promote without one to go bac
 });
 
 it('does nothing when production already runs that commit', function (): void {
-    foreach (['Promover', 'Comprobar producción', 'Revisar staging antes de promover'] as $name) {
+    foreach (['Promover', 'Revisar staging antes de promover'] as $name) {
         expect((string) (promoteStep($name)['if'] ?? ''))->toContain("steps.versions.outputs.changed == 'true'");
     }
 });
@@ -89,7 +110,10 @@ it('moves the production tag of both images to the tested commit, without buildi
         ->and($promote['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$TARGET"')
         ->toContain('docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$TARGET"')
         ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET"')
-        ->and($promote['env']['DOKPLOY_WEBHOOK_URL'] ?? null)->toBe('${{ secrets.DOKPLOY_WEBHOOK_URL }}');
+        ->and($promote['env']['DOKPLOY_WEBHOOK_URL'] ?? null)->toBe('${{ secrets.DOKPLOY_WEBHOOK_URL }}')
+        // A failed promotion (a migration that keeps web down, half a retag) must still reach the rollback.
+        ->and($promote['id'] ?? null)->toBe('promote')
+        ->and($promote['continue-on-error'] ?? null)->toBeTrue();
 });
 
 it('checks production from outside against the promoted commit, without stopping the job when it fails', function (): void {
@@ -97,13 +121,16 @@ it('checks production from outside against the promoted commit, without stopping
 
     expect($check['run'] ?? null)->toBe('node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision ${{ steps.versions.outputs.target }} --wait 600')
         ->and($check['continue-on-error'] ?? null)->toBeTrue()
+        ->and($check['if'] ?? null)->toBe("steps.promote.outcome == 'success'")
         ->and($check['id'] ?? null)->toBe('check');
 });
 
-it('puts the previous commit back when production fails, checks it and ends red', function (): void {
+it('puts the previous commit back when the promotion or production fails, marks the rejected one, checks and ends red', function (): void {
     $rollback = promoteStep('Regresar a la versión anterior');
 
-    expect($rollback['if'] ?? null)->toBe("steps.check.outcome == 'failure'")
+    expect($rollback['if'] ?? null)->toBe("always() && steps.versions.outputs.changed == 'true' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')")
+        ->and($rollback['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:rejected" "$IMAGE:sha-$TARGET"')
+        ->toContain('HUMETRIA_TAG')
         ->and($rollback['env']['PREVIOUS'] ?? null)->toBe('${{ steps.versions.outputs.previous }}')
         ->and($rollback['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$PREVIOUS"')
         ->toContain('docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$PREVIOUS"')
