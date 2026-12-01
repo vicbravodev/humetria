@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ReportEndDayField from '@/components/attendance/report-end-day-field';
+import ReportEndNoteField from '@/components/attendance/report-end-note-field';
 import ReportOpenDay from '@/components/attendance/report-open-day';
 import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
@@ -7,7 +8,6 @@ import TimePicker from '@/components/humetria/time-picker';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { SheetTrigger } from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { addedEndAt } from '@/lib/attendance/report-add-end';
 import { dayTitle } from '@/lib/attendance/week-text';
@@ -86,30 +86,7 @@ export default function ReportAddEndSheet({
                             message={errors['at']}
                         />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="end-note">Nota</Label>
-                        <Textarea
-                            id="end-note"
-                            name="note"
-                            required
-                            minLength={10}
-                            maxLength={500}
-                            rows={3}
-                            aria-invalid={
-                                errors['note'] === undefined ? undefined : true
-                            }
-                            aria-describedby="end-note-hint"
-                            placeholder="Por ejemplo: Salió a las 17:00; olvidó marcar su salida."
-                        />
-                        <span
-                            id="end-note-hint"
-                            className="text-sm text-muted-foreground"
-                        >
-                            Al menos 10 caracteres. La ven RH y la persona,
-                            junto a la marca.
-                        </span>
-                        <InputError message={errors['note']} />
-                    </div>
+                    <ReportEndNoteField error={errors['note']} />
                 </>
             )}
         </FormSheet>
