@@ -332,6 +332,27 @@ incompleto (sin género o sin centro) recibe solo el correo hasta que su ingreso
 
 **Prueba obligatoria.** `tests/Feature/Onboarding/WhatsAppNoticesTest.php`.
 
+### C-18. Mientras le falten documentos o se acerque su primer día, se le recuerda · Nuestro
+
+**Qué hacemos.** Una tarea diaria, a las 8:30 (hora de la Ciudad de México), manda dos recordatorios:
+
+- **Documentos pendientes**: a quien tiene el expediente abierto con documentos por entregar o rechazados, **cada 3 días
+  hábiles** desde que se abrió (o desde el recordatorio anterior), **máximo 2 recordatorios**. Dice cuántos le faltan.
+- **Primer día**: **el día hábil anterior** a su primer día (el de la oferta que aceptó o, sin oferta, el de su alta, como
+  lo fecha el contrato), una sola vez. Un primer día en sábado, domingo o día de descanso se recuerda el día hábil anterior.
+  No sale a quien cambia de puesto ni a quien tiene el expediente cancelado.
+
+Los días hábiles son de lunes a viernes sin los descansos obligatorios del art. 74 LFT; los días festivos que la empresa
+agrega en Vacaciones no cuentan. Correr la tarea dos veces el mismo día no repite ninguno. Cada recordatorio sale siempre
+por correo a quien tiene correo y, además, por WhatsApp (`onboarding_documents_reminder_v1` y `first_day_reminder_v1`, del
+tema «Nuevo ingreso», que la persona no puede apagar) con las reglas de C-17. El WhatsApp dice solo cuántos documentos
+faltan, la empresa y la fecha. A quien ya no está activo no le llega nada.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se recuerda. Los 3 días hábiles, el máximo de 2 y el día hábil anterior
+son decisión del diseño de avisos (2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/RemindNewcomersTest.php`.
+
 ---
 
 ## Historial
@@ -342,3 +363,5 @@ incompleto (sin género o sin centro) recibe solo el correo hasta que su ingreso
 - **2026-11-30 · C-17.** Sección E, avisos de ingreso por correo y WhatsApp: documentos al abrir el expediente (5 minutos
   después, tras la invitación al portal), documento rechazado y contrato por acusar. C-16 deja de decir que el acuse se
   pide solo por correo.
+- **2026-11-30 · C-18.** Recordatorios diarios de ingreso: documentos pendientes cada 3 días hábiles, máximo 2, y el
+  primer día el día hábil anterior.
