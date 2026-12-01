@@ -50,7 +50,7 @@ function fillCenter(object $test, int $positions, int $people): void
 it('gives the thirteen requirements with their state, count and date, and a summary', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get($this->url)->assertInertia(fn (Assert $page) => $page
         ->has('requirements', 13)
-        ->where('requirements.0', ['key' => 'r1', 'number' => 'R1', 'label' => 'Sector declarado y puestos con su Figura 1', 'tab' => 'positions', 'state' => 'missing', 'stateLabel' => 'Falta', 'count' => 1, 'since' => null])
+        ->where('requirements.0', ['key' => 'r1', 'number' => 'R1', 'label' => 'Sector declarado y puestos con su Figura 1', 'tab' => 'positions', 'state' => 'missing', 'stateLabel' => 'Falta', 'count' => 1, 'since' => null, 'reason' => null])
         ->where('requirements', fn ($rows) => collect($rows)->pluck('key')->all() === array_map(fn (int $number): string => "r{$number}", range(1, 13)))
         ->where('requirements', fn ($rows) => collect($rows)->map(fn (array $row): array => [$row['label'], $row['tab']])->all() === [
             ['Sector declarado y puestos con su Figura 1', 'positions'],
@@ -68,6 +68,22 @@ it('gives the thirteen requirements with their state, count and date, and a summ
             ['Integrantes de la Comisión asignados al centro', null],
         ])
         ->where('summary', ['met' => 0, 'warning' => 0, 'missing' => 4, 'pending' => 9, 'notApplicable' => 0]));
+});
+
+// C-03: «No aplica» says why, as the dossier does: the declaration that nobody stands, or that no position has result B or C.
+it('says why a requirement does not apply', function (): void {
+    SeatingProfile::factory()->create($this->where + ['no_standing_positions' => true]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->where('requirements', fn ($rows): bool => collect($rows)->where('key', '!=', 'r1')->every(fn (array $row): bool => $row['state'] === 'not_applicable' && $row['reason'] === 'El centro declaró que nadie trabaja de pie'))
+        ->where('requirements.0.reason', null));
+
+    SeatingProfile::query()->update(['no_standing_positions' => false]);
+    StandingPosition::factory()->create($this->where);
+
+    $this->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->where('requirements.4.state', 'not_applicable')
+        ->where('requirements.4.reason', 'Ningún puesto con resultado B o C'));
 });
 
 it('carries the date a requirement has been waiting since, written as a day', function (): void {

@@ -42,8 +42,7 @@ final class PersonWeek
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
         $byDay = EffectiveMarks::byDay($employeeId, $week, $schedules);
-        $latest = EffectiveMarks::of($employeeId)->latest('marked_at')->first(['id'])?->id;
-        $yesterday = CarbonImmutable::now($timezone)->subDay()->startOfDay();
+        $latest = EffectiveMarks::latestIds([$employeeId])[$employeeId] ?? null;
         $absences = WeekDigest::absences($employeeId, $week);
         $away = AbsentDays::of($absences, $week)[$employeeId] ?? [];
         $completeness = WeekCompleteness::of(
@@ -62,8 +61,6 @@ final class PersonWeek
             $date = $week->start()->addDays($offset);
             $marks = $byDay[$date->toDateString()] ?? [];
             $hours[] = $day = WorkedDay::hours($date, $marks, $schedules->on($employeeId, $date), $tolerance, isset($away[$offset]));
-            // The day the person is still working (its last mark is their last one, from yesterday on) is not missing its end yet.
-            $stillOpen = $marks !== [] && end($marks)->id === $latest && $date->greaterThanOrEqualTo($yesterday);
 
             $days[] = [
                 'date' => $date->toDateString(),
@@ -72,7 +69,7 @@ final class PersonWeek
                 'scheduledMinutes' => $day->scheduledMinutes,
                 'restDay' => $day->restDay,
                 'lateMinutes' => $day->lateMinutes,
-                'missingEnd' => WorkedDay::missingEnd($marks) && ! $stillOpen,
+                'missingEnd' => WorkedDay::missingEnd($marks) && ! WorkedDay::stillOpen($marks, $date, $latest, $timezone),
                 // Approved vacations or a leave: the day is not one they missed. Its marks, if any, still count.
                 'absence' => $away[$offset] ?? null,
                 // Whether a mark is asked of this day (criterio 5.2) and it is still missing; a rest day, a holiday, a day away or one not over is not.

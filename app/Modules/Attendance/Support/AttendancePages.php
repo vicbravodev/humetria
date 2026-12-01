@@ -110,6 +110,8 @@ final readonly class AttendancePages
                 'center' => $names[$person->workCenterId] ?? '—',
                 'ordinaryMinutes' => $summaries[$person->id]->ordinaryMinutes ?? 0,
                 'overtimeMinutes' => $summaries[$person->id]->overtimeMinutes ?? 0,
+                // Apart: neither ordinary nor overtime (criterio 2.9), paid double (art. 73).
+                'restDayMinutes' => $summaries[$person->id]->restDayMinutes ?? 0,
                 'flags' => array_map(fn (OverLimit $flag): string => $flag->value, $summaries[$person->id]->flags ?? []),
                 'status' => $states[$person->id] ?? WeekStatus::Pending->value,
                 'atRisk' => in_array($person->id, $atRisk, true),
@@ -124,6 +126,7 @@ final readonly class AttendancePages
             'hours' => [
                 'ordinaryMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->ordinaryMinutes, $summaries)),
                 'overtimeMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->overtimeMinutes, $summaries)),
+                'restDayMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->restDayMinutes, $summaries)),
             ],
             'canManage' => Gate::allows('manage-attendance'),
         ];

@@ -1282,7 +1282,7 @@ it('says that a row does not apply instead of Falta, and prints the medical exam
         ->assertScript('() => document.body.textContent.split("no los cubre Humetría").length - 1', 1);
 
     visit("{$url}/telework/centers/{$center->id}/dossier")
-        ->assertSee('Sin equipo, justificado')
+        ->assertSee('Falta. Justificación de RH: Usa su propio equipo.')
         ->assertNoJavaScriptErrors();
 });
 

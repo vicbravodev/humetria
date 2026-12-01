@@ -12,6 +12,7 @@ use App\Modules\Seating\Enums\RowState;
 use App\Modules\Seating\Models\InternalRegulation;
 use App\Modules\Seating\Models\MedicalReferral;
 use App\Modules\Seating\Models\PauseAgreement;
+use App\Modules\Seating\Models\PositionAssignment;
 use App\Modules\Seating\Models\PreventiveMeasure;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\Seat;
@@ -41,12 +42,15 @@ final readonly class Dossier
         $id = $center->id;
         $signed = RiskAssessment::query()->where('work_center_id', $id)->where('status', AssessmentStatus::Signed)->orderBy('signed_at')->orderBy('id')->get(['employee_id', 'level', 'signed_at', 'recorded_in_document_id']);
         $positions = StandingPosition::query()->where('work_center_id', $id)->orderBy('name')->orderBy('id')->get(['id', 'name', 'placement', 'nature_allows', 'nature_reason']);
+        $held = PositionAssignment::query()->whereIn('position_id', $positions->modelKeys())->whereNull('ends_on')->pluck('employee_id')->all();
+        $current = $signed->filter(fn (RiskAssessment $assessment): bool => in_array($assessment->employee_id, $held, true))->keyBy('employee_id')->sortBy('signed_at')->values();
         $documents = SeatingDocument::query()->where('work_center_id', $id)->orderBy('document_on')->orderBy('id')->get(['kind', 'title', 'document_on', 'incisos']);
         $facts = new DossierFacts(
             SeatingProfile::query()->where('work_center_id', $id)->first(['sector', 'no_standing_positions', 'declared_on']),
             $positions,
             Seat::query()->where('work_center_id', $id)->orderBy('created_at')->orderBy('id')->get(['position_id', 'kind', 'use', 'quantity', 'condition', 'signposted', 'location', 'photo_path']),
             $signed,
+            $current,
             PreventiveMeasure::query()->where('work_center_id', $id)->where('status', '!=', MeasureStatus::Cancelled)->orderBy('due_on')->orderBy('id')->get(['kind', 'status', 'due_on']),
             PauseAgreement::query()->where('work_center_id', $id)->orderBy('agreed_on')->orderBy('id')->get(['position_id', 'pauses_per_shift', 'minutes_each', 'agreed_on']),
             InternalRegulation::query()->where('work_center_id', $id)->first(['status', 'signed_on', 'deposited_on', 'deposit_folio', 'distributed_on']),
@@ -64,9 +68,9 @@ final readonly class Dossier
                 'label' => $requirement['label'],
                 'state' => $requirement['state'],
                 'stateLabel' => $requirement['stateLabel'],
-                'lines' => DossierLines::of($requirement['key'], $requirement['state'], $requirement['count'], $facts),
+                'lines' => DossierLines::of($requirement['key'], $requirement['state'], $requirement['count'], $facts, $requirement['reason']),
             ], array_values(array_filter($board, fn (array $requirement): bool => ! $readyOnly || $requirement['state'] === RowState::Met->value))),
-            'levels' => $this->levels($signed->all()),
+            'levels' => $this->levels($current->all()),
             'documents' => array_values($documents->map(fn (SeatingDocument $document): array => [
                 'kindLabel' => $document->kind->label(),
                 'title' => $document->title,
@@ -83,20 +87,14 @@ final readonly class Dossier
     }
 
     /**
-     * The latest signed assessment of each person, counted by level; no names.
+     * The current assessments, counted by level; no names.
      *
-     * @param  array<int, RiskAssessment>  $signed  oldest first
+     * @param  array<int, RiskAssessment>  $current
      * @return array{low: int, medium: int, high: int}
      */
-    private function levels(array $signed): array
+    private function levels(array $current): array
     {
-        $current = [];
-
-        foreach ($signed as $assessment) {
-            $current[$assessment->employee_id] = $assessment->level;
-        }
-
-        $count = fn (RiskLevel $level): int => count(array_filter($current, fn (?RiskLevel $found): bool => $found === $level));
+        $count = fn (RiskLevel $level): int => count(array_filter($current, fn (RiskAssessment $assessment): bool => $assessment->level === $level));
 
         return ['low' => $count(RiskLevel::Low), 'medium' => $count(RiskLevel::Medium), 'high' => $count(RiskLevel::High)];
     }

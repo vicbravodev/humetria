@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Complaints\Http\Requests;
 
 use App\Modules\Complaints\Enums\ComplaintResolution;
+use App\Modules\Complaints\Enums\ComplaintStatus;
 use App\Modules\Complaints\Models\Complaint;
 use App\Modules\Complaints\Support\HeldCase;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +30,7 @@ final class CloseCaseRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'resolution' => ['required', Rule::in(array_map(fn (ComplaintResolution $resolution): string => $resolution->value, ComplaintResolution::handlerChoices()))],
+            'resolution' => ['required', Rule::in(array_map(fn (ComplaintResolution $resolution): string => $resolution->value, ComplaintResolution::handlerChoices())), $this->caseIsOpen(...)],
             'body' => ['nullable', 'string', 'max:'.config()->integer('complaints.message_max')],
         ];
     }
@@ -51,5 +53,13 @@ final class CloseCaseRequest extends FormRequest
         $answer = trim($this->string('body')->toString());
 
         return $answer === '' ? null : $answer;
+    }
+
+    /** @param  Closure(string): mixed  $fail */
+    private function caseIsOpen(string $attribute, mixed $value, Closure $fail): void
+    {
+        if ($this->case()->status === ComplaintStatus::Closed) {
+            $fail('Este caso ya está cerrado.');
+        }
     }
 }

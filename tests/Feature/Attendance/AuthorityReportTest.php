@@ -613,6 +613,32 @@ it('says a day that started today and has no end yet is in course, not missing i
     ]);
 });
 
+it('says a night that started yesterday and has no end yet is in course, as «Mi semana» does, until the day after or a later mark', function (string $now, ?string $later, array $flags): void {
+    reportMark($this->ana, MarkType::Start, '2027-01-25 22:00');
+    if ($later !== null) {
+        reportMark($this->ana, MarkType::Start, $later);
+    }
+    $this->travelTo(CarbonImmutable::parse($now, 'America/Mexico_City'));
+
+    expect(authorityRows($this->plant, '2027-01-25', '2027-01-25')[0]->flags)->toBe($flags);
+})->with([
+    'at 02:00 of the night' => ['2027-01-26 02:00', null, ['En curso']],
+    'the last minute of the next day' => ['2027-01-26 23:59', null, ['En curso']],
+    'two days after' => ['2027-01-27 00:00', null, ['Sin marca de fin']],
+    'with a new start the next day' => ['2027-01-26 15:00', '2027-01-26 14:30', ['Sin marca de fin']],
+]);
+
+it('reads the last mark of the person past the week of the period: a Sunday night with a new start on Monday', function (): void {
+    reportMark($this->ana, MarkType::Start, '2027-01-24 22:00');
+    $this->travelTo(CarbonImmutable::parse('2027-01-25 15:00', 'America/Mexico_City'));
+
+    expect(authorityRows($this->plant, '2027-01-18', '2027-01-24')[0]->flags)->toContain('En curso');
+
+    reportMark($this->ana, MarkType::Start, '2027-01-25 14:30');
+
+    expect(authorityRows($this->plant, '2027-01-18', '2027-01-24')[0]->flags)->toContain('Sin marca de fin')->not->toContain('En curso');
+});
+
 it('gives each day the answer to its week, and the digest only of a confirmed one', function (): void {
     reportDay($this->ana, '2027-01-05 08:00', '2027-01-05 16:00');
     reportDay($this->ana, '2027-01-12 08:00', '2027-01-12 16:00');

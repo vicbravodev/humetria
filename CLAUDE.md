@@ -28,7 +28,7 @@ El detalle que no hace falta en cada sesión vive en `docs/` y se lee cuando toc
 - **Mientras se trabaja:** solo los tests de la tarea (`php artisan test --compact --filter=…` o la ruta; `composer test:fast`
   corre lo que tu cambio afecta), Pint y PHPStan. Nunca la suite completa tras cada cambio.
 - **La verificación completa es el CI** (job `ci` de `.github/workflows/tests.yml`, que espera a `build` —el frontend, una vez—,
-  `checks`, `tests` en 3 shards, `coverage` —une los shards y aplica el 90 %—, `browser` en 6 shards y `ssr`; los shards se
+  `checks`, `tests` en 4 shards, `coverage` —une los shards y aplica el 90 %—, `browser` en 8 shards y `ssr`; los shards se
   reparten por tiempo con `tests/.pest/shards.json`, que se escribe con los tiempos del CI y nunca con `--update-shards`:
   `docs/testing.md`, «Los shards»). `main` solo entra por PR con `ci` en verde (ruleset). Terminado = CI en verde y cobertura ≥ 90%
   (Unit/Feature y Vitest); no se baja el umbral.
@@ -72,7 +72,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
 - Kernel compartido (`App\Models\User`, `App\Http`, `App\Concerns`) no depende de internos de módulos.
 - Las clases concretas son `final`; se depende de contratos, no de implementaciones.
 - Factories en `database/factories/{Module}/` enlazadas con el atributo `#[UseFactory]`.
-- `tests/Unit/ArchitectureTest.php` hace cumplir todo esto. Si falla, se corrige el diseño, no la regla. En Pest, una
+- `tests/Unit/ArchitectureTest.php` y `ModuleBoundariesTest.php` hacen cumplir todo esto. Si falla, se corrige el diseño, no la regla. En Pest, una
   expectativa `arch()` con varios destinos pasa en silencio si alguno no existe: una regla, un namespace destino.
 - Única excepción: la historia de la empresa demo vive en `database/seeders/Demo` y arma la empresa llamando a las Actions,
   Models y Enums de los módulos (no a su Http, Jobs, Support ni Notifications). Nadie más puede usar `Database\Seeders\Demo`
@@ -98,6 +98,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   `attendance-device.php`, los checadores: la pantalla del QR de un centro (`/a/{slug}`, con su cookie) y Marcar y Mi semana de la
   persona (`/me/{slug}/…`), firmados por acción; los boletos y la entrega de marcas sin conexión van sin sesión, cookies ni
   CSRF, como `complaints-public.php` (`RejectCrossSiteRequests`), autorizados por la firma de cada marca y un boleto de un solo uso.
+  `operations.php` expone `/health` para un monitor externo: solo estados de colas y scheduler, con throttle.
   En `messaging.php` la credencial es la firma del proveedor (Meta, Resend) sobre el cuerpo crudo, con throttle por dirección y
   tamaño máximo.
 

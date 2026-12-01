@@ -16,6 +16,7 @@ use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
@@ -115,6 +116,16 @@ final readonly class AddCandidateManually
                 'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
             ]);
 
+        // A person whose data was cancelled at their request is not brought back: their fichas stay blocked until the retention
+        // erases them, and they come in as a new one.
+        if ($candidate->blocked_at !== null && $this->cancelledTheirData($candidate)) {
+            $candidate = Candidate::query()->create([
+                'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'email' => mb_strtolower(trim($data->email)), 'mobile' => $data->mobile,
+                // One ficha per employee: the cancelled one keeps theirs until it is erased.
+                'employee_id' => $candidate->employee_id === null ? $data->employeeId : null, 'possible_duplicate' => true,
+            ]);
+        }
+
         // A person whose data was blocked comes back as Apply brings them back: unblocked, the retention clock started again.
         if ($candidate->blocked_at !== null) {
             $candidate->update(['blocked_at' => null, 'retention_starts_at' => $now]);
@@ -140,5 +151,14 @@ final readonly class AddCandidateManually
         ]);
 
         return [$application, $file?->id];
+    }
+
+    /** Whether the person asked to cancel their data, from this ficha or another of their email: the cancellation blocks them all. */
+    private function cancelledTheirData(Candidate $candidate): bool
+    {
+        $fichas = Candidate::query()->select('id')
+            ->where(fn ($same) => $same->whereKey($candidate->id)->when($candidate->email !== null, fn ($query) => $query->orWhere('email', $candidate->email)));
+
+        return DataRequest::query()->whereIn('candidate_id', $fichas)->where('outcome', 'cancelled')->exists();
     }
 }

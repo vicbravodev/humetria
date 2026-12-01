@@ -51,11 +51,13 @@ use Illuminate\Database\Eloquent\Builder;
  *   validation lapsed (periodic review overdue).
  * - 5.6 Proceso de implementación: the document; partial until it covers the incisos a) to d).
  * - 5.7 Equipo: the active people whose equipment the person confirmed (received, or refused with its reason: criterio
- *   C-22) or who have the justification of having none. Equipment registered but not yet answered is «sin acuse»: the
- *   row is partial, not missing, while some wait for the person.
+ *   C-22). RH's justification of handing nothing does not cover them («estaría en incumplimiento»): the detail counts
+ *   those people apart. Equipment registered but not yet answered is «sin acuse»: the row is partial, not missing,
+ *   while some wait for the person.
  * - 5.8, 5.10, 5.13, 5.14: the document of that kind in force.
  * - 5.9 y 8 Capacitación, by people (`TrainingDue`): not applicable without active people; done when nobody is past twelve
- *   months since their last training in their period (a person who never trained is within their first twelve months);
+ *   months since their last training in the center, counted from twelve months before they joined (a person who never
+ *   trained is within their first twelve months);
  *   partial when some are overdue; missing when everyone is.
  * - 5.11 Avisos: the notices of a risk of work (the accident notices the numeral asks to follow up), reviewed against all.
  *   Not applicable if there never was one. The medical exams of the numeral are outside what Humetría covers (criterios),
@@ -121,6 +123,7 @@ final readonly class ComplianceRows
                 $acks,
                 $equipment[$id]['covered'] ?? 0, // @pest-mutate-ignore: IncrementInteger,DecrementInteger
                 $equipment[$id]['unconfirmed'] ?? 0, // @pest-mutate-ignore: IncrementInteger,DecrementInteger
+                $equipment[$id]['justified'] ?? 0, // @pest-mutate-ignore: IncrementInteger,DecrementInteger
                 $trainings[$id]['overdue'] ?? 0, // @pest-mutate-ignore: IncrementInteger,DecrementInteger
                 $trainings[$id]['soon'] ?? 0, // @pest-mutate-ignore: IncrementInteger,DecrementInteger
                 $trainings[$id]['untrained'] ?? 0, // @pest-mutate-ignore: IncrementInteger,DecrementInteger
@@ -329,7 +332,7 @@ final readonly class ComplianceRows
      *
      * @param  list<string>  $ids
      * @param  array{active: array<string, list<Teleworker>>, aspirants: array<string, int>}  $people
-     * @return array<string, array{covered: int, unconfirmed: int}>
+     * @return array<string, array{covered: int, unconfirmed: int, justified: int}>
      */
     private function equipment(array $ids, array $people): array
     {
@@ -353,16 +356,19 @@ final readonly class ComplianceRows
         foreach ($people['active'] as $center => $list) {
             $covered = 0;
             $unconfirmed = 0;
+            $justified = 0;
 
             foreach ($list as $person) {
-                if (isset($answered[$person->id]) || ($person->no_equipment_reason !== null && $person->no_equipment_reason !== '')) {
+                if (isset($answered[$person->id])) {
                     $covered++;
                 } elseif (isset($waiting[$person->id])) {
                     $unconfirmed++;
+                } elseif ($person->no_equipment_reason !== null && $person->no_equipment_reason !== '') {
+                    $justified++;
                 }
             }
 
-            $counts[$center] = ['covered' => $covered, 'unconfirmed' => $unconfirmed];
+            $counts[$center] = ['covered' => $covered, 'unconfirmed' => $unconfirmed, 'justified' => $justified];
         }
 
         return $counts;
@@ -631,10 +637,14 @@ final readonly class ComplianceRows
             return $this->notApplicable('5.7', $label);
         }
 
-        $detail = trans_choice('{1} :good de :count persona con equipo confirmado o con la justificación de no recibirlo.|[2,*] :good de :count personas con equipo confirmado o con la justificación de no recibirlo.', $facts->active, ['good' => $facts->equipmentCovered]);
+        $detail = trans_choice('{1} :good de :count persona con su equipo recibido o rechazado con su firma.|[2,*] :good de :count personas con su equipo recibido o rechazado con su firma.', $facts->active, ['good' => $facts->equipmentCovered]);
 
         if ($facts->equipmentUnconfirmed > 0) {
             $detail .= ' '.trans_choice('{1} :count persona con equipo sin acuse de recibido.|[2,*] :count personas con equipo sin acuse de recibido.', $facts->equipmentUnconfirmed);
+        }
+
+        if ($facts->equipmentJustified > 0) {
+            $detail .= ' '.trans_choice('{1} :count persona sin equipo, solo con la justificación de RH: no cubre el 5.7.|[2,*] :count personas sin equipo, solo con la justificación de RH: no cubre el 5.7.', $facts->equipmentJustified);
         }
 
         $state = match (true) {

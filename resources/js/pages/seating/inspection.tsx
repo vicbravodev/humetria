@@ -14,12 +14,15 @@ export default function SeatingInspection({
     missing,
     ready,
     dossierHref,
+    notApplicable,
 }: {
     workCenter: { id: string; name: string };
     applicable: number;
     missing: Item[];
     ready: Item[];
     dossierHref: string | null;
+    /** Which requirements do not apply and why, one sentence per reason (criterio C-03). */
+    notApplicable: string[];
 }) {
     const tenantSlug = useTenantSlug();
     // What has nothing registered is «Sin registros», the word of the board of the center, and not «Te falta».
@@ -88,6 +91,14 @@ export default function SeatingInspection({
                                 />
                             ))}
                         </InspectionList>
+                        {notApplicable.map((sentence) => (
+                            <p
+                                key={sentence}
+                                className="text-sm text-muted-foreground"
+                            >
+                                {sentence}
+                            </p>
+                        ))}
                     </div>
                     {dossierHref !== null && (
                         <InspectionDossier href={dossierHref} />

@@ -73,7 +73,7 @@ final readonly class ImportOpeningBalances
     {
         EmployeeLock::of($row['employeeId']);
 
-        if (LeaveEntitlement::query()->where('employee_id', $row['employeeId'])->where('years_of_service', $row['years'])->exists()) {
+        if (LeaveEntitlement::query()->where('employee_id', $row['employeeId'])->where(fn ($query) => $query->where('years_of_service', $row['years'])->orWhere('anniversary_on', $row['anniversary']))->exists()) {
             return false;
         }
 

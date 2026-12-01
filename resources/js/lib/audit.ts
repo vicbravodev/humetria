@@ -1,11 +1,13 @@
 import { ATTENDANCE_AUDIT_LABELS } from '@/lib/attendance/audit-labels';
 import { EXPENSES_AUDIT_LABELS } from '@/lib/expenses/audit-labels';
+import { RECRUITMENT_AUDIT_LABELS } from '@/lib/recruitment/audit-labels';
 import { SURVEYS_AUDIT_LABELS } from '@/lib/surveys/audit-labels';
 import { BRAND_AUDIT_LABELS } from '@/lib/tenancy/audit-labels';
 
 const LABELS: Record<string, string> = {
     ...ATTENDANCE_AUDIT_LABELS,
     ...EXPENSES_AUDIT_LABELS,
+    ...RECRUITMENT_AUDIT_LABELS,
     ...SURVEYS_AUDIT_LABELS,
     ...BRAND_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
@@ -278,6 +280,8 @@ const LABELS: Record<string, string> = {
         'Saldos iniciales de vacaciones importados',
     'leave.balance_adjusted': 'Saldo de vacaciones ajustado',
     'leave.policy_assigned': 'Política de vacaciones asignada',
+    'leave.start_date_confirmed':
+        'Fecha de ingreso confirmada para las vacaciones',
 };
 
 /** An event as a person reads it; one the map does not know yet shows its own name. */

@@ -75,7 +75,7 @@ final readonly class ScreeningsPendingWork implements PendingWork
     private function waiting(array $centers): array
     {
         $active = array_values(array_map(fn (WorkCenterSummary $center): string => $center->id, array_filter($centers, fn (WorkCenterSummary $center): bool => ! $center->archived)));
-        $channelable = Nom035Route::channelable($active === [] ? [] : $this->campaigns->latestClosedEvaluations($active), $this->campaigns->current());
+        $channelable = Nom035Route::channelable($active === [] ? [] : $this->campaigns->withGuideOne($active), $this->campaigns->current());
 
         if ($channelable === []) {
             return [];

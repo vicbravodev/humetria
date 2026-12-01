@@ -10,7 +10,6 @@ use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Instruments\Contracts\Nom035Guides;
 use App\Modules\Interventions\Contracts\ProgramStandings;
 use App\Modules\Organization\Contracts\Headcount;
-use App\Modules\Responses\Contracts\ResponseReader;
 use App\Modules\Results\Contracts\EvaluationResults;
 use App\Modules\Tenancy\Data\RouteProgress;
 
@@ -24,7 +23,6 @@ final readonly class Nom035Route
     public function __construct(
         private CampaignRecords $campaigns,
         private DisclosureStanding $disclosure,
-        private ResponseReader $responses,
         private EvaluationResults $results,
         private ProgramStandings $programs,
         private Headcount $headcount,
@@ -35,12 +33,13 @@ final readonly class Nom035Route
      * @param  list<string>  $workCenterIds
      * @param  list<CampaignRecord>  $current  what is on the go (CampaignRecords::current())
      * @param  array<string, CampaignRecord>  $latest  the latest closed evaluation of each center
-     * @param  array<string, int>  $toChannel  people left to channel by evaluation; empty for whoever may not see the Guía I
+     * @param  array<string, int>  $toChannel  people left to channel by campaign (`toChannel()`); empty for whoever may not see the Guía I
+     * @param  list<CampaignRecord>  $screened  the campaigns of those centers that applied the Guía I (CampaignRecords::withGuideOne())
      * @return array<string, RouteProgress> by work center id
      */
-    public function progress(array $workCenterIds, array $current, array $latest, array $toChannel): array
+    public function progress(array $workCenterIds, array $current, array $latest, array $toChannel, array $screened): array
     {
-        return array_map(Nom035Stages::from(...), $this->facts($workCenterIds, $current, $latest, $toChannel));
+        return array_map(Nom035Stages::from(...), $this->facts($workCenterIds, $current, $latest, $toChannel, $screened));
     }
 
     /**
@@ -50,10 +49,18 @@ final readonly class Nom035Route
      * @param  list<CampaignRecord>  $current
      * @param  array<string, CampaignRecord>  $latest
      * @param  array<string, int>  $toChannel
+     * @param  list<CampaignRecord>  $screened
      * @return array<string, Nom035Facts> by work center id
      */
-    public function facts(array $workCenterIds, array $current, array $latest, array $toChannel): array
+    public function facts(array $workCenterIds, array $current, array $latest, array $toChannel, array $screened): array
     {
+        $waiting = [];
+
+        // Who waits is counted in every campaign of the center that applied the Guía I, not only its latest evaluation (N35-2).
+        foreach ($screened as $campaign) {
+            $waiting[$campaign->workCenterId] = ($waiting[$campaign->workCenterId] ?? 0) + ($toChannel[$campaign->id] ?? 0);
+        }
+
         $latestIds = array_values(array_map(fn (CampaignRecord $campaign): string => $campaign->id, $latest));
         $policyInfo = $this->disclosure->policySummaries($workCenterIds);
         $policies = array_keys($policyInfo);
@@ -76,7 +83,7 @@ final readonly class Nom035Route
                 $running === null ? null : [...self::answered($running), 'daysLeft' => $running->daysLeft ?? 0],
                 array_any($evaluations, fn (CampaignRecord $campaign): bool => $campaign->launchedOn === null),
                 array_intersect(['II', 'III'], $this->guides->for($people[$id] ?? 0, $id)) === [],
-                $evaluated === null ? 0 : $toChannel[$evaluated->id] ?? 0,
+                $waiting[$id] ?? 0,
                 $evaluated !== null && in_array($evaluated->id, $sharing['shared'], true),
                 $evaluated === null ? null : $programs[$evaluated->id] ?? null,
                 $evaluated !== null && ! in_array($evaluated->id, $unreported, true),
@@ -85,6 +92,8 @@ final readonly class Nom035Route
                 $evaluated === null || ! isset($evaluated->invited['nom035.guide-i']) ? null : ['answered' => $evaluated->answered['nom035.guide-i'] ?? 0, 'target' => $evaluated->invited['nom035.guide-i']],
                 $policyInfo[$id] ?? null,
                 $evaluated === null ? null : $publishedOn[$evaluated->id] ?? null,
+                // Only an evaluation still in force can fall short; an overdue one is to be repeated anyway.
+                $evaluated === null || $cycles[$id]->standing !== 'up_to_date' ? null : $this->guides->outgrown($evaluated->instruments, $people[$id] ?? 0, $id),
             );
         }
 
@@ -92,18 +101,18 @@ final readonly class Nom035Route
     }
 
     /**
-     * The evaluations whose Guía I may still have people to channel: the latest closed one of each center and any campaign
-     * launched, a Guía I by event included; each once.
+     * The campaigns whose Guía I may still have people to channel: every one that applied it, of any age (N35-2), and any
+     * campaign launched, a Guía I by event included; each once.
      *
-     * @param  array<string, CampaignRecord>  $latest  the latest closed evaluation of each center
+     * @param  list<CampaignRecord>  $screened  the campaigns that applied the Guía I (CampaignRecords::withGuideOne())
      * @param  list<CampaignRecord>  $current  what is on the go (CampaignRecords::current())
      * @return list<CampaignRecord>
      */
-    public static function channelable(array $latest, array $current): array
+    public static function channelable(array $screened, array $current): array
     {
         $channelable = [];
 
-        foreach ([...array_values($latest), ...$current] as $campaign) {
+        foreach ([...$screened, ...$current] as $campaign) {
             if ($campaign->launchedOn !== null) {
                 $channelable[$campaign->id] ??= $campaign;
             }
@@ -113,23 +122,14 @@ final readonly class Nom035Route
     }
 
     /**
-     * How many people of each evaluation require a clinical assessment and are not channeled yet (num. 5.5).
+     * How many people of each campaign wait to be channeled (num. 5.5): still in the company and without a record.
      *
      * @param  list<string>  $campaignIds
      * @return array<string, int> by campaign id; one with nobody left is left out
      */
     public function toChannel(array $campaignIds): array
     {
-        $channeled = $this->results->channeledCounts($campaignIds);
-        $left = [];
-
-        foreach ($this->responses->requiringCounts($campaignIds) as $id => $requiring) {
-            if ($requiring - ($channeled[$id] ?? 0) > 0) {
-                $left[$id] = $requiring - ($channeled[$id] ?? 0);
-            }
-        }
-
-        return $left;
+        return $this->results->waitingCounts($campaignIds);
     }
 
     /**

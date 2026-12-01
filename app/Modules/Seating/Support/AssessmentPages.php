@@ -103,8 +103,20 @@ final readonly class AssessmentPages
             'minutesTitle' => $assessment->recorded_in_document_id === null ? null : SeatingDocument::query()->find($assessment->recorded_in_document_id)?->title,
             'canRecordMinutes' => $signed && $this->access->canAssess($userId, $assessment->work_center_id),
             'canPropose' => $this->access->canAssess($userId, $assessment->work_center_id),
+            'exemptReason' => $this->exemptReason($assessment->position_id),
             'measureKinds' => array_map(fn (MeasureKind $kind): array => ['value' => $kind->value, 'label' => $kind->label()], MeasureKind::cases()),
         ];
+    }
+
+    /**
+     * Why HR says the nature of the work of the position does not allow the seat, for the Comisión to weigh as it assesses
+     * (criterio C-03); null when the position allows it.
+     */
+    private function exemptReason(string $positionId): ?string
+    {
+        $position = StandingPosition::query()->find($positionId, ['nature_allows', 'nature_reason']);
+
+        return $position?->nature_allows === false ? $position->nature_reason : null;
     }
 
     /**

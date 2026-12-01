@@ -85,20 +85,28 @@ final class SsoSignInController extends Controller
             return $this->refused('invalid_state', $tenantId, $request, $companies);
         }
 
+        // A session the person had already opened with their password (and second factor) stays as wide as it was.
+        $alreadyIn = Auth::id() === $user->id;
         Auth::login($user);
         $request->session()->regenerate();
-        $this->remember($request, $user->id, $tenantId);
+        $this->remember($request, $user->id, $tenantId, $alreadyIn);
 
         return redirect()->intended(route('tenant.dashboard', $companies->find($tenantId)->slug ?? ''));
     }
 
-    /** Marks the company in this session, for this person only: what another person's sign-in left is dropped. */
-    private function remember(Request $request, int $userId, string $tenantId): void
+    /**
+     * Marks the company in this session, for this person only: what another person's sign-in left is dropped. A session the
+     * provider opened is confined to the companies whose providers vouched for the person (RequireSsoWhenEnforced): a provider
+     * speaks for its own company, never for the rest of the account.
+     */
+    private function remember(Request $request, int $userId, string $tenantId, bool $alreadyIn): void
     {
-        $kept = $request->session()->get('sso.user_id') === $userId ? $request->session()->get('sso.tenants') : [];
+        $same = $request->session()->get('sso.user_id') === $userId;
+        $kept = $same ? $request->session()->get('sso.tenants') : [];
         $tenants = is_array($kept) ? array_values(array_filter($kept, is_string(...))) : [];
+        $confined = ! $alreadyIn || ($same && $request->session()->get('sso.confined') === true);
 
-        $request->session()->put(['sso.user_id' => $userId, 'sso.tenants' => array_values(array_unique([...$tenants, $tenantId]))]);
+        $request->session()->put(['sso.user_id' => $userId, 'sso.tenants' => array_values(array_unique([...$tenants, $tenantId])), 'sso.confined' => $confined]);
     }
 
     /** Back to the sign-in it started from: the company's own when it was this company's (M4), the general one otherwise. */

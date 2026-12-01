@@ -45,6 +45,30 @@ final class EffectiveMarks
     }
 
     /**
+     * The id of the last mark of each person made in the last days, by employee id; a person with none is left out. One query.
+     * The bound keeps it from reading years of marks: it is asked to know whether a day of yesterday or today is still going.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array<string, string>
+     */
+    public static function latestIds(array $employeeIds): array
+    {
+        $latest = [];
+
+        if ($employeeIds === []) {
+            return $latest;
+        }
+
+        foreach (self::query()->select(['id', 'employee_id'])->distinct(['employee_id'])->among('employee_id', $employeeIds)
+            ->where('marked_at', '>=', CarbonImmutable::now('UTC')->subDays(4)->format('Y-m-d H:i:s.uP'))
+            ->orderBy('employee_id')->orderByDesc('marked_at')->get() as $mark) {
+            $latest[$mark->employee_id] = $mark->id;
+        }
+
+        return $latest;
+    }
+
+    /**
      * The marks of the days that start in the week, in order of time.
      *
      * @return list<AttendanceMark>

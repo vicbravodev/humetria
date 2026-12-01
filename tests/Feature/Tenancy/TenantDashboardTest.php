@@ -100,6 +100,26 @@ it('pages each work center in use with where it stands in each route', function 
             ]));
 });
 
+// N35-1 (criterio C-58): an evaluation that missed the guide the center owes since it grew is not in force; an overdue one is
+// to be repeated anyway, and one whose guides still fit the center stays in force.
+it('asks again for the evaluation of a center that grew past the guides it applied', function (int $people, array $applied, string $closedAt, string $status, bool $evaluated): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    DocumentCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id]);
+    staffOf($this->tenant, $plant, $people);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'instruments' => $applied, 'closed_at' => $closedAt]);
+
+    $this->actingAs(ownerOf($this->tenant))
+        ->get(route('tenant.dashboard', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('centers.data.0.nom035.status', $status)
+            ->where('centers.data.0.nom035.done.1', $evaluated));
+})->with([
+    'grew to 16' => [16, ['nom035.guide-i'], '2026-10-29 18:00:00', 'tu centro creció: hoy le toca la Guía II', false],
+    'grew to 51' => [51, ['nom035.guide-i', 'nom035.guide-ii'], '2026-10-29 18:00:00', 'tu centro creció: hoy le toca la Guía III', false],
+    'still 15' => [15, ['nom035.guide-i'], '2026-10-29 18:00:00', 'al día hasta el 29 oct 2028', true],
+    'grew, overdue' => [16, ['nom035.guide-i'], '2024-10-01 18:00:00', 'toca evaluar de nuevo: venció el 1 oct 2026', false],
+]);
+
 it('tells how the evaluation in course goes, measured against the sample of a Guía III that takes one', function (): void {
     $offices = WorkCenter::factory()->for($this->tenant)->create();
     DocumentCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $offices->id]);
@@ -123,6 +143,21 @@ it('keeps the channeling unseen for whoever may not see the Guía I (num. 5.5): 
     'HR, who channels them' => [TenantRole::Hr, false],
     'a viewer' => [TenantRole::Viewer, true],
 ]);
+
+// N35-2 (num. 5.5): who waits from a Guía I by event closed long ago still holds back the channeling, and stays urgent.
+it('counts who waits to be channeled from a Guía I by event closed long ago', function (): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Querétaro']);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'closed_at' => '2026-10-29 18:00:00']);
+    $event = Campaign::factory()->trauma()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'launched_at' => '2026-01-10 15:00:00', 'closed_at' => '2026-01-20 18:00:00']);
+    TraumaScreening::factory()->create(['campaign_id' => $event->id, 'requires_clinical_assessment' => true]);
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))
+        ->get(route('tenant.dashboard', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('centers.data.0.nom035.done.2', false)
+            ->where('urgencies.0.title', '1 persona espera valoración clínica')
+            ->where('urgencies.0.href', route('tenant.campaigns.screenings', [$this->tenant, $event->id], false)));
+});
 
 it('puts first what is urgent, for whoever may act on it, and never what a complaint says', function (TenantRole $role, array $norms): void {
     $plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Querétaro']);
@@ -263,5 +298,7 @@ it('reads the panel in the same number of queries however much the company holds
     $this->get(route('tenant.dashboard', $this->tenant))->assertOk();
 })->with([1, 3]);
 
-// Measured, then fixed so that a query per center or per evaluation breaks the test. 57: the NOM-037 declarations (A2); +1: the vacation requests that wait.
-const QUERIES_OF_THE_PANEL = 61;
+// Measured, then fixed so that a query per center or per evaluation breaks the test. 57: the NOM-037 declarations (A2); +1: the vacation requests that wait; -1: nobody
+// requires a clinical assessment, so neither the channeling nor who left is read; +2: the campaigns of the centers that
+// applied the Guía I, and who answered them (N35-2).
+const QUERIES_OF_THE_PANEL = 62;

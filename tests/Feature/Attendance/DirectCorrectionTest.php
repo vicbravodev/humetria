@@ -67,6 +67,44 @@ describe('the action', function (): void {
         expect(correctDirectly($this, null, 'Marcó dos veces por error.', $this->end)->marked_at)->toBeNull();
     });
 
+    it('does not void the end of a day, nor a mark of its break, when that leaves the day open or out of order before the next marks', function (string $void, bool $refused): void {
+        $marks = ['end' => $this->end];
+        $marks['wed start'] = directMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+        $marks['wed break'] = directMark($this->ana, MarkType::BreakStart, '2026-11-04 13:00');
+        $marks['wed back'] = directMark($this->ana, MarkType::BreakEnd, '2026-11-04 14:00');
+        $marks['wed end'] = directMark($this->ana, MarkType::End, '2026-11-04 18:00');
+        $void = fn () => correctDirectly($this, null, 'Marcó dos veces por error.', $marks[$void]);
+
+        $refused
+            ? expect($void)->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe('void_breaks_day'))->and(AttendanceMark::query()->whereNotNull('corrects_mark_id')->count())->toBe(0)
+            : expect($void()->marked_at)->toBeNull();
+    })->with([
+        'the end, with a start the next day' => ['end', true],
+        'the start of a break, with its end' => ['wed break', true],
+        'the end of a break the day closed after' => ['wed back', false],
+        'the last end of all' => ['wed end', false],
+        'a start: the first step to void a whole day' => ['wed start', false],
+    ]);
+
+    it('voids a whole day from its start to its end, though marks follow it', function (): void {
+        $break = directMark($this->ana, MarkType::BreakStart, '2026-11-03 13:00');
+        $back = directMark($this->ana, MarkType::BreakEnd, '2026-11-03 14:00');
+        directMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+
+        foreach ([$this->start, $break, $back, $this->end] as $mark) {
+            correctDirectly($this, null, 'Marcó otra persona por ella.', $mark);
+        }
+
+        expect(AttendanceMark::query()->whereNotNull('corrects_mark_id')->whereNull('marked_at')->count())->toBe(4);
+    });
+
+    it('still voids a mark of a day that already had no end: it leaves nothing worse', function (): void {
+        $back = [directMark($this->ana, MarkType::Start, '2026-11-04 09:00'), directMark($this->ana, MarkType::BreakStart, '2026-11-04 13:00'), directMark($this->ana, MarkType::BreakEnd, '2026-11-04 14:00')][2];
+        directMark($this->ana, MarkType::Start, '2026-11-05 09:00');
+
+        expect(correctDirectly($this, null, 'Marcó dos veces por error.', $back)->marked_at)->toBeNull();
+    });
+
     it('reopens the answered week it touches', function (): void {
         $week = WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
 
@@ -165,6 +203,14 @@ describe('from the report', function (): void {
 
         $this->post(route('tenant.attendance.marks.correct', ['acme', $this->start->id]), ['at' => '2026-11-03 18:00', 'note' => 'Llegó a las 6, el lector falló.'])
             ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Con esa hora el día queda en desorden (una salida antes de su entrada o una entrada con otra abierta). Revisa la hora.']);
+    });
+
+    it('says why it does not void the end of a day with marks after it, and the way out', function (): void {
+        directMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+        $this->actingAs($this->hr);
+
+        $this->post(route('tenant.attendance.marks.correct', ['acme', $this->end->id]), ['void' => true, 'note' => 'Marcó dos veces por error.'])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'No se anuló: el día quedaría abierto o en desorden y ya hay marcas después. Corrige la hora o, si el día completo no va, anula primero la entrada.']);
     });
 
     it('asks for the note and for a time unless it voids the mark', function (): void {

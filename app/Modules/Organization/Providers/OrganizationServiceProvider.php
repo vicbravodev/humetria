@@ -12,11 +12,13 @@ use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Contracts\JobGrades;
 use App\Modules\Organization\Contracts\Moves;
 use App\Modules\Organization\Contracts\Newcomers;
+use App\Modules\Organization\Contracts\Placements;
 use App\Modules\Organization\Contracts\ReportingLines;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Organization\Support\ActionHires;
 use App\Modules\Organization\Support\ActionMoves;
+use App\Modules\Organization\Support\AuditedPlacements;
 use App\Modules\Organization\Support\CompanyAreas;
 use App\Modules\Organization\Support\CompanyCompensationRoster;
 use App\Modules\Organization\Support\CompanyHeadcount;
@@ -42,6 +44,7 @@ final class OrganizationServiceProvider extends ServiceProvider
         $this->app->bind(Moves::class, ActionMoves::class);
         $this->app->bind(JobGrades::class, CompanyJobGrades::class);
         $this->app->bind(ReportingLines::class, CompanyReportingLines::class);
+        $this->app->bind(Placements::class, AuditedPlacements::class);
         $this->app->bind(Roster::class, CompanyRoster::class);
         // What Ingreso reads of a person, whoever is still incomplete too (a hire without gender, a union without a center).
         $this->app->bind(Newcomers::class, CompanyNewcomers::class);

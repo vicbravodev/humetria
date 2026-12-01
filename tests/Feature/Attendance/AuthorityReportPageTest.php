@@ -83,6 +83,11 @@ function spyOnRosterReads(): ArrayObject
             return $this->roster->activeIdsInMany($workCenterIds);
         }
 
+        public function activeAmong(array $employeeIds): array
+        {
+            return $this->roster->activeAmong($employeeIds);
+        }
+
         public function names(): array
         {
             return $this->roster->names();
@@ -433,6 +438,16 @@ describe('before showing it to an inspection', function (): void {
             ->where('summary.flaggedPeople', 0)->where('summary.withoutEndDays', 0)->where('summary.people', 2));
         $this->get(authorityReportUrl([...$period, 'show' => 'flagged']))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('people.total', 0)->where('summary.flaggedPeople', 0));
+    });
+
+    it('does not count a night still going after midnight as a day with no end, nor its person as «con avisos»', function (): void {
+        pageDay($this->ana, '2027-01-25 22:00', null);
+        $this->travelTo(CarbonImmutable::parse('2027-01-26 02:00', 'America/Mexico_City'));
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-26']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.days.0.flags', ['En curso'])
+            ->where('summary.flaggedPeople', 0)->where('summary.withoutEndDays', 0)->where('summary.people', 1));
     });
 
     it('still counts a person with «En curso» and a real warning on other days', function (): void {

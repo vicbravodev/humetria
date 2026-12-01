@@ -15,4 +15,7 @@ interface SchedulerHeartbeat
 
     /** Null when it never beat, or the cache was emptied since. */
     public function lastBeatAt(): ?CarbonImmutable;
+
+    /** It beats every 5 minutes: late after 15 whole minutes without a beat, or when it never beat. */
+    public function isLate(): bool;
 }

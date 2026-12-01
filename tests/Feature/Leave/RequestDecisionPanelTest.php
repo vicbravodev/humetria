@@ -81,6 +81,14 @@ describe('the days that would be left', function (): void {
             ->and($rows[$none->id]['coverage'])->toBe(['fits' => false, 'leftAfter' => -3]);
     });
 
+    it('counts what was given in advance as used: the periods hold 4, after 2 advanced only 2 are free', function (): void {
+        decisionPanelPeriod($this->ana, 4);
+        LeaveEntry::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'leave_entitlement_id' => null, 'kind' => 'taken', 'days' => -2, 'authorized_by' => $this->hr->id]);
+        $request = decisionPanelRequest($this->ana);
+
+        expect(decisionPanelRows()[$request->id]['coverage'])->toBe(['fits' => false, 'leftAfter' => -1]);
+    });
+
     it('is the very answer the approval gives: what it says fits is what approving charges to the periods', function (): void {
         $period = decisionPanelPeriod($this->ana, 23);
         $request = decisionPanelRequest($this->ana);

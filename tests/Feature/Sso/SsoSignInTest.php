@@ -120,6 +120,14 @@ it('gives the same generic answer, and no session, to everything that cannot sig
         'the provider refusing the code' => idpAnswers(tokenStatus: 400),
         'a provider that names another issuer' => idpAnswers(discovery: ['issuer' => 'https://evil.test']),
         'a provider whose token endpoint is not https' => idpAnswers(discovery: ['token_endpoint' => 'http://idp.acme.test/token']),
+        'an issuer whose name points inside the network' => idpAnswers(addresses: ['idp.acme.test' => ['10.0.0.5']]),
+        'an issuer that does not resolve' => idpAnswers(addresses: ['idp.acme.test' => []]),
+        'an issuer that also resolves to the loopback' => idpAnswers(addresses: ['idp.acme.test' => ['93.184.215.14', '::1']]),
+        'an issuer at an IPv4 hidden in IPv6' => idpAnswers(addresses: ['idp.acme.test' => ['::ffff:10.0.0.5']]),
+        'an issuer at a private IPv6' => idpAnswers(addresses: ['idp.acme.test' => ['fd00::1']]),
+        'an issuer at the carrier-grade NAT' => idpAnswers(addresses: ['idp.acme.test' => ['100.64.0.1']]),
+        'a token endpoint inside the network' => idpAnswers(discovery: ['token_endpoint' => 'https://metadata.internal.test/token'], addresses: ['metadata.internal.test' => ['169.254.169.254']]),
+        'a provider that redirects its discovery' => idpAnswers(discoveryRedirect: 'https://otro.acme.test/config'),
     };
 
     ssoCallback($tenant, $query, $session)->assertRedirect(route('login'))->assertSessionHasErrors(['sso' => SSO_GENERIC]);
@@ -143,7 +151,24 @@ it('gives the same generic answer, and no session, to everything that cannot sig
     'the provider refusing the code' => ['the provider refusing the code', 'token_exchange_failed'],
     'a provider that names another issuer' => ['a provider that names another issuer', 'discovery_issuer_mismatch'],
     'a provider whose token endpoint is not https' => ['a provider whose token endpoint is not https', 'discovery_endpoints_invalid'],
+    'an issuer whose name points inside the network' => ['an issuer whose name points inside the network', 'provider_not_public'],
+    'an issuer that does not resolve' => ['an issuer that does not resolve', 'provider_not_public'],
+    'an issuer that also resolves to the loopback' => ['an issuer that also resolves to the loopback', 'provider_not_public'],
+    'an issuer at an IPv4 hidden in IPv6' => ['an issuer at an IPv4 hidden in IPv6', 'provider_not_public'],
+    'an issuer at a private IPv6' => ['an issuer at a private IPv6', 'provider_not_public'],
+    'an issuer at the carrier-grade NAT' => ['an issuer at the carrier-grade NAT', 'provider_not_public'],
+    'a token endpoint inside the network' => ['a token endpoint inside the network', 'provider_not_public'],
+    'a provider that redirects its discovery' => ['a provider that redirects its discovery', 'discovery_unreachable'],
 ]);
+
+it('asks nothing of a provider whose name points inside the network', function (): void {
+    [$tenant] = ssoReady();
+    idpAnswers(addresses: ['idp.acme.test' => ['192.168.1.20']]);
+
+    ssoCallback($tenant)->assertRedirect(route('login'));
+
+    Http::assertNothingSent();
+});
 
 it('takes a token up to a minute past its expiry, for the clocks that drift, and not a second more', function (int $secondsAgo, bool $signsIn): void {
     $this->freezeTime();
@@ -216,4 +241,16 @@ it('throttles the start of a sign-in per address', function (): void {
     }
 
     $this->get(route('sso.start', 'acme'))->assertStatus(429);
+});
+
+it('does not follow the token endpoint of a provider that redirects it elsewhere', function (): void {
+    [$tenant] = ssoReady();
+    // Faked first, so it answers before the good token endpoint of idpAnswers().
+    Http::fake(['https://idp.acme.test/token' => Http::response(status: 307, headers: ['Location' => 'https://interno.acme.test/token'])]);
+    idpAnswers();
+
+    ssoCallback($tenant)->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    Http::assertNotSent(fn (Illuminate\Http\Client\Request $request): bool => str_contains($request->url(), 'interno.acme.test'));
 });

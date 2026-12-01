@@ -196,7 +196,9 @@ it('computes each 10.3 row', function (string $numeral, Closure $arrange, RowSta
     // C-22: the person's signed receipt (or signed refusal) is the evidence; a registration they have not answered is not.
     '5.7 done: equipment received' => ['5.7', fn () => EquipmentItemFactory::new()->create(['tenant_id' => test()->tenant->id, 'teleworker_id' => rowPerson(['no_equipment_reason' => null])->id, 'status' => EquipmentStatus::Received, 'responded_at' => now()]), RowState::Done],
     '5.7 partial: equipment only pending' => ['5.7', fn () => EquipmentItemFactory::new()->create(['tenant_id' => test()->tenant->id, 'teleworker_id' => rowPerson(['no_equipment_reason' => null])->id]), RowState::Partial],
-    '5.7 done: justified' => ['5.7', fn () => rowPerson(), RowState::Done],
+    '5.7 done: equipment refused with the person\'s signature' => ['5.7', fn () => EquipmentItemFactory::new()->create(['tenant_id' => test()->tenant->id, 'teleworker_id' => rowPerson(['no_equipment_reason' => null])->id, 'status' => EquipmentStatus::Refused, 'refusal_reason' => 'Prefiere el suyo.', 'responded_at' => now()]), RowState::Done],
+    // C-22: RH's justification of not handing anything is not the person's signature: «estaría en incumplimiento».
+    '5.7 missing: only RH\'s justification' => ['5.7', fn () => rowPerson(), RowState::Missing],
     '5.7 missing: no equipment and no reason' => ['5.7', fn () => rowPerson(['no_equipment_reason' => null]), RowState::Missing],
     '5.7 partial: one of two' => ['5.7', function (): void {
         rowPerson();
@@ -403,7 +405,7 @@ it('describes each row in words, with its counts, in a center half way through',
         '5.5' => 'partial: 2 de 5 lugares con validación vigente de la Comisión. 1 lugar no es apto: retíralo o inicia la reversibilidad.',
         '5.5.1' => 'partial: A la Sección II le falta cubrir: '.Requirement::Noise->label().', '.Requirement::Chair->label().'.',
         '5.6' => 'partial: Versión 1. Faltan los incisos c, d.',
-        '5.7' => 'partial: 2 de 3 personas con equipo confirmado o con la justificación de no recibirlo. 1 persona con equipo sin acuse de recibido.',
+        '5.7' => 'partial: 1 de 3 personas con su equipo recibido o rechazado con su firma. 1 persona con equipo sin acuse de recibido. 1 persona sin equipo, solo con la justificación de RH: no cubre el 5.7.',
         '5.8' => 'missing: Aún no subes este documento.',
         '5.9 y 8' => 'partial: 1 persona tiene su capacitación vencida (más de 12 meses).',
         '5.10' => 'missing: Aún no subes este documento.',
@@ -415,8 +417,9 @@ it('describes each row in words, with its counts, in a center half way through',
 });
 
 it('describes each row in words in a center with one person up to date', function (): void {
-    $ana = rowPerson(['started_at' => '2025-03-20 12:00:00']);
+    $ana = rowPerson(['started_at' => '2025-03-20 12:00:00', 'no_equipment_reason' => null]);
     rowPlace($ana);
+    EquipmentItemFactory::new()->create(['tenant_id' => $this->tenant->id, 'teleworker_id' => $ana->id, 'status' => EquipmentStatus::Received, 'responded_at' => now()]);
     $training = TrainingFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'held_on' => '2025-03-20']);
     TrainingAttendee::query()->create(['tenant_id' => $this->tenant->id, 'training_id' => $training->id, 'employee_id' => $ana->employee_id]);
     rowDocument(DocumentKind::Policy, DocumentKind::Policy->coverableItems());
@@ -440,7 +443,7 @@ it('describes each row in words in a center with one person up to date', functio
         '5.5' => 'done: 1 de 1 lugar con validación vigente de la Comisión.',
         '5.5.1' => 'done: Sección II publicada y ninguna revisión periódica vencida.',
         '5.6' => 'missing: Aún no subes este documento.',
-        '5.7' => 'done: 1 de 1 persona con equipo confirmado o con la justificación de no recibirlo.',
+        '5.7' => 'done: 1 de 1 persona con su equipo recibido o rechazado con su firma.',
         '5.8' => 'missing: Aún no subes este documento.',
         // Twelve months after 2025-03-20 is less than a month away.
         '5.9 y 8' => 'done: 1 persona debe capacitarse en el próximo mes.',
@@ -523,10 +526,23 @@ it('says in 5.5 that nobody has a workplace yet', function (): void {
     expect(rowWords()['5.5'])->toBe('missing: Ninguna persona tiene registrado un lugar de trabajo.');
 });
 
+it('counts nobody apart in 5.7 when a person has neither equipment nor a justification', function (): void {
+    rowPerson(['no_equipment_reason' => null]);
+
+    expect(rowWords()['5.7'])->toBe('missing: 0 de 1 persona con su equipo recibido o rechazado con su firma.');
+});
+
 it('does not take an empty reason as the justification of having no equipment', function (): void {
     rowPerson(['no_equipment_reason' => '']);
 
-    expect(rowWords()['5.7'])->toBe('missing: 0 de 1 persona con equipo confirmado o con la justificación de no recibirlo.');
+    expect(rowWords()['5.7'])->toBe('missing: 0 de 1 persona con su equipo recibido o rechazado con su firma.');
+});
+
+it('shows in 5.7 how many people only have RH\'s justification, and keeps the row missing', function (): void {
+    rowPerson(['no_equipment_reason' => 'Usa su propio equipo.']);
+    rowPerson(['no_equipment_reason' => 'Usa su propio equipo.']);
+
+    expect(rowWords()['5.7'])->toBe('missing: 0 de 2 personas con su equipo recibido o rechazado con su firma. 2 personas sin equipo, solo con la justificación de RH: no cubre el 5.7.');
 });
 
 it('reads the newest published list of the center', function (): void {

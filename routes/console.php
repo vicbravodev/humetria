@@ -35,6 +35,7 @@ use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
 use App\Modules\Operations\Contracts\SchedulerHeartbeat;
+use App\Modules\Organization\Actions\RehashIdentityDocuments;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Recruitment\Jobs\BlockExpiredCandidates;
 use App\Modules\Recruitment\Jobs\DeleteBlockedCandidates;
@@ -75,6 +76,11 @@ Artisan::command('engagement:item-stats {survey}', function (string $survey, Ite
 })->purpose('Print, per question of a survey, how many were shown it, answered and skipped it (for the pilot)');
 
 // PostHog alerts when this line stops arriving: the scheduler (or its container) is down (docs/operations/observability.md).
+// After rotating APP_KEY: the fingerprints of CURP, RFC and NSS with the new key (docs/operations/app-key.md).
+Artisan::command('organization:rehash-identity-documents', function (RehashIdentityDocuments $rehash): void {
+    $this->info("Huellas recalculadas: {$rehash->handle()} personas.");
+})->purpose('Recalcula las huellas de CURP, RFC y NSS con la APP_KEY actual');
+
 Artisan::command('schedule:heartbeat', function (SchedulerHeartbeat $heartbeat): void {
     Log::info('schedule.heartbeat');
     $heartbeat->beat();

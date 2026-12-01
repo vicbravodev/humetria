@@ -139,9 +139,13 @@ final readonly class ReportBuilder
     {
         $numeral = self::NUMERALS[$guide];
         $workers = $campaign->workers ?? 0;
+        // Who was really invited, not the head count frozen at launch: later hires count, people who left do not. A sample
+        // also invited the replacements drawn for who would not answer (III.2 c): when that total is not the sample, it says so.
+        $invited = $campaign->invited[$guide] ?? 0;
         $who = $campaign->sample
             ? "una muestra representativa de {$campaign->sampleSize} de {$workers} personas (III.1), seleccionada al azar y en proporción por género"
-            : "las {$workers} personas del centro";
+                .($invited === $campaign->sampleSize ? '' : "; en total se invitó a {$invited} personas, con los reemplazos (III.2 c) y sin las bajas")
+            : "las {$invited} personas del centro";
         $answered = $campaign->answered[$guide] ?? 0;
         $guideOneTarget = $campaign->invited['nom035.guide-i'] ?? 0;
         $guideOne = in_array('nom035.guide-i', $campaign->instruments, true)

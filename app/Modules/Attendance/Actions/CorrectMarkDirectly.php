@@ -21,7 +21,7 @@ use InvalidArgumentException;
  * the zone the mark was taken, or voided. With a note, which the report and the person read beside the correction. As an
  * approved request does (CorrectMark): the original stays, the weeks it touches reopen and the audit trail keeps who. Only
  * an effective mark (`mark_changed` once corrected), never one to come (`future_time`) nor a time that leaves the day out
- * of order (`sequence_invalid`).
+ * of order (`sequence_invalid`), nor a void that leaves the day open or out of order before its next marks (`void_breaks_day`).
  */
 final readonly class CorrectMarkDirectly
 {
@@ -59,6 +59,10 @@ final readonly class CorrectMarkDirectly
 
             if ($at !== null && ! CorrectedSequence::follows($employeeId, $original, $original->type, $at)) {
                 throw new CorrectionRejected('sequence_invalid');
+            }
+
+            if ($at === null && CorrectedSequence::breaksWithout($original)) {
+                throw new CorrectionRejected('void_breaks_day');
             }
 
             return $this->correct->handle($original->id, $at, $note, $userId);

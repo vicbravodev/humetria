@@ -78,6 +78,24 @@ it('uses the latest answer of the person, not the first', function (): void {
     expect(RiskAssessment::query()->sole()->scores)->toMatchArray(['footwear' => 3, 'discomfort' => 2]);
 });
 
+// C-07 and C-18: what the person answered counts while it is as recent as an assessment in force; an older answer is not
+// theirs today, so the assessment starts as without it and says so.
+it('uses the answer of the person only while it is within the term of an assessment', function (string $submittedAt, bool $counts): void {
+    PersonInput::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id, 'footwear' => 3, 'discomfort' => 3, 'submitted_at' => $submittedAt]);
+    $this->actingAs($this->cora);
+
+    startFor($this->ana->id)->assertSessionHasNoErrors();
+
+    $draft = RiskAssessment::query()->sole();
+    expect($draft->person_provided_health_data)->toBe($counts)
+        ->and($draft->scores['discomfort'])->toBe($counts ? 3 : 1)
+        ->and(array_key_exists('footwear', $draft->scores))->toBe($counts);
+})->with([
+    'twelve months exactly' => ['2025-03-01 12:00:00', true],
+    'a second older' => ['2025-03-01 11:59:59', false],
+    'years ago' => ['2023-06-01 12:00:00', false],
+]);
+
 it('leaves a condition empty when the position gave no default for it', function (): void {
     $this->position->forceFill(['default_surface' => null])->save();
     $this->actingAs($this->cora);
@@ -135,7 +153,7 @@ it('moves a pending draft with the person to the center and position they hold n
         ->and($draft->position_id)->toBe($southPosition->id);
 });
 
-it('refuses a person with no position, from another center, deactivated, or in a position the nature of the work exempts', function (string $case): void {
+it('refuses a person with no position or from another center', function (string $case): void {
     $person = match ($case) {
         'no position' => EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]),
         'another center' => (function () {
@@ -145,20 +163,28 @@ it('refuses a person with no position, from another center, deactivated, or in a
 
             return $employee;
         })(),
-        'exempt position' => (function () {
-            $exempt = StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'nature_allows' => false, 'nature_reason' => 'Prensa', 'placement' => null]);
-            $employee = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
-            PositionAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $employee->id, 'position_id' => $exempt->id]);
-
-            return $employee;
-        })(),
     };
     $this->actingAs($this->cora);
 
     startFor($person->id)->assertSessionHasErrors('employee_id');
 
     expect(RiskAssessment::query()->count())->toBe(0);
-})->with(['no position', 'another center', 'exempt position']);
+})->with(['no position', 'another center']);
+
+// C-03 and Quinta D: the nature of the work exempts a position from the seat, never its people from the risk assessment.
+it('assesses and signs a person whose position the nature of the work exempts from a seat', function (): void {
+    $exempt = StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'nature_allows' => false, 'nature_reason' => 'Prensa', 'placement' => null]);
+    PositionAssignment::query()->where('employee_id', $this->ana->id)->update(['ends_on' => '2026-02-28']);
+    PositionAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'position_id' => $exempt->id, 'starts_on' => '2026-03-01']);
+    $this->actingAs($this->cora);
+
+    startFor($this->ana->id)->assertSessionHasNoErrors();
+    $draft = RiskAssessment::query()->sole();
+    $draft->update(['scores' => [...$draft->scores, 'footwear' => 1], 'verified_on' => '2026-03-01', 'other_aspects' => 'Ninguno.']);
+    $this->post(route('tenant.seating.assessments.sign', [$this->tenant, $draft->id]))->assertSessionHasNoErrors();
+
+    expect($draft->refresh()->status->value)->toBe('signed')->and($draft->position_id)->toBe($exempt->id);
+});
 
 it('saves the draft: scores, other aspects and the verification date', function (): void {
     $this->actingAs($this->cora);
@@ -293,6 +319,19 @@ it('names the center of the assessment', function (): void {
 
     $this->actingAs($this->cora)->get(route('tenant.seating.assessments.show', [$this->tenant, $draft->id]))
         ->assertInertia(fn (Assert $page) => $page->where('workCenter', ['id' => $this->center->id, 'name' => 'Planta Norte']));
+});
+
+// C-03: the Comisión sees the reason HR gave for exempting the position from the seat while it assesses, to object to it in the minutes.
+it('shows the reason HR gave for a position whose nature does not allow the seat, and nothing for one that allows it', function (): void {
+    $exempt = StandingPosition::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'nature_allows' => false, 'nature_reason' => 'Prensa troqueladora en movimiento.', 'placement' => null]);
+    $draft = RiskAssessment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'employee_id' => $this->ana->id, 'position_id' => $exempt->id]);
+    $plain = RiskAssessment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id])->id, 'position_id' => $this->position->id]);
+    $this->actingAs($this->cora);
+
+    $this->get(route('tenant.seating.assessments.show', [$this->tenant, $draft->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('exemptReason', 'Prensa troqueladora en movimiento.'));
+    $this->get(route('tenant.seating.assessments.show', [$this->tenant, $plain->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('exemptReason', null));
 });
 
 it('drops from a pending draft the five conditions of the old position that the new one does not give', function (): void {

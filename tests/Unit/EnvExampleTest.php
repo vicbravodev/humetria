@@ -10,8 +10,7 @@ declare(strict_types=1);
 // Read by config/ and deliberately left out of .env.example, each with its reason.
 const ENV_EXAMPLE_OMISSIONS = [
     'DB_SSLMODE' => "Laravel's default 'prefer' works in Sail and in production behind the provider's settings.",
-    'POSTMARK_API_KEY' => 'A mail provider of the Laravel skeleton the app does not use: mail goes through SMTP.',
-    'RESEND_API_KEY' => 'A mail provider of the Laravel skeleton the app does not use: mail goes through SMTP.',
+    'POSTMARK_API_KEY' => 'A mail provider of the Laravel skeleton the app does not use: mail goes through the Resend API.',
 ];
 
 /** @return list<string> */
@@ -47,4 +46,17 @@ it('points the production mail footer at the privacy notice and asks for the leg
 
     expect($production)->toContain('MAIL_PRIVACY_URL=https://<dominio>/privacy-notice')
         ->and($production)->toMatch('/^MAIL_LEGAL_NAME=/m');
+});
+
+/*
+ * Production mail goes through the Resend API, never SMTP: over SMTP Resend replaces the Message-ID and drops our headers, so no
+ * delivery event comes back tied to a message (docs/operations/resend-webhook.md).
+ */
+it('sends production mail through the Resend API, with its webhook', function (): void {
+    $production = (string) file_get_contents(dirname(__DIR__, 2).'/.env.production.example');
+
+    expect($production)->toMatch('/^MAIL_MAILER=resend$/m')
+        ->and($production)->toMatch('/^RESEND_API_KEY=/m')
+        ->and($production)->toMatch('/^RESEND_WEBHOOK_SECRET=/m')
+        ->and($production)->not->toMatch('/^MAIL_(HOST|PORT|USERNAME|PASSWORD|SCHEME)=/m');
 });

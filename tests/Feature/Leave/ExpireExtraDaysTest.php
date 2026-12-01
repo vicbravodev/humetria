@@ -106,7 +106,7 @@ it('leaves alone the extra days of a period with no expiry', function (): void {
 it('expires each period of each person on its own', function (): void {
     $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
     $first = periodWithExtra($this->ana, 1, ['anniversary_on' => '2025-03-15']);
-    $second = periodWithExtra($this->ana, 2, ['years_of_service' => 2]);
+    $second = periodWithExtra($this->ana, 2, ['years_of_service' => 2, 'anniversary_on' => '2025-09-15']);
     $notYet = periodWithExtra($this->ana, 4, ['years_of_service' => 3, 'extra_expires_on' => '2026-07-01']);
     $ofBeto = periodWithExtra($beto, 3);
 

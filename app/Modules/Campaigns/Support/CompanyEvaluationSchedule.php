@@ -55,6 +55,6 @@ final readonly class CompanyEvaluationSchedule implements EvaluationSchedule
         $overdue = $due->isPast();
         $progress = $overdue || $counts === null ? null : $this->pages->progress($campaign, $counts);
 
-        return new EvaluationStanding($overdue ? 'overdue' : 'due', CampaignClock::day($due), CampaignClock::date($due), $progress['completed'] ?? null, $progress['target'] ?? null);
+        return new EvaluationStanding($overdue ? 'overdue' : 'due', CampaignClock::day($due), CampaignClock::date($due), $progress['completed'] ?? null, $progress['target'] ?? null, $campaign->instruments);
     }
 }

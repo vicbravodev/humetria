@@ -34,10 +34,31 @@ it('says which of the deliveries did not end delivered or read', function (): vo
         $unknown = DeliveryFactory::new()->create(['tenant_id' => $tenant->id, 'status' => DeliveryStatus::Unknown])->id,
     ];
 
-    $undelivered = resolve(DeliveryOutcomes::class)->undelivered([...$ids, (string) Str::uuid()]);
+    $undelivered = resolve(DeliveryOutcomes::class)->undelivered($tenant->id, [...$ids, (string) Str::uuid()]);
 
     expect($undelivered)->toEqualCanonicalizing([$sent, $failed, $unknown])
-        ->and(resolve(DeliveryOutcomes::class)->undelivered([]))->toBe([]);
+        ->and(resolve(DeliveryOutcomes::class)->undelivered($tenant->id, []))->toBe([]);
+});
+
+it('never says anything of the messages of another company', function (): void {
+    $tenant = Tenant::factory()->create();
+    $other = Tenant::factory()->create();
+    $theirs = DeliveryFactory::new()->create(['tenant_id' => $other->id, 'status' => DeliveryStatus::Failed])->id;
+
+    expect(resolve(DeliveryOutcomes::class)->undelivered($tenant->id, [$theirs]))->toBe([])
+        ->and(resolve(DeliveryOutcomes::class)->undelivered($other->id, [$theirs]))->toBe([$theirs]);
+});
+
+it('credits no company for a message that failed in another one', function (): void {
+    $a = Tenant::factory()->create();
+    $b = Tenant::factory()->create();
+    $failedOfA = chargedMessage($a, DeliveryStatus::Failed);
+    DB::table('usage_events')->insert(['id' => (string) Str::uuid(), 'tenant_id' => $b->id, 'meter' => 'whatsapp', 'period_start' => '2026-11-01', 'quantity' => 1, 'idempotency_key' => $failedOfA, 'occurred_at' => '2026-11-01 12:00:00', 'unit_cost_micros' => 170_000, 'unit_price_micros' => 221_000, 'cost_currency' => 'MXN']);
+
+    $byCompany = collect(resolve(ReconcileWhatsApp::class)->handle(CarbonImmutable::parse('2026-11-18'))['companies'])->keyBy('tenantId');
+
+    expect($byCompany[$a->id]['undelivered'])->toBe(1)
+        ->and($byCompany[$b->id]['undelivered'])->toBe(0);
 });
 
 it('tells each company what it was charged, what was not delivered and the credit that suggests, and the cost of the platform', function (): void {

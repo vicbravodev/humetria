@@ -27,8 +27,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $settled_at
  * @property int|null $settled_by
  * @property CarbonImmutable|null $voided_at
+ * @property CarbonImmutable|null $returned_on the day the person came back after this departure was settled
  */
-#[Fillable(['tenant_id', 'employee_id', 'terminated_on', 'pending_days', 'proportional_days', 'settled_at', 'settled_by', 'voided_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'terminated_on', 'pending_days', 'proportional_days', 'settled_at', 'settled_by', 'voided_at', 'returned_on'])]
 #[UseFactory(LeaveTerminationFactory::class)]
 final class LeaveTermination extends Model
 {
@@ -49,6 +50,7 @@ final class LeaveTermination extends Model
             'settled_at' => 'immutable_datetime',
             'settled_by' => 'integer',
             'voided_at' => 'immutable_datetime',
+            'returned_on' => 'immutable_date',
         ];
     }
 }

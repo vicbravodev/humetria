@@ -184,6 +184,9 @@ final class AuditPages
         'signed_letter' => 'Con carta firmada', // @pest-mutate-ignore: RemoveArrayItem
         'changed' => 'Campos cambiados', // @pest-mutate-ignore: RemoveArrayItem
         'fields' => 'Campos cambiados', // @pest-mutate-ignore: RemoveArrayItem
+        'data_request_id' => 'Solicitud', // @pest-mutate-ignore: RemoveArrayItem
+        'applications_withdrawn' => 'Postulaciones retiradas', // @pest-mutate-ignore: RemoveArrayItem
+        'candidates' => 'Fichas', // @pest-mutate-ignore: RemoveArrayItem
         'enabled' => 'Herramientas activadas', // @pest-mutate-ignore: RemoveArrayItem
         'disabled' => 'Herramientas quitadas', // @pest-mutate-ignore: RemoveArrayItem
         'amount_cents' => 'Monto', // @pest-mutate-ignore: RemoveArrayItem
@@ -377,6 +380,7 @@ final class AuditPages
         'previous_terminated_on' => 'Fecha de la baja anterior', // @pest-mutate-ignore: RemoveArrayItem
         'previous_reason' => 'Motivo de la baja anterior', // @pest-mutate-ignore: RemoveArrayItem
         'periods' => 'Periodos', // @pest-mutate-ignore: RemoveArrayItem
+        'years_of_service' => 'Años de servicio', // @pest-mutate-ignore: RemoveArrayItem
         'tranche' => 'Tramo', // @pest-mutate-ignore: RemoveArrayItem
         'scope' => 'Alcance', // @pest-mutate-ignore: RemoveArrayItem
         'policy_id' => 'Política', // @pest-mutate-ignore: RemoveArrayItem

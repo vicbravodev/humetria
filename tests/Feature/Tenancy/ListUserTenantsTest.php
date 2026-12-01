@@ -77,7 +77,7 @@ it('lists only the company it is limited to, though the person has more', functi
     $user = personWithCompanies(3);
     $only = Tenant::query()->where('trade_name', 'Empresa 02')->sole();
 
-    $page = resolve(ListUserTenants::class)->handle($user->id, 10, $only->id);
+    $page = resolve(ListUserTenants::class)->handle($user->id, 10, [$only->id]);
 
     expect($page->total())->toBe(1)->and($page->getCollection()->pluck('trade_name')->all())->toBe(['Empresa 02']);
 });
@@ -86,5 +86,5 @@ it('lists nothing when the company it is limited to is not the person\'s', funct
     $user = personWithCompanies(2);
     $foreign = Tenant::query()->where('trade_name', 'De otra persona')->sole();
 
-    expect(resolve(ListUserTenants::class)->handle($user->id, 10, $foreign->id)->total())->toBe(0);
+    expect(resolve(ListUserTenants::class)->handle($user->id, 10, [$foreign->id])->total())->toBe(0);
 });

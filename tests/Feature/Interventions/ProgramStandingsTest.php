@@ -34,3 +34,10 @@ it('tells where the Programa of each evaluation stands, and leaves out the evalu
         $finished->campaign_id => 'done',
     ])->and(app(ProgramStandings::class)->forEvaluations([]))->toBe([]);
 });
+
+it('answers in the order it was asked, whatever the order the programs were drafted in', function (): void {
+    $programs = Program::factory()->count(4)->create(['tenant_id' => $this->tenant->id]);
+    $asked = array_reverse($programs->pluck('campaign_id')->all());
+
+    expect(array_keys(app(ProgramStandings::class)->forEvaluations($asked)))->toBe($asked);
+});

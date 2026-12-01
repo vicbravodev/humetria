@@ -1,6 +1,6 @@
 # Criterios de aplicación de la NOM-035-STPS-2018 en Humetría
 
-Versión 1.9 · 18 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
+Versión 1.13 · 30 de noviembre de 2026 · Norma base: NOM-035-STPS-2018, DOF del 23 de octubre de 2018 (versión del
 instrumento en el sistema: `dof-2018-10-23`).
 
 Este documento explica **cómo aplica Humetría la NOM-035 y por qué**. Cada criterio dice qué hace la plataforma, qué
@@ -375,6 +375,12 @@ respuesta de las Guías II o III.
 seguimiento práctico (una cita, un horario); se limita en largo, se rotula «sin detalle clínico», no sale en correos, logs
 ni bitácora, y solo la ven owner y RH, como el resto del registro.
 
+**Quién espera canalización en la ruta, el panel y la inspección.** Se cuenta en **todas** las campañas del centro que
+aplicaron la Guía I, de cualquier tipo y fecha: la evaluación abierta, las anteriores y la Guía I por acontecimiento (C-05),
+aunque haya cerrado hace mucho. Espera quien requiere valoración clínica, sigue activo en la empresa y no tiene registro de
+canalización; quien se dio de baja ya no cuenta. Cada campaña cuenta aparte, como su lista. Solo se cuenta, nunca quién, y
+solo para owner y RH. «Nadie espera valoración clínica» se imprime solo cuando ninguna de esas campañas tiene a alguien.
+
 **Qué dice la norma.** Identificar a los trabajadores que fueron sujetos a acontecimientos traumáticos severos y
 canalizarlos para su atención (num. 5.5); llevar el registro de sus nombres (num. 5.8 c).
 
@@ -610,7 +616,9 @@ asigna a encargadas con rol RH; contra la dirección o el dueño, no a quien tie
 encargadas del centro o de la empresa (sin centro, a las de toda la empresa). Si una opción no tiene a nadie independiente
 que la reciba, el formulario **no la acepta** y ofrece la vía externa (la Dirección General de Inspección Federal del
 Trabajo): aceptarla y entregarla a la persona señalada daría una falsa protección. El panel muestra cuántas personas
-recibirían cada opción. El canal abierto no puede quedarse sin nadie que lo atienda.
+recibirían cada opción. El canal abierto no puede quedarse sin nadie que lo atienda. Quien pasa a ser la persona contra
+la que es un caso, o deja de poder atender quejas (cambio de rol, un rol propio que pierde el permiso o el permiso
+quitado), deja de tener esos casos: vuelven a contar como «sin asignar» en el canal y se reasignan desde ahí.
 
 **Límite honesto.** La plataforma no puede proteger de quien controla toda la empresa: un dueño puede quitar a las
 encargadas. Por eso los cambios en la lista quedan en la bitácora, se avisa a las demás y se ofrece designar a una persona
@@ -779,8 +787,35 @@ dejamos en la bitácora (`acknowledged_shortfall`) y mostramos «contestaron X d
 evaluación está vigente (ruta, inspección, tarjeta del centro y método del informe 7.7). Las Guías I pendientes de quien
 sí contestó la Guía II o III se avisan aparte: no se mezclan con la muestra.
 
+Una evaluación que cerró **sin ninguna respuesta** de las personas que invitó no midió nada: no la damos por vigente. La
+ruta, la hoja de inspección, el tablero, la tarjeta del centro y Humi la dejan en ámbar («Cerrada el 2 nov 2026 sin respuestas: contestaron 0 de 30»)
+hasta que se evalúe de nuevo. Sin resultados no hay nada que compartir, atender ni informar: como con un centro que
+creció (C-58), las etapas que siguen (compartir los resultados, 7.8; el Programa de intervención, 8.3 a 8.5; el informe,
+7.7) esperan a una evaluación vigente y dicen «Llega al cerrar la evaluación», no «Tus resultados no piden un programa».
+Un centro de hasta 15 personas no tiene capítulo 7 que esperar (C-02, num. 2 a): a él solo se le pide evaluar de nuevo. Con al
+menos una respuesta sigue vigente: no fijamos otro umbral, porque la norma no lo tiene. Una evaluación sin nadie invitado
+(todas las invitaciones canceladas, «0 de 0») queda como estaba.
+
 **Qué dice la norma.** 7.9: la evaluación se repite al menos cada dos años; II.2 c) y III.2 c): se aplica a todos los
 trabajadores o a la muestra. No existe un umbral de participación.
+
+### C-58. Un centro que creció deja de tener vigente la evaluación con las guías de antes · Interpretación (decisión del dueño)
+
+**Qué hacemos.** La última evaluación cerrada cuenta como vigente (7.9, dos años) solo mientras aplicó la guía de riesgo
+que hoy le toca al centro por su plantilla actual (C-02). Si el centro pasó de 15 o menos a 16 o más y la evaluación no
+aplicó la Guía II ni la III, o pasó de 50 o menos a 51 o más y no aplicó la Guía III, la ruta y la inspección muestran la
+evaluación en ámbar con «Tu centro creció: hoy le toca la Guía II» (o III): el 7.1 y el 7.9 no salen como «Cumple», lo que
+sigue a la evaluación (resultados, Programa e informe) espera a la nueva, y el Programa no dice que los resultados no lo
+piden. Humi lo cuenta como pendiente. La Guía III cubre a la II: un centro que se achicó no debe nada. Una evaluación ya
+vencida pide repetirse de todos modos, con su propio aviso.
+
+**Por qué.** El num. 2 define las obligaciones por el número de trabajadores del centro (a: hasta 15; b: de 16 a 50;
+c: más de 50) y el 7.1 a) y b) pide identificar los factores de riesgo (Guía II) o además evaluar el entorno organizacional
+(Guía III) según ese tamaño. C-03 congela el conteo al lanzar para que una alta o baja no cambie las guías a media campaña;
+no dice que la vigencia de una evaluación sobreviva a un cambio de tramo. Ni la norma ni la STPS lo dicen expresamente: es
+la lectura que protege al cliente de presentar ante la STPS un 7.1 que ya no cumple.
+
+**Responsabilidad del cliente.** Mantener la plantilla al día: el tramo se lee de las personas activas del centro hoy.
 
 ---
 
@@ -810,7 +845,7 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-26 | `tests/Feature/Campaigns/CampaignPagesTest.php` (última evaluación y fecha límite) |
 | C-14, C-15, C-23 | `tests/Feature/Results/RiskDistributionTest.php` (conteo por nivel, 4/5, supresión complementaria, preguntas con menos de 5), `tests/Feature/Results/ResultsPageTest.php` (filtro por área, ninguna respuesta en las props, número de consultas) |
 | C-27 | `tests/Feature/Results/ResultsPageTest.php` (sin resultados con la evaluación abierta) |
-| C-28 | `tests/Feature/Results/ScreeningsPageTest.php` (solo owner y RH, bitácora), `tests/Feature/Results/ResultsPageTest.php` (consulta no la ve), `tests/Feature/Results/ScreeningReferralsTest.php` (registro de la canalización: estados, bitácora, sin datos en el log, aislamiento entre empresas) |
+| C-28 | `tests/Feature/Results/ScreeningsPageTest.php` (solo owner y RH, bitácora), `tests/Feature/Results/ResultsPageTest.php` (consulta no la ve), `tests/Feature/Results/ScreeningReferralsTest.php` (registro de la canalización: estados, bitácora, sin datos en el log, aislamiento entre empresas), `tests/Feature/Results/ReferredCountsTest.php` y `tests/Feature/Tenancy/Nom035RoutePageTest.php` (quién espera: toda campaña con Guía I, bajas, otro centro) |
 | C-29 | `tests/Feature/Results/ReportTest.php` (incisos a–h), `tests/Feature/Results/ReportSharesTest.php` (15 min a 48 h, hash, vencido, revocado, empresa bloqueada, sin Guía I), `tests/Feature/Results/ReportProgramTest.php` (el Programa en el inciso g, también por enlace temporal, sin archivos ni notas) |
 | C-30 | `tests/Unit/Results/RiskBreakdownTest.php` (la regla de qué requiere Programa), `tests/Feature/Interventions/CreateProgramTest.php` (filas, sin Programa, bajo el mínimo, 4 contra 5, idempotencia), `tests/Feature/Interventions/DraftProgramOnCloseTest.php` |
 | C-31 | `tests/Feature/Interventions/SaveActionTest.php`, `tests/Feature/Interventions/ActionsHttpTest.php`, `tests/Feature/Interventions/ItemsTest.php` (análisis, evaluación posterior, filas agregadas), `tests/Feature/Interventions/SchemaTest.php` (los checks de la base) |
@@ -836,7 +871,8 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-54 | `tests/Feature/Disclosure/ResultsForPeopleTest.php` (4 contra 5, solo `areaId = null`, publicar y retirar), `BoardResultsTest.php` (D7), `PrivacyTest.php` |
 | C-55 | `tests/Feature/Disclosure/PageLinkTest.php`, `PageLinkPageTest.php`, `WorkersPageTest.php` (el mismo 404 por toda causa, sin sesión ni cookies, encabezados, límites), `PrivacyTest.php`, `tests/Browser/DisclosureTest.php` |
 | C-56 | `tests/Feature/Disclosure/BoardResultsTest.php` (D9) |
-| C-57 | `tests/Feature/Campaigns/CloseCampaignTest.php` (cerrar con faltantes exige confirmar), `CampaignPagesTest.php` (Guía I pendiente), `tests/Feature/Tenancy/Nom035RoutePageTest.php` y `tests/Feature/Results/ReportTest.php` («contestaron X de Y») |
+| C-58 | `tests/Feature/Instruments/Nom035GuidesTest.php` (16 con la Guía I, 51 con la II, 15, 50, se achicó), `tests/Unit/Tenancy/Nom035StagesTest.php`, `tests/Feature/Tenancy/Nom035RoutePageTest.php`, `Nom035DossierTest.php` y `TenantDashboardTest.php` (ámbar, lo que sigue espera, vencida), `tests/Feature/Assistant/ComplianceOverviewToolTest.php` y `PendingActionsToolTest.php` (Humi) |
+| C-57 | `tests/Feature/Campaigns/CloseCampaignTest.php` (cerrar con faltantes exige confirmar), `CampaignPagesTest.php` (Guía I pendiente), `tests/Feature/Tenancy/Nom035RoutePageTest.php` y `tests/Feature/Results/ReportTest.php` («contestaron X de Y»; sin respuestas, en ámbar), `tests/Unit/Tenancy/Nom035StagesTest.php` |
 
 C-20 (sin ficha de la Guía V) se cumple por ausencia.
 
@@ -879,3 +915,7 @@ un centro certificado puede publicar el texto de 5.7 d y listo.
 | 1.7 | 2026-11-05 | C-28: la canalización registra a dónde (lista cerrada, con «No quiso atenderse»), cómo se le dijo (en persona o aviso en su portal), una nota corta sin detalle clínico y un recordatorio a 30 días (rediseño v2, decisión A7). |
 | 1.8 | 2026-11-12 | Nuevo C-57, participación y vigencia: el cierre con faltantes se confirma y se audita, y «vigente» siempre dice con cuántas respuestas (plan de lanzamiento F1, decisión 1). |
 | 1.9 | 2026-11-18 | C-23 (y C-47): el mínimo por grupo es decisión de Humetría, no de la norma ni de la LFT. Decisión del dueño de Humetría: 5 por omisión, configurable por empresa de 1 a 50 solo por su dueño, congelado al lanzar cada evaluación o encuesta; con 1 los textos advierten que un grupo muy pequeño podría permitir identificar respuestas. La supresión complementaria no cambia. |
+| 1.10 | 2026-11-30 | Nuevo C-58: la vigencia de una evaluación no sobrevive a un cambio de tramo (15/16, 50/51); la evaluación queda en ámbar hasta aplicar la guía que hoy le toca al centro. |
+| 1.11 | 2026-11-30 | C-28: quién espera canalización se cuenta en toda campaña del centro con Guía I (abierta, anterior o por acontecimiento) y sin quien se dio de baja. |
+| 1.12 | 2026-11-30 | C-57: una evaluación que cerró sin ninguna respuesta no está vigente; queda en ámbar hasta evaluar de nuevo (hallazgo N35-4). |
+| 1.13 | 2026-11-30 | C-57: tras una evaluación que cerró sin respuestas, compartir, el Programa y el informe esperan a una vigente, como en C-58 (hallazgo N35-4). |

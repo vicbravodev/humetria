@@ -18,13 +18,14 @@ final readonly class CompanyProgramStandings implements ProgramStandings
             return [];
         }
 
-        $programs = Program::query()->whereIn('campaign_id', $campaignIds)->get(['id', 'campaign_id']);
+        $programs = Program::query()->whereIn('campaign_id', $campaignIds)->get(['id', 'campaign_id'])->keyBy('campaign_id');
         $items = ProgramItem::query()->whereIn('program_id', $programs->modelKeys())->get();
         $actions = ProgramAction::query()->whereIn('program_id', $programs->modelKeys())->get();
         $today = ProgramClock::today();
         $states = [];
 
-        foreach ($programs as $program) {
+        // In the order asked: the database returns the programs in no order of its own.
+        foreach (array_filter(array_map(fn (string $id): ?Program => $programs->get($id), $campaignIds)) as $program) {
             $states[$program->campaign_id] = ProgramProgress::standing(
                 array_values($items->where('program_id', $program->id)->all()),
                 array_values($actions->where('program_id', $program->id)->all()),

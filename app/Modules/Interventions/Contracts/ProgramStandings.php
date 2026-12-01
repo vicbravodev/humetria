@@ -13,7 +13,7 @@ interface ProgramStandings
 {
     /**
      * @param  list<string>  $campaignIds
-     * @return array<string, string> by campaign id; one without a Programa is left out
+     * @return array<string, string> by campaign id, in the order asked; one without a Programa is left out
      */
     public function forEvaluations(array $campaignIds): array;
 }

@@ -398,7 +398,7 @@ it('erases nothing of the file of who leaves', function (): void {
 });
 
 it('has no amount of money anywhere: days, dates and who settled', function (): void {
-    expect(Schema::getColumnListing('leave_terminations'))->toBe(['id', 'tenant_id', 'employee_id', 'terminated_on', 'pending_days', 'proportional_days', 'settled_at', 'settled_by', 'voided_at']);
+    expect(Schema::getColumnListing('leave_terminations'))->toBe(['id', 'tenant_id', 'employee_id', 'terminated_on', 'pending_days', 'proportional_days', 'settled_at', 'settled_by', 'voided_at', 'returned_on']);
 });
 
 it('does not read, change nor settle the termination of another company', function (): void {

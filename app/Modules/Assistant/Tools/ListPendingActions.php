@@ -13,7 +13,9 @@ use App\Modules\Assistant\Support\UntrustedText;
 use App\Modules\Campaigns\Contracts\CampaignRecords;
 use App\Modules\Campaigns\Contracts\EvaluationSchedule;
 use App\Modules\Campaigns\Data\CampaignRecord;
+use App\Modules\Instruments\Contracts\Nom035Guides;
 use App\Modules\Interventions\Contracts\ProgramStandings;
+use App\Modules\Organization\Contracts\Headcount;
 use App\Modules\Telework\Contracts\TeleworkStanding;
 use App\Modules\Telework\Data\TeleworkRow;
 use App\Modules\Tenancy\Contracts\CompanyModules;
@@ -43,11 +45,13 @@ final readonly class ListPendingActions implements TellsLiveFacts, Tool
         private CompanyModules $modules,
         private PanelLinks $links,
         private ScopeGuard $guard,
+        private Headcount $headcount,
+        private Nom035Guides $guides,
     ) {}
 
     public function description(): string
     {
-        return 'Pendientes de la empresa, del más urgente al menos: evaluaciones NOM-035 vencidas o sin hacer, campañas por lanzar o por cerrar, programas de intervención con acciones vencidas y los puntos de la tabla 10.3 de NOM-037 que faltan, cada uno con su enlace. No recibe argumentos.';
+        return 'Pendientes de la empresa, del más urgente al menos: evaluaciones NOM-035 vencidas, sin hacer o que no aplicaron la guía que hoy le toca a un centro que creció, campañas por lanzar o por cerrar, programas de intervención con acciones vencidas y los puntos de la tabla 10.3 de NOM-037 que faltan, cada uno con su enlace. No recibe argumentos.';
     }
 
     public function handle(Request $request): string
@@ -223,7 +227,8 @@ final readonly class ListPendingActions implements TellsLiveFacts, Tool
      */
     private function evaluations(array $names): array
     {
-        $standings = $this->schedule->forWorkCenters(array_keys($names));
+        $standings = $this->schedule->forWorkCenters(array_keys($names), withAnswers: true);
+        $people = $this->headcount->byWorkCenter();
         $items = [];
 
         foreach ($names as $id => $name) {
@@ -234,6 +239,12 @@ final readonly class ListPendingActions implements TellsLiveFacts, Tool
                 $items[] = ['priority' => 2, 'kind' => 'evaluation_missing', 'title' => $title, 'detail' => 'Todavía no hay una evaluación de este centro.', 'due' => null, 'link' => $this->links->campaigns()];
             } elseif ($standing->state === 'overdue') {
                 $items[] = ['priority' => 1, 'kind' => 'evaluation_overdue', 'title' => $title, 'detail' => "Debió hacerse a más tardar el {$standing->day}.", 'due' => $standing->day, 'link' => $this->links->campaigns()];
+            } elseif ($standing->state === 'due' && ($owed = $this->guides->outgrown($standing->instruments, $people[$id] ?? 0, $id)) !== null) {
+                // C-58: the evaluation in force applied the guides of a smaller center.
+                $items[] = ['priority' => 1, 'kind' => 'evaluation_outgrown', 'title' => $title, 'detail' => "El centro creció: hoy le toca la Guía {$owed}.", 'due' => null, 'link' => $this->links->campaigns()];
+            } elseif ($standing->unanswered()) {
+                // C-57: an evaluation that closed with no answers measured nothing.
+                $items[] = ['priority' => 1, 'kind' => 'evaluation_unanswered', 'title' => $title, 'detail' => "La evaluación cerró sin respuestas: contestaron 0 de {$standing->target}.", 'due' => null, 'link' => $this->links->campaigns()];
             }
         }
 

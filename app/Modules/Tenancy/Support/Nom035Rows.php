@@ -31,14 +31,18 @@ final readonly class Nom035Rows
     public function for(string $tenantSlug, string $workCenterId, Nom035Facts $facts, ?CampaignRecord $evaluated, ?string $channelAt): array
     {
         $evaluation = $evaluated?->id;
+        // What follows an evaluation that missed the guide owed since the center grew (C-58), or that closed with no answers
+        // (C-57), waits for one in force: there are no results to share, act on or report.
+        $followed = $facts->outgrown === null && $facts->unanswered() === null ? $evaluation : null;
 
         return [
             $this->policy($tenantSlug, $workCenterId, $facts),
             $this->evaluation($tenantSlug, $facts, $evaluation),
-            $this->after($evaluation, $this->channeling($tenantSlug, $facts, $evaluation, $channelAt)),
-            $this->chapterSeven($facts, $evaluation, $this->sharing($tenantSlug, $facts, $evaluation)),
-            $this->chapterSeven($facts, $evaluation, $this->program($tenantSlug, $facts, $evaluation)),
-            $this->chapterSeven($facts, $evaluation, $this->row(6, '7.7', 'Informe de resultados', $facts->reported ? null : 'Le faltan conclusiones, recomendaciones y responsable', 'manage-campaigns', $evaluation === null ? null : route('tenant.campaigns.report', [$tenantSlug, $evaluation]), 'Completar el informe')),
+            // Who waits to be channeled may come from a Guía I applied before any evaluation closed (a Guía I by event).
+            $facts->toChannel > 0 ? $this->channeling($tenantSlug, $facts, $evaluation, $channelAt) : $this->after($evaluation, $this->channeling($tenantSlug, $facts, $evaluation, $channelAt)),
+            $this->chapterSeven($facts, $followed, $this->sharing($tenantSlug, $facts, $followed)),
+            $this->chapterSeven($facts, $followed, $this->program($tenantSlug, $facts, $followed)),
+            $this->chapterSeven($facts, $followed, $this->row(6, '7.7', 'Informe de resultados', $facts->reported ? null : 'Le faltan conclusiones, recomendaciones y responsable', 'manage-campaigns', $followed === null ? null : route('tenant.campaigns.report', [$tenantSlug, $followed]), 'Completar el informe')),
         ];
     }
 
@@ -121,7 +125,8 @@ final readonly class Nom035Rows
             $facts->toChannel > 0 => self::people($facts->toChannel).($guide === null ? '' : " · {$guide}"),
             default => $guide,
         };
-        $row = $this->row(3, '5.5 y 5.8 c', $title, $detail, 'view-trauma-screenings', $evaluation === null ? null : route('tenant.campaigns.screenings', [$tenantSlug, $channelAt ?? $evaluation]), 'Canalizar');
+        $at = $channelAt ?? $evaluation;
+        $row = $this->row(3, '5.5 y 5.8 c', $title, $detail, 'view-trauma-screenings', $at === null ? null : route('tenant.campaigns.screenings', [$tenantSlug, $at]), 'Canalizar');
 
         // Nobody waits to be channeled: with the Guía I answered by everyone it is met; below everyone it stays met but in amber, with who is missing.
         $below = $facts->toChannel === 0 && $facts->guideOne !== null && $facts->guideOne['answered'] < $facts->guideOne['target'];
@@ -143,8 +148,9 @@ final readonly class Nom035Rows
     private function evaluation(string $tenantSlug, Nom035Facts $facts, ?string $evaluation): array
     {
         $title = 'Evaluación de los factores de riesgo, vigente';
+        $unanswered = $facts->unanswered();
 
-        if ($facts->standing === 'up_to_date' && $evaluation !== null) {
+        if ($facts->standing === 'up_to_date' && $evaluation !== null && $facts->outgrown === null && $unanswered === null) {
             // Met, but never without saying with how many answers it closed (C-57).
             $row = $this->row(2, '7.1 y 7.9', $title, null, 'manage-campaigns', route('tenant.campaigns.results', [$tenantSlug, $evaluation]), 'Ver resultados');
 
@@ -154,11 +160,13 @@ final readonly class Nom035Rows
         $detail = match (true) { // @pest-mutate-ignore: TrueToFalse
             $facts->running !== null => "{$facts->running['answered']} de {$facts->running['target']} contestaron; la evaluación sigue abierta",
             $facts->standing === 'overdue' => "Venció el {$facts->until}: toca evaluar de nuevo",
+            $facts->outgrown !== null => "Tu centro creció: hoy le toca la Guía {$facts->outgrown}",
+            $unanswered !== null => "Cerrada el {$unanswered['closedOn']} sin respuestas: contestaron 0 de {$unanswered['target']}",
             default => 'El centro no se ha evaluado',
         };
         $row = $this->row(2, '7.1 y 7.9', $title, $detail, 'manage-campaigns', route('tenant.campaigns.index', $tenantSlug), $facts->running === null ? 'Evaluar' : 'Ver la evaluación');
 
-        return $facts->running === null ? $row : [...$row, 'state' => 'partial'];
+        return $facts->running === null && $facts->outgrown === null && $unanswered === null ? $row : [...$row, 'state' => 'partial'];
     }
 
     /**

@@ -88,3 +88,47 @@ it('runs once a job that a retry would not repeat safely', function (string $job
 })->with([
     SendFeedbackPublished::class,
 ]);
+
+/**
+ * Every queued notification found under a Notifications folder, so a new one is covered the day it is written.
+ *
+ * @return list<class-string>
+ */
+function queuedNotifications(): array
+{
+    $root = dirname(__DIR__, 2);
+    $files = [...glob($root.'/app/Notifications/*.php') ?: [], ...glob($root.'/app/Modules/*/Notifications/*.php') ?: []];
+    $classes = [];
+
+    foreach ($files as $file) {
+        $class = 'App\\'.str_replace(['/', '.php'], ['\\', ''], substr($file, strlen($root.'/app/')));
+
+        if (class_exists($class) && is_subclass_of($class, Illuminate\Contracts\Queue\ShouldQueue::class)) {
+            $classes[] = $class;
+        }
+    }
+
+    return $classes;
+}
+
+/**
+ * A queued notification is one email to one person (the owner's invitation, a password reset, a digest): a mail server that
+ * hiccups gets two more chances, a minute and five minutes later, like the jobs above. Each channel is its own job, so a retry
+ * repeats only the mail that failed.
+ */
+it('retries a queued notification', function (string $notification): void {
+    $instance = (new ReflectionClass($notification))->newInstanceWithoutConstructor();
+    $backoff = method_exists($instance, 'backoff') ? $instance->backoff() : ($instance->backoff ?? null);
+
+    expect($instance->tries ?? null)->toBe(3)
+        ->and($backoff)->toBe([60, 300]);
+})->with(queuedNotifications());
+
+it('finds the queued notifications', function (): void {
+    expect(queuedNotifications())->toContain(
+        App\Notifications\ResetPasswordNotification::class,
+        App\Notifications\VerifyEmailNotification::class,
+        App\Modules\Tenancy\Notifications\InvitationEmail::class,
+        App\Modules\Demos\Notifications\DemoRequested::class,
+    );
+});

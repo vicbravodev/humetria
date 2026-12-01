@@ -20,6 +20,14 @@ final class WeekDisputedAlert extends Notification implements MailBag, ShouldQue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @return list<int> Seconds before the second and the third try. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     public function __construct(
         private readonly CompanySummary $company,
         private readonly string $person,

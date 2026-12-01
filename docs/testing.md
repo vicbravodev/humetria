@@ -194,7 +194,7 @@ Los jobs corren en paralelo; `ci`, el check obligatorio, espera a todos:
 | `changes` | Decide si el cambio necesita el pipeline (`scripts/ci-code-changed.sh`) y si toca las dependencias (`scripts/ci-dependencies-changed.sh`). Solo baja `scripts/`. |
 | `build` | Construye el frontend una vez (`npm run build:ssr`) y lo sube como artefacto `assets`: `public/build`, `bootstrap/ssr` y los archivos de Wayfinder. |
 | `checks` | Auditoría (solo si el cambio toca `composer.*`, `package*.json` o `scripts/npm-audit.sh`; `audit.yml` audita `main` cada día), Pint, PHPStan (con su caché de resultados), `vp check`, tsc y Vitest. No construye: genera Wayfinder con `wayfinder:generate --with-form`. |
-| `tests` (3 shards) | Unit y Feature con PCOV; cada shard guarda su cobertura (`--coverage-php`) y sus tiempos (`timings-tests-N`). |
+| `tests` (4 shards) | Unit y Feature con PCOV; cada shard guarda su cobertura (`--coverage-php`) y sus tiempos (`timings-tests-N`). |
 | `coverage` | Junta la cobertura de los shards (`scripts/coverage-merge.php`, con el merger de php-code-coverage) y aplica el 90 % (`scripts/coverage-min.php`). |
 | `browser` (8 shards) | Pest Browser con 3 procesos por shard (con 4, cuatro Chromium, cuatro PHP y Postgres se peleaban los 4 núcleos y los pasos vencían al azar); guarda sus tiempos (`timings-browser-N`). Si falla, sube las capturas (`tests/Browser/Screenshots`) como artefacto; luego corre otra vez solo las pruebas que fallaron (`scripts/browser-failures.php` lee el JUnit), ahora con trace de Playwright (`BROWSER_TRACE=1`), y sube los traces (`tests/Browser/Traces`; se abren con `npx playwright show-trace`). El trace en cada prueba volvía lentos los shards hasta su límite; una prueba que pasa la segunda vez no deja trace, y eso dice que es inestable. |
 | `ssr` | El bundle SSR con un Node real (usa el del job `build`: `SSR_PREBUILT=true`) y la imagen `ssr` con Docker. |
@@ -220,6 +220,10 @@ Pest avisa que el archivo está viejo.
   «Autovacuum», abajo.) `scripts/shard-timings.php`
   conserva las clases que los reportes no traen: se puede medir una suite sin perder la otra.
 - Se actualiza cuando un shard tarda notablemente más que los otros, o cuando Pest avisa de muchos archivos nuevos.
+- El archivo guarda el tiempo de cada clase, no el número de shards: Pest reparte al correr (`--shard=N/4`), así que cambiar
+  cuántos shards hay no exige reescribirlo.
+- Unit y Feature van en **4 shards** desde el 1 dic 2026: con 3, un shard corrió sus 7358 pruebas en 856 s y la escritura de
+  su cobertura se cortó a los 15 min del paso (#228).
 
 ## El runner
 

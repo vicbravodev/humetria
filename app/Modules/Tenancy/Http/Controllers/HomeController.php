@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Impersonation;
 use App\Models\User;
 use App\Modules\Tenancy\Actions\ListUserTenants;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Support\ReachableCompanies;
 use App\Modules\Tenancy\Support\StartRoute;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
@@ -18,13 +18,13 @@ use Inertia\Response;
 /** Where /admin leads: the console for the superadmin, the company's panel for a person with one, a list otherwise. */
 final class HomeController extends Controller
 {
-    public function __invoke(#[CurrentUser] User $user, ListUserTenants $listUserTenants, StartRoute $startRoute, Impersonation $impersonation): RedirectResponse|Response
+    public function __invoke(#[CurrentUser] User $user, ListUserTenants $listUserTenants, StartRoute $startRoute, ReachableCompanies $reachable): RedirectResponse|Response
     {
         if ($user->isStaff()) {
             return redirect()->route('companies.index');
         }
 
-        $companies = $listUserTenants->handle($user->id, only: $impersonation->tenantId());
+        $companies = $listUserTenants->handle($user->id, only: $reachable->only($user->id));
 
         if ($companies->total() === 1) {
             $company = $companies->getCollection()->sole();

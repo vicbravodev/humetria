@@ -11,6 +11,7 @@ use App\Http\Middleware\ForbidWhileImpersonating;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrustCloudflare;
 use App\Modules\Billing\Exceptions\MailQuotaExceeded;
 use App\Modules\Billing\Exceptions\StorageQuotaExceeded;
 use App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded;
@@ -40,6 +41,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // First of the global stack: every response gets the headers, even the ones the router answers itself.
         $middleware->prepend(SecurityHeaders::class);
+        // After TrustProxies (global stack): the person's address behind Cloudflare, before any throttle reads it.
+        $middleware->append(TrustCloudflare::class);
+
+        // Outside local and tests, only the domain of APP_URL (and its subdomains) is answered: a forged Host or X-Forwarded-Host
+        // never makes the links the app builds. Plus the container's own health check (compose.production.yaml: 127.0.0.1:8080/up).
+        $middleware->trustHosts(at: ['^127\.0\.0\.1$', '^localhost$']);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 

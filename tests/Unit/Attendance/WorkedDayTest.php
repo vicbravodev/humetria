@@ -181,3 +181,24 @@ describe('in the zone of each work center (design of time zones, §5)', function
         '22:00 to 06:00 over the 23-hour day of 8 March' => ['2026-03-07 22:00', '2026-03-08 06:00', 420],
     ]);
 });
+
+it('says whether the day is still going: its last mark is the last of the person, and it started yesterday or today where it is read', function (string $day, string $now, string $timezone, ?string $latest, bool $open): void {
+    test()->travelTo(CarbonImmutable::parse($now, $timezone));
+    $marks = array_map(function (string $id): AttendanceMark {
+        $mark = new AttendanceMark(['type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-05 08:00', 'UTC'), 'timezone' => 'America/Mexico_City']);
+        $mark->id = $id;
+
+        return $mark;
+    }, ['first', 'last']);
+
+    expect(WorkedDay::stillOpen($marks, CarbonImmutable::parse($day), $latest, $timezone))->toBe($open)
+        ->and(WorkedDay::stillOpen([], CarbonImmutable::parse($day), $latest, $timezone))->toBeFalse();
+})->with([
+    'today' => ['2027-01-05', '2027-01-05 23:59', 'America/Mexico_City', 'last', true],
+    'the last minute of the day after' => ['2027-01-05', '2027-01-06 23:59', 'America/Mexico_City', 'last', true],
+    'two days after' => ['2027-01-05', '2027-01-07 00:00', 'America/Mexico_City', 'last', false],
+    'two days after in UTC, the day after in Tijuana' => ['2027-01-05', '2027-01-06 22:00', 'America/Tijuana', 'last', true],
+    'a mark of another day after it' => ['2027-01-05', '2027-01-05 23:59', 'America/Mexico_City', 'another', false],
+    'not its last mark' => ['2027-01-05', '2027-01-05 23:59', 'America/Mexico_City', 'first', false],
+    'no marks read' => ['2027-01-05', '2027-01-05 23:59', 'America/Mexico_City', null, false],
+]);

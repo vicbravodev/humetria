@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\BillingAccount;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Instruments\Contracts\Instruments;
 use App\Modules\Sso\Contracts\DomainOwnership;
+use App\Modules\Sso\Contracts\HostAddresses;
 use App\Modules\Sso\Models\SsoConnection;
 use App\Modules\Sso\Models\SsoDomain;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -793,22 +794,17 @@ function smallTouchTargets(string $within = 'body'): string
 }
 
 /**
- * The source files under a directory of resources/js. The lint probes of FrontendArchitectureTest write and delete
- * `zz-probe-*` files and folders there while other tests run in parallel: they are left out, so a walk never trips on
- * a folder that vanished halfway.
+ * The source files under a directory of resources/js. (FrontendArchitectureTest lints its probes in a copy of the
+ * project outside the repository, so nothing comes and goes here while a walk runs.)
  *
  * @return list<SplFileInfo>
  */
 function frontendSourceFiles(string $directory = ''): array
 {
     $root = dirname(__DIR__).'/resources/js'.($directory === '' ? '' : '/'.$directory);
-    $filter = new RecursiveCallbackFilterIterator(
-        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
-        fn (SplFileInfo $file): bool => ! str_starts_with($file->getFilename(), 'zz-probe-'),
-    );
     $files = [];
 
-    foreach (new RecursiveIteratorIterator($filter) as $file) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
         if ($file instanceof SplFileInfo) {
             $files[] = $file;
         }
@@ -1289,8 +1285,9 @@ function ssoReady(string $slug = 'acme', string $domain = 'acme.mx', string $iss
  *
  * @param  array<string, mixed>  $claims  over the defaults of a good token.
  * @param  array<string, mixed>  $discovery  over the defaults of its discovery document.
+ * @param  array<string, list<string>>  $addresses  where each host points; any other is public.
  */
-function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery = [], string $issuer = 'https://idp.acme.test'): void
+function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery = [], string $issuer = 'https://idp.acme.test', array $addresses = [], ?string $discoveryRedirect = null): void
 {
     $encode = fn (array $part): string => rtrim(strtr(base64_encode(json_encode($part, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
     $token = $encode(['alg' => 'RS256']).'.'.$encode([
@@ -1299,8 +1296,20 @@ function idpAnswers(array $claims = [], int $tokenStatus = 200, array $discovery
         ...$claims,
     ]).'.firma';
 
+    // Every host is public unless the test says where it points.
+    app()->instance(HostAddresses::class, new class($addresses) implements HostAddresses
+    {
+        /** @param array<string, list<string>> $addresses */
+        public function __construct(private readonly array $addresses) {}
+
+        public function of(string $host): array
+        {
+            return $this->addresses[$host] ?? ['93.184.215.14'];
+        }
+    });
+
     Http::fake([
-        "{$issuer}/.well-known/openid-configuration" => Http::response(['issuer' => $issuer, 'authorization_endpoint' => "{$issuer}/authorize", 'token_endpoint' => "{$issuer}/token", ...$discovery]),
+        "{$issuer}/.well-known/openid-configuration" => $discoveryRedirect !== null ? Http::response(status: 302, headers: ['Location' => $discoveryRedirect]) : Http::response(['issuer' => $issuer, 'authorization_endpoint' => "{$issuer}/authorize", 'token_endpoint' => "{$issuer}/token", ...$discovery]),
         "{$issuer}/token" => $tokenStatus === 200 ? Http::response(['id_token' => $token, 'access_token' => 'a', 'token_type' => 'Bearer']) : Http::response(['error' => 'invalid_grant'], $tokenStatus),
     ]);
 }
@@ -1702,4 +1711,50 @@ function tagPendingWork(App\Contracts\PendingWork ...$sources): void
         app()->instance("tests.pending.{$index}", $source);
         app()->tag(["tests.pending.{$index}"], App\Contracts\PendingWork::TAG);
     }
+}
+
+/**
+ * A module lives in app/Modules/{Module}. Only these sub-namespaces are its public API;
+ * everything else is internal and may only be used from inside the module.
+ */
+const PUBLIC_MODULE_NAMESPACES = ['Contracts', 'Events', 'Data'];
+
+/** @return list<string> */
+function modules(): array
+{
+    return array_map(basename(...), glob(__DIR__.'/../app/Modules/*', GLOB_ONLYDIR) ?: []);
+}
+
+/** @return list<string> */
+function internalNamespacesOf(string $module): array
+{
+    $directories = array_map(basename(...), glob(__DIR__."/../app/Modules/{$module}/*", GLOB_ONLYDIR) ?: []);
+
+    return array_values(array_map(
+        fn (string $directory): string => "App\\Modules\\{$module}\\{$directory}",
+        array_diff($directories, PUBLIC_MODULE_NAMESPACES),
+    ));
+}
+
+/**
+ * The demo's story (database/seeders/Demo, spec 2026-11-16-demo-company §3) is no module: it tells each module's part through
+ * that module's own actions, models and enums, as a person would, and nothing else of it (no HTTP, jobs, listeners or notifications).
+ *
+ * @return list<string>
+ */
+function demoStoryMayUse(string $internalNamespace): array
+{
+    return preg_match('/\\\\(Actions|Models|Enums)$/', $internalNamespace) === 1 ? ['Database\\Seeders\\Demo'] : [];
+}
+
+/**
+ * Pest keeps the parsed code of every namespace an arch() rule read for the rest of the process (well over 1 GB for the
+ * module rules): the files of those rules free it when they end, so their worker does not carry it into every file after them.
+ */
+function forgetArchitectureObjects(): void
+{
+    Closure::bind(static function (): void {
+        Pest\Arch\Repositories\ObjectsRepository::$instance = null;
+    }, null, Pest\Arch\Repositories\ObjectsRepository::class)();
+    gc_collect_cycles();
 }

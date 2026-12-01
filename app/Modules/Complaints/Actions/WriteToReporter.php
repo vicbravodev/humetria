@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Complaints\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Complaints\Enums\ComplaintStatus;
 use App\Modules\Complaints\Enums\EntryKind;
 use App\Modules\Complaints\Models\Complaint;
 use App\Modules\Complaints\Support\CaseThread;
@@ -19,10 +20,21 @@ final readonly class WriteToReporter
 
     public function handle(Complaint $complaint, string $body, int $by): void
     {
-        DB::transaction(function () use ($complaint, $body, $by): void {
+        // A case closed meanwhile (the person withdrew it) takes nothing: they could no longer answer.
+        $written = DB::transaction(function () use ($complaint, $body, $by): bool {
+            if (Complaint::query()->whereKey($complaint->id)->lockForUpdate()->value('status') === ComplaintStatus::Closed) {
+                return false;
+            }
+
             $this->thread->append($complaint, EntryKind::HandlerMessage, $by, $body);
             $this->audit->handle('complaint.message_sent', $complaint);
+
+            return true;
         });
+
+        if (! $written) {
+            return;
+        }
 
         Log::info('complaints.message_sent', ['complaint_id' => $complaint->id]);
         $this->news->news($complaint);

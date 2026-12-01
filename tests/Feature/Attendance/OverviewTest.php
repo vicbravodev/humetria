@@ -94,21 +94,21 @@ describe('the summary', function (): void {
             ->where('people.per_page', 25)
             ->where('people.data.0', [
                 'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte',
-                'ordinaryMinutes' => 480, 'overtimeMinutes' => 120, 'flags' => [], 'status' => 'confirmed', 'atRisk' => false, 'hasSchedule' => false,
+                'ordinaryMinutes' => 480, 'overtimeMinutes' => 120, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'confirmed', 'atRisk' => false, 'hasSchedule' => false,
                 'days' => [['worked' => 0, 'overtime' => 0], ['worked' => 600, 'overtime' => 120], ...array_fill(0, 5, ['worked' => 0, 'overtime' => 0])],
                 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
             ->where('people.data.1.status', 'disputed')
             ->where('people.data.2', [
                 'id' => $this->carla->id, 'name' => 'Carla Ruiz', 'jobTitle' => 'Analista', 'center' => 'Oficinas',
-                'ordinaryMinutes' => 480, 'overtimeMinutes' => 300, 'flags' => ['day_over_12_hours', 'daily_overtime_over_4'], 'status' => 'pending', 'atRisk' => true, 'hasSchedule' => false,
+                'ordinaryMinutes' => 480, 'overtimeMinutes' => 300, 'restDayMinutes' => 0, 'flags' => ['day_over_12_hours', 'daily_overtime_over_4'], 'status' => 'pending', 'atRisk' => true, 'hasSchedule' => false,
                 'days' => [['worked' => 0, 'overtime' => 0], ['worked' => 780, 'overtime' => 300], ...array_fill(0, 5, ['worked' => 0, 'overtime' => 0])],
                 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
             // Dan has no marks and a week still pending.
             ->where('people.data.3', [
                 'id' => $this->dan->id, 'name' => 'Dan Soto', 'jobTitle' => 'Contador', 'center' => 'Oficinas',
-                'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'flags' => [], 'status' => 'pending', 'atRisk' => false, 'hasSchedule' => true,
+                'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'pending', 'atRisk' => false, 'hasSchedule' => true,
                 'days' => array_fill(0, 7, ['worked' => 0, 'overtime' => 0]), 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
             ->where('hasCenters', true)
@@ -135,10 +135,22 @@ describe('the summary', function (): void {
         $this->actingAs($this->hr);
 
         $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('hours', ['ordinaryMinutes' => 960, 'overtimeMinutes' => 420]));
+            ->where('hours', ['ordinaryMinutes' => 960, 'overtimeMinutes' => 420, 'restDayMinutes' => 0]));
         $this->get(overviewUrl(['center' => $this->office->id, 'q' => 'zzz']))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('people.total', 0)
-            ->where('hours', ['ordinaryMinutes' => 480, 'overtimeMinutes' => 300]));
+            ->where('hours', ['ordinaryMinutes' => 480, 'overtimeMinutes' => 300, 'restDayMinutes' => 0]));
+    });
+
+    it('counts apart the hours worked on a rest day, for the person and for everyone in scope', function (): void {
+        // Dan and Ana work on Sunday the 8th, their rest day: Dan nothing else, Ana on top of her Tuesday.
+        overviewDay($this->dan, '2026-11-08 08:00', '2026-11-08 16:00');
+        overviewDay($this->ana, '2026-11-08 08:00', '2026-11-08 10:00');
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.restDayMinutes', 120)->where('people.data.0.ordinaryMinutes', 480)->where('people.data.0.overtimeMinutes', 120)
+            ->where('people.data.3.restDayMinutes', 480)->where('people.data.3.ordinaryMinutes', 0)
+            ->where('hours', ['ordinaryMinutes' => 960, 'overtimeMinutes' => 420, 'restDayMinutes' => 600]));
     });
 
     it('lists each state on its own tab, and the weeks at risk', function (string $status, array $names): void {

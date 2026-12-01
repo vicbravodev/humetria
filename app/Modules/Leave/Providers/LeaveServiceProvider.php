@@ -23,6 +23,7 @@ use App\Modules\Leave\Support\VacationsWorkerSection;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeReactivated;
+use App\Modules\Organization\Events\EmployeeStartDateChanged;
 use App\Modules\Organization\Events\ManagerChanged;
 use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Support\Facades\Event;
@@ -51,6 +52,6 @@ final class LeaveServiceProvider extends ServiceProvider
         Event::listen(EmployeeReactivated::class, VoidTerminationOnReactivation::class);
         Event::listen(ManagerChanged::class, ReassignOnManagerChange::class);
         Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
-        Event::listen([EmployeeCreated::class, EmployeeReactivated::class], GrantOnHire::class);
+        Event::listen([EmployeeCreated::class, EmployeeReactivated::class, EmployeeStartDateChanged::class], GrantOnHire::class);
     }
 }
