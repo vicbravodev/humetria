@@ -137,7 +137,8 @@ services:
         image: 'valkey/valkey:9.1-alpine'
         restart: unless-stopped
         logging: *logging
-        # Colas (Horizon). `noeviction`: con memoria llena falla la escritura en lugar de tirar jobs encolados en silencio.
+        # Colas (Horizon), caché (con rate limiters y locks) y sesiones. `noeviction`: con memoria llena falla la escritura en lugar de
+        # tirar jobs encolados en silencio; casi todo lo del caché vence solo.
         command:
             - valkey-server
             - --appendonly

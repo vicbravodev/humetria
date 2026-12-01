@@ -198,6 +198,14 @@ it('turns off autovacuum on the CI Postgres, so it never analyzes a table while 
         ->and((string) ($tune[0]['run'] ?? ''))->toContain("-c 'ALTER SYSTEM SET autovacuum = off'");
 });
 
+it('keeps the cache and the sessions of the CI app in Postgres: the CI runs no Valkey, unlike Sail and production', function (): void {
+    $setup = Yaml::parseFile(dirname(__DIR__, 2).'/.github/actions/setup/action.yml');
+    $app = array_values(array_filter(is_array($setup) ? (array) ($setup['runs']['steps'] ?? []) : [], fn (mixed $step): bool => is_array($step) && ($step['name'] ?? null) === 'Setup Application'));
+
+    expect($app)->toHaveCount(1)
+        ->and((string) ($app[0]['run'] ?? ''))->toContain('CACHE_STORE=database')->toContain('SESSION_DRIVER=database');
+});
+
 it('caches only the layers of the images the deploy ships, so its cache does not push the CI caches out', function (): void {
     $builds = array_values(array_filter((array) (workflowJobs('deploy.yml')['image']['steps'] ?? []), fn (mixed $step): bool => is_array($step) && isset($step['with']['cache-to'])));
 
