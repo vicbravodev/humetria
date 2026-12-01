@@ -42,6 +42,7 @@ use App\Modules\Tenancy\Support\ScreeningsPendingWork;
 use App\Modules\Tenancy\Support\TenantContext;
 use App\Modules\Tenancy\Support\TenantRegistry;
 use App\Modules\Tenancy\Support\TenantTerm;
+use App\Modules\Tenancy\Support\WhatsAppConsentPending;
 use Illuminate\Auth\Access\Response as AccessResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
@@ -76,7 +77,7 @@ final class TenancyServiceProvider extends ServiceProvider
         // One instance per request, so the menu and Pendientes count each source once; ResolveTenant drops its memo.
         $this->app->scoped(PendingInbox::class);
         $this->app->scoped(PendingCounts::class, fn (Application $app): PendingInbox => $app->make(PendingInbox::class));
-        $this->app->tag([ScreeningsPendingWork::class], PendingWork::TAG);
+        $this->app->tag([ScreeningsPendingWork::class, WhatsAppConsentPending::class], PendingWork::TAG);
         $this->app->bind(CompanyModules::class, CompanyModuleAccess::class);
         $this->app->bind(CompanyLimits::class, CompanyLimitCounters::class);
         $this->app->bind(CompanyAccess::class, CompanyAccessReader::class);

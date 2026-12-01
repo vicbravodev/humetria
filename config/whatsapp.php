@@ -119,16 +119,17 @@ return [
         'window_minutes' => 60,
     ],
 
-    // Supuesto por confirmar (Victor, antes de la Fase 2): the words the owner accepts and the notice of the extra cost.
+    // The words the owner accepts (approved by Victor, 2026-11-30). A new version pauses the WhatsApp of every company until its
+    // owner accepts it again (Messaging's ChannelRules); the demo accepts it again each time a session is staged.
     'consent' => [
-        'version' => '2026-11-18',
-        'text' => 'Declaro que las personas cuyo celular {empresa} registra en Humetria aceptaron recibir por WhatsApp, desde el número de Humetria, las invitaciones a sus encuestas, y que pueden darse de baja respondiendo STOP.',
+        'version' => '2026-12-01',
+        'text' => 'Declaro que las personas cuyo celular {empresa} registra en Humetría aceptaron recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia, vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.',
     ],
-    // Supuesto por confirmar (Victor): the answers of service to a STOP and to an ALTA or START. Free text inside the 24 hours that
+    // Approved by Victor (2026-11-30): the answers of service to a STOP and to an ALTA or START. Free text inside the 24 hours that
     // the person's own message opens; not a template, not metered, not charged. Meta's policy asks to honor a STOP always.
     'replies' => [
-        'opted_out' => 'A partir de hoy no recibirá invitaciones por WhatsApp de Humetria. Para volver a recibirlas, responda ALTA.',
-        'opted_in' => 'A partir de hoy volverá a recibir por este número las invitaciones de sus encuestas. Para darse de baja, responda STOP.',
+        'opted_out' => 'A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.',
+        'opted_in' => 'A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.',
     ],
 
     'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA.',
