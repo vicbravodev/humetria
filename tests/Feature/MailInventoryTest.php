@@ -92,6 +92,7 @@ function inventory(): array
         'telework digest' => [fn () => new TeleworkDigest($company, 'Olga', ['1 lista por revisar.'], $url), true],
         'telework moved' => [fn () => new TeleworkMoved($company, 'Ana', 'A', 'B', $url), true],
         'onboarding document rejected' => [fn () => new App\Modules\Onboarding\Notifications\DocumentRejected($company, 'Ana', 'Comprobante de domicilio', 'No se lee', 'La foto salió borrosa.', $url), true],
+        'onboarding documents requested' => [fn () => new App\Modules\Onboarding\Notifications\OnboardingDocumentsRequested($company, 'Ana', $url), true],
         'onboarding contract acknowledgement requested' => [fn () => new App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested($company, 'Ana', $url), true],
         'worker access link requested' => [fn () => new App\Modules\WorkerAccess\Notifications\AccessLinkRequested($url, 'Ana', $company), true],
         'worker access key registered' => [fn () => new App\Modules\WorkerAccess\Notifications\KeyRegistered('iPhone', CarbonImmutable::parse('2026-11-16 15:00:00', 'UTC'), 'Ana', $company, $url), true],

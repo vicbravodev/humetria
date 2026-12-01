@@ -296,8 +296,9 @@ distinto del que leyó, el acuse deja de valer: el expediente vuelve a «Mi ingr
 pendiente. Si la persona ya tiene otro expediente abierto, este no se reabre y RH lo ve pendiente igual. Un cambio hecho
 en otra parte (la dirección del centro, el puesto, la razón social, la oferta) no invalida un acuse ya firmado. La
 pantalla dice que el acuse no sustituye su firma en papel. El expediente se completa cuando todos los documentos
-obligatorios están aceptados y el contrato tiene un acuse vigente. RH puede pedirle el acuse por correo desde el contrato
-con «Pedir el acuse en su portal», mientras haya uno que pedir.
+obligatorios están aceptados y el contrato tiene un acuse vigente. RH puede pedirle el acuse desde el contrato con «Pedir
+el acuse en su portal», mientras haya uno que pedir: le llega por correo y, si la empresa la alcanza ahí, por WhatsApp
+(C-17).
 
 **Lo que es nuestro.** Todo: la ley pide el contrato por escrito (C-15), y lo que vale ante la autoridad laboral es el
 firmado en papel. El acuse es evidencia de entrega, no una firma electrónica del contrato.
@@ -307,6 +308,30 @@ signature for this contract», «a changed contract needs a new acknowledgement�
 the terms of a completed file, for a new acknowledgement» y «does not outdate the acknowledgement when the center address
 or the job title change elsewhere» y «has the key sign the exact text shown: a signature over another hash is refused».
 
+## E. Avisos de ingreso
+
+### C-17. La persona nueva sabe por correo y por WhatsApp qué le toca entregar · Nuestro
+
+**Qué hacemos.** Tres avisos llevan a la persona a «Mi ingreso»:
+
+- **Documentos por entregar**, al abrirse su expediente. Sale **5 minutos después** de abrirlo: en una contratación,
+  la invitación a su portal se encola en el mismo momento y debe llegar antes, porque sin portal el aviso no tiene a dónde
+  llevarla. Si al salir el expediente ya no está abierto (completo o cancelado) o no le queda ningún documento por
+  entregar, no se manda.
+- **Documento rechazado**, cuando RH rechaza uno, mientras siga rechazado.
+- **Contrato por acusar**, cuando RH pide el acuse desde el contrato (C-16).
+
+Cada aviso sale siempre por correo a quien tiene correo y, además, por WhatsApp (plantillas `onboarding_documents_v1`,
+`onboarding_document_rejected_v1` y `contract_to_acknowledge_v1`, del tema «Nuevo ingreso», que la persona no puede
+apagar) cuando la empresa la alcanza ahí, con las reglas de los avisos del portal. El WhatsApp solo dice la empresa: nunca
+el documento, el motivo ni el contrato. A quien ya no está activo no le llega nada. Quien vino en un padrón sindical
+incompleto (sin género o sin centro) recibe solo el correo hasta que su ingreso lo complete.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se avisa. El retraso de 5 minutos es una decisión del diseño de avisos
+(2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/WhatsAppNoticesTest.php`.
+
 ---
 
 ## Historial
@@ -314,3 +339,6 @@ or the job title change elsewhere» y «has the key sign the exact text shown: a
 - **2026-11-28 · v1 (propuesta).** Primera versión, escrita con lo que recoge la investigación del módulo (§3.7) y las
   decisiones del diseño (D2, D3, D7). Sin cotejar con el texto oficial: la LFT, la LFPDPPP 2025 y las sentencias de la
   SCJN (ver [`fuentes/`](fuentes/README.md)).
+- **2026-11-30 · C-17.** Sección E, avisos de ingreso por correo y WhatsApp: documentos al abrir el expediente (5 minutos
+  después, tras la invitación al portal), documento rechazado y contrato por acusar. C-16 deja de decir que el acuse se
+  pide solo por correo.

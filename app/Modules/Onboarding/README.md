@@ -68,8 +68,16 @@ pestaña «Cancelados») ni para Humi, y nada lo reabre. Si la persona regresa, 
 
 ## Correos
 
-`DocumentRejected` (con el motivo y qué corregir) y `ContractAcknowledgementRequested`, por `Notifications/` del módulo,
-en jobs de un correo con `tries=3` y `backoff=[60,300]`. La invitación al portal la manda WorkerAccess.
+`OnboardingDocumentsRequested` (los documentos por subir, 5 minutos después de abrirse el expediente, para que la
+invitación al portal llegue antes), `DocumentRejected` (con el motivo y qué corregir) y `ContractAcknowledgementRequested`,
+por `Notifications/` del módulo, en jobs de un correo con `tries=3` y `backoff=[60,300]`. La invitación al portal la manda
+WorkerAccess. Criterio C-17.
+
+Cada uno sale siempre por correo a quien tiene correo y además por WhatsApp (`WorkerAccess\Contracts\PortalNotices`,
+tema «Nuevo ingreso», obligatorio): `onboarding_documents_v1`, `onboarding_document_rejected_v1` y
+`contract_to_acknowledge_v1`, con solo el nombre de la empresa; el botón abre «Mi ingreso». A quien ya no está activo no le
+llega nada. **Quien vino en un padrón sindical incompleto** (sin género o sin centro) recibe **solo correo**: el remitente
+de WhatsApp lee el `Roster`, que lo deja fuera, y `Newcomers` no expone el celular, a propósito.
 
 ## Humi
 
