@@ -74,7 +74,7 @@ it('has a template for each invitation type the modules register', function (): 
 
     // A notice of the portal has one template per notice: its reference always names it, so it has no template of its type.
     expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link', 'worker_portal_notice'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 5)))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v2'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 5)))->toBe(['survey_invite_v1', 'engagement_invite_v2', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v2'])
         ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class);
 });
 

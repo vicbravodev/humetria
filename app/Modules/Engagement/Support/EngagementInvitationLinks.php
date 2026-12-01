@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
 final readonly class EngagementInvitationLinks implements InvitationLinks
 {
     /** The template this module's invitation is registered under in Messaging (TemplateRegistry, kept in step by its test). */
-    private const string TEMPLATE = 'engagement_invite_v1';
+    private const string TEMPLATE = 'engagement_invite_v2';
 
     public function __construct(private Roster $roster, private Companies $companies) {}
 

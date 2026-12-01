@@ -76,7 +76,7 @@ final class TemplateRegistry implements TemplateCatalog
     {
         $template = $this->get(match ($invitationType) {
             'campaign_participant' => 'survey_invite_v1',
-            'engagement_invitation' => 'engagement_invite_v1',
+            'engagement_invitation' => 'engagement_invite_v2',
             'worker_access_link' => 'worker_invite_v2',
             'survey_invitation_anonymous' => 'custom_survey_invite_anonymous_v1',
             'survey_invitation_identified' => 'custom_survey_invite_identified_v1',
