@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Support;
 
+use App\Modules\Messaging\Enums\TemplateCategory;
 use InvalidArgumentException;
 
 /**
@@ -77,7 +78,7 @@ final class TemplateRegistry
             // Submitted on 2026-11-28 as notices, not invitations (the _v1 of seating and engagement were taken as MARKETING).
             $this->template('engagement_invite_v2', $language, 'Hola, buen día. {{empresa}} le envió una encuesta anónima de clima laboral. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y nadie verá sus respuestas individuales.', null, $invite('engagement.survey.show'), self::ACCENTED_FOOTER),
             $this->template('seating_invite_v2', $language, 'Hola, buen día. {{empresa}} le envió la encuesta de Ley Silla sobre los asientos y las pausas de su puesto. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER),
-            $this->template('trauma_invite_v1', $language, 'Hola, buen día. {{empresa}} le pide contestar un cuestionario confidencial sobre su trabajo. Puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER),
+            $this->template('trauma_invite_v1', $language, 'Hola, buen día. {{empresa}} le pide contestar un cuestionario confidencial sobre su trabajo. Puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.', null, $invite('survey.show'), self::ACCENTED_FOOTER, TemplateCategory::Marketing),
             // The surveys a company writes: never their name nor a question (a chat is not private), only what the mode means.
             $this->template('custom_survey_invite_anonymous_v1', $language, "{$greeting} Tiene una encuesta anónima pendiente: nadie verá sus respuestas individuales. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
             $this->template('custom_survey_invite_identified_v1', $language, "{$greeting} Tiene una encuesta pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}} y su enlace es personal.", null, $invite('surveys.respond.show'), self::ACCENTED_FOOTER),
@@ -93,25 +94,25 @@ final class TemplateRegistry
     private function portalNotices(): array
     {
         $stop = TemplateButton::quickReply(TemplateButton::OPT_OUT_LABEL);
-        $notice = fn (string $key, string $body, string $button, bool $optOut = true): TemplateDefinition => $this->notice($key, "Hola, buen día. {$body}", $button, $optOut ? [$stop] : []);
+        $notice = fn (string $key, string $body, string $button, bool $optOut = true, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition => $this->notice($key, "Hola, buen día. {$body}", $button, $optOut ? [$stop] : [], $category);
 
         return [
             $notice('leave_decision_v1', '{{empresa}} ya respondió su solicitud del {{fecha}}. Puede verla en su portal.', 'Ver respuesta'),
             $notice('leave_to_decide_v1', 'Tiene una solicitud de su equipo en {{empresa}} que le toca responder. Puede hacerlo en su portal.', 'Responder'),
             $notice('policy_to_confirm_v1', '{{empresa}} publicó su política de prevención y necesita que confirme que la leyó. Puede leerla y dar su acuse en su página.', 'Leer y confirmar'),
-            $notice('engagement_feedback_v1', '{{empresa}} publicó lo que hará a partir de la encuesta de clima. Puede leerlo en su página.', 'Leer'),
+            $notice('engagement_feedback_v1', '{{empresa}} publicó lo que hará a partir de la encuesta de clima. Puede leerlo en su página.', 'Leer', category: TemplateCategory::Marketing),
             $notice('seating_risks_v1', '{{empresa}} ya evaluó su puesto de trabajo. Puede leer el resultado y confirmar que se lo explicaron en su página.', 'Ver resultado'),
-            $notice('seating_questions_v1', '{{empresa}} quiere hacerle dos preguntas sobre su trabajo de pie. Contestar es voluntario y toma un minuto.', 'Contestar'),
-            $notice('telework_invite_v1', '{{empresa}} le pide completar su lista de verificación de teletrabajo. Puede hacerlo en su portal.', 'Completar lista'),
-            $notice('telework_reminder_v1', 'Tiene pendientes en su portal de teletrabajo de {{empresa}}. Puede revisarlos cuando guste.', 'Ver pendientes'),
+            $notice('seating_questions_v1', '{{empresa}} quiere hacerle dos preguntas sobre su trabajo de pie. Contestar es voluntario y toma un minuto.', 'Contestar', category: TemplateCategory::Marketing),
+            $notice('telework_invite_v1', '{{empresa}} le pide completar su lista de verificación de teletrabajo. Puede hacerlo en su portal.', 'Completar lista', category: TemplateCategory::Marketing),
+            $notice('telework_reminder_v1', 'Tiene pendientes en su portal de teletrabajo de {{empresa}}. Puede revisarlos cuando guste.', 'Ver pendientes', category: TemplateCategory::Marketing),
             $notice('telework_answered_v1', '{{empresa}} respondió el aviso que usted envió. El detalle solo se ve en su portal.', 'Ver respuesta', false),
-            $notice('support_waiting_v1', '{{empresa}} le dejó un aviso en su portal personal. Solo usted puede verlo.', 'Ver aviso', false),
+            $notice('support_waiting_v1', '{{empresa}} le dejó un aviso en su portal personal. Solo usted puede verlo.', 'Ver aviso', false, TemplateCategory::Marketing),
             $notice('attendance_correction_v1', '{{empresa}} respondió su solicitud de corrección de asistencia. Puede verla en su portal.', 'Ver respuesta'),
             $notice('attendance_mark_corrected_v1', '{{empresa}} corrigió una marca de su asistencia del {{fecha}}. Puede revisarla en su portal.', 'Ver mi semana'),
             $notice('attendance_dispute_answered_v1', '{{empresa}} respondió la objeción que hizo a su semana de asistencia. Puede verla en su portal.', 'Ver respuesta', false),
             $notice('attendance_missing_exit_v1', 'No quedó registrada su salida del {{fecha}} en {{empresa}}. Si salió, puede pedir la corrección en su portal.', 'Pedir corrección'),
             $notice('attendance_week_to_confirm_v1', 'Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', 'Confirmar semana'),
-            $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones'),
+            $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones', category: TemplateCategory::Marketing),
             $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones'),
         ];
     }
@@ -140,17 +141,17 @@ final class TemplateRegistry
      *
      * @param  list<TemplateButton>  $after  the buttons after the link
      */
-    private function notice(string $key, string $body, string $button, array $after): TemplateDefinition
+    private function notice(string $key, string $body, string $button, array $after, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition
     {
         $link = TemplateButton::urlWithVariable($button, $this->base('worker.notice.short'), self::CODE_EXAMPLE);
 
-        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER);
+        return $this->template($key, config()->string('whatsapp.language'), $body, null, [$link, ...$after], self::ACCENTED_FOOTER, $category);
     }
 
     /**
      * @param  list<TemplateButton>  $buttons
      */
-    private function template(string $key, string $language, string $body, ?string $header, array $buttons, string $footer = self::FOOTER): TemplateDefinition
+    private function template(string $key, string $language, string $body, ?string $header, array $buttons, string $footer = self::FOOTER, TemplateCategory $category = TemplateCategory::Utility): TemplateDefinition
     {
         $used = [...self::variablesIn($body), ...self::variablesIn($header ?? '')];
 
@@ -162,6 +163,7 @@ final class TemplateRegistry
             header: $header,
             footer: $footer,
             buttons: $buttons,
+            category: $category,
         );
     }
 

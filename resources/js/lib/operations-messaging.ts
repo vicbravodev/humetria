@@ -50,8 +50,14 @@ export function templateLabel(key: string): string {
     return name === undefined ? key : `${name} · v${match?.[2] ?? ''}`;
 }
 
+const CATEGORY_LABELS: Record<TemplateTraffic['category'], string> = {
+    UTILITY: 'Utilidad',
+    AUTHENTICATION: 'Autenticación',
+    MARKETING: 'Marketing',
+};
+
 export function categoryLabel(category: TemplateTraffic['category']): string {
-    return category === 'AUTHENTICATION' ? 'Autenticación' : 'Utilidad';
+    return CATEGORY_LABELS[category];
 }
 
 /** Whether WhatsApp sends now: off, paused or on. */

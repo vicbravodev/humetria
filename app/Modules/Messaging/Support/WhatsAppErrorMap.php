@@ -37,7 +37,7 @@ final class WhatsAppErrorMap
             131047 => FailureCause::OutsideWindow,
             130429, 131056, 80007 => FailureCause::RateLimited,
             131048 => FailureCause::SpamLimited,
-            131049 => FailureCause::EcosystemBlocked,
+            131049 => FailureCause::MarketingLimited,
             131000, 131016 => FailureCause::ServerError,
             default => FailureCause::UnknownError,
         };

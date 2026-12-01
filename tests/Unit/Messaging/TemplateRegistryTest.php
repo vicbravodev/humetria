@@ -145,6 +145,12 @@ function unaccented(): array
     return ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1'];
 }
 
+/** The seven templates Meta took as MARKETING (decision 3 of the design); the rest stay UTILITY. */
+function marketing(): array
+{
+    return ['trauma_invite_v1', 'leave_days_granted_v1', 'support_waiting_v1', 'telework_reminder_v1', 'telework_invite_v1', 'seating_questions_v1', 'engagement_feedback_v1'];
+}
+
 /** The notices whose button opens the short address of a page of the portal (`/m/{code}`). */
 function portalNotices(): array
 {
@@ -170,7 +176,7 @@ it('writes each text of the catalog word for word, with its footer and its butto
         ->and($template->body)->toBe($body)
         ->and($template->footer)->toBe(in_array($key, unaccented(), true) ? 'Humetria' : 'Humetría')
         ->and($template->language)->toBe('es_MX')
-        ->and($template->category)->toBe(TemplateCategory::Utility)
+        ->and($template->category)->toBe(in_array($key, marketing(), true) ? TemplateCategory::Marketing : TemplateCategory::Utility)
         ->and(array_map(fn (TemplateButton $button): string => $button->text, $template->buttons))->toBe($buttons);
 })->with(array_keys(catalog()));
 
@@ -282,4 +288,12 @@ it('points every button URL at https, with the variable only at the end, as Meta
             }
         }
     }
+});
+
+it('marks the seven templates Meta took as MARKETING, and the rest as UTILITY but the proof code', function (): void {
+    $categories = array_map(fn (TemplateDefinition|AuthenticationTemplate $template): TemplateCategory => $template->category, (new TemplateRegistry)->all());
+
+    expect(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Marketing)))->toEqualCanonicalizing(marketing())
+        ->and(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Authentication)))->toBe(['proof_code_v1'])
+        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 8);
 });

@@ -9,14 +9,12 @@ use App\Modules\Messaging\Enums\TemplateCategory;
 use InvalidArgumentException;
 
 /**
- * One UTILITY template in full: what Humetria sends and what Meta is asked to approve come from here. Variables have names
+ * One UTILITY (or MARKETING, as Meta took it) template in full: what Humetria sends and what Meta is asked to approve come from here. Variables have names
  * (`{{empresa}}`) and one example each for Meta; Meta's rules are checked on construction, so an invalid definition fails a
  * test, not production. An AUTHENTICATION template is not built from our text: see AuthenticationTemplate.
  */
 final readonly class TemplateDefinition
 {
-    public TemplateCategory $category;
-
     /** How many positional parameters a message for this template carries (the body variables). */
     public int $bodyParameterCount;
 
@@ -32,9 +30,8 @@ final readonly class TemplateDefinition
         public ?string $header = null,
         public ?string $footer = null,
         public array $buttons = [],
+        public TemplateCategory $category = TemplateCategory::Utility,
     ) {
-        $this->category = TemplateCategory::Utility;
-
         if (preg_match('/^[a-z][a-z0-9_]*_v[0-9]+$/', $key) !== 1) {
             throw new InvalidArgumentException("A template name carries its version [{$key}].");
         }

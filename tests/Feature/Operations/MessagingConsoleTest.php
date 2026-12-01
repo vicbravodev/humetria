@@ -57,6 +57,11 @@ it('lists every template in code with what it sent in 30 days', function (): voi
         ->where('templates.2', ['key' => 'engagement_invite_v1', 'category' => 'UTILITY', 'pendingInCode' => false, 'total' => 1, 'delivered' => 1, 'rejected' => 0]));
 });
 
+it('says which templates Meta took as MARKETING', function (): void {
+    messagingConsole()->assertInertia(fn (Assert $page) => $page
+        ->where('templates', fn ($templates): bool => collect($templates)->firstWhere('key', 'trauma_invite_v1')['category'] === 'MARKETING'));
+});
+
 it('names the companies with five or more rejections in 7 days, with the way into each', function (): void {
     $textiles = Tenant::factory()->create(['trade_name' => 'Textiles del Norte']);
     $quiet = Tenant::factory()->create(['trade_name' => 'Pocas fallas']);

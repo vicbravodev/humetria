@@ -9,4 +9,5 @@ enum TemplateCategory: string
 {
     case Utility = 'UTILITY';
     case Authentication = 'AUTHENTICATION';
+    case Marketing = 'MARKETING';
 }
