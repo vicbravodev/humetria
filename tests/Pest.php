@@ -479,6 +479,23 @@ function memberOf(Tenant $tenant, TenantRole $role): User
 }
 
 /**
+ * A new user who approves as accounting in `$tenant`, told apart by the roster: an active person of the company has their
+ * email (Gastos, money A4).
+ */
+function accountantOf(Tenant $tenant): User
+{
+    return inRoster(memberOf($tenant, TenantRole::Accounting), $tenant);
+}
+
+/** `$user`, with an active person of `$tenant` that has their email: whom the roster tells apart (Gastos, money A4). */
+function inRoster(User $user, Tenant $tenant): User
+{
+    App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $tenant->id, 'email' => $user->email]);
+
+    return $user;
+}
+
+/**
  * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
  */

@@ -92,7 +92,7 @@ final readonly class RequestPages
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool, unlinked: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -104,9 +104,12 @@ final readonly class RequestPages
             ? ExpenseRequest::query()->where('parent_request_id', $request->id)->first(['id', 'kind', 'status', 'amount_cents', 'approver_employee_id', 'current_level', 'required_levels', 'step_started_on', 'created_at', 'settled_at'])
             : null;
         $people = $this->roster->findMany(array_values(array_unique(array_filter([$request->employee_id, $request->approver_employee_id, $shortfall?->approver_employee_id, ...$approvals->pluck('approver_employee_id')->all()], is_string(...)))));
-        $own = $this->step->askedBy($userId, $request->employee_id);
+        // Read once: whom the roster cannot tell apart may have asked for it, and decides nothing (money A4).
+        $ownIds = $this->step->ownIds($userId);
+        $unlinked = $ownIds === [];
+        $own = $unlinked || in_array($request->employee_id, $ownIds, true);
         // Whoever asked never decides it, save the owner with nobody else approving as accounting (final ruling #6).
-        $ownerAlone = $own && $approves && $this->step->mayDecide($userId, $request->employee_id);
+        $ownerAlone = $own && $approves && $this->step->ownerAlone($userId);
         $decides = $approves && (! $own || $ownerAlone);
         $waits = $request->status === RequestStatus::AwaitingAccounting && $request->kind === RequestKind::Advance;
         $person = $people[$request->employee_id] ?? null;
@@ -176,8 +179,10 @@ final readonly class RequestPages
             'canConfirmReturn' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance,
             'canPay' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement,
             'canResolveOverdue' => $decides && $request->isOverdue(),
-            // «Someone else decides it» is true but of the owner alone, who decides it themself.
-            'ownRequest' => $own && ! $ownerAlone,
+            // «Someone else decides it» is true but of the owner alone, who decides it themself; of whom the roster cannot tell
+            // apart it is unknown, and the page says why instead (money A4).
+            'ownRequest' => $own && ! $ownerAlone && ! $unlinked,
+            'unlinked' => $unlinked && $approves && ! $ownerAlone,
         ];
     }
 
