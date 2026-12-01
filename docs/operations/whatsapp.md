@@ -54,14 +54,17 @@ clase de pausa. Quitar una pausa **no reenvía nada**.
   elige el dueño lo reemplaza, más bajo o más alto (de 1 a 20,000); sin tope propio rige el del plan, y sin plan no hay
   WhatsApp (`LedgerWhatsAppQuota`). El tope diario por empresa y el mensual de la plataforma siguen frenando por encima de
   ambos. Costo de Meta y margen: `billing.whatsapp` (supuestos por confirmar). Cada línea de uso guarda el costo y el
-  precio; el estado de cuenta suma «Mensajes de WhatsApp» y `PlatformOverview` muestra el margen del mes.
+  precio; el estado de cuenta suma «Mensajes de WhatsApp» del mes anterior (a mes vencido: el borrador de diciembre se hace el
+  1 de diciembre y cobra los mensajes de noviembre) y `PlatformOverview` muestra el margen del mes.
 
 ## 5. Conciliación mensual
 
 Cuando llega la factura de Meta: `billing:whatsapp-reconcile 2026-11`. Imprime, por empresa, los mensajes cobrados, los
 que nunca se entregaron y el crédito sugerido en centavos, y el costo total de la plataforma del mes para compararlo con la
 factura. El crédito lo aplica el operador con el ajuste del estado de cuenta (`AdjustStatement`), con la razón
-«Crédito WhatsApp {mes}». Lo que Meta cobre de más lo absorbe Humetría. Cada noche `billing:release-holds` libera las
+«Crédito WhatsApp {mes}». Un crédito no puede pasar de lo que falta por pagar del estado: si ya se pagó, se revierte el
+pago, se emite el crédito y se vuelve a registrar el pago (con la misma referencia); lo que sobre queda sin aplicar, a favor,
+para el siguiente estado de cuenta. Lo que Meta cobre de más lo absorbe Humetría. Cada noche `billing:release-holds` libera las
 reservas que nadie usó.
 
 ## 6. Calidad del número
