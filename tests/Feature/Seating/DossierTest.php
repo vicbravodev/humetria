@@ -117,6 +117,22 @@ it('prints the level distribution without names, and lists assessments, photos, 
     }
 });
 
+// C-07: the dossier speaks of the people on their feet now, by their current assessment: not of those who left, nor of replaced ones.
+it('counts levels and people by the current assessment of who holds a position now', function (): void {
+    assessedPerson($this, 'Ana Ruiz', RiskLevel::Low);
+    $beto = assessedPerson($this, 'Beto Soto', RiskLevel::Medium);
+    assessedPerson($this, 'Carla Paz', RiskLevel::High);
+    $dora = assessedPerson($this, 'Dora Gil', RiskLevel::High);
+    PositionAssignment::query()->where('employee_id', $dora->id)->update(['ends_on' => '2026-10-31']);
+    $position = StandingPosition::query()->sole();
+    RiskAssessment::factory()->signed()->create($this->where + ['employee_id' => $beto->id, 'position_id' => $position->id, 'level' => RiskLevel::Low, 'total' => 7, 'signed_at' => now()]);
+
+    $props = $this->actingAs($this->hr)->get($this->url)->viewData('page')['props'];
+
+    expect($props['levels'])->toBe(['low' => 2, 'medium' => 0, 'high' => 1])
+        ->and(collect($props['rows'])->firstWhere('key', 'r2')['lines'][0]['text'])->toBe('3 personas con evaluación firmada');
+});
+
 it('does not offer the survey answers to who cannot open them', function (): void {
     $this->actingAs($this->cora)->get($this->url)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('links', fn ($links) => collect($links)->firstWhere('key', 'survey')['open'] === false));
@@ -215,6 +231,18 @@ it('says «No aplica» for the rest seat and the pauses where every position has
 
     $this->actingAs($this->hr)->get("{$this->url}?ready=1")->assertInertia(fn (Assert $page) => $page
         ->where('rows', fn ($rows): bool => collect($rows)->doesntContain(fn (array $row): bool => $row['state'] === 'not_applicable')));
+});
+
+it('says why each requirement does not apply where the center declared nobody stands', function (): void {
+    SeatingProfile::factory()->create($this->where + ['no_standing_positions' => true]);
+    CommitteeAssignment::query()->delete();
+
+    $rows = collect($this->actingAs($this->hr)->get($this->url)->viewData('page')['props']['rows'])->keyBy('key');
+
+    foreach (['r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13'] as $key) {
+        expect($rows[$key]['state'])->toBe('not_applicable')
+            ->and($rows[$key]['lines'])->toBe([['text' => 'No aplica: el centro declaró que nadie trabaja de pie', 'date' => null]]);
+    }
 });
 
 it('prints the Figura 1 result of each position by its letter', function (): void {

@@ -48,6 +48,16 @@ it('belongs to NOM-035, joins the inbox and applies only to whoever sees the Gu�
         ->and(screeningsPending()->appliesTo(memberOf($this->tenant, TenantRole::Viewer)))->toBeFalse();
 });
 
+it('keeps an older evaluation with people to channel after a newer one closes (N35-2)', function (): void {
+    $older = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'launched_at' => '2024-09-01 18:00:00', 'closed_at' => '2024-10-01 18:00:00']);
+    waitingAssessment($older, 1);
+    Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'launched_at' => '2026-09-01 18:00:00', 'closed_at' => '2026-10-01 18:00:00']);
+
+    expect(screeningsPending()->items($this->hr, 10))->toEqual([
+        new PendingItem('screenings', '1 persona espera valoración clínica', null, 'Planta Querétaro', '2024-09-01', null, "/admin/acme/campaigns/{$older->id}/screenings", 'Canalizar'),
+    ]);
+});
+
 it('leaves out whoever runs the evaluations but may not open the list of the Guía I', function (): void {
     $closed = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
     waitingAssessment($closed, 2);
@@ -127,4 +137,5 @@ it('counts in the same queries with one evaluation waiting as with several', fun
     expect(screeningsPending()->count($this->hr))->toBe(2 * $evaluations);
 })->with([1, 4]);
 
-const QUERIES_OF_THE_SCREENINGS_COUNT = 7;
+// One more than with only the latest closed evaluation: every campaign that applied the Guía I is read (N35-2).
+const QUERIES_OF_THE_SCREENINGS_COUNT = 8;

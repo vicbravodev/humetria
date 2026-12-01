@@ -88,6 +88,18 @@ final readonly class CompanyCampaignRecords implements CampaignRecords
         return array_column(array_map(fn (CampaignRecord $record): array => [$record->workCenterId, $record], $this->records($latest)), 1, 0);
     }
 
+    public function withGuideOne(array $workCenterIds): array
+    {
+        return $workCenterIds === [] ? [] : $this->records(Campaign::query()
+            ->whereIn('kind', CampaignKind::nom035())
+            ->whereIn('status', [CampaignStatus::Active, CampaignStatus::Closed])
+            ->whereIn('work_center_id', $workCenterIds)
+            ->whereJsonContains('instruments', 'nom035.guide-i')
+            ->orderByDesc('launched_at')
+            ->orderByDesc('id')
+            ->get());
+    }
+
     public function cycles(array $workCenterIds): array
     {
         $evaluations = Campaign::query()

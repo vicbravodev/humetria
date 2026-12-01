@@ -81,6 +81,7 @@ it('never puts NOM-037 personal data or answers in a log line or audit entry', f
     ])->assertSessionHasNoErrors();
     $this->actingAs($hr)->post(route('tenant.telework.teleworkers.join', [$tenant, $person->id]), [
         'marital_status' => 'married', 'activities' => $secrets['activities'], 'contact_phone' => $secrets['phone'], ...$home,
+        'started_on' => now(config()->string('app.display_timezone'))->toDateString(),
     ])->assertSessionHasNoErrors();
 
     // The person refuses the equipment with a reason and gives a written notice.

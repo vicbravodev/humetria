@@ -9,17 +9,20 @@ use App\Modules\Assistant\Data\AssistantScope;
 use App\Modules\Assistant\Data\ComplianceStatus;
 use App\Modules\Assistant\Support\PanelLinks;
 use App\Modules\Campaigns\Contracts\EvaluationSchedule;
+use App\Modules\Instruments\Contracts\Nom035Guides;
+use App\Modules\Organization\Contracts\Headcount;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 
 /**
  * NOM-035 by work center (num. 7.9: evaluate at least every two years). A center never evaluated or overdue is pending;
- * one with an evaluation in preparation or running is in progress; one whose next evaluation is not due yet is up to date.
+ * one with an evaluation in preparation or running is in progress; one whose next evaluation is not due yet is up to date,
+ * unless it grew past the guides that evaluation applied (criterio C-58): then it is pending.
  * The norm is pending while any center is, in progress while any is running, up to date when all are.
  */
 final readonly class Nom035Reader implements ComplianceReader
 {
-    public function __construct(private WorkCenters $workCenters, private EvaluationSchedule $schedule, private PanelLinks $links) {}
+    public function __construct(private WorkCenters $workCenters, private EvaluationSchedule $schedule, private PanelLinks $links, private Headcount $headcount, private Nom035Guides $guides) {}
 
     public function status(AssistantScope $scope): ComplianceStatus
     {
@@ -29,14 +32,17 @@ final readonly class Nom035Reader implements ComplianceReader
             return new ComplianceStatus('nom035', 'NOM-035', 'pending', 'Pendiente', 'Aún no registras centros de trabajo.', $this->links->workCenters());
         }
 
-        $standings = $this->schedule->forWorkCenters(array_values($ids));
+        $standings = $this->schedule->forWorkCenters(array_values($ids), withAnswers: true);
+        $people = $this->headcount->byWorkCenter();
         $running = 0;
         $upToDate = 0;
 
         foreach ($ids as $id) {
-            match ($standings[$id]->state ?? null) {
+            $standing = $standings[$id] ?? null;
+
+            match ($standing?->state) {
                 'draft', 'running' => $running++,
-                'due' => $upToDate++,
+                'due' => $this->guides->outgrown($standing->instruments, $people[$id] ?? 0, $id) === null && ! $standing->unanswered() ? $upToDate++ : null,
                 default => null,
             };
         }

@@ -76,7 +76,7 @@ it('builds the 7.7 report of a closed evaluation, with what the platform knows a
             ->where('report.itemCount', 72)
             ->where('report.period', '2 nov 2026 al 19 nov 2026')
             ->where('report.participation', ['invited' => 0, 'answered' => 0])
-            ->where('report.method', 'Cuestionario de la Guía de referencia III de la NOM-035-STPS-2018 (DOF 23/10/2018), aplicado en línea del 2 nov 2026 al 19 nov 2026, más la Guía de referencia I a todas las personas. Se invitó a una muestra representativa de 67 de 80 personas (III.1), seleccionada al azar y en proporción por género; contestaron 0. Cada cuestionario se calificó por sí solo, por categoría, dominio y calificación final (III.3), sin promedios. Los resultados de grupos con menos de 5 cuestionarios no se muestran, para proteger el anonimato de las respuestas.')
+            ->where('report.method', 'Cuestionario de la Guía de referencia III de la NOM-035-STPS-2018 (DOF 23/10/2018), aplicado en línea del 2 nov 2026 al 19 nov 2026, más la Guía de referencia I a todas las personas. Se invitó a una muestra representativa de 67 de 80 personas (III.1), seleccionada al azar y en proporción por género; en total se invitó a 0 personas, con los reemplazos (III.2 c) y sin las bajas; contestaron 0. Cada cuestionario se calificó por sí solo, por categoría, dominio y calificación final (III.3), sin promedios. Los resultados de grupos con menos de 5 cuestionarios no se muestran, para proteger el anonimato de las respuestas.')
             ->where('report.objective', 'Identificar y analizar los factores de riesgo psicosocial y evaluar el entorno organizacional del centro de trabajo, conforme a la NOM-035-STPS-2018.')
             ->where('report.activities', 'Manufactura de autopartes')
             ->where('report.conclusions', null)
@@ -103,6 +103,9 @@ it('builds the 7.7 report of a closed evaluation, with what the platform knows a
 
 it('says the evaluation was for everyone, with Guía II', function (): void {
     $everyone = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'workers' => 30, 'launched_at' => '2026-11-02 16:00:00', 'closed_at' => '2026-11-19 18:00:00']);
+    foreach (range(1, 30) as $ignored) {
+        ParticipantInstrument::factory()->create(['participant_id' => Participant::factory()->create(['campaign_id' => $everyone->id])->id, 'instrument' => 'nom035.guide-ii']);
+    }
 
     $this->actingAs($this->hr)
         ->get(route('tenant.campaigns.report', [$this->tenant, $everyone->id]))
@@ -126,6 +129,53 @@ it('says in the method how many of those invited answered', function (): void {
         ->get(route('tenant.campaigns.report', [$this->tenant, $everyone->id]))
         ->assertInertia(fn (Assert $page) => $page->where('report.method', fn (string $method): bool => str_contains($method, 'Se invitó a las 20 personas del centro; contestaron 10.') && ! str_contains($method, 'todos los trabajadores')));
 });
+
+it('says in the method who was really invited: people invited after the launch count, cancelled ones do not', function (): void {
+    // Launched with 20; 3 people joined and were invited later, and 2 left before answering.
+    $everyone = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'workers' => 20, 'launched_at' => '2026-11-02 16:00:00', 'closed_at' => '2026-11-19 18:00:00']);
+    foreach (range(1, 23) as $index) {
+        ParticipantInstrument::factory()->create([
+            'participant_id' => Participant::factory()->create(['campaign_id' => $everyone->id])->id,
+            'instrument' => 'nom035.guide-ii',
+            ...match (true) {
+                $index <= 12 => ['status' => InstrumentStatus::Completed, 'completed_at' => now()],
+                $index <= 14 => ['status' => InstrumentStatus::Cancelled, 'cancelled_at' => now()],
+                default => [],
+            },
+        ]);
+    }
+
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.report', [$this->tenant, $everyone->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('report.participation', ['invited' => 21, 'answered' => 12])
+            ->where('report.method', fn (string $method): bool => str_contains($method, 'Se invitó a las 21 personas del centro; contestaron 12.')));
+});
+
+// N35-5: the sample is what III.1 asked for; who was invited in the end adds the replacements drawn for who would not answer
+// (III.2 c) and leaves out who left, so the method says that total when it is not the sample.
+it('says in the method of a sample how many people were invited in the end, with replacements and without who left', function (int $participants, int $left, string $who): void {
+    foreach (range(1, $participants) as $index) {
+        ParticipantInstrument::factory()->create([
+            'participant_id' => Participant::factory()->create(['campaign_id' => $this->evaluation->id])->id,
+            'instrument' => 'nom035.guide-iii',
+            ...match (true) {
+                $index <= 60 => ['status' => InstrumentStatus::Completed, 'completed_at' => now()],
+                $index <= 60 + $left => ['status' => InstrumentStatus::Cancelled, 'cancelled_at' => now()],
+                default => [],
+            },
+        ]);
+    }
+
+    $this->actingAs($this->hr)
+        ->get(route('tenant.campaigns.report', [$this->tenant, $this->evaluation->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('report.method', fn (string $method): bool => str_contains($method, "Se invitó a una muestra representativa de 67 de 80 personas (III.1), seleccionada al azar y en proporción por género{$who}; contestaron 60.")));
+})->with([
+    'the sample alone' => [67, 0, ''],
+    'one replaced who left' => [68, 1, ''],
+    'five replacements' => [72, 0, '; en total se invitó a 72 personas, con los reemplazos (III.2 c) y sin las bajas'],
+    'one left, none replaced' => [67, 1, '; en total se invitó a 66 personas, con los reemplazos (III.2 c) y sin las bajas'],
+]);
 
 it('says in the method how many people answered the Guía I, as the route and the inspection do', function (): void {
     $everyone = Campaign::factory()->closed()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'workers' => 20, 'launched_at' => '2026-11-02 16:00:00', 'closed_at' => '2026-11-19 18:00:00']);

@@ -48,6 +48,16 @@ it('splits the requirements into what is missing, in the order of the route, and
         ->where('dossierHref', route('tenant.seating.dossier', [$this->tenant, $this->center->id])));
 });
 
+// C-03: what does not apply is not counted, but the page says which requirements and why.
+it('says which requirements do not apply and why', function (): void {
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+    seatingInspection()->assertInertia(fn (Assert $page) => $page->where('notApplicable', ['R5 y R11 no aplican: ningún puesto con resultado B o C.']));
+
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    SeatingProfile::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id, 'no_standing_positions' => true]);
+    seatingInspection($empty)->assertOk()->assertInertia(fn (Assert $page) => $page->where('notApplicable', ['R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 y R13 no aplican: el centro declaró que nadie trabaja de pie.'])->where('applicable', 1)->where('missing', []));
+});
+
 it('keeps what has nothing registered out of «Lo puedes mostrar», with what is missing to register', function (): void {
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
 
@@ -60,6 +70,18 @@ it('keeps what has nothing registered out of «Lo puedes mostrar», with what is
             'R9' => 'Aún no hay evaluaciones firmadas',
             'R7' => 'Aún no hay evaluaciones firmadas',
         ]));
+});
+
+it('says what R2 waits for while the positions have nobody assigned, and R2 and R4 while there are no positions', function (): void {
+    PositionAssignment::query()->delete();
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+    seatingInspection()->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('missing', fn ($missing): bool => collect($missing)->firstWhere('numeral', 'R2')['detail'] === 'Aún no hay personas asignadas a los puestos'));
+
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    seatingInspection($empty)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('missing', fn ($missing): bool => collect($missing)->whereIn('numeral', ['R2', 'R4'])->pluck('detail', 'numeral')->all() === ['R4' => 'Aún no hay puestos registrados', 'R2' => 'Aún no hay personas asignadas a los puestos']));
 });
 
 it('shows a viewer what is missing without the ways to fix it nor the dossier', function (): void {

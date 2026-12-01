@@ -155,6 +155,8 @@ export type WorkCenterEvaluationStanding = {
     /** For «al día»: who answered the evaluation it closed with, of how many; null otherwise. */
     answered: number | null;
     target: number | null;
+    /** The risk guide the center owes since it grew past the guides of the evaluation in force (C-58); absent otherwise. */
+    outgrown?: 'II' | 'III';
 };
 
 export type MexicanStateOption = { value: string; label: string };

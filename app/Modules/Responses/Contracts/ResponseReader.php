@@ -29,13 +29,13 @@ interface ResponseReader
     public function screeningCounts(string $campaignId): array;
 
     /**
-     * How many people require a clinical assessment in each of several campaigns, in one query; a campaign with
-     * nobody is left out.
+     * Who requires a clinical assessment in each of several campaigns (num. 5.5), in one query; a campaign with nobody is
+     * left out. The Guía I is identified (C-07): the ids are for the caller to count, never to show.
      *
      * @param  list<string>  $campaignIds
-     * @return array<string, int> by campaign id
+     * @return array<string, list<string>> employee ids by campaign id
      */
-    public function requiringCounts(array $campaignIds): array;
+    public function requiringIds(array $campaignIds): array;
 
     /**
      * Whether one person's Guía I in a campaign says they require a clinical assessment (num. 5.5).

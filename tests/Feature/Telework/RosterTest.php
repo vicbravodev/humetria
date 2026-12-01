@@ -81,6 +81,7 @@ function rosterForm(array $overrides = []): array
         'municipality' => 'Querétaro',
         'state' => 'QUE',
         'no_equipment_reason' => 'La persona usa su propio equipo.',
+        'started_on' => '2026-03-01',
         ...$overrides,
     ];
 }
@@ -94,6 +95,7 @@ function rosterData(array $overrides = []): RosterData
         'contactPhone' => '4421234567',
         'home' => new AddressData('Calle Reforma', '12', null, 'Centro', '76000', 'Querétaro', 'QUE'),
         'noEquipmentReason' => 'Usa su propio equipo.',
+        'startedAt' => CarbonImmutable::now(),
         ...$overrides,
     ];
 
@@ -129,6 +131,55 @@ it('joins the roster with the eleven data of 5.1 once a workplace is in force', 
         ->toBe(['Calle Reforma', '12', null, 'Centro', '76000', 'Querétaro', 'QUE'])
         ->and($teleworker->no_equipment_reason)->toBe('La persona usa su propio equipo.');
 })->with(['valid' => 'valid', 'valid with plan' => 'plan']);
+
+// C-05: RH records the real day the person started teleworking, so a roster loaded today keeps its history.
+it('joins on the real day the person started, read as that day in the company time zone', function (): void {
+    rosterReview();
+
+    $this->post(joinUrl(), rosterForm(['started_on' => '2024-06-15']))->assertSessionHasNoErrors();
+
+    expect(joined()->started_at?->toIso8601String())->toBe('2024-06-15T06:00:00+00:00');
+});
+
+it('refuses a start day in the future, and accepts today in the company time zone', function (): void {
+    rosterReview();
+    // 03:00 UTC on 2 March is still 1 March in Mexico City.
+    $this->travelTo('2026-03-02 03:00:00');
+
+    $this->post(joinUrl(), rosterForm(['started_on' => '2026-03-02']))->assertSessionHasErrors(['started_on' => 'El campo fecha de alta debe ser una fecha anterior o igual a 2026-03-01.']);
+    expect(joined()->status)->toBe(TeleworkerStatus::Aspirant);
+
+    $this->post(joinUrl(), rosterForm(['started_on' => '2026-03-01']))->assertSessionHasNoErrors();
+    expect(joined()->started_at?->toIso8601String())->toBe('2026-03-02T03:00:00+00:00');
+});
+
+it('requires the start day as a date', function (string $value): void {
+    rosterReview();
+
+    $this->post(joinUrl(), rosterForm(['started_on' => $value]))->assertSessionHasErrors('started_on');
+
+    expect(joined()->status)->toBe(TeleworkerStatus::Aspirant);
+})->with(['missing' => '', 'not a date' => '01/03/2026']);
+
+it('refuses a start day before the end of the person\'s previous period, and takes the day it ended', function (): void {
+    TeleworkerFactory::new()->ended()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->employee->id, 'work_center_id' => $this->center->id, 'started_at' => '2025-01-10 12:00:00', 'ended_at' => '2025-12-20 18:00:00']);
+    rosterReview();
+
+    $this->post(joinUrl(), rosterForm(['started_on' => '2025-12-19']))->assertSessionHasErrors('started_on');
+    expect(joined()->status)->toBe(TeleworkerStatus::Aspirant);
+
+    $this->post(joinUrl(), rosterForm(['started_on' => '2025-12-20']))->assertSessionHasNoErrors();
+    expect(joined()->started_at?->toIso8601String())->toBe('2025-12-20T06:00:00+00:00');
+});
+
+it('takes a past start day after an aspirant period that ended without joining', function (): void {
+    TeleworkerFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->employee->id, 'work_center_id' => $this->center->id, 'status' => TeleworkerStatus::Ended, 'ended_at' => '2026-02-15 18:00:00', 'end_reason' => EndReason::Other]);
+    rosterReview();
+
+    $this->post(joinUrl(), rosterForm(['started_on' => '2024-06-15']))->assertSessionHasNoErrors();
+
+    expect(joined()->started_at?->toIso8601String())->toBe('2024-06-15T06:00:00+00:00');
+});
 
 it('takes the job profile from the employee, never from the request', function (): void {
     rosterReview();

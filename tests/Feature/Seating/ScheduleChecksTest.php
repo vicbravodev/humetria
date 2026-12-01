@@ -101,7 +101,7 @@ it('leaves alone a company that may not be used and the ones already flagged', f
     expect($count)->toBe(0)->and(RiskAssessment::query()->withoutGlobalScopes()->whereKey($inBlocked->id)->value('reassessment_due'))->toBeFalse()->and($flagged->fresh()?->reassessment_due)->toBeTrue();
 });
 
-it('counts people on their feet with no signed assessment, but not those the nature of the work exempts or whose assignment ended', function (): void {
+it('counts people on their feet with no signed assessment, those the nature of the work exempts from a seat too, but not those whose assignment ended', function (): void {
     holder();
     $exempt = StandingPositionFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'nature_allows' => false, 'nature_reason' => 'Prensa', 'placement' => null]);
     holder($exempt->id);
@@ -112,7 +112,7 @@ it('counts people on their feet with no signed assessment, but not those the nat
     $assessed = holder();
     signedAt($assessed->id, '2026-02-01 12:00:00');
 
-    expect(alerts()['unassessed'])->toBe(2);
+    expect(alerts()['unassessed'])->toBe(3);
 });
 
 it('counts the people whose assessment is due, by flag or by age, apart from those never assessed', function (): void {

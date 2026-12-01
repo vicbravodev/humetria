@@ -37,6 +37,7 @@ final class RosterController extends Controller
             $request->string('contact_phone')->toString(),
             $request->home(),
             $request->string('no_equipment_reason')->toString(),
+            $request->startedAt(),
         ), $request->user()->id);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Persona en el padrón de teletrabajo.']);
 

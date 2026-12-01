@@ -48,6 +48,9 @@ final readonly class Dossier
 {
     private const int TRAINING_MONTHS = 12;
 
+    /** The gender as the 5.1 list words it; the Roster says it as female, male or other. */
+    private const array GENDERS = ['female' => 'Mujer', 'male' => 'Hombre', 'other' => 'Otro'];
+
     public function __construct(
         private ComplianceRows $rows,
         private WorkCenters $workCenters,
@@ -118,7 +121,11 @@ final readonly class Dossier
 
             return [
                 'name' => $entry->name,
+                // 5.1 b), d) and e): what the roster asks of each person besides the title of the job.
+                'gender' => self::GENDERS[$entry->gender] ?? $entry->gender,
                 'jobTitle' => $entry->jobTitle,
+                'jobProfile' => $person->job_profile,
+                'activities' => $person->activities,
                 'percentage' => $person->telework_percentage,
                 'startedOn' => $person->started_at === null ? null : $this->day($person->started_at),
                 ...($personal ? [
@@ -132,8 +139,10 @@ final readonly class Dossier
     }
 
     /**
-     * The workplaces in use of the active people with the latest decision of the Comisión: its date, decision and method,
-     * never its notes or plan.
+     * The workplaces in use of the active people with the latest decision of the Comisión: its date, decision, method and the
+     * note the Comisión wrote, which grounds the decision before an inspector (R2-compliance-13). Whoever reads the dossier
+     * (owner, RH, the Comisión of the center) already reads that note on the review (`ReviewDetail`). Never its action plan,
+     * nor the answers, their notes or photos.
      *
      * @param  \Illuminate\Support\Collection<int, Teleworker>  $people
      * @param  Closure(Teleworker): string  $nameOf
@@ -273,7 +282,8 @@ final readonly class Dossier
             'refused' => $tally[$person->id]['refused'] ?? 0,
             'pending' => $tally[$person->id]['pending'] ?? 0,
             'lastDeliveredOn' => $tally[$person->id]['last'] ?? null,
-            'justified' => $person->no_equipment_reason !== null,
+            // RH's reason for handing nothing: shown as written, never as covering 5.7 (criterio C-22).
+            'noEquipmentReason' => $person->no_equipment_reason,
         ])->all());
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Instruments\Data\Requirement;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Telework\Enums\DocumentKind;
 use App\Modules\Telework\Enums\EquipmentStatus;
 use App\Modules\Telework\Enums\NoticeKind;
@@ -130,6 +131,20 @@ it('shows the evidence of each row', function (): void {
         ->where('overdue', fn ($rows) => collect($rows)->pluck('person')->sort()->values()->all() === ['Beto Soto'])
         ->where('notices.reviewed', 1)->where('notices.pending', 1)
         ->where('committee', fn ($committee) => $committee['constitutedOn'] === '2026-01-10' && $committee['members'] === [$this->cora->name] && str_contains($committee['actHref'], '/committee/act')));
+});
+
+// 037-M1: the printed 5.1 list carries b) gender, d) activities and e) the job profile, not only the job title.
+it('lists the gender, the activities and the job profile of each person, to everyone who sees the roster', function (): void {
+    $ana = dossierPerson();
+    $ana->update(['activities' => 'Atención de clientes por teléfono.', 'job_profile' => 'Licenciatura en administración; dos años en atención a clientes.']);
+    Employee::query()->whereKey($ana->employee_id)->update(['gender' => 'female']);
+
+    foreach (['hr', 'cora'] as $who) {
+        $this->actingAs($this->{$who})->get(dossierUrl())->assertInertia(fn (Assert $page) => $page
+            ->where('roster.0.gender', 'Mujer')
+            ->where('roster.0.activities', 'Atención de clientes por teléfono.')
+            ->where('roster.0.jobProfile', 'Licenciatura en administración; dos años en atención a clientes.'));
+    }
 });
 
 it('gives the full 5.1 data of the roster to owner and hr, and to the committee everything but marital status, phone and address', function (): void {
@@ -274,11 +289,11 @@ it('lets an assigned committee member follow the document link of the dossier', 
     $this->get($href)->assertOk();
 });
 
-it('marks a person without equipment who justified it', function (): void {
+it('shows RH\'s justification of a person without equipment, for the authority to read', function (): void {
     dossierPerson()->update(['no_equipment_reason' => 'Usa su propio equipo.']);
 
     $this->actingAs($this->hr)->get(dossierUrl())->assertInertia(fn (Assert $page) => $page
-        ->where('equipment.0', fn ($item) => $item['justified'] === true && $item['lastDeliveredOn'] === null && $item['received'] === 0));
+        ->where('equipment.0', fn ($item) => $item['noEquipmentReason'] === 'Usa su propio equipo.' && $item['lastDeliveredOn'] === null && $item['received'] === 0));
 });
 
 it('sends the evidence of each row in full', function (): void {
@@ -314,6 +329,7 @@ it('sends the evidence of each row in full', function (): void {
     $items = fn (array $letters): array => array_map(fn (string $letter): string => "{$letter}) ".DocumentKind::Policy->items()[$letter], $letters);
     $address = 'Calle Reforma 12, Centro, 76000 Querétaro, Querétaro';
     $review = ['decidedOn' => '2026-03-01', 'method' => App\Modules\Telework\Enums\ReviewMethod::RemoteCheck->label()];
+    Employee::query()->whereKey([$ana->employee_id, $beto->employee_id])->update(['gender' => 'female']);
 
     $this->actingAs($this->hr)->get(dossierUrl())->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('workCenterId', $this->center->id)
@@ -322,8 +338,8 @@ it('sends the evidence of each row in full', function (): void {
             && str_contains($header['address'], $this->center->street) && $header['generatedOn'] === '2026-03-01' && $header['generatedBy'] === 'Alma Recursos')
         ->where('rows.0', ['numeral' => '5.1', 'label' => 'Listado de personas teletrabajadoras', 'state' => 'done', 'stateLabel' => 'Cumple', 'detail' => '2 personas en el padrón.'])
         ->where('roster', [
-            ['name' => 'Ana Ruiz', 'jobTitle' => 'Analista', 'percentage' => 50, 'startedOn' => '2026-03-01', 'maritalStatus' => 'single', 'contactPhone' => '+524421234567', 'homeAddress' => $address],
-            ['name' => 'Beto Soto', 'jobTitle' => 'Analista', 'percentage' => 50, 'startedOn' => '2025-01-10', 'maritalStatus' => 'single', 'contactPhone' => '+524421234567', 'homeAddress' => $address],
+            ['name' => 'Ana Ruiz', 'gender' => 'Mujer', 'jobTitle' => 'Analista', 'jobProfile' => 'Analista', 'activities' => 'Atención de clientes.', 'percentage' => 50, 'startedOn' => '2026-03-01', 'maritalStatus' => 'single', 'contactPhone' => '+524421234567', 'homeAddress' => $address],
+            ['name' => 'Beto Soto', 'gender' => 'Mujer', 'jobTitle' => 'Analista', 'jobProfile' => 'Analista', 'activities' => 'Atención de clientes.', 'percentage' => 50, 'startedOn' => '2025-01-10', 'maritalStatus' => 'single', 'contactPhone' => '+524421234567', 'homeAddress' => $address],
         ])
         ->where('workplaces', [
             ['person' => 'Ana Ruiz', 'status' => 'valid', 'statusLabel' => 'Validado', 'review' => ['decidedOn' => $review['decidedOn'], 'decision' => 'Validado', 'method' => $review['method'], 'validUntil' => '2027-02-28', 'unfavorable' => null, 'note' => 'NOTA-PRIVADA']],
@@ -338,8 +354,8 @@ it('sends the evidence of each row in full', function (): void {
             ['numeral' => '5.10', 'kind' => 'Mecanismo de reversibilidad', 'version' => 1, 'publishedOn' => '2026-03-01', 'coveredItems' => [], 'missingItems' => [], 'acknowledgements' => null, 'href' => route('tenant.telework.documents.file', [$this->tenant, $reversibility->id])],
         ])
         ->where('equipment', [
-            ['person' => 'Ana Ruiz', 'received' => 1, 'refused' => 0, 'pending' => 1, 'lastDeliveredOn' => '2026-02-20', 'justified' => true],
-            ['person' => 'Beto Soto', 'received' => 0, 'refused' => 0, 'pending' => 0, 'lastDeliveredOn' => null, 'justified' => true],
+            ['person' => 'Ana Ruiz', 'received' => 1, 'refused' => 0, 'pending' => 1, 'lastDeliveredOn' => '2026-02-20', 'noEquipmentReason' => 'Usa su propio equipo.'],
+            ['person' => 'Beto Soto', 'received' => 0, 'refused' => 0, 'pending' => 0, 'lastDeliveredOn' => null, 'noEquipmentReason' => 'Usa su propio equipo.'],
         ])
         ->where('trainings', [['heldOn' => '2026-02-20', 'modality' => $recent->modality->label(), 'topics' => [App\Modules\Telework\Enums\TrainingTopic::Hazards->label(), App\Modules\Telework\Enums\TrainingTopic::Ict->label()], 'attendees' => 1]])
         ->where('overdue', [['person' => 'Beto Soto', 'dueOn' => '2026-01-10']])

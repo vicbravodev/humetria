@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Telework\Data;
 
 use App\Modules\Telework\Enums\MaritalStatus;
+use Carbon\CarbonImmutable;
 
 /**
  * What RH gives (and the employee's job title supplies) to move an aspirant into the roster: the data of numeral 5.1.
@@ -19,5 +20,7 @@ final readonly class RosterData
         public ?string $contactPhone,
         public ?AddressData $home,
         public ?string $noEquipmentReason,
+        /** The real day the person started teleworking (criterio C-05), never in the future. */
+        public CarbonImmutable $startedAt,
     ) {}
 }
