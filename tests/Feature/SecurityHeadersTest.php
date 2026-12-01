@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 
 mutates(SecurityHeaders::class);
 
-function cspFor(string $nonce, string $devServer = '', string $devSocket = '', bool $map = false, bool $analytics = false, string $files = ''): string
+function cspFor(string $nonce, string $devServer = '', string $devSocket = '', bool $map = false, bool $analytics = false, string $files = '', string $films = ''): string
 {
     $hot = $devServer === '' ? '' : " {$devServer}";
     $socket = $devSocket === '' ? '' : " {$devSocket}";
@@ -32,8 +32,11 @@ function cspFor(string $nonce, string $devServer = '', string $devSocket = '', b
     // The public files (logos, careers images) from their own domain when they live in R2's public bucket: images only.
     $files = $files === '' ? '' : " {$files}";
 
+    // The landing's films and their posters from R2's public domain: images and media only.
+    $films = $films === '' ? '' : " {$films}";
+
     return "default-src 'self'; script-src 'self' 'nonce-{$nonce}'{$hot}; style-src 'self' 'nonce-{$nonce}' {$sonner}{$hot}; "
-        ."img-src 'self' data:{$files}{$tiles}{$hot}; font-src 'self'{$hot}; connect-src 'self'{$hot}{$socket}{$connect}; object-src 'none'; "
+        ."img-src 'self' data:{$files}{$films}{$tiles}{$hot}; media-src 'self'{$films}; font-src 'self'{$hot}; connect-src 'self'{$hot}{$socket}{$connect}; object-src 'none'; "
         ."base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 }
 
@@ -91,6 +94,22 @@ it('lets images come from the domain of the public files, only its origin and on
 
     $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), files: 'https://files.example.com'));
 });
+
+it('lets the films and their posters come from the domain of the films, only its origin', function (): void {
+    config(['app.films_url' => 'https://films.example.com/films/1']);
+
+    $response = $this->get(route('login'));
+
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response), films: 'https://films.example.com'));
+});
+
+it('opens no origin for films served by the app itself', function (string $path): void {
+    config(['app.films_url' => ($path === '/video' ? '' : config()->string('app.url')).'/video']);
+
+    $response = $this->get(route('login'));
+
+    $response->assertHeader('Content-Security-Policy', cspFor(nonceOf($response)));
+})->with(['a path' => '/video', 'the app\'s own domain' => 'own']);
 
 it('keeps the port of the public files domain', function (): void {
     config(['filesystems.tenant_logos' => 'r2_public', 'filesystems.disks.r2_public.url' => 'https://files.example.com:8443/logos']);

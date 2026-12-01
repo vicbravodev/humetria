@@ -311,8 +311,8 @@ it('groups the sidebar by area of HR', function (): void {
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Personas · Talento · Tiempo · Pagos · Cumplimiento · Escucha · Empresa')
         // Every group's name reads whole, with its count beside it.
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"] span:first-of-type\')].every((name) => name.scrollWidth <= name.clientWidth)', true)
-        // A group has no icon of its own (each of its entries has one): only the chevron that folds it.
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '1 1 1 1 1 1 1')
+        // Each group carries its own icon (none repeats one of its entries'), then the chevron that folds it.
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '2 2 2 2 2 2 2')
         ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         ->assertSeeIn('[data-sidebar="sidebar"]', 'Ley Silla')
         ->assertNoJavaScriptErrors();

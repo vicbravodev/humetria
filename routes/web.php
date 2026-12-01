@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Http\Analytics;
 use App\Http\Controllers\StopImpersonationController;
-use App\Http\Controllers\ToolFilmController;
 use App\Http\PageSeo;
 use App\Http\ToolPages;
 use App\Modules\Demos\Http\Middleware\RememberDemoAttribution;
@@ -40,7 +39,6 @@ Route::get(ToolPages::GUIDE_PATH, function (): Response {
 
     return Inertia::render('guide', ['seo' => PageSeo::guide(), 'guide' => ToolPages::guide()]);
 })->middleware(RememberDemoAttribution::class)->name(ToolPages::GUIDE_ROUTE);
-Route::get('/media/films/{film}', ToolFilmController::class)->name('films.show');
 
 require __DIR__.'/demos.php';
 require __DIR__.'/blog.php';
