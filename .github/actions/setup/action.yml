@@ -64,6 +64,8 @@ runs:
       run: |
         composer install
         php -r "file_exists('.env') || copy('.env.example', '.env');"
+        # The CI runs no Valkey: the app's cache and sessions stay in Postgres (the tests use phpunit.xml's anyway).
+        sed -i 's/^CACHE_STORE=.*/CACHE_STORE=database/; s/^SESSION_DRIVER=.*/SESSION_DRIVER=database/' .env
         php artisan key:generate
         if [ "$MIGRATE" = true ]; then php artisan migrate --force; fi
         npm ci
