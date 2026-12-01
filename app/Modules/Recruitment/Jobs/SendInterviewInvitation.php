@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Jobs;
 
-use App\Modules\Organization\Contracts\Roster;
-use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\EmailTemplate;
 use App\Modules\Recruitment\Models\Application;
-use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\Interview;
-use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\InterviewScheduled;
 use App\Modules\Recruitment\Support\CandidateEmail;
 use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Recruitment\Support\IcsInvite;
+use App\Modules\Recruitment\Support\InterviewRecipients;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\CompanySummary;
@@ -25,7 +22,6 @@ use Closure;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -71,18 +67,17 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
         }
     }
 
-    public function handle(Companies $companies, Members $members, Roster $roster, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
+    public function handle(Companies $companies, Members $members, InterviewRecipients $recipients, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
-        $interview = Interview::query()->find($this->interviewId);
-        $application = $interview === null ? null : Application::query()->find($interview->application_id);
-        $candidate = $application === null ? null : Candidate::query()->find($application->candidate_id);
-        $vacancy = $application === null ? null : Vacancy::query()->find($application->vacancy_id);
+        $loaded = $recipients->load($this->interviewId);
 
         // One cancelled while this waited in the queue: a REQUEST now would put it back in their calendar.
-        if ($interview === null || $interview->cancelled_at !== null || $application === null || $candidate === null || $vacancy === null) {
+        if ($loaded === null || $loaded[0]->cancelled_at !== null) {
             return;
         }
+
+        [$interview, $application, $candidate, $vacancy] = $loaded;
 
         $organizer = $members->find($this->organizerId)->email ?? config()->string('mail.from.address');
         $ics = fn (string $to): string => IcsInvite::for($interview, $organizer, $to, "Entrevista para {$vacancy->title} en {$company->tradeName}");
@@ -90,10 +85,11 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
 
         if ($this->recipient === self::CANDIDATE) {
             // A person of the company without an email gets no invitation: RH reaches them another way.
-            if ($application->disposition === Disposition::Active && $candidate->blocked_at === null && $candidate->email !== null) {
-                Notification::route('mail', $candidate->email)->notify(InterviewScheduled::toCandidate(
+            $email = $recipients->candidateEmail($application, $candidate);
+            if ($email !== null) {
+                Notification::route('mail', $email)->notify(InterviewScheduled::toCandidate(
                     $company, CandidateEmail::template(EmailTemplate::Interview), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName],
-                    $links->issue($candidate), $details, $ics($candidate->email), $interview->sequence > 0,
+                    $links->issue($candidate), $details, $ics($email), $interview->sequence > 0,
                 ));
                 if ($this->whatsApp) {
                     $whatsApp->send($candidate, ...self::whatsApp($interview, $company->tradeName, $vacancy->title));
@@ -103,25 +99,22 @@ final class SendInterviewInvitation implements ShouldQueue, ShouldQueueAfterComm
             return;
         }
 
-        $this->toInterviewer($company, $members, $roster, $interview, $candidate->name, $vacancy->title, $details, $ics);
+        $this->toInterviewer($company, $recipients, $interview, $candidate->name, $vacancy->title, $details, $ics);
     }
 
     /**
      * @param  list<string>  $details
      * @param  Closure(string): string  $ics  the invitation, with whoever gets it as its attendee
      */
-    private function toInterviewer(CompanySummary $company, Members $members, Roster $roster, Interview $interview, string $candidate, string $vacancy, array $details, Closure $ics): void
+    private function toInterviewer(CompanySummary $company, InterviewRecipients $recipients, Interview $interview, string $candidate, string $vacancy, array $details, Closure $ics): void
     {
-        [$kind, $id] = explode(':', $this->recipient, 2);
-        $email = $kind === 'user' ? (ctype_digit($id) ? $members->find(intval($id))?->email : null) : $roster->find($id)?->email;
+        $email = $recipients->interviewerEmail($this->recipient, 'recruitment.interview_invitation_skipped', $interview->id);
 
-        if ($email === null || $email === '') {
-            Log::info('recruitment.interview_invitation_skipped', ['interview_id' => $interview->id, 'reason' => 'no_email']);
-
+        if ($email === null) {
             return;
         }
 
-        $url = $kind === 'user' ? route('tenant.recruitment.candidates.show', [$company->slug, Application::query()->whereKey($interview->application_id)->value('candidate_id'), 'application' => $interview->application_id]) : null;
+        $url = str_starts_with($this->recipient, 'user:') ? route('tenant.recruitment.candidates.show', [$company->slug, Application::query()->whereKey($interview->application_id)->value('candidate_id'), 'application' => $interview->application_id]) : null;
 
         Notification::route('mail', $email)->notify(InterviewScheduled::toInterviewer($company, ['candidate' => $candidate, 'vacancy' => $vacancy], $details, $url, $ics($email), $interview->sequence > 0));
     }

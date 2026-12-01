@@ -39,7 +39,7 @@ use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(CancelInterview::class, SendInterviewCancellation::class, InterviewCancelled::class, App\Modules\Recruitment\Support\IcsInvite::class);
+mutates(CancelInterview::class, SendInterviewCancellation::class, InterviewCancelled::class, App\Modules\Recruitment\Support\IcsInvite::class, App\Modules\Recruitment\Support\InterviewRecipients::class);
 
 // «Cancelar entrevista» (C-19): the candidate hears by mail and WhatsApp, each interviewer by mail, and both mails carry the
 // .ics that takes the event off their calendar. A cancelled interview no longer moves, nor counts anywhere.
