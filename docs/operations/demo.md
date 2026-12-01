@@ -39,7 +39,9 @@ terminar se borra todo.
    - un **centro nuevo**, «Sala · {cliente}» (o «Sala de demostración» sin cliente), donde das de alta a tu público;
    - el **mínimo por grupo de la demo en 1**: los resultados se ven con 1, 5 o 20 personas. Con 1 el producto advierte
      que un grupo tan chico podría identificar respuestas, y los pasos de resultados del guía lo dicen igual;
-   - **WhatsApp encendido** en la demo, con el aviso aceptado, como lo dejaría el dueño en Canales;
+   - **WhatsApp encendido** en la demo, con el aviso aceptado, como lo dejaría el dueño en Canales. Acepta la versión
+     vigente del texto: si un deploy trae una versión nueva, el WhatsApp de una sesión preparada antes queda en pausa;
+     termina la sesión y prepara otra;
    - en ese centro, una evaluación NOM-035 aplica **Guías I y II aunque tenga menos de 16 personas** (solo en la
      demo, solo en el centro de la sesión).
 4. Con la sesión **en curso**, la tarjeta dice qué paso sigue y el avance de cada recorrido. **Entrar y seguir el guía**

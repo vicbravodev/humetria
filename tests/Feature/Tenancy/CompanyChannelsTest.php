@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Messaging\Contracts\ChannelConsent;
 use App\Modules\Tenancy\Actions\UpdateCompanyChannels;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Http\Controllers\CompanyChannelsController;
@@ -236,4 +237,24 @@ it('still checks the function, the plan and the words when the version changed, 
     config(['whatsapp.enabled' => false]);
 
     $this->actingAs($this->owner)->put(route('tenant.channels.update', $this->tenant), channelsForm())->assertSessionHasErrors('whatsapp_enabled');
+});
+
+it('asks the owner to accept the words that cover the notices of procedures, version 2026-12-01', function (): void {
+    $fresh = require base_path('config/whatsapp.php');
+
+    expect($fresh['consent']['version'])->toBe('2026-12-01')
+        ->and($fresh['consent']['text'])->toBe('Declaro que las personas cuyo celular {empresa} registra en Humetría aceptaron recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia, vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.');
+});
+
+it('pauses the WhatsApp of a company that accepted the words of 2026-11-18 until the owner accepts the new ones', function (): void {
+    config(['whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    TenantChannelFactory::new()->for($this->tenant)->whatsAppEnabled()->create(['consent_wording_version' => '2026-11-18']);
+
+    expect(app(ChannelConsent::class)->canSend($this->tenant->id, 'whatsapp', '+528186875767'))->toBeFalse();
+
+    // The form compares the version the company accepted with the current one (`needsConsent`) and asks for the words again.
+    $this->actingAs($this->owner)->get(route('tenant.channels.edit', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('channels.1.consentVersion', '2026-11-18')
+        ->where('consent.version', '2026-12-01'));
+    $this->actingAs($this->owner)->put(route('tenant.channels.update', $this->tenant), channelsForm(['consent_accepted' => false]))->assertSessionHasErrors('consent_accepted');
 });
