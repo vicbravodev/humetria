@@ -393,3 +393,19 @@ describe('a shift that starts near midnight (hallazgo ASI-A1)', function (): voi
         expect(array_keys(EffectiveMarks::byDay($this->ana->id, weekOf('2026-11-10'), ScheduleTimeline::of([$this->ana->id]))))->toBe(['2026-11-10']);
     });
 });
+
+it('gives the last mark of each person of the last four days, corrections in place of their originals, and asks nothing for nobody', function (): void {
+    $this->travelTo('2026-11-11 18:00:00');
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    $gone = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    $betoMark = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'work_center_id' => $this->center->id, 'type' => MarkType::Start, 'marked_at' => '2026-11-07 18:00:00']);
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $gone->id, 'work_center_id' => $this->center->id, 'type' => MarkType::Start, 'marked_at' => '2026-11-07 17:59:59']);
+    anaMarks($this, MarkType::Start, '2026-11-10 09:00');
+    $end = anaMarks($this, MarkType::End, '2026-11-10 18:00');
+    $corrected = AttendanceMark::factory()->correcting($end)->create(['marked_at' => CarbonImmutable::parse('2026-11-10 19:00', 'America/Mexico_City')]);
+
+    expect(EffectiveMarks::latestIds([$this->ana->id, $beto->id, $gone->id]))->toEqualCanonicalizing([$this->ana->id => $corrected->id, $beto->id => $betoMark->id]);
+
+    DB::enableQueryLog();
+    expect(EffectiveMarks::latestIds([]))->toBe([])->and(DB::getQueryLog())->toBe([]);
+});
