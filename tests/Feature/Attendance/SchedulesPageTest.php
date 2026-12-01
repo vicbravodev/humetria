@@ -172,6 +172,7 @@ describe('saving a schedule', function (): void {
         'a day that is not one' => [['minutes' => array_replace(scheduleInput()['minutes'], ['8' => '60'])], 'minutes', 'Escribe las horas de los siete días; 0 es descanso.'],
         'more than 12 hours in a day' => [['minutes' => array_replace(scheduleInput()['minutes'], ['3' => '721'])], 'minutes.3', 'Un día puede tener de 0 a 12 horas.'],
         'a negative day' => [['minutes' => array_replace(scheduleInput()['minutes'], ['3' => '-1'])], 'minutes.3', 'Un día puede tener de 0 a 12 horas.'],
+        'no rest day (art. 69)' => [['minutes' => array_fill_keys(['1', '2', '3', '4', '5', '6', '7'], '360')], 'minutes', 'Deja al menos un día de descanso a la semana: la ley lo exige por cada seis de trabajo (art. 69).'],
         'minutes not a whole number' => [['minutes' => array_replace(scheduleInput()['minutes'], ['3' => '90.5'])], 'minutes.3', 'El campo minutos del día debe ser un número entero.'],
         'an unknown shift' => [['shift_type' => 'weekend'], 'shift_type', 'Elige diurna, nocturna o mixta.'],
         'no mode' => [['work_mode' => ''], 'work_mode', 'El campo modalidad es obligatorio.'],
@@ -280,6 +281,7 @@ describe('saving the same schedule for several people', function (): void {
         $this->actingAs($this->hr);
 
         saveSchedules([$this->bob->id], ['minutes' => array_replace(scheduleInput()['minutes'], ['3' => '721'])])->assertSessionHasErrors(['minutes.3' => 'Un día puede tener de 0 a 12 horas.']);
+        saveSchedules([$this->bob->id], ['minutes' => array_fill_keys(['1', '2', '3', '4', '5', '6', '7'], '60')])->assertSessionHasErrors(['minutes' => 'Deja al menos un día de descanso a la semana: la ley lo exige por cada seis de trabajo (art. 69).']);
     });
 
     it('cannot be done by a viewer', function (): void {

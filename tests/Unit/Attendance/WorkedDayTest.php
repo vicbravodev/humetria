@@ -47,6 +47,18 @@ it('counts the breaks of a day, a break the day ended in included', function (ar
     'still on one' => [[[MarkType::Start, '2027-01-05 08:00'], [MarkType::BreakStart, '2027-01-05 15:00']], 0, 420],
 ]);
 
+it('counts nothing of a stretch whose end was forgotten, even when a new start comes the same day, and says it misses its end', function (): void {
+    // Opened at 00:30, forgotten, and a new start at 17:00 of the same date (criterio 5.2, «Salida olvidada»).
+    $day = dayOfMarks([
+        [MarkType::Start, '2027-01-05 00:30'], [MarkType::BreakStart, '2027-01-05 04:00'], [MarkType::Start, '2027-01-05 17:00'], [MarkType::End, '2027-01-05 18:00'],
+    ]);
+
+    expect(WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), $day, null)->workedMinutes)->toBe(270)
+        ->and(WorkedDay::breakMinutes($day))->toBe(0)
+        ->and(WorkedDay::missingEnd($day))->toBeTrue()
+        ->and(WorkedDay::missingEnd(dayOfMarks([[MarkType::Start, '2027-01-05 08:00'], [MarkType::End, '2027-01-05 16:00'], [MarkType::Start, '2027-01-05 17:00'], [MarkType::End, '2027-01-05 18:00']])))->toBeFalse();
+});
+
 /** A schedule that starts at 09:00 (540) on Tuesday the 5th, and rests on Wednesday the 6th. */
 function lateSchedule(?int $start = 540): AttendanceSchedule
 {

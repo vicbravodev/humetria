@@ -165,6 +165,8 @@ export type ReportDay = {
     flags: string[];
     /** Minutes late against the schedule's start time and the tolerance; null when there is none to compare. Informational. */
     lateMinutes?: number | null;
+    /** The zone the day was read in, with its offset: «UTC−06:00 · America/Mexico_City»; empty with no marks left. */
+    timezone?: string;
     /** Away that day with approved vacations or a leave, never its type; null when not. */
     absence?: 'vacation' | 'leave' | null;
     /** The day's marks in force, for RH to correct one. */
@@ -194,6 +196,8 @@ export type ReportPerson = {
     id: string;
     name: string;
     jobTitle: string;
+    /** False for a person who left: they can no longer ask for a correction. */
+    active: boolean;
     days: ReportDay[];
 };
 

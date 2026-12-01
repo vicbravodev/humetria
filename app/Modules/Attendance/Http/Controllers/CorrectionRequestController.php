@@ -8,6 +8,7 @@ use App\Modules\Attendance\Actions\RequestCorrection;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
 use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
 use App\Modules\Attendance\Http\Requests\AskCorrectionRequest;
+use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Organization\Contracts\Roster;
@@ -48,7 +49,9 @@ final readonly class CorrectionRequestController
         $person = $this->roster->find($signed->employeeId) ?? abort(404);
         AttachOfflineTickets::signedBy($person->id);
         $timezone = $this->timezones->forCenter($person->workCenterId);
-        $proposedAt = $request->proposedAt($timezone);
+        // The time asked is the hour the form showed: the zone where the mark was taken, or the center's for a mark added.
+        $markZone = $request->markId() === null ? null : EffectiveMarks::of($person->id)->whereKey($request->markId())->value('timezone');
+        $proposedAt = $request->proposedAt(is_string($markZone) ? $markZone : $timezone);
 
         try {
             $ask->handle($person->id, $request->markId(), $request->type(), $proposedAt, $request->reason(), $signed->credentialId);

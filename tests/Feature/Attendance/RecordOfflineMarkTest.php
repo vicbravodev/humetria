@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
+use App\Modules\Organization\Actions\DeactivateEmployee;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -491,6 +492,20 @@ describe('what is refused', function (): void {
         'another center' => ['center', 'wrong_center'],
     ]);
 
+    it('keeps the marks of the last day declared before the person left, once the phone delivers them, and refuses one declared after', function (string $signer): void {
+        // Ana marks her start without a connection at 14:00; RH records her departure at 14:30; the phone delivers at 15:00.
+        $tickets = [romTicket('13:00:00'), romTicket('13:00:00')];
+        $this->travelTo(romAt('14:30:00'));
+        resolve(DeactivateEmployee::class)->handle($this->ana['employee']);
+
+        $before = romDeliver(romMark(['signer' => $signer, 'ticket' => $tickets[0], 'declared' => '14:00:00']));
+        $after = romDeliver(romMark(['signer' => $signer, 'ticket' => $tickets[1], 'declared' => '14:31:00', 'type' => MarkType::End, 'seq' => 1]));
+
+        expect($before->status)->toBe('received')
+            ->and(AttendanceMark::query()->sole()->employee_id)->toBe($this->ana['employee']->id)
+            ->and($after->status)->toBe('rejected');
+    })->with(['passkey', 'device_key']);
+
     it('does not reject a mark for a version of the agreement published while the phone was without a connection', function (): void {
         // The ticket is of 8 November; version 2 of the text appears on the 9th and Ana only accepted version 1.
         DB::table('attendance_agreements')->insert(['id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'version' => 2, 'body' => 'Texto nuevo', 'created_at' => romAt('12:00:00')]);
@@ -540,6 +555,14 @@ describe('the sequence', function (): void {
             ->and(AttendanceOfflineMark::query()->sole()->reason)->toBe(OfflineRejection::SequenceConflict)
             ->and(AttendanceMark::query()->where('method', '!=', MarkMethod::QrAndGeofence->value)->count())->toBe(0);
     })->with(['the day is open' => ['open'], 'no start' => ['no start'], 'lower past upper' => ['no room']]);
+
+    it('takes a start 16 hours or more after a day whose end was forgotten, and refuses its end', function (): void {
+        romOnline(MarkType::Start, '2026-11-08 20:00:00');
+
+        expect(romDeliver(romMark(['type' => MarkType::End, 'issued' => '12:00:00', 'declared' => '12:30:00', 'seq' => 0]))->reason)->toBe('sequence_conflict')
+            ->and(romDeliver(romMark(['declared' => '14:00:00', 'seq' => 1]))->toArray())->toBe(['seq' => 1, 'status' => 'received'])
+            ->and(romCounted()->type)->toBe(MarkType::Start);
+    });
 
     it('rejects the mark that depended on one that conflicted', function (): void {
         $first = romDeliver(romMark(['type' => MarkType::End, 'seq' => 0]));

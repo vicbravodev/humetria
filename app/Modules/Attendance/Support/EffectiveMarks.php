@@ -49,9 +49,9 @@ final class EffectiveMarks
      *
      * @return list<AttendanceMark>
      */
-    public static function forWeek(string $employeeId, WeekPeriod $week): array
+    public static function forWeek(string $employeeId, WeekPeriod $week, ?ScheduleTimeline $schedules = null): array
     {
-        return array_merge([], ...array_values(self::byDay($employeeId, $week)));
+        return array_merge([], ...array_values(self::byDay($employeeId, $week, $schedules)));
     }
 
     /**
@@ -59,9 +59,9 @@ final class EffectiveMarks
      *
      * @return array<string, list<AttendanceMark>>
      */
-    public static function byDay(string $employeeId, WeekPeriod $week): array
+    public static function byDay(string $employeeId, WeekPeriod $week, ?ScheduleTimeline $schedules = null): array
     {
-        return self::byDayOf([$employeeId], $week)[$employeeId];
+        return self::byDayOf([$employeeId], $week, $schedules)[$employeeId];
     }
 
     /**
@@ -73,20 +73,21 @@ final class EffectiveMarks
      * @param  list<string>  $employeeIds
      * @return array<string, array<string, list<AttendanceMark>>> by employee id, every one asked for
      */
-    public static function byDayOf(array $employeeIds, WeekPeriod $week): array
+    public static function byDayOf(array $employeeIds, WeekPeriod $week, ?ScheduleTimeline $schedules = null): array
     {
-        return self::byDayBetween($employeeIds, $week->start(), $week->end());
+        return self::byDayBetween($employeeIds, $week->start(), $week->end(), $schedules);
     }
 
     /**
      * The same for any run of local dates, `$first` to `$last` both included (their dates only): a report's period, read
      * as byDayOf() reads a week, in two queries whatever its length or the number of people. The marks are read a day
-     * wider on each side, whatever the zone, and each day is kept by the date of its start in that start's own zone.
+     * wider on each side, whatever the zone, and each day is kept by the date of its start in that start's own zone, or by
+     * the shift it starts (dayOf()) when the people's schedules come: every caller that shows or counts hours passes them.
      *
      * @param  list<string>  $employeeIds
      * @return array<string, array<string, list<AttendanceMark>>> by employee id, every one asked for
      */
-    public static function byDayBetween(array $employeeIds, CarbonImmutable $first, CarbonImmutable $last): array
+    public static function byDayBetween(array $employeeIds, CarbonImmutable $first, CarbonImmutable $last, ?ScheduleTimeline $schedules = null): array
     {
         if ($employeeIds === []) {
             return [];
@@ -119,7 +120,7 @@ final class EffectiveMarks
 
         $days = [];
         foreach ($employeeIds as $employeeId) {
-            $days[$employeeId] = self::group(array_values($marks->get($employeeId)?->all() ?? []), $first->toDateString(), $last->toDateString());
+            $days[$employeeId] = self::group(array_values($marks->get($employeeId)?->all() ?? []), $first->toDateString(), $last->toDateString(), $schedules);
         }
 
         return $days;
@@ -191,14 +192,14 @@ final class EffectiveMarks
      * @param  string  $last  its last, Y-m-d
      * @return array<string, list<AttendanceMark>>
      */
-    private static function group(array $marks, string $first, string $last): array
+    private static function group(array $marks, string $first, string $last, ?ScheduleTimeline $schedules): array
     {
         $days = [];
         $openDay = null;
         foreach ($marks as $mark) {
             // of() leaves the voids out; one here is a query that forgot it.
             $at = $mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time.");
-            $day = $mark->type === MarkType::Start || $openDay === null ? $at->setTimezone($mark->timezone)->toDateString() : $openDay;
+            $day = $mark->type === MarkType::Start || $openDay === null ? self::dayOf($mark, $at, $schedules) : $openDay;
             $openDay = $mark->type === MarkType::End ? null : $day;
 
             if ($day >= $first && $day <= $last) {
@@ -207,5 +208,37 @@ final class EffectiveMarks
         }
 
         return $days;
+    }
+
+    /**
+     * The day a mark that opens one belongs to: the local date, the day before or the day after whose shift starts nearest
+     * it, within `attendance.shift_start_window_hours` (criterio 2.6, a night shift entered after midnight); its own local
+     * date when no shift starts that near, or with no schedules. The start time is wall time of the person's center, read in
+     * the zone the mark was taken, as the lateness reads it (WorkedDay).
+     */
+    private static function dayOf(AttendanceMark $mark, CarbonImmutable $at, ?ScheduleTimeline $schedules): string
+    {
+        $local = $at->setTimezone($mark->timezone);
+        $window = config()->integer('attendance.shift_start_window_hours') * 3600;
+        [$day, $nearest] = [null, PHP_INT_MAX];
+
+        // Its own date first: a neighbour wins only when strictly nearer.
+        foreach ([$local->toDateString(), $local->subDay()->toDateString(), $local->addDay()->toDateString()] as $date) {
+            $weekday = CarbonImmutable::parse($date)->isoWeekday();
+            $schedule = $schedules?->on($mark->employee_id, CarbonImmutable::parse($date));
+            $start = ($schedule?->minutes_by_weekday[$weekday] ?? 0) > 0 ? $schedule?->starts_by_weekday[$weekday] ?? null : null;
+
+            if ($start === null) {
+                continue;
+            }
+
+            $distance = abs($at->getTimestamp() - CarbonImmutable::parse($date, $mark->timezone)->setTime(intdiv($start, 60), $start % 60)->getTimestamp());
+
+            if ($distance <= $window && $distance < $nearest) {
+                [$day, $nearest] = [$date, $distance];
+            }
+        }
+
+        return $day ?? $local->toDateString();
     }
 }

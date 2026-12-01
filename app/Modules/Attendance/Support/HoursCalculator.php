@@ -17,17 +17,19 @@ use App\Modules\Attendance\Enums\ShiftType;
 final class HoursCalculator
 {
     /**
-     * A schedule may put more than the daily maximum of art. 61 on a day by agreement (criterio 2.6): only the weekly
-     * maximum turns ordinary minutes into overtime.
+     * A day shift's schedule may put more than its daily maximum of art. 61 on a day by agreement (criterio 2.6): only the
+     * weekly maximum turns those ordinary minutes into overtime. A night or mixed day is ordinary only up to its daily
+     * maximum (7 h, 7 h 30 min; criterio 2.9, D6): the rest is overtime, whatever the schedule says.
      *
      * @param  list<DayHours>  $days  one week, in any order
-     * @param  ShiftType  $shift  accepted for forward compatibility; it does not change the result today (criterio 2.9)
+     * @param  ShiftType  $shift  the week's kind of shift (its schedule's on Sunday, criterio 2.6)
      */
     public static function week(array $days, ShiftType $shift, int $year): WeekSummary
     {
         usort($days, fn (DayHours $a, DayHours $b): int => $a->date <=> $b->date);
 
         $weeklyOrdinaryMax = LegalLimits::weeklyOrdinaryMinutes($year);
+        $dailyOrdinaryMax = $shift === ShiftType::Day ? PHP_INT_MAX : LegalLimits::dailyOrdinaryMinutes($shift);
         $ordinary = 0;
         $restDay = 0;
         $overtimeByDay = [];
@@ -42,7 +44,7 @@ final class HoursCalculator
                 continue;
             }
 
-            $dayOrdinary = min($day->workedMinutes, $day->scheduledMinutes);
+            $dayOrdinary = min($day->workedMinutes, $day->scheduledMinutes, $dailyOrdinaryMax);
             $pastWeeklyMax = max(0, $ordinary + $dayOrdinary - $weeklyOrdinaryMax);
             $ordinary += $dayOrdinary - $pastWeeklyMax;
             $overtime = $day->workedMinutes - $dayOrdinary + $pastWeeklyMax;

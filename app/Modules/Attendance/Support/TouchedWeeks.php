@@ -23,13 +23,20 @@ final class TouchedWeeks
     public static function of(string $employeeId, array $instants, string $timezone): array
     {
         $weeks = [];
+        // A start may belong to the shift of the day before or after its date (EffectiveMarks::dayOf): the weeks around it too.
+        $window = config()->integer('attendance.shift_start_window_hours');
+
         foreach ($instants as $at) {
-            $weeks[] = WeekPeriod::containing($at, $timezone)->start()->toDateString();
             $start = self::startBefore($employeeId, $at);
-            $weeks[] = $start === null ? null : WeekPeriod::containing($start, $timezone)->start()->toDateString();
+
+            foreach (array_filter([$at, $start]) as $instant) {
+                $weeks[] = WeekPeriod::containing($instant->subHours($window), $timezone)->start()->toDateString();
+                $weeks[] = WeekPeriod::containing($instant, $timezone)->start()->toDateString();
+                $weeks[] = WeekPeriod::containing($instant->addHours($window), $timezone)->start()->toDateString();
+            }
         }
 
-        return array_values(array_unique(array_filter($weeks)));
+        return array_values(array_unique($weeks));
     }
 
     /** The last start at or before a moment, replaced ones included: a wider guess only touches a week more. */

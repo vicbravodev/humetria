@@ -63,7 +63,7 @@ final readonly class AttendancePages
         foreach ($people as $id) {
             $states[$id] = $answers->get($id)->status->value ?? WeekStatus::Pending->value;
         }
-        $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, $period->start()->year)));
+        $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, LegalLimits::yearOfWeek($period->start()))));
         $zones = AttendanceZone::query()->toBase()->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
         // A center in the field needs no zone.
         $field = AttendanceCenterMode::fieldCenters();
