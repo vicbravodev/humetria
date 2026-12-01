@@ -380,6 +380,7 @@ final class AuditPages
         'previous_terminated_on' => 'Fecha de la baja anterior', // @pest-mutate-ignore: RemoveArrayItem
         'previous_reason' => 'Motivo de la baja anterior', // @pest-mutate-ignore: RemoveArrayItem
         'periods' => 'Periodos', // @pest-mutate-ignore: RemoveArrayItem
+        'years_of_service' => 'Años de servicio', // @pest-mutate-ignore: RemoveArrayItem
         'tranche' => 'Tramo', // @pest-mutate-ignore: RemoveArrayItem
         'scope' => 'Alcance', // @pest-mutate-ignore: RemoveArrayItem
         'policy_id' => 'Política', // @pest-mutate-ignore: RemoveArrayItem

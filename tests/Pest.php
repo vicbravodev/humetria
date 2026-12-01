@@ -1709,3 +1709,49 @@ function tagPendingWork(App\Contracts\PendingWork ...$sources): void
         app()->tag(["tests.pending.{$index}"], App\Contracts\PendingWork::TAG);
     }
 }
+
+/**
+ * A module lives in app/Modules/{Module}. Only these sub-namespaces are its public API;
+ * everything else is internal and may only be used from inside the module.
+ */
+const PUBLIC_MODULE_NAMESPACES = ['Contracts', 'Events', 'Data'];
+
+/** @return list<string> */
+function modules(): array
+{
+    return array_map(basename(...), glob(__DIR__.'/../app/Modules/*', GLOB_ONLYDIR) ?: []);
+}
+
+/** @return list<string> */
+function internalNamespacesOf(string $module): array
+{
+    $directories = array_map(basename(...), glob(__DIR__."/../app/Modules/{$module}/*", GLOB_ONLYDIR) ?: []);
+
+    return array_values(array_map(
+        fn (string $directory): string => "App\\Modules\\{$module}\\{$directory}",
+        array_diff($directories, PUBLIC_MODULE_NAMESPACES),
+    ));
+}
+
+/**
+ * The demo's story (database/seeders/Demo, spec 2026-11-16-demo-company §3) is no module: it tells each module's part through
+ * that module's own actions, models and enums, as a person would, and nothing else of it (no HTTP, jobs, listeners or notifications).
+ *
+ * @return list<string>
+ */
+function demoStoryMayUse(string $internalNamespace): array
+{
+    return preg_match('/\\\\(Actions|Models|Enums)$/', $internalNamespace) === 1 ? ['Database\\Seeders\\Demo'] : [];
+}
+
+/**
+ * Pest keeps the parsed code of every namespace an arch() rule read for the rest of the process (well over 1 GB for the
+ * module rules): the files of those rules free it when they end, so their worker does not carry it into every file after them.
+ */
+function forgetArchitectureObjects(): void
+{
+    Closure::bind(static function (): void {
+        Pest\Arch\Repositories\ObjectsRepository::$instance = null;
+    }, null, Pest\Arch\Repositories\ObjectsRepository::class)();
+    gc_collect_cycles();
+}

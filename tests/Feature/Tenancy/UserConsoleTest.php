@@ -268,11 +268,14 @@ it('shows the team apart: only Humetría staff, with how many each view holds', 
 });
 
 it('searches on the team view only the quick help for people with an account: the team is always whole', function (): void {
-    User::factory()->create(['name' => 'Ana Cliente']);
-    User::factory()->create(['name' => 'Rosa Cliente']);
-    support()->forceFill(['name' => 'Ana Soporte'])->save();
+    // Names and addresses of its own: one Faker draws («Mariana», «juana@…») would match «ana» too.
+    User::factory()->create(['name' => 'Ana Cliente', 'email' => 'cliente1@example.com']);
+    User::factory()->create(['name' => 'Rosa Cliente', 'email' => 'cliente2@example.com']);
+    support()->forceFill(['name' => 'Ana Soporte', 'email' => 'soporte@example.com'])->save();
+    $admin = superadmin();
+    $admin->forceFill(['name' => 'Luis Dueño', 'email' => 'dueno@example.com'])->save();
 
-    $this->actingAs(superadmin())->get(route('platform-users.index', ['tab' => 'team', 'q' => 'ana']))
+    $this->actingAs($admin)->get(route('platform-users.index', ['tab' => 'team', 'q' => 'ana']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('counts', ['team' => 2, 'people' => 2])
             ->where('users.total', 2)

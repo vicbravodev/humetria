@@ -107,7 +107,9 @@ final class RegulationIndex
             $score = 0;
 
             foreach ($words as $word) {
-                $score += self::TITLE_WEIGHT * substr_count($title, $word) + min(self::BODY_CAP, substr_count($body, $word));
+                // The whole word or its plural: «mole» is not «molestia».
+                $pattern = '/\b'.$word.'(?:e?s)?\b/';
+                $score += self::TITLE_WEIGHT * (preg_match_all($pattern, $title) ?: 0) + min(self::BODY_CAP, preg_match_all($pattern, $body) ?: 0);
             }
 
             if ($score > 0) {

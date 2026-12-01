@@ -188,7 +188,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -200,9 +200,9 @@ jobs:
           assets: download
 
       # A hung test stops here, not at the job's 30 minutes.
-      - name: Unit and Feature with coverage (shard ${{ matrix.shard }}/3)
+      - name: Unit and Feature with coverage (shard ${{ matrix.shard }}/4)
         timeout-minutes: 15
-        run: vendor/bin/pest --parallel --exclude-testsuite=Browser,Ssr --shard=${{ matrix.shard }}/3 --coverage-php=coverage-${{ matrix.shard }}.cov --log-junit=junit-tests-${{ matrix.shard }}.xml
+        run: vendor/bin/pest --parallel --exclude-testsuite=Browser,Ssr --shard=${{ matrix.shard }}/4 --coverage-php=coverage-${{ matrix.shard }}.cov --log-junit=junit-tests-${{ matrix.shard }}.xml
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
