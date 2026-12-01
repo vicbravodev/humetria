@@ -242,6 +242,30 @@ it('tells that a person who left or does not exist is not reached by WhatsApp, a
         ->and(resolve(PortalNotices::class)->reachesByWhatsApp((string) Str::uuid(), '+528186875767', 'leave_decision_v1'))->toBeFalse();
 });
 
+it('reads the company\'s topics once for a whole send to many people', function (): void {
+    $topicQueries = fn (): int => collect(Illuminate\Support\Facades\DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'company_notice_topics'))->count();
+    $notices = resolve(PortalNotices::class);
+    Illuminate\Support\Facades\DB::enableQueryLog();
+    $notices->reachesByWhatsApp($this->ana->id, $this->ana->mobile, 'leave_decision_v1');
+    $first = $topicQueries();
+
+    $notices->reachesByWhatsApp($this->ana->id, $this->ana->mobile, 'leave_decision_v1');
+    $notices->send(leaveNotice($this->ana->id));
+
+    expect($first)->toBeGreaterThan(0)->and($topicQueries())->toBe($first);
+});
+
+it('reads the company\'s topics afresh in the next job', function (): void {
+    $topic = TenantNoticeTopicFactory::new()->create(['tenant_id' => $this->tenant->id, 'topic' => NoticeTopic::Leave, 'person_can_mute' => false]);
+    NoticeMuteFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'topic' => NoticeTopic::Leave]);
+    expect(resolve(PortalNotices::class)->reachesByWhatsApp($this->ana->id, $this->ana->mobile, 'leave_decision_v1'))->toBeTrue();
+
+    $topic->update(['person_can_mute' => true]);
+    app()->forgetScopedInstances();
+
+    expect(resolve(PortalNotices::class)->reachesByWhatsApp($this->ana->id, $this->ana->mobile, 'leave_decision_v1'))->toBeFalse();
+});
+
 it('writes by WhatsApp in the demo too, as its invitations do', function (): void {
     noticeCompany($this, demo: true);
 

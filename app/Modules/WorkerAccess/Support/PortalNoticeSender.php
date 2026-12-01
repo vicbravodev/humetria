@@ -11,6 +11,7 @@ use App\Modules\Messaging\Data\InvitationReference;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CompanyNoticeTopics;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\Tenancy\Data\NoticeTopicSetting;
 use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Data\PortalNotice;
@@ -25,17 +26,22 @@ use Illuminate\Support\Facades\Notification;
  * reason it does not go: the person is active; the template is enabled; ChannelPicker reaches their mobile by WhatsApp with the
  * topic on (the company's order of channels does not matter: the mail never goes through here); a person who may mute the topic
  * did not; and one message fits under the 80 % of the month. The code of the page is made now, so the message finds it.
+ * The company's topics are read once per company and kept for the request or the job (it is bound scoped, like ChannelRules),
+ * because a send to a whole center asks for every person.
  */
-final readonly class PortalNoticeSender implements PortalNotices
+final class PortalNoticeSender implements PortalNotices
 {
+    /** @var array<string, array<string, NoticeTopicSetting>> */
+    private array $settings = [];
+
     public function __construct(
-        private Roster $roster,
-        private ChannelPicker $picker,
-        private WhatsAppQuota $quota,
-        private CurrentTenant $tenant,
-        private TemplateCatalog $templates,
-        private CompanyNoticeTopics $topics,
-        private NoticeMutes $mutes,
+        private readonly Roster $roster,
+        private readonly ChannelPicker $picker,
+        private readonly WhatsAppQuota $quota,
+        private readonly CurrentTenant $tenant,
+        private readonly TemplateCatalog $templates,
+        private readonly CompanyNoticeTopics $topics,
+        private readonly NoticeMutes $mutes,
     ) {}
 
     public function send(PortalNotice $notice): void
@@ -88,7 +94,7 @@ final readonly class PortalNoticeSender implements PortalNotices
             return 'closed';
         }
 
-        $mutable = ! $notice->mandatory && $this->topics->settings($this->tenant->id())[$notice->topic->value]->personCanMute;
+        $mutable = ! $notice->mandatory && ($this->settings[$this->tenant->id()] ??= $this->topics->settings($this->tenant->id()))[$notice->topic->value]->personCanMute;
 
         return $mutable && in_array($notice->topic, $this->mutes->mutedTopics($employeeId), true) ? 'muted' : ['whatsapp' => $to];
     }
