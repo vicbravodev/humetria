@@ -8,8 +8,10 @@ use App\Modules\Recruitment\Actions\CancelInterview;
 use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\RescheduleInterview;
 use App\Modules\Recruitment\Actions\ScheduleInterview;
+use App\Modules\Recruitment\Actions\SubmitScorecard;
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
 use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Enums\Recommendation;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Jobs\SendInterviewCancellation;
 use App\Modules\Recruitment\Jobs\SendInterviewInvitation;
@@ -27,11 +29,13 @@ use App\Modules\Recruitment\Support\HiringPortalPage;
 use App\Modules\Recruitment\Support\HiringScope;
 use App\Modules\Recruitment\Support\InterviewData;
 use App\Modules\Recruitment\Support\InterviewSlot;
+use App\Modules\Recruitment\Support\ScorecardData;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -219,4 +223,27 @@ it('does not cancel an interview whose scorecard arrives while it is being cance
 
     expect($this->interview->refresh()->cancelled_at)->toBeNull();
     Notification::assertSentOnDemandTimes(InterviewCancelled::class, 0);
+});
+
+it('takes no scorecard of an interview cancelled after it was loaded', function (): void {
+    $loaded = Interview::query()->findOrFail($this->interview->id);
+    resolve(CancelInterview::class)->handle($this->interview->id, $this->owner->id);
+
+    expect(fn () => resolve(SubmitScorecard::class)->handle($loaded, $this->team[0], new ScorecardData([], Recommendation::Yes, null)))
+        ->toThrow(ValidationException::class, 'Esta entrevista se canceló.');
+
+    expect(Scorecard::query()->count())->toBe(0);
+});
+
+it('locks the interview before it looks for scorecards, and only then cancels it', function (): void {
+    DB::enableQueryLog();
+
+    resolve(CancelInterview::class)->handle($this->interview->id, $this->owner->id);
+
+    $queries = collect(DB::getQueryLog())->pluck('query')->values();
+    $lock = $queries->search(fn (string $query): bool => str_starts_with($query, 'select') && str_contains($query, 'from "interviews"') && str_contains($query, 'for update'));
+    $check = $queries->search(fn (string $query): bool => str_contains($query, 'from "scorecards"'));
+    $update = $queries->search(fn (string $query): bool => str_starts_with($query, 'update "interviews"'));
+    expect($lock)->toBeInt()->and($check)->toBeGreaterThan($lock)->and($update)->toBeGreaterThan($check)
+        ->and($queries[$update])->not->toContain('scorecards');
 });

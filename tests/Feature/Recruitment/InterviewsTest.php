@@ -460,6 +460,15 @@ it('cannot submit twice', function (): void {
     expect(Scorecard::query()->count())->toBe(1);
 });
 
+it('a cancelled interview takes no scorecard from the panel: 404', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    $interview->update(['cancelled_at' => now()]);
+
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes'])->assertNotFound();
+
+    expect(Scorecard::query()->count())->toBe(0);
+});
+
 it('cannot edit after submit', function (): void {
     [$interview, $first, $second] = interviewWithKit($this);
     scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes', 'notes' => 'Primera impresión.']);

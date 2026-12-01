@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * The scorecard of one interviewer of an interview (`user:{id}` from the panel, `employee:{uuid}` from the portal): every
  * question of the kit of its stage scored 1 to 4, no other, and the overall call. One per interviewer and interview, fixed
- * once sent; the interview is locked while it is written, so two sends at once leave one. The log says only that it came.
+ * once sent, and never of a cancelled interview; the interview is locked while it is written, so two sends at once leave one
+ * and a cancellation at the same time goes first or not at all. The log says only that it came.
  */
 final readonly class SubmitScorecard
 {
@@ -44,7 +45,9 @@ final readonly class SubmitScorecard
         }
 
         $card = DB::transaction(function () use ($interview, $interviewerKey, $data): Scorecard {
-            Interview::query()->whereKey($interview->id)->lockForUpdate()->first();
+            if (Interview::query()->whereKey($interview->id)->lockForUpdate()->value('cancelled_at') !== null) {
+                throw ValidationException::withMessages(['recommendation' => 'Esta entrevista se canceló.']);
+            }
 
             if (Scorecard::query()->where('interview_id', $interview->id)->where('interviewer_key', $interviewerKey)->exists()) {
                 throw ValidationException::withMessages(['recommendation' => 'Esta evaluación ya se envió y queda fija.']);
