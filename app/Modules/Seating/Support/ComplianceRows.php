@@ -238,16 +238,17 @@ final readonly class ComplianceRows
         }
 
         $complete = count(array_filter($regulation->parts, fn (string $part): bool => trim($part) !== '')) >= 4;
-        // An incomplete draft is missing everything: it has no one step to name.
-        [$missing, $warning, $step] = match (true) { // @pest-mutate-ignore: TrueToFalse
-            ! $complete => [1, 0, $regulation->status === RegulationStatus::Draft ? null : RegulationStep::Complete],
-            $regulation->status === RegulationStatus::Draft => [1, 0, RegulationStep::Sign],
-            $regulation->status === RegulationStatus::Signed => [1, 0, RegulationStep::Deposit],
-            $regulation->status === RegulationStatus::Deposited => [0, 1, RegulationStep::Distribute],
-            default => [0, 0, null],
+        $step = match (true) { // @pest-mutate-ignore: TrueToFalse
+            ! $complete => RegulationStep::Complete,
+            $regulation->status === RegulationStatus::Draft => RegulationStep::Sign,
+            $regulation->status === RegulationStatus::Signed => RegulationStep::Deposit,
+            $regulation->status === RegulationStatus::Deposited => RegulationStep::Distribute,
+            default => null,
         };
+        $inForce = $step === RegulationStep::Distribute;
 
-        return $this->row('r10', $missing, $warning, step: $step);
+        // An incomplete draft is missing everything from the start: it has no one step to name.
+        return $this->row('r10', (int) ($step !== null && ! $inForce), (int) $inForce, step: ! $complete && $regulation->status === RegulationStatus::Draft ? null : $step);
     }
 
     /**

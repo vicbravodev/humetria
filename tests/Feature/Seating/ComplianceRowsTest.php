@@ -467,7 +467,8 @@ it('r10: names the step of the regulation that is really missing, in the words o
 
     $page = resolve(App\Modules\Seating\Support\RoutePages::class)->inspection($this->tenant, $center, [row($this, 'r10')]);
 
-    expect([...$page['ready'], ...$page['missing']][0]['detail'])->toBe($detail);
+    expect([...$page['ready'], ...$page['missing']][0]['detail'])->toBe($detail)
+        ->and(row($this, 'r10')->count)->toBe($detail === null ? 0 : 1);
 })->with([
     'no regulation' => [null, [], 'Falta completarlo y firmarlo'],
     'a draft with a part empty' => ['draft', ['pauses' => '  '], 'Falta completarlo y firmarlo'],
