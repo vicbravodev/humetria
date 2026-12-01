@@ -7,7 +7,9 @@ declare(strict_types=1);
  * each internal namespace on top of the whole app, and in a file of their own that memory and time fall on another worker.
  * Each rule targets one existing namespace: Pest silently passes a multi-target expectation when any target does not exist.
  */
-afterAll(forgetArchitectureObjects(...));
+afterAll(function (): void {
+    forgetArchitectureObjects();
+});
 
 foreach (modules() as $module) {
     arch("{$module} contracts are interfaces")

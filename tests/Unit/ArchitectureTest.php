@@ -7,7 +7,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 // The rules a module keeps, apart from those of every file: tests/Unit/ModuleBoundariesTest.php, so their memory and time fall
 // on another worker. The parsed code of every rule stays cached for the whole process: freed here, the worker does not carry it into the next file.
-afterAll(forgetArchitectureObjects(...));
+afterAll(function (): void {
+    forgetArchitectureObjects();
+});
 
 it('has the Attendance module registered in the architecture rules', function (): void {
     expect(modules())->toContain('Attendance');
