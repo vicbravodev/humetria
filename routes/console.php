@@ -34,6 +34,7 @@ use App\Modules\Messaging\Actions\ReconcileUnknown;
 use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
+use App\Modules\Onboarding\Actions\RemindNewcomers;
 use App\Modules\Operations\Contracts\SchedulerHeartbeat;
 use App\Modules\Organization\Actions\RehashIdentityDocuments;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
@@ -214,6 +215,10 @@ Artisan::command('demo:end-stale-session', function (EndStaleDemoSession $end): 
     });
 })->purpose('End the demo session open for more than 24 hours (its reset wipes what the audience left), and free the lock of one stuck because its run died');
 
+Artisan::command('onboarding:remind-newcomers', function (RemindNewcomers $remind): void {
+    $this->info('Recordatorios de ingreso: '.$remind->handle());
+})->purpose('Remind each new person of the documents they still owe, every 3 business days and twice at most, and of their first day the business day before');
+
 Artisan::command('leave:route-requests', function (RouteRequests $route): void {
     $done = $route->handle();
     $this->info("Solicitudes disfrutadas: {$done['taken']}, reasignadas: {$done['reassigned']}, escaladas a RH: {$done['escalated']}");
@@ -317,6 +322,8 @@ Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // After Vacaciones: who is away today is known, and a step nobody answered moves up first thing in the day.
 Schedule::command('expenses:route-requests')->dailyAt('00:50')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// In the local morning, after 8: the reminders reach the person at the start of the working day; a run again reminds nobody twice.
+Schedule::command('onboarding:remind-newcomers')->dailyAt('08:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
 Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // The retention of candidates (design §6.9), at night: block whom the clock reached, erase whom the block kept enough.

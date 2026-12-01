@@ -79,6 +79,12 @@ tema «Nuevo ingreso», obligatorio): `onboarding_documents_v1`, `onboarding_doc
 llega nada. **Quien vino en un padrón sindical incompleto** (sin género o sin centro) recibe **solo correo**: el remitente
 de WhatsApp lee el `Roster`, que lo deja fuera, y `Newcomers` no expone el celular, a propósito.
 
+Los recordatorios son diarios (`onboarding:remind-newcomers`, 08:30, `RemindNewcomers`, criterio C-18): los documentos
+pendientes cada 3 días hábiles desde que se abrió el expediente, máximo 2 (`OnboardingDocumentsReminder`,
+`onboarding_documents_reminder_v1` con cuántos faltan), y el primer día el día hábil anterior, una vez, salvo a quien cambia
+de puesto (`FirstDayReminder`, `first_day_reminder_v1` con la fecha). El expediente se marca antes de encolar
+(`documents_reminders`, `documents_reminded_at`, `first_day_reminded_at`): correrla dos veces no repite nada.
+
 ## Humi
 
 `Assistant/Support/Readers/OnboardingReader` lee `OnboardingStanding`: pendiente si hay un documento por revisar, en

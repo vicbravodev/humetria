@@ -7,8 +7,9 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 
 /**
- * Monday to Friday without the rest days of LFT art. 74: the days the next manager waits and an advance is proved in
- * (diseño §5.5). The holidays a company adds in Vacaciones do not count here.
+ * Monday to Friday without the rest days of LFT art. 74, as the platform counts its own deadlines: the days a manager waits and
+ * an advance is proved in (Gastos), an offer runs out (Reclutamiento), a new person is reminded (Ingreso). The holidays a company
+ * adds in Vacaciones do not count here.
  */
 final class BusinessDays
 {

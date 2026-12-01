@@ -27,7 +27,7 @@ it('puts the emails that carry access, recovery, security or an accident in the 
         'CandidateLink', 'AddedToProcess', 'ApplicationReceived', 'DataRequestReceived', 'DataRequestAnswered', 'OfferSent', 'InterviewScheduled',
         'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'TalentPoolRenewal',
         // Ingreso: what a new person must hand in, hand in again, or acknowledge, to join.
-        'OnboardingDocumentsRequested', 'DocumentRejected', 'ContractAcknowledgementRequested',
+        'OnboardingDocumentsRequested', 'DocumentRejected', 'ContractAcknowledgementRequested', 'OnboardingDocumentsReminder', 'FirstDayReminder',
         // Gastos: what a person or accounting must answer, and what was decided on a person's own expenses.
         'ExpenseToApprove', 'ExpenseToRelease', 'ExpenseDecided', 'ExpenseReceiptRejected', 'ExpenseProofReminder', 'ExpenseOverdueAlert', 'ExpenseNeedsOwner',
         // Marca: the link that confirms the address a company's replies go to (security: nobody else's address is used).
