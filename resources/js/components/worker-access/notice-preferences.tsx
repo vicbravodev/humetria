@@ -13,7 +13,7 @@ const CAPTION = 'text-base font-medium text-muted-foreground';
 
 /**
  * «Mis avisos»: the topics the person may turn off on WhatsApp, each with its switch, and the ones their company always sends.
- * Mail always arrives; without a mobile the page says so and offers no switch. Saving takes a recent proof (the dialog of the
+ * Mail always arrives; without a mobile the page says only that, with no switch. Saving takes a recent proof (the dialog of the
  * portal asks for it and sends it again).
  */
 export default function NoticePreferences({
@@ -49,7 +49,7 @@ export default function NoticePreferences({
         >
             <PersonHeading title="Mis avisos">
                 {mobileEnding === null
-                    ? 'Aquí elige qué avisos le llegan también por WhatsApp.'
+                    ? 'Sus avisos le llegan por correo.'
                     : `Elija qué avisos quiere recibir también por WhatsApp, al celular que termina en ${mobileEnding}.`}
             </PersonHeading>
             {mobileEnding === null && (
@@ -58,10 +58,12 @@ export default function NoticePreferences({
                     correo. Pida a RH que lo registre.
                 </Notice>
             )}
-            <Notice size="portal" tone="info" icon={Mail}>
-                El correo siempre llega: todos sus avisos le llegan por correo.
-                Aquí solo elige WhatsApp.
-            </Notice>
+            {mobileEnding !== null && (
+                <Notice size="portal" tone="info" icon={Mail}>
+                    El correo siempre llega: todos sus avisos le llegan por
+                    correo. Aquí solo elige WhatsApp.
+                </Notice>
+            )}
             {open.length > 0 && (
                 <section className="flex flex-col gap-2">
                     <h2 className={CAPTION}>Puede apagarlos</h2>

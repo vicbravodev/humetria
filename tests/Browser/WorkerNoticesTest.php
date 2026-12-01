@@ -49,7 +49,10 @@ it('tells a person without a mobile that their notices come by mail, with no swi
     $person = noticesPersonForBrowser(null);
 
     visitPage('worker-access/notices', '/me/acme', false, true, intoMyNotices($person, 'No tiene un celular registrado'))
-        ->assertSee('El correo siempre llega')
+        ->assertSee('Sus avisos le llegan por correo.')
+        ->assertSee('Pida a RH que lo registre.')
+        ->assertDontSee('El correo siempre llega')
+        ->assertDontSee('elige')
         ->assertMissing('[role="switch"]')
         ->assertDontSee('Guardar mis avisos');
 });
