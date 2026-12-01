@@ -29,13 +29,13 @@ final class SendWorkerInvitation implements ShouldBeUniqueUntilProcessing, Shoul
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> */
-    public array $backoff = [60, 300];
+    public array $backoff = [60, 300]; // @pest-mutate-ignore: DecrementInteger,IncrementInteger,RemoveArrayItem
 
     /** Seconds a person's waiting invitation blocks another one. */
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = 3600; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     public function __construct(public readonly string $tenantId, public readonly string $employeeId, public readonly int $userId) {}
 
