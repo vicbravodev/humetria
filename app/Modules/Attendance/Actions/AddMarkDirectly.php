@@ -14,7 +14,9 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Support\CorrectedSequence;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Organization\Contracts\Placements;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -26,15 +28,15 @@ use InvalidArgumentException;
 /**
  * RH adds a mark a person forgot, with no request first (criterio 5.4; ASI-M6): the end of a day left open, above all the last
  * one of a person who left and can no longer ask. As an approved request that adds a mark does (ResolveCorrection): a new mark
- * by RH with its note, at a local time of the zone where the day it closes started (else the person's center's), the weeks it touches reopen and the audit trail keeps who.
+ * by RH with its note, at a local time of the zone where the day it closes started (else that of the center they had that day), the weeks it touches reopen and the audit trail keeps who.
  * Never one to come (`future_time`) nor one that leaves the day out of order (`sequence_invalid`).
  */
 final readonly class AddMarkDirectly
 {
-    public function __construct(private CurrentTenant $tenant, private Members $members, private Roster $roster, private Timezones $timezones, private RecordAudit $audit) {}
+    public function __construct(private CurrentTenant $tenant, private Members $members, private Roster $roster, private Timezones $timezones, private Placements $placements, private RecordAudit $audit) {}
 
     /**
-     * @param  string  $local  the local time, Y-m-d H:i, in the zone of the person's center
+     * @param  string  $local  the local time, Y-m-d H:i, in the zone of the center the person had that day
      *
      * @throws CorrectionRejected
      */
@@ -47,14 +49,17 @@ final readonly class AddMarkDirectly
             throw new InvalidArgumentException('Only a member adds a mark of a person of the company, with a note.');
         }
 
-        $timezone = $this->zoneOf($person->id, $local, $this->timezones->forCenter($person->workCenterId));
+        // Read in the zone of the center they have now only to find the day; its own center and zone come from it.
+        $guess = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $this->timezones->forCenter($person->workCenterId)) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
+        $center = $this->centerOf($person, $type, $local, $guess);
+        $timezone = $this->zoneOf($person->id, $center, $local);
         $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $timezone) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
 
         if ($at->isFuture()) {
             throw new CorrectionRejected('future_time');
         }
 
-        $mark = DB::transaction(function () use ($person, $type, $at, $timezone, $note, $userId): AttendanceMark {
+        $mark = DB::transaction(function () use ($person, $center, $type, $at, $timezone, $note, $userId): AttendanceMark {
             // The person's marks hold still while the day is checked and changed.
             MarkLock::of($person->id);
 
@@ -65,7 +70,7 @@ final readonly class AddMarkDirectly
             $mark = AttendanceMark::query()->create([
                 'tenant_id' => $this->tenant->id(),
                 'employee_id' => $person->id,
-                'work_center_id' => $person->workCenterId,
+                'work_center_id' => $center,
                 'timezone' => $timezone,
                 'type' => $type,
                 'marked_at' => $at->utc(),
@@ -88,16 +93,39 @@ final readonly class AddMarkDirectly
     }
 
     /**
-     * The zone the time is read in: that of the day it falls in, the zone its last start was taken (the report shows the day
-     * at that hour: a trip to Tijuana), else the person's center's. The start is looked for a few hours past the time read in
-     * the center's zone, wider than any gap between the zones of the country.
+     * The work center the person had on the day of the mark, not the one they have now: that of the day it closes; else, for a day
+     * with nothing to close, that of the marks around it when they agree, and then where Organization says they worked.
      */
-    private function zoneOf(string $employeeId, string $local, string $centerZone): string
+    private function centerOf(RosterEntry $person, MarkType $type, string $local, CarbonImmutable $guess): string
     {
-        $guess = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $centerZone) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
-        $zone = EffectiveMarks::of($employeeId)->where('type', MarkType::Start)->where('marked_at', '<=', $guess->addHours(3)->utc())
-            ->latest('marked_at')->value('timezone');
+        $closes = $type === MarkType::Start ? null : $this->lastStart($person->id, $local)?->work_center_id;
 
-        return is_string($zone) ? $zone : $centerZone;
+        if ($closes !== null) {
+            return $closes;
+        }
+
+        $previous = EffectiveMarks::of($person->id)->where('marked_at', '<=', $guess->utc())->latest('marked_at')->first(['work_center_id'])?->work_center_id;
+        $next = EffectiveMarks::of($person->id)->where('marked_at', '>', $guess->utc())->oldest('marked_at')->first(['work_center_id'])?->work_center_id;
+
+        return $previous !== null && $previous === $next ? $previous : ($this->placements->centerOn($person->id, $guess) ?? $person->workCenterId);
+    }
+
+    /**
+     * The zone the time is read in: that of the day it falls in, the zone its last start was taken (the report shows the day
+     * at that hour: a trip to Tijuana), else the center's. A start of another center the person had says nothing of this one.
+     */
+    private function zoneOf(string $employeeId, string $centerId, string $local): string
+    {
+        $start = $this->lastStart($employeeId, $local);
+
+        return $start !== null && $start->work_center_id === $centerId ? $start->timezone : $this->timezones->forCenter($centerId);
+    }
+
+    /** The last start before the time, read in the zone of each start: never the one of a day that began after it. */
+    private function lastStart(string $employeeId, string $local): ?AttendanceMark
+    {
+        return EffectiveMarks::of($employeeId)->where('type', MarkType::Start)
+            ->whereRaw('attendance_marks.marked_at <= (?::timestamp at time zone attendance_marks.timezone)', [$local])
+            ->latest('marked_at')->first();
     }
 }

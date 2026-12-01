@@ -15,6 +15,7 @@ final readonly class MarkCorrectionController
 {
     private const array REFUSED = [
         'sequence_invalid' => 'Con esa hora el día queda en desorden (una salida antes de su entrada o una entrada con otra abierta). Revisa la hora.',
+        'void_breaks_day' => 'No se anuló: el día quedaría abierto o en desorden y ya hay marcas después. Corrige la hora o, si el día completo no va, anula primero la entrada.',
         'future_time' => 'Esa hora aún no llega. Revisa la hora y el día.',
         'mark_changed' => 'Esa marca ya se corrigió. Recarga la página y corrige la vigente.',
     ];

@@ -11,11 +11,14 @@ use App\Modules\Attendance\Exceptions\CorrectionRejected;
 use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Organization\Contracts\Moves;
+use App\Modules\Organization\Data\PositionChangeData;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
@@ -84,6 +87,84 @@ describe('the action', function (): void {
 
         expect($mark->timezone)->toBe('America/Tijuana')
             ->and($mark->marked_at?->equalTo(CarbonImmutable::parse('2026-11-09 17:00', 'America/Tijuana')))->toBeTrue();
+    });
+
+    describe('the center of the day, for a person who changed center on the 10th', function (): void {
+        beforeEach(function (): void {
+            $this->tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+            $this->beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+            // The 10th, as RH records a change of position.
+            $this->move = function (string $employeeId): void {
+                $this->travelTo(CarbonImmutable::parse('2026-11-10 18:00:00', 'UTC'));
+                resolve(Moves::class)->move(new PositionChangeData($employeeId, 'Operadora', null, null, $this->tijuana->id, null, CarbonImmutable::parse('2026-11-10')));
+                $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+            };
+            // As an import moves them: with no trail of where they were.
+            $this->moveSilently = fn () => DB::table('employees')->where('id', $this->beto->id)->update(['work_center_id' => $this->tijuana->id]);
+            $this->marked = fn (string $local, WorkCenter $center, MarkType $type = MarkType::Start) => AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->beto->id, 'work_center_id' => $center->id, 'type' => $type,
+                'marked_at' => CarbonImmutable::parse($local, $zone = $center->timezone ?? 'America/Mexico_City')->utc(), 'timezone' => $zone,
+            ]);
+            $this->workedDay = function (string $date, WorkCenter $center): void {
+                ($this->marked)("{$date} 08:00", $center);
+                ($this->marked)("{$date} 17:00", $center, MarkType::End);
+            };
+        });
+
+        it('closes a day in the center where it started', function (): void {
+            ($this->move)($this->ana->id);
+
+            expect(addMark($this, MarkType::End, '2026-11-05 17:00'))->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City');
+        });
+
+        it('closes a day in the center where it started though nothing says when they moved', function (): void {
+            DB::table('employees')->where('id', $this->ana->id)->update(['work_center_id' => $this->tijuana->id]);
+
+            expect(addMark($this, MarkType::End, '2026-11-05 17:00'))->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City');
+        });
+
+        it('closes a night in the center where it started, though the person started in the new one soon after', function (): void {
+            ($this->marked)('2026-11-09 22:00', $this->center);
+            ($this->marked)('2026-11-10 07:30', $this->tijuana);
+            ($this->move)($this->beto->id);
+
+            $end = addMark($this, MarkType::End, '2026-11-10 06:30', employeeId: $this->beto->id);
+
+            expect($end)->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City')
+                ->and($end->marked_at?->equalTo(CarbonImmutable::parse('2026-11-10 06:30', 'America/Mexico_City')))->toBeTrue();
+        });
+
+        it('refuses an end of someone with no marks', function (): void {
+            expect(fn () => addMark($this, MarkType::End, '2026-11-05 17:00', employeeId: $this->beto->id))
+                ->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe('sequence_invalid'));
+        });
+
+        it('takes the center, and its zone, of a day with no marks from where the person worked that day', function (string $local, string $center): void {
+            ($this->move)($this->beto->id);
+
+            expect(addMark($this, MarkType::Start, $local, employeeId: $this->beto->id))
+                ->work_center_id->toBe($this->{$center}->id)->timezone->toBe($this->{$center}->timezone ?? 'America/Mexico_City');
+        })->with([
+            'before the change' => ['2026-11-05 09:00', 'center'],
+            'the last day before the change' => ['2026-11-09 23:59', 'center'],
+            'the day of the change' => ['2026-11-10 09:00', 'tijuana'],
+        ]);
+
+        it('takes it from the marks around the day when nothing says when they moved, and the one they have now when those say nothing', function (array $before, array $after, string $center): void {
+            foreach ([...$before, ...$after] as $date => $where) {
+                ($this->workedDay)($date, $this->{$where});
+            }
+
+            ($this->moveSilently)();
+
+            expect(addMark($this, MarkType::Start, '2026-11-05 09:00', employeeId: $this->beto->id)->work_center_id)->toBe($this->{$center}->id);
+        })->with([
+            'the same before and after' => [['2026-11-04' => 'center'], ['2026-11-06' => 'center'], 'center'],
+            'one before and another after' => [['2026-11-04' => 'center'], ['2026-11-06' => 'tijuana'], 'tijuana'],
+            'only before' => [['2026-11-04' => 'center'], [], 'tijuana'],
+            'only after' => [[], ['2026-11-06' => 'center'], 'tijuana'],
+            'none' => [[], [], 'tijuana'],
+        ]);
     });
 
     it('reopens the answered week it touches', function (): void {

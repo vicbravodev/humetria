@@ -116,9 +116,9 @@ final readonly class AddCandidateManually
                 'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
             ]);
 
-        // A person whose data was cancelled at their request is not brought back: that ficha stays blocked until the retention
-        // erases it, and they come in as a new one.
-        if ($candidate->blocked_at !== null && DataRequest::query()->where('candidate_id', $candidate->id)->where('outcome', 'cancelled')->exists()) {
+        // A person whose data was cancelled at their request is not brought back: their fichas stay blocked until the retention
+        // erases them, and they come in as a new one.
+        if ($candidate->blocked_at !== null && $this->cancelledTheirData($candidate)) {
             $candidate = Candidate::query()->create([
                 'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'email' => mb_strtolower(trim($data->email)), 'mobile' => $data->mobile,
                 // One ficha per employee: the cancelled one keeps theirs until it is erased.
@@ -151,5 +151,14 @@ final readonly class AddCandidateManually
         ]);
 
         return [$application, $file?->id];
+    }
+
+    /** Whether the person asked to cancel their data, from this ficha or another of their email: the cancellation blocks them all. */
+    private function cancelledTheirData(Candidate $candidate): bool
+    {
+        $fichas = Candidate::query()->select('id')
+            ->where(fn ($same) => $same->whereKey($candidate->id)->when($candidate->email !== null, fn ($query) => $query->orWhere('email', $candidate->email)));
+
+        return DataRequest::query()->whereIn('candidate_id', $fichas)->where('outcome', 'cancelled')->exists();
     }
 }

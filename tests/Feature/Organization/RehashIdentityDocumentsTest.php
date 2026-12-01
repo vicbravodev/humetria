@@ -7,6 +7,7 @@ use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Organization\EmployeeFactory;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -85,4 +86,34 @@ it('logs how many people it went through, never a document', function (): void {
     $this->artisan('organization:rehash-identity-documents')->assertSuccessful();
 
     Log::shouldHaveReceived('info')->with('organization.identity_rehashed', ['employees' => 2])->once();
+});
+
+it('changes no fingerprint when one collides halfway, keeps every value out of the log, and ends well once the duplicate is fixed', function (): void {
+    $new = rotateAppKey();
+    // Before the command runs, Luis is given the CURP Ana has: with the new key the unique index does not meet hers.
+    workIn($this->acme);
+    expect(resolve(IdentityDocuments::class)->record($this->luis->id, new IdentityDocumentsData(REHASH_CURP, null, null))->status)->toBe('saved');
+    $hashes = fn () => DB::table('employees')->orderBy('id')->get(['id', 'curp_hash', 'rfc_hash', 'nss_hash']);
+    $before = $hashes();
+    Log::spy();
+
+    expect(function (): void {
+        try {
+            $this->artisan('organization:rehash-identity-documents');
+        } catch (UniqueConstraintViolationException $exception) {
+            report($exception);
+
+            throw $exception;
+        }
+    })->toThrow(UniqueConstraintViolationException::class);
+
+    expect($hashes())->toEqual($before);
+    Log::shouldNotHaveReceived('info', ['organization.identity_rehashed', Mockery::any()]);
+    Log::shouldHaveReceived('error')->withArgs(fn (string $event, array $context): bool => $event === 'database.query_failed'
+        && array_all(['HEGG', hash_hmac('sha256', REHASH_CURP, $new)], fn (string $value): bool => ! str_contains((string) json_encode($context), $value)));
+
+    DB::table('employees')->where('id', $this->luis->id)->update(['curp' => null, 'curp_hash' => null]);
+    $this->artisan('organization:rehash-identity-documents')->assertSuccessful();
+
+    expect(DB::table('employees')->where('id', $this->ana->id)->value('curp_hash'))->toBe(hash_hmac('sha256', REHASH_CURP, $new));
 });

@@ -449,6 +449,26 @@ it('tells the candidate in their words what is missing', function (array $data, 
     'an unknown kind' => [['type' => 'erase-everything'], ['type' => 'Elija qué quiere pedir.']],
 ]);
 
+it('says the request was not kept, and how to come back, when the access of the page is over', function (string $over): void {
+    $cookie = signedIn($this->candidate);
+
+    match ($over) {
+        'expired' => $this->travel(config()->integer('recruitment.candidate_link.cookie_minutes'))->minutes(),
+        'blocked' => $this->candidate->update(['blocked_at' => now()]),
+        'forged' => $cookie .= 'x',
+    };
+
+    test()->withCredentials()->withUnencryptedCookie('candidate_access', $cookie)
+        ->postJson('/empleos/acme/seguimiento/datos', ['type' => 'rectification', 'details' => 'Mi celular es otro'], ['Sec-Fetch-Site' => 'same-origin'])
+        ->assertUnprocessable()
+        ->assertJsonMissingPath('filed')
+        ->assertJsonPath('message', 'No guardamos su solicitud: su acceso a esta página venció. Vuelva a entrar con su enlace o pida uno nuevo.')
+        ->assertJsonValidationErrors(['details' => 'No guardamos su solicitud: su acceso a esta página venció. Vuelva a entrar con su enlace o pida uno nuevo.'])
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    expect(DataRequest::query()->exists())->toBeFalse();
+})->with(['expired', 'blocked', 'forged']);
+
 it('keeps nothing of what a candidate wrote with an erasure', function (): void {
     statusPost('/empleos/acme/seguimiento/datos', signedIn($this->candidate), ['type' => 'cancellation', 'details' => 'Bórrenlo todo']);
 
