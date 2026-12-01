@@ -7,7 +7,9 @@ use App\Modules\Operations\Http\Controllers\HealthCheckController;
 use App\Modules\Operations\Http\Middleware\AnswerWhenUnreachable;
 use App\Modules\Operations\Support\HealthReport;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Laravel\Horizon\Contracts\MasterSupervisorRepository;
 use Laravel\Horizon\Contracts\WorkloadRepository;
 
@@ -92,7 +94,14 @@ function healthWithoutDatabase(string $cache): Illuminate\Testing\TestResponse
 it('answers 503 with its states when Postgres is down, whatever the cache and the sessions live in', function (string $cache, array $scheduler): void {
     config(['session.driver' => 'database']);
 
+    Log::spy();
+
     $response = healthWithoutDatabase($cache);
+
+    Log::shouldHaveReceived('warning')->with('operations.database_unreachable', ['exception' => QueryException::class])->once();
+    $scheduler['scheduler'] === 'unreachable'
+        ? Log::shouldHaveReceived('warning')->with('operations.heartbeat_unreachable', ['exception' => QueryException::class])->once()
+        : Log::shouldNotHaveReceived('warning', ['operations.heartbeat_unreachable', Mockery::any()]);
 
     $response->assertStatus(503)
         ->assertExactJson(['status' => 'failing', 'queues' => 'running', ...$scheduler, 'database' => 'unreachable'])
