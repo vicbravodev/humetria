@@ -51,8 +51,8 @@ final readonly class AddMarkDirectly
 
         // Read in the zone of the center they have now only to find the day; its own center and zone come from it.
         $guess = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $this->timezones->forCenter($person->workCenterId)) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
-        $center = $this->centerOf($person, $type, $guess);
-        $timezone = $this->zoneOf($person->id, $center, $guess);
+        $center = $this->centerOf($person, $type, $local, $guess);
+        $timezone = $this->zoneOf($person->id, $center, $local);
         $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $timezone) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
 
         if ($at->isFuture()) {
@@ -96,9 +96,9 @@ final readonly class AddMarkDirectly
      * The work center the person had on the day of the mark, not the one they have now: that of the day it closes; else, for a day
      * with nothing to close, that of the marks around it when they agree, and then where Organization says they worked.
      */
-    private function centerOf(RosterEntry $person, MarkType $type, CarbonImmutable $guess): string
+    private function centerOf(RosterEntry $person, MarkType $type, string $local, CarbonImmutable $guess): string
     {
-        $closes = $type === MarkType::Start ? null : $this->lastStart($person->id, $guess)?->work_center_id;
+        $closes = $type === MarkType::Start ? null : $this->lastStart($person->id, $local)?->work_center_id;
 
         if ($closes !== null) {
             return $closes;
@@ -114,16 +114,18 @@ final readonly class AddMarkDirectly
      * The zone the time is read in: that of the day it falls in, the zone its last start was taken (the report shows the day
      * at that hour: a trip to Tijuana), else the center's. A start of another center the person had says nothing of this one.
      */
-    private function zoneOf(string $employeeId, string $centerId, CarbonImmutable $guess): string
+    private function zoneOf(string $employeeId, string $centerId, string $local): string
     {
-        $start = $this->lastStart($employeeId, $guess);
+        $start = $this->lastStart($employeeId, $local);
 
         return $start !== null && $start->work_center_id === $centerId ? $start->timezone : $this->timezones->forCenter($centerId);
     }
 
-    /** The last start before the time, looked for a few hours past it: wider than any gap between the zones of the country. */
-    private function lastStart(string $employeeId, CarbonImmutable $guess): ?AttendanceMark
+    /** The last start before the time, read in the zone of each start: never the one of a day that began after it. */
+    private function lastStart(string $employeeId, string $local): ?AttendanceMark
     {
-        return EffectiveMarks::of($employeeId)->where('type', MarkType::Start)->where('marked_at', '<=', $guess->addHours(3)->utc())->latest('marked_at')->first();
+        return EffectiveMarks::of($employeeId)->where('type', MarkType::Start)
+            ->whereRaw('attendance_marks.marked_at <= (?::timestamp at time zone attendance_marks.timezone)', [$local])
+            ->latest('marked_at')->first();
     }
 }

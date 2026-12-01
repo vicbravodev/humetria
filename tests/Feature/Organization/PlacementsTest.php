@@ -49,6 +49,14 @@ it('counts a change from the day it took effect, and never later than the day it
     'the evening of the 9th in Mexico City' => ['2026-11-10 03:00', '2026-11-30', '2026-11-09', 'south'],
 ]);
 
+it('lets the newest change say it all from the day it took effect, even before an older one', function (): void {
+    placed($this->ana, '2026-11-10 18:00', '2026-11-10', $this->south);
+    placed($this->ana, '2026-11-20 18:00', '2026-11-05', $this->west);
+
+    expect(resolve(Placements::class)->centerOn($this->ana->id, CarbonImmutable::parse('2026-11-07')))->toBe($this->west->id)
+        ->and(resolve(Placements::class)->centerOn($this->ana->id, CarbonImmutable::parse('2026-11-04')))->toBe($this->north->id);
+});
+
 it('reads the center of an edited person from the day it was edited', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-10 18:00', 'UTC'));
     resolve(App\Actions\RecordAudit::class)->handle('employee.updated', $this->ana, ['employee_id' => $this->ana->id, 'changes' => App\Modules\Organization\Support\Placement::diff(['work_center_id' => $this->south->id, 'job_title' => $this->ana->job_title, 'area_id' => $this->ana->area_id, 'job_grade_id' => $this->ana->job_grade_id], $this->ana)]);

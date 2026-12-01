@@ -117,6 +117,28 @@ describe('the action', function (): void {
             expect(addMark($this, MarkType::End, '2026-11-05 17:00'))->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City');
         });
 
+        it('closes a day in the center where it started though nothing says when they moved', function (): void {
+            DB::table('employees')->where('id', $this->ana->id)->update(['work_center_id' => $this->tijuana->id]);
+
+            expect(addMark($this, MarkType::End, '2026-11-05 17:00'))->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City');
+        });
+
+        it('closes a night in the center where it started, though the person started in the new one soon after', function (): void {
+            ($this->marked)('2026-11-09 22:00', $this->center);
+            ($this->marked)('2026-11-10 07:30', $this->tijuana);
+            ($this->move)($this->beto->id);
+
+            $end = addMark($this, MarkType::End, '2026-11-10 06:30', employeeId: $this->beto->id);
+
+            expect($end)->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City')
+                ->and($end->marked_at?->equalTo(CarbonImmutable::parse('2026-11-10 06:30', 'America/Mexico_City')))->toBeTrue();
+        });
+
+        it('refuses an end of someone with no marks', function (): void {
+            expect(fn () => addMark($this, MarkType::End, '2026-11-05 17:00', employeeId: $this->beto->id))
+                ->toThrow(fn (CorrectionRejected $e) => expect($e->reason)->toBe('sequence_invalid'));
+        });
+
         it('takes the center, and its zone, of a day with no marks from where the person worked that day', function (string $local, string $center): void {
             ($this->move)($this->beto->id);
 
