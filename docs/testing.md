@@ -125,6 +125,9 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
 4. **Una fecha fija en la prueba se acompaña de un reloj fijo.** Si el código compara contra «hoy» (vigencias, vencimientos,
    «la fecha no puede ser futura»), la prueba hace `$this->travelTo('2027-01-10 12:00:00')` antes de crear los datos; una
    prueba con `expires_at = '2027-02-01'` y el reloj real dejó de dar su resultado el 1 feb 2027.
+   En el navegador, la página se abre con `visitPage()` u `openOnAppClock(visit(…))`: el navegador toma la zona de México y,
+   si la prueba movió el reloj, la misma hora que el servidor. Con `visit()` solo, el calendario abría en el mes real, y el día
+   que la prueba pedía del mes fijado no estaba en pantalla (falló el 1 dic 2026).
 5. **Hora de México, no UTC.** De 18:00 a 24:00 en México ya es el día siguiente en UTC. Las pruebas de «hoy», «este mes» o
    «vencido» se fijan con `config('app.display_timezone')` (ver el commit 323c49c8).
 6. **Orden total.** Una consulta que se compara con `toBe([...])` lleva `orderBy` con desempate (`id`), y las marcas
