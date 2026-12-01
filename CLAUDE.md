@@ -72,7 +72,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
 - Kernel compartido (`App\Models\User`, `App\Http`, `App\Concerns`) no depende de internos de módulos.
 - Las clases concretas son `final`; se depende de contratos, no de implementaciones.
 - Factories en `database/factories/{Module}/` enlazadas con el atributo `#[UseFactory]`.
-- `tests/Unit/ArchitectureTest.php` hace cumplir todo esto. Si falla, se corrige el diseño, no la regla. En Pest, una
+- `tests/Unit/ArchitectureTest.php` y `ModuleBoundariesTest.php` hacen cumplir todo esto. Si falla, se corrige el diseño, no la regla. En Pest, una
   expectativa `arch()` con varios destinos pasa en silencio si alguno no existe: una regla, un namespace destino.
 - Única excepción: la historia de la empresa demo vive en `database/seeders/Demo` y arma la empresa llamando a las Actions,
   Models y Enums de los módulos (no a su Http, Jobs, Support ni Notifications). Nadie más puede usar `Database\Seeders\Demo`
