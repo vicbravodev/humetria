@@ -130,7 +130,7 @@ jobs:
         run: |
           docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$TARGET"
           docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$TARGET"
-          scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET"
+          scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET" production
 
       - name: Comprobar producción
         id: check
@@ -154,7 +154,7 @@ jobs:
           docker buildx imagetools create -t "$IMAGE:rejected" "$IMAGE:sha-$TARGET"
           docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$PREVIOUS"
           docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$PREVIOUS"
-          scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS"
+          scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS" production
           node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision "$PREVIOUS" --wait 600
           echo "Producción regresó a $PREVIOUS: la versión $TARGET no pasó. Las noches siguientes no la vuelven a intentar." >&2
           exit 1

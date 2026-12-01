@@ -40,15 +40,16 @@ Horizon), salvo dos cosas: nunca se indexa (`noindex`) y cada página lleva la m
    PostHog propio.
 6. **Staging:** Dokploy → *Create service* → *Compose* → el mismo repositorio, rama `main`, archivo `compose.production.yaml`,
    nombre `humetria-staging`. *Domains*: `staging.humetria.com.mx` → servicio `web`, puerto `8080`, con HTTPS. *Environment*:
-   `.env.production.example` con lo de la sección 3. *Autodeploy*: igual que en producción (el webhook de *Deploy* lo
-   necesita encendido).
+   `.env.production.example` con lo de la sección 3. *Autodeploy* encendido (el webhook lo necesita) y *Watch Paths* =
+   `.deploy/staging`: ningún commit toca esa ruta, así que los push de la app de GitHub de Dokploy no despliegan nada solos;
+   solo despliega `deploy.yml`, después del CI, cuando su llamada dice que esa ruta cambió (`scripts/deploy/redeploy.sh`).
 7. **GitHub** (*Settings* → *Secrets and variables* → *Actions*):
    - secreto `DOKPLOY_STAGING_WEBHOOK_URL`: el webhook *Deploy* de `humetria-staging` (pestaña *Deployments*);
    - variable `PROMOTE_PAUSED` = `false`.
    - Pruébalo desde tu máquina con el commit de `main` que corre producción hoy:
 
      ```bash
-     GITHUB_REPOSITORY=vicbravodev/humetria scripts/deploy/redeploy.sh "<webhook de staging>" <commit>
+     GITHUB_REPOSITORY=vicbravodev/humetria scripts/deploy/redeploy.sh "<webhook de staging>" <commit> staging
      ```
 
      Lo que se prueba es que Dokploy acepta el webhook: si responde «Automatic deployments are disabled», enciende

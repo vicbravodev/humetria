@@ -89,7 +89,7 @@ jobs:
           DOKPLOY_STAGING_WEBHOOK_URL: ${{ secrets.DOKPLOY_STAGING_WEBHOOK_URL }}
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         if: env.DOKPLOY_STAGING_WEBHOOK_URL != ''
-        run: scripts/deploy/redeploy.sh "$DOKPLOY_STAGING_WEBHOOK_URL" "$DEPLOY_SHA"
+        run: scripts/deploy/redeploy.sh "$DOKPLOY_STAGING_WEBHOOK_URL" "$DEPLOY_SHA" staging
 
       # Espera a que Dokploy termine de reemplazar los contenedores (hasta 10 min) y falla si staging no sirve la landing
       # renderizada por Node con el commit recién publicado. Mismo criterio que synthetic.yml, salvo el noindex que staging

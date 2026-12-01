@@ -109,7 +109,7 @@ it('moves the production tag of both images to the tested commit, without buildi
     expect(file_get_contents(dirname(__DIR__, 2).'/.github/workflows/promote.yml'))->not->toContain('build-push-action')
         ->and($promote['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$TARGET"')
         ->toContain('docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$TARGET"')
-        ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET"')
+        ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET" production')
         ->and($promote['env']['DOKPLOY_WEBHOOK_URL'] ?? null)->toBe('${{ secrets.DOKPLOY_WEBHOOK_URL }}')
         // A failed promotion (a migration that keeps web down, half a retag) must still reach the rollback.
         ->and($promote['id'] ?? null)->toBe('promote')
@@ -134,7 +134,7 @@ it('puts the previous commit back when the promotion or production fails, marks 
         ->and($rollback['env']['PREVIOUS'] ?? null)->toBe('${{ steps.versions.outputs.previous }}')
         ->and($rollback['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$PREVIOUS"')
         ->toContain('docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$PREVIOUS"')
-        ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS"')
+        ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS" production')
         ->toContain('--expect-revision "$PREVIOUS" --wait 600')
         ->toEndWith("exit 1\n");
 });

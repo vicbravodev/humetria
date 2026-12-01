@@ -226,11 +226,20 @@ describe('workflows', function (): void {
             ->toContain('set -euo pipefail');
     });
 
+    // Each Dokploy service watches a path no commit touches (.deploy/<environment>), so a push to main deploys nothing by
+    // itself: only the webhook call that says it changed that path does.
+    it('tells Dokploy which environment to deploy through the one path its service watches', function (): void {
+        expect(deploymentFile('scripts/deploy/redeploy.sh'))->toContain('environment=$3')
+            ->toContain('[[ $environment =~ ^(staging|production)$ ]]')
+            ->toContain('\"commits\":[{\"modified\":[\".deploy/$environment\"]}]')
+            ->and(file_exists(dirname(__DIR__, 2).'/.deploy'))->toBeFalse();
+    });
+
     it('deploys every merge to staging, never to production', function (): void {
         $redeploy = collect(deploySteps())->firstWhere('name', 'Redeploy en Dokploy');
         $workflow = deploymentFile('.github/workflows/deploy.yml');
 
-        expect($redeploy['run'])->toBe('scripts/deploy/redeploy.sh "$DOKPLOY_STAGING_WEBHOOK_URL" "$DEPLOY_SHA"')
+        expect($redeploy['run'])->toBe('scripts/deploy/redeploy.sh "$DOKPLOY_STAGING_WEBHOOK_URL" "$DEPLOY_SHA" staging')
             ->and($redeploy['env']['DEPLOY_SHA'])->toBe('${{ github.event.workflow_run.head_sha || github.sha }}')
             ->and($workflow)->not->toContain('secrets.DOKPLOY_WEBHOOK_URL')
             ->and($workflow)->not->toContain('https://humetria.com.mx/');

@@ -37,6 +37,8 @@ Si no pudo leer qué corre en producción, no promueve: sin eso no habría a dó
 - **Regresar a mano a una versión:** el mismo botón con `sha` = el commit completo (40 caracteres) que quieres en producción. Tiene
   que ser uno que ya publicó `deploy.yml`. No pasa por la revisión de staging. Mientras ese commit no sea el de staging, la
   corrida de la noche volverá a promover lo de staging: pon `PROMOTE_PAUSED` en `true` hasta arreglarlo.
+- **Nunca** quites el *Watch Paths* `.deploy/production` del servicio de producción en Dokploy: sin él, cada merge a `main`
+  vuelve a reiniciar producción (con la misma versión, pero con su corte).
 - **Nunca** fijes `HUMETRIA_TAG` en el *Environment* de producción: con una etiqueta fija las promociones no entran, la revisión
   falla y cada noche termina en un regreso.
 
@@ -107,6 +109,10 @@ Hasta que staging exista, `deploy.yml` solo publica imágenes y **producción de
      docker buildx imagetools create -t ghcr.io/vicbravodev/humetria-ssr:production ghcr.io/vicbravodev/humetria-ssr:sha-<commit>
      ```
 
-3. Fusiona el PR. `deploy.yml` despliega a staging. Producción sigue con lo de antes.
-4. Borra `HUMETRIA_TAG` del *Environment* de producción si lo tenías fijado, y corre *promote* a mano. Desde ahí producción usa
+3. **Justo antes de fusionar**, en el servicio de producción de Dokploy (*General* → *Provider*): *Watch Paths* =
+   `.deploy/production` → *Save*. Hoy cada merge despliega producción dos veces (la app de GitHub de Dokploy y el webhook de
+   `deploy.yml`); con esa ruta, que ningún commit toca, solo despliega la llamada de `promote.yml`. Ponla justo antes y no
+   antes: el `deploy.yml` viejo no manda esa ruta, así que un merge de otro PR en medio ya no llegaría a producción.
+4. Fusiona el PR. `deploy.yml` despliega a staging. Producción sigue con lo de antes.
+5. Borra `HUMETRIA_TAG` del *Environment* de producción si lo tenías fijado, y corre *promote* a mano. Desde ahí producción usa
    `production`. La etiqueta `latest` deja de publicarse.
