@@ -227,6 +227,15 @@ it('applying again to a vacancy after withdrawing, or after the retention blocke
     'blocked by the retention' => [['blocked_at' => '2026-11-27 18:00:00']],
 ]);
 
+it('applying again to a vacancy whose process ended for them, rejected or hired, still records nothing more', function (Disposition $disposition): void {
+    applyTo(applicationForm($this->vacancy))->assertCreated();
+    Application::query()->withoutGlobalScopes()->update(['disposition' => $disposition, 'disposed_at' => now()]);
+
+    applyTo(applicationForm($this->vacancy))->assertCreated()->assertExactJson(['received' => true]);
+
+    expect(Application::query()->withoutGlobalScopes()->count())->toBe(1)->and(Candidate::query()->withoutGlobalScopes()->count())->toBe(1);
+})->with([Disposition::Rejected, Disposition::Hired]);
+
 it('an application with the email of a known candidate never touches them: it is a new candidate, flagged as a possible duplicate', function (): void {
     RecruitmentSetting::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->update(['ai_enabled' => true]);
     $this->vacancy->update(['ai_enabled' => true]);

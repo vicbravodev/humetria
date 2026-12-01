@@ -33,8 +33,8 @@ use Throwable;
  * A person applies to a vacancy from its public page. The form proves nothing about who sends it (I2), so it never writes
  * onto a candidate the company already has: an email it knows becomes a new candidate, flagged as a possible duplicate, with
  * its own CV, consents and personal link, which RH merges (MergeCandidates). The known one keeps their CV, their
- * opposition to the AI, their link and, if blocked, their block. An email whose application to this vacancy is still in
- * process records nothing more; one that withdrew it, or was blocked, applies anew. A knockout answer that does not pass is flagged, never rejected: a person decides. The text of the files is
+ * opposition to the AI, their link and, if blocked, their block. An email that already applied to this vacancy records
+ * nothing more; one that withdrew it, or was blocked, applies anew. A knockout answer that does not pass is flagged, never rejected: a person decides. The text of the files is
  * read after the commit, in the queue.
  */
 final readonly class Apply
@@ -171,12 +171,13 @@ final readonly class Apply
     }
 
     /**
-     * The application this email already has in the vacancy's process, by whichever of its candidates still in force. One
-     * withdrawn, or of a candidate the retention blocked, is not one: applying again is a new application.
+     * The application this email already made to the vacancy, by whichever of its candidates still in force. One the person
+     * withdrew, or of a candidate the retention blocked, is not one: applying again is a new application. One rejected or
+     * hired still is.
      */
     private function earlier(Vacancy $vacancy, string $email): ?Application
     {
-        return Application::query()->where('vacancy_id', $vacancy->id)->where('disposition', Disposition::Active)
+        return Application::query()->where('vacancy_id', $vacancy->id)->where('disposition', '<>', Disposition::Withdrawn)
             ->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('blocked_at')->where('email', mb_strtolower(trim($email))))
             ->first();
     }
