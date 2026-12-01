@@ -35,8 +35,9 @@ Compensación; si no, se captura a mano.
   y con SSR (`SsrPages`); la postulación, protegida como el canal de denuncias (`RejectCrossSiteRequests`, boleto firmado
   en lugar de CSRF, honeypot, throttle por dirección por hora y por día); y el seguimiento del candidato
   (`/empleos/{empresa}/seguimiento/{token}`): el enlace personal sirve una vez durante 7 días, abre una cookie de una hora
-  que solo reciben las direcciones de su seguimiento y se renueva por correo (`config/recruitment.php`, `candidate_link`). Desde ahí se retira, acepta o declina la oferta, pide sus datos (ARCO), se opone a la IA y renueva
-  la bolsa de talento. La descarga de sus datos (`/mis-datos/{token}`) usa su propio enlace. Todo con throttle por
+  que solo reciben las direcciones de su seguimiento y se renueva por correo (`config/recruitment.php`, `candidate_link`). Desde ahí se retira, acepta o declina la oferta, pide una copia,
+  la corrección o el borrado de sus datos, o se opone a su uso (ARCO), se opone a la IA y renueva la bolsa de talento o sale
+  de ella al instante. La descarga de sus datos (`/mis-datos/{token}`) usa su propio enlace. Todo con throttle por
   dirección y por enlace (`careers-link`).
 - `routes/recruitment-portal.php` (portal de la persona trabajadora, `/me/{slug}/...`): «Contratación» del jefe que
   contrata (`/hiring`: pedir requisiciones, ver las vacantes donde entrevista, la ficha y el CV de sus candidatos, dar su
@@ -71,7 +72,11 @@ RH y quienes entrevistan en esa vacante, no el jefe actual de la persona.
   ahí; `Listeners\TrackEmployment`, con `EmployeeDeactivated`, guarda el día en que se va (leído por `Newcomers`) y el plazo corre desde ese día, o
   lo borra si regresa (`EmployeeReactivated`) (C-07).
 - **ARCO** en 20 días naturales (`config/recruitment.php`, `data_request_days`), con la primera por vencer arriba en
-  «Privacidad» (C-09).
+  «Privacidad» (C-09). Lo que pide para corregir u oponerse va cifrado (`data_requests.details`). RH atiende la
+  rectificación con «Corregir datos» (nombre y teléfono, nunca el correo) y la cancelación con «Cancelar sus datos»:
+  responde, retira lo que seguía en proceso y bloquea todas las fichas de su correo hasta que la retención las borra; a
+  quien trabaja en la empresa no. `data_requests.outcome` guarda qué se hizo, para la respuesta y para que agregar a la
+  persona a mano no reviva la ficha cancelada.
 - **Cifrado en reposo:** las respuestas de la postulación, las notas de las scorecards y el texto extraído del CV. Los
   archivos viven en el disco privado `recruitment_files` detrás de `StorageGuard`.
 - **IA de apoyo** (`Agents/`: analizar la vacante, redactar el anuncio, proponer preguntas, áreas de oportunidad y

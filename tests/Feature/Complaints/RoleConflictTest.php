@@ -9,6 +9,7 @@ use App\Modules\Complaints\Models\ComplaintAssignment;
 use App\Modules\Complaints\Models\ComplaintChannel;
 use App\Modules\Complaints\Models\ComplaintHandler;
 use App\Modules\Complaints\Support\CaseAccess;
+use App\Modules\Complaints\Support\UnassignedCases;
 use App\Modules\Tenancy\Actions\ChangeMemberRole;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -69,4 +70,23 @@ it('still opens a case of another kind to the same member', function (): void {
     $complaint = heldCase($this, RespondentKind::Coworker, $this->hr);
 
     expect(resolve(CaseAccess::class)->find($this->hr->id, $complaint->id)?->id)->toBe($complaint->id);
+});
+
+it('ends every case of a member whose new role cannot handle complaints, so they count as unassigned again', function (): void {
+    $complaint = heldCase($this, RespondentKind::Coworker, $this->outsider);
+    $unassigned = resolve(UnassignedCases::class)->count();
+
+    resolve(ChangeMemberRole::class)->handle(TenantMembership::query()->where('user_id', $this->outsider->id)->sole(), TenantRole::Viewer, $this->owner);
+
+    $ended = ComplaintAssignment::query()->where('complaint_id', $complaint->id)->sole();
+    expect($ended->end_reason)->toBe('permission_lost')->and($ended->ended_on)->not->toBeNull()
+        ->and(resolve(UnassignedCases::class)->count())->toBe($unassigned + 1);
+});
+
+it('leaves the cases of a member whose new role still handles complaints', function (): void {
+    $complaint = heldCase($this, RespondentKind::Coworker, $this->hr);
+
+    resolve(ChangeMemberRole::class)->handle(TenantMembership::query()->where('user_id', $this->hr->id)->sole(), TenantRole::Complaints, $this->owner);
+
+    expect(openHolders($complaint))->toBe(1);
 });

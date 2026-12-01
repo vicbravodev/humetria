@@ -582,6 +582,7 @@ return [
         'user_id' => 'integrante',
         'template' => 'plantilla',
         'definition' => 'encuesta',
+        'details' => 'detalle',
         'visit_authorization_id' => 'autorización de la visita',
         'visited_on' => 'fecha de la visita',
         'whatsapp' => 'WhatsApp',

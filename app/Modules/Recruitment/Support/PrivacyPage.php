@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Support;
 
+use App\Modules\Recruitment\Enums\DataRequestType;
+use App\Modules\Recruitment\Enums\Disposition;
+use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\RecruitmentSetting;
@@ -17,7 +20,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * (R28: open, or answered without the answer reaching the person) the first due on top, the fulfilled ones the latest first, searched by name or email a page at a time; and the blocked, only
  * as how many are erased on each day. A request of someone blocked shows no name nor email: nobody sees them anymore.
  *
- * @phpstan-type RequestRow array{id: string, candidateId: string, who: string, email: string|null, kind: string, type: string, receivedOn: string, dueOn: string, answeredOn: string|null, delivered: bool, deliveryFailed: bool, noEmail: bool, exportUrl: string, answerUrl: string, resendUrl: string|null, deliverUrl: string|null}
+ * @phpstan-type RequestRow array{id: string, candidateId: string, who: string, email: string|null, kind: string, type: string, receivedOn: string, dueOn: string, answeredOn: string|null, delivered: bool, deliveryFailed: bool, noEmail: bool, exportUrl: string, answerUrl: string, resendUrl: string|null, deliverUrl: string|null, details: string|null, person: array{name: string, mobile: string|null}|null, rectifyUrl: string|null, cancelUrl: string|null, works: bool}
  */
 final readonly class PrivacyPage
 {
@@ -47,6 +50,8 @@ final readonly class PrivacyPage
             'blocked' => $tab === 'blocked' ? $this->erasures() : [],
             'today' => CarbonImmutable::now($zone)->toDateString(),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
+            // How long a cancelled candidate stays blocked before the retention erases them.
+            'blockDays' => RecruitmentSetting::query()->value('block_days'),
         ];
     }
 
@@ -64,12 +69,19 @@ final readonly class PrivacyPage
 
         $page = ($tab === 'answered' ? $query->orderByDesc('answered_at') : $query->orderBy('due_on')->orderBy('received_at'))->orderBy('id')
             ->paginate(self::PER_PAGE)->withQueryString();
-        $people = Candidate::query()->whereIn('id', $page->getCollection()->pluck('candidate_id'))->get(['id', 'name', 'email', 'blocked_at'])->keyBy('id');
+        $people = Candidate::query()->whereIn('id', $page->getCollection()->pluck('candidate_id'))->get(['id', 'name', 'email', 'mobile', 'blocked_at'])->keyBy('id');
+        // Whoever the company hired and still works there keeps their data (C-07): their erasure is answered, not done.
+        $working = Application::query()->whereIn('candidate_id', $people->keys())->where('disposition', Disposition::Hired)
+            ->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('employment_ended_at'))->pluck('candidate_id')->flip();
         $slug = $this->companies->current()->slug;
 
-        return $page->through(function (DataRequest $request) use ($people, $slug): array {
+        return $page->through(function (DataRequest $request) use ($people, $working, $slug): array {
             $person = $people->get($request->candidate_id);
             $visible = $person !== null && $person->blocked_at === null;
+            $open = $visible && $request->status === 'open';
+            $works = $working->has($request->candidate_id);
+            $erasable = $open && ! $works && in_array($request->type, [DataRequestType::Cancellation, DataRequestType::Opposition], true);
+            $rectifiable = $open && $request->type === DataRequestType::Rectification;
 
             return [
                 'id' => $request->id,
@@ -88,6 +100,12 @@ final readonly class PrivacyPage
                 'answerUrl' => route('tenant.recruitment.privacy.answer', [$slug, $request->id]),
                 'resendUrl' => $request->status === 'answered' ? route('tenant.recruitment.privacy.resend', [$slug, $request->id]) : null,
                 'deliverUrl' => $request->status === 'answered' && $request->delivered_at === null ? route('tenant.recruitment.privacy.deliver', [$slug, $request->id]) : null,
+                // What they asked in their words: only while somebody may still see them.
+                'details' => $visible ? $request->details : null,
+                'person' => $rectifiable ? ['name' => $person->name, 'mobile' => $person->mobile] : null,
+                'rectifyUrl' => $rectifiable ? route('tenant.recruitment.privacy.rectify', [$slug, $request->id]) : null,
+                'cancelUrl' => $erasable ? route('tenant.recruitment.privacy.cancel', [$slug, $request->id]) : null,
+                'works' => $works,
             ];
         });
     }

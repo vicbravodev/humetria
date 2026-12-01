@@ -8,6 +8,7 @@ use App\Modules\Complaints\Enums\RespondentKind;
 use App\Modules\Complaints\Models\Complaint;
 use App\Modules\Complaints\Models\ComplaintAssignment;
 use App\Modules\Complaints\Support\Dates;
+use App\Modules\Complaints\Support\EndedAssignments;
 use App\Modules\Tenancy\Contracts\MemberLookup;
 use App\Modules\Tenancy\Events\MemberPermissionsChanged;
 use App\Modules\Tenancy\Events\MemberRoleChanged;
@@ -16,11 +17,12 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A person who becomes who a case is against stops holding it (criterio C-45): it shows as unassigned and can be routed
- * again. Being HR is holding its permission, by role or directly, unless one is the owner, who is management.
+ * again. Being HR is holding its permission, by role or directly, unless one is the owner, who is management. A person who
+ * no longer may handle complaints at all stops holding every case, or it would stay with someone who cannot open it.
  */
 final readonly class EndAssignmentsOnRoleConflict
 {
-    public function __construct(private MemberLookup $members) {}
+    public function __construct(private MemberLookup $members, private EndedAssignments $ended) {}
 
     public function handle(MemberRoleChanged|MemberPermissionsChanged $event): void
     {
@@ -40,6 +42,12 @@ final readonly class EndAssignmentsOnRoleConflict
      */
     private function end(string $tenantId, array $userIds, ?string $role, array $permissions): void
     {
+        $lost = array_values(array_filter($userIds, fn (int $userId): bool => ! in_array('handle-complaints', $permissions[$userId] ?? [], true)));
+
+        if ($lost !== [] && ($ended = $this->ended->ofMany($tenantId, $lost, 'permission_lost')) > 0) {
+            Log::info('complaints.assignments_ended', ['user_ids' => $lost, 'reason' => 'permission_lost', 'count' => $ended]);
+        }
+
         foreach (RespondentKind::cases() as $kind) {
             $conflicting = array_values(array_filter($userIds, fn (int $userId): bool => $kind->excludes($role, $permissions[$userId] ?? [])));
 

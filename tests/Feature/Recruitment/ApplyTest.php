@@ -209,6 +209,33 @@ it('same email twice to the same vacancy keeps one application and adds nothing 
     Notification::assertSentOnDemandTimes(ApplicationReceived::class, 1);
 });
 
+it('applying again to a vacancy after withdrawing, or after the retention blocked them, is received as a new application of a possible duplicate', function (array $earlier): void {
+    applyTo(applicationForm($this->vacancy))->assertCreated();
+    $first = Application::query()->withoutGlobalScopes()->sole();
+    $first->update(array_intersect_key($earlier, ['disposition' => true, 'disposed_at' => true]));
+    Candidate::query()->withoutGlobalScopes()->whereKey($first->candidate_id)->update(array_intersect_key($earlier, ['blocked_at' => true]));
+
+    applyTo(applicationForm($this->vacancy, ['cv' => cvFixture('cv.docx', 'CV-nuevo.docx')]))->assertCreated()->assertExactJson(['received' => true]);
+
+    $again = Application::query()->withoutGlobalScopes()->whereKeyNot($first->id)->sole();
+    expect($again->disposition)->toBe(Disposition::Active)
+        ->and(Candidate::query()->withoutGlobalScopes()->findOrFail($again->candidate_id)->possible_duplicate)->toBeTrue()
+        ->and(CandidateFile::query()->withoutGlobalScopes()->where('application_id', $again->id)->pluck('original_name')->all())->toBe(['CV-nuevo.docx']);
+    Notification::assertSentOnDemandTimes(ApplicationReceived::class, 2);
+})->with([
+    'withdrawn' => [['disposition' => Disposition::Withdrawn, 'disposed_at' => '2026-11-27 18:00:00']],
+    'blocked by the retention' => [['blocked_at' => '2026-11-27 18:00:00']],
+]);
+
+it('applying again to a vacancy whose process ended for them, rejected or hired, still records nothing more', function (Disposition $disposition): void {
+    applyTo(applicationForm($this->vacancy))->assertCreated();
+    Application::query()->withoutGlobalScopes()->update(['disposition' => $disposition, 'disposed_at' => now()]);
+
+    applyTo(applicationForm($this->vacancy))->assertCreated()->assertExactJson(['received' => true]);
+
+    expect(Application::query()->withoutGlobalScopes()->count())->toBe(1)->and(Candidate::query()->withoutGlobalScopes()->count())->toBe(1);
+})->with([Disposition::Rejected, Disposition::Hired]);
+
 it('an application with the email of a known candidate never touches them: it is a new candidate, flagged as a possible duplicate', function (): void {
     RecruitmentSetting::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->update(['ai_enabled' => true]);
     $this->vacancy->update(['ai_enabled' => true]);

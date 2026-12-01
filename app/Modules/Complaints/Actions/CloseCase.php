@@ -28,22 +28,37 @@ final readonly class CloseCase
     {
         $from = $complaint->status->value;
 
-        DB::transaction(function () use ($complaint, $resolution, $by, $from, $answer): void {
+        // Only a case still open: closing one already closed would replace a withdrawal and restart its retention.
+        $closed = DB::transaction(function () use ($complaint, $resolution, $by, $from, $answer): bool {
+            $now = now();
+            $closed = Complaint::query()->whereKey($complaint->id)->where('status', '<>', ComplaintStatus::Closed->value)->update([
+                'status' => ComplaintStatus::Closed->value,
+                'resolution' => $resolution->value,
+                'acknowledged_at' => $complaint->acknowledged_at ?? $now,
+                'closed_at' => $now,
+                'closed_on' => Dates::today()->toDateString(),
+            ]) === 1;
+
+            if (! $closed) {
+                return false;
+            }
+
+            $complaint->refresh();
+
             if ($answer !== null) {
                 $this->thread->append($complaint, EntryKind::HandlerMessage, $by, $answer);
                 $this->audit->handle('complaint.message_sent', $complaint);
             }
 
-            $complaint->update([
-                'status' => ComplaintStatus::Closed,
-                'resolution' => $resolution,
-                'acknowledged_at' => $complaint->acknowledged_at ?? now(),
-                'closed_at' => now(),
-                'closed_on' => Dates::today(),
-            ]);
             $this->thread->append($complaint, EntryKind::StatusChange, $by, null, ['from' => $from, 'to' => 'closed', 'resolution' => $resolution->value]);
             $this->audit->handle('complaint.closed', $complaint, ['resolution' => $resolution->value]);
+
+            return true;
         });
+
+        if (! $closed) {
+            return;
+        }
 
         if ($answer !== null) {
             Log::info('complaints.message_sent', ['complaint_id' => $complaint->id]);

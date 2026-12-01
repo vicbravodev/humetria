@@ -2,9 +2,8 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import { useState } from 'react';
 import PageHeader from '@/components/humetria/page-header';
 import Pagination from '@/components/humetria/pagination';
-import PrivacyAnswerDialog from '@/components/recruitment/privacy-answer-dialog';
+import PrivacyActionDialog from '@/components/recruitment/privacy-action-dialog';
 import PrivacyBlocked from '@/components/recruitment/privacy-blocked';
-import PrivacyDeliveryDialog from '@/components/recruitment/privacy-delivery-dialog';
 import PrivacyExportDialog from '@/components/recruitment/privacy-export-dialog';
 import PrivacyRequests from '@/components/recruitment/privacy-requests';
 import PrivacyToolbar from '@/components/recruitment/privacy-toolbar';
@@ -15,6 +14,7 @@ import type {
     BlockedDay,
     DataRequestRow,
     Paginated,
+    PrivacyAction,
     PrivacyTab,
 } from '@/types';
 
@@ -30,10 +30,15 @@ export default function RecruitmentPrivacy(props: {
     blocked: BlockedDay[];
     today: string;
     dataRequestDays: number;
+    blockDays: number;
 }) {
     const { tab, counts, requests, today } = props;
-    const [answering, setAnswering] = useState<DataRequestRow | null>(null);
-    const [delivering, setDelivering] = useState<DataRequestRow | null>(null);
+    const [acting, setActing] = useState<{
+        request: DataRequestRow;
+        action: PrivacyAction;
+    } | null>(null);
+    const act = (request: DataRequestRow, action: PrivacyAction) =>
+        setActing({ request, action });
     const first = tab === 'open' ? requests.data[0] : undefined;
     const open =
         counts.open === 1
@@ -60,8 +65,8 @@ export default function RecruitmentPrivacy(props: {
                 <PrivacyUrgentNotice
                     request={first}
                     today={today}
-                    onAnswer={setAnswering}
-                    onDeliver={setDelivering}
+                    onAnswer={(request) => act(request, 'answer')}
+                    onDeliver={(request) => act(request, 'deliver')}
                 />
                 <PrivacyToolbar
                     filters={{ ...props.filters, tab }}
@@ -78,23 +83,17 @@ export default function RecruitmentPrivacy(props: {
                         answered={tab === 'answered'}
                         searching={props.filters.q !== ''}
                         today={today}
-                        onAnswer={setAnswering}
-                        onDeliver={setDelivering}
+                        onAct={act}
                     />
                 )}
                 <Pagination page={requests} label="Páginas de solicitudes" />
             </div>
-            {answering !== null && (
-                <PrivacyAnswerDialog
-                    request={answering}
-                    onClose={() => setAnswering(null)}
-                />
-            )}
-            {delivering !== null && (
-                <PrivacyDeliveryDialog
-                    request={delivering}
+            {acting !== null && (
+                <PrivacyActionDialog
+                    acting={acting}
                     today={today}
-                    onClose={() => setDelivering(null)}
+                    blockDays={props.blockDays}
+                    onClose={() => setActing(null)}
                 />
             )}
         </>

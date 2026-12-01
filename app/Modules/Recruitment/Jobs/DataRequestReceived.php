@@ -35,7 +35,7 @@ final class DataRequestReceived implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = new DataRequestReceivedMail($company, $request->due_on, route('tenant.recruitment.privacy.index', $company->slug));
+        $mail = new DataRequestReceivedMail($company, $request->due_on, route('tenant.recruitment.privacy.index', $company->slug), $request->type);
 
         foreach ($members->holding('manage-candidate-privacy') as $member) {
             Notification::route('mail', $member->email)->notify($mail);

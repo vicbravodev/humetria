@@ -149,17 +149,35 @@ days before».
 
 ### C-09. Derechos ARCO en 20 días · Ley + Nuestro
 
-**Qué hacemos.** El candidato pide acceso, rectificación, cancelación u oposición desde su enlace personal. RH lo ve en
-«Privacidad» con su vencimiento, la primera por vencer arriba, y responde con una copia de sus datos cuando la pidió.
+**Qué hacemos.** El candidato ejerce sus derechos desde su enlace personal: pide una copia de sus datos (acceso), pide
+corregirlos (rectificación), pide que los borren (cancelación) o se opone a su uso (oposición). Para corregir u oponerse
+escribe qué pide, hasta 500 caracteres; ese texto se guarda cifrado, vive y se borra con la solicitud y nunca llega a
+logs ni a la bitácora. RH lo ve en «Privacidad» con su vencimiento, la primera por vencer arriba, y atiende cada tipo:
 
-**Qué dice la ley.** Los derechos ARCO se responden en un máximo de 20 días [LFPDPPP, arts. 21 a 34].
+- **Acceso:** responde con una copia de sus datos.
+- **Rectificación:** «Corregir datos» cambia el nombre y el teléfono y responde. El correo no se cambia: es la llave de
+  su enlace; si pidió cambiarlo, RH le responde que se postule con el correo nuevo.
+- **Cancelación** (y una oposición a todo uso): «Cancelar sus datos» le responde, retira como suyas las postulaciones que
+  seguían en proceso y lo bloquea ese día; la retención lo borra al terminar el bloqueo (C-07). A quien la empresa
+  contrató y sigue trabajando no se le cancelan mientras trabaje: RH responde con la razón.
+- **Oposición:** RH responde; si se opone a todo uso, cancela sus datos.
+
+Además puede **salir de la bolsa de talento** desde su enlace, al instante y sin paso de RH: su plazo de retención vuelve
+al de la empresa (C-07, C-08). La bitácora registra la corrección (qué campos, nunca sus valores), la cancelación (qué
+solicitud y cuántas postulaciones retiró) y la salida de la bolsa, sin lo que la persona escribió.
+
+**Qué dice la ley.** Los derechos ARCO se responden en un máximo de 20 días [LFPDPPP, arts. 21 a 34]; la cancelación lleva
+a un periodo de bloqueo y después a la supresión [LFPDPPP, art. 25]; el consentimiento se puede revocar [LFPDPPP, art. 7].
 
 **Lo que es nuestro.** Contar 20 días **naturales**. Si son hábiles está **pendiente de verificar**; la lectura más corta
-nunca deja vencer el plazo.
+nunca deja vencer el plazo. Que el correo no se corrija desde RH, los 500 caracteres y que quien trabaja en la empresa
+conserve sus datos mientras trabaje (decisiones del 2026-11-30).
 
-**Prueba obligatoria.** `tests/Feature/Recruitment/CandidateStatusTest.php`: «data request starts the legal clock»;
+**Prueba obligatoria.** `tests/Feature/Recruitment/CandidateStatusTest.php`: «data request starts the legal clock», «a
+candidate asks to correct, erase or oppose the use of their data…» y «leaves the talent pool from the link at once…»;
 `tests/Feature/Recruitment/DataRequestsTest.php`: «lists the open requests, the first due on top, with their 20-day
-clock».
+clock»; `tests/Feature/Recruitment/DataRequestRightsTest.php`: «corrects the name and the phone…», «cancels the data a
+candidate asked to erase…» y «does not cancel the data of someone the company hired while they work there».
 
 ---
 

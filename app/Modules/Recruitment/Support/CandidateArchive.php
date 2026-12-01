@@ -134,7 +134,7 @@ final readonly class CandidateArchive
             ])->values()->all(),
             'solicitudes' => DataRequest::query()->where('candidate_id', $candidate->id)->orderBy('received_at')->get()->map(fn (DataRequest $request): array => [
                 'tipo' => self::REQUEST_TYPES[$request->type->value], 'recibida' => $request->received_at->toIso8601String(),
-                'vence' => $request->due_on->toDateString(), 'respondida' => $request->answered_at?->toIso8601String(),
+                'vence' => $request->due_on->toDateString(), 'respondida' => $request->answered_at?->toIso8601String(), 'detalle' => $request->details,
             ])->values()->all(),
             'archivos' => array_map(fn (CandidateFile $file): array => [
                 'archivo' => $names[$file->id], 'tipo' => self::KINDS[$file->kind] ?? $file->kind, 'nombre_original' => $file->original_name, 'recibido' => $file->created_at->toIso8601String(),

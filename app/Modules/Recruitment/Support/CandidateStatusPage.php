@@ -49,7 +49,8 @@ final class CandidateStatusPage
         // The offer the person has seen: the latest sent, whether they answered it or not (a withdrawn one is gone).
         $offers = Offer::query()->whereIn('application_id', $applications->pluck('id'))->whereIn('status', [OfferStatus::Sent, OfferStatus::Accepted, OfferStatus::Declined])
             ->orderBy('version')->get()->keyBy('application_id');
-        $request = DataRequest::owed()->where('candidate_id', $candidate->id)->where('type', DataRequestType::Access)->latest('received_at')->first();
+        // The latest request of each kind still owed to them: until its answer reaches them they see it is on its way.
+        $requests = DataRequest::owed()->where('candidate_id', $candidate->id)->orderBy('received_at')->get()->keyBy(fn (DataRequest $request): string => $request->type->value);
 
         return [
             'company' => $company->tradeName,
@@ -74,9 +75,13 @@ final class CandidateStatusPage
                     'offer' => $offer instanceof Offer && ($active || $offer->status === OfferStatus::Accepted) ? $this->offer($offer, $company, $active, $vacancies->get($application->vacancy_id)->schedule ?? null) : null,
                 ];
             })->values()->all(),
-            'dataRequest' => $request === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)],
+            'dataRequests' => array_combine(
+                array_map(fn (DataRequestType $type): string => $type->value, DataRequestType::cases()),
+                array_map(fn (DataRequestType $type): ?array => ($request = $requests->get($type->value)) === null ? null : ['receivedOn' => self::day($request->received_at), 'dueOn' => self::date($request->due_on)], DataRequestType::cases()),
+            ),
             'opposesAi' => $candidate->opposesAi(),
             'talentPool' => $this->talentPool($candidate, $company),
+            'talentPoolLeftOn' => $this->leftTalentPool($candidate),
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
             'urls' => ['data' => route('careers.status.data', $company->slug), 'ai' => route('careers.status.ai', $company->slug)],
         ];
@@ -87,7 +92,7 @@ final class CandidateStatusPage
      * whether the data is erased when it ends: only when the pool is what keeps it (Retention), never for someone still in
      * a process or whose company's period runs longer. Null when they never joined it or revoked it.
      *
-     * @return array{until: string, renewUrl: string, erasesAtEnd: bool}|null
+     * @return array{until: string, renewUrl: string, leaveUrl: string, erasesAtEnd: bool}|null
      */
     private function talentPool(Candidate $candidate, CompanySummary $company): ?array
     {
@@ -101,8 +106,18 @@ final class CandidateStatusPage
         return [
             'until' => self::day(CarbonImmutable::parse($given)->addMonthsNoOverflow($setting->talent_pool_months)),
             'renewUrl' => route('careers.status.pool', $company->slug),
+            'leaveUrl' => route('careers.status.pool.leave', $company->slug),
             'erasesAtEnd' => $this->retention->poolKeepsData($setting, $candidate->id),
         ];
+    }
+
+    /** The day they left the talent pool, while they are out of it; null when they never joined it or are in it. */
+    private function leftTalentPool(Candidate $candidate): ?string
+    {
+        $pool = CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::TalentPool);
+        $left = (clone $pool)->whereNull('revoked_at')->exists() ? null : $pool->max('revoked_at');
+
+        return is_string($left) ? self::day(CarbonImmutable::parse($left)) : null;
     }
 
     private function state(Disposition $disposition): string
