@@ -85,9 +85,14 @@ jobs:
             echo "No hay una versión válida que promover (¿staging no responde?)." >&2
             exit 1
           fi
-          if [ -z "$production" ]; then
+          # Sin la versión de producción no hay a dónde regresar: la noche no promueve. A mano con `sha` sí (producción caída o
+          # detenida para restaurar), sin regreso automático.
+          if [ -z "$production" ] && [ -z "$REQUESTED" ]; then
             echo "No se pudo leer la versión de producción: sin ella no hay a dónde regresar. No se promueve." >&2
             exit 1
+          fi
+          if [ -z "$production" ]; then
+            echo "::warning::Producción no responde: se pone $target sin regreso automático."
           fi
           # Solo lo que ya está en main: un deploy a mano de otra rama a staging no llega a producción.
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$target...main" --jq .status || true)
@@ -136,7 +141,7 @@ jobs:
       # Regresa a la versión que corría antes, marca la rechazada y termina en rojo, aunque el regreso salga bien: alguien
       # tiene que verlo. El regreso cambia las imágenes, no deshace migraciones (docs/operations/despliegue.md, «Migraciones»).
       - name: Regresar a la versión anterior
-        if: always() && steps.versions.outputs.changed == 'true' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')
+        if: always() && steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous != '' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')
         env:
           DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
           PREVIOUS: ${{ steps.versions.outputs.previous }}
@@ -152,4 +157,10 @@ jobs:
           scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS"
           node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision "$PREVIOUS" --wait 600
           echo "Producción regresó a $PREVIOUS: la versión $TARGET no pasó. Las noches siguientes no la vuelven a intentar." >&2
+          exit 1
+
+      - name: Fallar sin versión anterior
+        if: always() && steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous == '' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')
+        run: |
+          echo "Producción no respondía antes y ${{ steps.versions.outputs.target }} tampoco pasó: no hay a dónde regresar solo." >&2
           exit 1

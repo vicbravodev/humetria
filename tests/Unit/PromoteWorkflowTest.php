@@ -128,7 +128,7 @@ it('checks production from outside against the promoted commit, without stopping
 it('puts the previous commit back when the promotion or production fails, marks the rejected one, checks and ends red', function (): void {
     $rollback = promoteStep('Regresar a la versión anterior');
 
-    expect($rollback['if'] ?? null)->toBe("always() && steps.versions.outputs.changed == 'true' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')")
+    expect($rollback['if'] ?? null)->toBe("always() && steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous != '' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')")
         ->and($rollback['run'] ?? null)->toContain('docker buildx imagetools create -t "$IMAGE:rejected" "$IMAGE:sha-$TARGET"')
         ->toContain('HUMETRIA_TAG')
         ->and($rollback['env']['PREVIOUS'] ?? null)->toBe('${{ steps.versions.outputs.previous }}')
@@ -137,4 +137,15 @@ it('puts the previous commit back when the promotion or production fails, marks 
         ->toContain('scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS"')
         ->toContain('--expect-revision "$PREVIOUS" --wait 600')
         ->toEndWith("exit 1\n");
+});
+
+// Break glass: production is down (or stopped for a restore) and someone sets a known good commit by hand.
+it('promotes a commit given by hand even when production does not answer, and still ends red if it fails', function (): void {
+    $run = (string) (promoteStep('Qué corre en cada sitio')['run'] ?? '');
+    $fail = promoteStep('Fallar sin versión anterior');
+
+    expect($run)->toContain('if [ -z "$production" ] && [ -z "$REQUESTED" ]')
+        ->and(promoteStep('Regresar a la versión anterior')['if'] ?? null)->toContain("steps.versions.outputs.previous != ''")
+        ->and($fail['if'] ?? null)->toBe("always() && steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous == '' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')")
+        ->and($fail['run'] ?? null)->toEndWith("exit 1\n");
 });
