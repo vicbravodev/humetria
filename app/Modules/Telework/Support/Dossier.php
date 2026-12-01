@@ -139,8 +139,10 @@ final readonly class Dossier
     }
 
     /**
-     * The workplaces in use of the active people with the latest decision of the Comisión: its date, decision and method,
-     * never its notes or plan.
+     * The workplaces in use of the active people with the latest decision of the Comisión: its date, decision, method and the
+     * note the Comisión wrote, which grounds the decision before an inspector (R2-compliance-13). Whoever reads the dossier
+     * (owner, RH, the Comisión of the center) already reads that note on the review (`ReviewDetail`). Never its action plan,
+     * nor the answers, their notes or photos.
      *
      * @param  \Illuminate\Support\Collection<int, Teleworker>  $people
      * @param  Closure(Teleworker): string  $nameOf
