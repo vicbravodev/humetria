@@ -122,6 +122,45 @@ it('asks again the next morning when the mail could not be sent', function (): v
     Notification::assertSentToTimes($this->owner, WhatsAppConsentChanged::class, 1);
 });
 
+it('mails once when a run starts while another is still sending, as a manual run beside the scheduled one', function (): void {
+    whatsAppAccepted($this->tenant, '2026-11-18');
+    $sent = new ArrayObject;
+    // The first run's send starts a second run before it returns: the second must find the company already asked.
+    Notification::swap(new class($sent) implements Illuminate\Contracts\Notifications\Dispatcher
+    {
+        public function __construct(private ArrayObject $sent) {}
+
+        public function send($notifiables, $notification): void
+        {
+            $this->sent->append($notification);
+
+            if (count($this->sent) === 1) {
+                expect(resolve(AskOwnersToReaccept::class)->handle())->toBe(0);
+            }
+        }
+
+        public function sendNow($notifiables, $notification, ?array $channels = null): void
+        {
+            $this->send($notifiables, $notification);
+        }
+    });
+
+    expect(resolve(AskOwnersToReaccept::class)->handle())->toBe(1)
+        ->and($sent)->toHaveCount(1);
+});
+
+it('neither asks in Pendientes nor mails while WhatsApp is off for the whole platform', function (): void {
+    Notification::fake();
+    config(['whatsapp.enabled' => false]);
+    whatsAppAccepted($this->tenant, '2026-11-18');
+
+    expect(resolve(WhatsAppConsentPending::class)->count($this->owner))->toBe(0)
+        ->and(resolve(WhatsAppConsentPending::class)->items($this->owner, 10))->toBe([])
+        ->and(resolve(AskOwnersToReaccept::class)->handle())->toBe(0);
+
+    Notification::assertNothingSent();
+});
+
 it('says in the mail that WhatsApp is paused and everything goes by mail until the owner accepts', function (): void {
     $mail = (new WhatsAppConsentChanged(App\Modules\Tenancy\Support\CompanyDirectory::summaryOf($this->tenant)))->toMail($this->owner);
 

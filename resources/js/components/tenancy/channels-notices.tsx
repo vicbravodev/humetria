@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import Notice from '@/components/humetria/notice';
-import { whatsAppPaused } from '@/lib/channels';
+import { whatsAppPausedNotice } from '@/lib/channels';
 import type { CompanyChannelsPage } from '@/types';
 
 /**
@@ -13,15 +13,11 @@ export default function ChannelsNotices({
     page: CompanyChannelsPage;
 }) {
     const { impersonator } = usePage().props;
+    const paused = whatsAppPausedNotice(page);
 
     return (
         <>
-            {whatsAppPaused(page) && (
-                <Notice>
-                    <strong>WhatsApp en pausa:</strong> acepta el texto nuevo
-                    para volver a escribirle a tu gente por WhatsApp.
-                </Notice>
-            )}
+            {paused !== null && <Notice>{paused}</Notice>}
             {page.isDemo && (
                 <Notice>
                     <strong>

@@ -12,7 +12,7 @@ use App\Modules\Tenancy\Models\TenantChannel;
 
 /**
  * WhatsApp on with words of another version than the current one: it is paused until the owner accepts the new ones, and
- * Pendientes asks for it. Of the company, not of a module; only for whoever may accept them (the owner).
+ * Pendientes asks for it (not while WhatsApp is off for the whole platform). Of the company, not of a module; only for whoever may accept them (the owner).
  */
 final readonly class WhatsAppConsentPending implements PendingWork
 {
@@ -55,7 +55,7 @@ final readonly class WhatsAppConsentPending implements PendingWork
 
     private function paused(): bool
     {
-        return TenantChannel::query()->where('channel', 'whatsapp')->where('enabled', true)
+        return config()->boolean('whatsapp.enabled') && TenantChannel::query()->where('channel', 'whatsapp')->where('enabled', true)
             ->where('consent_wording_version', '<>', config()->string('whatsapp.consent.version'))->exists();
     }
 }

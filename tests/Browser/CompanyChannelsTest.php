@@ -67,3 +67,15 @@ it('tells the staff working as the owner that only the owner saves the channels,
         ->assertDontSee('Guardar')
         ->assertNoJavaScriptErrors();
 });
+
+it('tells the owner that WhatsApp is paused until they accept the new words', function (): void {
+    config(['whatsapp.enabled' => true]);
+    [, $account] = paidCompany();
+    $tenant = planFor($account, tenant: Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Acme']));
+    Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['consent_wording_version' => '2026-11-18']);
+    test()->actingAs(ownerOf($tenant));
+
+    visit('/admin/acme/channels')
+        ->assertSee('WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.')
+        ->assertNoJavaScriptErrors();
+});

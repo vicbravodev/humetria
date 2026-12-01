@@ -7,8 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The version of the WhatsApp words the owner was last mailed to accept again (AskOwnersToReaccept): marked before the mail
- * is queued, so a run again mails no one twice for the same version.
+ * The version of the WhatsApp words the owner was last mailed to accept again (AskOwnersToReaccept): claimed in one
+ * statement before the mail, so two runs never mail twice for the same version, and given back if the mail cannot be queued.
  */
 return new class extends Migration
 {
