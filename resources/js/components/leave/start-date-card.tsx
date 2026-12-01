@@ -29,7 +29,7 @@ export default function StartDateCard({
     return (
         <section
             aria-labelledby="start-date-title"
-            className="flex flex-col gap-4 card p-4 md:p-6"
+            className="flex flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="start-date-title" className="text-card-title">
