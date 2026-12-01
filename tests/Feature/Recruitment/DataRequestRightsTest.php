@@ -162,7 +162,15 @@ it('cancels only through an open erasure or opposition of the company, for whoev
 
     cancelData($access)->assertNotFound();
     cancelData($rectification)->assertNotFound();
-    cancelData($request, 'otra-empresa')->assertNotFound();
+    $other = Tenant::factory()->create();
+    $theirs = DataRequest::factory()->create(['tenant_id' => $other->id, 'candidate_id' => Candidate::factory()->create(['tenant_id' => $other->id])->id, 'type' => DataRequestType::Cancellation, 'status' => 'open']);
+    cancelData($theirs)->assertNotFound();
+    // Someone the retention already blocked keeps the day it did.
+    $blocked = Candidate::factory()->create(['tenant_id' => $this->a->id, 'blocked_at' => now()->subWeek()]);
+    $late = DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $blocked->id, 'type' => DataRequestType::Cancellation, 'status' => 'open']);
+    cancelData($late)->assertNotFound();
+    rectify(DataRequest::factory()->create(['tenant_id' => $this->a->id, 'candidate_id' => $blocked->id, 'type' => DataRequestType::Rectification, 'status' => 'open']), ['name' => 'X', 'mobile' => ''])->assertNotFound();
+    expect($blocked->refresh()->blocked_at?->toIso8601String())->toBe(now()->subWeek()->toIso8601String());
 
     cancelData($request)->assertSessionHasNoErrors();
     cancelData($request)->assertNotFound();
@@ -205,4 +213,13 @@ it('«Privacidad» shows what each person asked in their words and offers what e
         ->where('requests.data.0.details', 'Mi teléfono cambió.')
         ->where('requests.data.0.rectifyUrl', null)
         ->where('requests.data.0.person', null));
+});
+
+it('keeps the day of a block that started while RH was cancelling', function (): void {
+    $request = rightsRequest($this, DataRequestType::Cancellation);
+    $this->rogelio->update(['blocked_at' => now()->subHour()]);
+
+    resolve(CancelCandidateData::class)->handle($request, $this->owner->id);
+
+    expect($this->rogelio->refresh()->blocked_at?->toIso8601String())->toBe(now()->subHour()->toIso8601String());
 });

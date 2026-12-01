@@ -44,7 +44,7 @@ final readonly class CancelCandidateData
 
             $withdrawn = Application::query()->where('candidate_id', $candidate->id)->where('disposition', Disposition::Active)->get()
                 ->filter(fn (Application $application): bool => $this->withdraw->handle($application))->count();
-            Candidate::query()->whereKey($candidate->id)->update(['blocked_at' => CarbonImmutable::now()]);
+            Candidate::query()->whereKey($candidate->id)->whereNull('blocked_at')->update(['blocked_at' => CarbonImmutable::now()]);
 
             $this->audit->handle('recruitment.candidate_data_cancelled', $candidate, ['data_request_id' => $request->id, 'kind' => $request->type->value, 'applications_withdrawn' => $withdrawn]);
             Log::info('recruitment.candidate_data_cancelled', ['candidate_id' => $candidate->id, 'data_request_id' => $request->id, 'applications_withdrawn' => $withdrawn]);

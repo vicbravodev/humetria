@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Http\Requests;
 
 use App\Modules\Recruitment\Enums\DataRequestType;
+use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\DataRequest;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * «Corregir datos» of a rectification (C-09): the name and the phone, as the application form asks for them; never the email,
- * the key of the person's link. Whoever attends the privacy of candidates, only an open rectification of the company (404).
+ * the key of the person's link. Whoever attends the privacy of candidates, only an open rectification of someone still visible, of the company (404).
  */
 final class RectifyCandidateDataRequest extends FormRequest
 {
@@ -24,7 +25,7 @@ final class RectifyCandidateDataRequest extends FormRequest
         }
 
         $id = $this->route('request');
-        $this->dataRequest = (is_string($id) ? DataRequest::query()->where('type', DataRequestType::Rectification)->where('status', 'open')->whereKey($id)->first() : null) ?? abort(404);
+        $this->dataRequest = (is_string($id) ? DataRequest::query()->where('type', DataRequestType::Rectification)->where('status', 'open')->whereIn('candidate_id', Candidate::query()->select('id')->whereNull('blocked_at'))->whereKey($id)->first() : null) ?? abort(404);
 
         return true;
     }
