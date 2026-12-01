@@ -125,6 +125,7 @@ function publicRouteNames(): array
         'surveys.kiosk.show', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; no-store y sin referrer
         'surveys.kiosk.submit', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; bajo el candado de la aplicación
         'surveys.open.submit', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; bajo el candado de la aplicación
+        'operations.status', // guest: el monitor externo (Cloudflare) sin cuenta; solo dice si las colas procesan y el scheduler late, sin nombres, conteos, empresas ni personas; throttle por dirección y no-store
     ];
 }
 

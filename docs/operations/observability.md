@@ -103,7 +103,7 @@ Todas con notificación al correo del dueño. Revisar umbrales tras las primeras
 
 - Confirmar en producción que PostHog Logs recibe el lote (pestaña Logs, servicio `humetria`) y que acepta OTLP en JSON;
   si respondiera 415, cambiar el envío a protobuf es trabajo aparte (sin dependencia nueva no se puede: avisar).
-- Crear las 7 alertas de la sección 4.
+- Crear las 7 alertas de la sección 4 y el monitor externo de `/health`: pasos y pruebas en `docs/operations/salud.md`.
 - Con el token puesto, provocar un error en el panel y en una encuesta y confirmar en Error tracking que llega el
   `$exception` con `page` y `request_id`, sin la ruta de la página, y que el navegador no hace otras peticiones a PostHog
   (ni `/flags` ni configuración remota) ni guarda nada en su almacenamiento local.

@@ -98,6 +98,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   `attendance-device.php`, los checadores: la pantalla del QR de un centro (`/a/{slug}`, con su cookie) y Marcar y Mi semana de la
   persona (`/me/{slug}/…`), firmados por acción; los boletos y la entrega de marcas sin conexión van sin sesión, cookies ni
   CSRF, como `complaints-public.php` (`RejectCrossSiteRequests`), autorizados por la firma de cada marca y un boleto de un solo uso.
+  `operations.php` expone `/health` para un monitor externo: solo estados de colas y scheduler, con throttle.
   En `messaging.php` la credencial es la firma del proveedor (Meta, Resend) sobre el cuerpo crudo, con throttle por dirección y
   tamaño máximo.
 
