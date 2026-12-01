@@ -34,7 +34,7 @@ final readonly class WhatsAppReader implements ComplianceReader
         $summary = match (true) {
             // Off for the whole platform too: nothing goes by it, and Pendientes asks the owner for nothing meanwhile.
             ! config()->boolean('whatsapp.enabled') || $whatsApp?->enabled !== true => 'WhatsApp está apagado: las invitaciones y los avisos salen solo por correo.',
-            $whatsApp->consentVersion !== config()->string('whatsapp.consent.version') => 'WhatsApp está en pausa: acepta el texto nuevo en Canales; mientras, todo sale por correo.',
+            $this->channels->whatsAppAwaitingConsent($scope->tenantId) => 'WhatsApp está en pausa: acepta el texto nuevo en Canales; mientras, todo sale por correo.',
             default => 'WhatsApp está encendido con el texto vigente. '.$this->topicsLine($scope->tenantId),
         };
 

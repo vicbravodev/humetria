@@ -21,4 +21,10 @@ interface CompanyChannels
 
     /** The owner's monthly cap of messages on a channel, or null when there is none. */
     public function monthlyCap(string $tenantId, string $channel): ?int;
+
+    /**
+     * WhatsApp on with words of another version than the current one: paused until the owner accepts the new ones. Never while
+     * WhatsApp is off for the whole platform, so nothing asks to accept then.
+     */
+    public function whatsAppAwaitingConsent(string $tenantId): bool;
 }

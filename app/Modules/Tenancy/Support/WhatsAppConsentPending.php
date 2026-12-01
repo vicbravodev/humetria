@@ -8,7 +8,7 @@ use App\Contracts\PendingWork;
 use App\Data\PendingItem;
 use App\Models\User;
 use App\Modules\Tenancy\Contracts\Companies;
-use App\Modules\Tenancy\Models\TenantChannel;
+use App\Modules\Tenancy\Contracts\CompanyChannels;
 
 /**
  * WhatsApp on with words of another version than the current one: it is paused until the owner accepts the new ones, and
@@ -16,7 +16,7 @@ use App\Modules\Tenancy\Models\TenantChannel;
  */
 final readonly class WhatsAppConsentPending implements PendingWork
 {
-    public function __construct(private Companies $companies) {}
+    public function __construct(private Companies $companies, private CompanyChannels $channels) {}
 
     public function module(): string
     {
@@ -55,7 +55,6 @@ final readonly class WhatsAppConsentPending implements PendingWork
 
     private function paused(): bool
     {
-        return config()->boolean('whatsapp.enabled') && TenantChannel::query()->where('channel', 'whatsapp')->where('enabled', true)
-            ->where('consent_wording_version', '<>', config()->string('whatsapp.consent.version'))->exists();
+        return $this->channels->whatsAppAwaitingConsent($this->companies->current()->id);
     }
 }
