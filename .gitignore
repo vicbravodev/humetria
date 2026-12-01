@@ -45,6 +45,7 @@ yarn-error.log
 /opencode.jsonc
 /coverage
 /tests/Browser/Screenshots
+/tests/Browser/Traces
 /coverage.xml
 /video/node_modules
 /video/out
