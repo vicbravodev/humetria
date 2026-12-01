@@ -124,11 +124,13 @@ muestra una vez en el flash `accessLink`; la bitácora (`worker_access.link_issu
 - `WorkerLinks`: `home()` y `to($route, $parameters)`, direcciones de la persona sin credencial.
 - `WorkerInvitations::send($employeeId, $issuedBy): InvitationOutcome`: RH emite el enlace (`sent`, `without_email` con
   el enlace para mostrarlo una vez, `unavailable`).
-  La invitación (`IssueAccessLink`) sale por los canales de la empresa (`ChannelPicker`): por WhatsApp (`worker_invite_v1`,
-  con un mensaje apartado del cupo) cuando la empresa lo pone primero y `WHATSAPP_WORKER_INVITE=true` (Meta la aprobó); si no,
+  La invitación (`IssueAccessLink`) sale por los canales de la empresa (`ChannelPicker`): por WhatsApp (`worker_invite_v2`,
+  con un mensaje apartado del cupo) cuando la empresa lo pone primero y `WHATSAPP_WORKER_INVITE=true`; si no,
   o sin cupo, por correo, que sale aunque ningún canal llegue a la persona. El token del enlace se deriva de su id y de
   `APP_KEY` (`WorkerAccessLink::tokenFor`), para que el job de WhatsApp lo reconstruya (`Support/WorkerInvitationLinks`); solo
-  se guarda su hash. Si WhatsApp falla, `Listeners/FallBackToMail` manda por correo el mismo enlace (sin rotarlo), salvo en la
+  se guarda su hash; si `APP_KEY` rotó desde que salió, el token ya no coincide y no sale ni por WhatsApp ni por correo
+  (`worker_access.link_token_unrecoverable`): RH lo emite de nuevo. Si WhatsApp falla, `Listeners/FallBackToMail` manda
+  por correo el mismo enlace (sin rotarlo), salvo en la
   demo, que ya lo mandó por correo. El botón abre `access/{token}` (`worker.link.short`, `ShortLinkController`): busca el enlace
   en cualquier empresa y redirige a `worker.link.show` sin gastarlo; uno que no abre da la pantalla de enlace que no sirve.
 - `PortalNotices::send(PortalNotice): ?string`: un aviso del portal (una respuesta, un recordatorio) por el canal con que la

@@ -19,7 +19,7 @@ use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 final readonly class WorkerInvitationLinks implements InvitationLinks
 {
     /** The template this invitation is registered under in Messaging (TemplateRegistry, kept in step by its test). */
-    private const string TEMPLATE = 'worker_invite_v1';
+    private const string TEMPLATE = 'worker_invite_v2';
 
     public function __construct(private Roster $roster, private Companies $companies) {}
 
@@ -37,6 +37,8 @@ final readonly class WorkerInvitationLinks implements InvitationLinks
             return null;
         }
 
-        return new WhatsAppInvitation($person->mobile, self::TEMPLATE, [$this->companies->current()->tradeName], $link->token());
+        $token = $link->token();
+
+        return $token === null ? null : new WhatsAppInvitation($person->mobile, self::TEMPLATE, [$this->companies->current()->tradeName], $token);
     }
 }
