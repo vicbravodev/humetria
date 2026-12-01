@@ -58,6 +58,7 @@ Route::withoutMiddleware([
         Route::post('empleos/{company}/seguimiento/datos', [CandidateStatusController::class, 'dataRequest'])->where('company', $slug)->name('careers.status.data');
         Route::post('empleos/{company}/seguimiento/ia', [CandidateStatusController::class, 'opposeAi'])->where('company', $slug)->name('careers.status.ai');
         Route::post('empleos/{company}/seguimiento/bolsa', [CandidateStatusController::class, 'renewTalentPool'])->where('company', $slug)->name('careers.status.pool');
+        Route::post('empleos/{company}/seguimiento/bolsa/salir', [CandidateStatusController::class, 'leaveTalentPool'])->where('company', $slug)->name('careers.status.pool.leave');
         Route::post('empleos/{company}/seguimiento/nuevo-enlace', [CandidateStatusController::class, 'requestLink'])->where('company', $slug)
             ->middleware('throttle:careers-link-request')->name('careers.status.link');
     });

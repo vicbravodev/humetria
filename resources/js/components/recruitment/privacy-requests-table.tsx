@@ -7,21 +7,19 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import type { DataRequestRow } from '@/types';
+import type { DataRequestRow, PrivacyAction } from '@/types';
 
 /** The page of ARCO requests as a table with a muted header; on a phone each row becomes a card. */
 export default function PrivacyRequestsTable({
     requests,
     answered,
     today,
-    onAnswer,
-    onDeliver,
+    onAct,
 }: {
     requests: DataRequestRow[];
     answered: boolean;
     today: string;
-    onAnswer: (request: DataRequestRow) => void;
-    onDeliver: (request: DataRequestRow) => void;
+    onAct: (request: DataRequestRow, action: PrivacyAction) => void;
 }) {
     return (
         <div className="overflow-x-auto card">
@@ -46,8 +44,7 @@ export default function PrivacyRequestsTable({
                             key={request.id}
                             request={request}
                             today={today}
-                            onAnswer={() => onAnswer(request)}
-                            onDeliver={() => onDeliver(request)}
+                            onAct={(action) => onAct(request, action)}
                         />
                     ))}
                 </TableBody>

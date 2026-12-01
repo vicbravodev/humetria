@@ -47,8 +47,8 @@ it('the candidate opens their link, follows their application, asks for their da
         ->assertSee('Etapa 3 de 6')
         ->assertDontSee('Etapa 2');
 
-    $page->press('Pedir mis datos')->assertSee('Pidió sus datos el');
-    $page->press('Me opongo a la revisión con IA')->assertSee('Se opuso a la revisión con IA');
+    $page->press('Pedir mis datos')->assertSee('Lo pidió el');
+    $page->press('Me opongo a la revisión con IA')->assertSee('Una persona revisa su CV, sin herramientas de IA.');
     $page->press('Retirar mi postulación')->assertSee('¿Retirar su postulación?');
     $page->click('[role="dialog"] button:has-text("Retirar mi postulación")')->assertSee('Retiró su postulación el');
     pageIsHealthy($page, true);
@@ -56,6 +56,27 @@ it('the candidate opens their link, follows their application, asks for their da
     expect($this->application->fresh()?->disposition)->toBe(Disposition::Withdrawn)
         ->and(DataRequest::query()->withoutGlobalScopes()->count())->toBe(1)
         ->and($this->candidate->opposesAi())->toBeTrue();
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('the candidate asks to correct, to oppose and to erase their data, and leaves the talent pool, from the phone', function (bool $dark): void {
+    App\Modules\Recruitment\Models\CandidateConsent::factory()->create(['tenant_id' => $this->candidate->tenant_id, 'candidate_id' => $this->candidate->id, 'purpose' => App\Modules\Recruitment\Enums\ConsentPurpose::TalentPool, 'given_at' => now()->subMonth()]);
+    $url = (string) parse_url(resolve(CandidateLinks::class)->issue($this->candidate), PHP_URL_PATH);
+
+    $page = visitPage('recruitment/public/status', $url, $dark, mobile: true, reach: fn ($page) => $page->press('Ver mi postulación')->assertSee('Sus datos y su decisión'));
+
+    $page->click('button:has-text("Corregir mis datos")')->assertSee('Qué hay que corregir');
+    $page->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('Escriba qué dato hay que corregir.');
+    $page->fill('#request-details', 'Mi teléfono cambió: ahora es 81 2345 6789.')
+        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertSee('En camino');
+    $page->click('button:has-text("Oponerme")')->fill('#request-details', 'Solo para esta vacante.')
+        ->click('[role="dialog"] button:has-text("Enviar solicitud")')->assertDontSee('A qué uso se opone');
+    $page->click('button:has-text("Pedir que los borren")')->assertSee('¿Pedir que borren sus datos?')
+        ->click('[role="dialog"] button:has-text("Pedir que los borren")')->assertSee('al hacerlo, este enlace deja de abrir');
+    $page->click('button:has-text("Salir de la bolsa")')->assertSee('¿Salir de la bolsa de talento?')
+        ->click('[role="dialog"] button:has-text("Salir de la bolsa")')->assertSee('Salió el');
+    pageIsHealthy($page, true);
+
+    expect(DataRequest::query()->withoutGlobalScopes()->pluck('type')->map->value->sort()->values()->all())->toBe(['cancellation', 'opposition', 'rectification']);
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('a link that no longer works asks for a new one by email', function (bool $dark, bool $mobile): void {

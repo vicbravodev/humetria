@@ -16,6 +16,7 @@ use App\Modules\Recruitment\Jobs\SendPrivacyNotice;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
 use App\Modules\Recruitment\Models\CandidateFile;
+use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\Source;
 use App\Modules\Recruitment\Models\StageTransition;
@@ -114,6 +115,16 @@ final readonly class AddCandidateManually
             ?? Candidate::query()->createOrFirst(['email' => mb_strtolower(trim($data->email)), 'possible_duplicate' => false], [
                 'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'mobile' => $data->mobile, 'employee_id' => $data->employeeId,
             ]);
+
+        // A person whose data was cancelled at their request is not brought back: that ficha stays blocked until the retention
+        // erases it, and they come in as a new one.
+        if ($candidate->blocked_at !== null && DataRequest::query()->where('candidate_id', $candidate->id)->where('outcome', 'cancelled')->exists()) {
+            $candidate = Candidate::query()->create([
+                'tenant_id' => $vacancy->tenant_id, 'name' => $data->name, 'email' => mb_strtolower(trim($data->email)), 'mobile' => $data->mobile,
+                // One ficha per employee: the cancelled one keeps theirs until it is erased.
+                'employee_id' => $candidate->employee_id === null ? $data->employeeId : null, 'possible_duplicate' => true,
+            ]);
+        }
 
         // A person whose data was blocked comes back as Apply brings them back: unblocked, the retention clock started again.
         if ($candidate->blocked_at !== null) {

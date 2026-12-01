@@ -52,6 +52,7 @@ final class SendDataRequestAnswer implements ShouldQueue, ShouldQueueAfterCommit
         Notification::route('mail', $candidate->email)->notify(new DataRequestAnswered(
             $company, CandidateEmail::template(EmailTemplate::DataRequestAnswered), ['candidato' => $candidate->name, 'vacante' => '', 'empresa' => $company->tradeName],
             $request->type === DataRequestType::Access ? $links->issue($request) : null,
+            $request->outcome,
         ));
         // The answer reached the person: the request is fulfilled (R28).
         DataRequest::query()->whereKey($request->id)->update(['delivered_at' => CarbonImmutable::now(), 'delivery_failed_at' => null]);
