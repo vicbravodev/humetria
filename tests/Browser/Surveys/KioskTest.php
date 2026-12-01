@@ -82,6 +82,12 @@ it('says why modo tableta stays shut for whoever came in with single sign-on, wi
         {
             return true;
         }
+
+        // Signed in through the platform's provider: a session confined to no company.
+        public function confinedTo(int $userId): ?array
+        {
+            return null;
+        }
     });
 
     visitPage('surveys/application', tabletApplicationPage($application), $dark, $mobile)
