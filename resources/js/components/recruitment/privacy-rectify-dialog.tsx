@@ -31,7 +31,7 @@ export default function PrivacyRectifyDialog({
                 <>
                     {request.details !== null && (
                         <div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
-                            <span className="text-caption text-muted-foreground uppercase">
+                            <span className="text-caption caps text-muted-foreground">
                                 Lo que pidió
                             </span>
                             <span className="text-sm">«{request.details}»</span>
