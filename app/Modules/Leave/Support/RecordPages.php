@@ -34,10 +34,10 @@ final readonly class RecordPages
 {
     public const int PER_PAGE = 10;
 
-    public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies) {}
+    public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies, private StartDateCorrection $correction) {}
 
     /**
-     * @return array{person: array{id: string, name: string, active: bool, jobTitle: string, area: string, policy: string, startedOn: string|null}, canManage: bool, balance: array{available: int, advanced: int, waiting: int}, types: list<array{id: string, name: string}>, periods: list<Period>, entries: LengthAwarePaginator<int, Entry>, requests: LengthAwarePaginator<int, Request>, statements: list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null}>, termination: Termination|null}
+     * @return array{person: array{id: string, name: string, active: bool, jobTitle: string, area: string, policy: string, startedOn: string|null}, canManage: bool, balance: array{available: int, advanced: int, waiting: int}, types: list<array{id: string, name: string}>, periods: list<Period>, entries: LengthAwarePaginator<int, Entry>, requests: LengthAwarePaginator<int, Request>, statements: list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null}>, termination: Termination|null, startDateReview: array{id: string, startOn: string, previousOn: string|null, periods: list<array{anniversaryOn: string, fromYears: int, toYears: int, fromDays: int, toDays: int}>, unplaced: list<string>, canConfirm: bool}|null}
      */
     public function show(RosterEntry $person, bool $canManage): array
     {
@@ -49,12 +49,13 @@ final readonly class RecordPages
             $years[$balance->entitlementId] = $balance->anniversaryOn->year;
         }
 
+        $start = $this->seniority->startDatesFor([$person->id])[$person->id] ?? null;
         $terms = $this->policies->for([$person->id])[$person->id] ?? PolicyTerms::statutory(LeaveSetting::query()->first()->statutory_work_week ?? WorkWeek::MonFri);
 
         return [
             'person' => [
                 'id' => $person->id, 'name' => $person->name, 'active' => $person->active, 'jobTitle' => $person->jobTitle, 'area' => $person->areaName,
-                'policy' => $terms->name, 'startedOn' => ($this->seniority->startDatesFor([$person->id])[$person->id] ?? null)?->toDateString(),
+                'policy' => $terms->name, 'startedOn' => $start?->toDateString(),
             ],
             'canManage' => $canManage,
             'balance' => ['available' => array_sum(array_map(fn (PeriodBalance $period): int => $period->left(), $balances)) - $advanced, 'advanced' => $advanced, 'waiting' => Balances::waiting([$person->id])[$person->id] ?? 0],
@@ -64,6 +65,7 @@ final readonly class RecordPages
             'requests' => $this->requests($person->id, $canManage),
             'statements' => self::statements($person->id, $years),
             'termination' => self::termination($person->id, $canManage),
+            'startDateReview' => $this->correction->review($person->id, $start, $canManage),
         ];
     }
 

@@ -202,11 +202,14 @@ export function markClock(mark: { time: string; clock?: string }): string {
         return mark.time;
     }
 
-    const city =
-        CITIES[mark.clock] ??
-        (mark.clock.split('/').at(-1) ?? mark.clock).replaceAll('_', ' ');
+    return `${mark.time} · hora de ${ianaCity(mark.clock)}`;
+}
 
-    return `${mark.time} · hora de ${city}`;
+/** The city that names a zone («America/Mexico_City» is «Ciudad de México»). */
+export function ianaCity(zone: string): string {
+    return (
+        CITIES[zone] ?? (zone.split('/').at(-1) ?? zone).replaceAll('_', ' ')
+    );
 }
 
 /** How far the phone's clock is from the server's, in milliseconds: the page adds it to show the server's time. */

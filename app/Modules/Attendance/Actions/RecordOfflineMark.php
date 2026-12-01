@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\CompanyPolicy;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\Geofence;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Attendance\Support\MarkSequence;
 use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\OfflineTime;
@@ -143,7 +144,9 @@ final readonly class RecordOfflineMark
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $signed instanceof DeviceSigned && ($v->submission->declaredAt->greaterThan($signed->passExpiresAt) || $signed->passIssuedAt->greaterThan($v->receivedAt)) => OfflineRejection::PassExpired,
             $v->receivedAt->greaterThan($v->ticketIssuedAt->addDays(config()->integer('attendance.offline.ticket_horizon_days'))) => OfflineRejection::TicketExpired,
-            ! $v->person->active => OfflineRejection::PersonInactive,
+            // A person who left marks no more, but what they marked before leaving still arrives: the departure revokes their
+            // keys at once, and a key revoked after the time declared (the signature allows no other) signed while they worked.
+            ! $v->person->active && $signed->revokedAt === null => OfflineRejection::PersonInactive,
             $v->submission->workCenterId !== $v->person->workCenterId => OfflineRejection::WrongCenter,
             ! $this->agreements->acceptedAt($v->person->id, $v->ticketIssuedAt) => OfflineRejection::AgreementNotAccepted,
             default => null,
@@ -184,8 +187,12 @@ final readonly class RecordOfflineMark
         $previous = EffectiveMarks::of($v->person->id)->where('marked_at', '<=', $reference)->orderByDesc('marked_at')->first();
         $next = EffectiveMarks::of($v->person->id)->where('marked_at', '>', $reference)->orderBy('marked_at')->first();
         $decision = OfflineTime::decide($s->declaredAt, $v->ticketIssuedAt, $v->receivedAt, $windowStart, $previous?->marked_at, $next?->marked_at, $reading['position']);
-        $follows = in_array($s->type, MarkType::allowedAfter($previous?->type), true)
-            && ($next === null || in_array($next->type, MarkType::allowedAfter($s->type), true));
+        $at = CarbonImmutable::parse($reference);
+        // The start of the day the mark falls in, when it is still open: a day open 16 hours lost its end (MarkSequence).
+        $openedAt = $previous === null || $previous->type === MarkType::End ? null
+            : EffectiveMarks::of($v->person->id)->where('type', MarkType::Start)->where('marked_at', '<=', $reference)->latest('marked_at')->first(['marked_at'])?->marked_at;
+        $follows = in_array($s->type, MarkSequence::allowed($previous?->type, $openedAt, $at), true)
+            && ($next?->marked_at === null || in_array($next->type, MarkSequence::allowed($s->type, $s->type === MarkType::Start ? $at : $openedAt, $next->marked_at), true));
 
         if ($decision === null || ! $follows) {
             return $this->alreadyRecorded($v, [$previous, $next]) ? $this->recordedBefore($v) : $this->keep($v, OfflineRejection::SequenceConflict);

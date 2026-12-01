@@ -9,6 +9,7 @@ use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Attendance\Http\Controllers\CenterModeController;
 use App\Modules\Attendance\Http\Controllers\CorrectionController;
 use App\Modules\Attendance\Http\Controllers\KioskController;
+use App\Modules\Attendance\Http\Controllers\MarkAdditionController;
 use App\Modules\Attendance\Http\Controllers\MarkCorrectionController;
 use App\Modules\Attendance\Http\Controllers\OfflineMarkController;
 use App\Modules\Attendance\Http\Controllers\PlaceController;
@@ -60,6 +61,8 @@ Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [Offli
 
 // RH corrects a mark with no request first, from the report: to another time or voided, always with a note (criterio 5.4).
 Route::post('admin/{tenant:slug}/attendance/marks/{mark}/correct', MarkCorrectionController::class)->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.marks.correct');
+// RH adds a mark a person forgot, with no request first: the end of the last day of a person who left, above all (ASI-M6).
+Route::post('admin/{tenant:slug}/attendance/people/{employee}/marks', MarkAdditionController::class)->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.marks.add');
 
 // The company's policy: what a mark out of zone does, the accuracy asked of a position, the QR on site, the trusted browser
 // and how long the records are kept.

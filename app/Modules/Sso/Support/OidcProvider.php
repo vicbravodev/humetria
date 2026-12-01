@@ -69,7 +69,7 @@ final class OidcProvider extends AbstractProvider
     public function getAccessTokenResponse($code): array
     {
         try {
-            $body = Http::timeout(10)->asForm()->acceptJson()->post($this->getTokenUrl(), $this->named($this->getTokenFields($code)))->throw()->json();
+            $body = Http::timeout(10)->withoutRedirecting()->asForm()->acceptJson()->post($this->getTokenUrl(), $this->named($this->getTokenFields($code)))->throw()->json();
         } catch (ConnectionException|RequestException) {
             throw new SsoSignInFailed('token_exchange_failed');
         }

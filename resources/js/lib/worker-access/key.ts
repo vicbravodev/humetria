@@ -14,6 +14,7 @@ export type KeyFailure =
     | 'refused'
     | 'full'
     | 'forbidden'
+    | 'proof'
     | 'failed'
     | 'server'
     | 'unsupported';
@@ -34,6 +35,24 @@ const BY_STATUS: Partial<Record<number, KeyFailure>> = {
     422: 'refused',
 };
 
+/** Why the server refused: a session opened with a key that has not proved it is them lately (403 with `proofRequired`), or its status. */
+async function refusalOf(response: Response): Promise<KeyFailure> {
+    if (response.status === 403) {
+        const json: unknown = await response.json().catch(() => null);
+
+        if (
+            typeof json === 'object' &&
+            json !== null &&
+            'proofRequired' in json &&
+            json.proofRequired === true
+        ) {
+            return 'proof';
+        }
+    }
+
+    return BY_STATUS[response.status] ?? answerFailure(response.status);
+}
+
 async function create(
     options: PublicKeyCredentialCreationOptions,
     deps: KeyDeps,
@@ -52,7 +71,7 @@ async function askOptions(
     const response = await postJson(url, {}, deps);
 
     if (!response.ok) {
-        return BY_STATUS[response.status] ?? answerFailure(response.status);
+        return refusalOf(response);
     }
 
     return creationOptions(await response.json()) ?? 'failed';
@@ -86,7 +105,7 @@ export async function registerKey(
         );
 
         if (!response.ok) {
-            return BY_STATUS[response.status] ?? answerFailure(response.status);
+            return refusalOf(response);
         }
 
         const redirect = await redirectOf(response);
@@ -113,6 +132,10 @@ const MESSAGES: Record<KeyFailure, { title: string; text: string }> = {
     forbidden: {
         title: 'Aquí no puede crear una llave',
         text: 'Entre con su llave o con el enlace que le envió Recursos Humanos. Pida un enlace nuevo si el suyo venció.',
+    },
+    proof: {
+        title: 'Confirme que es usted',
+        text: 'Para agregar otra llave, confirme primero con la que ya tiene. Lo llevamos a hacerlo.',
     },
     unsupported: {
         title: 'Este navegador no puede crear llaves',

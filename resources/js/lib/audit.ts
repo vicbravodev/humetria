@@ -1,14 +1,17 @@
+import { ATTENDANCE_AUDIT_LABELS } from '@/lib/attendance/audit-labels';
 import { EXPENSES_AUDIT_LABELS } from '@/lib/expenses/audit-labels';
 import { SURVEYS_AUDIT_LABELS } from '@/lib/surveys/audit-labels';
 import { BRAND_AUDIT_LABELS } from '@/lib/tenancy/audit-labels';
 
 const LABELS: Record<string, string> = {
+    ...ATTENDANCE_AUDIT_LABELS,
     ...EXPENSES_AUDIT_LABELS,
     ...SURVEYS_AUDIT_LABELS,
     ...BRAND_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',
+    'tenant.term_extended': 'Vigencia extendida',
     'tenant.reactivated': 'Empresa reactivada',
     'tenant.trial_started': 'Prueba iniciada',
     'tenant.trial_extended': 'Prueba extendida',
@@ -56,21 +59,7 @@ const LABELS: Record<string, string> = {
     'tenant.set_read_only': 'Empresa puesta en solo lectura',
     'tenant.suspended': 'Empresa suspendida',
     'tenant.archived': 'Empresa archivada',
-    'attendance.kiosk_revoked': 'Quiosco de asistencia revocado',
-    'attendance.week_disputed': 'Semana de asistencia disputada',
-    'attendance.week_dispute_resolved': 'Objeción de semana resuelta por RH',
-    'attendance.kiosk_reissued': 'Quiosco de asistencia reemitido',
-    'attendance.week_confirmed': 'Semana de asistencia confirmada',
-    'attendance.kiosk_issued': 'Quiosco de asistencia emitido',
-    'attendance.policy_saved': 'Política de asistencia guardada',
-    'attendance.correction_resolved': 'Corrección de asistencia resuelta',
-    'attendance.mark_corrected': 'Marca de asistencia corregida',
-    'attendance.zone_saved': 'Zona de asistencia guardada',
-    'attendance.center_mode_saved': 'Modo de marcaje del centro guardado',
     'worker_access.credential_revoked': 'Llave de acceso revocada',
-    'attendance.week_reopened': 'Semana de asistencia reabierta',
-    'attendance.offline_mark_accepted': 'Marca sin conexión recibida',
-    'attendance.offline_mark_reviewed': 'Marca sin conexión verificada',
     'worker_access.credential_registered': 'Llave de acceso registrada',
     'worker_access.device_key_registered': 'Llave del teléfono registrada',
     'worker_access.link_issued': 'Enlace de acceso emitido',
@@ -80,8 +69,6 @@ const LABELS: Record<string, string> = {
     'worker_access.center_invited': 'Invitaciones enviadas a un centro',
     'worker_access.not_me_reported':
         'Llave anulada por la persona («No fui yo»)',
-    'attendance.report_exported': 'Reporte de asistencia exportado',
-    'attendance.schedule_saved': 'Horario de asistencia guardado',
     'employee.updated': 'Centro, puesto, área o nivel cambiado',
     'employee.manager_changed': 'Jefe directo cambiado',
     'employee.deactivated': 'Persona dada de baja',

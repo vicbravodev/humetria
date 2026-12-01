@@ -95,7 +95,7 @@ final readonly class DecideRequest
     private function charge(LeaveRequest $request, Decider $by): int
     {
         $periods = Balances::of([$request->employee_id])[$request->employee_id] ?? [];
-        $allocation = Approval::assess($periods, $request->working_days)->allocation;
+        $allocation = Approval::assess($periods, $request->working_days, Balances::advanced([$request->employee_id])[$request->employee_id] ?? 0)->allocation;
 
         if (! $allocation->covered() && ! ($this->policies->for([$request->employee_id])[$request->employee_id]->allowsAdvance ?? false)) {
             throw new RequestRefused('insufficient_balance');

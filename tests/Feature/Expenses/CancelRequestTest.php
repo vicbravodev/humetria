@@ -101,7 +101,7 @@ it('leaves a given advance with a rejected receipt to be returned: what was not 
         ->and($pending->fresh()?->voided_at)->not->toBeNull()
         ->and($rejected->fresh()?->voided_at)->not->toBeNull();
 
-    resolve(ConfirmReturn::class)->handle($advance->id, Decider::accountant(memberOf($this->tenant, TenantRole::Accounting)->id));
+    resolve(ConfirmReturn::class)->handle($advance->id, Decider::accountant(accountantOf($this->tenant)->id));
     expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 2_000_00]);
 });
 

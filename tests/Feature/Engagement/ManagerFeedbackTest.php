@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Modules\Engagement\Enums\SummaryStatus;
 use App\Modules\Engagement\Models\CommentSummary;
 use App\Modules\Engagement\Models\Invitation;
+use App\Modules\Engagement\Models\Response;
 use App\Modules\Engagement\Models\Survey;
 use App\Modules\Engagement\Support\Results\ManagerFeedback;
 use App\Modules\Engagement\Support\Results\ManagerFeedbackData;
+use App\Modules\Engagement\Support\Results\SurveyResults;
 use App\Modules\Tenancy\Models\Tenant;
 
 mutates(ManagerFeedback::class);
@@ -69,14 +71,14 @@ it('gives nothing for a group under the minimum, for one the complementary suppr
 it('leaves out a question that fewer than the minimum answered, and gives nothing when none is left', function (): void {
     $survey = Survey::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
     foreach (range(1, 6) as $i) {
-        App\Modules\Engagement\Models\Response::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'manager_group_id' => FEEDBACK_BOSS_A, 'answers' => ['manager.respect' => 5, 'manager.listening' => $i <= 4 ? 5 : null]]);
+        Response::factory()->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'manager_group_id' => FEEDBACK_BOSS_A, 'answers' => ['manager.respect' => 5, 'manager.listening' => $i <= 4 ? 5 : null]]);
     }
 
     $feedback = ManagerFeedback::for($survey, FEEDBACK_BOSS_A);
     expect(array_column($feedback->items ?? [], 'key'))->toBe(['manager.respect']);
 
     $silent = Survey::factory()->closed()->create(['tenant_id' => $this->tenant->id]);
-    App\Modules\Engagement\Models\Response::factory()->count(6)->create(['tenant_id' => $this->tenant->id, 'survey_id' => $silent->id, 'manager_group_id' => FEEDBACK_BOSS_A, 'answers' => ['manager.respect' => null]]);
+    Response::factory()->count(6)->create(['tenant_id' => $this->tenant->id, 'survey_id' => $silent->id, 'manager_group_id' => FEEDBACK_BOSS_A, 'answers' => ['manager.respect' => null]]);
 
     expect(ManagerFeedback::for($silent, FEEDBACK_BOSS_A))->toBeNull();
 });
@@ -120,4 +122,23 @@ it('has no number of how many were invited or answered', function (): void {
     $properties = array_map(fn (ReflectionProperty $property): string => $property->getName(), (new ReflectionClass(ManagerFeedbackData::class))->getProperties());
 
     expect($properties)->toBe(['items', 'strengths', 'opportunities', 'line', 'summaryStatus', 'themes']);
+});
+
+it('never lets the company minus the managers shown give away the 2 of a team who answered a question the rest skipped', function (): void {
+    // Three teams of 6: in the third, only 2 answered the priorities. The company (14) minus A and B (6 and 6) would be them.
+    $third = '2f5b3d8e-7f70-4d2a-8c5f-4b9c1e3f6a32';
+    $survey = climateManagerSurvey($this->tenant, [FEEDBACK_BOSS_A => [6, 5], FEEDBACK_BOSS_B => [6, 4], $third => [2, 1]]);
+    $skipped = Response::query()->where('survey_id', $survey->id)->where('manager_group_id', FEEDBACK_BOSS_A)->firstOrFail()->answers;
+    $skipped['manager.priorities'] = null;
+    Response::factory()->count(4)->create(['tenant_id' => $this->tenant->id, 'survey_id' => $survey->id, 'manager_group_id' => $third, 'answers' => $skipped]);
+
+    $results = SurveyResults::for($survey);
+    $shown = 0;
+    foreach ([FEEDBACK_BOSS_A, FEEDBACK_BOSS_B, $third] as $manager) {
+        $item = $results->managerItems($manager)['manager.priorities'];
+        $shown += $item->shown ? (int) $item->answered : 0;
+    }
+    $rest = (int) $results->managerItems()['manager.priorities']->answered - $shown;
+
+    expect($rest === 0 || $rest >= 5)->toBeTrue("{$rest} people of a team left alone with the company");
 });

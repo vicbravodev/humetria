@@ -189,11 +189,11 @@ final class EmployeeRequest extends FormRequest
             employeeNumber: $text('employee_number'),
             jobCategory: $this->filled('job_category') ? $this->string('job_category')->trim()->toString() : null,
             jobLevel: $this->filled('job_level') ? $this->string('job_level')->trim()->toString() : null,
-            hiredOn: $this->date('hired_on', 'Y-m-d')?->toImmutable(),
+            hiredOn: $this->date('hired_on', '!Y-m-d')?->toImmutable(),
             staffGroup: $this->filled('staff_group') ? StaffGroup::from($this->string('staff_group')->toString()) : null,
             state: $text('state'),
             // A union's roster carries no hierarchy.
-            seniorityOn: $union ? null : $this->date('seniority_on', 'Y-m-d')?->toImmutable(),
+            seniorityOn: $union ? null : $this->date('seniority_on', '!Y-m-d')?->toImmutable(),
             managerId: $union ? null : $text('manager_id'),
         );
     }

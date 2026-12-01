@@ -157,6 +157,69 @@ it('writes one line of log for the run, with counts', function (): void {
     Log::shouldHaveReceived('info')->with('billing.renewal_run', ['period' => '2026-12', 'drafted' => 1, 'already_drafted' => 0, 'ended' => 0, 'skipped' => 0])->once();
 });
 
+it('drafts, on any day after it, the prorated first month of a plan that starts mid-month', function (): void {
+    $this->travelTo('2026-12-11 10:00:00');
+    [$tenant] = statementCompany(['starts_on' => '2026-12-10', 'renews_on' => '2027-01-01']);
+
+    $summary = resolve(RenewSubscriptions::class)->handle();
+
+    $statement = Statement::query()->where('tenant_id', $tenant->id)->sole();
+    expect($statement->period_start->toDateString())->toBe('2026-12-01')
+        ->and($statement->snapshot['proration'])->toEqual(['days_remaining' => 22, 'period_days' => 31])
+        ->and($summary->drafted)->toBe(1);
+});
+
+describe('the access of a company up to date (D2)', function (): void {
+    it('keeps a company that owes nothing past due active to the end of the month, midnight in Mexico City', function (): void {
+        $this->travelTo('2026-12-31 08:00:00'); // 2:00 on 31 December there
+        [$tenant] = statementCompany();
+        $tenant->update(['active_until' => '2026-12-01 06:00:00']);
+        // Issued this month and not paid yet: not past due, so the company keeps going.
+        Statement::factory()->issued()->create(['tenant_id' => $tenant->id, 'period_start' => '2026-12-01', 'period_end' => '2027-01-01', 'issued_at' => '2026-12-20 10:00:00']);
+
+        resolve(RenewSubscriptions::class)->handle();
+
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-01-01T06:00:00+00:00');
+
+        $this->travelTo('2027-01-01 08:00:00');
+        resolve(RenewSubscriptions::class)->handle();
+
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-02-01T06:00:00+00:00');
+    });
+
+    it('lets the access run out for a company with a statement past due, a plan that ended, a trial, or one that starts later', function (array $plan, bool $overdue): void {
+        [$tenant] = statementCompany($plan);
+        $tenant->update(['active_until' => '2026-12-10 06:00:00']);
+
+        if ($overdue) {
+            Statement::factory()->issued()->create(['tenant_id' => $tenant->id, 'period_start' => '2026-10-01', 'period_end' => '2026-11-01', 'issued_at' => '2026-10-01 10:00:00']);
+        }
+
+        resolve(RenewSubscriptions::class)->handle();
+
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2026-12-10T06:00:00+00:00');
+    })->with([
+        'past due' => [[], true],
+        'marked past due' => [['status' => SubscriptionStatus::PastDue], false],
+        'ended at this cut' => [['status' => SubscriptionStatus::CancelScheduled, 'renews_on' => '2026-12-01'], false],
+        'ended' => [['status' => SubscriptionStatus::Ended], false],
+        'trial' => [['status' => SubscriptionStatus::Trial], false],
+        'starts next month' => [['starts_on' => '2027-01-01', 'renews_on' => '2027-02-01'], false],
+    ]);
+
+    it('never shortens a date set by hand nor lifts a suspension', function (): void {
+        [$tenant] = statementCompany();
+        $tenant->update(['active_until' => '2027-12-31 06:00:00']);
+        [$suspended] = statementCompany();
+        $suspended->update(['active_until' => '2026-11-15 06:00:00', 'restriction' => App\Modules\Tenancy\Enums\TenantRestriction::Suspended, 'restriction_reason' => 'Fraude', 'restricted_at' => now()]);
+
+        resolve(RenewSubscriptions::class)->handle();
+
+        expect($tenant->refresh()->active_until?->toIso8601String())->toBe('2027-12-31T06:00:00+00:00')
+            ->and($suspended->refresh()->restriction)->toBe(App\Modules\Tenancy\Enums\TenantRestriction::Suspended);
+    });
+});
+
 it('runs from the billing:renew command', function (): void {
     [$tenant] = statementCompany();
 

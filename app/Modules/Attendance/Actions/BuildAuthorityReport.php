@@ -71,6 +71,12 @@ final readonly class BuildAuthorityReport
     /** A day the person marked while away with approved vacations or leave. */
     public const string MARKED_WHILE_AWAY = 'Marcó durante una ausencia';
 
+    /** A day worked on a holiday of the company (art. 74 and its own): paid double besides the salary (art. 75). */
+    public const string HOLIDAY_WORKED = 'Trabajó en día festivo (art. 75)';
+
+    /** A Sunday worked, rest day or not: its prima dominical of at least 25 % (art. 71, criterio 2.5). */
+    public const string SUNDAY_WORKED = 'Trabajó en domingo (prima dominical, art. 71)';
+
     /** A day with a mark made without a connection, or one RH corrected that was; the key that signed it goes after. */
     public const string OFFLINE = 'Marcó sin conexión';
 
@@ -127,10 +133,11 @@ final readonly class BuildAuthorityReport
         $ids = AttendanceMark::query()
             ->where('work_center_id', $workCenterId)
             ->where('type', MarkType::Start)
-            // A day wider on each side for the index, then the date each start had in its own zone.
-            ->where('marked_at', '>=', CarbonImmutable::parse($from->toDateString(), 'UTC')->subDay())
-            ->where('marked_at', '<', CarbonImmutable::parse($to->toDateString(), 'UTC')->addDays(2))
-            ->whereRaw('(marked_at at time zone timezone)::date between ?::date and ?::date', [$from->toDateString(), $to->toDateString()])
+            // Two days wider on each side for the index, then the date each start had in its own zone, a day wider too: a start
+            // may belong to the shift of the day before or after its date (EffectiveMarks::dayOf); the rows keep the period.
+            ->where('marked_at', '>=', CarbonImmutable::parse($from->toDateString(), 'UTC')->subDays(2))
+            ->where('marked_at', '<', CarbonImmutable::parse($to->toDateString(), 'UTC')->addDays(3))
+            ->whereRaw('(marked_at at time zone timezone)::date between ?::date and ?::date', [$from->subDay()->toDateString(), $to->addDay()->toDateString()])
             // A start corrected to another time counts at that time; a voided one still brings its person, with the void.
             ->whereNotExists(fn (QueryBuilder $query) => $query->from('attendance_marks', 'corrections')
                 ->whereColumn('corrections.tenant_id', 'attendance_marks.tenant_id')
@@ -160,8 +167,11 @@ final readonly class BuildAuthorityReport
         $size = max(1, min(config()->integer('attendance.report.chunk_size'), intdiv(self::PERSON_WEEKS, $count)));
 
         return LazyCollection::make(function () use ($employeeIds, $workCenterId, $period, $weeks, $size) {
+            // The company's holidays of the weeks, once for every chunk: a day worked on one is flagged (art. 75).
+            $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()));
+
             foreach (array_chunk($employeeIds, $size) as $chunk) {
-                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks) as $row) {
+                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays) as $row) {
                     yield $row;
                 }
             }
@@ -172,15 +182,16 @@ final readonly class BuildAuthorityReport
      * @param  list<string>  $employeeIds
      * @param  array{string, string}  $period  its first and last local dates
      * @param  array{WeekPeriod, WeekPeriod}  $weeks  the weeks of those dates
+     * @param  array<string, int>  $holidays  the company's holidays of the weeks, by Y-m-d
      * @return list<AuthorityRow>
      */
-    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks): array
+    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays): array
     {
-        $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end());
+        $schedules = ScheduleTimeline::of($employeeIds);
+        $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
         // A day of slack each side: a night's end, or the end a void points to, may fall past the weeks.
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
-        $schedules = ScheduleTimeline::of($employeeIds);
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
             ->whereBetween('week_start', [$weeks[0]->start()->toDateString(), $weeks[1]->start()->toDateString()])
@@ -204,9 +215,10 @@ final readonly class BuildAuthorityReport
                     fn (int $offset): DayHours => WorkedDay::hours($date = CarbonImmutable::parse($monday)->addDays($offset), $days[$date->toDateString()] ?? [], $schedules->on($id, $date), $tolerance, isset($away[$id][$date->toDateString()])),
                     range(0, 6),
                 );
-                $summary = HoursCalculator::week($hours, $schedules->on($id, CarbonImmutable::parse($monday)->addDays(6))->shift_type ?? ShiftType::Day, CarbonImmutable::parse($monday)->year);
+                $year = LegalLimits::yearOfWeek(CarbonImmutable::parse($monday));
+                $summary = HoursCalculator::week($hours, $schedules->on($id, CarbonImmutable::parse($monday)->addDays(6))->shift_type ?? ShiftType::Day, $year);
                 $answer = $answers->get("{$id} {$monday}");
-                $doubleLeft = LegalLimits::weeklyOvertimeCapMinutes(CarbonImmutable::parse($monday)->year);
+                $doubleLeft = LegalLimits::weeklyOvertimeCapMinutes($year);
 
                 foreach ($hours as $day) {
                     $date = $day->date->toDateString();
@@ -220,7 +232,7 @@ final readonly class BuildAuthorityReport
                     if (($marks !== [] || $dayVoids !== []) && $date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'));
+                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), isset($holidays[$date]));
                     }
                 }
             }
@@ -319,7 +331,7 @@ final readonly class BuildAuthorityReport
      * @param  list<string>  $voidIds  the corrections that voided a mark of the day
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline  by mark id: see offlineMarks()
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, bool $holiday): AuthorityRow
     {
         $first = $marks[0] ?? null;
         $last = $marks === [] ? null : $marks[count($marks) - 1];
@@ -351,7 +363,13 @@ final readonly class BuildAuthorityReport
                 default => 'sin confirmar',
             },
             weekDigest: $confirmed ? ($answer->digest ?? '') : '',
-            flags: [...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline), ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : [])],
+            flags: [
+                ...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline),
+                ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : []),
+                // What the law pays apart, for RH to pay it (criterios 2.5 and 2.9): the hours stay where 2.9 counts them.
+                ...($holiday && $day->workedMinutes > 0 ? [self::HOLIDAY_WORKED] : []),
+                ...($day->date->isSunday() && $day->workedMinutes > 0 ? [self::SUNDAY_WORKED] : []),
+            ],
             lateMinutes: $day->lateMinutes,
             timezone: self::zoneOf($first, $ended ? $last : null),
             absence: $absence,

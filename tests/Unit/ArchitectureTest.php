@@ -299,3 +299,26 @@ it('keeps the single display zone out of the modules that read zones per center'
 
     expect($readers)->toBe([]);
 })->with(['Attendance']);
+
+/*
+ * Nothing in the app writes straight to the process's stderr or stdout: in production they are the logs, which take events through
+ * Log (redacted, `modulo.accion`), never a dump of a person's data. A debug line left behind fails here. Streamed downloads use
+ * `php://output`, which is the response, and the logging channel's `php://stderr` lives in config/, not in app/.
+ */
+it('never writes to the process\'s stderr or stdout from the app', function (): void {
+    $writers = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2).'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
+            $code = (string) file_get_contents($file->getPathname());
+
+            foreach (['STDERR', 'STDOUT', 'php://stderr', 'php://stdout'] as $stream) {
+                if (str_contains($code, $stream)) {
+                    $writers[] = str_replace(dirname(__DIR__, 2).'/', '', $file->getPathname())." ({$stream})";
+                }
+            }
+        }
+    }
+
+    expect($writers)->toBe([]);
+});

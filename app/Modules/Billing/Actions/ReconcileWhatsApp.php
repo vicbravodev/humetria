@@ -34,12 +34,17 @@ final readonly class ReconcileWhatsApp
         $ids = [];
 
         foreach ($events as $event) {
-            if (is_string($event->idempotency_key)) {
-                $ids[] = $event->idempotency_key;
+            if (is_string($event->idempotency_key) && is_string($event->tenant_id)) {
+                $ids[$event->tenant_id][] = $event->idempotency_key;
             }
         }
 
-        $undelivered = array_flip($this->outcomes->undelivered($ids));
+        // Asked company by company: a message counts only for the company that sent it.
+        $undelivered = [];
+
+        foreach ($ids as $tenantId => $companyIds) {
+            $undelivered[$tenantId] = array_flip($this->outcomes->undelivered($tenantId, $companyIds));
+        }
         $companies = [];
         $cost = 0;
 
@@ -49,7 +54,7 @@ final readonly class ReconcileWhatsApp
             $companies[$tenantId]['charged']++;
             $cost += is_numeric($event->unit_cost_micros) ? (int) $event->unit_cost_micros : 0;
 
-            if (is_string($event->idempotency_key) && isset($undelivered[$event->idempotency_key])) {
+            if (is_string($event->idempotency_key) && isset($undelivered[$tenantId][$event->idempotency_key])) {
                 $companies[$tenantId]['undelivered']++;
                 $companies[$tenantId]['creditMicros'] += is_numeric($event->unit_price_micros) ? (int) $event->unit_price_micros : 0;
             }

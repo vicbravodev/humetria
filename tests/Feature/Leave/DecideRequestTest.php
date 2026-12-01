@@ -316,6 +316,52 @@ it('advances every day to a person with no period yet, and says which manager au
         ->and(AuditEntry::query()->where('event', 'leave.advance_authorized')->sole()->metadata)->toEqual(['employee_id' => $new->id, 'days' => 3, 'authorized_by_employee_id' => $this->boss->id, 'authorized_by_user_id' => null]);
 });
 
+/** Five days Ana was given in advance before her newer period came: they are owed out of what her periods hold. */
+function owesFive(): void
+{
+    LeaveEntry::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'leave_entitlement_id' => null, 'kind' => EntryKind::Taken, 'days' => -5, 'authorized_by' => test()->rh->id]);
+}
+
+it('counts the days given in advance as already used: what the periods hold over them is all that fits', function (): void {
+    owesFive();
+    $over = waiting(['working_days' => 13]);
+    $exact = waiting(['starts_on' => '2026-12-07', 'ends_on' => '2026-12-18', 'working_days' => 12]);
+
+    expect(fn () => decide($over, true, asBoss()))->toThrow(RequestRefused::class)
+        ->and($over->refresh()->status)->toBe(RequestStatus::Requested);
+
+    decide($exact, true, asBoss());
+
+    expect($exact->refresh()->only(['status', 'short_by']))->toBe(['status' => RequestStatus::Approved, 'short_by' => 0])
+        ->and(Balances::available($this->ana->id))->toBe(0)
+        ->and(AuditEntry::query()->where('event', 'leave.advance_authorized')->count())->toBe(0);
+});
+
+it('advances, with who authorized it, the days a request takes over what the periods hold less what was advanced', function (): void {
+    allowAdvances();
+    owesFive();
+    $request = waiting(['working_days' => 17, 'had_balance' => false]);
+
+    decide($request, true, asRh());
+
+    expect($request->refresh()->short_by)->toBe(5)
+        ->and(chargesOf($request))->toBe([[$this->b->id, Tranche::Statutory, -9], [null, Tranche::Statutory, -5], [$this->a->id, Tranche::Statutory, -3]])
+        ->and(Balances::available($this->ana->id))->toBe(-5)
+        ->and(AuditEntry::query()->where('event', 'leave.advance_authorized')->sole()->metadata['days'] ?? null)->toBe(5);
+});
+
+it('advances every day when what was advanced already takes all the periods hold', function (): void {
+    allowAdvances();
+    LeaveEntry::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'leave_entitlement_id' => null, 'kind' => EntryKind::Taken, 'days' => -20, 'authorized_by' => $this->rh->id]);
+    $request = waiting(['working_days' => 2, 'had_balance' => false]);
+
+    decide($request, true, asBoss());
+
+    expect($request->refresh()->only(['short_by', 'allocation']))->toBe(['short_by' => 2, 'allocation' => []])
+        ->and(leftByPeriod())->toBe([3, 14])
+        ->and(Balances::available($this->ana->id))->toBe(-5);
+});
+
 it('approves a leave without touching any balance, whatever the person has', function (): void {
     $type = LeaveType::factory()->create(['tenant_id' => $this->tenant->id]);
     $request = LeaveRequest::factory()->ofType($type)->create(['employee_id' => $this->ana->id, 'approver_employee_id' => $this->boss->id, 'starts_on' => '2026-11-02', 'ends_on' => '2027-02-26', 'working_days' => 80]);

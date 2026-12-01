@@ -170,11 +170,10 @@ function statementHalfUp(int $numerator, int $denominator): int
     return App\Modules\Billing\Support\Quote::divide($numerator, $denominator);
 }
 
-it('bills a one-time charge once: on the month it falls in, and never again', function (): void {
+it('bills a one-time charge once: on the first statement of its month or later, and never again', function (): void {
     [$tenant, $subscription] = statementCompany();
     $inDecember = SubscriptionCharge::factory()->for($subscription)->create(['tenant_id' => $tenant->id, 'charge_on' => '2026-12-31', 'amount_cents' => 1_250_000, 'description' => 'Implementación', 'scope' => 'Alta de 3 centros']);
     $inJanuary = SubscriptionCharge::factory()->for($subscription)->create(['tenant_id' => $tenant->id, 'charge_on' => '2027-01-01']);
-    $before = SubscriptionCharge::factory()->for($subscription)->create(['tenant_id' => $tenant->id, 'charge_on' => '2026-11-30']);
     $already = SubscriptionCharge::factory()->for($subscription)->create(['tenant_id' => $tenant->id, 'charge_on' => '2026-12-10', 'billed_at' => '2026-12-11 10:00:00']);
     $this->freezeTime();
 
@@ -187,9 +186,23 @@ it('bills a one-time charge once: on the month it falls in, and never again', fu
         ->and($line->explanation)->toBe('Cargo de una sola vez del 31 dic 2026: Alta de 3 centros')
         ->and($statement->subtotal_cents)->toBe(1_740_000)
         ->and($inDecember->refresh()->billed_at?->toIso8601String())->toBe(now()->toIso8601String())
-        ->and($before->refresh()->billed_at)->toBeNull()
         ->and($already->refresh()->billed_at?->toDateTimeString())->toBe('2026-12-11 10:00:00')
         ->and(StatementLine::query()->where('statement_id', $january->id)->where('code', 'charge_one_time')->sole()->charge_id)->toBe($inJanuary->id);
+});
+
+it('bills on the next statement a one-time charge dated in a month whose statement was already made', function (): void {
+    [$tenant, $subscription] = statementCompany();
+    $this->freezeTime();
+    resolve(GenerateStatement::class)->handle($tenant->id, statementMonth(), User::factory()->create());
+    $late = SubscriptionCharge::factory()->for($subscription)->create(['tenant_id' => $tenant->id, 'charge_on' => '2026-12-12', 'amount_cents' => 1_500_000, 'description' => 'Implementación asistida', 'scope' => 'Arranque']);
+
+    $january = resolve(GenerateStatement::class)->handle($tenant->id, CarbonImmutable::parse('2027-01-01'), User::factory()->create());
+
+    $line = StatementLine::query()->where('statement_id', $january->id)->where('code', 'charge_one_time')->sole();
+    expect($line->charge_id)->toBe($late->id)
+        ->and($line->amount_cents)->toBe(1_500_000)
+        ->and($line->explanation)->toBe('Cargo de una sola vez del 12 dic 2026: Arranque')
+        ->and($late->refresh()->billed_at?->toIso8601String())->toBe(now()->toIso8601String());
 });
 
 it('is idempotent: making the same month twice returns the first statement and bills nothing twice', function (): void {
@@ -228,25 +241,29 @@ it('does not change the company: no access, no dates, no restriction', function 
         ->and(AuditEntry::query()->count())->toBe(0);
 });
 
-it('adds a line of WhatsApp messages, before the VAT, at the price charged and with the count', function (): void {
+it('bills the WhatsApp messages of the month before, in arrears, as one line before the VAT, at the price charged and with the count', function (): void {
     [$tenant] = statementCompany();
     foreach ([221_000, 221_000, 221_000] as $index => $price) {
-        Illuminate\Support\Facades\DB::table('usage_events')->insert(['id' => (string) Illuminate\Support\Str::uuid(), 'tenant_id' => $tenant->id, 'meter' => 'whatsapp', 'period_start' => '2026-12-01', 'quantity' => 1, 'idempotency_key' => "wamid-{$index}", 'occurred_at' => '2026-12-10 12:00:00', 'unit_cost_micros' => 170_000, 'unit_price_micros' => $price, 'cost_currency' => 'MXN']);
+        Illuminate\Support\Facades\DB::table('usage_events')->insert(['id' => (string) Illuminate\Support\Str::uuid(), 'tenant_id' => $tenant->id, 'meter' => 'whatsapp', 'period_start' => '2026-11-01', 'quantity' => 1, 'idempotency_key' => "wamid-{$index}", 'occurred_at' => '2026-11-10 12:00:00', 'unit_cost_micros' => 170_000, 'unit_price_micros' => $price, 'cost_currency' => 'MXN']);
     }
-    // Another month and another meter are not this statement's.
-    Illuminate\Support\Facades\DB::table('usage_events')->insert(['id' => (string) Illuminate\Support\Str::uuid(), 'tenant_id' => $tenant->id, 'meter' => 'whatsapp', 'period_start' => '2026-11-01', 'quantity' => 1, 'idempotency_key' => 'old', 'occurred_at' => '2026-11-10 12:00:00', 'unit_cost_micros' => 170_000, 'unit_price_micros' => 221_000, 'cost_currency' => 'MXN']);
+    // The month of the statement is still being sent: it goes on the next one.
+    Illuminate\Support\Facades\DB::table('usage_events')->insert(['id' => (string) Illuminate\Support\Str::uuid(), 'tenant_id' => $tenant->id, 'meter' => 'whatsapp', 'period_start' => '2026-12-01', 'quantity' => 1, 'idempotency_key' => 'current', 'occurred_at' => '2026-12-10 12:00:00', 'unit_cost_micros' => 170_000, 'unit_price_micros' => 221_000, 'cost_currency' => 'MXN']);
 
     $draft = resolve(BuildStatement::class)->handle($tenant->id, statementMonth());
 
     $codes = array_map(fn ($line): string => $line->code, $draft->lines);
     $whatsApp = $draft->lines[array_search('whatsapp', $codes, true)];
     expect($codes)->toBe(['plan', 'whatsapp', 'vat'])
-        ->and([$whatsApp->label, $whatsApp->amountCents, $whatsApp->explanation])->toBe(['Mensajes de WhatsApp', 66, '3 mensajes'])
+        ->and([$whatsApp->label, $whatsApp->amountCents, $whatsApp->explanation])->toBe(['Mensajes de WhatsApp', 66, '3 mensajes de nov 2026'])
         ->and($draft->subtotalCents)->toBe(490_066)
         ->and($draft->vatCents)->toBe((int) round(490_066 * 16 / 100));
+
+    $january = resolve(BuildStatement::class)->handle($tenant->id, CarbonImmutable::parse('2027-01-01'));
+    $line = $january->lines[array_search('whatsapp', array_map(fn ($line): string => $line->code, $january->lines), true)];
+    expect([$line->amountCents, $line->explanation])->toBe([22, '1 mensaje de dic 2026']);
 });
 
-it('adds no WhatsApp line when the company sent no messages this month', function (): void {
+it('adds no WhatsApp line when the company sent no messages the month before', function (): void {
     [$tenant] = statementCompany();
 
     $draft = resolve(BuildStatement::class)->handle($tenant->id, statementMonth());
@@ -256,7 +273,7 @@ it('adds no WhatsApp line when the company sent no messages this month', functio
 
 it('refuses a statement whose WhatsApp lines are in another currency', function (): void {
     [$tenant] = statementCompany();
-    Illuminate\Support\Facades\DB::table('usage_events')->insert(['id' => (string) Illuminate\Support\Str::uuid(), 'tenant_id' => $tenant->id, 'meter' => 'whatsapp', 'period_start' => '2026-12-01', 'quantity' => 1, 'idempotency_key' => 'usd', 'occurred_at' => '2026-12-10 12:00:00', 'unit_cost_micros' => 10_000, 'unit_price_micros' => 13_000, 'cost_currency' => 'USD']);
+    Illuminate\Support\Facades\DB::table('usage_events')->insert(['id' => (string) Illuminate\Support\Str::uuid(), 'tenant_id' => $tenant->id, 'meter' => 'whatsapp', 'period_start' => '2026-11-01', 'quantity' => 1, 'idempotency_key' => 'usd', 'occurred_at' => '2026-12-10 12:00:00', 'unit_cost_micros' => 10_000, 'unit_price_micros' => 13_000, 'cost_currency' => 'USD']);
 
     resolve(BuildStatement::class)->handle($tenant->id, statementMonth());
 })->throws(InvalidStatement::class);

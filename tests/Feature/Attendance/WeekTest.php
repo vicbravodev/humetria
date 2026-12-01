@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\WeekController;
 use App\Modules\Attendance\Models\AttendanceMark;
@@ -10,6 +11,7 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PersonWeek;
+use App\Modules\Attendance\Support\TeamWeek;
 use App\Modules\Attendance\Support\WeekDigest;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Leave\Models\LeaveHoliday;
@@ -140,6 +142,20 @@ function anaWithoutSchedule(): void
 {
     AttendanceSchedule::query()->delete();
 }
+
+it('counts a night shift entered after midnight on the night it belongs to, in «Mi semana» and in the panel alike', function (): void {
+    AttendanceSchedule::query()->update([
+        'shift_type' => ShiftType::Night,
+        'minutes_by_weekday' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0],
+        'starts_by_weekday' => [1 => 1380, 2 => 1380, 3 => 1380, 4 => 1380, 5 => 1380, 6 => 1380, 7 => null],
+    ]);
+    weekPunch($this->ana, MarkType::Start, '2026-11-03 00:10');
+    weekPunch($this->ana, MarkType::End, '2026-11-03 07:00');
+    $week = WeekPeriod::ofDate(CarbonImmutable::parse('2026-11-02'), 'America/Mexico_City');
+
+    expect(array_map(fn (array $day): int => count($day['marks']), PersonWeek::of($this->ana->id, 'Ana López', $week, 'acme')['days']))->toBe([2, 0, 0, 0, 0, 0, 0])
+        ->and(TeamWeek::withDays([$this->ana->id], $week)[1][$this->ana->id])->toBe([410, 0, 0, 0, 0, 0, 0]);
+});
 
 describe('the page', function (): void {
     it('opens with nothing of anybody until a key signs', function (): void {

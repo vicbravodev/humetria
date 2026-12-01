@@ -28,8 +28,9 @@ final readonly class CloseDay
     public function handle(string $employeeId, CarbonImmutable $localDate, string $timezone): ?DayHours
     {
         $date = CarbonImmutable::parse($localDate->toDateString(), $timezone);
-        $marks = EffectiveMarks::byDay($employeeId, WeekPeriod::containing($date, $timezone))[$date->toDateString()] ?? [];
-        $schedule = ScheduleTimeline::of([$employeeId])->on($employeeId, $date);
+        $schedules = ScheduleTimeline::of([$employeeId]);
+        $marks = EffectiveMarks::byDay($employeeId, WeekPeriod::containing($date, $timezone), $schedules)[$date->toDateString()] ?? [];
+        $schedule = $schedules->on($employeeId, $date);
 
         if ($marks === [] && ($schedule?->minutes_by_weekday[$date->isoWeekday()] ?? 0) === 0) {
             return null;

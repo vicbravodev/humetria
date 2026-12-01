@@ -13,6 +13,7 @@ use App\Modules\Tenancy\Contracts\CompanyChannels;
 use App\Modules\Tenancy\Contracts\CompanyLimits;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
+use App\Modules\Tenancy\Contracts\CompanyTerm;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Contracts\GroupMinimums;
@@ -38,10 +39,13 @@ use App\Modules\Tenancy\Support\PendingInbox;
 use App\Modules\Tenancy\Support\ScreeningsPendingWork;
 use App\Modules\Tenancy\Support\TenantContext;
 use App\Modules\Tenancy\Support\TenantRegistry;
+use App\Modules\Tenancy\Support\TenantTerm;
 use Illuminate\Auth\Access\Response as AccessResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Log\Context\Repository;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -76,10 +80,14 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->bind(CompanyAccess::class, CompanyAccessReader::class);
         $this->app->bind(DemoCompanies::class, DemoCompanyRegistry::class);
         $this->app->bind(CompanyChannels::class, EloquentCompanyChannels::class);
+        $this->app->bind(CompanyTerm::class, TenantTerm::class);
     }
 
     public function boot(): void
     {
+        // A worker runs one job after another: each one reads roles and permissions in its own company, or in none.
+        Context::hydrated(fn (Repository $context) => $this->app->make(TenantContext::class)->adopt($context));
+
         // Only the superadmin manages companies, through Gate::before; everyone else gets a 404 that reveals nothing.
         Gate::define('manage-tenants', fn (User $user): AccessResponse => AccessResponse::denyAsNotFound());
 

@@ -165,6 +165,15 @@ describe('confirming', function (): void {
         expect(confirmWeek($this)->status)->toBe(WeekStatus::Confirmed);
     });
 
+    it('rejects a week with a day whose end was forgotten, though the days after it closed, with no Vacaciones y permisos', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+        weekMark($this->ana, MarkType::Start, '2026-11-04 08:00');
+        weekMark($this->ana, MarkType::Start, '2026-11-05 08:00');
+        weekMark($this->ana, MarkType::End, '2026-11-05 16:00');
+
+        expect(fn () => confirmWeek($this))->toThrow(fn (WeekRejected $e) => expect($e->reason)->toBe('day_open'));
+    });
+
     it('rejects a confirmation of a version of the week that changed since the person read it, changing nothing', function (): void {
         $seen = seenDigest($this);
         AttendanceMark::factory()->correcting(AttendanceMark::query()->where('type', MarkType::End)->sole())
