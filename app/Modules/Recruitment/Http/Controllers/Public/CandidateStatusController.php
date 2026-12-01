@@ -17,7 +17,6 @@ use App\Modules\Recruitment\Http\Requests\CandidateLinkRequest;
 use App\Modules\Recruitment\Jobs\SendCandidateLink;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
-use App\Modules\Recruitment\Models\DataRequest;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Support\CandidateLinks;
 use App\Modules\Recruitment\Support\CandidateStatusPage;
@@ -35,6 +34,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class CandidateStatusController
 {
+    private const string ACCESS_OVER = 'No guardamos su solicitud: su acceso a esta página venció. Vuelva a entrar con su enlace o pida uno nuevo.';
+
     public function __construct(private CandidateLinks $links) {}
 
     public function enter(Request $request, string $company, string $token): Response
@@ -95,13 +96,24 @@ final readonly class CandidateStatusController
 
     /**
      * An ARCO request from the personal link. The page sends the ones with the person's words in the background: no session
-     * keeps a validation error here, so those answer in JSON (422 when refused); the plain button follows the redirect.
+     * keeps a validation error here, so those answer in JSON (422 when refused, or when their hour is over); the plain button follows the redirect.
      */
     public function dataRequest(CandidateDataRequestRequest $request, string $company, FileDataRequest $file): RedirectResponse|JsonResponse
     {
-        $redirect = $this->asCandidate($request, $company, fn (Candidate $candidate): DataRequest => $file->handle($candidate, $request->type(), $request->details()));
+        $candidate = $this->links->candidate($request);
 
-        return $request->expectsJson() ? response()->json(['filed' => true], 201)->header('Cache-Control', 'no-store, private') : $redirect;
+        if ($candidate !== null) {
+            $file->handle($candidate, $request->type(), $request->details());
+        }
+
+        if (! $request->expectsJson()) {
+            return redirect()->route('careers.status.show', $company);
+        }
+
+        // Nothing was kept without their cookie: never say it was. The page shows it where it shows any refusal of the form.
+        return ($candidate === null
+            ? response()->json(['message' => self::ACCESS_OVER, 'errors' => ['details' => [self::ACCESS_OVER]]], 422)
+            : response()->json(['filed' => true], 201))->header('Cache-Control', 'no-store, private');
     }
 
     public function opposeAi(Request $request, string $company, OpposeAi $oppose): RedirectResponse
