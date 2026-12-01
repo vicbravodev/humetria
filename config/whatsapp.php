@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * WhatsApp (Cloud API de Meta): un número central de Humetria, plantillas UTILITY, solo salida.
+ * WhatsApp (Cloud API de Meta): un número central de Humetría, plantillas UTILITY y algunas que Meta tomó como MARKETING, solo salida.
  * docs/superpowers/specs/2026-11-18-whatsapp-channel.md. Cada valor marcado "Supuesto por confirmar (Victor)" es un supuesto.
  */
 /*

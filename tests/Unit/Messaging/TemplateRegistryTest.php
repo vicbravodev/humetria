@@ -30,6 +30,14 @@ it('registers the two invitation templates in es_MX with the category Meta gave 
     ['engagement_invite_v1', TemplateCategory::Marketing],
 ]);
 
+it('enables every registered template but proof_code_v1, which waits for Meta, and nothing it does not register', function (): void {
+    $registered = array_keys((new TemplateRegistry)->all());
+    $enabled = config()->array('whatsapp.templates.enabled');
+
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1'])
+        ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
+});
+
 it('keeps the approved texts of the catalog, word for word', function (): void {
     $registry = new TemplateRegistry;
     $survey = $registry->get('survey_invite_v1');
