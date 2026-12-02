@@ -45,7 +45,7 @@ export default function SchedulePeople({
                             ? '1 persona no tiene horario.'
                             : `${counts.unscheduled} personas no tienen horario.`}
                     </strong>{' '}
-                    Sin horario se cuentan 8 h cada día y ningún día de
+                    Sin horario se cuentan 8 h cada día y el domingo de
                     descanso: sus horas extra pueden salir de más. Elígelas y
                     fíjales uno en un solo paso.
                 </Notice>
