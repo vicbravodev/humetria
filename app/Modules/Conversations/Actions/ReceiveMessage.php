@@ -39,6 +39,8 @@ final class ReceiveMessage
         'Prefiero una llamada' => '¿A qué hora te llamamos?',
     ];
 
+    public function __construct(private readonly NotifyTeam $notifyTeam) {}
+
     public function handle(InboundChatMessage $message): ChatReceipt
     {
         $conversation = Conversation::query()
@@ -74,6 +76,7 @@ final class ReceiveMessage
         }
 
         $this->touch($conversation, $message, $occurredAt);
+        $this->notifyTeam->handle($conversation);
 
         // A closed conversation (the person said STOP, now or before) gets nothing by itself.
         if ($type === MessageType::Button && $conversation->closed_at === null) {
