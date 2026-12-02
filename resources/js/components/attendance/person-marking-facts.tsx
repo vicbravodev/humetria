@@ -7,7 +7,7 @@ export default function PersonMarkingFacts({
 }: Pick<AttendancePersonProps, 'device' | 'agreementVersion'>) {
     return (
         <div className="grid gap-4 md:grid-cols-2">
-            <section className="flex flex-col gap-1 card p-4 md:p-6">
+            <section className="flex flex-col gap-1 card p-6">
                 <h2 className="text-card-title">Cómo marca</h2>
                 <p className="text-sm text-muted-foreground">
                     {device
@@ -15,7 +15,7 @@ export default function PersonMarkingFacts({
                         : 'Aún no vincula su teléfono: no puede marcar hasta hacerlo.'}
                 </p>
             </section>
-            <section className="flex flex-col gap-1 card p-4 md:p-6">
+            <section className="flex flex-col gap-1 card p-6">
                 <h2 className="text-card-title">Acuerdo del registro</h2>
                 <p className="text-sm text-muted-foreground">
                     {agreementVersion === null

@@ -40,7 +40,7 @@ export default function PersonSchedule({
 
     return (
         <div className="flex flex-col gap-6">
-            <section className="flex flex-col gap-4 card p-4 md:p-6">
+            <section className="flex flex-col gap-4 card p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex flex-col gap-1">
                         <h2 className="text-h3">
