@@ -22,6 +22,7 @@ use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use App\Modules\Messaging\Support\TemplateRegistry;
+use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Support\Header;
@@ -448,4 +449,26 @@ it('opens a conversation by its own address', function (): void {
 
     $this->actingAs(superadmin())->get(route('conversations.open', $conversation))
         ->assertRedirect(route('conversations.index', ['c' => $conversation->id]));
+});
+
+it('shares the count of unread conversations with whoever attends them, after the page, without opening the page again', function (): void {
+    screenChat();
+    writtenTo();
+
+    $page = $this->actingAs(superadmin())->get(route('demo-requests.index'))->viewData('page');
+    expect($page['props'])->not->toHaveKey('conversations')
+        ->and($page['deferredProps']['conversations'])->toBe(['conversations']);
+
+    $this->get(route('demo-requests.index'), [...partialScreen('conversations'), Header::PARTIAL_COMPONENT => 'demos/index'])
+        ->assertOk()
+        ->assertJsonPath('props.conversations', ['unread' => 1])
+        ->assertJsonMissingPath('props.counts');
+});
+
+it('shares nothing of the conversations with anyone who does not attend them', function (): void {
+    $tenant = Tenant::factory()->create();
+
+    $page = $this->actingAs(ownerOf($tenant))->get(route('tenant.dashboard', $tenant))->viewData('page');
+    expect($page['props'])->not->toHaveKey('conversations')
+        ->and($page['deferredProps'] ?? [])->not->toHaveKey('conversations');
 });

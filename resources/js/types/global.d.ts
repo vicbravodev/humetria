@@ -62,6 +62,8 @@ declare module '@inertiajs/core' {
             /** White label: the logo, name and accent of the company of the page; null outside one, absent on the pages that share almost nothing (the public channel, the workers' page). */
             brand?: Brand | null;
             sidebarOpen: boolean;
+            /** Unread WhatsApp conversations, for the console's menu: only to whoever attends them, loaded after the page (read it with useConversationsUnread). */
+            conversations?: { unread: number };
             [key: string]: unknown;
         };
         flashDataType: {

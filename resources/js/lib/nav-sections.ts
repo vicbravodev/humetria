@@ -33,6 +33,8 @@ type Options = {
     pending?: number | null | undefined;
     /** What the company's own pages are called in the trail: the company's name. */
     home?: string;
+    /** Unread WhatsApp conversations, for whoever attends them (useConversationsUnread); null for anyone else (no entry). */
+    conversations?: number | null | undefined;
 };
 
 /** Each group by area of HR, in the menu's order, with what the role may open in it. */
@@ -62,6 +64,7 @@ export function navSections({
     inCourse = 0,
     pending = null,
     home = 'Humetría',
+    conversations = null,
 }: Options): NavSection[] {
     const sections: NavSection[] = [
         {
@@ -79,7 +82,7 @@ export function navSections({
             label: NAV_GROUPS[key],
             items,
         })),
-        ...staffSections(tenant, isStaff, isSuperadmin),
+        ...staffSections(tenant, isStaff, { isSuperadmin, conversations }),
     ];
 
     return sections.filter((section) => section.items.length > 0);
@@ -89,7 +92,10 @@ export function navSections({
 function staffSections(
     tenant: NavTenant | null,
     isStaff: boolean,
-    isSuperadmin: boolean,
+    {
+        isSuperadmin,
+        conversations,
+    }: { isSuperadmin: boolean; conversations: number | null },
 ): NavSection[] {
     if (!isStaff) {
         return [];
@@ -116,7 +122,7 @@ function staffSections(
             key: 'sales',
             icon: HandCoins,
             label: 'Ventas',
-            items: salesNavItems(isSuperadmin),
+            items: salesNavItems(isSuperadmin, conversations),
         },
         {
             key: 'platform',

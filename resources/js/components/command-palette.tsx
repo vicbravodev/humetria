@@ -16,6 +16,7 @@ import {
 import { matchCommands, moveActive } from '@/lib/commands';
 import { paletteCommands } from '@/lib/palette-commands';
 import { usePendingCount } from '@/hooks/use-pending-count';
+import { useConversationsUnread } from '@/hooks/use-conversations-unread';
 
 const RESULTS = 'command-results';
 
@@ -47,6 +48,7 @@ export function CommandPalette() {
     const open = useCommandPaletteOpen();
     const { auth, impersonator, tenant: current } = usePage().props;
     const pending = usePendingCount();
+    const conversations = useConversationsUnread();
     const tenant = useNavTenant();
     const { state, toggleSidebar } = useSidebar();
     const { updateAppearance } = useAppearance();
@@ -60,6 +62,7 @@ export function CommandPalette() {
             tenant,
             writing: current?.can,
             pending,
+            conversations,
             sidebarExpanded: state === 'expanded',
             impersonating: impersonator !== null,
             actions: {

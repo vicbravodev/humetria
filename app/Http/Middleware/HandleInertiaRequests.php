@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Http\Impersonation;
 use App\Models\User;
 use App\Modules\Campaigns\Contracts\OpenCampaigns;
+use App\Modules\Conversations\Contracts\ConversationBadges;
 use App\Modules\Demos\Contracts\DemoGuide;
 use App\Modules\FirstSteps\Contracts\FirstSteps;
 use App\Modules\Tenancy\Contracts\CompanyBranding;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Inertia\Support\Header;
 use stdClass;
 
 final class HandleInertiaRequests extends Middleware
@@ -30,6 +32,9 @@ final class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
+    /** The shared prop, and its deferred group, of the unread conversations. */
+    public const string CONVERSATIONS = 'conversations';
+
     /**
      * Every page under /admin (the panel and its login) is kept encrypted in the browser's history: once the person signs
      * out (or opens modo tableta) the key is forgotten, and «Atrás» asks the server again instead of showing the panel to
@@ -41,7 +46,27 @@ final class HandleInertiaRequests extends Middleware
     {
         Inertia::encryptHistory($request->is('admin', 'admin/*'));
 
-        return parent::handle($request, $next);
+        return parent::handle($request, fn (Request $request): mixed => $this->answersUnreadConversations($request)
+            ? Inertia::render($request->header(Header::PARTIAL_COMPONENT, ''))->toResponse($request)
+            : $next($request));
+    }
+
+    /**
+     * The load of the menu's count of unread conversations, which comes after each page of whoever attends them (share()): it is
+     * answered from the shared props alone, without opening the page again, so what a page records when seen happens once.
+     */
+    private function answersUnreadConversations(Request $request): bool
+    {
+        return $request->isMethod('GET')
+            && $request->inertia()
+            && $request->header(Header::PARTIAL_ONLY) === self::CONVERSATIONS
+            && is_string($request->header(Header::PARTIAL_COMPONENT))
+            && $this->attendsConversations($request);
+    }
+
+    private function attendsConversations(Request $request): bool
+    {
+        return $request->user()?->can('attend-conversations') ?? false;
     }
 
     /**
@@ -101,6 +126,8 @@ final class HandleInertiaRequests extends Middleware
             // only as the "hecho con humetría" seal.
             'brand' => fn (): ?CompanyBrand => app(CompanyBranding::class)->current(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // How many conversations of WhatsApp wait unread, for the console's menu: only to whoever attends them, after the page.
+            ...($this->attendsConversations($request) ? [self::CONVERSATIONS => Inertia::defer(fn (): array => ['unread' => app(ConversationBadges::class)->unreadTotal()], self::CONVERSATIONS)] : []),
         ];
     }
 
