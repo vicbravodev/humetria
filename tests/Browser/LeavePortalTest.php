@@ -271,6 +271,23 @@ it('says why dates cannot be asked as soon as they are picked', function (): voi
         ->assertDontSee('días laborables.');
 });
 
+it('tells the person in usted that days before they were hired cannot be asked (criterio C-04)', function (): void {
+    $portal = leaveVacationsPortal();
+    $portal['ana']->update(['hired_on' => '2026-11-10']);
+
+    visitPage('leave/portal', $portal['url'], mobile: true, reach: $portal['enter'])
+        ->press('Pedir días')
+        ->click('#leave-starts-on')
+        ->click('[data-state="open"] [data-day="2026-11-04"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#leave-ends-on')
+        ->click('[data-state="open"] [data-day="2026-11-05"] button')
+        ->assertScript(calendarClosed(), true)
+        ->assertSee('Esas fechas son anteriores a su ingreso.')
+        ->screenshot(filename: 'leave-before-hire-portal')
+        ->assertNoJavaScriptErrors();
+});
+
 it('lets a person ask for a leave of the company, which uses none of their days', function (): void {
     $portal = leaveVacationsPortal();
     LeaveType::factory()->create(['tenant_id' => $portal['ana']->tenant_id, 'name' => 'Paternidad']);

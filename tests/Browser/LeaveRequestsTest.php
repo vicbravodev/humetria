@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Leave\Models\LeaveEntitlement;
+use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveSetting;
+use App\Modules\Leave\Models\LeaveTermination;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Organization\EmployeeFactory;
@@ -165,4 +169,45 @@ it('does not offer a viewer to record, answer or correct', function (): void {
         ->assertDontSee('Registrar a nombre de alguien')
         ->assertDontSee('Cancelar solicitud')
         ->assertDontSee('Aprobar');
+});
+
+it('tells RH that nobody can have been away before they were hired (criterio C-04)', function (): void {
+    $queue = leaveRequestsPanel();
+    Employee::query()->where('name', 'Ana Solís')->update(['hired_on' => '2026-11-04']);
+
+    visitPage('leave/requests', "{$queue['url']}?tab=approved")
+        ->press('Registrar a nombre de alguien')
+        ->click('#record-person')
+        ->type('[role="combobox"][aria-controls="record-person-options"]', 'ana')
+        ->click('[role="option"]:has-text("Ana Solís")')
+        ->assertScript(calendarClosed(), true)
+        ->click('#record-starts-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('#record-ends-on')
+        ->click('[data-state="open"] [data-day="2026-11-03"] button')
+        ->press('Registrar solicitud')
+        ->assertSee('anteriores al ingreso de la persona')
+        // An error under one day does not push the other: both fields stay on the same line.
+        ->assertScript('() => document.querySelector("#record-starts-on").getBoundingClientRect().top === document.querySelector("#record-ends-on").getBoundingClientRect().top', true)
+        ->screenshot(filename: 'leave-before-hire-panel')
+        ->assertNoJavaScriptErrors();
+});
+
+it('refuses to cancel days a settled finiquito already paid, saying so (criterio C-07)', function (): void {
+    $queue = leaveRequestsPanel();
+    $request = LeaveRequest::query()->whereNotNull('escalated_at')->firstOrFail();
+    $request->update(['status' => 'approved', 'decided_at' => now(), 'escalated_at' => null, 'escalation_reason' => null]);
+    $period = LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $queue['tenant']->id, 'employee_id' => $request->employee_id, 'years_of_service' => 1, 'anniversary_on' => '2026-03-15', 'statutory_days' => 14]);
+    LeaveEntry::factory()->of($period)->taken(5)->create(['leave_request_id' => $request->id]);
+    LeaveTermination::factory()->create(['tenant_id' => $queue['tenant']->id, 'employee_id' => $request->employee_id, 'terminated_on' => '2026-12-31', 'settled_at' => now(), 'settled_by' => User::query()->firstOrFail()->id]);
+
+    visitPage('leave/requests', "{$queue['url']}?tab=approved")
+        ->press('Cancelar solicitud')
+        ->click('[role=dialog] button:has-text("Sí, cancelar solicitud")')
+        ->assertSee('Esta solicitud ya no se puede cancelar.')
+        ->screenshot(filename: 'leave-cancel-after-settlement')
+        ->assertNoJavaScriptErrors();
+
+    expect($request->fresh()?->status->value)->toBe('approved');
 });
