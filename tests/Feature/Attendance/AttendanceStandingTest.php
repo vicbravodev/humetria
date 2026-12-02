@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Data\AttendanceSetup;
 use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -12,6 +14,7 @@ use App\Modules\Attendance\Support\CompanyAttendanceStanding;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
 
 mutates(CompanyAttendanceStanding::class);
 
@@ -69,12 +72,38 @@ it('counts the weeks disputed and waiting for RH, of anyone and any week, never 
 
 it('counts the marks made without a connection that need RH, with flags or from over 7 days ago, never of another company', function (): void {
     Tests\Support\OfflineDeliveries::accepted(offlinePerson($this->a), '2026-11-02 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
-    Tests\Support\OfflineDeliveries::accepted(offlinePerson($this->a), '2026-11-02 09:01', receivedAt: Carbon\CarbonImmutable::now()->subDays(8));
-    Tests\Support\OfflineDeliveries::accepted(offlinePerson($this->a), '2026-11-02 09:02', receivedAt: Carbon\CarbonImmutable::now()->subDays(6));
+    Tests\Support\OfflineDeliveries::accepted(offlinePerson($this->a), '2026-11-02 09:01', receivedAt: CarbonImmutable::now()->subDays(8));
+    Tests\Support\OfflineDeliveries::accepted(offlinePerson($this->a), '2026-11-02 09:02', receivedAt: CarbonImmutable::now()->subDays(6));
     Tests\Support\OfflineDeliveries::accepted(offlinePerson($this->b), '2026-11-02 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
     workIn($this->a);
 
     expect($this->standing->current()->offlineNeedsReview)->toBe(2);
+});
+
+it('tells Humi today in each center\'s zone and this week\'s overtime against the year\'s cap, in counts, never of another company', function (): void {
+    // Tuesday 1 December 2026 at 12:00 in Mexico City; the week of 30 November.
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+    $center = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    $starts = [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null];
+    [$waited, $late, $tired, $busy] = Employee::factory()->count(4)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id])->all();
+    foreach ([$waited, $late] as $person) {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'starts_by_weekday' => $starts]);
+    }
+    $mark = fn (Employee $person, MarkType $type, string $local) => AttendanceMark::factory()->create([
+        'tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $center->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+    ]);
+    $mark($late, MarkType::Start, '2026-12-01 08:40');
+    // Yesterday's day of `$tired` never ended; `$busy` worked 15 h on Monday: 7 h of overtime, near the 9 h of 2026 (80 % is 7 h 12 min).
+    $mark($tired, MarkType::Start, '2026-11-30 07:00');
+    $mark($busy, MarkType::Start, '2026-11-30 06:00');
+    $mark($busy, MarkType::End, '2026-11-30 21:15');
+    $stranger = Employee::factory()->create(['tenant_id' => $this->b->id, 'work_center_id' => WorkCenter::factory()->for($this->b)->create()->id]);
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->b->id, 'employee_id' => $stranger->id, 'starts_by_weekday' => $starts]);
+    workIn($this->a);
+
+    expect($this->standing->current())->toMatchObject([
+        'notArrivedToday' => 1, 'lateToday' => 1, 'openYesterday' => 1, 'nearOvertimeCap' => 1, 'overOvertimeCap' => 0,
+    ]);
 });
 
 function offlinePerson(Tenant $tenant): Employee

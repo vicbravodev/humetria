@@ -17,14 +17,23 @@ use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
 
-/** The counts of «Puesta en marcha» (who has no schedule in effect today), of the queue of corrections, of the disputed weeks and of the marks made without a connection that need review, in seven queries whatever the size of the company. */
+/**
+ * The counts of «Puesta en marcha» (who has no schedule in effect today), of the queue of corrections, of the disputed weeks,
+ * of the marks made without a connection that need review, of «Hoy» (TodayAtWork) and of this week's overtime against the
+ * year's cap, in a fixed number of queries whatever the size of the company.
+ */
 final readonly class CompanyAttendanceStanding implements AttendanceStanding
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today) {}
 
     public function current(): AttendanceSetup
     {
-        $people = PanelScope::of($this->workCenters, $this->roster, null)->people;
+        $panel = PanelScope::of($this->workCenters, $this->roster, null);
+        $people = $panel->people;
+        $today = $this->today->of($panel->byCenter);
+        // This week, in the company's zone, as the overview reads it.
+        $week = WeekPeriod::containing(CarbonImmutable::now(), $this->timezones->forTenant());
+        $cap = TeamWeek::capCounts(TeamWeek::summaries($people, $week), LegalLimits::yearOfWeek($week->start()));
 
         return new AttendanceSetup(
             AttendancePolicy::query()->exists(),
@@ -32,6 +41,11 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
             CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count(),
             WeeklyConfirmation::query()->where('status', WeekStatus::Disputed)->count(),
             OfflineMarkPages::needsReviewCount(),
+            $today['notArrived'],
+            $today['late'],
+            $today['openYesterday'],
+            $cap['near'],
+            $cap['over'],
         );
     }
 }

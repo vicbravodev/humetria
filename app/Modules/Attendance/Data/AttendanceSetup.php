@@ -8,7 +8,10 @@ namespace App\Modules\Attendance\Data;
  * `policyReviewed` says RH saved the company's policy («Puesta en marcha»); `unscheduled` counts the active people of the
  * centers in use without a schedule; `pendingCorrections` the requests to correct a mark that wait for RH; `disputedWeeks`
  * the weeks people disputed that wait for RH to resolve them, of any week; `offlineNeedsReview` the marks made without a
- * connection that nobody reviewed and have flags or arrived over a week ago (a count, never whose).
+ * connection that nobody reviewed and have flags or arrived over a week ago (a count, never whose). Of today, in each
+ * center's zone: `notArrivedToday` whose start time and tolerance passed with no start, `lateToday` who started past them,
+ * `openYesterday` yesterday's days left with no end (TodayAtWork). Of this week: `nearOvertimeCap` the people from 80 % of
+ * the year's weekly cap of overtime, `overOvertimeCap` those over it (criterio 2.3).
  */
 final readonly class AttendanceSetup
 {
@@ -18,5 +21,10 @@ final readonly class AttendanceSetup
         public int $pendingCorrections,
         public int $disputedWeeks = 0,
         public int $offlineNeedsReview = 0,
+        public int $notArrivedToday = 0,
+        public int $lateToday = 0,
+        public int $openYesterday = 0,
+        public int $nearOvertimeCap = 0,
+        public int $overOvertimeCap = 0,
     ) {}
 }

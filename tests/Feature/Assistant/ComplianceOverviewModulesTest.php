@@ -431,6 +431,45 @@ it('sends to the setup while someone lacks a schedule, and puts attendance up to
     ]);
 });
 
+it('tells today and this week\'s overtime against the cap in counts, without making attendance wait on them nor changing where it sends', function (): void {
+    // Tuesday 1 December 2026 at 12:00 in Mexico City.
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $center = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    $people = Employee::factory()->count(4)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    $mark = fn (Employee $person, App\Modules\Attendance\Enums\MarkType $type, string $local) => App\Modules\Attendance\Models\AttendanceMark::factory()->create([
+        'tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $center->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+    ]);
+    foreach ($people as $person) {
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+    }
+    // Two have not arrived; one came at 08:40 and forgot to end yesterday; one worked 15 h 15 min on Monday: 7 h 15 min of overtime, near the 9 h of 2026.
+    $mark($people[2], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 07:00');
+    $mark($people[2], App\Modules\Attendance\Enums\MarkType::Start, '2026-12-01 08:40');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 06:00');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::End, '2026-11-30 21:15');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-12-01 08:00');
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todas las personas tienen horario y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. Esta semana 1 persona está cerca del tope semanal de horas extra.',
+        'link' => "/admin/{$this->a->slug}/attendance",
+    ]);
+
+    App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $people[0]->id]);
+    // Two hours more on Monday night: 9 h 15 min of overtime, over the cap.
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 21:30');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::End, '2026-11-30 23:30');
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'pending',
+        'summary' => 'Hay 1 solicitud de corrección por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana.',
+        'link' => "/admin/{$this->a->slug}/attendance/corrections",
+    ]);
+});
+
 describe('marks made without a connection', function (): void {
     /** A company with its policy and one person with a schedule: only what the test adds is left to attend. */
     function attendanceReady(object $test): Employee
