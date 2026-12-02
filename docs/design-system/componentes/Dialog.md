@@ -25,7 +25,8 @@ que el servidor rechazó, como la contraseña que pide «Eliminar cuenta» (`ton
 - Un `FormDialog` con cambios pregunta «¿Descartar los cambios?» antes de cerrarse, como `FormSheet` (`Sheet.md`).
 - Fondo `popover`, radio `radius-xl`, `shadow-float`, velo oscuro al 48 % con la página desenfocada 4 px detrás (`backdrop-blur-[4px]`). Título en 20/28 y 600. El botón de
   cerrar, a 8 px del borde, redondea 6 px (14 − 1 − 8).
-- Las acciones van en una franja a todo lo ancho (`DialogFooter`), sobre `muted` y bajo un divisor.
+- Las acciones van en una franja a todo lo ancho (`DialogFooter`), sobre `muted` y bajo un divisor. En el celular la franja
+  queda fija al ras del borde inferior del diálogo.
 - Entra con un desvanecido y desde `scale(0.96)` en 200 ms; sale en 150 ms. Se abre centrado, pero **nace de su botón**:
   empieza 10 px hacia el lado de lo que lo abrió y sale hacia allá (`lib/dialog-origin.ts`). «Lanzar e invitar» es el único
   botón que se transforma en su diálogo (View Transitions). Con movimiento reducido solo se desvanece.

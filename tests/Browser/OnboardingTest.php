@@ -149,6 +149,16 @@ it('opens again what was already reviewed, with only its download', function () 
         ->assertDontSeeIn('[role="dialog"]', 'Rechazar');
 });
 
+it('keeps the actions of a dialog flush with its bottom edge on a phone', function (): void {
+    $page = visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}", mobile: true)
+        ->press('Rechazar')
+        ->assertSee('No se lee')
+        ->wait(1);
+
+    // Only the 1 px border of the dialog under the footer.
+    $page->assertScript('() => { const box = document.querySelector("[role=dialog]"); return Math.abs(box.getBoundingClientRect().bottom - box.querySelector("[data-slot=dialog-footer]").getBoundingClientRect().bottom) <= 1.5; }', true);
+});
+
 it('says so when the photo cannot be shown, and tries again', function () use ($painted): void {
     $url = onboardingBrowserSetup($this);
     handedIn($this->document, 'image/png', 'not a picture');
