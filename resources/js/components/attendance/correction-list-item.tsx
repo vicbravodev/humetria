@@ -29,7 +29,7 @@ function showRequest(): void {
 
 /**
  * One request of the queue, the whole row a link: who, what they ask from what to what, and how long it waits with what
- * that wait means (new, blocking the person's week, more than three days); once resolved, how it ended.
+ * that wait means (new, waiting, more than three days); once resolved, how it ended.
  */
 export default function CorrectionListItem({
     correction,

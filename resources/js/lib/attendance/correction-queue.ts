@@ -23,7 +23,7 @@ export function waitText(days: number): string {
     return days === 1 ? '1 día' : `${days} días`;
 }
 
-/** What the wait means: new today, blocking the person's week, or waiting more than three days. */
+/** What the wait means: new today, waiting, or waiting more than three days (a pending request does not block the week). */
 export function waitUrgency(days: number): {
     label: string;
     variant: 'secondary' | 'warning' | 'destructive';
@@ -34,7 +34,7 @@ export function waitUrgency(days: number): {
 
     return days > URGENT_AFTER_DAYS
         ? { label: `Más de ${URGENT_AFTER_DAYS} días`, variant: 'destructive' }
-        : { label: 'Bloquea su semana', variant: 'warning' };
+        : { label: 'En espera', variant: 'warning' };
 }
 
 /** «Agregar su entrada del jue 26» and «Sin entrada → 09:00», or «Corregir su salida del vie 27» and «17:00 → 18:05». */

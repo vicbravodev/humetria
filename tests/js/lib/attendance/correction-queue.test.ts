@@ -24,13 +24,13 @@ describe('waitUrgency', () => {
         });
     });
 
-    it('says a request blocks its week up to three days', () => {
+    it('says a request waits, without alarm, up to three days', () => {
         expect(waitUrgency(1)).toEqual({
-            label: 'Bloquea su semana',
+            label: 'En espera',
             variant: 'warning',
         });
         expect(waitUrgency(3)).toEqual({
-            label: 'Bloquea su semana',
+            label: 'En espera',
             variant: 'warning',
         });
     });
