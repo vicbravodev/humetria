@@ -79,10 +79,11 @@ Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications', 
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/move', [PipelineController::class, 'move'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.move');
 Route::post('admin/{tenant:slug}/recruitment/vacancies/{vacancy}/applications/reject', [PipelineController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('vacancy')->name('tenant.recruitment.applications.reject');
 
-// The interviews of an application, for whoever reviews candidates: scheduling one and moving it, each time with its
+// The interviews of an application, for whoever reviews candidates: scheduling one, moving it and cancelling it, each time with its
 // invitation (.ics) to the candidate and to each interviewer; and the scorecard of whoever interviewed.
 Route::post('admin/{tenant:slug}/recruitment/applications/{application}/interviews', [InterviewController::class, 'store'])->where('tenant', $notReserved)->whereUuid('application')->name('tenant.recruitment.applications.interviews.store');
 Route::put('admin/{tenant:slug}/recruitment/interviews/{interview}', [InterviewController::class, 'update'])->where('tenant', $notReserved)->whereUuid('interview')->name('tenant.recruitment.applications.interviews.update');
+Route::post('admin/{tenant:slug}/recruitment/interviews/{interview}/cancel', [InterviewController::class, 'cancel'])->where('tenant', $notReserved)->whereUuid('interview')->name('tenant.recruitment.applications.interviews.cancel');
 // The scorecard of a member of the panel who interviewed: sent once, fixed after.
 Route::post('admin/{tenant:slug}/recruitment/interviews/{interview}/scorecard', [InterviewController::class, 'scorecard'])->where('tenant', $notReserved)->whereUuid('interview')->name('tenant.recruitment.applications.scorecards.store');
 

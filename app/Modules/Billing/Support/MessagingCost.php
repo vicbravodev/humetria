@@ -8,12 +8,13 @@ use Carbon\CarbonImmutable;
 use LogicException;
 
 /**
- * Meta's cost of a WhatsApp message on a date (the entry of `billing.whatsapp.costs` in force) and the price charged to the
- * company: the cost plus the margin, rounded up to the next micro.
+ * Meta's cost of a WhatsApp message of a template category on a date (the entry of `billing.whatsapp.costs` of that category in
+ * force; an entry without a category is UTILITY) and the price charged to the company: the cost plus the margin, rounded up to the
+ * next micro.
  */
 final class MessagingCost
 {
-    public function at(CarbonImmutable $when): UnitCost
+    public function at(CarbonImmutable $when, string $category = 'UTILITY'): UnitCost
     {
         $inForce = null;
 
@@ -22,13 +23,17 @@ final class MessagingCost
                 throw new LogicException('billing.whatsapp.costs entries need from, currency and unit_cost_micros.');
             }
 
+            if (($entry['category'] ?? 'UTILITY') !== $category) {
+                continue;
+            }
+
             if (CarbonImmutable::parse($entry['from'], config()->string('app.display_timezone'))->lessThanOrEqualTo($when) && ($inForce === null || $entry['from'] > $inForce['from'])) {
                 $inForce = ['from' => $entry['from'], 'currency' => $entry['currency'], 'cost' => $entry['unit_cost_micros']];
             }
         }
 
         if ($inForce === null) {
-            throw new LogicException('No WhatsApp cost is in force on '.$when->toDateString().'.');
+            throw new LogicException("No WhatsApp {$category} cost is in force on ".$when->toDateString().'.');
         }
 
         $multiplier = 100 + config()->integer('billing.whatsapp.margin_percent');

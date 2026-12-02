@@ -6,7 +6,6 @@ use App\Modules\Attendance\Actions\CloseDays;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Events\DayClosed;
 use App\Modules\Attendance\Jobs\SendMissingExit;
-use App\Modules\Attendance\Listeners\MailUndeliveredNotice;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\MissingExitNotice;
@@ -14,7 +13,6 @@ use App\Modules\Attendance\Notifications\MissingExit;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Carbon\CarbonImmutable;
@@ -55,7 +53,7 @@ it('claims the day once and queues one notice, after the commit, with two more t
     $claim = MissingExitNotice::query()->sole();
     expect($claim->employee_id)->toBe($this->ana->id)->and($claim->date->toDateString())->toBe('2026-11-09')->and($claim->tenant_id)->toBe($this->tenant->id);
     Queue::assertPushedTimes(SendMissingExit::class, 1);
-    Queue::assertPushed(SendMissingExit::class, fn (SendMissingExit $job): bool => $job->tenantId === $this->tenant->id && $job->noticeId === $claim->id && ! $job->mailOnly
+    Queue::assertPushed(SendMissingExit::class, fn (SendMissingExit $job): bool => $job->tenantId === $this->tenant->id && $job->noticeId === $claim->id
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
@@ -100,7 +98,7 @@ it('tells the person by WhatsApp the day with no exit, whose button opens their 
         ->and(SentNotice::query()->sole()->route_name)->toBe('attendance.device.week.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($claim->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(MissingExit::class, 0);
+    Notification::assertSentOnDemandTimes(MissingExit::class, 1);
 });
 
 it('mails who has no mobile, as usted, the day with no exit and where to ask for the correction', function (): void {
@@ -128,7 +126,6 @@ it('tells nobody who left, of an id that is no notice or in a company that may n
     $id = $arrange($this, claimMissingExit($this));
 
     app()->call([new SendMissingExit($this->tenant->id, $id), 'handle']);
-    app()->call([new SendMissingExit($this->tenant->id, $id, mailOnly: true), 'handle']);
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
@@ -146,13 +143,14 @@ it('tells nobody who left, of an id that is no notice or in a company that may n
     }],
 ]);
 
-it('mails the notice when its WhatsApp could not be delivered', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
     $claim = claimMissingExit($this);
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'attendance_missing_exit_v1', $claim->id, $this->ana->id));
 
-    Queue::assertPushed(SendMissingExit::class, fn (SendMissingExit $job): bool => $job->noticeId === $claim->id && $job->mailOnly);
-    app()->call([new SendMissingExit($this->tenant->id, $claim->id, mailOnly: true), 'handle']);
+    app()->call([new SendMissingExit($this->tenant->id, $claim->id), 'handle']);
+    failWhatsAppNotices();
 
-    expect(whatsAppNotices())->toBe([]);
+    // Only the notice the action queued: nothing asks for the mail again.
+    Queue::assertPushed(SendMissingExit::class, 1);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(MissingExit::class, 1);
 });

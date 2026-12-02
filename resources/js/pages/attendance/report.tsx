@@ -27,7 +27,7 @@ export default function AttendanceReport(props: AttendanceReportProps) {
     return (
         <>
             <Head title="Reporte para la autoridad · Asistencia" />
-            <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
+            <div className="attendance-report-print flex w-full flex-col gap-8 px-4 py-6 [page:attendance-report] md:px-10 md:py-8 print:max-w-none print:p-0">
                 <PageHeader
                     caption={center?.name ?? 'Registro de jornada'}
                     title="Reporte para la autoridad"

@@ -444,6 +444,17 @@ section('the scorecard from the portal', function (): void {
         $this->from($page)->post(route('portal.hiring.scorecards.store', [$slug, $this->interview->id]), ['scores' => [$this->question->id => 1], 'recommendation' => 'no'])->assertSessionHasErrors('recommendation');
     });
 
+    it('a cancelled interview takes no scorecard from the portal: 404', function (): void {
+        hiringTeam($this);
+        $slug = asPerson($this->boss->id);
+        $this->interview->update(['cancelled_at' => now()]);
+
+        $this->post(route('portal.hiring.scorecards.store', [$slug, $this->interview->id]), ['scores' => [$this->question->id => 3], 'recommendation' => 'yes'])->assertNotFound();
+
+        workIn($this->a);
+        expect(Scorecard::query()->count())->toBe(0);
+    });
+
     it('only someone on the interview scores it', function (): void {
         hiringTeam($this);
         $sofias = hiringInterview($this->sofia, ["user:{$this->laura->id}"]);

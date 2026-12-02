@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * Counts WhatsApp as the design says (D4): a message is charged when Meta accepts it, from the hold its launch made; a message that
- * fails gives its hold back. The line keeps Meta's unit cost and the price charged.
+ * fails gives its hold back. The line keeps Meta's unit cost of the message's category and the price charged.
  */
 final readonly class CountWhatsApp
 {
@@ -30,7 +30,7 @@ final readonly class CountWhatsApp
             return;
         }
 
-        $this->record->handle($event->tenantId, UsageMeter::WHATSAPP, 1, $event->deliveryId, fromHold: true, cost: $this->costs->at(CarbonImmutable::now()));
+        $this->record->handle($event->tenantId, UsageMeter::WHATSAPP, 1, $event->deliveryId, fromHold: true, cost: $this->costs->at(CarbonImmutable::now(), $event->category));
     }
 
     public function failed(WhatsAppMessageFailed $event): void

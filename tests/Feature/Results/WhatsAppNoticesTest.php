@@ -7,21 +7,19 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Responses\Models\TraumaScreening;
 use App\Modules\Results\Enums\HowTold;
 use App\Modules\Results\Jobs\SendSupportNotice;
-use App\Modules\Results\Listeners\MailUndeliveredNotice;
 use App\Modules\Results\Models\ScreeningReferral;
 use App\Modules\Results\Notifications\SupportWaiting;
 use App\Modules\Tenancy\Models\WorkCenter;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendSupportNotice::class, MailUndeliveredNotice::class);
+mutates(SendSupportNotice::class);
 
 /*
- * The message a channeled person has waiting in their portal (Guía I) reaches them through the channel the company put first for
- * them: by WhatsApp, a notice that says only that something waits; by mail, the email as always. A WhatsApp that fails becomes it.
+ * The message a channeled person has waiting in their portal (Guía I) reaches them by mail, as always, and also by WhatsApp when
+ * the company reaches them there (decision 1): a notice that says only that something waits. A failed WhatsApp asks nothing more.
  */
 
 beforeEach(function (): void {
@@ -42,7 +40,7 @@ it('tells the person a message waits in their portal by WhatsApp, with nothing o
         ->and(SentNotice::query()->sole()->route_name)->toBe('portal.support.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($this->referral->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(SupportWaiting::class, 0);
+    Notification::assertSentOnDemandTimes(SupportWaiting::class, 1);
 });
 
 it('mails who has no mobile, as always, and tells nobody who was told in person', function (): void {
@@ -58,18 +56,11 @@ it('mails who has no mobile, as always, and tells nobody who was told in person'
     Notification::assertSentOnDemand(SupportWaiting::class, fn (SupportWaiting $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
 });
 
-it('mails the notice when its WhatsApp could not be delivered', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'support_waiting_v1', $this->referral->id, $this->ana->id));
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
+    app()->call([new SendSupportNotice($this->tenant->id, $this->referral->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(SendSupportNotice::class, fn (SendSupportNotice $job): bool => $job->tenantId === $this->tenant->id && $job->referralId === $this->referral->id && $job->mailOnly);
-    app()->call([new SendSupportNotice($this->tenant->id, $this->referral->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(SendSupportNotice::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(SupportWaiting::class, 1);
-});
-
-it('leaves the notices of other modules to them', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->referral->id, $this->ana->id));
-
-    Queue::assertNothingPushed();
 });

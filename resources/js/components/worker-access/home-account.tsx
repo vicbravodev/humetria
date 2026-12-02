@@ -1,16 +1,17 @@
-import { CalendarDays, KeyRound } from 'lucide-react';
+import { Bell, CalendarDays, KeyRound } from 'lucide-react';
 import Initials from '@/components/humetria/initials';
 import AccountLink from '@/components/worker-access/account-link';
 import DeviceKeyCard from '@/components/worker-access/device-key-card';
 import LeaveButton from '@/components/worker-access/leave-button';
 import PersonHeading from '@/components/humetria/person-heading';
+import { show as notices } from '@/routes/portal/notice-preferences';
 import type { ProofStep } from '@/types';
 
 const CAPTION = 'text-base font-medium text-muted-foreground';
 
 /**
- * «Cuenta»: who entered, a key for this device when they may add one, the phone's own key to mark without a connection
- * (plan B) and «Salir».
+ * «Cuenta»: who entered, which notices also come by WhatsApp («Mis avisos»), a key for this device when they may add one,
+ * the phone's own key to mark without a connection (plan B) and «Salir».
  */
 export default function HomeAccount({
     company,
@@ -59,6 +60,15 @@ export default function HomeAccount({
                     />
                 </section>
             )}
+            <section className="flex flex-col gap-2">
+                <h2 className={CAPTION}>Sus avisos</h2>
+                <AccountLink
+                    href={notices.url(slug)}
+                    icon={Bell}
+                    title="Mis avisos"
+                    detail="Elija cuáles le llegan también por WhatsApp"
+                />
+            </section>
             {keyUrl !== null && (
                 <section className="flex flex-col gap-2">
                     <h2 className={CAPTION}>Entrar más rápido</h2>

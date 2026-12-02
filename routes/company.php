@@ -89,6 +89,7 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     Route::get('admin/{tenant:slug}/settings/tools/{tool}', ToolSettingsController::class)->where('tenant', $notReserved)->whereIn('tool', array_keys(ToolSettings::PERMISSIONS))->name('tenant.tool-settings.show');
     Route::get('admin/{tenant:slug}/channels', [CompanyChannelsController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.channels.edit');
     Route::put('admin/{tenant:slug}/channels', [CompanyChannelsController::class, 'update'])->where('tenant', $notReserved)->name('tenant.channels.update');
+    Route::put('admin/{tenant:slug}/channels/notices', [CompanyChannelsController::class, 'updateNotices'])->where('tenant', $notReserved)->name('tenant.channels.notices.update');
     // «Privacidad de los resultados»: the owner's minimum of people per group (criterio C-23), for every anonymous tool.
     Route::get('admin/{tenant:slug}/privacy', [GroupMinimumController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.privacy.edit');
     Route::put('admin/{tenant:slug}/privacy', [GroupMinimumController::class, 'update'])->where('tenant', $notReserved)->name('tenant.privacy.update');

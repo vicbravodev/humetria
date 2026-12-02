@@ -19,7 +19,7 @@ dataset('meta codes', [
     [131056, FailureCause::RateLimited],
     [80007, FailureCause::RateLimited],
     [131048, FailureCause::SpamLimited],
-    [131049, FailureCause::EcosystemBlocked],
+    [131049, FailureCause::MarketingLimited],
     [131000, FailureCause::ServerError],
     [131016, FailureCause::ServerError],
     [999999, FailureCause::UnknownError],
@@ -38,4 +38,11 @@ it('maps the HTTP status when the code says nothing more specific', function ():
         ->and($map->fromResponse(503, null))->toBe(FailureCause::ServerError)
         ->and($map->fromResponse(400, null))->toBe(FailureCause::UnknownError)
         ->and($map->fromResponse(429, 131026))->toBe(FailureCause::RateLimited);
+});
+
+it('maps 131049 to a cause that falls back to mail', function (): void {
+    $cause = (new WhatsAppErrorMap)->fromCode(131049);
+
+    expect($cause)->toBe(FailureCause::MarketingLimited)
+        ->and($cause->fallsBackToMail())->toBeTrue();
 });

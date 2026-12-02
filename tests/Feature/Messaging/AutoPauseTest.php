@@ -59,6 +59,13 @@ it('counts the two causes of a block, and no other failure', function (FailureCa
     [FailureCause::RateLimited, false],
 ]);
 
+it('no longer counts a marketing limit towards the automatic pause: it is per person, not of the number', function (): void {
+    whatsAppHour(100, 10, FailureCause::MarketingLimited);
+
+    expect(resolve(WatchFailures::class)->handle())->toBeFalse()
+        ->and(Pause::query()->count())->toBe(0);
+});
+
 it('looks only at the window: what is older than it does not count', function (): void {
     whatsAppHour(100, 50, at: '2027-03-15 10:59:59');
 

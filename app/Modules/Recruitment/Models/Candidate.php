@@ -87,6 +87,16 @@ final class Candidate extends Model
     }
 
     /**
+     * Whether a notice may reach this person by WhatsApp (C-06): a valid consent for the number of this ficha (it is taken back when
+     * the number changes), and not blocked. Asked when the notice is sent and again when its message runs.
+     */
+    public function reachableByWhatsApp(): bool
+    {
+        return $this->blocked_at === null && $this->mobile !== null
+            && CandidateConsent::query()->where('candidate_id', $this->id)->where('purpose', ConsentPurpose::WhatsApp)->whereNull('revoked_at')->exists();
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

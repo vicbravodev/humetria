@@ -14,8 +14,10 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\OfferSent;
 use App\Modules\Recruitment\Support\CandidateEmail;
 use App\Modules\Recruitment\Support\CandidateLinks;
+use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Recruitment\Support\OfferWording;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
@@ -37,7 +39,7 @@ final class SendOfferEmail implements ShouldQueue, ShouldQueueAfterCommit
 
     public function __construct(public readonly string $tenantId, public readonly string $offerId) {}
 
-    public function handle(Companies $companies, CandidateLinks $links): void
+    public function handle(Companies $companies, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
         $offer = Offer::query()->where('status', OfferStatus::Sent)->find($this->offerId);
@@ -61,5 +63,10 @@ final class SendOfferEmail implements ShouldQueue, ShouldQueueAfterCommit
                 ...($offer->expires_at === null ? [] : ['Puede responderla hasta el '.OfferWording::moment($offer->expires_at).'.']),
             ],
         ));
+
+        // Its template asks for the day it ends: an offer without one goes by mail only.
+        if ($offer->expires_at !== null) {
+            $whatsApp->send($candidate, 'offer_sent_v1', [$company->tradeName, $vacancy->title, PortalNotice::day($offer->expires_at->setTimezone(config()->string('app.display_timezone')))]);
+        }
     }
 }

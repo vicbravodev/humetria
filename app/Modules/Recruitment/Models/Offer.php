@@ -38,10 +38,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $answered_by
  * @property int|null $approved_by_user_id
  * @property string|null $signed_letter_file_id
+ * @property CarbonImmutable|null $expiry_reminded_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'application_id', 'version', 'status', 'salary_cents', 'salary_unit', 'start_on', 'contract_type', 'probation_days', 'management_or_specialist', 'conditions', 'expires_at', 'sent_at', 'answered_at', 'accepted_ip', 'accepted_user_agent', 'answered_by', 'approved_by_user_id', 'signed_letter_file_id'])]
+#[Fillable(['tenant_id', 'application_id', 'version', 'status', 'salary_cents', 'salary_unit', 'start_on', 'contract_type', 'probation_days', 'management_or_specialist', 'conditions', 'expires_at', 'sent_at', 'answered_at', 'accepted_ip', 'accepted_user_agent', 'answered_by', 'approved_by_user_id', 'signed_letter_file_id', 'expiry_reminded_at'])]
 #[UseFactory(OfferFactory::class)]
 final class Offer extends Model
 {
@@ -78,6 +79,7 @@ final class Offer extends Model
             'expires_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
             'answered_at' => 'immutable_datetime',
+            'expiry_reminded_at' => 'immutable_datetime',
             'approved_by_user_id' => 'integer',
         ];
     }

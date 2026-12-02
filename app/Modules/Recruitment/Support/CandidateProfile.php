@@ -297,7 +297,7 @@ final readonly class CandidateProfile
      */
     private function interviews(Application $focus, string $viewer): array
     {
-        $interviews = Interview::query()->where('application_id', $focus->id)->orderBy('starts_at')->get();
+        $interviews = Interview::query()->where('application_id', $focus->id)->whereNull('cancelled_at')->orderBy('starts_at')->get();
         $ids = array_values($interviews->map(fn (Interview $interview): string => $interview->id)->all());
         $stages = PipelineStage::query()->whereIn('id', $interviews->pluck('pipeline_stage_id')->all())->pluck('name', 'id');
         $people = InterviewInterviewer::query()->whereIn('interview_id', $ids)->get(['interview_id', 'interviewer_key']);
@@ -340,7 +340,7 @@ final readonly class CandidateProfile
      */
     public function evaluation(Application $focus, string $viewer): ?array
     {
-        $interview = Interview::query()->where('application_id', $focus->id)
+        $interview = Interview::query()->where('application_id', $focus->id)->whereNull('cancelled_at')
             ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', $viewer))
             ->whereNotIn('id', Scorecard::query()->select('interview_id')->where('interviewer_key', $viewer))
             ->orderBy('starts_at')->first();

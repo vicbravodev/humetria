@@ -400,7 +400,7 @@ describe('sending the links', function (): void {
         // The company puts WhatsApp first: whoever has a phone is reached there.
         $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
         {
-            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true, ?App\Modules\Tenancy\Data\NoticeTopic $topic = null): array
             {
                 return match (true) {
                     $whatsAppAllowed && $mobile !== null => ['whatsapp' => $mobile],
@@ -716,7 +716,7 @@ describe('who the job cannot reach by mail when it runs', function (): void {
         Notification::fake();
         $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
         {
-            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true, ?App\Modules\Tenancy\Data\NoticeTopic $topic = null): array
             {
                 return $whatsAppAllowed && $mobile !== null ? ['whatsapp' => $mobile] : [];
             }
@@ -882,7 +882,7 @@ describe('telling Notifications who was invited', function (): void {
         {
             public function __construct(private string $onlyByWhatsApp) {}
 
-            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+            public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true, ?App\Modules\Tenancy\Data\NoticeTopic $topic = null): array
             {
                 return $mobile === $this->onlyByWhatsApp ? ($whatsAppAllowed ? ['whatsapp' => $mobile] : []) : ['mail' => (string) $email];
             }

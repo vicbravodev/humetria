@@ -5,6 +5,7 @@ import {
     Clock,
     Inbox,
     Laptop,
+    MessageCircle,
     MessageSquareWarning,
     Receipt,
     ShieldCheck,
@@ -26,6 +27,7 @@ const ICONS: Record<string, LucideIcon> = {
     complaints: MessageSquareWarning,
     telework: Laptop,
     screenings: ShieldCheck,
+    channels: MessageCircle,
 };
 
 /** A row of Pendientes: the tool with its icon, what waits, whose, since when and when it falls due, and the way to resolve it. */

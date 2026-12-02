@@ -342,6 +342,11 @@ describe('how the invitations of a roster went, by channel', function (): void {
 
                 return [new App\Modules\Messaging\Data\ChannelDeliveryTally('mail', 12, 11, null, true)];
             }
+
+            public function acceptedByTopicSince(CarbonImmutable $since): array
+            {
+                return [];
+            }
         });
         $survey = applicationSurvey($this->tenant, $this->hr);
         $application = pageApplication($survey, ['min_group' => 6]);

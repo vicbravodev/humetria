@@ -48,7 +48,7 @@ final readonly class CandidateArchive
         'declined' => 'Declinada', 'withdrawn' => 'Retirada', 'superseded' => 'Reemplazada', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
-    private const array PURPOSES = ['process' => 'Proceso de selección', 'talent_pool' => 'Bolsa de talento', 'ai_assessment_notice' => 'Aviso de revisión con IA']; // @pest-mutate-ignore: RemoveArrayItem
+    private const array PURPOSES = ['process' => 'Proceso de selección', 'talent_pool' => 'Bolsa de talento', 'ai_assessment_notice' => 'Aviso de revisión con IA', 'whatsapp' => 'Avisos por WhatsApp']; // @pest-mutate-ignore: RemoveArrayItem
 
     public function __construct(private Companies $companies, private RecruitmentFiles $files, private CandidateProfile $profile) {}
 

@@ -80,6 +80,10 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        {{-- Staging looks like production: this mark keeps anyone from mistaking the tab for the real site. --}}
+        @if (app()->environment('staging'))
+            <div data-environment-mark aria-hidden="true" class="pointer-events-none fixed top-[max(0.25rem,env(safe-area-inset-top))] left-1/2 z-[100] -translate-x-1/2 rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium text-background print:hidden">Staging</div>
+        @endif
         <x-inertia::app />
     </body>
 </html>

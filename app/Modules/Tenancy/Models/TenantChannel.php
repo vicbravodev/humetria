@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One channel (mail, whatsapp) of a company: on or off, its place in the order, the owner's monthly cap and, for WhatsApp, who
- * accepted the words, when, and which version.
+ * accepted the words, when, and which version, and which version the owner was last mailed to accept again.
  *
  * @property string $id
  * @property string $tenant_id
@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $preference
  * @property int|null $monthly_cap
  * @property string|null $consent_wording_version
+ * @property string|null $consent_asked_version
  * @property int|null $enabled_by
  * @property CarbonImmutable|null $enabled_at
  */

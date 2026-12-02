@@ -70,6 +70,13 @@ final readonly class MergeCandidates
                 CandidateConsent::query()->where('candidate_id', $source->id)->where('purpose', ConsentPurpose::AiAssessmentNotice)->whereNull('revoked_at')->update(['revoked_at' => now()]);
             }
 
+            $this->keepLatestWhatsApp($source, $target);
+
+            // A consent to WhatsApp is for the number the person wrote: it never passes to another the target keeps.
+            if ($source->mobile !== ($target->mobile ?? $source->mobile)) {
+                CandidateConsent::query()->where('candidate_id', $source->id)->where('purpose', ConsentPurpose::WhatsApp)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            }
+
             CandidateConsent::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
             DataRequest::query()->where('candidate_id', $source->id)->update(['candidate_id' => $target->id]);
             CandidateAccessToken::query()->where('candidate_id', $source->id)->delete();
@@ -90,6 +97,20 @@ final readonly class MergeCandidates
 
         if ($moved !== null) {
             Log::info('recruitment.candidates_merged', ['candidate_id' => $target->id, 'merged_candidate_id' => $source->id, 'applications' => $moved, 'by' => $by]);
+        }
+    }
+
+    /**
+     * The person's latest decision on WhatsApp, of either ficha, stands: when it was taking it back, a consent the other ficha
+     * still had is revoked as of then; on the same instant the revocation wins. A later consent needs nothing: a valid row is a consent.
+     */
+    private function keepLatestWhatsApp(Candidate $source, Candidate $target): void
+    {
+        $both = fn () => CandidateConsent::query()->whereIn('candidate_id', [$source->id, $target->id])->where('purpose', ConsentPurpose::WhatsApp);
+        $revokedAt = $both()->orderByRaw('coalesce(revoked_at, given_at) desc, revoked_at is not null desc')->first()?->revoked_at;
+
+        if ($revokedAt !== null) {
+            $both()->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]);
         }
     }
 

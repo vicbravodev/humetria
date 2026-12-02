@@ -239,7 +239,7 @@ it('schedules an interview in UTC with its interviewers, and invites the candida
         ->and($mail->rawAttachments[0]['name'])->toBe('entrevista.ics')
         ->and($mail->rawAttachments[0]['options']['mime'])->toBe('text/calendar; method=REQUEST; charset=UTF-8')
         ->and($mail->rawAttachments[0]['data'])->toBe($toCandidate->ics)
-        ->and($toCandidate->ics)->toContain("UID:{$interview->id}@humetria", 'SEQUENCE:0', 'DTSTART:20261201T180000Z', 'ORGANIZER:mailto:'.$this->owner->email)
+        ->and($toCandidate->ics)->toContain("UID:{$interview->id}@humetria", 'SEQUENCE:0', 'DTSTART:20261201T180000Z', 'ORGANIZER;CN="'.config('mail.from.name').'":mailto:'.config('mail.from.address'))
         // The personal link (a credential) and the interviewers' emails stay out of the file everyone gets.
         ->and(unfoldIcs($toCandidate->ics))->toContain('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:oscar@example.com')
         ->and($toCandidate->ics)->not->toContain(route('careers.status.show', 'acme'), 'laura@acme.mx', 'jesus@acme.mx');
@@ -458,6 +458,15 @@ it('cannot submit twice', function (): void {
     scoreAs($this, $this->laura, $interview, $form)->assertSessionHasErrors(['recommendation']);
 
     expect(Scorecard::query()->count())->toBe(1);
+});
+
+it('a cancelled interview takes no scorecard from the panel: 404', function (): void {
+    [$interview, $first, $second] = interviewWithKit($this);
+    $interview->update(['cancelled_at' => now()]);
+
+    scoreAs($this, $this->laura, $interview, ['scores' => [$first->id => 3, $second->id => 2], 'recommendation' => 'yes'])->assertNotFound();
+
+    expect(Scorecard::query()->count())->toBe(0);
 });
 
 it('cannot edit after submit', function (): void {

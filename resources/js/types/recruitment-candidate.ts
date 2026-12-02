@@ -103,7 +103,7 @@ export type ProfileOffer = {
 };
 
 export type ProfileConsent = {
-    purpose: 'process' | 'talent_pool' | 'ai_assessment_notice';
+    purpose: 'process' | 'talent_pool' | 'ai_assessment_notice' | 'whatsapp';
     version: number;
     givenOn: string;
     revoked: boolean;

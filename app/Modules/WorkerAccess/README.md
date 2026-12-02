@@ -17,6 +17,9 @@ es una herramienta del catálogo.
   es credencial.
 - `worker_sent_notices`: un aviso del portal que va por WhatsApp (persona, plantilla, sus palabras, página y de qué trata); se
   borra al mes (`model:prune`).
+- `worker_notice_mutes`: los temas de avisos que la persona apagó por WhatsApp (solo los que se pueden apagar: asistencia,
+  vacaciones, gastos y resultados de encuestas); una fila por tema apagado. El correo nunca se apaga. Se configuran en el
+  portal → Mis avisos.
 
 ## Sesión
 
@@ -136,14 +139,20 @@ y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitác
   por correo el mismo enlace (sin rotarlo), salvo en la
   demo, que ya lo mandó por correo. El botón abre `access/{token}` (`worker.link.short`, `ShortLinkController`): busca el enlace
   en cualquier empresa y redirige a `worker.link.show` sin gastarlo; uno que no abre da la pantalla de enlace que no sirve.
-- `PortalNotices::send(PortalNotice): ?string`: un aviso del portal (una respuesta, un recordatorio) por el canal con que la
-  empresa llega a la persona (`ChannelPicker`). Por WhatsApp aparta un mensaje del cupo, guarda `worker_sent_notices` y su
-  botón abre `m/{code}` (`worker.notice.short`, `NoticeLinkController`), que solo redirige a la página exacta, que pide la llave
-  o la sesión de siempre. Si no, devuelve el correo al que el módulo escribe su correo de siempre (aunque la empresa apagara el
-  correo para sus invitaciones). Si el WhatsApp falla por cualquier causa, `AnnounceUndeliveredNotice` dispara
-  `PortalNoticeUndelivered(tenantId, template, subjectId, employeeId)` y el módulo manda el correo (cada uno con su
-  `MailUndeliveredNotice`); en la demo ya salió por los dos. `access_link_v1` y `key_registered_v1` siguen solo por correo: un
+- `PortalNotices::send(PortalNotice): void`: el WhatsApp de un aviso del portal (una respuesta, un recordatorio), aparte de su
+  correo: el módulo manda **siempre** su correo a quien tiene dirección, antes de llamar aquí (decisión 1; un reintento por
+  falla del correo no encola un segundo WhatsApp). Sale por WhatsApp si la persona está activa, la plantilla está habilitada,
+  `ChannelPicker` alcanza su celular con el tema encendido por la empresa (el orden de canales ya no importa), no apagó el
+  tema (si no es obligatorio y la empresa le deja apagarlo) y cabe en el 80 % del cupo del mes; si no, queda
+  `worker_access.notice_whatsapp_skipped` con `template` y `reason` (`inactive`, `template_disabled`, `closed`, `muted`,
+  `quota`). Al salir guarda `worker_sent_notices` y su botón abre `m/{code}` (`worker.notice.short`, `NoticeLinkController`),
+  que solo redirige a la página exacta, que pide la llave o la sesión de siempre. `reachesByWhatsApp(employeeId, mobile,
+  template)` aplica las mismas reglas sin el cupo (la persona activa incluida); los repartos de acuses lo usan antes de
+  despachar. Si el WhatsApp falla por cualquier causa, `AnnounceUndeliveredNotice` solo deja `worker_access.notice_undelivered`:
+  el correo ya salió; no hay segundo correo ni otro canal (quien no tiene correo ni WhatsApp no recibe el aviso). `access_link_v1` y `key_registered_v1` siguen solo por correo: un
   código de página no puede llevar el enlace de un solo uso ni el «No fui yo» firmado sin volverse credencial.
+- `NoticeMutes`: `mutedTopics(employeeId)` (los temas que apagó la persona) y `counts()` (cuántas personas apagaron cada tema,
+  nunca quién), para Humi y la pantalla de la empresa (Canales → Avisos).
 - `WorkerSection::for(WorkerIdentity): ?WorkerSectionLink`: lo que cada herramienta ofrece en el inicio (`/me/{slug}`). Cada
   módulo etiqueta la suya `worker.sections`; `Support/WorkerSections` las junta en un orden fijo y una que falla se reporta
   y se omite sin tumbar el inicio.

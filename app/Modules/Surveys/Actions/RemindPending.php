@@ -6,6 +6,7 @@ namespace App\Modules\Surveys\Actions;
 
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\EntryChannel;
+use App\Modules\Surveys\Enums\SurveyMessage;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Support\SurveyClock;
@@ -14,9 +15,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sends the link again to whoever of an open application by roster has not answered and was not cancelled: the same link, by
- * mail only, so nobody halfway through loses theirs. It is manual, at most once a day in Mexico: the survey never reminds by
- * itself.
+ * Sends the link again to whoever of an open application by roster has not answered and was not cancelled: the same link, as
+ * the invitation went (WhatsApp only to whoever it reached there), so nobody halfway through loses theirs. It is manual, at
+ * most once a day in Mexico: the survey never reminds by itself.
  */
 final readonly class RemindPending
 {
@@ -49,7 +50,7 @@ final readonly class RemindPending
             }
 
             $pending = Invitation::query()->where('application_id', $locked->id)->where('answered', false)->where('cancelled', false)->count();
-            $queued = $this->queueInvitations->handle($locked);
+            $queued = $this->queueInvitations->handle($locked, message: SurveyMessage::Reminder);
             // A reminder that reached nobody does not spend the day.
             if ($queued > 0) {
                 $locked->update(['reminded_on' => $today]);

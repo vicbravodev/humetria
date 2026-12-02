@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Recruitment\Providers;
 
 use App\Contracts\PendingWork;
+use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeReactivated;
+use App\Modules\Recruitment\Contracts\CandidateStatusCodes;
 use App\Modules\Recruitment\Contracts\HiredFiles;
 use App\Modules\Recruitment\Contracts\HiredOffers;
 use App\Modules\Recruitment\Contracts\RecruitmentStanding;
 use App\Modules\Recruitment\Listeners\TrackEmployment;
 use App\Modules\Recruitment\Support\AddressKey;
+use App\Modules\Recruitment\Support\CandidateNoticeLinks;
+use App\Modules\Recruitment\Support\EloquentCandidateStatusCodes;
 use App\Modules\Recruitment\Support\EloquentHiredFiles;
 use App\Modules\Recruitment\Support\EloquentHiredOffers;
 use App\Modules\Recruitment\Support\EloquentRecruitmentStanding;
@@ -41,6 +45,9 @@ final class RecruitmentServiceProvider extends ServiceProvider
         $this->app->bind(HiredFiles::class, EloquentHiredFiles::class);
         $this->app->tag([HiringWorkerSection::class, InternalVacanciesWorkerSection::class], 'worker.sections');
         $this->app->tag([RecruitmentPendingWork::class], PendingWork::TAG);
+        // The WhatsApp of a notice to a candidate, read by Messaging when it runs; its button's code, served by WorkerAccess (H21).
+        $this->app->tag([CandidateNoticeLinks::class], InvitationLinks::TAG);
+        $this->app->bind(CandidateStatusCodes::class, EloquentCandidateStatusCodes::class);
         // Read when resolved, not at boot: without a service account in the configuration nothing goes to Google.
         $this->app->bind(JobIndex::class, fn (): JobIndex => GoogleJobIndex::fromCredentials(config('recruitment.google_indexing.credentials_json')) ?? new NullJobIndex);
     }

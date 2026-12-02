@@ -62,7 +62,7 @@ final readonly class HiringScope
      */
     public function unscored(string $employeeId): Builder
     {
-        return Interview::query()->whereIn('id', self::interviews($employeeId))
+        return Interview::query()->whereIn('id', self::interviews($employeeId))->whereNull('cancelled_at')
             ->whereNotIn('id', Scorecard::query()->select('interview_id')->where('interviewer_key', self::key($employeeId)));
     }
 
