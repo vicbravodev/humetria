@@ -43,7 +43,7 @@ export default function SetupStepRow({
                     {step.text}
                 </p>
             </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-3 max-md:w-full max-md:ps-14 md:shrink-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-3 max-md:w-full max-md:ps-14 md:max-w-sm md:justify-end">
                 <Badge variant={badge.variant}>{badge.label}</Badge>
                 <Button
                     asChild

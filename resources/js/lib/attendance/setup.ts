@@ -195,18 +195,24 @@ export function setupHref(
     }
 }
 
-/** A step's chip: ready, how far a half-done one is («4 de 6»), or still missing. */
+/** A step's chip: ready or how far it is, with its count («Listo · 5 de 5», «4 de 6»); a step of one, just ready or missing. */
 export function stepBadge(step: SetupStep): {
     label: string;
     variant: 'success' | 'warning' | 'secondary';
 } {
+    const count = step.total > 1 ? `${step.done} de ${step.total}` : null;
+
     if (step.complete) {
-        return { label: 'Listo', variant: 'success' };
+        return {
+            label: count === null ? 'Listo' : `Listo · ${count}`,
+            variant: 'success',
+        };
     }
 
-    return step.done > 0
-        ? { label: `${step.done} de ${step.total}`, variant: 'warning' }
-        : { label: 'Falta', variant: 'secondary' };
+    return {
+        label: count ?? 'Falta',
+        variant: step.done > 0 ? 'warning' : 'secondary',
+    };
 }
 
 /** The whole page of a step already done, unfiltered, to look it over. */

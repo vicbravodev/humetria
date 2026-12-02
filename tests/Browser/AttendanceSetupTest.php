@@ -74,6 +74,14 @@ it('lists the four steps with one primary button, the next one to do, and a done
         AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id]);
         KioskDevice::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'activated_at' => now(), 'last_seen_at' => now()]);
     }
+    // A step whose button names a long center still fits its row, beside a readable sentence.
+    $long = WorkCenter::factory()->for($tenant)->create(['name' => 'Obra del libramiento poniente, frente norte y patio de maniobras']);
+    $fits = '() => [...document.querySelectorAll(\'ol[aria-label="Pasos de la puesta en marcha"] > li\')].every((row) => [...row.querySelectorAll("*")].every((box) => box.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1) && row.querySelector("p").getBoundingClientRect().width >= 240)';
+
+    visit("{$url}/attendance/setup")->resize($width, 900)
+        ->assertSee('Terminar Obra del libramiento poniente')
+        ->assertScript($fits, true);
+    $long->forceDelete();
 
     visit("{$url}/attendance/setup")->resize($width, 900)
         ->assertSee('1 de 4 pasos listos')

@@ -204,11 +204,15 @@ describe('setupHref', () => {
 });
 
 describe('stepBadge', () => {
-    it('says a step is ready, how far one half done is, or that one is still missing', () => {
+    it('says a step is ready or how far it is, with its count, and that a step of one is still missing', () => {
         const [centers, schedules, devices, policy] = setupSteps(base);
-        const [readyCenters] = setupSteps(done);
+        const [readyCenters, , , readyPolicy] = setupSteps(done);
 
         expect(readyCenters && stepBadge(readyCenters)).toEqual({
+            label: 'Listo · 2 de 2',
+            variant: 'success',
+        });
+        expect(readyPolicy && stepBadge(readyPolicy)).toEqual({
             label: 'Listo',
             variant: 'success',
         });
@@ -221,7 +225,7 @@ describe('stepBadge', () => {
             variant: 'warning',
         });
         expect(centers && stepBadge(centers)).toEqual({
-            label: 'Falta',
+            label: '0 de 2',
             variant: 'secondary',
         });
         expect(policy && stepBadge(policy)).toEqual({
