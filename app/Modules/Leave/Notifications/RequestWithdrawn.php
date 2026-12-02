@@ -11,8 +11,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells a person, as "usted", that RH cancelled their request, with the address of their vacations in their own portal. It
- * never says which leave it was (criterio C-22).
+ * Tells a person, as "usted", that RH cancelled their request, or that it was cancelled because its days went by unanswered,
+ * with the address of their vacations in their own portal. It never says which leave it was (criterio C-22).
  */
 final class RequestWithdrawn extends Notification implements MailBag
 {
@@ -21,6 +21,7 @@ final class RequestWithdrawn extends Notification implements MailBag
         private readonly CompanySummary $company,
         private readonly string $name,
         private readonly RequestSummary $request,
+        private readonly bool $lapsed = false,
     ) {}
 
     /**
@@ -34,7 +35,9 @@ final class RequestWithdrawn extends Notification implements MailBag
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])->subject('Su solicitud fue cancelada')->greeting("Hola, {$this->name}")
-            ->line("Recursos Humanos canceló su solicitud de {$this->request->what()} {$this->request->span()}.")
+            ->line($this->lapsed
+                ? "Su solicitud de {$this->request->what()} {$this->request->span()} se canceló: sus fechas pasaron sin que nadie la respondiera."
+                : "Recursos Humanos canceló su solicitud de {$this->request->what()} {$this->request->span()}.")
             ->line('Si tiene dudas, hable con Recursos Humanos.')
             ->action('Ver mis vacaciones', $this->url);
     }

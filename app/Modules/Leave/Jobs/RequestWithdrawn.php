@@ -17,8 +17,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells the person, by email, that RH cancelled their request: the dates they counted on are no longer theirs. The request
- * is read again when it runs: one that is not cancelled tells nobody. Whoever has no email gets none.
+ * Tells the person, by email, that their request was cancelled: by RH, or because all its days went by and nobody answered
+ * it (`$lapsed`). The request is read again when it runs: one that is not cancelled tells nobody. Whoever has no email gets
+ * none.
  */
 final class RequestWithdrawn implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -30,7 +31,7 @@ final class RequestWithdrawn implements ShouldQueue, ShouldQueueAfterCommit
     /** @var list<int> Seconds before the second and the third try. */
     public array $backoff = [60, 300];
 
-    public function __construct(public readonly string $tenantId, public readonly string $requestId) {}
+    public function __construct(public readonly string $tenantId, public readonly string $requestId, public readonly bool $lapsed = false) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links): void
     {
@@ -44,7 +45,7 @@ final class RequestWithdrawn implements ShouldQueue, ShouldQueueAfterCommit
         $person = $roster->find($request->employee_id);
 
         if ($person?->email !== null) {
-            Notification::route('mail', $person->email)->notify(new RequestWithdrawnMail($links->to('portal.vacations.show'), $company, $person->name, RequestSummary::of($request)));
+            Notification::route('mail', $person->email)->notify(new RequestWithdrawnMail($links->to('portal.vacations.show'), $company, $person->name, RequestSummary::of($request), $this->lapsed));
         }
     }
 }

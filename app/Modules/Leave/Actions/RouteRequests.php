@@ -7,9 +7,11 @@ namespace App\Modules\Leave\Actions;
 use App\Modules\Leave\Enums\EscalationReason;
 use App\Modules\Leave\Enums\RequestStatus;
 use App\Modules\Leave\Enums\WorkWeek;
+use App\Modules\Leave\Exceptions\AlreadyDecided;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Support\Approver;
+use App\Modules\Leave\Support\Decider;
 use App\Modules\Leave\Support\Holidays;
 use App\Modules\Leave\Support\PeriodWindow;
 use App\Modules\Leave\Support\RequestNotifier;
@@ -28,7 +30,7 @@ use Throwable;
  */
 final readonly class RouteRequests
 {
-    public function __construct(private Companies $companies, private Approver $approver, private RequestNotifier $notifier) {}
+    public function __construct(private Companies $companies, private Approver $approver, private RequestNotifier $notifier, private CancelRequest $cancel) {}
 
     /**
      * @return array{taken: int, reassigned: int, escalated: int}
@@ -43,6 +45,7 @@ final readonly class RouteRequests
                 Context::scope(function () use ($company, &$done): void {
                     if (! $this->companies->enter($company->tenant_id)->stopped('vacations')) {
                         $done['taken'] += $this->markTaken();
+                        $this->lapse();
                         $moved = $this->reroute();
                         $done['reassigned'] += $moved['reassigned'];
                         $done['escalated'] += $moved['escalated'] + $this->escalateOverdue();
@@ -128,6 +131,25 @@ final readonly class RouteRequests
         }
 
         return $taken;
+    }
+
+    /**
+     * Cancels, as the system, what the person asked for and nobody answered once all its days went by, and tells them. What
+     * RH recorded for days already gone waits whatever its dates.
+     */
+    private function lapse(): void
+    {
+        $gone = LeaveRequest::query()->where('status', RequestStatus::Requested)->whereNull('recorded_by')->where('ends_on', '<', PeriodWindow::today()->toDateString())->pluck('id');
+
+        foreach ($gone as $requestId) {
+            try {
+                if (is_string($requestId)) {
+                    $this->notifier->lapsed($this->cancel->handle($requestId, Decider::system()));
+                }
+            } catch (AlreadyDecided) {
+                // Answered meanwhile: it is no longer the routine's.
+            }
+        }
     }
 
     private function escalateOverdue(): int

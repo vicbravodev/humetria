@@ -66,4 +66,12 @@ final readonly class RequestNotifier
             RequestCancelled::dispatch($request->tenant_id, $request->id);
         }
     }
+
+    /**
+     * Tells the person their request was cancelled because all its days went by and nobody answered it.
+     */
+    public function lapsed(LeaveRequest $request): void
+    {
+        RequestWithdrawn::dispatch($request->tenant_id, $request->id, true);
+    }
 }

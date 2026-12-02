@@ -313,7 +313,8 @@ RH) pasa al nuevo en ese momento y se le avisa; el anterior ya no puede responde
 reintentan si el servidor falla y no se envían si la solicitud ya cambió; nunca dicen el tipo de permiso (C-22).
 Cancelar en el portal pide prueba reciente, y el jefe es avisado si la persona cancela lo que él había aprobado. Si RH
 cancela una solicitud (esperando, aprobada o disfrutada), la persona recibe un correo; lo que el sistema cancela por una
-baja no avisa a nadie.
+baja no avisa a nadie. Una solicitud que la persona pidió y nadie respondió se cancela sola cuando ya pasaron todos sus
+días, y se le avisa por correo; lo que RH registró para días ya pasados espera respuesta sin importar sus fechas.
 
 **Por qué.** La ley obliga a la empresa a conceder las vacaciones (C-09), no dice quién dentro de ella. El plazo evita
 que una solicitud se quede sin respuesta. Un festivo de la empresa tampoco es día de trabajo para el jefe (C-04), así
@@ -398,6 +399,10 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-18.** Una solicitud sin respuesta caduca cuando pasa su último día: antes quedaba «Solicitada» para
+  siempre y seguía apartando sus días del saldo. Se cancela (no se rechaza: nadie la decidió) y se avisa a la persona.
+  Se eligió el último día y no el primero para que el jefe aún pueda aprobarla mientras transcurre (auditoría).
 
 - **2026-12-01 · C-14.** Los días adicionales caducos que devuelve una cancelación o una baja caducan de inmediato: antes
   quedaban disponibles hasta la caducidad de la noche siguiente (auditoría).
