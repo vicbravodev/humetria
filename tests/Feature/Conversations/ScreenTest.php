@@ -429,6 +429,9 @@ it('serves a file only to whoever attends, as its kept type, never sniffed nor k
     'a page that would run' => ['text/html', 'pagina.html', 'application/octet-stream', 'attachment; filename=pagina.html'],
     'an SVG' => ['image/svg+xml', 'dibujo.svg', 'application/octet-stream', 'attachment; filename=dibujo.svg'],
     'no name at all' => ['application/pdf', null, 'application/pdf', 'attachment; filename=archivo'],
+    'a name of emoji only' => ['application/pdf', '📄', 'application/pdf', "attachment; filename=archivo; filename*=utf-8''%F0%9F%93%84"],
+    'a name of percent signs only' => ['application/pdf', '%%', 'application/pdf', "attachment; filename=archivo; filename*=utf-8''%25%25"],
+    'a name with a percent sign' => ['application/pdf', '100% listo.pdf', 'application/pdf', "attachment; filename=\"100 listo.pdf\"; filename*=utf-8''100%25%20listo.pdf"],
     'a name that breaks the header' => ['application/pdf', "a\"b\r\n/../c.pdf", 'application/pdf', 'attachment; filename=ab..c.pdf'],
 ]);
 

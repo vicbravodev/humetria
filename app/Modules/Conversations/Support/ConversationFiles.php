@@ -6,6 +6,8 @@ namespace App\Modules\Conversations\Support;
 
 use App\Modules\Conversations\Models\ConversationMessage;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -43,12 +45,23 @@ final readonly class ConversationFiles
         $type = in_array($type, self::TYPES, true) ? $type : 'application/octet-stream';
         $shown = in_array(strstr($type, '/', true), self::SHOWN, true);
 
-        return $disk->response($message->file_path, $this->name($message->file_name), [
+        $name = $this->name($message->file_name);
+
+        return $disk->response($message->file_path, null, [
             'Content-Type' => $type,
+            'Content-Disposition' => HeaderUtils::makeDisposition($shown ? 'inline' : 'attachment', $name, $this->fallback($name)),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
             'Content-Security-Policy' => self::POLICY,
-        ], $shown ? 'inline' : 'attachment');
+        ]);
+    }
+
+    /** The name for a browser that reads only ASCII: transliterated, without `%`, and «archivo» when nothing of it is left. */
+    private function fallback(string $name): string
+    {
+        $ascii = trim((string) preg_replace('/[^\x20-\x7E]|%/', '', Str::ascii($name)));
+
+        return $ascii === '' ? 'archivo' : $ascii;
     }
 
     /** The name without what could break the header or point elsewhere: control characters, quotes and slashes. */
