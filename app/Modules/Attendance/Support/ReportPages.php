@@ -81,6 +81,7 @@ final readonly class ReportPages
             'people' => null,
             'generatedAt' => null,
             'exportUrl' => null,
+            'printUrl' => null,
             'longPeriod' => null,
         ];
 
@@ -183,6 +184,7 @@ final readonly class ReportPages
                 'local' => $now->setTimezone($this->timezones->forCenter($center->id))->format('Y-m-d H:i'),
             ],
             'exportUrl' => self::exportUrl($slug, $center, $from, $to),
+            'printUrl' => route('tenant.attendance.report.print', [$slug, 'center' => $center->id, 'from' => $from->toDateString(), 'to' => $to->toDateString()]),
         ];
     }
 

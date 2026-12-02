@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Who saw or took the report for the authority (criterio 6.1, a sensitive action): to the audit trail and the log as
- * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV).
+ * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV, `print` as the sheet).
  * Never a name, a reason or a position. The page writes its first page with no search only: turning to the next pages
  * of the same report, or searching in it, writes nothing more. A download is written before its first row and its row
  * count logged at its end.
@@ -24,13 +24,13 @@ final readonly class AuditReport
      * download cut off halfway is still on the trail. How many rows went out is only known at its end, so it goes to the
      * log then (completed()), not to a second audit entry.
      *
-     * @param  'view'|'export'  $action
+     * @param  'view'|'export'|'print'  $action
      */
     public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null): void
     {
         $this->record($action === 'view'
             ? [...self::ids('view', $workCenterId, $from, $to), 'rows' => $rows ?? 0, 'format' => 'page']
-            : [...self::ids('export', $workCenterId, $from, $to), 'format' => 'csv']);
+            : [...self::ids($action, $workCenterId, $from, $to), 'format' => $action === 'print' ? 'print' : 'csv']);
     }
 
     /** The download's end: the same ids with the rows that went out. */

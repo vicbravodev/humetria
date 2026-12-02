@@ -120,7 +120,7 @@ final class ReportRequest extends FormRequest
 
     private function exporting(): bool
     {
-        return $this->routeIs('tenant.attendance.report.export');
+        return $this->routeIs('tenant.attendance.report.export', 'tenant.attendance.report.print');
     }
 
     /** The company's address: /admin/{slug}/attendance/report. */

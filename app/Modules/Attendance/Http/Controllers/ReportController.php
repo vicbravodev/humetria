@@ -9,9 +9,13 @@ use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Http\Requests\ReportRequest;
 use App\Modules\Attendance\Support\AuthorityCsv;
 use App\Modules\Attendance\Support\PanelScope;
+use App\Modules\Attendance\Support\PrintableReport;
 use App\Modules\Attendance\Support\ReportPages;
+use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final readonly class ReportController
 {
-    public function __construct(private WorkCenters $workCenters, private Timezones $timezones) {}
+    public function __construct(private WorkCenters $workCenters, private Timezones $timezones, private Companies $companies) {}
 
     /**
      * The page; a center's report on its first page goes to the audit trail (AuditReport). A period too long for the screen
@@ -42,6 +46,30 @@ final readonly class ReportController
         }
 
         return Inertia::render('attendance/report', $page);
+    }
+
+    /**
+     * The sheet to print or save as PDF: the whole period, everyone, laid out to be read on paper. Taking it goes to the
+     * audit trail like the CSV. Only for a period that fits on screen; a longer one is the CSV's.
+     */
+    public function print(ReportRequest $request, BuildAuthorityReport $report, AuditReport $audit): View
+    {
+        $center = PanelScope::center($this->workCenters, $request->centerId()) ?? abort(404);
+        abort_if($request->onlyDownload(), 422, 'Ese periodo es demasiado largo para imprimirlo: descarga el CSV.');
+        $from = $request->from();
+        $to = $request->to();
+        $zone = $this->timezones->forCenter($center->id);
+        $audit->handle('print', $center->id, $from, $to);
+
+        return view('attendance.report-print', [
+            'company' => $this->companies->current()->tradeName,
+            'center' => $center->name,
+            'period' => PrintableReport::date($from->toDateString()).' '.$from->year.' al '.PrintableReport::date($to->toDateString()).' '.$to->year,
+            'timezone' => $this->timezones->label($zone),
+            'generatedAt' => CarbonImmutable::now($zone)->format('d/m/Y H:i'),
+            'generatedBy' => $request->user()?->name,
+            'report' => PrintableReport::of($report->handle($center->id, $from, $to)),
+        ]);
     }
 
     /** The CSV, streamed row by row: never held whole in memory, never cached. */
