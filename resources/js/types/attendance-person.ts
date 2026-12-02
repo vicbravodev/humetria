@@ -1,5 +1,6 @@
 import type { WeekRequest } from '@/lib/attendance/correction';
 import type { WeekDay, WeekMark, WeekSummary } from '@/lib/attendance/week';
+import type { Option } from '@/lib/option-search';
 import type { Paginated } from './demos';
 
 /** Whether a mark read the center's code: `not_asked` where its mode never asks it (remote, field, trusted browser). */
@@ -106,6 +107,8 @@ export type AttendancePersonProps = {
     corrections: Paginated<PersonCorrection>;
     pendingCorrections: number;
     schedule: PersonSchedule;
+    /** The centers RH enabled for the person besides their own (`base`), in the order chosen (criterio 4.2). */
+    alsoMarksIn: { base: string; centers: Option[] };
     /** Whether the person has a key in use: without one they cannot mark yet. */
     device: boolean;
     /** The version of the agreement in force they accepted; null when they have not. */

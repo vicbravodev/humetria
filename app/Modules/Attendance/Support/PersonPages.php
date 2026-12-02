@@ -50,6 +50,8 @@ final readonly class PersonPages
                 'center' => $this->workCenters->findActive($person->workCenterId)->name ?? '—',
                 'active' => $person->active,
             ],
+            // The centers RH enabled for the person besides their own (criterio 4.2), to whoever reads the page.
+            'alsoMarksIn' => ['base' => $person->workCenterId, 'centers' => PersonCenters::named($person->id, $person->workCenterId)],
             'week' => [
                 'start' => $period->start()->toDateString(),
                 'end' => $period->end()->toDateString(),

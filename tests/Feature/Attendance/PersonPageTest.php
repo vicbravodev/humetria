@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Requests\PersonRequest;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -32,9 +33,9 @@ mutates(PersonController::class, PersonRequest::class, PersonPages::class, Perso
 /**
  * The queries of a person's page, whatever the number of their marks, weeks or requests: the panel's own (session, company,
  * roles), the person, their week as «Mi semana» reads it, their eight weeks, how their marks were taken, their requests in a
- * page, their keys and the agreement.
+ * page, their keys, the agreement and the centers they also mark in (criterio 4.2).
  */
-const PERSON_QUERIES = 46;
+const PERSON_QUERIES = 47;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -195,6 +196,29 @@ describe('the page', function (): void {
             ->not->toContain($this->credential->id);
     });
 
+    it('tells which centers the person also marks in, by name and in the order RH chose, never their base nor an archived one (criterio 4.2)', function (TenantRole $role): void {
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana']);
+        $closed = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Bodega cerrada', 'archived_at' => now()]);
+        $port = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Puerto Ensenada']);
+        foreach ([$port, $closed, $offices] as $center) {
+            AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $center->id]);
+        }
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('alsoMarksIn.base', $this->plant->id)
+            ->where('alsoMarksIn.centers', [
+                ['value' => $port->id, 'label' => 'Puerto Ensenada'],
+                ['value' => $offices->id, 'label' => 'Oficinas Tijuana'],
+            ]));
+    })->with([TenantRole::Viewer, TenantRole::Hr]);
+
+    it('says the person marks only in their own center when RH enabled none', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('alsoMarksIn.centers', []));
+    });
+
     it('names the center enabled for the person where a mark was taken on a visit, to whoever reads, and nothing on the rest (criterio 6.1)', function (TenantRole $role): void {
         $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana']);
         personMark($this->ana, MarkType::Start, '2026-11-02 08:00', ['visit_center_id' => $offices->id, 'zone_id' => null]);
@@ -292,6 +316,15 @@ describe('the page', function (): void {
     it('costs a fixed number of queries for a week with every kind of mark', function (): void {
         anasWeek();
         CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES);
+        $this->get(personUrl())->assertOk();
+    });
+
+    it('costs no more when the person also marks in other centers: their names come with the company\'s centers already read', function (): void {
+        anasWeek();
+        AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
 
         $this->expectsDatabaseQueryCount(PERSON_QUERIES);

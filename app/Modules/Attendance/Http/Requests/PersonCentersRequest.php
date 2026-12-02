@@ -24,7 +24,7 @@ final class PersonCentersRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'centers' => ['present', 'array', 'max:3', function (string $attribute, mixed $value, Closure $fail): void {
+            'centers' => ['sometimes', 'array', 'max:3', function (string $attribute, mixed $value, Closure $fail): void {
                 if (is_array($value) && count($value) !== count(array_unique($value, SORT_REGULAR))) {
                     $fail('Elige cada centro una sola vez.');
                 }

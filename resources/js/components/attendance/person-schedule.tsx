@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import PersonAlsoMarksIn from '@/components/attendance/person-also-marks-in';
 import PersonMarkingFacts from '@/components/attendance/person-marking-facts';
 import Notice from '@/components/humetria/notice';
 import StackedTable from '@/components/humetria/stacked-table';
@@ -18,14 +19,20 @@ import type { AttendancePersonProps } from '@/types';
 
 /**
  * «Horario» of a person (board Persona): what was agreed each weekday beside what they did on average in the last four
- * weeks, warning where the start drifts more than 30 minutes; then how they mark and whether they accepted the agreement.
+ * weeks, warning where the start drifts more than 30 minutes; then where else they mark (4.2), how they mark and whether they
+ * accepted the agreement.
  */
 export default function PersonSchedule({
     props,
 }: {
     props: Pick<
         AttendancePersonProps,
-        'schedule' | 'person' | 'device' | 'agreementVersion' | 'canManage'
+        | 'schedule'
+        | 'person'
+        | 'device'
+        | 'agreementVersion'
+        | 'canManage'
+        | 'alsoMarksIn'
     >;
 }) {
     const tenantSlug = useTenantSlug();
@@ -106,6 +113,7 @@ export default function PersonSchedule({
                     </TableBody>
                 </StackedTable>
             </section>
+            <PersonAlsoMarksIn props={props} />
             <PersonMarkingFacts
                 device={props.device}
                 agreementVersion={props.agreementVersion}

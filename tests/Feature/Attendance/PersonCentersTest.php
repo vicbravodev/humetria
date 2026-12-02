@@ -67,6 +67,16 @@ it('lets whoever manages attendance enable up to three more centers, in the orde
     expect(AttendancePersonCenter::query()->count())->toBe(0);
 });
 
+it('takes a form sent with no center chosen as leaving only the base: a form sends no empty list', function (): void {
+    AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->south->id]);
+    $this->actingAs($this->hr);
+
+    $this->put(route('tenant.attendance.people.centers', ['acme', $this->ana->id]))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Ana López ya marca solo en Planta Norte.']);
+    expect(AttendancePersonCenter::query()->count())->toBe(0);
+});
+
 it('refuses a fourth center, one twice, the base, an archived center and one of another company, and keeps what there was', function (Closure $centers, string $message): void {
     $this->actingAs($this->hr);
     AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->south->id]);
