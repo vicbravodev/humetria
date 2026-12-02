@@ -236,6 +236,13 @@ describe('with the absences of Vacaciones (criterio 2.6)', function (): void {
             'cancelled' => ['cancelled', 0],
         ]);
 
+        it('goes in order of date among the days marked, a week away before a week worked included', function (): void {
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+            reportDay($this->ana, '2027-01-12 09:00', '2027-01-12 17:00');
+
+            expect(array_map(fn (AuthorityRow $row): string => $row->localDate, authorityRows($this->plant, '2027-01-04', '2027-01-17')))->toBe(['2027-01-05', '2027-01-12']);
+        });
+
         it('keeps the period: only its days, the first and the last included', function (): void {
             LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-14', 'working_days' => 10]);
 

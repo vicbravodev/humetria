@@ -222,7 +222,7 @@ final readonly class BuildAuthorityReport
 
             [$days, $voids] = self::withVoids($byPerson[$id] ?? [], $history->voidsOf($id));
             // A day away with no marks is a day of the report too: its week is read even with no mark in it.
-            $days += array_fill_keys(array_map(strval(...), array_keys($away[$id] ?? [])), []);
+            $days += array_fill_keys(array_keys($away[$id] ?? []), []);
             ksort($days);
 
             foreach (self::byWeek($days) as $monday => $days) {

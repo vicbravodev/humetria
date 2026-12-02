@@ -415,6 +415,15 @@ describe('before showing it to an inspection', function (): void {
             ->where('people.data.1.name', 'Bob Díaz')->where('people.data.1.days.0.absence', 'leave')->where('people.data.1.days.0.start', null)->has('people.data.1.days', 3));
     });
 
+    it('still counts a day whose marks RH voided among the days of the period', function (): void {
+        $start = pageDay($this->ana, '2027-01-26 08:00', null);
+        AttendanceMark::factory()->correcting($start)->create(['marked_at' => null, 'reason' => 'No vino, marcó por error.']);
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.days', 1)->where('summary.withCorrections', 1)->where('summary.vacationDays', 0));
+    });
+
     it('counts a person once, whatever the days of theirs that are flagged or unconfirmed', function (): void {
         pageDay($this->ana, '2027-01-26 06:00', '2027-01-26 19:00');
         pageDay($this->ana, '2027-01-27 06:00', '2027-01-27 19:00');
