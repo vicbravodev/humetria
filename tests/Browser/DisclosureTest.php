@@ -586,6 +586,22 @@ it('prints the poster alone, at the full size of the sheet', function (): void {
     emulatePrint($page)->assertScript(posterPrintsAlone(), true);
 });
 
+it('opens the printed poster of a center as one sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Querétaro']);
+    workIn($tenant);
+    resolve(App\Modules\Disclosure\Actions\IssuePageLink::class)->handle(App\Models\User::query()->firstOrFail()->id);
+
+    $page = visit("{$url}/disclosure/page/poster/print?center={$plant->id}")
+        ->assertSee('Lo que la empresa le informa sobre su bienestar')
+        ->assertSee('Planta Querétaro')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    emulatePrint($page)->assertScript(printedPosterIsOneSheet(), true);
+});
+
 it('prints the dossier of the disclosure of a center', function (bool $dark, bool $mobile): void {
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();

@@ -13,6 +13,8 @@ type Props = {
     /** "3 de febrero de 2026". */
     declaredOn: string;
     declaredBy: string | null;
+    /** The address of its printed sheet. */
+    printUrl: string;
 };
 
 /** The certificate that NOM-037 does not apply to a center, to print (decisiones A2 y D6). */
@@ -37,7 +39,7 @@ export default function TeleworkCertificate(props: Props) {
                             Volver al panel
                         </Link>
                     </Button>
-                    <PrintButton />
+                    <PrintButton href={props.printUrl} />
                 </div>
                 {/* TODO-LEGAL: la redacción de la constancia la valida un abogado antes de producción. */}
                 <CertificateSheet

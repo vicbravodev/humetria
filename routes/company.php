@@ -54,8 +54,9 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     // under NOM-035 in the menu: NOM-035 spans several modules, so Tenancy puts it together from their contracts.
     Route::get('admin/{tenant:slug}/campaigns/centers/{workCenter}/route', [RouteController::class, 'nom035'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.nom035.route');
     Route::get('admin/{tenant:slug}/campaigns/centers/{workCenter}/inspection', [RouteController::class, 'inspection'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.nom035.inspection');
-    // Its printable dossier: the six rows of the inspection with their evidence.
+    // Its dossier, on screen and as its printed document: the six rows of the inspection with their evidence.
     Route::get('admin/{tenant:slug}/campaigns/centers/{workCenter}/dossier', Nom035DossierController::class)->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.nom035.dossier');
+    Route::get('admin/{tenant:slug}/campaigns/centers/{workCenter}/dossier/print', [Nom035DossierController::class, 'print'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.nom035.dossier.print');
     // The first time of a company (board V3-Onboarding): two questions per center, and its routes.
     Route::get('admin/{tenant:slug}/work-centers/onboarding', [OnboardingController::class, 'show'])->where('tenant', $notReserved)->name('tenant.work-centers.onboarding');
     Route::put('admin/{tenant:slug}/work-centers/onboarding', [OnboardingController::class, 'update'])->where('tenant', $notReserved)->name('tenant.work-centers.onboarding.update');

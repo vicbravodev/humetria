@@ -7,14 +7,15 @@ import CaseStatus from '@/components/complaints/case-status';
 import CaseSteps from '@/components/complaints/case-steps';
 import CaseStory from '@/components/complaints/case-story';
 import ConfidentialBanner from '@/components/complaints/confidential-banner';
-import PrintCaseButton from '@/components/complaints/print-case-button';
 import PageHeader from '@/components/humetria/page-header';
+import PrintButton from '@/components/humetria/print-button';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
 import { caseLead, receivedLine } from '@/lib/complaints/case';
 import { caseSteps } from '@/lib/complaints/deadline';
 import { index } from '@/routes/tenant/complaints';
+import cases from '@/routes/tenant/complaints/cases';
 import type { Option } from '@/lib/option-search';
 import type {
     CaseCan,
@@ -88,7 +89,14 @@ export default function Case(props: Props) {
                         describeDate(detail.receivedOn) ?? detail.receivedOn,
                     )}
                 >
-                    <PrintCaseButton caseId={detail.id} />
+                    <PrintButton
+                        variant="outline"
+                        label="Imprimir el expediente"
+                        href={cases.print.url({
+                            tenant: tenantSlug,
+                            complaint: detail.id,
+                        })}
+                    />
                     <Button variant="ghost" asChild>
                         <Link href={index(tenantSlug)}>
                             <ArrowLeft aria-hidden />

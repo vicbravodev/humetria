@@ -4,11 +4,13 @@ import PrintButton from '@/components/humetria/print-button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { center } from '@/routes/tenant/telework';
 
-/** What the dossier does on screen and hides on paper: go back to the center and print or save as PDF. */
+/** What the dossier does on screen and hides on paper: go back to the center and open its printed document. */
 export default function DossierToolbar({
     workCenterId,
+    printUrl,
 }: {
     workCenterId: string;
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
     return (
@@ -20,7 +22,7 @@ export default function DossierToolbar({
                 <ArrowLeft aria-hidden="true" className="size-[18px]" />
                 Centro de trabajo
             </Link>
-            <PrintButton />
+            <PrintButton href={printUrl} />
         </div>
     );
 }

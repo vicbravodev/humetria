@@ -151,7 +151,7 @@ it('says there is an independent handler when one is neither HR nor the owner', 
 });
 
 it('records that the evidence was printed', function (): void {
-    $this->actingAs($this->owner)->post(route('tenant.complaints.evidence.export', $this->tenant))->assertRedirect(route('tenant.complaints.evidence', $this->tenant));
+    $this->actingAs($this->owner)->get(route('tenant.complaints.evidence.print', $this->tenant))->assertOk();
 
     expect(AuditEntry::query()->where('event', 'complaint_channel.evidence_exported')->count())->toBe(1);
 });
@@ -160,7 +160,7 @@ it('logs and audits each reading and each print of the evidence on the channel, 
     Log::spy();
 
     $this->actingAs($this->owner)->get(route('tenant.complaints.evidence', $this->tenant))->assertOk();
-    $this->actingAs($this->owner)->post(route('tenant.complaints.evidence.export', $this->tenant));
+    $this->actingAs($this->owner)->get(route('tenant.complaints.evidence.print', $this->tenant))->assertOk();
 
     expect(AuditEntry::query()->where('event', 'complaint_channel.evidence_viewed')->sole()->subject_id)->toBe($this->channel->id)
         ->and(AuditEntry::query()->where('event', 'complaint_channel.evidence_exported')->sole()->subject_id)->toBe($this->channel->id);
@@ -172,7 +172,7 @@ it('keeps the evidence and the summary to the people who manage the channel', fu
     $person = memberOf($this->tenant, $role);
 
     $this->actingAs($person)->get(route('tenant.complaints.evidence', $this->tenant))->assertForbidden();
-    $this->actingAs($person)->post(route('tenant.complaints.evidence.export', $this->tenant))->assertForbidden();
+    $this->actingAs($person)->get(route('tenant.complaints.evidence.print', $this->tenant))->assertForbidden();
 })->with([TenantRole::Viewer, TenantRole::Committee, TenantRole::Complaints]);
 
 it('never mixes in the cases of another company', function (): void {

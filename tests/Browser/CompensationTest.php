@@ -339,6 +339,20 @@ it('compares two ticked scenarios by concept', function (bool $dark, bool $mobil
         ->assertSee('Salario');
 })->with($looks);
 
+it('opens the printed comparison as a landscape sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    $five = Scenario::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Cinco', 'group_changes' => ['unionized' => 500, 'trusted' => null]]);
+    $six = Scenario::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Seis', 'group_changes' => ['unionized' => 600, 'trusted' => null]]);
+
+    visit("{$url}/compensation/scenarios/compare/print?ids[]={$five->id}&ids[]={$six->id}")
+        ->assertSee('Comparación de escenarios')
+        ->assertSee('Entre «Cinco» y «Seis» hay')
+        ->assertSee('Primer año por concepto (MXN)')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('tries the point in between of two scenarios in a new one', function (): void {
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->sole();
@@ -618,7 +632,7 @@ it('opens the shared report with no account, the small groups folded into Others
         ->assertDontSee('Si el aumento fuera distinto')
         ->assertSeeIn('[data-slot="report-link-bar"]', 'Imprimir')
         ->assertScript('() => Math.round(document.querySelector("[data-slot=report-link-bar]").getBoundingClientRect().height)', 60)
-        ->assertScript('() => [...document.querySelectorAll("button")].filter((button) => button.textContent.includes("Imprimir")).length', 1)
+        ->assertScript('() => [...document.querySelectorAll("button, a")].filter((control) => control.textContent.includes("Imprimir")).length', 1)
         ->assertSee('Revisión 2027')
         ->assertSee('1. De dónde sale el costo')
         ->assertSee('Operador · A')

@@ -121,6 +121,19 @@ it('shows a written document as a page to read and print, in both themes and on 
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with(['light' => false, 'dark' => true])->with(['desktop' => false, 'phone' => true]);
 
+it('opens the printed written document as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $plant = writingCompany();
+    $document = TeleworkDocument::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'path' => null, 'template_version' => 'humetria-2026-11-05', 'body' => [
+        ['key' => 'e', 'heading' => 'Horario y desconexión', 'text' => "La jornada en teletrabajo es de 9:00 a 18:00.\n\nAl terminar su horario, nadie está obligado a responder."],
+    ]]);
+
+    visit("/admin/acme/telework/documents/{$document->id}/print")
+        ->assertSee('Política de Teletrabajo')
+        ->assertSee('Al terminar su horario, nadie está obligado a responder.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('lets the person read a written document from their portal before confirming it', function (bool $dark, bool $mobile): void {
     $plant = writingCompany();
     $employee = Employee::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id]);

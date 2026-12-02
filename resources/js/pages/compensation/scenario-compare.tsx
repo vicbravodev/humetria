@@ -22,6 +22,8 @@ export default function ScenarioCompare(props: {
     distance: Distance;
     moves: CompareMoves;
     midpoint: CompareMidpoint | null;
+    /** Its printed document, in a tab of its own, with the same scenarios. */
+    printUrl: string;
 }) {
     const breadcrumbs = useScenarioCrumbs({ title: 'Comparar' });
     setLayoutProps({ breadcrumbs });
@@ -36,6 +38,7 @@ export default function ScenarioCompare(props: {
                     description="Ordenados del más barato al más caro. Abajo, lo que separa a los dos más caros: la distancia a negociar."
                 >
                     <PrintButton
+                        href={props.printUrl}
                         variant="outline"
                         label="Imprimir la comparación"
                     />

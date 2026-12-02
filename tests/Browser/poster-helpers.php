@@ -67,3 +67,17 @@ function posterPrintsAlone(): string
         }
         JS;
 }
+
+/** The printed poster is one letter sheet: its content fits the sheet without spilling, and its QR draws. */
+function printedPosterIsOneSheet(): string
+{
+    return <<<'JS'
+        () => {
+            const sheet = document.querySelector('main.sheet');
+            const image = sheet.querySelector('.qr img');
+
+            return sheet.scrollHeight <= sheet.clientHeight && Math.round(sheet.getBoundingClientRect().height) === 1056
+                && image.complete && image.naturalWidth > 0;
+        }
+        JS;
+}

@@ -300,6 +300,7 @@ final class AuditPages
         'scheduled_at' => 'Agendada para', // @pest-mutate-ignore: RemoveArrayItem
         'account_ids' => 'Cuentas', // @pest-mutate-ignore: RemoveArrayItem
         'scenario_id' => 'Escenario', // @pest-mutate-ignore: RemoveArrayItem
+        'scenario_ids' => 'Escenarios', // @pest-mutate-ignore: RemoveArrayItem
         'days' => 'Días', // @pest-mutate-ignore: RemoveArrayItem
         'rows' => 'Filas', // @pest-mutate-ignore: RemoveArrayItem
         'grades' => 'Categorías', // @pest-mutate-ignore: RemoveArrayItem

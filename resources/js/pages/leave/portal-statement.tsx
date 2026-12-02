@@ -15,18 +15,20 @@ export default function LeavePortalStatement({
     company,
     statement,
     sheet,
+    printUrl,
 }: {
     slug: string;
     company: string;
     statement: { id: string };
     sheet: StatementSheetData;
+    printUrl: string;
 }) {
     return (
         <WorkerFrame company={company} back={show.url(slug)}>
             <Head title="Constancia de vacaciones" />
             <div className="flex w-full flex-col gap-6">
                 <div className="flex justify-end print:hidden">
-                    <PrintButton variant="outline" />
+                    <PrintButton variant="outline" href={printUrl} />
                 </div>
                 <StatementSheet sheet={sheet} />
                 <div className="flex flex-col gap-2 print:hidden">

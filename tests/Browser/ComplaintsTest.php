@@ -684,6 +684,32 @@ it('shows the evidence of the mechanism, ready to print, with no case in it', fu
         ->assertDontSee('Una historia reservada');
 })->with($looks);
 
+it('opens the printed evidence of the mechanism as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    [$url, $tenant] = complaintsPanel();
+    ComplaintChannel::factory()->forTenant($tenant->id)->active()->create(['procedure' => 'Se acusa recibo y la atiende una persona designada.']);
+
+    visit("{$url}/complaints/evidence/print")
+        ->assertSee('Mecanismo seguro y confidencial para quejas y denuncias')
+        ->assertSee('Se acusa recibo y la atiende una persona designada.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
+it('opens the printed document of a case as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    [$url, $tenant] = complaintsPanel();
+    $channel = ComplaintChannel::factory()->forTenant($tenant->id)->active()->create();
+    $userId = App\Modules\Tenancy\Models\TenantMembership::query()->where('tenant_id', $tenant->id)->firstOrFail()->user_id;
+    ComplaintHandler::factory()->company($tenant->id)->create(['user_id' => $userId]);
+    $case = Complaint::factory()->create(['tenant_id' => $tenant->id, 'channel_id' => $channel->id, 'respondent_kind' => App\Modules\Complaints\Enums\RespondentKind::Coworker]);
+    App\Modules\Complaints\Models\ComplaintAssignment::factory()->create(['tenant_id' => $tenant->id, 'complaint_id' => $case->id, 'user_id' => $userId]);
+
+    visit("{$url}/complaints/cases/{$case->id}/print")
+        ->assertSee("Expediente del caso {$case->reference}")
+        ->assertSee('Imprimir o guardar como PDF')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('shows the checklist and the summary with the minimum on the channel page', function (): void {
     [$url, $tenant] = complaintsPanel();
     $channel = ComplaintChannel::factory()->forTenant($tenant->id)->active()->create();
@@ -718,6 +744,18 @@ it('prints the poster of the channel alone, at the full size of the sheet', func
     $page = visit("{$url}/complaints/poster")->inDarkMode()->assertSee('¿Algo no está bien en su trabajo?');
 
     emulatePrint($page)->assertScript(posterPrintsAlone(), true);
+});
+
+it('opens the printed poster as one sheet of its own, with nothing the policy of the page blocks', function (): void {
+    [$url, $tenant] = complaintsPanel();
+    ComplaintChannel::factory()->forTenant($tenant->id)->active()->create();
+
+    $page = visit("{$url}/complaints/poster/print")
+        ->assertSee('¿Algo no está bien en su trabajo?')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    emulatePrint($page)->assertScript(printedPosterIsOneSheet(), true);
 });
 
 it('opens the poster from the channel page', function (): void {

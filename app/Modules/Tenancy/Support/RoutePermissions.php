@@ -63,6 +63,7 @@ final class RoutePermissions
         'tenant.campaigns.show' => 'view-nom035-route', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.results' => 'view-nom035-route', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.report' => 'view-nom035-route', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.campaigns.report.print' => 'view-nom035-route', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.screenings' => 'view-trauma-screenings', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.screenings.update' => 'view-trauma-screenings', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.campaigns.program' => 'view-interventions', // @pest-mutate-ignore: RemoveArrayItem
@@ -82,13 +83,16 @@ final class RoutePermissions
         'tenant.telework.route' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.inspection' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.certificate' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.telework.certificate.print' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.dossier' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.telework.dossier.print' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.supporting.index' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.work-centers.options' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.committee.show' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.committee.act' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.documents.index' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.documents.file' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.telework.documents.print' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.documents.acknowledge' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.documents.acknowledgements.index' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.telework.checklist.show' => 'view-telework', // @pest-mutate-ignore: RemoveArrayItem
@@ -116,6 +120,7 @@ final class RoutePermissions
         'tenant.seating.route' => 'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.inspection' => 'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.certificate' => 'view-seating', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.seating.certificate.print' => 'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.seats.index' => 'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.positions.show' => 'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.assessments.*' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
@@ -123,9 +128,11 @@ final class RoutePermissions
         'tenant.seating.documents.options' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.documents.file' => ['manage-seating', 'assess-seating'], // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.dossier' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.seating.dossier.print' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.plan' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.reports.index' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.regulation.show' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.seating.regulation.print' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.regulation.file' => ['manage-seating', 'assess-seating'], // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.measures.propose' => 'assess-seating', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.seating.measures.evidence' => ['manage-seating', 'assess-seating'], // @pest-mutate-ignore: RemoveArrayItem
@@ -155,6 +162,7 @@ final class RoutePermissions
         'tenant.vacations.balances.index' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.employees.show' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.statements.show' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.vacations.statements.print' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.policies.index' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.policies.edit' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.vacations.requests.index' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
@@ -261,8 +269,10 @@ final class RoutePermissions
         'tenant.compensation.scenarios.index' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.scenarios.edit' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.scenarios.compare' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.compensation.scenarios.compare.print' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.scenarios.benefits' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.scenarios.report' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.compensation.scenarios.report.print' => 'view-compensation', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.compensation.*' => 'manage-compensation', // @pest-mutate-ignore: RemoveArrayItem
 
         // Gastos: the requests are read by whoever views expenses and decided by accounting (or the owner, who holds it), who

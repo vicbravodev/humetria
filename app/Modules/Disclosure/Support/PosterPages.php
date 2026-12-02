@@ -25,16 +25,17 @@ final readonly class PosterPages
      * whose QR leads straight to its page (board V4-Carteles). It promises a complaint can be made there only when the channel
      * takes one.
      *
+     * @param  bool  $printed  its printed sheet is opened: the trail says it was printed, not seen.
      * @return array{company: string, center: array{id: string, name: string}|null, url: string, qr: string, active: bool, channel: bool, today: string}
      *
      * @throws ModelNotFoundException when there is no link to print.
      */
-    public function show(?WorkCenterSummary $center = null): array
+    public function show(?WorkCenterSummary $center = null, bool $printed = false): array
     {
         $link = PageLink::query()->first() ?? throw new ModelNotFoundException;
         $token = $link->token() ?? throw new ModelNotFoundException;
         $url = $center === null ? route('workers.show', $token) : route('workers.center', [$token, $center->id]);
-        $this->audit->handle('disclosure.poster_viewed', $link, ['version' => $link->version, ...($center === null ? [] : ['work_center_id' => $center->id])]);
+        $this->audit->handle($printed ? 'disclosure.poster_printed' : 'disclosure.poster_viewed', $link, ['version' => $link->version, ...($center === null ? [] : ['work_center_id' => $center->id])]);
 
         return [
             'company' => $this->companies->current()->tradeName,
