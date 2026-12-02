@@ -95,7 +95,7 @@ export function approveLines(
     if (effect.noSchedule) {
         lines.push({
             tone: 'info',
-            text: `${first} no tiene horario: se cuentan 8 h cada día y ningún día de descanso.`,
+            text: `${first} no tiene horario: se cuentan 8 h cada día y el domingo de descanso.`,
         });
     }
 

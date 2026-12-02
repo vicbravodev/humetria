@@ -127,7 +127,7 @@ describe('approveLines', () => {
 
         expect(none.at(-1)).toEqual({
             tone: 'info',
-            text: 'Bob no tiene horario: se cuentan 8 h cada día y ningún día de descanso.',
+            text: 'Bob no tiene horario: se cuentan 8 h cada día y el domingo de descanso.',
         });
         expect(rest.at(-1)).toEqual({
             tone: 'info',
