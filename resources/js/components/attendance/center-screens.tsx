@@ -34,7 +34,7 @@ export default function CenterScreens({
     return (
         <section
             aria-labelledby="pantallas"
-            className="flex min-w-0 flex-col gap-4 card p-6"
+            className="@container flex min-w-0 flex-col gap-4 card p-6"
         >
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -64,21 +64,24 @@ export default function CenterScreens({
                     mostrará el código del centro sin cuenta ni contraseña.
                 </EmptyState>
             ) : (
-                <>
+                // Wide, the steps to set a tablet sit beside the list of screens instead of above it.
+                <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] @4xl:gap-6">
                     {kiosks.data.some(
                         (screen) => screen.state === 'issued',
                     ) && <ScreenSteps />}
-                    <KiosksTable
-                        kiosks={kiosks.data}
-                        canManage={canManage}
-                        active={active}
-                    />
-                    <Pagination
-                        page={kiosks}
-                        label="Páginas de pantallas"
-                        pinned={false}
-                    />
-                </>
+                    <div className="flex min-w-0 flex-col gap-4 @4xl:col-start-2">
+                        <KiosksTable
+                            kiosks={kiosks.data}
+                            canManage={canManage}
+                            active={active}
+                        />
+                        <Pagination
+                            page={kiosks}
+                            label="Páginas de pantallas"
+                            pinned={false}
+                        />
+                    </div>
+                </div>
             )}
         </section>
     );

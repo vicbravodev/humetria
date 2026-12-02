@@ -386,6 +386,15 @@ it('shows the screens of a center in use, with when each was last seen', functio
         ->assertDontSee('Volver a emitir');
 })->with(['desktop' => [false], 'phone' => [true]]);
 
+it('keeps the menu of each screen on its row, beside its name, on a phone', function (bool $dark): void {
+    [$url, $plant] = centerPanel();
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Acceso principal', 'activated_at' => now(), 'last_seen_at' => now()]);
+
+    visitPage('attendance/center', $url, $dark, true)
+        ->assertSee('Acceso principal')
+        ->assertScript('() => { const menu = document.querySelector(\'[aria-label="Acciones de «Acceso principal»"]\').getBoundingClientRect(); const name = [...document.querySelectorAll("td span")].find((span) => span.textContent === "Acceso principal").getBoundingClientRect(); return menu.top < name.bottom && menu.left > name.right; }', true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('warns before revoking the only screen that shows the code, and not when another does', function (): void {
     [$url, $plant] = centerPanel();
     $screen = fn (string $name) => KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => $name, 'activated_at' => now(), 'last_seen_at' => now()]);
@@ -406,7 +415,7 @@ it('warns before revoking the only screen that shows the code, and not when anot
         ->assertDontSee('Es la única pantalla activa de este centro');
 });
 
-it('lays out a center with its zones and map across the page and its rules beside its screens, without a side scroll, at 1350 and 2000 px', function (int $width): void {
+it('lays out a center with its zones and map, its rules and its screens across the page, with no dead space and no side scroll, at 1350 and 2000 px', function (int $width): void {
     [$url, $plant] = centerPanel();
     AttendanceZone::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Caseta de vigilancia del acceso poniente', 'latitude' => 19.4331, 'longitude' => -99.1339, 'radius_m' => 10]);
     KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id]);
@@ -419,9 +428,12 @@ it('lays out a center with its zones and map across the page and its rules besid
         ->assertScript(eventually("() => document.querySelectorAll('section[aria-labelledby=\"zonas\"] img.leaflet-tile').length > 0"), true)
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
         ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)
-        // The zones take the width of the page; the rules and the screens share a row below them, as tall as each other.
-        ->assertScript("() => Math.abs({$box('zonas')}.width - document.querySelector('h1').closest('header').getBoundingClientRect().width) < 2", true)
-        ->assertScript("() => Math.abs({$box('como-marcan')}.top - {$box('pantallas')}.top) < 1 && {$box('como-marcan')}.right < {$box('pantallas')}.left", true)
+        // The zones, the rules and the screens each take the width of the page, one under another: the short card of the rules
+        // never sits beside the tall one of the screens over a hole.
+        ->assertScript("() => ['zonas', 'como-marcan', 'pantallas'].every((section) => Math.abs(document.querySelector(`section[aria-labelledby=\"\${section}\"]`).getBoundingClientRect().width - document.querySelector('h1').closest('header').getBoundingClientRect().width) < 2)", true)
+        ->assertScript("() => {$box('como-marcan')}.bottom < {$box('pantallas')}.top", true)
+        // Wide, the steps to set a tablet sit beside its list of screens, not above it.
+        ->assertScript("() => { const steps = document.querySelector('section[aria-labelledby=\"pantallas\"] ol').getBoundingClientRect(); const table = document.querySelector('section[aria-labelledby=\"pantallas\"] [data-slot=\"table-container\"]').getBoundingClientRect(); return Math.abs(steps.top - table.top) < 1 && steps.right < table.left; }", true)
         ->assertScript('() => document.querySelectorAll(\'[data-slot="sidebar-inset"] [data-slot="button"].bg-primary\').length', 1)
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

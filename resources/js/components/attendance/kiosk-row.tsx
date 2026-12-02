@@ -58,7 +58,8 @@ export default function KioskRow({
 
     return (
         <TableRow>
-            <TableCell className="whitespace-normal max-md:w-full">
+            {/* On a phone the menu stays beside the name, not alone on a row of its own. */}
+            <TableCell className="whitespace-normal max-md:min-w-0 max-md:flex-1">
                 <span className="flex flex-col items-start gap-1.5">
                     <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{screen.name}</span>
@@ -70,7 +71,7 @@ export default function KioskRow({
                 </span>
             </TableCell>
             {canManage && (
-                <TableCell className="text-right">
+                <TableCell className="text-right max-md:self-start">
                     {screen.state !== 'revoked' && (
                         <>
                             <RowMenu

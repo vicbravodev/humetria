@@ -42,32 +42,38 @@ export default function CenterMode({
         <section
             aria-labelledby="como-marcan"
             data-tour="attendance-center-mode"
-            className="flex min-w-0 flex-col gap-4 card p-6"
+            className="@container min-w-0 card p-6"
         >
-            <div className="flex items-start gap-4">
-                <IconTile icon={Route} />
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 id="como-marcan" className="text-card-title">
-                        Cómo marcan aquí
-                    </h2>
-                    <p className="text-sm text-pretty text-muted-foreground">
-                        {mode === 'field'
-                            ? 'En campo: cada persona marca desde su celular donde esté. Se guarda su ubicación, sin zona que la limite; el QR es opcional.'
-                            : 'Igual que la empresa: zonas y QR como dice la política de asistencia.'}
-                    </p>
+            {/* Across the page, what it is goes at the left and the choice at the right, in one row. */}
+            <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-center @3xl:justify-between @3xl:gap-8">
+                <div className="flex items-start gap-4">
+                    <IconTile icon={Route} />
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                        <h2 id="como-marcan" className="text-card-title">
+                            Cómo marcan aquí
+                        </h2>
+                        <p className="text-sm text-pretty text-muted-foreground">
+                            {mode === 'field'
+                                ? 'En campo: cada persona marca desde su celular donde esté. Se guarda su ubicación, sin zona que la limite; el QR es opcional.'
+                                : 'Igual que la empresa: zonas y QR como dice la política de asistencia.'}
+                        </p>
+                    </div>
                 </div>
+                <fieldset
+                    disabled={!canManage}
+                    className="min-w-0 @3xl:w-md @3xl:shrink-0"
+                >
+                    <ChoiceField
+                        name="mode"
+                        legend="Modo de este centro"
+                        options={OPTIONS}
+                        value={mode}
+                        onChange={change}
+                        columns={2}
+                        error={error}
+                    />
+                </fieldset>
             </div>
-            <fieldset disabled={!canManage} className="min-w-0">
-                <ChoiceField
-                    name="mode"
-                    legend="Modo de este centro"
-                    options={OPTIONS}
-                    value={mode}
-                    onChange={change}
-                    columns={2}
-                    error={error}
-                />
-            </fieldset>
         </section>
     );
 }

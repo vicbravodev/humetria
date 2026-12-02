@@ -92,22 +92,19 @@ export default function AttendanceCenter({
                     canManage={canManage}
                     tolerance={tolerance}
                 />
-                <div className="@container">
-                    <div className="grid items-start gap-6 @4xl:grid-cols-2">
-                        <CenterMode
-                            centerId={center.id}
-                            mode={mode}
-                            canManage={canManage}
-                        />
-                        <CenterScreens
-                            kiosks={kiosks}
-                            centerId={center.id}
-                            canManage={canManage}
-                            qrSeconds={qrSeconds}
-                            active={screens}
-                        />
-                    </div>
-                </div>
+                {/* One under another across the page: the short card of the rules beside the tall one of the screens left a hole. */}
+                <CenterMode
+                    centerId={center.id}
+                    mode={mode}
+                    canManage={canManage}
+                />
+                <CenterScreens
+                    kiosks={kiosks}
+                    centerId={center.id}
+                    canManage={canManage}
+                    qrSeconds={qrSeconds}
+                    active={screens}
+                />
             </div>
         </>
     );
