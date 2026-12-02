@@ -10,9 +10,11 @@ use App\Modules\Leave\Enums\RequestStatus;
 use App\Modules\Leave\Enums\Tranche;
 use App\Modules\Leave\Exceptions\AlreadyDecided;
 use App\Modules\Leave\Jobs\RequestCancelled;
+use App\Modules\Leave\Jobs\RequestWithdrawn;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveTermination;
 use App\Modules\Leave\Support\Balances;
 use App\Modules\Leave\Support\Decider;
 use App\Modules\Organization\Models\Employee;
@@ -244,6 +246,39 @@ it('writes nothing when there is nothing to cancel', function (): void {
     expect(AuditEntry::query()->count())->toBe(0);
 });
 
+it('refuses to cancel what belongs to a relationship whose days were already settled, and gives nothing back', function (): void {
+    $enjoyed = anasRequest('taken', ['starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 5]);
+    LeaveEntry::factory()->of($this->a)->taken(5)->create(['leave_request_id' => $enjoyed->id]);
+    LeaveTermination::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'terminated_on' => '2026-10-23', 'settled_at' => now(), 'settled_by' => $this->rh->id]);
+    $entries = LeaveEntry::query()->count();
+
+    expect(fn () => cancelAs(Decider::hr($this->rh->id), $enjoyed))->toThrow(AlreadyDecided::class)
+        ->and($enjoyed->refresh()->status)->toBe(RequestStatus::Taken)
+        ->and(LeaveEntry::query()->count())->toBe($entries);
+});
+
+it('still cancels what a settlement did not cover: of a departure undone, or of the relationship after a return', function (string $case): void {
+    $request = anasRequest('taken', ['starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 5]);
+    LeaveEntry::factory()->of($this->a)->taken(5)->create(['leave_request_id' => $request->id]);
+    LeaveTermination::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, ...match ($case) {
+        'voided' => ['terminated_on' => '2026-10-30', 'voided_at' => now()],
+        'not settled' => ['terminated_on' => '2026-10-30'],
+        'before it' => ['terminated_on' => '2026-10-16', 'settled_at' => now(), 'settled_by' => $this->rh->id, 'returned_on' => '2026-10-18'],
+    }]);
+
+    expect(cancelAs(Decider::hr($this->rh->id), $request)->status)->toBe(RequestStatus::Cancelled);
+})->with(['voided', 'not settled', 'before it']);
+
+it('still cancels, after a settlement, what holds no days: a request that waited or a leave', function (string $case): void {
+    $type = App\Modules\Leave\Models\LeaveType::factory()->create(['tenant_id' => $this->tenant->id]);
+    $request = $case === 'waiting'
+        ? anasRequest('requested', ['starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 5])
+        : LeaveRequest::factory()->ofType($type)->taken()->create(['employee_id' => $this->ana->id, 'starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 5]);
+    LeaveTermination::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'terminated_on' => '2026-10-30', 'settled_at' => now(), 'settled_by' => $this->rh->id]);
+
+    expect(cancelAs(Decider::hr($this->rh->id), $request)->status)->toBe(RequestStatus::Cancelled);
+})->with(['waiting', 'a leave']);
+
 describe('tells the manager when the person cancels what was approved', function (): void {
     it('queues the email to the manager when the person cancels an approved request', function (): void {
         Queue::fake();
@@ -271,10 +306,20 @@ describe('tells the manager when the person cancels what was approved', function
         Queue::assertNothingPushed();
     });
 
-    it('queues nothing when RH cancels: RH is the one who did it', function (): void {
+    it('tells the person, not the manager, when RH cancels it: RH is the one who did it', function (string $state): void {
+        Queue::fake();
+        $request = anasRequest($state, ['decided_by_employee_id' => $state === 'requested' ? null : Employee::factory()->create(['tenant_id' => $this->tenant->id])->id]);
+
+        resolve(CancelRequest::class)->handle($request->id, Decider::hr($this->rh->id));
+
+        Queue::assertNotPushed(RequestCancelled::class);
+        Queue::assertPushed(RequestWithdrawn::class, fn (RequestWithdrawn $job): bool => $job->requestId === $request->id && $job->tenantId === $this->tenant->id);
+    })->with(['requested', 'approved', 'taken']);
+
+    it('queues nothing when the system cancels it: the person is leaving', function (): void {
         Queue::fake();
 
-        resolve(CancelRequest::class)->handle(anasRequest('approved')->id, Decider::hr($this->rh->id));
+        resolve(CancelRequest::class)->handle(anasRequest('approved')->id, Decider::system());
 
         Queue::assertNothingPushed();
     });

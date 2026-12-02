@@ -40,6 +40,24 @@ final readonly class ExpireExtraDays
         return $expired;
     }
 
+    /**
+     * Extra days a vacation gives back to a period whose extra days already lapsed lapse again in the same step: they were
+     * not left when their date came, and given back they would be usable until the next night. Runs under the person's lock.
+     */
+    public static function ifLapsed(LeaveEntry $returned): void
+    {
+        $lapsed = $returned->tranche === Tranche::Extra && LeaveEntitlement::query()->whereKey($returned->leave_entitlement_id)
+            ->where('extra_expires_on', '<', PeriodWindow::today()->toDateString())->exists();
+
+        if ($lapsed) {
+            LeaveEntry::query()->create([
+                'tenant_id' => $returned->tenant_id, 'employee_id' => $returned->employee_id, 'leave_entitlement_id' => $returned->leave_entitlement_id,
+                'kind' => EntryKind::Expired, 'tranche' => Tranche::Extra, 'days' => -$returned->days,
+            ]);
+            DB::afterCommit(fn () => Log::info('leave.extra_days_expired', ['entitlement_id' => $returned->leave_entitlement_id, 'employee_id' => $returned->employee_id, 'days' => $returned->days]));
+        }
+    }
+
     private function expire(LeaveEntitlement $period): bool
     {
         $days = DB::transaction(function () use ($period): int {

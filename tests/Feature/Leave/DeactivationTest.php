@@ -3,15 +3,20 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Leave\Actions\DecideRequest;
+use App\Modules\Leave\Actions\RequestLeave;
 use App\Modules\Leave\Actions\TrimRequestsAfter;
 use App\Modules\Leave\Enums\EntryKind;
 use App\Modules\Leave\Enums\EscalationReason;
 use App\Modules\Leave\Enums\RequestStatus;
 use App\Modules\Leave\Enums\Tranche;
+use App\Modules\Leave\Enums\WorkWeek;
 use App\Modules\Leave\Listeners\CloseOnDeactivation;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
+use App\Modules\Leave\Models\LeaveHoliday;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Notifications\RequestEscalated;
 use App\Modules\Leave\Notifications\RequestToDecide;
 use App\Modules\Leave\Support\Balances;
@@ -117,6 +122,53 @@ it('gives back the working days after the departure of a vacation that began bef
     // The day they left is theirs; the weekend after it is not a working day.
     'the last day it began' => ['approved', '2026-10-26', '2026-11-06', 10, '2026-10-26', 9],
 ]);
+
+it('gives back the days a vacation was charged with after the departure, whatever the calendar became since', function (string $change, string $endsOn, string $effectiveOn, int $charged, int $returned): void {
+    LeaveSetting::factory()->create(['tenant_id' => $this->tenant->id]);
+    // Holidays the company had when RH recorded the vacation.
+    foreach (match ($change) {
+        'holiday removed' => ['2026-10-27'],
+        'two holidays removed' => ['2026-10-27', '2026-10-28'],
+        default => [],
+    } as $date) {
+        LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => $date]);
+    }
+    $recorded = resolve(RequestLeave::class)->handle($this->ana->id, null, CarbonImmutable::parse('2026-10-26'), CarbonImmutable::parse($endsOn), recordedBy: $this->owner->id, announce: false);
+    $request = resolve(DecideRequest::class)->handle($recorded->id, true, Decider::hr($this->owner->id));
+
+    match ($change) {
+        'holiday added' => LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-10-27']),
+        'holiday removed', 'two holidays removed' => LeaveHoliday::query()->delete(),
+        'six-day week' => LeaveSetting::query()->update(['statutory_work_week' => WorkWeek::MonSat]),
+    };
+
+    resolve(DeactivateEmployee::class)->handle($this->ana, effectiveOn: CarbonImmutable::parse($effectiveOn));
+
+    expect($request->working_days)->toBe($charged)
+        ->and($request->refresh()->working_days)->toBe($charged - $returned)
+        ->and((int) LeaveEntry::query()->where('kind', EntryKind::Adjustment)->sum('days'))->toBe($returned)
+        ->and(Balances::available($this->ana->id))->toBe(14 - $charged + $returned);
+})->with([
+    // Monday 26 October to Friday 6 November, gone on Wednesday the 28th: the Tuesday was worked as vacation when it was charged.
+    'a holiday added since' => ['holiday added', '2026-11-06', '2026-10-28', 10, 7],
+    // The Tuesday was a holiday: it was never charged, so it is not kept either.
+    'a holiday removed since' => ['holiday removed', '2026-11-06', '2026-10-28', 9, 7],
+    // Monday 26 to Friday 30, Tuesday and Wednesday holidays: three charged, gone on the Thursday, the Friday goes back.
+    'two holidays removed since' => ['two holidays removed', '2026-10-30', '2026-10-29', 3, 1],
+    // Charged Monday to Friday, gone on Monday 2 November: the Saturday in between was not a day of it.
+    'a six-day week since' => ['six-day week', '2026-11-06', '2026-11-02', 10, 4],
+]);
+
+it('never gives back a negative count of a vacation made before its days were kept, whatever the calendar became', function (): void {
+    // Monday 26 to Friday 30 October, charged as 3 days when Tuesday and Wednesday were holidays that are gone now.
+    $request = chargedRequest($this->ana, $this->period, 'approved', ['starts_on' => '2026-10-26', 'ends_on' => '2026-10-30', 'working_days' => 3], 3);
+
+    resolve(DeactivateEmployee::class)->handle($this->ana, effectiveOn: CarbonImmutable::parse('2026-10-29'));
+
+    expect($request->refresh()->working_days)->toBe(3)
+        ->and(LeaveEntry::query()->where('kind', EntryKind::Adjustment)->count())->toBe(0)
+        ->and(Balances::available($this->ana->id))->toBe(11);
+});
 
 it('cancels a vacation whose only days after the start are not working days of the person', function (): void {
     // Saturday 24 to Friday 30 October, gone on the Saturday: nothing of it was worked.

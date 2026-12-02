@@ -438,6 +438,15 @@ describe('recording on behalf of somebody', function (): void {
         'unknown type' => [['leave_type_id' => '019a0000-0000-7000-8000-000000000000'], 'leave_type_id', 'Ese tipo de permiso ya no está disponible.'],
     ]);
 
+    it('says, in tú, that the dates are before the person was hired', function (): void {
+        $this->ana->update(['hired_on' => '2026-11-02']);
+
+        $this->actingAs($this->hr)->post($this->url, leaveRecorded($this->ana, ['starts_on' => '2026-10-26', 'ends_on' => '2026-11-03']))
+            ->assertSessionHasErrors(['starts_on' => 'Esas fechas son anteriores al ingreso de la persona.']);
+
+        expect(LeaveRequest::query()->count())->toBe(0);
+    });
+
     it('refuses a person who is not active in the company, and does not tell a stranger from a former employee', function (): void {
         $other = Tenant::factory()->create();
         $stranger = Employee::factory()->create(['tenant_id' => $other->id]);
