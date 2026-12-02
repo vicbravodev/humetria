@@ -159,6 +159,17 @@ it('gives back the days a vacation was charged with after the departure, whateve
     'a six-day week since' => ['six-day week', '2026-11-06', '2026-11-02', 10, 4],
 ]);
 
+it('never gives back a negative count of a vacation made before its days were kept, whatever the calendar became', function (): void {
+    // Monday 26 to Friday 30 October, charged as 3 days when Tuesday and Wednesday were holidays that are gone now.
+    $request = chargedRequest($this->ana, $this->period, 'approved', ['starts_on' => '2026-10-26', 'ends_on' => '2026-10-30', 'working_days' => 3], 3);
+
+    resolve(DeactivateEmployee::class)->handle($this->ana, effectiveOn: CarbonImmutable::parse('2026-10-29'));
+
+    expect($request->refresh()->working_days)->toBe(3)
+        ->and(LeaveEntry::query()->where('kind', EntryKind::Adjustment)->count())->toBe(0)
+        ->and(Balances::available($this->ana->id))->toBe(11);
+});
+
 it('cancels a vacation whose only days after the start are not working days of the person', function (): void {
     // Saturday 24 to Friday 30 October, gone on the Saturday: nothing of it was worked.
     $request = chargedRequest($this->ana, $this->period, 'approved', ['starts_on' => '2026-10-24', 'ends_on' => '2026-10-30', 'working_days' => 5], 5);

@@ -82,7 +82,8 @@ final readonly class TrimRequestsAfter
 
     /**
      * The working days it charged up to the day they left: those it counted when it was made (criterio C-04), whatever the
-     * holidays or the week became since. One made before they were kept counts them with today's calendar.
+     * holidays or the week became since. One made before they were kept counts them with today's calendar, up to what it
+     * charged.
      *
      * @return list<string> Y-m-d
      */
@@ -91,7 +92,8 @@ final readonly class TrimRequestsAfter
         $cutoff = $effectiveOn->toDateString();
 
         return $request->working_dates === null
-            ? WorkingDays::dates($request->starts_on, $effectiveOn, $week, Holidays::between($request->starts_on, $effectiveOn))
+            // Never more than it charged: a holiday removed since must not make the departure take days back.
+            ? array_slice(WorkingDays::dates($request->starts_on, $effectiveOn, $week, Holidays::between($request->starts_on, $effectiveOn)), 0, $request->working_days)
             : array_values(array_filter($request->working_dates, fn (string $day): bool => $day <= $cutoff));
     }
 
