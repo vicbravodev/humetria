@@ -4,7 +4,11 @@ import type { AttendanceOverviewProps } from '@/types';
 /** What the three figures of the week read from the overview: never the people of one page, always the whole scope. */
 export type OverviewKpiInput = Pick<
     AttendanceOverviewProps,
-    'counts' | 'pendingCorrections' | 'offlineNeedsReview' | 'hours'
+    | 'counts'
+    | 'pendingCorrections'
+    | 'offlineNeedsReview'
+    | 'hours'
+    | 'overtimeCap'
 > & { over: boolean };
 
 /** A part of a bar: what it says, its share of the whole in whole percent and the token of its fill. */
@@ -81,6 +85,28 @@ function resolveKpi(input: OverviewKpiInput): OverviewKpis['resolve'] {
     };
 }
 
+/** Who is near the weekly cap and who went over it; without either, whether any other limit is at risk. */
+function overtimeNote({ counts, overtimeCap }: OverviewKpiInput): string {
+    const { near, over } = overtimeCap;
+
+    if (near + over === 0) {
+        return counts.at_risk === 0
+            ? 'Nadie cerca de un tope legal.'
+            : `${plural(counts.at_risk, 'persona', 'personas')} cerca o por encima de un tope legal`;
+    }
+
+    return [
+        near === 0
+            ? ''
+            : `${plural(near, 'persona', 'personas')} cerca del tope semanal`,
+        over === 0
+            ? ''
+            : `${over} ${over === 1 ? 'lo rebasó' : 'lo rebasaron'}`,
+    ]
+        .filter((part) => part !== '')
+        .join(' · ');
+}
+
 /**
  * The three figures of «La semana» (board Resumen): what waits for a decision of RH, the weeks confirmed and the overtime,
  * each with what its bar draws.
@@ -103,10 +129,7 @@ export function overviewKpis(input: OverviewKpiInput): OverviewKpis {
         },
         overtime: {
             value: duration(hours.overtimeMinutes),
-            note:
-                counts.at_risk === 0
-                    ? 'Nadie cerca de un tope legal.'
-                    : `${plural(counts.at_risk, 'persona', 'personas')} cerca o por encima de un tope legal`,
+            note: overtimeNote(input),
             parts: parts([
                 {
                     key: 'ordinary',

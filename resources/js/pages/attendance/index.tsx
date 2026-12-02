@@ -1,7 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import AttentionList from '@/components/attendance/attention-list';
 import OverviewEmpty from '@/components/attendance/overview-empty';
-import OverviewKpis from '@/components/attendance/overview-kpis';
+import OverviewPeriod from '@/components/attendance/overview-period';
 import PeopleWeeks from '@/components/attendance/people-weeks';
 import WeekSwitch from '@/components/attendance/week-switch';
 import PageHeader from '@/components/humetria/page-header';
@@ -13,7 +13,7 @@ import { index } from '@/routes/tenant/attendance';
 import type { AttendanceOverviewProps } from '@/types';
 
 /**
- * RH's overview of the registro de jornada (board Resumen of the Asistencia redesign): the three figures of the week, what
+ * RH's overview of the registro de jornada (board Resumen of the Asistencia redesign): the three figures of today or of the week, what
  * needs RH (the puesta en marcha among it, while the registro is not ready), then the week of the company, or of one
  * center, person by person. The centers and their zones have their own page (Centros y zonas).
  */
@@ -59,7 +59,7 @@ export default function AttendanceIndex(props: AttendanceOverviewProps) {
                     <OverviewEmpty hasCenters={hasCenters} />
                 ) : (
                     <>
-                        <OverviewKpis {...props} />
+                        <OverviewPeriod {...props} />
                         <AttentionList {...props} />
                         <PeopleWeeks {...props} />
                     </>

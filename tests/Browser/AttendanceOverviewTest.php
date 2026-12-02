@@ -83,6 +83,41 @@ it('sets the three figures of the week in a row, one under another on a phone, w
     resizeTo($page, 375)->assertScript($rows, 3);
 });
 
+it('opens on today while the week is going, in three figures, with the week one choice away', function (bool $dark, bool $mobile): void {
+    $url = overviewPanel();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->toDateString();
+
+    visitPage('attendance/index', "{$url}/attendance?week={$monday}", $dark, $mobile)
+        ->assertSee('Qué periodo ver')
+        ->assertSee('Sin llegar')
+        ->assertSee('Con retardo')
+        ->assertSee('Jornadas abiertas de ayer')
+        ->assertDontSee('Semanas confirmadas')
+        ->click('La semana')
+        ->assertSee('Semanas confirmadas')
+        ->assertDontSee('Jornadas abiertas de ayer');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('opens a week that ended on its figures, with today one choice away', function (): void {
+    visitPage('attendance/index', overviewPanel().'/attendance')
+        ->assertSee('Semanas confirmadas')
+        ->click('Hoy')
+        ->assertSee('Sin llegar')
+        ->assertNoJavaScriptErrors();
+});
+
+it('fits today and the week at the widths RH uses, with no side scroll', function (int $width): void {
+    $url = overviewPanel();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->toDateString();
+    $fits = '() => document.documentElement.scrollWidth <= window.innerWidth';
+
+    $page = resizeTo(visitPage('attendance/index', "{$url}/attendance?week={$monday}"), $width)->assertSee('Sin llegar')->assertScript($fits, true);
+    $page->click('La semana')->assertSee('Semanas confirmadas')->assertScript($fits, true);
+})->with([1350, 2000]);
+
 it('fits the people of the week in the page at the widths RH uses, with no column cut off', function (int $width): void {
     $url = overviewPanel();
 

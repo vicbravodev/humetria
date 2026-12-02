@@ -19,6 +19,7 @@ export default function OverviewKpis({
     pendingCorrections,
     offlineNeedsReview,
     hours,
+    overtimeCap,
 }: Pick<
     AttendanceOverviewProps,
     | 'week'
@@ -27,6 +28,7 @@ export default function OverviewKpis({
     | 'pendingCorrections'
     | 'offlineNeedsReview'
     | 'hours'
+    | 'overtimeCap'
 >) {
     const tenantSlug = useTenantSlug();
     const { resolve, confirmed, overtime } = overviewKpis({
@@ -35,6 +37,7 @@ export default function OverviewKpis({
         pendingCorrections,
         offlineNeedsReview,
         hours,
+        overtimeCap,
     });
     const tab = (status: OverviewView): string =>
         index(tenantSlug, {
@@ -47,52 +50,44 @@ export default function OverviewKpis({
         }).url;
 
     return (
-        <section
-            aria-labelledby="la-semana"
-            className="@container flex flex-col gap-3"
-        >
-            <h2 id="la-semana" className="text-h3">
-                La semana
-            </h2>
-            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
-                <KpiCard
-                    label="Por resolver"
-                    value={<span className="ph-mask">{resolve.total}</span>}
-                    note={<span className="ph-mask">{resolve.note}</span>}
-                >
-                    <OverviewKpiParts parts={resolve.parts} />
-                </KpiCard>
-                <KpiCard
-                    label="Semanas confirmadas"
-                    value={<span className="ph-mask">{confirmed.value}</span>}
-                    meter={
-                        <ProgressBar
-                            value={confirmed.done}
-                            max={confirmed.all}
-                            label="Semanas confirmadas"
-                        />
-                    }
-                    note={<span className="ph-mask">{confirmed.note}</span>}
-                >
-                    {counts.pending > 0 && (
-                        <OverviewKpiLink href={tab('pending')}>
-                            Ver quiénes faltan
-                        </OverviewKpiLink>
-                    )}
-                </KpiCard>
-                <KpiCard
-                    label="Tiempo extra"
-                    value={<span className="ph-mask">{overtime.value}</span>}
-                    note={<span className="ph-mask">{overtime.note}</span>}
-                >
-                    <OverviewKpiParts parts={overtime.parts} />
-                    {counts.at_risk > 0 && (
-                        <OverviewKpiLink href={tab('at_risk')}>
-                            Ver topes en riesgo
-                        </OverviewKpiLink>
-                    )}
-                </KpiCard>
-            </div>
-        </section>
+        <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
+            <KpiCard
+                label="Por resolver"
+                value={<span className="ph-mask">{resolve.total}</span>}
+                note={<span className="ph-mask">{resolve.note}</span>}
+            >
+                <OverviewKpiParts parts={resolve.parts} />
+            </KpiCard>
+            <KpiCard
+                label="Semanas confirmadas"
+                value={<span className="ph-mask">{confirmed.value}</span>}
+                meter={
+                    <ProgressBar
+                        value={confirmed.done}
+                        max={confirmed.all}
+                        label="Semanas confirmadas"
+                    />
+                }
+                note={<span className="ph-mask">{confirmed.note}</span>}
+            >
+                {counts.pending > 0 && (
+                    <OverviewKpiLink href={tab('pending')}>
+                        Ver quiénes faltan
+                    </OverviewKpiLink>
+                )}
+            </KpiCard>
+            <KpiCard
+                label="Tiempo extra"
+                value={<span className="ph-mask">{overtime.value}</span>}
+                note={<span className="ph-mask">{overtime.note}</span>}
+            >
+                <OverviewKpiParts parts={overtime.parts} />
+                {counts.at_risk > 0 && (
+                    <OverviewKpiLink href={tab('at_risk')}>
+                        Ver topes en riesgo
+                    </OverviewKpiLink>
+                )}
+            </KpiCard>
+        </div>
     );
 }

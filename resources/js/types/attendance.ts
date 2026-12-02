@@ -104,9 +104,28 @@ export type AttendanceOverviewProps = {
     /** The hours of everyone in scope, ordinary and overtime, in minutes. */
     hours: { ordinaryMinutes: number; overtimeMinutes: number };
     people: Paginated<OverviewPerson>;
+    /** Of everyone in scope this week: near the year's weekly cap of overtime (80 % of it or more), and over it. */
+    overtimeCap: { near: number; over: number };
+    /** «Hoy», whatever week is shown: each center in its own zone. */
+    today: OverviewToday;
     /** Whether the company has a center in use: without one the next step is to add it. */
     hasCenters: boolean;
     canManage: boolean;
+};
+
+/**
+ * «Hoy» of the overview, counts only: who has a start time today (and is not resting nor away), who of them arrived, who
+ * has not though their start and the tolerance passed, who started late, who works today with no start time, and
+ * yesterday's days left with no end; the company's tolerance in minutes.
+ */
+export type OverviewToday = {
+    expected: number;
+    arrived: number;
+    notArrived: number;
+    late: number;
+    withoutStart: number;
+    openYesterday: number;
+    tolerance: number;
 };
 
 /** A zone of a center: where it is (its center) only for whoever may change it. */

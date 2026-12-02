@@ -8,6 +8,7 @@ const input: OverviewKpiInput = {
     pendingCorrections: 3,
     offlineNeedsReview: 8,
     hours: { ordinaryMinutes: 7200, overtimeMinutes: 9240 },
+    overtimeCap: { near: 0, over: 0 },
 };
 
 describe('overviewKpis: what waits for RH', () => {
@@ -124,5 +125,19 @@ describe('overviewKpis: the overtime', () => {
             overviewKpis({ ...input, counts: { ...input.counts, at_risk: 1 } })
                 .overtime.note,
         ).toBe('1 persona cerca o por encima de un tope legal');
+    });
+});
+
+describe('overviewKpis: the weekly cap of overtime', () => {
+    it('says apart who is near the cap and who went over it', () => {
+        const note = (near: number, over: number) =>
+            overviewKpis({ ...input, overtimeCap: { near, over } }).overtime
+                .note;
+
+        expect(note(6, 1)).toBe(
+            '6 personas cerca del tope semanal · 1 lo rebasó',
+        );
+        expect(note(1, 0)).toBe('1 persona cerca del tope semanal');
+        expect(note(0, 2)).toBe('2 lo rebasaron');
     });
 });
