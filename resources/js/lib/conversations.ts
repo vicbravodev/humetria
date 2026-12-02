@@ -136,3 +136,33 @@ export function inboxQuery(
         ...(q === '' ? {} : { q }),
     };
 }
+
+/** What the menu knows of the unread conversations on a page: the deferred count and the group it comes in. */
+export type MenuCount = {
+    /** The count once loaded; null: WhatsApp is off and nothing was ever held, no entry; undefined: not loaded (or not shared). */
+    loaded: { unread: number } | null | undefined;
+    /** It comes in the group of WhatsApp on: the entry is there from the start. */
+    promised: boolean;
+    /** It comes in the group of WhatsApp off: the entry is there only if the count says so. */
+    history: boolean;
+    /** The count of the last page, so the entry neither flashes nor jumps between visits. */
+    last: number | null;
+};
+
+/** The count of the menu's «Conversaciones», or null for no entry. */
+export function menuUnread({
+    loaded,
+    promised,
+    history,
+    last,
+}: MenuCount): number | null {
+    if (loaded !== undefined) {
+        return loaded?.unread ?? null;
+    }
+
+    if (promised) {
+        return last ?? 0;
+    }
+
+    return history ? last : null;
+}

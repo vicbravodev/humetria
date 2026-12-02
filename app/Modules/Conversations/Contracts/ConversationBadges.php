@@ -19,6 +19,12 @@ interface ConversationBadges
      */
     public function forDemoRequests(array $demoRequestIds): array;
 
+    /** WHATSAPP_ENABLED: on, the menu promises its entry from the start; off, it shows one only for conversations already held. */
+    public function offered(): bool;
+
+    /** Whether any conversation exists: their history stays readable while WhatsApp is off. */
+    public function held(): bool;
+
     /** How many conversations have messages nobody of the staff has read: the count of the menu. */
     public function unreadTotal(): int;
 }

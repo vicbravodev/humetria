@@ -496,6 +496,23 @@ it('says the function is offered while WhatsApp is on, even paused', function ()
         ->assertInertia(fn (Assert $page) => $page->where('offered', true));
 });
 
+it('keeps the menu entry while WhatsApp is off only for conversations already held, without promising it before the count', function (): void {
+    screenChat()->enabled = false;
+    $partial = [...partialScreen('conversations'), Header::PARTIAL_COMPONENT => 'demos/index'];
+
+    $page = $this->actingAs(superadmin())->get(route('demo-requests.index'))->viewData('page');
+    expect($page['props'])->not->toHaveKey('conversations')
+        ->and($page['deferredProps'])->not->toHaveKey('conversations')
+        ->and($page['deferredProps']['conversations-history'])->toBe(['conversations']);
+
+    $none = $this->get(route('demo-requests.index'), $partial)->assertOk()->json('props');
+    expect($none)->toHaveKey('conversations')
+        ->and($none['conversations'])->toBeNull();
+
+    writtenTo();
+    $this->get(route('demo-requests.index'), $partial)->assertOk()->assertJsonPath('props.conversations', ['unread' => 1]);
+});
+
 it('answers the count from the shared props only to whoever verified their email, as the pages themselves ask', function (): void {
     screenChat();
     writtenTo();

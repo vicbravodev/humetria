@@ -16,6 +16,7 @@ use App\Modules\Tenancy\Data\CompanyBrand;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Middleware;
 use Inertia\Support\Header;
@@ -34,6 +35,9 @@ final class HandleInertiaRequests extends Middleware
 
     /** The shared prop, and its deferred group, of the unread conversations. */
     public const string CONVERSATIONS = 'conversations';
+
+    /** Its group while WhatsApp is off: the entry is not promised before the count says some conversation is there to read. */
+    public const string CONVERSATIONS_HISTORY = 'conversations-history';
 
     /**
      * Every page under /admin (the panel and its login) is kept encrypted in the browser's history: once the person signs
@@ -64,6 +68,17 @@ final class HandleInertiaRequests extends Middleware
             // It runs before the route's middleware: it asks the verified email the console's routes ask.
             && $request->user()?->hasVerifiedEmail() === true
             && $this->attendsConversations($request);
+    }
+
+    private function unreadConversations(): DeferProp
+    {
+        $badges = app(ConversationBadges::class);
+        $offered = $badges->offered();
+
+        return Inertia::defer(
+            fn (): ?array => $offered || $badges->held() ? ['unread' => $badges->unreadTotal()] : null,
+            $offered ? self::CONVERSATIONS : self::CONVERSATIONS_HISTORY,
+        );
     }
 
     private function attendsConversations(Request $request): bool
@@ -129,7 +144,8 @@ final class HandleInertiaRequests extends Middleware
             'brand' => fn (): ?CompanyBrand => app(CompanyBranding::class)->current(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // How many conversations of WhatsApp wait unread, for the console's menu: only to whoever attends them, after the page.
-            ...($this->attendsConversations($request) ? [self::CONVERSATIONS => Inertia::defer(fn (): array => ['unread' => app(ConversationBadges::class)->unreadTotal()], self::CONVERSATIONS)] : []),
+            // While WhatsApp is off, the entry stays only for conversations already held: null, and no entry, without them.
+            ...($this->attendsConversations($request) ? [self::CONVERSATIONS => $this->unreadConversations()] : []),
         ];
     }
 

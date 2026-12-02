@@ -41,6 +41,16 @@ final readonly class ConversationBadgeReader implements ConversationBadges
         return $badges;
     }
 
+    public function offered(): bool
+    {
+        return $this->rules->offered();
+    }
+
+    public function held(): bool
+    {
+        return Conversation::query()->exists();
+    }
+
     public function unreadTotal(): int
     {
         return Conversation::query()->where('unread_count', '>', 0)->count();

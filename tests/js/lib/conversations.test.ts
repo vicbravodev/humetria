@@ -5,6 +5,7 @@ import {
     fileSize,
     inboxBadge,
     inboxQuery,
+    menuUnread,
     olderBatches,
     statusLine,
     windowLeft,
@@ -141,5 +142,75 @@ describe('conversations', () => {
             view: 'unread',
             q: 'acme',
         });
+    });
+});
+
+describe('menuUnread', () => {
+    it('shows the loaded count, and no entry when it came back null', () => {
+        expect(
+            menuUnread({
+                loaded: { unread: 3 },
+                promised: false,
+                history: false,
+                last: null,
+            }),
+        ).toBe(3);
+        expect(
+            menuUnread({
+                loaded: null,
+                promised: false,
+                history: true,
+                last: 4,
+            }),
+        ).toBeNull();
+    });
+
+    it('promises the entry while WhatsApp is on, with the last count or 0', () => {
+        expect(
+            menuUnread({
+                loaded: undefined,
+                promised: true,
+                history: false,
+                last: null,
+            }),
+        ).toBe(0);
+        expect(
+            menuUnread({
+                loaded: undefined,
+                promised: true,
+                history: false,
+                last: 2,
+            }),
+        ).toBe(2);
+    });
+
+    it('while WhatsApp is off shows the entry before its count only if a count was seen', () => {
+        expect(
+            menuUnread({
+                loaded: undefined,
+                promised: false,
+                history: true,
+                last: null,
+            }),
+        ).toBeNull();
+        expect(
+            menuUnread({
+                loaded: undefined,
+                promised: false,
+                history: true,
+                last: 1,
+            }),
+        ).toBe(1);
+    });
+
+    it('shows nothing to whoever does not attend conversations', () => {
+        expect(
+            menuUnread({
+                loaded: undefined,
+                promised: false,
+                history: false,
+                last: 5,
+            }),
+        ).toBeNull();
     });
 });
