@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Arr;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -9,15 +10,22 @@ uses(TestCase::class);
 /** The config files parse their environment strings into lists; read them fresh with the variables set. */
 function configWith(string $file, array $env): array
 {
+    // Dotenv loads .env into $_ENV/$_SERVER, which win over putenv(); set all three and restore them.
+    $before = [];
+
     foreach ($env as $key => $value) {
+        $before[$key] = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null];
         putenv("{$key}={$value}");
+        $_ENV[$key] = $_SERVER[$key] = $value;
     }
 
     try {
         return require config_path($file);
     } finally {
-        foreach (array_keys($env) as $key) {
+        foreach ($before as $key => [$envValue, $serverValue]) {
             putenv($key);
+            $envValue === null ? Arr::forget($_ENV, $key) : $_ENV[$key] = $envValue;
+            $serverValue === null ? Arr::forget($_SERVER, $key) : $_SERVER[$key] = $serverValue;
         }
     }
 }
