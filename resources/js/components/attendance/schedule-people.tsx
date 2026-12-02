@@ -79,7 +79,8 @@ export default function SchedulePeople({
                 canManage={canManage}
                 selection={selection}
             />
-            <WeekRibbonLegend />
+            {/* «Desfasados» is a table of averages, with no ribbon of days to explain. */}
+            {filters.status !== 'drifted' && <WeekRibbonLegend />}
         </section>
     );
 }

@@ -364,6 +364,11 @@ it('says whom each weekday expects and lists, on «Desfasados», whose average d
         ->assertPresent('a[href*="status=drifted"]');
     $page = openPath($page, "{$url}/attendance/schedules?status=drifted")
         ->waitForText('Trabaja en promedio')
+        // Both averages count the same days measured: a schedule with days of different length averages between them.
+        ->assertSee('Pactado en promedio')
+        ->assertSee('si su horario tiene días de distinta duración')
+        // This table has no ribbon of days: its guide is not shown.
+        ->assertDontSee('Cada barra es un día')
         ->assertSee('+1 h 10 min al día')
         ->assertSee('En 20 días medidos')
         ->assertSee('9 h 10 min')

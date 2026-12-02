@@ -28,14 +28,17 @@ export default function DriftTable({
         <>
             <p className="text-sm text-pretty text-muted-foreground">
                 Quien en las últimas 4 semanas trabaja en promedio más de 30 min
-                al día por arriba o por abajo de lo pactado. Un horario viejo
-                genera tiempo extra cada semana: aquí se ve antes de la nómina.
+                al día por arriba o por abajo de lo pactado. Los dos promedios
+                cuentan los mismos días medidos: si su horario tiene días de
+                distinta duración (8 h entre semana y 5 h el sábado), lo pactado
+                en promedio queda entre ambos. Un horario viejo genera tiempo
+                extra cada semana: aquí se ve antes de la nómina.
             </p>
             <StackedTable>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Persona</TableHead>
-                        <TableHead>Pactado al día</TableHead>
+                        <TableHead>Pactado en promedio</TableHead>
                         <TableHead>Trabaja en promedio</TableHead>
                         <TableHead>Diferencia</TableHead>
                         {canManage && (

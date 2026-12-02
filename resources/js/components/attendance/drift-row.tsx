@@ -40,7 +40,7 @@ export default function DriftRow({
             </TableCell>
             <TableCell className="tabular-nums">
                 <span className="text-muted-foreground md:hidden">
-                    Pactado{' '}
+                    Pactado en promedio{' '}
                 </span>
                 <span className="ph-mask">
                     {drift === null ? '—' : duration(drift.planned)}
