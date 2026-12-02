@@ -32,6 +32,11 @@ final readonly class PanelLinks
         return $this->path('tenant.brand.edit');
     }
 
+    public function channels(): string
+    {
+        return $this->path('tenant.channels.edit');
+    }
+
     public function workCenters(): string
     {
         return $this->path('tenant.work-centers.index');

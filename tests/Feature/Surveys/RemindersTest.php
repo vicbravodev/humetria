@@ -152,7 +152,7 @@ it('reminds on its last day in Mexico', function (): void {
 it('leaves with their link whoever the company now reaches only by WhatsApp: a reminder never goes there', function (): void {
     $this->app->instance(App\Modules\Messaging\Contracts\ChannelPicker::class, new class implements App\Modules\Messaging\Contracts\ChannelPicker
     {
-        public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+        public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true, ?App\Modules\Tenancy\Data\NoticeTopic $topic = null): array
         {
             return $whatsAppAllowed && $mobile !== null ? ['whatsapp' => $mobile] : [];
         }

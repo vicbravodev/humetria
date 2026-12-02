@@ -367,3 +367,11 @@ it('keeps a row of accounting without a level and a row of a manager with one', 
 it('takes no decider without an account', function (): void {
     expect(fn () => release(toRelease(), Decider::manager($this->ana->id)))->toThrow(AuthorizationException::class);
 });
+
+it('tells the person their reimbursement was paid', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    resolve(MarkPaid::class)->handle($request->id, Decider::accountant($this->carla->id));
+
+    Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $request->id && $job->status === RequestStatus::Settled && ! $job->cancelled);
+});

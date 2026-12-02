@@ -1,16 +1,24 @@
 import { usePage } from '@inertiajs/react';
 import Notice from '@/components/humetria/notice';
+import { whatsAppPausedNotice } from '@/lib/channels';
+import type { CompanyChannelsPage } from '@/types';
 
 /**
- * What the channels page says before the form: that the demo writes by WhatsApp for real during a guided session (by mail
+ * What the channels page says before the form: that WhatsApp is paused until the owner accepts the new words, that the demo writes by WhatsApp for real during a guided session (by mail
  * and WhatsApp at once), and that whoever works as the owner only reads (accepting the WhatsApp words is the owner's alone, so the save answers 404 to them).
  */
-export default function ChannelsNotices({ isDemo }: { isDemo: boolean }) {
+export default function ChannelsNotices({
+    page,
+}: {
+    page: CompanyChannelsPage;
+}) {
     const { impersonator } = usePage().props;
+    const paused = whatsAppPausedNotice(page);
 
     return (
         <>
-            {isDemo && (
+            {paused !== null && <Notice>{paused}</Notice>}
+            {page.isDemo && (
                 <Notice>
                     <strong>
                         En una sesión guiada, la demo manda WhatsApp de verdad.

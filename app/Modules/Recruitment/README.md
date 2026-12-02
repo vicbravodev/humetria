@@ -92,10 +92,23 @@ RH y quienes entrevistan en esa vacante, no el jefe actual de la persona.
 ## Correos
 
 Por `Notifications/` del módulo, con plantilla por empresa y valores por omisión: postulación recibida, cambio de etapa,
-invitación a entrevista con `.ics`, rechazo (con envío retrasado), oferta, renovación de la bolsa, enlace del candidato,
-respuesta ARCO, y a RH requisiciones pedidas, decididas y por atender (`recruitment:remind-requisitions` 08:20). Los jobs
+invitación a entrevista con `.ics` (y su cancelación, con el `.ics` que la quita del calendario, también a quienes
+entrevistan), rechazo (con envío retrasado), oferta, renovación de la bolsa, enlace del candidato, respuesta ARCO,
+recordatorios al candidato (entrevista de mañana, `recruitment:remind-interviews` 08:00; oferta por vencer,
+`recruitment:remind-offers` 08:05, las que vencen entre el fin del siguiente día hábil y el del segundo), y a RH
+requisiciones pedidas, decididas y por atender (`recruitment:remind-requisitions` 08:20). Los jobs
 de un correo llevan `tries=3` y `backoff=[60,300]`. Al publicar y cerrar se avisa a Google Indexing API si hay llave
 (`RECRUITMENT_GOOGLE_INDEXING_CREDENTIALS`); sin ella no se hace nada (`NullJobIndex`).
+
+**WhatsApp al candidato.** El correo sale siempre; además, `Support/CandidateWhatsApp` manda por WhatsApp el cambio de etapa
+y el rechazo (`application_update_v1`), la entrevista agendada, movida de hora, cancelada y de mañana
+(`interview_scheduled_v1`, `interview_rescheduled_v1`, `interview_cancelled_v1`, `interview_reminder_v1`) y la oferta enviada y
+por vencer (`offer_sent_v1`, `offer_expiring_v1`), solo si: el candidato aceptó WhatsApp para **el celular de su ficha** (casilla
+opcional al postularse, o en su seguimiento; RH nunca la marca por él) y no está bloqueado, la plantilla está habilitada, el
+WhatsApp de la empresa está abierto con el tema Reclutamiento encendido y cabe en el 80 % del cupo del mes. Si no, queda
+`recruitment.candidate_whatsapp_skipped` con la razón. Cambiar el celular (al unir fichas o al rectificar) retira el
+consentimiento; retirarlo alcanza todas las fichas de su correo. El botón lleva el código corto de la empresa
+(`CareersStatusCode`) a su seguimiento, donde pide un enlace nuevo por correo: nunca un enlace de un solo uso en el WhatsApp.
 
 Cerrar una vacante (a mano o al cubrirse su última plaza) no manda correo: las postulaciones aún en proceso terminan
 `closed`, en su etapa, con el paso `closed` en su historia, y desde ahí corre su retención. El tablero las muestra con

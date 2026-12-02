@@ -16,6 +16,7 @@ use App\Modules\Messaging\Exceptions\RetryableWhatsAppFailure;
 use App\Modules\Messaging\Models\Delivery;
 use App\Modules\Messaging\Support\DeliveryFailures;
 use App\Modules\Messaging\Support\RecordDeliveryEvent;
+use App\Modules\Messaging\Support\TemplateRegistry;
 use App\Modules\Messaging\Support\WhatsAppSwitch;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
@@ -74,6 +75,7 @@ final class SendWhatsAppMessage implements ShouldQueue
         Companies $companies,
         DeliveryFailures $failures,
         RecordDeliveryEvent $record,
+        TemplateRegistry $registry,
     ): void {
         $delivery = Delivery::query()->find($this->deliveryId);
 
@@ -136,7 +138,7 @@ final class SendWhatsAppMessage implements ShouldQueue
                 $record->handle($delivery, DeliveryStatus::Sent, CarbonImmutable::now());
             });
 
-            event(new WhatsAppMessageAccepted($delivery->id, $delivery->tenant_id));
+            event(new WhatsAppMessageAccepted($delivery->id, $delivery->tenant_id, $registry->categoryOf($template)->value));
             Log::info('whatsapp.message_accepted', ['delivery_id' => $delivery->id, 'template' => $template]);
 
             return;

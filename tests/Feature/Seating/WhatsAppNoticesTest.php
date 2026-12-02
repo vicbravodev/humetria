@@ -6,7 +6,6 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Seating\Actions\RequestAcknowledgmentsForCenter;
 use App\Modules\Seating\Jobs\SendRisksToConfirm;
 use App\Modules\Seating\Jobs\SendStandingQuestions;
-use App\Modules\Seating\Listeners\MailUndeliveredNotice;
 use App\Modules\Seating\Models\PersonInput;
 use App\Modules\Seating\Models\RiskAcknowledgment;
 use App\Modules\Seating\Models\RiskAssessment;
@@ -14,17 +13,16 @@ use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Seating\Notifications\RisksToConfirm;
 use App\Modules\Seating\Notifications\StandingQuestions;
 use App\Modules\Tenancy\Models\WorkCenter;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendRisksToConfirm::class, SendStandingQuestions::class, MailUndeliveredNotice::class);
+mutates(SendRisksToConfirm::class, SendStandingQuestions::class);
 
 /*
- * The notices of Ley Silla reach the person through the channel the company put first for them: by WhatsApp, a notice with no
- * detail whose button opens their Ley Silla page; by mail, the email as always. A WhatsApp that fails becomes the email.
+ * The notices of Ley Silla reach the person by mail, as always, and also by WhatsApp when the company reaches them there
+ * (decision 1): a notice with no detail whose button opens their Ley Silla page. A failed WhatsApp asks nothing more.
  */
 
 beforeEach(function (): void {
@@ -53,7 +51,7 @@ it('tells the person their signed assessment waits for their confirmation by Wha
         ->and(SentNotice::query()->sole()->route_name)->toBe('portal.seating.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($signed->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 0);
+    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 1);
 });
 
 it('mails the assessment to who has no mobile, as always, and tells nobody once it was confirmed', function (): void {
@@ -70,16 +68,14 @@ it('mails the assessment to who has no mobile, as always, and tells nobody once 
     Notification::assertSentOnDemand(RisksToConfirm::class, fn (RisksToConfirm $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
 });
 
-it('mails the assessment when its WhatsApp could not be delivered, past the lock of the notice that sent it', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went (SendRisksToConfirm)', function (): void {
     $signed = seatingAssessment(true);
 
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'seating_risks_v1', $signed->id, $this->ana->id));
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && $job->mailOnly
-        && $job->uniqueId() !== (new SendRisksToConfirm($this->tenant->id, $this->ana->id))->uniqueId());
-    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(SendRisksToConfirm::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(RisksToConfirm::class, 1);
 });
 
@@ -91,7 +87,7 @@ it('asks the person the questions of their assessment by WhatsApp, with no detai
     expect(whatsAppNotices())->toBe([['seating_questions_v1', $this->ana->id, ['Autopartes Demo']]])
         ->and(SentNotice::query()->sole()->route_name)->toBe('portal.seating.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($draft->id);
-    Notification::assertSentOnDemandTimes(StandingQuestions::class, 0);
+    Notification::assertSentOnDemandTimes(StandingQuestions::class, 1);
 });
 
 it('mails the questions to who has no mobile, as always, and asks nobody who already answered', function (): void {
@@ -108,16 +104,14 @@ it('mails the questions to who has no mobile, as always, and asks nobody who alr
     Notification::assertSentOnDemand(StandingQuestions::class, fn (StandingQuestions $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
 });
 
-it('mails the questions when their WhatsApp could not be delivered, past the lock of the notice that sent them', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went (SendStandingQuestions)', function (): void {
     $draft = seatingAssessment(false);
 
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'seating_questions_v1', $draft->id, $this->ana->id));
+    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(SendStandingQuestions::class, fn (SendStandingQuestions $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && $job->mailOnly
-        && $job->uniqueId() !== (new SendStandingQuestions($this->tenant->id, $this->ana->id))->uniqueId());
-    app()->call([new SendStandingQuestions($this->tenant->id, $this->ana->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(SendStandingQuestions::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(StandingQuestions::class, 1);
 });
 
@@ -132,13 +126,8 @@ it('logs the questions as sent only when an email goes, not to a person with no 
     Illuminate\Support\Facades\Log::shouldNotHaveReceived('info', fn (string $message): bool => $message === 'seating.standing_questions_sent');
 });
 
-it('leaves the notices of other modules to them', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->ana->id, $this->ana->id));
-
-    Queue::assertNothingPushed();
-});
-
-it('asks a center by WhatsApp who has only a mobile, holds the mail only for who goes by mail, and counts who the company cannot reach', function (): void {
+// Decision 1: everyone with an address is mailed, so the quota holds them all, also who goes by WhatsApp too.
+it('asks a center by WhatsApp who has only a mobile, holds the mail for everyone with an address, and counts who the company cannot reach', function (): void {
     $people = ['mobile only' => [null, '+528186875768'], 'both' => ['beto@autopartes.test', '+528186875769'], 'mail only' => ['carla@autopartes.test', null], 'neither' => [null, null]];
     $ids = [];
 
@@ -148,11 +137,73 @@ it('asks a center by WhatsApp who has only a mobile, holds the mail only for who
         $ids[$who] = $person->id;
     }
 
-    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 3, 'withoutEmail' => 1]);
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 3, 'withoutEmail' => 1, 'mailWithheld' => false]);
 
     foreach (['mobile only', 'both', 'mail only'] as $who) {
         Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids[$who]);
     }
     Queue::assertNotPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids['neither']);
-    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(1);
+    expect(App\Modules\Billing\Models\UsageCounter::query()->where('meter', 'email_campaign')->sole()->reserved)->toBe(2);
+});
+
+// Amendment (a) of the spec: when the mail quota runs out, the WhatsApp of the risks goes anyway; only the mail is withheld.
+it('still writes by WhatsApp, without the mail, when the mail quota runs out; who has only an address gets nothing', function (): void {
+    $people = ['mobile only' => [null, '+528186875768'], 'both' => ['beto@autopartes.test', '+528186875769'], 'mail only' => ['carla@autopartes.test', null]];
+    $ids = [];
+
+    foreach ($people as $who => [$email, $mobile]) {
+        $person = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'area_id' => $this->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
+        RiskAssessment::factory()->signed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id]);
+        $ids[$who] = $person->id;
+    }
+
+    // The plan of the company, with room for one campaign email this month.
+    config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    Illuminate\Support\Facades\Log::spy();
+
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 2, 'withoutEmail' => 0, 'mailWithheld' => true]);
+
+    Queue::assertPushed(SendRisksToConfirm::class, 2);
+    foreach (['mobile only', 'both'] as $who) {
+        Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $ids[$who] && ! $job->mail);
+    }
+    Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('seating.acknowledgment_mail_withheld', ['work_center_id' => $this->center->id, 'employees' => 2])->once();
+});
+
+it('tells RH how many people it reached by any channel, who it could not, and when the mail was withheld', function (bool $withheld, string $toast): void {
+    foreach ([[null, '+528186875768'], ['beto@autopartes.test', '+528186875769'], ['carla@autopartes.test', null], [null, null]] as [$email, $mobile]) {
+        $person = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'area_id' => $this->ana->area_id, 'email' => $email, 'mobile' => $mobile]);
+        RiskAssessment::factory()->signed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id]);
+    }
+
+    if ($withheld) {
+        config(['billing.versions.v2.plans.cumplimiento.quotas.email_minimum' => 1, 'billing.versions.v2.plans.cumplimiento.quotas.email_per_seat' => 0]);
+    }
+
+    $this->actingAs(memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr))
+        ->post(route('tenant.seating.acknowledgments.batch', [$this->tenant, $this->center->id]))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', $toast);
+})->with([
+    'mail sent' => [false, 'Avisamos a 3 personas. 1 personas no reciben correo ni WhatsApp: ábreles su página desde su evaluación.'],
+    'mail withheld' => [true, 'Avisamos a 2 personas. 1 personas no reciben correo ni WhatsApp: ábreles su página desde su evaluación. El correo se retuvo: se acabó el cupo del mes.'],
+]);
+
+it('sends the WhatsApp of the risks and no mail when it goes without mail', function (): void {
+    seatingAssessment(signed: true);
+
+    app()->call([new SendRisksToConfirm($this->tenant->id, $this->ana->id, false), 'handle']);
+
+    expect(whatsAppNotices())->toHaveCount(1);
+    Notification::assertSentOnDemandTimes(RisksToConfirm::class, 0);
+});
+
+it('queues the risks with mail though one without mail waits for the same person, and keeps one of each', function (): void {
+    foreach ([false, false, true, true] as $mail) {
+        SendRisksToConfirm::dispatch($this->tenant->id, $this->ana->id, $mail);
+    }
+
+    Queue::assertPushed(SendRisksToConfirm::class, 2);
+    Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}");
+    Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => ! $job->mail && $job->uniqueId() === "{$this->tenant->id}:{$this->ana->id}:nomail");
 });

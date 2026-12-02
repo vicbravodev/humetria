@@ -20,10 +20,11 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Tells a person that RH answered their dispute of a week, through the channel the company reaches them by: no detail, and their
- * week, where RH's note is and they confirm or dispute again. Only ids travel in the job. Nothing goes for a week whose dispute is
- * not resolved (or that the person answered since), to a person who left or has no channel, or when the company may not use
- * Asistencia. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Tells a person that RH answered their dispute of a week, by email and, when the company reaches them there, by WhatsApp: no
+ * detail, and their week, where RH's note is and they confirm or dispute again. Only ids travel in the job. Nothing goes for a
+ * week whose dispute is not resolved (or that the person answered since), to a person who left or has no channel, or when the
+ * company may not use Asistencia. The mail goes first and then the WhatsApp (PortalNotices, decision 1): a retry after a mail
+ * hiccup never queues a second one.
  */
 final class SendDisputeAnswer implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -41,7 +42,7 @@ final class SendDisputeAnswer implements ShouldQueue, ShouldQueueAfterCommit
     /** The person's week, where the answer is read. */
     private const string PAGE = 'attendance.device.week.show';
 
-    public function __construct(public readonly string $tenantId, public readonly string $confirmationId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $confirmationId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -54,11 +55,11 @@ final class SendDisputeAnswer implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName], $week->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new DisputeAnswered($links->to(self::PAGE), $person->name, $company));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new DisputeAnswered($links->to(self::PAGE), $person->name, $company));
             Log::info('attendance.dispute_answer_mailed', ['confirmation_id' => $week->id]);
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName], $week->id));
     }
 }

@@ -2,7 +2,7 @@ import type { Paginated } from '@/types/demos';
 
 /** One thing that waits for the person in Pendientes, as the page shows it. */
 export type PendingRow = {
-    /** 'vacations' | 'expenses' | 'attendance' | 'onboarding' | 'recruitment' | 'complaints' | 'telework' | 'screenings' */
+    /** 'vacations' | 'expenses' | 'attendance' | 'onboarding' | 'recruitment' | 'complaints' | 'telework' | 'screenings' | 'channels' */
     tool: string;
     /** «Solicitud de 5 días (15 al 19 dic)» */
     title: string;

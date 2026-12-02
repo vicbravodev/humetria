@@ -25,6 +25,8 @@ final readonly class ApplicantData
         public array $attachments,
         public bool $talentPool,
         public bool $opposesAi,
+        /** The box of WhatsApp, which counts only with a mobile. */
+        public bool $whatsApp,
         public UploadedFile $cv,
     ) {}
 }

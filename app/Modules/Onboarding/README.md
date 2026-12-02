@@ -68,8 +68,22 @@ pestaña «Cancelados») ni para Humi, y nada lo reabre. Si la persona regresa, 
 
 ## Correos
 
-`DocumentRejected` (con el motivo y qué corregir) y `ContractAcknowledgementRequested`, por `Notifications/` del módulo,
-en jobs de un correo con `tries=3` y `backoff=[60,300]`. La invitación al portal la manda WorkerAccess.
+`OnboardingDocumentsRequested` (los documentos por subir, 5 minutos después de abrirse el expediente, para que la
+invitación al portal llegue antes), `DocumentRejected` (con el motivo y qué corregir) y `ContractAcknowledgementRequested`,
+por `Notifications/` del módulo, en jobs de un correo con `tries=3` y `backoff=[60,300]`. La invitación al portal la manda
+WorkerAccess. Criterio C-17.
+
+Cada uno sale siempre por correo a quien tiene correo y además por WhatsApp (`WorkerAccess\Contracts\PortalNotices`,
+tema «Nuevo ingreso», obligatorio): `onboarding_documents_v1`, `onboarding_document_rejected_v1` y
+`contract_to_acknowledge_v1`, con solo el nombre de la empresa; el botón abre «Mi ingreso». A quien ya no está activo no le
+llega nada. **Quien vino en un padrón sindical incompleto** (sin género o sin centro) recibe **solo correo**: el remitente
+de WhatsApp lee el `Roster`, que lo deja fuera, y `Newcomers` no expone el celular, a propósito.
+
+Los recordatorios son diarios (`onboarding:remind-newcomers`, 08:30, `RemindNewcomers`, criterio C-18): los documentos
+pendientes cada 3 días hábiles desde que se abrió el expediente, máximo 2 (`OnboardingDocumentsReminder`,
+`onboarding_documents_reminder_v1` con cuántos faltan), y el primer día el día hábil anterior, una vez, salvo a quien cambia
+de puesto (`FirstDayReminder`, `first_day_reminder_v1` con la fecha). El expediente se marca antes de encolar
+(`documents_reminders`, `documents_reminded_at`, `first_day_reminded_at`): correrla dos veces no repite nada.
 
 ## Humi
 

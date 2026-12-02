@@ -231,15 +231,18 @@ it('refuses in the database a second confirmation of the same assessment', funct
         ->toThrow(QueryException::class, 'risk_acknowledgments_assessment_unique');
 });
 
-it('holds the mail of the whole center before queueing: what does not fit queues nothing and says how many are missing', function (): void {
+// Amendment (a) of the spec: when the mail does not fit, no mail goes and the request does not fail; only the WhatsApp goes,
+// so a company that does not write by WhatsApp queues nothing (WhatsAppNoticesTest covers who still gets it).
+it('holds the mail of the whole center before queueing: when it does not fit no mail is queued and it says so in the log', function (): void {
     Queue::fake();
     signedFor($this->ana->id);
     withMailQuota($this->tenant, 0);
+    Illuminate\Support\Facades\Log::spy();
 
-    expect(fn () => resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))
-        ->toThrow(App\Modules\Billing\Exceptions\MailQuotaExceeded::class, 'faltan 1');
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 0, 'withoutEmail' => 0, 'mailWithheld' => true]);
 
     Queue::assertNothingPushed();
+    Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('seating.acknowledgment_mail_withheld', ['work_center_id' => $this->center->id, 'employees' => 1])->once();
 });
 
 it('queues the mail of the center when it fits the quota exactly', function (): void {
@@ -247,7 +250,7 @@ it('queues the mail of the center when it fits the quota exactly', function (): 
     signedFor($this->ana->id);
     withMailQuota($this->tenant, 1);
 
-    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 1, 'withoutEmail' => 0]);
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 1, 'withoutEmail' => 0, 'mailWithheld' => false]);
 
     Queue::assertPushed(SendRisksToConfirm::class, 1);
 });
@@ -261,6 +264,6 @@ it('skips who left the company when it sends to a center, and still sends to the
         signedFor($left->id);
     }
 
-    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 1, 'withoutEmail' => 0]);
+    expect(resolve(RequestAcknowledgmentsForCenter::class)->handle($this->center->id))->toBe(['queued' => 1, 'withoutEmail' => 0, 'mailWithheld' => false]);
     Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->employeeId === $this->ana->id);
 });

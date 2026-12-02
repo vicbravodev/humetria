@@ -39,7 +39,8 @@ export default function CandidateProfileActions({
     const tenantSlug = useTenantSlug();
     const [marking, setMarking] = useState(false);
     const [rejecting, setRejecting] = useState(false);
-    const [moving, setMoving] = useState(false);
+    // The interview being moved: once it is cancelled or moved past, the panel closes with it.
+    const [moving, setMoving] = useState<string | null>(null);
     const next = nextInterview(interviews.list, interviews.scheduling);
     const items: RowMenuItem[] = [
         ...(candidate.internal
@@ -57,7 +58,7 @@ export default function CandidateProfileActions({
                   {
                       label: 'Cambiar fecha de la entrevista',
                       icon: CalendarClock,
-                      onSelect: () => setMoving(true),
+                      onSelect: () => setMoving(next.id),
                   },
               ]),
         ...(focus?.disposition === 'active'
@@ -92,8 +93,8 @@ export default function CandidateProfileActions({
                     applicationId={focus.id}
                     scheduling={SCHEDULED}
                     interview={next}
-                    open={moving}
-                    onOpenChange={setMoving}
+                    open={moving === next.id}
+                    onOpenChange={(open) => setMoving(open ? next.id : null)}
                 />
             )}
             {focus !== null && (

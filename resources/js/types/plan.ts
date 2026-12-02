@@ -1,3 +1,5 @@
+import type { NoticeTopicRow } from './notice-topics';
+
 export type PlanUse = { used: number; limit: number | null };
 
 export type PlanTool = {
@@ -31,6 +33,12 @@ export type CompanyChannelsPage = {
     whatsAppQuota: { used: number; quota: number };
     /** What one accepted message costs now, in millionths of the currency. */
     whatsAppPrice: { micros: number; currency: string };
+    /** What one message of a template Meta charges as marketing costs now. */
+    marketingPrice: { micros: number; currency: string };
     /** The demo company never writes by WhatsApp, whatever its channels say. */
     isDemo: boolean;
+    /** «Avisos»: every notice topic, in its order. */
+    noticeTopics: NoticeTopicRow[];
+    /** WhatsApp is on with words of another version: nothing goes by WhatsApp until the owner accepts the new ones. */
+    consentPaused: boolean;
 };

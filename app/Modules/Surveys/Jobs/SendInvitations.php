@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Surveys\Jobs;
 
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\InvitationStatus;
+use App\Modules\Surveys\Enums\SurveyMessage;
+use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Events\SurveyInvitationsSent;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
@@ -26,8 +29,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
- * Sends the link of a block of people of an application by roster: each gets an email with their link, the same one any
- * earlier email carried, so a reminder never takes away the link of someone halfway through and a retry never changes it.
+ * Sends the link of a block of people of an application by roster: each gets a message with their link (the invitation, a
+ * reminder or the news of a later last day), the same one any earlier message carried, so a reminder never takes away the
+ * link of someone halfway through and a retry never changes it.
  * It runs in the company that queued it (its id travels in the job's Context). Every attempt checks again that the
  * application is open and not past its last day, and sends only to who is still waiting in this job's batch and was not
  * cancelled, so running it again, or late after a newer batch, never sends a link twice; it can only happen if the worker
@@ -50,7 +54,21 @@ final class SendInvitations implements ShouldQueue
         public readonly string $applicationId,
         public readonly string $invitationBatch,
         public readonly array $invitationIds,
+        public readonly SurveyMessage $message = SurveyMessage::Invitation,
     ) {}
+
+    /**
+     * How this send reaches a person: the one reading of what they get and through where, for the quota held when it is queued
+     * and for the message sent.
+     *
+     * @return array<string, string>
+     */
+    public static function routes(RosterEntry $person, Invitation $invitation, SurveyMessage $asked, SurveyMode $mode): array
+    {
+        $message = $asked->for($invitation->invited_at !== null);
+
+        return SurveyInvitation::routes($person, $message !== SurveyMessage::Invitation, $invitation->invited_via, $message->template($mode));
+    }
 
     public function handle(): void
     {
@@ -82,10 +100,11 @@ final class SendInvitations implements ShouldQueue
             foreach ($waiting as $invitation) {
                 $person = $people[$invitation->employee_id] ?? null;
                 $reminder = $invitation->invited_at !== null;
-                $routes = $person === null ? [] : SurveyInvitation::routes($person, $reminder);
+                $routes = $person === null ? [] : self::routes($person, $invitation, $this->message, $survey->mode);
 
                 if ($person === null || $routes === []) {
-                    // A reminder has nobody to go to when the person is reached only by WhatsApp: they already hold their link.
+                    // A reminder has nobody to go to when the person, invited by mail, is now reached only by WhatsApp: they hold
+                    // their link.
                     if ($person !== null && $reminder && SurveyInvitation::channel($person, false) !== null) {
                         $invitation->update(['invitation_status' => InvitationStatus::Sent]);
                         $skippedReminders++;
@@ -112,7 +131,7 @@ final class SendInvitations implements ShouldQueue
                 // now (an attempt that died may have written another); a reminder does not change how the invitation went out.
                 $token = $invitation->surveyToken();
                 $invitation->update(['token_hash' => Invitation::hashToken($token), 'invited_via' => $reminder ? ($invitation->invited_via ?? array_key_first($routes)) : array_key_first($routes)]);
-                Notification::routes($routes)->notify($composer->compose($invitation, $application, $survey, $person, $token, $reminder));
+                Notification::routes($routes)->notify($composer->compose($invitation, $application, $survey, $person, $token, $this->message->for($reminder)));
                 $invitation->update(['invited_at' => $invitation->invited_at ?? now(), 'invitation_status' => InvitationStatus::Sent]);
                 $sentTo[] = $invitation->employee_id;
             }

@@ -20,10 +20,11 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Tells a person that RH corrected a mark of theirs on its own (no request first), through the channel the company reaches them
- * by: the day of the mark, in the zone of their center, and their week, where the correction and RH's note are. Never the time,
- * the note or who. Only ids travel in the job. Nothing goes for a mark that is no correction, to a person who left or has no
- * channel, or when the company may not use Asistencia. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Tells a person that RH corrected a mark of theirs on its own (no request first), by email and, when the company reaches them
+ * there, by WhatsApp: the day of the mark, in the zone of their center, and their week, where the correction and RH's note are.
+ * Never the time, the note or who. Only ids travel in the job. Nothing goes for a mark that is no correction, to a person who
+ * left or has no channel, or when the company may not use Asistencia. The mail goes first and then the WhatsApp (PortalNotices,
+ * decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendMarkCorrected implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -42,7 +43,7 @@ final class SendMarkCorrected implements ShouldQueue, ShouldQueueAfterCommit
     private const string PAGE = 'attendance.device.week.show';
 
     /** @param  string  $markId  the correction */
-    public function __construct(public readonly string $tenantId, public readonly string $markId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $markId) {}
 
     public function handle(Companies $companies, Roster $roster, Timezones $timezones, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -57,11 +58,11 @@ final class SendMarkCorrected implements ShouldQueue, ShouldQueueAfterCommit
         }
 
         $day = PortalNotice::day($at->setTimezone($timezones->forCenter($person->workCenterId)));
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName, $day], $correction->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new MarkCorrectedNotice($links->to(self::PAGE), $person->name, $company, $day));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new MarkCorrectedNotice($links->to(self::PAGE), $person->name, $company, $day));
             Log::info('attendance.mark_correction_mailed', ['mark_id' => $correction->id]);
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName, $day], $correction->id));
     }
 }

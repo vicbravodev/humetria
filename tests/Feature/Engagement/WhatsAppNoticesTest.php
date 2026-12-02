@@ -2,24 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Modules\Engagement\Jobs\MailFeedbackPublished;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
-use App\Modules\Engagement\Listeners\MailUndeliveredNotice;
 use App\Modules\Engagement\Models\Invitation;
 use App\Modules\Engagement\Notifications\FeedbackPublished;
 use App\Modules\Organization\Models\Employee;
-use App\Modules\Tenancy\Models\Tenant;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(SendFeedbackPublished::class, MailFeedbackPublished::class, MailUndeliveredNotice::class);
+mutates(SendFeedbackPublished::class);
 
 /*
- * What the company will do about the survey reaches everyone invited through the channel the company put first for each: by
- * WhatsApp, a notice with no detail whose button opens the climate page; by mail, the email as always. A WhatsApp that fails
- * becomes the email of that one person.
+ * What the company will do about the survey reaches everyone invited by mail, as always, and whoever the company reaches by
+ * WhatsApp also by a notice with no detail whose button opens the climate page (decision 1). A WhatsApp that fails asks nothing more.
  */
 
 beforeEach(function (): void {
@@ -35,50 +30,33 @@ beforeEach(function (): void {
     Queue::fake();
 });
 
-it('tells who has a mobile by WhatsApp, with no detail, and mails who has none, as always', function (): void {
+it('tells who has a mobile by WhatsApp too, with no detail, and mails everyone, as always', function (): void {
     app()->call([new SendFeedbackPublished($this->survey->id), 'handle']);
 
     expect(whatsAppNotices())->toBe([['engagement_feedback_v1', $this->ana->id, ['Autopartes Demo']]])
         ->and(SentNotice::query()->sole()->route_name)->toBe('portal.climate.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($this->survey->id);
+    Notification::assertSentOnDemandTimes(FeedbackPublished::class, 2);
+    foreach (['ana@autopartes.test', 'beto@autopartes.test'] as $address) {
+        Notification::assertSentOnDemand(FeedbackPublished::class, fn (FeedbackPublished $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === $address
+            && $mail->toMail($notifiable)->actionUrl === route('portal.climate.show', 'autopartes'));
+    }
+});
+
+it('mails nobody who left', function (): void {
+    $this->ana->update(['deactivated_at' => now()]);
+
+    app()->call([new SendFeedbackPublished($this->survey->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
     Notification::assertSentOnDemandTimes(FeedbackPublished::class, 1);
     Notification::assertSentOnDemand(FeedbackPublished::class, fn (FeedbackPublished $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'beto@autopartes.test');
 });
 
-it('mails only the person whose WhatsApp could not be delivered, in their company whatever the current one is', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'engagement_feedback_v1', $this->survey->id, $this->ana->id));
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
+    app()->call([new SendFeedbackPublished($this->survey->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(MailFeedbackPublished::class, fn (MailFeedbackPublished $job): bool => $job->tenantId === $this->tenant->id && $job->surveyId === $this->survey->id && $job->employeeId === $this->ana->id);
-    workIn(Tenant::factory()->create());
-    app()->call([new MailFeedbackPublished($this->tenant->id, $this->survey->id, $this->ana->id), 'handle']);
-
-    expect(SentNotice::query()->withoutGlobalScope('tenant')->count())->toBe(0);
-    Notification::assertSentOnDemandTimes(FeedbackPublished::class, 1);
-    Notification::assertSentOnDemand(FeedbackPublished::class, fn (FeedbackPublished $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test'
-        && $mail->toMail($notifiable)->actionUrl === route('portal.climate.show', 'autopartes'));
-});
-
-it('mails nobody when the invitation was cancelled, the person left or the results were withdrawn', function (Closure $arrange): void {
-    $arrange($this);
-
-    app()->call([new MailFeedbackPublished($this->tenant->id, $this->survey->id, $this->ana->id), 'handle']);
-
-    Notification::assertNothingSent();
-})->with([
-    'the invitation was cancelled' => [fn ($test) => Invitation::query()->where('employee_id', $test->ana->id)->update(['cancelled' => true])],
-    'the person left' => [fn ($test) => $test->ana->update(['deactivated_at' => now()])],
-    'the results are not published' => [fn ($test) => $test->survey->update(['results_published_at' => null])],
-    'the company may not be used' => [fn ($test) => Tenant::query()->whereKey($test->tenant->id)->update(suspension())],
-]);
-
-it('retries the email of one person after a mail hiccup', function (): void {
-    $job = new MailFeedbackPublished($this->tenant->id, $this->survey->id, $this->ana->id);
-
-    expect($job->tries)->toBe(3)->and($job->backoff)->toBe([60, 300]);
-});
-
-it('leaves the notices of other modules to them', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->survey->id, $this->ana->id));
-
-    Queue::assertNothingPushed();
+    Queue::assertNotPushed(SendFeedbackPublished::class);
+    Notification::assertSentOnDemandTimes(FeedbackPublished::class, 2);
 });

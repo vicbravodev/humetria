@@ -15,7 +15,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * The inbox of Pendientes: what every tool of the company says waits for the person, joined, the soonest due first and
- * then the oldest, a page at a time. A source counts only when the company has its module and it applies to the person.
+ * then the oldest, a page at a time. A source counts only when the company has its module (a source of the company itself
+ * needs none) and it applies to the person.
  * One instance per request: the menu and the page share the counts of a person, and a new request forgets them.
  */
 final class PendingInbox implements PendingCounts
@@ -24,7 +25,7 @@ final class PendingInbox implements PendingCounts
 
     public const int PER_PAGE = 25;
 
-    /** The tool of the rows of each module's source: the same key, except the two norms that name what they ask for. */
+    /** The tool of the rows of each source: the module's key, except the two norms that name what they ask for and the company's own. */
     public const array TOOLS = [
         'vacations' => 'vacations',
         'expenses' => 'expenses',
@@ -34,6 +35,7 @@ final class PendingInbox implements PendingCounts
         'complaints' => 'complaints',
         'nom037' => 'telework',
         'nom035' => 'screenings',
+        PendingWork::COMPANY => 'channels',
     ];
 
     /** @var array<string, array<string, int>> "tenant|user" => the counts of that person there */
@@ -54,7 +56,7 @@ final class PendingInbox implements PendingCounts
         $this->counted = [];
     }
 
-    /** Whether some source of a module the company has applies to the person. */
+    /** Whether some source of the company or of a module it has applies to the person. */
     public function applies(User $user): bool
     {
         return $this->sourcesFor($user, null) !== [];
@@ -124,7 +126,7 @@ final class PendingInbox implements PendingCounts
         $sources = [];
 
         foreach ($this->sources as $source) {
-            if (($tool === null || self::toolOf($source) === $tool) && $this->modules->enabled($tenantId, $source->module()) && $source->appliesTo($user)) {
+            if (($tool === null || self::toolOf($source) === $tool) && ($source->module() === PendingWork::COMPANY || $this->modules->enabled($tenantId, $source->module())) && $source->appliesTo($user)) {
                 $sources[] = $source;
             }
         }

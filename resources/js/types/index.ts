@@ -45,6 +45,7 @@ export type * from './operations';
 export type * from './organization';
 export type * from './overview';
 export type * from './plan';
+export type * from './notice-topics';
 export type * from './seo';
 export type * from './tool-page';
 export type * from './platform-users';

@@ -50,4 +50,11 @@ final class EloquentCompanyChannels implements CompanyChannels
 
         return null;
     }
+
+    public function whatsAppAwaitingConsent(string $tenantId): bool
+    {
+        return config()->boolean('whatsapp.enabled') && TenantChannel::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)
+            ->where('channel', 'whatsapp')->where('enabled', true)
+            ->where('consent_wording_version', '<>', config()->string('whatsapp.consent.version'))->exists();
+    }
 }

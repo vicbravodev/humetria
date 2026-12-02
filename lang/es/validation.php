@@ -261,6 +261,13 @@ return [
         'preferred' => 'canal preferido',
         'whatsapp_monthly_cap' => 'tope mensual de WhatsApp',
         'consent_accepted' => 'aceptación del aviso',
+        // «Avisos» in Canales: one row per topic.
+        'topics' => 'temas de avisos',
+        'topics.*.topic' => 'tema',
+        'topics.*.whatsapp_enabled' => 'WhatsApp del tema',
+        'topics.*.person_can_mute' => 'la persona puede apagarlo',
+        'muted' => 'temas que apagó',
+        'muted.*' => 'tema que apagó',
         'min_group' => 'mínimo de personas por grupo',
         'plan' => 'plan',
         'seats' => 'personas contratadas',
@@ -494,6 +501,7 @@ return [
         'source_id' => 'dónde vio la vacante',
         'answers.*' => 'respuesta',
         'consent_process' => 'consentimiento del proceso',
+        'consent_whatsapp' => 'avisos por WhatsApp',
         'talent_pool' => 'bolsa de talento',
         'opposes_ai' => 'oposición a la revisión con IA',
         // Reclutamiento: the process of a vacancy.

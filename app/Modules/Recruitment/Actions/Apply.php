@@ -140,8 +140,9 @@ final readonly class Apply
     }
 
     /**
-     * The process, always; the talent pool when the person asked for it; and the notice of the AI when the form showed it:
-     * given if they let it be, revoked at once if they opposed (LFPDPPP 26 fr. II). Each with the version of the notice.
+     * The process, always; the talent pool when the person asked for it; WhatsApp when they ticked it and wrote a mobile;
+     * and the notice of the AI when the form showed it: given if they let it be, revoked at once if they opposed (LFPDPPP 26
+     * fr. II). Each with the version of the notice.
      */
     private function consents(Vacancy $vacancy, Candidate $candidate, ApplicantData $data): void
     {
@@ -156,6 +157,10 @@ final readonly class Apply
 
         if ($data->talentPool) {
             $consent(ConsentPurpose::TalentPool);
+        }
+
+        if ($data->whatsApp && $data->mobile !== null) {
+            $consent(ConsentPurpose::WhatsApp);
         }
 
         if ($vacancy->ai_enabled && $setting->ai_enabled) {

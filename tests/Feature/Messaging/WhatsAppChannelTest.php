@@ -72,8 +72,8 @@ it('picks the template of the engagement invitation for its type', function (): 
 
     NotificationFacade::routes(['whatsapp' => '+528186875767'])->notify(new ChannelStubNotification($reference));
 
-    expect(Delivery::query()->sole()->template)->toBe('engagement_invite_v1')
-        ->and((new TemplateRegistry)->forInvitation('engagement_invitation')->key)->toBe('engagement_invite_v1')
+    expect(Delivery::query()->sole()->template)->toBe('engagement_invite_v2')
+        ->and((new TemplateRegistry)->forInvitation('engagement_invitation')->key)->toBe('engagement_invite_v2')
         ->and((new TemplateRegistry)->forInvitation('campaign_participant')->key)->toBe('survey_invite_v1');
 });
 

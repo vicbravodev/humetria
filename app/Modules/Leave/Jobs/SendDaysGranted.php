@@ -17,7 +17,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells the person, once, the days of the year of service they completed today (by WhatsApp or mail): the period is read again when it runs. Nothing to who left or a period that is gone. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Tells the person, once, the days of the year of service they completed today (by mail and, when the company reaches them there,
+ * by WhatsApp): the period is read again when it runs. Nothing to who left or a period that is gone. The mail goes first and then
+ * the WhatsApp (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendDaysGranted implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -32,7 +34,7 @@ final class SendDaysGranted implements ShouldQueue, ShouldQueueAfterCommit
     /** @var list<int> Seconds before the second and the third try. */
     public array $backoff = [60, 300];
 
-    public function __construct(public readonly string $tenantId, public readonly string $entitlementId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $entitlementId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -45,10 +47,10 @@ final class SendDaysGranted implements ShouldQueue, ShouldQueueAfterCommit
         }
 
         $days = $period->statutory_days + $period->extra_days;
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.vacations.show', [(string) $days, $company->tradeName], $period->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new DaysGrantedMail($links->to('portal.vacations.show'), $company, $person->name, $days));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new DaysGrantedMail($links->to('portal.vacations.show'), $company, $person->name, $days));
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.vacations.show', [(string) $days, $company->tradeName], $period->id));
     }
 }
