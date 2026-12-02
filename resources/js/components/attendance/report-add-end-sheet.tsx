@@ -45,7 +45,9 @@ export default function ReportAddEndSheet({
             submit="Agregar salida"
             trigger={
                 <SheetTrigger asChild>
-                    <Button size="sm">Agregar salida</Button>
+                    <Button size="sm" variant="outline">
+                        Agregar la salida
+                    </Button>
                 </SheetTrigger>
             }
         >

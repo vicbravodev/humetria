@@ -1,13 +1,17 @@
-import ReportTable from '@/components/attendance/report-table';
+import ReportListEmpty from '@/components/attendance/report-list-empty';
+import ReportPerson from '@/components/attendance/report-person';
+import TrackLegend from '@/components/attendance/track-legend';
 import CountTabs from '@/components/humetria/count-tabs';
+import Pagination from '@/components/humetria/pagination';
 import SearchField from '@/components/humetria/search-field';
 import { useQueryFilters } from '@/hooks/use-query-filters';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { reportQuery } from '@/lib/attendance/report';
+import { legendItems, reportTrack } from '@/lib/attendance/report-week';
 import { report } from '@/routes/tenant/attendance';
 import type {
     Paginated,
-    ReportPerson,
+    ReportPerson as Person,
     ReportShow,
     ReportSummary,
 } from '@/types';
@@ -20,13 +24,16 @@ type Filters = {
     show: ReportShow;
 };
 
-/** The people of the period by name, 25 at a time, each with their days; all of them, those with flags or those unanswered. */
-export default function ReportPeople({
+/**
+ * The people of the period by name, 25 at a time (persona → semana → día): all of them folded, or, under a tab or a search,
+ * open; the guide to la línea del día under them, folded.
+ */
+export default function ReportList({
     people,
     summary,
     filters,
 }: {
-    people: Paginated<ReportPerson>;
+    people: Paginated<Person>;
     summary: ReportSummary;
     filters: Filters;
 }) {
@@ -46,6 +53,10 @@ export default function ReportPeople({
         report.url(tenantSlug, {
             query: reportQuery({ ...filters, show, q }),
         });
+    const narrowed = filters.show !== 'all' || filters.q !== '';
+    const legend = legendItems(
+        people.data.flatMap((person) => person.days.map(reportTrack)),
+    );
 
     return (
         <section aria-labelledby="dias" className="flex flex-col gap-4">
@@ -71,12 +82,31 @@ export default function ReportPeople({
                     />
                 </div>
             </div>
-            <ReportTable
-                people={people}
-                show={filters.show}
-                searching={filters.q !== ''}
-                all={address('all', '')}
-            />
+            {people.total === 0 ? (
+                <ReportListEmpty
+                    show={filters.show}
+                    searching={filters.q !== ''}
+                    all={address('all', '')}
+                />
+            ) : (
+                <>
+                    <div className="overflow-hidden card">
+                        {people.data.map((person) => (
+                            <ReportPerson
+                                key={person.id}
+                                person={person}
+                                defaultOpen={narrowed}
+                            />
+                        ))}
+                    </div>
+                    <Pagination
+                        page={people}
+                        label="Páginas de personas"
+                        pinned={false}
+                    />
+                    <TrackLegend items={legend} />
+                </>
+            )}
         </section>
     );
 }

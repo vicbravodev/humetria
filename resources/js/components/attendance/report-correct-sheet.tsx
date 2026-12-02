@@ -3,10 +3,8 @@ import ReportMarkField from '@/components/attendance/report-mark-field';
 import FormSheet from '@/components/humetria/form-sheet';
 import InputError from '@/components/humetria/input-error';
 import TimePicker from '@/components/humetria/time-picker';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { SheetTrigger } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { dayTitle } from '@/lib/attendance/week-text';
@@ -15,17 +13,20 @@ import type { ReportMark } from '@/types';
 
 /**
  * RH corrects a mark of a day with no request first (criterio 5.4), as with an approved one: another time the same day, or
- * voided, always with a note. The original stays and the answered week reopens.
+ * voided, always with a note. The original stays and the answered week reopens. The day's menu opens it.
  */
 export default function ReportCorrectSheet({
     date,
     marks,
+    open,
+    onOpenChange,
 }: {
     date: string;
     marks: ReportMark[];
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 }) {
     const tenantSlug = useTenantSlug();
-    const [open, setOpen] = useState(false);
     const [chosen, setChosen] = useState(marks[0]?.id ?? '');
     const [time, setTime] = useState(marks[0]?.time ?? '');
     const [voided, setVoided] = useState(false);
@@ -38,18 +39,11 @@ export default function ReportCorrectSheet({
     return (
         <FormSheet
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={onOpenChange}
             title={`Corregir una marca del ${dayTitle(date).toLowerCase()}`}
             description="La marca original se conserva y las dos se ven en el reporte. Si su semana ya tenía respuesta, se reabre."
             form={correct.form({ tenant: tenantSlug, mark: mark.id })}
             submit="Corregir marca"
-            trigger={
-                <SheetTrigger asChild>
-                    <Button size="sm" variant="outline">
-                        Corregir
-                    </Button>
-                </SheetTrigger>
-            }
         >
             {(errors) => (
                 <>

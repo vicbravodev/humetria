@@ -45,6 +45,9 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
         ->assertSee('Reporte para la autoridad')
         ->assertSee('Descargar CSV')
         ->assertSee('Ana López')
+        // Persona → semana → día: everyone arrives folded; each person opens with a click on their row.
+        ->click('button:has-text("Ana López")')
+        ->click('button:has-text("Bob Díaz")')
         ->assertSee('8 h · 2 h doble')
         ->assertSee('Sin marca de fin')
         ->assertSee('Confirmada')
@@ -62,7 +65,8 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
         ->assertSee('La evidencia de un día es la de su marca más débil')
         ->assertSee('en un centro en campo, con su ubicación dentro de la precisión de la política')
         ->assertSee('marcó en campo sin una ubicación precisa')
-        ->assertScript('() => document.querySelectorAll(\'[role="img"][aria-label^="Horas por día"]\').length', 2);
+        // The ribbon of each week, with what each bar says on hover and on focus: a group of bars.
+        ->assertScript('() => document.querySelectorAll(\'[role="group"][aria-label^="Horas por día"]\').length', 2);
 })->with([
     'light, desktop' => [false, false],
     'dark, desktop' => [true, false],
@@ -85,6 +89,7 @@ it('shows RH the lateness of a day and the count of each person, apart from the 
     AttendanceSchedule::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => Employee::query()->where('name', 'Ana López')->sole()->id, 'starts_by_weekday' => [1 => 450, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]]);
 
     visit("{$url}/attendance/report?center={$plant->id}")
+        ->click('button:has-text("Ana López")')
         ->assertSee('Retardo de 30 min')
         ->assertSee('1 retardo')
         ->assertDontSee('2 retardos')
@@ -103,6 +108,7 @@ it('shows RH who reviewed a mark made without a connection and when, on its day'
     MarkReviewFactory::new()->createOne(['tenant_id' => $plant->tenant_id, 'mark_id' => $delivery->mark_id, 'reviewer_id' => $reviewer->id, 'created_at' => $monday->addDays(4)->setTime(10, 30)->utc()]);
 
     visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+        ->click('button:has-text("Ana López")')
         ->assertSee('Marca sin conexión de las 08:00: verificada por Rosa Revisora el '.$monday->addDays(4)->format('Y-m-d').' 10:30');
 })->with([
     'light, desktop' => [false, false],
@@ -209,7 +215,8 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
     [$url, $plant] = reportPanel();
 
     accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
-        ->click('Agregar salida')
+        ->click('button:has-text("Bob Díaz")')
+        ->click('Agregar la salida')
         ->waitForText('¿Qué día salió?'), 1)
         ->fill('#end-time', '08:00')
         ->type('#end-note', 'Salió a las 18:00; olvidó marcar su salida.')
@@ -219,7 +226,7 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
         ->click('button[type="submit"]:has-text("Agregar salida")')
         ->waitForText('Marca agregada')
         ->assertSee('marca agregada (fin 18:00')
-        ->assertDontSee('Agregar salida')
+        ->assertDontSee('Agregar la salida')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -233,7 +240,10 @@ it('lets RH correct a mark of a day with no request first, from a phone too', fu
     [$url, $plant] = reportPanel();
 
     accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
-        ->click('Corregir')
+        ->click('button:has-text("Ana López")')
+        // Correcting is rare: it waits in the menu of the day.
+        ->click('button[aria-label^="Acciones del"] >> nth=0')
+        ->click('Corregir una marca')
         ->waitForText('¿Qué marca corriges?'), 1)
         ->fill('#mark-time', '07:30')
         ->type('#mark-note', 'Llegó a las 7:30; el lector de QR falló ese día.')
