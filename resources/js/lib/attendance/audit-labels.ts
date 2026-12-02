@@ -5,6 +5,7 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.week_dispute_resolved': 'Objeción de semana resuelta por RH',
     'attendance.kiosk_reissued': 'Quiosco de asistencia reemitido',
     'attendance.week_confirmed': 'Semana de asistencia confirmada',
+    'attendance.kiosk_renamed': 'Quiosco de asistencia renombrado',
     'attendance.kiosk_issued': 'Quiosco de asistencia emitido',
     'attendance.policy_saved': 'Política de asistencia guardada',
     'attendance.correction_resolved': 'Corrección de asistencia resuelta',
