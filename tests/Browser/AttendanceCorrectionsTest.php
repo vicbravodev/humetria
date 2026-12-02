@@ -196,9 +196,8 @@ it('tells whoever tries to reject their own request why not, and keeps the dialo
         ->fill('note', 'Ese día no hubo falla del lector.')
         ->click('button:has-text("Rechazar solicitud")')
         ->waitForText('No puedes resolver ni corregir tu propio registro de asistencia')
-        // Past the dialog's way out (200 ms): it is still there.
-        ->wait(1)
-        ->assertVisible('[role="dialog"]')
+        // Closing would set its state at once, before its way out: it stays open.
+        ->assertPresent('[role="dialog"][data-state="open"]')
         ->assertSee('Nota para Ana')
         ->assertValue('note', 'Ese día no hubo falla del lector.')
         ->assertNoJavaScriptErrors();
