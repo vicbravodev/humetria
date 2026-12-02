@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     centerFacts,
     centerHow,
+    centerPeopleText,
     centerScreensText,
     centerState,
     centerZonesText,
@@ -135,5 +136,13 @@ describe('centerScreensText', () => {
         expect(centerScreensText({ screens: 1, mode: 'field' }, true)).toBe(
             '1 activa',
         );
+    });
+});
+
+describe('centerPeopleText', () => {
+    it('counts the people of a center, in the singular when it is one', () => {
+        expect(centerPeopleText(1)).toBe('1 persona');
+        expect(centerPeopleText(0)).toBe('0 personas');
+        expect(centerPeopleText(63)).toBe('63 personas');
     });
 });

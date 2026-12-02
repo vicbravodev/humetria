@@ -43,7 +43,7 @@ it('shows RH its centers with what each lacks before its people can mark', funct
     'dark, phone' => [true, true],
 ]);
 
-it('lists the centers as a table whose rows fit, without a side scroll, at 1350 and 2000 px', function (int $width): void {
+it('lists the centers as a table whose rows fit, without a side scroll, at 1024, 1350 and 2000 px', function (int $width): void {
     $url = centersPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
     $field = WorkCenter::factory()->for($tenant)->create(['name' => 'Obra del libramiento poniente, frente norte y patio de maniobras']);
@@ -60,4 +60,15 @@ it('lists the centers as a table whose rows fit, without a side scroll, at 1350 
         ->assertPathBeginsWith("{$url}/attendance/centers/")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
-})->with(['1350 px' => 1350, '2000 px' => 2000]);
+})->with(['1024 px' => 1024, '1350 px' => 1350, '2000 px' => 2000]);
+
+it('takes RH from a row to the week of that center, not to the center', function (): void {
+    $url = centersPanel();
+
+    visit("{$url}/attendance/centers")
+        ->click('[aria-label="Ver la semana de Planta Norte"]')
+        ->waitForText('Resumen')
+        ->assertPathIs("{$url}/attendance")
+        ->assertQueryStringHas('center', WorkCenter::query()->where('name', 'Planta Norte')->firstOrFail()->id)
+        ->assertNoJavaScriptErrors();
+});

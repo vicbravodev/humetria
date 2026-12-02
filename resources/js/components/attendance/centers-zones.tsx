@@ -23,11 +23,12 @@ export default function CentersZones({
                 <TableHeader>
                     <TableRow>
                         <TableHead>Centro</TableHead>
-                        <TableHead className="text-right">Personas</TableHead>
                         <TableHead>Cómo marca</TableHead>
-                        <TableHead>Zonas</TableHead>
-                        <TableHead>Pantallas</TableHead>
-                        <TableHead>Estado</TableHead>
+                        <TableHead className="max-xl:hidden">Zonas</TableHead>
+                        <TableHead className="max-xl:hidden">
+                            Pantallas
+                        </TableHead>
+                        <TableHead className="max-xl:hidden">Estado</TableHead>
                         <TableHead>
                             <span className="sr-only">Acciones</span>
                         </TableHead>

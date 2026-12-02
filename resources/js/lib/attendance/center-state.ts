@@ -128,3 +128,8 @@ export function centerScreensText(
 
     return center.screens === 1 ? '1 activa' : `${center.screens} activas`;
 }
+
+/** «63 personas», «1 persona». */
+export function centerPeopleText(people: number): string {
+    return people === 1 ? '1 persona' : `${people} personas`;
+}
