@@ -51,7 +51,12 @@ export function endText(day: Pick<ReportDay, 'date' | 'end' | 'endDate'>) {
 }
 
 /** «8 h · 1 h doble · 30 min triple», «8 h en descanso», or «Sin horas»: only the parts the day has. */
-export function dayHours(day: ReportDay): string {
+export function dayHours(
+    day: Pick<
+        ReportDay,
+        'ordinaryMinutes' | 'doubleMinutes' | 'tripleMinutes' | 'restDayMinutes'
+    >,
+): string {
     const parts = [
         day.ordinaryMinutes > 0 ? duration(day.ordinaryMinutes) : '',
         day.doubleMinutes > 0 ? `${duration(day.doubleMinutes)} doble` : '',
