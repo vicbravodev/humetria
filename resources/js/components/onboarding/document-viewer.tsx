@@ -49,7 +49,7 @@ export default function DocumentViewer({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-3xl">
+            <DialogContent className="sm:max-w-[min(48rem,calc(100%-2rem))]">
                 <DialogHeader>
                     <DialogTitle>{document.name}</DialogTitle>
                     <DialogDescription>{handed}</DialogDescription>

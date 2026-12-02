@@ -185,6 +185,19 @@ it('offers only the download of a DOCX', function (): void {
         ->assertSee('Este archivo no se puede mostrar aquí');
 });
 
+it('keeps the review window off the edges of a tablet and a narrow desktop', function (): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'application/pdf', '%PDF-1.7 recibo de luz');
+    $page = visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertSee('Gerardo Treviño Flores · ine.png');
+
+    foreach ([640, 768, 800, 1350] as $width) {
+        // 16 px at each side at least, and never wider than 48 rem.
+        resizeTo($page, $width)->assertScript('() => { const box = document.querySelector("[role=dialog]"); return box.offsetLeft - box.offsetWidth / 2 >= 16 && box.offsetWidth <= 768; }', true);
+    }
+});
+
 it('shows the catalog of documents and adds one', function (bool $dark, bool $mobile): void {
     $page = visitPage('onboarding/settings', onboardingBrowserSetup($this).'/onboarding/settings', $dark, $mobile)
         ->assertSee('Ajustes de ingreso')
