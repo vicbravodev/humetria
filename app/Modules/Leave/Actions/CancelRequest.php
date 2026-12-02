@@ -73,7 +73,7 @@ final readonly class CancelRequest
             $theirs = $by->isHr ? in_array($was, RequestStatus::live(), true) : self::openToRequester($request);
 
             // The days of a relationship already settled were paid off: given back now, nobody could ever use them.
-            $settled = LeaveTermination::query()->where('employee_id', $request->employee_id)->whereNotNull('settled_at')->whereNull('voided_at')
+            $settled = self::held($request->id) !== [] && LeaveTermination::query()->where('employee_id', $request->employee_id)->whereNotNull('settled_at')->whereNull('voided_at')
                 ->where('terminated_on', '>=', $request->starts_on->toDateString())->exists();
 
             if (! $theirs || $settled) {

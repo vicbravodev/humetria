@@ -269,6 +269,16 @@ it('still cancels what a settlement did not cover: of a departure undone, or of 
     expect(cancelAs(Decider::hr($this->rh->id), $request)->status)->toBe(RequestStatus::Cancelled);
 })->with(['voided', 'not settled', 'before it']);
 
+it('still cancels, after a settlement, what holds no days: a request that waited or a leave', function (string $case): void {
+    $type = App\Modules\Leave\Models\LeaveType::factory()->create(['tenant_id' => $this->tenant->id]);
+    $request = $case === 'waiting'
+        ? anasRequest('requested', ['starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 5])
+        : LeaveRequest::factory()->ofType($type)->taken()->create(['employee_id' => $this->ana->id, 'starts_on' => '2026-10-19', 'ends_on' => '2026-10-23', 'working_days' => 5]);
+    LeaveTermination::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'terminated_on' => '2026-10-30', 'settled_at' => now(), 'settled_by' => $this->rh->id]);
+
+    expect(cancelAs(Decider::hr($this->rh->id), $request)->status)->toBe(RequestStatus::Cancelled);
+})->with(['waiting', 'a leave']);
+
 describe('tells the manager when the person cancels what was approved', function (): void {
     it('queues the email to the manager when the person cancels an approved request', function (): void {
         Queue::fake();
