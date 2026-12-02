@@ -19,7 +19,10 @@ export default function DocumentViewerBody({
     const body = viewerBody(preview, !mobile && navigator.pdfViewerEnabled);
 
     return (
-        <div className="flex h-[min(44dvh,480px)] flex-col items-center justify-center gap-3 overflow-hidden rounded-lg border bg-muted text-center sm:h-[min(56dvh,480px)]">
+        <div
+            data-viewer
+            className={`flex flex-col items-center justify-center gap-3 overflow-hidden rounded-lg border bg-muted text-center ${body === 'download-only' ? 'py-10' : 'h-[min(44dvh,480px)] sm:h-[min(56dvh,480px)]'}`}
+        >
             {body === 'frame' && (
                 <iframe src={url} title={name} className="size-full" />
             )}

@@ -206,7 +206,9 @@ it('offers only the download of a DOCX', function (): void {
 
     visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
         ->click('[aria-label="Ver Comprobante de domicilio"]')
-        ->assertSee('Este archivo no se puede mostrar aquí');
+        ->assertSee('Este archivo no se puede mostrar aquí')
+        // Nothing to paint: no tall empty box.
+        ->assertScript('() => document.querySelector("[role=dialog] [data-viewer]").offsetHeight < 200', true);
 });
 
 it('keeps the review window off the edges of a tablet and a narrow desktop', function (): void {
