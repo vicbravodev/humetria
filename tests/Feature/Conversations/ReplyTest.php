@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Conversations\Actions\RetryMessage;
 use App\Modules\Conversations\Actions\SendAttachment;
 use App\Modules\Conversations\Actions\SendReply;
 use App\Modules\Conversations\Enums\MessageDirection;
@@ -16,6 +17,7 @@ use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Conversations\Support\AttachmentRules;
 use App\Modules\Conversations\Support\Outbox;
+use App\Modules\Conversations\Support\SendRules;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
@@ -24,7 +26,7 @@ use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-mutates(SendReply::class, SendAttachment::class, AttachmentRules::class, Outbox::class);
+mutates(SendReply::class, SendAttachment::class, AttachmentRules::class, RetryMessage::class, Outbox::class, SendRules::class);
 
 function replyChat(): FakeWhatsAppChat
 {
@@ -428,4 +430,177 @@ it('cuts a name too long for its column', function (): void {
     $message = app(SendAttachment::class)->handle(answerable(), chatUpload(fileHeader('pdf'), str_repeat('ñ', 300).'.pdf'), null, User::factory()->create()->id);
 
     expect(mb_strlen($message->file_name ?? ''))->toBe(255);
+});
+
+/**
+ * A message of the staff that did not go out.
+ *
+ * @param  array<model-property<ConversationMessage>, mixed>  $attributes
+ */
+function failedMessage(Conversation $conversation, FailureCause $cause, array $attributes = []): ConversationMessage
+{
+    $message = ConversationMessage::factory()->for($conversation)->create([
+        'direction' => MessageDirection::Outbound, 'type' => MessageType::Text, 'body' => 'Hola', 'status' => MessageStatus::Failed,
+        'sent_by_user_id' => User::factory()->create()->id, 'occurred_at' => now()->subMinutes(5), ...$attributes,
+    ]);
+    $message->failure_cause = $cause;
+    $message->save();
+
+    return $message;
+}
+
+it('retries a failed reply as the same message: no second bubble, its cause gone, sent by whoever retried it', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.RETRY'));
+    $conversation = answerable();
+    $failed = failedMessage($conversation, FailureCause::RateLimited);
+    $user = User::factory()->create();
+
+    $message = app(RetryMessage::class)->handle($failed, $user->id);
+
+    expect($message->id)->toBe($failed->id)
+        ->and($message->only(['status', 'failure_cause', 'provider_message_id', 'sent_by_user_id']))->toBe([
+            'status' => MessageStatus::Sent, 'failure_cause' => null, 'provider_message_id' => 'wamid.RETRY', 'sent_by_user_id' => $user->id,
+        ])
+        ->and(ConversationMessage::query()->count())->toBe(1)
+        ->and($chat->sent())->toBe([['kind' => 'text', 'to' => '+528186875767', 'content' => 'Hola', 'callbackId' => $failed->id]])
+        ->and($conversation->refresh()->awaiting_reply)->toBeFalse();
+});
+
+it('retries by hand a send whose outcome is uncertain, but never one that timed out', function (FailureCause $cause, bool $retried): void {
+    $chat = replyChat();
+    $failed = failedMessage(answerable(), $cause);
+
+    $message = app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+
+    expect($chat->sent())->toHaveCount($retried ? 1 : 0)
+        ->and($message->status)->toBe($retried ? MessageStatus::Sent : MessageStatus::Failed)
+        ->and($message->failure_cause)->toBe($retried ? null : $cause)
+        ->and($failed->retryable())->toBe($retried);
+})->with([
+    'server error' => [FailureCause::ServerError, true],
+    'unknown error' => [FailureCause::UnknownError, true],
+    'no WhatsApp' => [FailureCause::NoWhatsappAccount, true],
+    'timed out' => [FailureCause::TimedOut, false],
+]);
+
+it('retries nothing that did not fail, nor a message of the person', function (MessageStatus $status, MessageDirection $direction): void {
+    $chat = replyChat();
+    $message = ConversationMessage::factory()->for(answerable())->create(['direction' => $direction, 'type' => MessageType::Text, 'status' => $status]);
+
+    expect(app(RetryMessage::class)->handle($message, User::factory()->create()->id)->status)->toBe($status)
+        ->and($message->retryable())->toBeFalse()
+        ->and($chat->sent())->toBe([]);
+})->with([
+    'pending' => [MessageStatus::Pending, MessageDirection::Outbound],
+    'sent' => [MessageStatus::Sent, MessageDirection::Outbound],
+    'read' => [MessageStatus::Read, MessageDirection::Outbound],
+    'inbound' => [MessageStatus::Failed, MessageDirection::Inbound],
+]);
+
+it('retries a failed text only inside the window, and keeps its cause when refused', function (): void {
+    $chat = replyChat();
+    $failed = failedMessage(answerable(['last_inbound_at' => now()->subHours(24)]), FailureCause::RateLimited);
+
+    expect(fn () => app(RetryMessage::class)->handle($failed, User::factory()->create()->id))->toThrow(CannotSend::class, SendRefusal::WindowClosed->label());
+    expect($failed->refresh()->only(['status', 'failure_cause']))->toBe(['status' => MessageStatus::Failed, 'failure_cause' => FailureCause::RateLimited])
+        ->and($chat->sent())->toBe([]);
+});
+
+it('retries nothing to a closed conversation, to a phone that opted out or while WhatsApp is paused', function (Closure $refuse, SendRefusal $refusal): void {
+    $chat = replyChat();
+    $conversation = answerable();
+    $failed = failedMessage($conversation, FailureCause::RateLimited);
+    $refuse($chat, $conversation);
+
+    expect(fn () => app(RetryMessage::class)->handle($failed, User::factory()->create()->id))->toThrow(CannotSend::class, $refusal->label());
+    expect($chat->sent())->toBe([]);
+})->with([
+    'closed' => [fn (FakeWhatsAppChat $chat, Conversation $conversation) => $conversation->forceFill(['closed_at' => now()])->save(), SendRefusal::Closed],
+    'opted out' => [fn (FakeWhatsAppChat $chat) => $chat->optedOut = ['+528186875767'], SendRefusal::OptedOut],
+    'paused' => [fn (FakeWhatsAppChat $chat) => $chat->available = false, SendRefusal::Unavailable],
+]);
+
+it('retries a failed resume minutes later: the same send, not another resume, so it neither counts nor restarts the 72 hours', function (): void {
+    $this->freezeSecond();
+    $chat = replyChat();
+    $lastTemplate = now()->subMinutes(5);
+    $conversation = Conversation::factory()->create([
+        'phone' => '+528186875767', 'contact_name' => 'Laura Pérez', 'company' => 'Acme', 'last_inbound_at' => now()->subDays(5),
+        'last_template_at' => $lastTemplate, 'unanswered_templates' => 2, 'last_message_at' => $lastTemplate,
+    ]);
+    $failed = failedMessage($conversation, FailureCause::RateLimited, ['type' => MessageType::Template, 'template' => 'demo_resume_v1', 'body' => null]);
+
+    expect(app(RetryMessage::class)->handle($failed, User::factory()->create()->id)->status)->toBe(MessageStatus::Sent)
+        ->and($chat->sent())->toBe([['kind' => 'template', 'to' => '+528186875767', 'content' => 'demo_resume_v1', 'callbackId' => $failed->id, 'parameters' => ['Laura Pérez', 'Acme']]])
+        ->and($conversation->refresh()->unanswered_templates)->toBe(2)
+        ->and($conversation->last_template_at?->equalTo($lastTemplate))->toBeTrue();
+});
+
+it('retries a template only while Meta keeps it approved', function (): void {
+    $chat = replyChat();
+    $chat->disabledTemplates = ['demo_followup_v1'];
+    $failed = failedMessage(answerable(), FailureCause::RateLimited, ['type' => MessageType::Template, 'template' => 'demo_followup_v1', 'body' => null]);
+
+    expect(fn () => app(RetryMessage::class)->handle($failed, User::factory()->create()->id))->toThrow(CannotSend::class, SendRefusal::TemplatePending->label());
+    expect($chat->sent())->toBe([]);
+});
+
+it('sends once when two people retry the same message at once', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $failed = failedMessage(answerable(), FailureCause::RateLimited);
+    $second = null;
+    replyProbe($inner, function () use (&$second, $failed): void {
+        $second ??= app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+    });
+
+    app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+
+    expect($inner->sent())->toHaveCount(1)
+        ->and($second?->status)->toBe(MessageStatus::Pending)
+        ->and(ConversationMessage::query()->count())->toBe(1);
+});
+
+it('forgets the id Meta gave a send that failed afterwards, and keeps the new one', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.NEW'));
+    $failed = failedMessage(answerable(), FailureCause::RateLimited, ['provider_message_id' => 'wamid.OLD']);
+
+    expect(app(RetryMessage::class)->handle($failed, User::factory()->create()->id)->provider_message_id)->toBe('wamid.NEW');
+});
+
+it('retries a failed file from the disk, the same file', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::failed(FailureCause::RateLimited));
+    $conversation = answerable();
+    $failed = app(SendAttachment::class)->handle($conversation, chatUpload(fileHeader('pdf'), 'cotizacion.pdf'), 'La cotización', User::factory()->create()->id);
+
+    $message = app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+
+    expect($message->status)->toBe(MessageStatus::Sent)
+        ->and($chat->sent()[1])->toBe(['kind' => 'media', 'to' => '+528186875767', 'content' => 'cotizacion.pdf', 'callbackId' => $failed->id, 'caption' => 'La cotización']);
+});
+
+it('leaves a file whose copy is gone from the disk failed, never pending', function (): void {
+    $chat = replyChat();
+    $failed = failedMessage(answerable(), FailureCause::RateLimited, [
+        'type' => MessageType::Document, 'body' => null, 'file_disk' => config()->string('filesystems.conversation_files'), 'file_path' => 'gone/file',
+        'file_name' => 'cotizacion.pdf', 'file_mime' => 'application/pdf', 'file_size' => 10,
+    ]);
+
+    expect(fn () => app(RetryMessage::class)->handle($failed, User::factory()->create()->id))->toThrow(RuntimeException::class);
+    expect($failed->refresh()->only(['status', 'failure_cause']))->toBe(['status' => MessageStatus::Failed, 'failure_cause' => FailureCause::UnknownError])
+        ->and($chat->sent())->toBe([]);
+});
+
+it('retries an automatic answer that failed without leaving the conversation answered: it is still the automatic one', function (): void {
+    replyChat();
+    $conversation = answerable();
+    $failed = failedMessage($conversation, FailureCause::UnknownError, ['automatic' => true, 'sent_by_user_id' => null]);
+
+    $message = app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+
+    expect($message->status)->toBe(MessageStatus::Sent)
+        ->and($message->automatic)->toBeTrue()
+        ->and($conversation->refresh()->awaiting_reply)->toBeTrue();
 });

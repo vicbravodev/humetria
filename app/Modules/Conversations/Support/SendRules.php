@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Conversations\Support;
 
+use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Enums\SendKind;
 use App\Modules\Conversations\Enums\SendRefusal;
 use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Demos\Data\DemoLead;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use Illuminate\Support\Carbon;
@@ -28,11 +30,18 @@ final readonly class SendRules
 
     public function refusal(Conversation $conversation, SendKind $kind): ?SendRefusal
     {
-        return match (true) {
-            ! $this->chat->available() => SendRefusal::Unavailable,
-            $conversation->closed_at !== null => SendRefusal::Closed,
-            $this->chat->optedOut($conversation->phone) => SendRefusal::OptedOut,
-            default => $this->template($kind) ?? $this->timing($conversation, $kind),
+        return $this->blocked($conversation) ?? $this->template($kind->template()) ?? $this->timing($conversation, $kind);
+    }
+
+    /**
+     * A failed message sent again: a template only waits for Meta's approval (it is the same send, not another resume), text
+     * and files for the window.
+     */
+    public function refusalToRetry(Conversation $conversation, ConversationMessage $message): ?SendRefusal
+    {
+        return $this->blocked($conversation) ?? match ($message->type) {
+            MessageType::Template => $this->template($message->template ?? ''),
+            default => $this->timing($conversation, SendKind::Text),
         };
     }
 
@@ -42,14 +51,22 @@ final readonly class SendRules
         return match (true) {
             ! $this->chat->available() => SendRefusal::Unavailable,
             $this->chat->optedOut($lead->whatsapp) => SendRefusal::OptedOut,
-            default => $this->template(SendKind::Start),
+            default => $this->template(SendKind::Start->template()),
         };
     }
 
-    private function template(SendKind $kind): ?SendRefusal
+    private function blocked(Conversation $conversation): ?SendRefusal
     {
-        $template = $kind->template();
+        return match (true) {
+            ! $this->chat->available() => SendRefusal::Unavailable,
+            $conversation->closed_at !== null => SendRefusal::Closed,
+            $this->chat->optedOut($conversation->phone) => SendRefusal::OptedOut,
+            default => null,
+        };
+    }
 
+    private function template(?string $template): ?SendRefusal
+    {
         return $template === null || $this->chat->templateEnabled($template) ? null : SendRefusal::TemplatePending;
     }
 

@@ -80,6 +80,12 @@ final class ConversationMessage extends Model
         return $this->belongsTo(Conversation::class);
     }
 
+    /** A message of the staff that failed, and that a person may send again: never one that timed out (it may well have arrived). */
+    public function retryable(): bool
+    {
+        return $this->direction === MessageDirection::Outbound && $this->status === MessageStatus::Failed && $this->failure_cause !== FailureCause::TimedOut;
+    }
+
     /** It failed, but it may have reached the person all the same. */
     public function outcomeUncertain(): bool
     {
