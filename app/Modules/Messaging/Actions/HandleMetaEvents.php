@@ -12,9 +12,11 @@ use App\Modules\Messaging\Enums\DeliveryStatus;
 use App\Modules\Messaging\Events\WhatsAppMessageAccepted;
 use App\Modules\Messaging\Jobs\SendWhatsAppServiceReply;
 use App\Modules\Messaging\Models\Delivery;
+use App\Modules\Messaging\Models\OptOut;
 use App\Modules\Messaging\Support\DeliveryFailures;
 use App\Modules\Messaging\Support\MetaStatus;
 use App\Modules\Messaging\Support\PhoneForMeta;
+use App\Modules\Messaging\Support\RecipientHash;
 use App\Modules\Messaging\Support\RecordDeliveryEvent;
 use App\Modules\Messaging\Support\TemplateButton;
 use App\Modules\Messaging\Support\TemplateRegistry;
@@ -50,6 +52,7 @@ final class HandleMetaEvents
         private readonly PhoneForMeta $phones,
         private readonly TemplateRegistry $registry,
         private readonly ChatInbox $chats,
+        private readonly RecipientHash $hashes,
     ) {}
 
     /** @param array<mixed> $payload */
@@ -175,9 +178,11 @@ final class HandleMetaEvents
         // What the conversations keep and what it changes here are one transaction: a message that fails halfway is not taken for
         // a repeat when Meta sends it again.
         DB::transaction(function () use ($chat, $id, $phone, $isStop, $isStart): void {
-            if ($this->chats->receive($chat) === ChatReceipt::NotMine) {
-                $this->notice($id, $phone, $isStop, $isStart);
-            }
+            match ($this->chats->receive($chat)) {
+                ChatReceipt::NotMine => $this->notice($id, $phone, $isStop, $isStart),
+                ChatReceipt::Stored => $this->conversation($phone, $isStop, $isStart),
+                ChatReceipt::Duplicate => null,
+            };
         });
     }
 
@@ -188,6 +193,29 @@ final class HandleMetaEvents
             $isStop ? $this->optOut->handle($phone, 'stop') : $this->lift->handle($phone);
             SendWhatsAppServiceReply::dispatch($phone, $isStop ? 'opted_out' : 'opted_in')->afterCommit();
         }
+    }
+
+    /**
+     * A STOP of a phone with a conversation closes it, remembered as an opt-out of scope `chat`, and never opts out of every
+     * company: only of those that wrote to it, as the privacy notice promises. An ALTA reopens it and lifts those too. One reply:
+     * the notices one when it changed an opt-out of a company, the conversation one when not.
+     */
+    private function conversation(string $phone, bool $isStop, bool $isStart): void
+    {
+        if ($isStop) {
+            ['hash' => $hash, 'version' => $version] = $this->hashes->current($phone);
+            OptOut::query()->firstOrCreate(['tenant_id' => null, 'recipient_hash' => $hash, 'scope' => 'chat'], ['key_version' => $version, 'source' => 'stop']);
+            Log::info('whatsapp.chat_closed');
+            $reply = $this->optOut->handle($phone, 'stop', allowGlobal: false) > 0 ? 'opted_out' : 'chat_closed';
+        } elseif ($isStart) {
+            OptOut::query()->where('scope', 'chat')->whereIn('recipient_hash', $this->hashes->all($phone))->delete();
+            Log::info('whatsapp.chat_reopened');
+            $reply = $this->lift->handle($phone) > 0 ? 'opted_in' : 'chat_reopened';
+        } else {
+            return;
+        }
+
+        SendWhatsAppServiceReply::dispatch($phone, $reply)->afterCommit();
     }
 
     /** @param array<mixed> $message */

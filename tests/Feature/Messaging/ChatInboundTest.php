@@ -24,6 +24,7 @@ use App\Modules\Messaging\Support\PlatformTraffic;
 use App\Modules\Messaging\Support\RecipientHash;
 use App\Modules\Messaging\Support\TemplateButton;
 use App\Modules\Tenancy\Models\Tenant;
+use Database\Factories\Messaging\DeliveryFactory;
 use Database\Factories\Messaging\OptOutFactory;
 use Database\Factories\Tenancy\TenantChannelFactory;
 use Illuminate\Database\QueryException;
@@ -297,4 +298,101 @@ it('tells the conversations a phone opted out of them', function (): void {
 
     expect(app(CloudApiWhatsAppChat::class)->optedOut(CHAT_PHONE))->toBeTrue()
         ->and(app(CloudApiWhatsAppChat::class)->optedOut('+528100000000'))->toBeFalse();
+});
+
+function wroteToChatPhone(Tenant $tenant): void
+{
+    DeliveryFactory::new()->create(['tenant_id' => $tenant->id, 'recipient_hash' => (new RecipientHash)->current(CHAT_PHONE)['hash']]);
+}
+
+function repliedOnce(string $kind): void
+{
+    Queue::assertPushed(SendWhatsAppServiceReply::class, 1);
+    Queue::assertPushed(SendWhatsAppServiceReply::class, fn (SendWhatsAppServiceReply $job): bool => $job->kind === $kind && $job->to === CHAT_PHONE);
+}
+
+it('has the texts that close and reopen a conversation', function (): void {
+    $fresh = require base_path('config/whatsapp.php');
+
+    expect($fresh['replies']['chat_closed'])->toBe('Listo, ya no te escribiremos sobre tu demo. Si cambias de opinión, responde ALTA.')
+        ->and($fresh['replies']['chat_reopened'])->toBe('Listo, retomamos la conversación sobre tu demo.');
+});
+
+it('closes the conversation of a STOP of a prospect no company wrote to, with no opt-out of the notices at all', function (): void {
+    chatInbox(ChatReceipt::Stored);
+
+    postMeta(chatText('STOP'))->assertOk();
+
+    expect(OptOut::query()->where('scope', 'notices')->count())->toBe(0)
+        ->and(OptOut::query()->sole()->only(['tenant_id', 'scope', 'recipient_hash']))->toBe(['tenant_id' => null, 'scope' => 'chat', 'recipient_hash' => (new RecipientHash)->current(CHAT_PHONE)['hash']])
+        ->and(WebhookEvent::query()->count())->toBe(0);
+    repliedOnce('chat_closed');
+});
+
+it('opts a conversation phone out of the companies that wrote to it, never of every company, and confirms it as a notices opt-out', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    [$a, $b] = [Tenant::factory()->create(), Tenant::factory()->create()];
+    wroteToChatPhone($a);
+
+    postMeta(chatMessage(['type' => 'button', 'button' => ['text' => TemplateButton::OPT_OUT_LABEL]]))->assertOk();
+
+    expect(OptOut::query()->where('scope', 'notices')->pluck('tenant_id')->all())->toBe([$a->id])
+        ->and(OptOut::query()->where('scope', 'chat')->count())->toBe(1);
+    repliedOnce('opted_out');
+});
+
+it('closes the conversation again without a second row', function (): void {
+    chatInbox(ChatReceipt::Stored);
+
+    postMeta(chatText('STOP'));
+    postMeta(chatText('Cancelar', 'wamid.CHAT2'));
+
+    expect(OptOut::query()->count())->toBe(1);
+});
+
+it('reopens the conversation with an ALTA', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    chatOptOut();
+
+    postMeta(chatText('ALTA'))->assertOk();
+
+    expect(OptOut::query()->count())->toBe(0)->and(WebhookEvent::query()->count())->toBe(0);
+    repliedOnce('chat_reopened');
+});
+
+it('lifts the opt-outs of the companies too with the ALTA of a conversation, and confirms it as a notices one', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    chatOptOut();
+    OptOutFactory::new()->createOne(['recipient_hash' => (new RecipientHash)->current(CHAT_PHONE)['hash']]);
+
+    postMeta(chatText('Start'));
+
+    expect(OptOut::query()->count())->toBe(0);
+    repliedOnce('opted_in');
+});
+
+it('answers nothing to a message of a conversation that is neither a STOP nor an ALTA', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    chatOptOut();
+
+    postMeta(chatText('Ya no me interesa'));
+
+    expect(OptOut::query()->count())->toBe(1);
+    Queue::assertNothingPushed();
+});
+
+it('leaves no opt-out and no reply when the STOP of a conversation fails halfway, so the retry of Meta is processed', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    OptOut::creating(fn () => throw new RuntimeException('boom'));
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => postMeta(chatText('STOP')))->toThrow(RuntimeException::class)
+        ->and(OptOut::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('never opts out of every company when told not to, and says so', function (): void {
+    expect(app(RecordOptOut::class)->handle(CHAT_PHONE, 'stop', allowGlobal: false))->toBe(0)
+        ->and(OptOut::query()->count())->toBe(0);
 });

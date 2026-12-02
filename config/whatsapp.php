@@ -136,6 +136,9 @@ return [
     'replies' => [
         'opted_out' => 'A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.',
         'opted_in' => 'A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.',
+        // The STOP and the ALTA of a conversation (someone who asked for a demo) that opted out of no company.
+        'chat_closed' => 'Listo, ya no te escribiremos sobre tu demo. Si cambias de opinión, responde ALTA.',
+        'chat_reopened' => 'Listo, retomamos la conversación sobre tu demo.',
     ],
 
     'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA; los avisos e invitaciones que Meta clasifica como marketing, a {precio_marketing} más IVA.',
