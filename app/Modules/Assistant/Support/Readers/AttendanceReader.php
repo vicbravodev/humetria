@@ -15,7 +15,8 @@ use App\Modules\Attendance\Data\AttendanceSetup;
  * Asistencia by what RH's panel asks of it: the policy reviewed, a schedule for each person, the corrections and the
  * disputed weeks that wait, and the marks made without a connection that need review (flags, or over a week old).
  * Pending while any is missing, up to date otherwise. Then, only to inform, today (who has not arrived, who came late and
- * yesterday's days with no end) and this week's overtime against the year's cap. Counts only: never whose mark, hours or reason.
+ * yesterday's days with no end), this week's overtime against the year's cap and whose schedule no longer says how they
+ * work («Desfasados»). Counts only: never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
 {
@@ -34,7 +35,7 @@ final readonly class AttendanceReader implements ComplianceReader
 
         // What only informs: it never makes attendance wait on RH nor changes where it sends.
         $told = $summary === '' ? 'Tu política está revisada, todas las personas tienen horario y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
-        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup)]));
+        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup)]));
 
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceCorrections()),
@@ -56,6 +57,13 @@ final readonly class AttendanceReader implements ComplianceReader
         $last = array_pop($parts);
 
         return $last === null ? null : 'Hoy: '.($parts === [] ? $last : implode(', ', $parts).' y '.$last).'.';
+    }
+
+    /** How many work, the last 4 weeks, more than 30 min a day away from their schedule; null with nobody. */
+    private static function drifted(AttendanceSetup $setup): ?string
+    {
+        return $setup->driftedSchedules === 0 ? null : trans_choice('{1} :count persona trabaja|[2,*] :count personas trabajan', $setup->driftedSchedules)
+            .' en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.';
     }
 
     /** Who this week is near the year's weekly cap of overtime, and who went over it; null with nobody. */

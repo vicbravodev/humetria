@@ -106,6 +106,27 @@ it('tells Humi today in each center\'s zone and this week\'s overtime against th
     ]);
 });
 
+it('tells Humi how many people work far from their schedule, as «Desfasados» counts them, never of another company', function (): void {
+    // Wednesday 25 November 2026: the last 4 whole weeks run from Monday 26 October to Sunday 22 November.
+    $this->travelTo(CarbonImmutable::parse('2026-11-25 12:00', 'America/Mexico_City'));
+    $workDays = function (Tenant $tenant, int $minutes): void {
+        $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id]);
+        AttendanceSchedule::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $person->id]);
+        foreach (['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'] as $date) {
+            $start = CarbonImmutable::parse("{$date} 08:00", 'America/Mexico_City');
+            AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::Start, 'marked_at' => $start->utc()]);
+            AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::End, 'marked_at' => $start->addMinutes($minutes)->utc()]);
+        }
+    };
+    $workDays($this->a, 540);
+    $workDays($this->a, 420);
+    $workDays($this->a, 490);
+    $workDays($this->b, 600);
+    workIn($this->a);
+
+    expect($this->standing->current()->driftedSchedules)->toBe(2);
+});
+
 function offlinePerson(Tenant $tenant): Employee
 {
     workIn($tenant);

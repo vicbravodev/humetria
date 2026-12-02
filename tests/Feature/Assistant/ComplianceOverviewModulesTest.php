@@ -470,6 +470,27 @@ it('tells today and this week\'s overtime against the cap in counts, without mak
     ]);
 });
 
+it('tells how many people work far from their schedule, without making attendance wait on it', function (): void {
+    // Wednesday 25 November 2026: the last 4 whole weeks run from Monday 26 October to Sunday 22 November.
+    $this->travelTo(CarbonImmutable::parse('2026-11-25 12:00', 'America/Mexico_City'));
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => WorkCenter::factory()->for($this->a)->create()->id]);
+    App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    foreach (['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'] as $date) {
+        $start = CarbonImmutable::parse("{$date} 08:00", 'America/Mexico_City');
+        App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => App\Modules\Attendance\Enums\MarkType::Start, 'marked_at' => $start->utc()]);
+        App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => App\Modules\Attendance\Enums\MarkType::End, 'marked_at' => $start->addMinutes(570)->utc()]);
+    }
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todas las personas tienen horario y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'1 persona trabaja en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.',
+        'link' => "/admin/{$this->a->slug}/attendance",
+    ]);
+});
+
 describe('marks made without a connection', function (): void {
     /** A company with its policy and one person with a schedule: only what the test adds is left to attend. */
     function attendanceReady(object $test): Employee

@@ -24,7 +24,7 @@ use Carbon\CarbonImmutable;
  */
 final readonly class CompanyAttendanceStanding implements AttendanceStanding
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today, private ScheduleDrift $drift) {}
 
     public function current(): AttendanceSetup
     {
@@ -46,6 +46,7 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
             $today['openYesterday'],
             $cap['near'],
             $cap['over'],
+            count($this->drift->of($people)),
         );
     }
 }
