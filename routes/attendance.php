@@ -11,6 +11,7 @@ use App\Modules\Attendance\Http\Controllers\CorrectionController;
 use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Http\Controllers\MarkAdditionController;
 use App\Modules\Attendance\Http\Controllers\MarkCorrectionController;
+use App\Modules\Attendance\Http\Controllers\MarkLocationController;
 use App\Modules\Attendance\Http\Controllers\OfflineMarkController;
 use App\Modules\Attendance\Http\Controllers\PlaceController;
 use App\Modules\Attendance\Http\Controllers\PolicyController;
@@ -58,6 +59,9 @@ Route::post('admin/{tenant:slug}/attendance/corrections/{correction}/reject', [C
 Route::post('admin/{tenant:slug}/attendance/offline-marks/verify', [OfflineMarkController::class, 'verifyMany'])->where('tenant', $notReserved)->name('tenant.attendance.offline.verify-many');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/verify', [OfflineMarkController::class, 'verify'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.verify');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [OfflineMarkController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.reject');
+
+// Where one mark was taken, for its map: owner and hr only; each look goes to the audit trail, never the point (criterio 3.4).
+Route::get('admin/{tenant:slug}/attendance/marks/{mark}/location', MarkLocationController::class)->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.marks.location');
 
 // RH corrects a mark with no request first, from the report: to another time or voided, always with a note (criterio 5.4).
 Route::post('admin/{tenant:slug}/attendance/marks/{mark}/correct', MarkCorrectionController::class)->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.marks.correct');

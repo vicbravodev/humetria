@@ -228,3 +228,21 @@ it('logs and audits nothing of what RH writes when it reviews the marks made wit
             ->not->toContain('13:41')->not->toContain('14:13');
     }
 });
+
+it('logs and audits who looked at where a person marked with ids only, never the point', function (): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create();
+    $zone = AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'latitude' => 19.432712, 'longitude' => -99.133298]);
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+    $mark = AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'zone_id' => $zone->id, 'latitude' => '19.432791', 'longitude' => '-99.133377', 'accuracy_m' => 7.6, 'distance_m' => 11.25]);
+
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))->getJson(route('tenant.attendance.marks.location', ['acme', $mark->id]))->assertOk();
+
+    $log = File::get($this->logPath);
+    $audit = json_encode(AuditEntry::query()->get(), JSON_THROW_ON_ERROR);
+    expect($log)->toContain('"attendance.location_viewed"')->toContain($mark->id);
+    foreach ([$log, $audit] as $text) {
+        expect($text)->not->toContain('19.43')->not->toContain('99.13')->not->toContain('latitude')->not->toContain('longitude')->not->toContain('11.25');
+    }
+});

@@ -10,6 +10,7 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.correction_resolved': 'Corrección de asistencia resuelta',
     'attendance.mark_corrected': 'Marca de asistencia corregida',
     'attendance.mark_added': 'Marca de asistencia agregada por RH',
+    'attendance.location_viewed': 'Ubicación de una marca consultada por RH',
     'attendance.zone_saved': 'Zona de asistencia guardada',
     'attendance.center_mode_saved': 'Modo de marcaje del centro guardado',
     'attendance.week_reopened': 'Semana de asistencia reabierta',
