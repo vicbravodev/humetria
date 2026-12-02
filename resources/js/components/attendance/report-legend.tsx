@@ -59,8 +59,12 @@ export default function ReportLegend({
                     empezó: un turno de noche de domingo a lunes es del domingo.
                 </li>
                 <li>
-                    Solo aparecen los días con marcas: los días sin marcas no
-                    aparecen, aunque su horario los programe.
+                    Aparecen los días con marcas y, sin horas ni evidencia, cada
+                    día de vacaciones o permiso aprobado es una fila que dice
+                    «Vacaciones» o «Permiso» (nunca el tipo de permiso): no
+                    cuenta entre los días con marcas ni espera conformidad. Un
+                    día sin marcas ni ausencia no aparece, aunque su horario lo
+                    programe.
                 </li>
                 <li>
                     El tiempo extra de un día es lo trabajado sobre lo
@@ -97,10 +101,11 @@ export default function ReportLegend({
                     <li>Ofrecer solo el CSV no se anota; cada descarga sí.</li>
                 ) : (
                     <li>
-                        Abrir el reporte de un centro queda en la bitácora (su
-                        primera página; pasar a las siguientes no se vuelve a
-                        anotar) y cada descarga también, con el centro, el
-                        periodo y el número de renglones.
+                        Abrir el reporte de un centro queda en la bitácora con
+                        cualquier página, búsqueda o filtro, una vez cada 30
+                        minutos por persona, centro y periodo; cada descarga e
+                        impresión también, con el centro, el periodo y el número
+                        de renglones.
                     </li>
                 )}
             </ul>

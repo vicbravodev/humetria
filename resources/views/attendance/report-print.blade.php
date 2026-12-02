@@ -185,11 +185,11 @@
                 </dl>
                 <ul class="rules">
                     <li>La evidencia de un día es la de su marca más débil. Un día es de la fecha de su inicio y del centro donde empezó.</li>
-                    <li>Solo aparecen los días con marcas: los días sin marcas no aparecen, aunque su horario los programe.</li>
+                    <li>Aparecen los días con marcas y, sin horas ni evidencia, cada día de vacaciones o permiso aprobado es una fila que dice «Vacaciones» o «Permiso» (nunca el tipo de permiso): no cuenta entre los días con registro ni espera conformidad. Un día sin marcas ni ausencia no aparece, aunque su horario lo programe.</li>
                     <li>El tiempo extra de un día es lo trabajado sobre lo programado ese día; lo ordinario que pasa del máximo semanal del año también es extra, y lo trabajado en día de descanso va aparte. El tope semanal de extra se paga doble y lo que lo rebasa, triple.</li>
                     <li>Las marcas no se editan ni se borran: cada corrección dice qué cambió, su motivo y si la pidió la persona o la hizo RH; la marca original queda guardada.</li>
                     <li>«Marcó en campo» es un día de un centro que marca en campo: ahí no se pide zona ni QR y se guarda la ubicación de cada marca.</li>
-                    <li>Una marca sin conexión llegó después. Cuenta a la hora que declaró la persona, acotada por lo que el servidor comprueba; tras más de 72 h cuenta en la cota probada hasta que RH la corrige.</li>
+                    <li>Una marca sin conexión llegó después. Cuenta a la hora que declaró la persona, acotada por lo que el servidor comprueba (su boleto, sus otras marcas y la hora en que llegó); si pasaron más de 4 h entre su boleto y su llegada queda señalada para que RH la revise primero.</li>
                     <li>Las horas se reparten con el horario vigente de cada persona al generar el reporte.</li>
                     <li>«Sin confirmar» es una semana que la persona no respondió: el silencio no es conformidad.</li>
                 </ul>
