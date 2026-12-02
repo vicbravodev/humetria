@@ -26,6 +26,7 @@ const detail = (
         noSchedule: false,
         restDay: false,
     },
+    support: null,
     ...overrides,
 });
 

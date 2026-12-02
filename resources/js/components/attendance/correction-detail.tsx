@@ -3,13 +3,14 @@ import CorrectionConsequences from '@/components/attendance/correction-consequen
 import CorrectionDecision from '@/components/attendance/correction-decision';
 import CorrectionHeading from '@/components/attendance/correction-heading';
 import CorrectionResolved from '@/components/attendance/correction-resolved';
+import CorrectionSupport from '@/components/attendance/correction-support';
 import DayCompare from '@/components/attendance/day-compare';
 import type { QueuePlace } from '@/lib/attendance/correction-queue';
 import type { CorrectionDetail as Detail } from '@/types';
 
 /**
  * The request in view (board Corrección): who asks what of which day, the three blocks (what the record says, what is asked,
- * what approving does), that day before and after on one scale, what approving and rejecting would do, and the decision;
+ * what approving does), that day before and after on one scale, what backs it, what approving and rejecting would do, and the decision;
  * or how it ended. The effects come from the server before RH decides.
  */
 export default function CorrectionDetail({
@@ -35,6 +36,13 @@ export default function CorrectionDetail({
             <CorrectionBlocks detail={detail} />
             {detail.day !== null && (
                 <DayCompare day={detail.day} previousAt={detail.previousAt} />
+            )}
+            {open && detail.support !== null && detail.day !== null && (
+                <CorrectionSupport
+                    support={detail.support}
+                    type={detail.type}
+                    date={detail.day.date}
+                />
             )}
             {open && (
                 <CorrectionConsequences

@@ -58,7 +58,7 @@ final readonly class CorrectionPages
             'counts' => $counts,
             'requests' => $page->through(fn (CorrectionRequest $request): array => $rows[$request->id]),
             'selectedId' => $selected?->id,
-            'detail' => $selected === null ? null : [...$rows[$selected->id], ...(CorrectionPreview::of($selected, $zones[$selected->id]) ?? ['day' => null, 'effect' => null])],
+            'detail' => $selected === null ? null : [...$rows[$selected->id], ...(CorrectionPreview::of($selected, $zones[$selected->id]) ?? ['day' => null, 'effect' => null, 'support' => null])],
             'canResolve' => Gate::allows('manage-attendance'),
         ];
     }

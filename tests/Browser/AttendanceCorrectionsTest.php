@@ -39,6 +39,28 @@ function forgottenStart(Employee $ana, CarbonImmutable $day): CorrectionRequest
     ]);
 }
 
+it('tells what backs a request: the same weekday the last 4 weeks, what the phone tried that day, the requests before and how late it was asked', function (int $width): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    foreach ([1, 2, 3, 4] as $weeks) {
+        $day = $yesterday->subWeeks($weeks);
+        AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => MarkType::Start, 'marked_at' => $day->setTime(8, $weeks)->utc()]);
+    }
+    App\Modules\Attendance\Models\AttendanceOfflineMark::factory()->rejected(OfflineRejection::TicketExpired)->create([
+        'tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'mark_type' => MarkType::Start,
+        'declared_at' => $yesterday->setTime(8, 58)->utc(), 'received_at' => now()->subHour(),
+    ]);
+    forgottenStart($ana, $yesterday);
+
+    visit("{$url}/attendance/corrections")->resize($width, 900)
+        ->assertSee('Qué la respalda')
+        ->assertSee('Los últimos 4 ')
+        ->assertSee('entró entre las 08:01 y las 08:04.')
+        ->assertSee('Ese día su teléfono intentó entregar una entrada de las 08:58 y no se aceptó: su boleto ya había vencido.')
+        ->assertSee('Es su primera solicitud en')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertNoJavaScriptErrors();
+})->with(['1350 px' => 1350, '2000 px' => 2000]);
+
 it('shows RH the queue of corrections with its states and each request', function (bool $dark, bool $mobile): void {
     [$url, $ana, $yesterday] = correctionsPanel();
     forgottenStart($ana, $yesterday);

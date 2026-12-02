@@ -30,6 +30,7 @@ const detail = (patch: Partial<CorrectionDetail> = {}): CorrectionDetail => ({
         noSchedule: false,
         restDay: false,
     },
+    support: null,
     ...patch,
 });
 
