@@ -46,7 +46,7 @@ function turnedDown(CorrectionRequest $request): CorrectionRequest
     return $request;
 }
 
-function markOf(Employee $person, MarkType $type, string $local): AttendanceMark
+function supportMark(Employee $person, MarkType $type, string $local): AttendanceMark
 {
     return AttendanceMark::factory()->create([
         'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => $type,
@@ -71,7 +71,7 @@ function supportOf(CorrectionRequest $request): Illuminate\Testing\TestResponse
 }
 
 it('says the person\'s schedule that day: when they start and how long the day is', function (): void {
-    markOf($this->ana, MarkType::Start, '2026-11-24 07:55');
+    supportMark($this->ana, MarkType::Start, '2026-11-24 07:55');
     AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id,
         'minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0],
         'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
@@ -84,18 +84,18 @@ it('says nothing of a schedule the person does not have', function (): void {
 });
 
 it('reads the last 4 same weekdays: on how many the person took that mark, and between which times', function (): void {
-    markOf($this->ana, MarkType::Start, '2026-11-24 07:55');
+    supportMark($this->ana, MarkType::Start, '2026-11-24 07:55');
     // The four Tuesdays before: three ends between 16:28 and 16:41, one day with no end; a Monday's end does not count.
     foreach (['2026-11-17' => '16:41', '2026-11-10' => '16:28', '2026-11-03' => '16:35'] as $date => $time) {
-        markOf($this->ana, MarkType::Start, "{$date} 08:00");
-        markOf($this->ana, MarkType::End, "{$date} {$time}");
+        supportMark($this->ana, MarkType::Start, "{$date} 08:00");
+        supportMark($this->ana, MarkType::End, "{$date} {$time}");
     }
-    markOf($this->ana, MarkType::Start, '2026-10-27 08:00');
-    markOf($this->ana, MarkType::Start, '2026-11-23 08:00');
-    markOf($this->ana, MarkType::End, '2026-11-23 19:00');
+    supportMark($this->ana, MarkType::Start, '2026-10-27 08:00');
+    supportMark($this->ana, MarkType::Start, '2026-11-23 08:00');
+    supportMark($this->ana, MarkType::End, '2026-11-23 19:00');
     // A fifth Tuesday back is past the 4 weeks.
-    markOf($this->ana, MarkType::Start, '2026-10-20 08:00');
-    markOf($this->ana, MarkType::End, '2026-10-20 12:00');
+    supportMark($this->ana, MarkType::Start, '2026-10-20 08:00');
+    supportMark($this->ana, MarkType::End, '2026-10-20 12:00');
 
     supportOf(askedEnd($this->ana))->assertInertia(fn (AssertableInertia $page) => $page
         ->where('detail.support.pattern', ['weeks' => 4, 'days' => 3, 'earliest' => '16:28', 'latest' => '16:41']));
@@ -103,8 +103,8 @@ it('reads the last 4 same weekdays: on how many the person took that mark, and b
 
 it('reads the pattern of the type asked: the starts, for a start', function (): void {
     foreach (['2026-11-17' => '07:52', '2026-11-10' => '08:04'] as $date => $time) {
-        markOf($this->ana, MarkType::Start, "{$date} {$time}");
-        markOf($this->ana, MarkType::End, "{$date} 16:30");
+        supportMark($this->ana, MarkType::Start, "{$date} {$time}");
+        supportMark($this->ana, MarkType::End, "{$date} 16:30");
     }
 
     supportOf(askedEnd($this->ana, type: MarkType::Start, local: '2026-11-24 08:00'))->assertInertia(fn (AssertableInertia $page) => $page
@@ -117,7 +117,7 @@ it('says when the last 4 same weekdays have no such mark', function (): void {
 });
 
 it('lists the deliveries of the person\'s phone that day that were not accepted, never another\'s nor another day\'s', function (): void {
-    markOf($this->ana, MarkType::Start, '2026-11-24 07:55');
+    supportMark($this->ana, MarkType::Start, '2026-11-24 07:55');
     $rejected = fn (Employee $person, string $declared, OfflineRejection $reason) => AttendanceOfflineMark::factory()->rejected($reason)->create([
         'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'mark_type' => MarkType::End,
         'declared_at' => CarbonImmutable::parse($declared, 'America/Mexico_City')->utc(), 'received_at' => now()->subHours(3),
@@ -131,7 +131,7 @@ it('lists the deliveries of the person\'s phone that day that were not accepted,
 });
 
 it('counts the requests the person asked before this one in the same month, and those of the same type', function (): void {
-    markOf($this->ana, MarkType::Start, '2026-11-24 07:55');
+    supportMark($this->ana, MarkType::Start, '2026-11-24 07:55');
     askedEnd($this->ana, '2026-11-03 09:00', local: '2026-11-02 16:30');
     turnedDown(askedEnd($this->ana, '2026-11-12 09:00', type: MarkType::Start, local: '2026-11-11 08:00'));
     turnedDown(askedEnd($this->ana, '2026-11-18 09:00', local: '2026-11-17 16:30'));
@@ -146,7 +146,7 @@ it('counts the requests the person asked before this one in the same month, and 
 });
 
 it('says how many hours after the time asked the person asked for it', function (string $created, int $hours): void {
-    markOf($this->ana, MarkType::Start, '2026-11-24 07:55');
+    supportMark($this->ana, MarkType::Start, '2026-11-24 07:55');
 
     supportOf(askedEnd($this->ana, $created))->assertInertia(fn (AssertableInertia $page) => $page->where('detail.support.askedAfterHours', $hours));
 })->with([
@@ -157,7 +157,7 @@ it('says how many hours after the time asked the person asked for it', function 
 ]);
 
 it('sends no position and nothing of the support for a request already resolved', function (): void {
-    markOf($this->ana, MarkType::Start, '2026-11-24 07:55');
+    supportMark($this->ana, MarkType::Start, '2026-11-24 07:55');
     $request = askedEnd($this->ana);
     $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 

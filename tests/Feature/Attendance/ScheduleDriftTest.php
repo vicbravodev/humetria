@@ -53,7 +53,7 @@ function workedDay(Employee $person, string $date, int $minutes, bool $withEnd =
 }
 
 /** The first `$count` weekdays of the last 4 whole weeks, Monday 26 October on. */
-function weekdays(int $count = 20): array
+function driftWeekdays(int $count = 20): array
 {
     $days = [];
 
@@ -74,7 +74,7 @@ function driftOf(Employee ...$people): array
 describe('who drifted', function (): void {
     it('averages what each person worked against their schedule on the working days they marked complete', function (): void {
         $bruno = scheduled('Bruno Salas');
-        foreach (weekdays() as $date) {
+        foreach (driftWeekdays() as $date) {
             workedDay($bruno, $date, 550);
         }
 
@@ -83,7 +83,7 @@ describe('who drifted', function (): void {
 
     it('takes a person who works less than agreed too', function (): void {
         $lucia = scheduled('Lucía Fernández');
-        foreach (weekdays(6) as $date) {
+        foreach (driftWeekdays(6) as $date) {
             workedDay($lucia, $date, 435);
         }
 
@@ -92,7 +92,7 @@ describe('who drifted', function (): void {
 
     it('leaves out whoever is 30 minutes away or less, and takes whoever is 31', function (int $minutes, bool $drifted): void {
         $ana = scheduled('Ana López');
-        foreach (weekdays(5) as $date) {
+        foreach (driftWeekdays(5) as $date) {
             workedDay($ana, $date, $minutes);
         }
 
@@ -106,7 +106,7 @@ describe('who drifted', function (): void {
 
     it('needs 5 days measured', function (int $days, bool $drifted): void {
         $ana = scheduled('Ana López');
-        foreach (weekdays($days) as $date) {
+        foreach (driftWeekdays($days) as $date) {
             workedDay($ana, $date, 600);
         }
 
@@ -115,7 +115,7 @@ describe('who drifted', function (): void {
 
     it('does not measure a day off, a rest day, a day with no end, this week nor a week before the 4', function (): void {
         $ana = scheduled('Ana López');
-        foreach (weekdays(5) as $date) {
+        foreach (driftWeekdays(5) as $date) {
             workedDay($ana, $date, 480);
         }
         // A Saturday of rest, a day with no end, two of this week and one of the week before the 4: all of them long.
@@ -139,7 +139,7 @@ describe('who drifted', function (): void {
 
     it('leaves out whoever has no schedule: 8 h a day is not an agreement', function (): void {
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
-        foreach (weekdays() as $date) {
+        foreach (driftWeekdays() as $date) {
             workedDay($bob, $date, 600);
         }
 
@@ -152,7 +152,7 @@ describe('the page of schedules', function (): void {
         $bruno = scheduled('Bruno Salas');
         $lucia = scheduled('Lucía Fernández');
         scheduled('Ana López');
-        foreach (weekdays(10) as $date) {
+        foreach (driftWeekdays(10) as $date) {
             workedDay($bruno, $date, 550);
             workedDay($lucia, $date, 435);
         }
