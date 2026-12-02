@@ -15,6 +15,7 @@ use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Conversations\Support\SendRules;
 use App\Modules\Messaging\Data\ChatMediaFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -74,6 +75,7 @@ final readonly class SendAttachment
             throw $e;
         }
 
+        Log::info('conversation.file_attached', ['conversation_id' => $locked->id, 'message_id' => $message->id, 'type' => $message->type->value]);
         $this->outbox->send($locked, $message);
 
         return $message->refresh();

@@ -683,7 +683,7 @@ it('logs replies, files, retries and openings by their ids, never the phone, the
     app(OpenConversation::class)->handle($conversation, $user);
     $logged = implode("\n", $lines);
 
-    expect($logged)->toContain('conversation.message_sent', 'conversation.message_failed', 'conversation.message_retried', 'conversation.read', 'conversation.opened')
+    expect($logged)->toContain('conversation.replied', 'conversation.file_attached', 'conversation.message_sent', 'conversation.message_failed', 'conversation.message_retried', 'conversation.read', 'conversation.opened')
         ->and($logged)->not->toContain('8186875767')
         ->and($logged)->not->toContain('secret')
         ->and($logged)->not->toContain('wamid');

@@ -12,6 +12,7 @@ use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Conversations\Support\SendRules;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Text of the staff to the person, only inside the 24-hour window: the rules read the conversation under its lock, so a window
@@ -35,6 +36,7 @@ final readonly class SendReply
             return [$locked, $this->outbox->pending($locked, ['type' => MessageType::Text, 'body' => $body], $userId)];
         });
 
+        Log::info('conversation.replied', ['conversation_id' => $locked->id, 'message_id' => $message->id]);
         $this->outbox->send($locked, $message);
 
         return $message->refresh();
