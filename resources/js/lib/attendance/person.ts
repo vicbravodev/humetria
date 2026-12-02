@@ -36,10 +36,8 @@ export function personTrack(day: PersonDay): TrackDay {
         marks: day.marks.map((mark) => ({
             at: minutesOf(mark.time) + (mark.nextDay ? DAY_MINUTES : 0),
             kind: kindOf(mark),
-            label:
-                mark.visit === undefined
-                    ? markName(mark.type)
-                    : `${markName(mark.type)} de visita en ${mark.visit}`,
+            // On a visit the table under the line names the center: the line keeps its labels short.
+            label: markName(mark.type),
             type: mark.type,
         })),
         scheduledStart: day.scheduledStart,

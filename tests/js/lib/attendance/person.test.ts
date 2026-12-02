@@ -82,7 +82,7 @@ describe('personTrack', () => {
         });
     });
 
-    it('names the center of a mark taken on a visit (criterio 6.1)', () => {
+    it('keeps the labels of a visit short: the table under the line names the center (criterio 6.1)', () => {
         const track = personTrack(
             day({
                 marks: [
@@ -93,7 +93,7 @@ describe('personTrack', () => {
         );
 
         expect(track.marks.map((one) => one.label)).toEqual([
-            'Entrada de visita en Oficinas Tijuana',
+            'Entrada',
             'Salida',
         ]);
     });
