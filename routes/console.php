@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Announcements\Support\LiveNotices;
 use App\Modules\Attendance\Actions\CloseDays;
 use App\Modules\Attendance\Actions\DispatchCloseDays;
+use App\Modules\Attendance\Actions\ForgetMarkPositions;
 use App\Modules\Billing\Actions\ExpireUsageReservations;
 use App\Modules\Billing\Actions\MeasureStorage;
 use App\Modules\Billing\Actions\ReconcileWhatsApp;
@@ -154,6 +155,10 @@ Artisan::command('attendance:dispatch-close-days', function (DispatchCloseDays $
     $this->info('Cierres encolados: '.$dispatch->handle());
 })->purpose('Queue the nightly close of each work center whose own clock passed 00:15, once per local day');
 
+Artisan::command('attendance:forget-positions', function (ForgetMarkPositions $forget): void {
+    $this->info('Ubicaciones borradas: '.$forget->handle());
+})->purpose('Clear the position of every mark older than its company keeps it (retention_months); the time, type and method stay as evidence');
+
 Artisan::command('leave:grant-entitlements', function (GrantEntitlements $grant): void {
     $this->info('Periodos otorgados: '.$grant->handle());
 })->purpose('Grant each active person the vacation period of every anniversary they reached since their company started using Vacaciones');
@@ -242,6 +247,8 @@ Schedule::command('complaints:release-held')->dailyAt('00:10')->timezone(config(
 Schedule::command('demo:end-stale-session')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('demos:forget-ad-clicks')->dailyAt('03:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('complaints:purge')->dailyAt('03:15')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// Each company's marks lose their position once its retention ends (criterio 7.1); the rest of each mark stays.
+Schedule::command('attendance:forget-positions')->dailyAt('03:35')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // Each center shortly after its own midnight (design of time zones §4, phase 3): every 15 minutes the dispatcher queues the
 // centers whose clock passed 00:15, once per local day (local_runs); a tick missed is made up by the next one.
 Schedule::command('attendance:dispatch-close-days')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
