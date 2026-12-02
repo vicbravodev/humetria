@@ -287,6 +287,7 @@ function fakeChat(): FakeWhatsAppChat
 
 it('sends the automatic reply as free text with its own id, and keeps the id Meta gives it', function (): void {
     $chat = fakeChat();
+    $chat->script(SendOutcome::accepted('wamid.fake-chat-1', '5218186875767'));
     $reply = autoReply(['awaiting_reply' => true]);
 
     app()->call([new SendAutoReply($reply->id), 'handle']);
@@ -294,7 +295,8 @@ it('sends the automatic reply as free text with its own id, and keeps the id Met
     expect($chat->sent())->toBe([['kind' => 'text', 'to' => '+528186875767', 'content' => 'Dinos qué día y hora te acomodan.', 'callbackId' => $reply->id]])
         ->and($reply->refresh()->status)->toBe(MessageStatus::Sent)
         ->and($reply->provider_message_id)->toBe('wamid.fake-chat-1')
-        ->and($reply->conversation->awaiting_reply)->toBeTrue();
+        ->and($reply->conversation->awaiting_reply)->toBeTrue()
+        ->and($reply->conversation->wa_id)->toBe('5218186875767');
 });
 
 it('keeps why the automatic reply failed', function (): void {
