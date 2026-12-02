@@ -4,7 +4,9 @@ import {
     joinNames,
     setupHref,
     setupProgress,
+    setupReview,
     setupSteps,
+    stepBadge,
 } from '@/lib/attendance/setup';
 import type { AttendanceSetup } from '@/types';
 
@@ -198,5 +200,54 @@ describe('setupHref', () => {
         expect(setupHref('acme', { page: 'policy' })).toBe(
             '/admin/acme/attendance/policy',
         );
+    });
+});
+
+describe('stepBadge', () => {
+    it('says a step is ready, how far one half done is, or that one is still missing', () => {
+        const [centers, schedules, devices, policy] = setupSteps(base);
+        const [readyCenters] = setupSteps(done);
+
+        expect(readyCenters && stepBadge(readyCenters)).toEqual({
+            label: 'Listo',
+            variant: 'success',
+        });
+        expect(schedules && stepBadge(schedules)).toEqual({
+            label: '4 de 6',
+            variant: 'warning',
+        });
+        expect(devices && stepBadge(devices)).toEqual({
+            label: '2 de 6',
+            variant: 'warning',
+        });
+        expect(centers && stepBadge(centers)).toEqual({
+            label: 'Falta',
+            variant: 'secondary',
+        });
+        expect(policy && stepBadge(policy)).toEqual({
+            label: 'Falta',
+            variant: 'secondary',
+        });
+    });
+});
+
+describe('setupReview', () => {
+    it('opens the whole page of a step already done, to look it over', () => {
+        expect(setupReview('acme', 'centers')).toEqual({
+            label: 'Ver los centros',
+            href: '/admin/acme/attendance/centers',
+        });
+        expect(setupReview('acme', 'schedules')).toEqual({
+            label: 'Ver horarios',
+            href: '/admin/acme/attendance/schedules',
+        });
+        expect(setupReview('acme', 'devices')).toEqual({
+            label: 'Ver accesos',
+            href: '/admin/acme/access',
+        });
+        expect(setupReview('acme', 'policy')).toEqual({
+            label: 'Ver la política',
+            href: '/admin/acme/attendance/policy',
+        });
     });
 });

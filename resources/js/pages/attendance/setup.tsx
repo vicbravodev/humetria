@@ -10,8 +10,8 @@ import { index } from '@/routes/tenant/attendance';
 import type { AttendanceSetupProps } from '@/types';
 
 /**
- * The road to the first mark (board A1 of the Asistencia redesign): the four things a company does before its people can
- * mark, with how far each is and the date the registro is mandatory (1 January 2027, LFT art. 132-XXXIV).
+ * The road to the first mark: how many of the four steps are ready and the days left to the date the registro is mandatory
+ * (1 January 2027, LFT art. 132-XXXIV), then the steps one under another, with a single filled button: the next one to do.
  */
 export default function AttendanceSetup({ setup }: AttendanceSetupProps) {
     const tenantSlug = useTenantSlug();
@@ -45,30 +45,30 @@ export default function AttendanceSetup({ setup }: AttendanceSetupProps) {
                             ? 'Tus centros, horarios, teléfonos y política están listos: tus personas ya pueden marcar.'
                             : 'Una persona marca cuando su centro tiene zona y pantalla QR, tiene horario y vinculó su teléfono.'
                     }
-                    facts={[
-                        {
-                            icon: CalendarClock,
-                            text: deadlineText(setup.daysLeft),
-                        },
-                    ]}
                 />
                 <section
                     data-tour="attendance-setup"
                     aria-labelledby="avance"
-                    className="flex flex-col gap-3"
+                    className="flex flex-col gap-3 card p-6"
                 >
-                    <h2 id="avance" className="text-h3">
-                        {ready
-                            ? 'Todo listo para que marquen'
-                            : 'Falta poco para que todos puedan marcar'}
-                    </h2>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <h2 id="avance" className="text-card-title">
+                            {`${done} de ${total} pasos listos`}
+                        </h2>
+                        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <CalendarClock aria-hidden className="size-4" />
+                            {deadlineText(setup.daysLeft)}
+                        </p>
+                    </div>
                     <ProgressBar
                         value={done}
                         max={total}
                         label="Pasos de la puesta en marcha"
                     />
-                    <p className="text-sm text-muted-foreground">
-                        {`${done} de ${total} pasos listos.`}
+                    <p className="text-sm text-pretty text-muted-foreground">
+                        {ready
+                            ? 'Todo listo para que marquen. Los pasos siguen abiertos por si quieres revisarlos.'
+                            : 'Falta poco para que todos puedan marcar. Un paso cuenta como listo cuando ya no impide que una marca valga.'}
                     </p>
                 </section>
                 <SetupSteps setup={setup} />

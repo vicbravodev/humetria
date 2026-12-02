@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Models\AttendanceZone;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -64,3 +65,25 @@ it('takes RH from each step to the page where it is done', function (): void {
         ->assertSee('Este centro aún no tiene zonas')
         ->assertNoJavaScriptErrors();
 });
+
+it('lists the four steps with one primary button, the next one to do, and a done step opens its page to look it over, at 1350 and 2000 px', function (int $width): void {
+    $url = setupPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+
+    foreach (WorkCenter::query()->where('tenant_id', $tenant->id)->get() as $center) {
+        AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id]);
+        KioskDevice::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'activated_at' => now(), 'last_seen_at' => now()]);
+    }
+
+    visit("{$url}/attendance/setup")->resize($width, 900)
+        ->assertSee('1 de 4 pasos listos')
+        ->assertSee('Listo')
+        ->assertSee('Falta')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="sidebar-inset"] [data-slot="button"].bg-primary\')].map((button) => button.textContent.trim())', ['Fijar 3 horarios'])
+        ->click('Ver los centros')
+        ->waitForText('Centros y zonas')
+        ->assertPathIs("{$url}/attendance/centers")
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['1350 px' => 1350, '2000 px' => 2000]);
