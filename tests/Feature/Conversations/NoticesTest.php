@@ -301,6 +301,20 @@ it('saves a person\'s notices, the phone in E.164, and changes the same row the 
     expect($preference->refresh()->whatsapp_phone)->toBe('+525512345678')->and($preference->email)->toBeFalse();
 });
 
+it('saves email and the browser alone while WhatsApp is off, keeping what WhatsApp had', function (): void {
+    noticeChat()->enabled = false;
+    $user = superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => $user->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+
+    $this->actingAs($user)->put(route('conversations.notices'), ['email' => '0', 'browser' => '0'])->assertSessionHasNoErrors();
+
+    $preference = StaffNotificationPreference::query()->sole();
+    expect($preference->email)->toBeFalse()
+        ->and($preference->browser)->toBeFalse()
+        ->and($preference->whatsapp)->toBeTrue()
+        ->and($preference->whatsapp_phone)->toBe('+525512345678');
+});
+
 it('refuses WhatsApp without a phone, or with what is no phone, and saves nothing', function (string $phone): void {
     $this->actingAs(superadmin())->put(route('conversations.notices'), ['email' => '1', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => $phone])
         ->assertSessionHasErrors('whatsapp_phone');
@@ -327,7 +341,10 @@ it('logs the saved notices by their switches, never the phone', function (): voi
 
     $this->actingAs(superadmin())->put(route('conversations.notices'), ['email' => '1', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => '+525512345678']);
 
-    expect(implode("\n", $lines))->toContain('conversation.notices_saved')->not->toContain('5512345678');
+    expect(implode("\n", $lines))->toContain('conversation.notices_saved')
+        ->toContain('"by_email":true')
+        ->toContain('"by_whatsapp":true')
+        ->not->toContain('5512345678');
 });
 
 /** The console's poll of the menu's count and whether to tell it in the browser, from any page of the console. */

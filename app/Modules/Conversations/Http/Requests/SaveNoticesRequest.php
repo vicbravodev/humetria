@@ -8,7 +8,7 @@ use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
-/** «Mis avisos»: email, browser and WhatsApp, each on or off; WhatsApp only with the phone it goes to. */
+/** «Mis avisos»: email, browser and WhatsApp, each on or off; WhatsApp only with the phone it goes to, and only while it is offered. */
 final class SaveNoticesRequest extends FormRequest
 {
     public function authorize(): bool
@@ -26,9 +26,16 @@ final class SaveNoticesRequest extends FormRequest
         return [
             'email' => ['required', 'boolean'],
             'browser' => ['required', 'boolean'],
-            'whatsapp' => ['required', 'boolean'],
+            // While WhatsApp is off in this deployment the card has no switch for it: what it had stays.
+            'whatsapp' => ['sometimes', 'boolean'],
             'whatsapp_phone' => ['nullable', 'required_if_accepted:whatsapp', 'string', new PhoneNumber],
         ];
+    }
+
+    /** Null when the card had no switch for it. */
+    public function whatsapp(): ?bool
+    {
+        return $this->has('whatsapp') ? $this->boolean('whatsapp') : null;
     }
 
     public function phone(): ?string

@@ -112,7 +112,7 @@ final class ConversationController extends Controller
     /** «Mis avisos» of whoever saves them. */
     public function notices(SaveNoticesRequest $request, SaveNotificationPreferences $save): RedirectResponse
     {
-        $save->handle($this->userId($request), $request->boolean('email'), $request->boolean('browser'), $request->boolean('whatsapp'), $request->phone());
+        $save->handle($this->userId($request), $request->boolean('email'), $request->boolean('browser'), $request->whatsapp(), $request->phone());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Avisos guardados.']);
 
         return back();
