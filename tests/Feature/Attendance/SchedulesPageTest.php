@@ -20,8 +20,8 @@ use Inertia\Testing\AssertableInertia;
 
 mutates(ScheduleController::class, ScheduleRequest::class, BulkScheduleRequest::class, SchedulePages::class, SaveSchedules::class);
 
-/** The queries of the schedules page, whatever the number of people or schedules (one: the company's zone, for the year). */
-const SCHEDULES_PAGE_QUERIES = 19;
+/** The queries of the schedules page, whatever the number of people or schedules (one: the company's zone, for the year; two: the last 4 weeks of marks, for «Desfasados»). */
+const SCHEDULES_PAGE_QUERIES = 21;
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
@@ -62,7 +62,7 @@ describe('the list', function (): void {
             ->component('attendance/schedules')
             ->where('center', null)
             ->where('filters', ['q' => '', 'status' => 'all'])
-            ->where('counts', ['all' => 3, 'scheduled' => 2, 'unscheduled' => 1])
+            ->where('counts', ['all' => 3, 'scheduled' => 2, 'unscheduled' => 1, 'drifted' => 0])
             ->where('weeklyMaximum', ['year' => 2026, 'minutes' => 2880, 'overtimeMinutes' => 540, 'dailyMinutes' => ['day' => 480, 'night' => 420, 'mixed' => 450]])
             ->where('canManage', true)
             ->where('people.total', 3)
@@ -95,7 +95,7 @@ describe('the list', function (): void {
         $this->get(schedulesUrl(['q' => 'LOPEZ']))->assertInertia(fn (AssertableInertia $page) => $page->where('people.total', 1)->where('people.data.0.name', 'Ana López'));
         $this->get(schedulesUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('center', ['id' => $this->office->id, 'name' => 'Oficinas'])
-            ->where('counts', ['all' => 1, 'scheduled' => 1, 'unscheduled' => 0]));
+            ->where('counts', ['all' => 1, 'scheduled' => 1, 'unscheduled' => 0, 'drifted' => 0]));
         $this->get(schedulesUrl(['center' => WorkCenter::factory()->for(Tenant::factory()->create())->create()->id]))->assertNotFound();
     });
 
@@ -399,7 +399,7 @@ describe('with a start date', function (): void {
         saveSchedule($this->bob->id, scheduleInput(['valid_from' => '2026-12-01']))->assertSessionHasNoErrors();
 
         $this->get(schedulesUrl(['status' => 'unscheduled']))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('counts', ['all' => 3, 'scheduled' => 2, 'unscheduled' => 1])
+            ->where('counts', ['all' => 3, 'scheduled' => 2, 'unscheduled' => 1, 'drifted' => 0])
             ->where('people.data.0.name', 'Bob Díaz')
             ->where('people.data.0.schedule', null)
             ->where('people.data.0.upcoming.0.validFrom', '2026-12-01'));

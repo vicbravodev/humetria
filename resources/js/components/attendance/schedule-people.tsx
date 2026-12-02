@@ -1,4 +1,5 @@
 import ListToolbar from '@/components/list-toolbar';
+import ScheduleCoverage from '@/components/attendance/schedule-coverage';
 import SchedulesTable from '@/components/attendance/schedules-table';
 import ScheduleSelectionBar from '@/components/attendance/schedule-selection-bar';
 import Notice from '@/components/humetria/notice';
@@ -12,13 +13,18 @@ const TABS: { status: ScheduleView; label: string }[] = [
     { status: 'all', label: 'Todas' },
     { status: 'scheduled', label: 'Con horario' },
     { status: 'unscheduled', label: 'Sin horario' },
+    { status: 'drifted', label: 'Desfasados' },
 ];
 
-/** The people and their agreed schedules: those without one first called out, then a tab per state, searched by name. */
+/**
+ * The people and their agreed schedules: those without one first called out, how many each weekday expects, then a tab per
+ * state (and «Desfasados», whose schedule no longer says how they work), searched by name.
+ */
 export default function SchedulePeople({
     center,
     filters,
     counts,
+    coverage,
     weeklyMaximum,
     today,
     people,
@@ -44,6 +50,7 @@ export default function SchedulePeople({
                     fíjales uno en un solo paso.
                 </Notice>
             )}
+            <ScheduleCoverage coverage={coverage} today={today} />
             <ListToolbar
                 page={{
                     url: index.url(tenantSlug),

@@ -42,7 +42,7 @@ export type AttendancePolicyProps = {
 };
 
 /** The tabs of the schedules page: everyone, with an agreed schedule, and without one. */
-export type ScheduleView = 'all' | 'scheduled' | 'unscheduled';
+export type ScheduleView = 'all' | 'scheduled' | 'unscheduled' | 'drifted';
 
 /** Minutes agreed by ISO weekday, «1» Monday to «7» Sunday; 0 is a rest day. */
 export type WeekMinutes = Partial<Record<string, number>>;
@@ -77,6 +77,17 @@ export type SchedulePerson = {
     upcoming: WorkSchedule[];
     /** The ones that already ended, the newest first. */
     history: WorkSchedule[];
+    /** On «Desfasados»: how far from their schedule they work, averaged over the last 4 weeks (ScheduleDrift). */
+    drift?: ScheduleDrift | null;
+};
+
+/** The average day of the last 4 weeks against the one agreed, in minutes, over the `days` measured. */
+export type ScheduleDrift = {
+    days: number;
+    planned: number;
+    worked: number;
+    /** Worked minus planned: above 0 works more than agreed. */
+    difference: number;
 };
 
 /**
@@ -94,6 +105,8 @@ export type AttendanceSchedulesProps = {
     center: { id: string; name: string } | null;
     filters: { q: string; status: ScheduleView };
     counts: Record<ScheduleView, number>;
+    /** How many people with a schedule work each weekday, Monday first: whom to expect. */
+    coverage: number[];
     weeklyMaximum: WeeklyMaximum;
     /** Today in the company's calendar (Y-m-d): where a new schedule starts unless RH picks another day. */
     today: string;
