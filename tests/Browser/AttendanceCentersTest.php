@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\CenterMode;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -30,7 +32,9 @@ it('shows RH its centers with what each lacks before its people can mark', funct
         ->assertSee('Planta Norte')
         ->assertSee('Oficinas')
         ->assertSee('Sin zonas')
-        ->assertSee('Zonas y pantallas')
+        ->assertSee('Como la empresa')
+        ->assertSee('QR y ubicación')
+        ->assertSee('1 zona')
         ->assertSee('Ver su semana');
 })->with([
     'light, desktop' => [false, false],
@@ -38,3 +42,22 @@ it('shows RH its centers with what each lacks before its people can mark', funct
     'light, phone' => [false, true],
     'dark, phone' => [true, true],
 ]);
+
+it('lists the centers as a table whose rows fit, without a side scroll, at 1350 and 2000 px', function (int $width): void {
+    $url = centersPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $field = WorkCenter::factory()->for($tenant)->create(['name' => 'Obra del libramiento poniente, frente norte y patio de maniobras']);
+    EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $field->id]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $field->id, 'mode' => CenterMode::Field]);
+
+    visit("{$url}/attendance/centers")->resize($width, 900)
+        ->assertSee('En campo')
+        ->assertSee('No necesita')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)
+        ->click('[aria-label="Zonas y pantallas de Planta Norte"]')
+        ->waitForText('Nave 1')
+        ->assertPathBeginsWith("{$url}/attendance/centers/")
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['1350 px' => 1350, '2000 px' => 2000]);

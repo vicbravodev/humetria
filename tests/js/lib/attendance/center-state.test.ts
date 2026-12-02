@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     centerFacts,
+    centerHow,
+    centerScreensText,
     centerState,
+    centerZonesText,
     fieldCentersLine,
 } from '@/lib/attendance/center-state';
 
@@ -77,6 +80,60 @@ describe('fieldCentersLine', () => {
         );
         expect(fieldCentersLine(3)).toBe(
             '3 centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica igual.',
+        );
+    });
+});
+
+describe('centerHow', () => {
+    it('says how its people mark: like the company, with the QR when the policy asks for it, or in the field', () => {
+        expect(centerHow({ mode: 'company' }, true)).toEqual({
+            label: 'Como la empresa',
+            note: 'QR y ubicación',
+        });
+        expect(centerHow({ mode: 'company' }, false)).toEqual({
+            label: 'Como la empresa',
+            note: 'Solo ubicación',
+        });
+        expect(centerHow({ mode: 'field' }, true)).toEqual({
+            label: 'En campo',
+            note: 'Ubicación sin zona, QR opcional',
+        });
+    });
+});
+
+describe('centerZonesText', () => {
+    it('counts its zones, says when it has none, and that a center in the field needs none', () => {
+        expect(centerZonesText({ zones: 2, mode: 'company' })).toBe('2 zonas');
+        expect(centerZonesText({ zones: 1, mode: 'company' })).toBe('1 zona');
+        expect(centerZonesText({ zones: 0, mode: 'company' })).toBe(
+            'Sin zonas',
+        );
+        expect(centerZonesText({ zones: 0, mode: 'field' })).toBe(
+            'No necesita',
+        );
+        expect(centerZonesText({ zones: 1, mode: 'field' })).toBe('1 zona');
+    });
+});
+
+describe('centerScreensText', () => {
+    it('counts the screens that show the code, and says none is needed in the field or without the QR', () => {
+        expect(centerScreensText({ screens: 2, mode: 'company' }, true)).toBe(
+            '2 activas',
+        );
+        expect(centerScreensText({ screens: 1, mode: 'company' }, true)).toBe(
+            '1 activa',
+        );
+        expect(centerScreensText({ screens: 0, mode: 'company' }, true)).toBe(
+            'Sin pantallas',
+        );
+        expect(centerScreensText({ screens: 0, mode: 'company' }, false)).toBe(
+            'No necesita',
+        );
+        expect(centerScreensText({ screens: 0, mode: 'field' }, true)).toBe(
+            'No necesita',
+        );
+        expect(centerScreensText({ screens: 1, mode: 'field' }, true)).toBe(
+            '1 activa',
         );
     });
 });

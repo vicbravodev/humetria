@@ -1,8 +1,15 @@
-import CenterCard from '@/components/attendance/center-card';
+import CenterRow from '@/components/attendance/center-row';
 import Pagination from '@/components/humetria/pagination';
+import StackedTable from '@/components/humetria/stacked-table';
+import {
+    TableBody,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import type { ModedCenter, Paginated } from '@/types';
 
-/** The centers in use, a page at a time, each with whether its people can mark in it and what it lacks. */
+/** The centers in use, a page at a time: how each marks, its zones and screens, and whether its people can mark in it. */
 export default function CentersZones({
     centers,
     requiresQr,
@@ -12,15 +19,30 @@ export default function CentersZones({
 }) {
     return (
         <div className="flex scroll-mt-4 flex-col gap-4">
-            <div className="grid gap-4 min-[1100px]:grid-cols-2">
-                {centers.data.map((center) => (
-                    <CenterCard
-                        key={center.id}
-                        center={center}
-                        requiresQr={requiresQr}
-                    />
-                ))}
-            </div>
+            <StackedTable>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Centro</TableHead>
+                        <TableHead className="text-right">Personas</TableHead>
+                        <TableHead>Cómo marca</TableHead>
+                        <TableHead>Zonas</TableHead>
+                        <TableHead>Pantallas</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead>
+                            <span className="sr-only">Acciones</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {centers.data.map((center) => (
+                        <CenterRow
+                            key={center.id}
+                            center={center}
+                            requiresQr={requiresQr}
+                        />
+                    ))}
+                </TableBody>
+            </StackedTable>
             <Pagination
                 page={centers}
                 label="Páginas de centros"

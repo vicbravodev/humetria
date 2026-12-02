@@ -87,3 +87,44 @@ export function fieldCentersLine(count: number): string {
         ? '1 centro marca en campo: ahí no se piden zonas ni QR, y lo demás de esta política le aplica igual.'
         : `${count} centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica igual.`;
 }
+
+/** «Cómo marca» in the list of centers: like the company (with the QR when the policy asks for it) or in the field. */
+export function centerHow(
+    center: { mode: CenterMarkMode },
+    requiresQr: boolean,
+): { label: string; note: string } {
+    if (center.mode === 'field') {
+        return { label: 'En campo', note: 'Ubicación sin zona, QR opcional' };
+    }
+
+    return {
+        label: 'Como la empresa',
+        note: requiresQr ? 'QR y ubicación' : 'Solo ubicación',
+    };
+}
+
+/** «2 zonas», «Sin zonas»; a center in the field without zones needs none. */
+export function centerZonesText(center: {
+    zones: number;
+    mode: CenterMarkMode;
+}): string {
+    if (center.zones === 0) {
+        return center.mode === 'field' ? 'No necesita' : 'Sin zonas';
+    }
+
+    return center.zones === 1 ? '1 zona' : `${center.zones} zonas`;
+}
+
+/** «2 activas», «Sin pantallas»; without the QR (in the field, or a policy that does not ask for it) none is needed. */
+export function centerScreensText(
+    center: { screens: number; mode: CenterMarkMode },
+    requiresQr: boolean,
+): string {
+    if (center.screens === 0) {
+        return center.mode === 'field' || !requiresQr
+            ? 'No necesita'
+            : 'Sin pantallas';
+    }
+
+    return center.screens === 1 ? '1 activa' : `${center.screens} activas`;
+}
