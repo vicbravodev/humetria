@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A status can reach us before the job has kept the id of its message. It waits as an orphan and is applied when the message
- * exists; after `messaging.orphan_minutes` the ones still alone are dropped (rule 8).
+ * exists, or given to the conversations when the message is one of theirs; after `messaging.orphan_minutes` the ones still alone
+ * are dropped (rule 8).
  */
 final class ReplayOrphanEvents
 {
@@ -31,6 +32,10 @@ final class ReplayOrphanEvents
 
             if ($status !== null && $delivery !== null) {
                 $this->meta->apply($delivery, $status);
+                $orphan->update(['processed_at' => now()]);
+                $applied++;
+            } elseif ($status !== null && $this->meta->offerToChat($status)) {
+                // A status that beat the commit of its message in a conversation.
                 $orphan->update(['processed_at' => now()]);
                 $applied++;
             } elseif ($orphan->received_at->lessThan($limit)) {

@@ -6,6 +6,7 @@ namespace App\Modules\Messaging\Actions;
 
 use App\Modules\Messaging\Contracts\ChatInbox;
 use App\Modules\Messaging\Data\ChatReceipt;
+use App\Modules\Messaging\Data\ChatStatus;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InboundChatMessage;
 use App\Modules\Messaging\Enums\DeliveryStatus;
@@ -38,6 +39,9 @@ final class HandleMetaEvents
     private const array STOP_WORDS = ['STOP', 'BAJA', 'ALTO', 'CANCELAR'];
 
     private const array START_WORDS = ['ALTA', 'START'];
+
+    /** The callback id of the WhatsApp notices to the team (`team:{uuid}`). */
+    private const string TEAM_CALLBACK_PREFIX = 'team:';
 
     private const array MEDIA_TYPES = ['image', 'document', 'audio', 'video', 'sticker'];
 
@@ -101,8 +105,7 @@ final class HandleMetaEvents
         }
 
         if ($new === DeliveryStatus::Failed) {
-            $cause = $status->errorCode === null ? FailureCause::UnknownError : $this->errors->fromCode($status->errorCode);
-            $this->failures->fail($delivery, $cause, DeliveryStatus::Failed, $occurredAt, announce: ! $wasTerminal);
+            $this->failures->fail($delivery, $this->cause($status), DeliveryStatus::Failed, $occurredAt, announce: ! $wasTerminal);
 
             return;
         }
@@ -112,6 +115,20 @@ final class HandleMetaEvents
         if ($settlesAcceptance) {
             event(new WhatsAppMessageAccepted($delivery->id, $delivery->tenant_id, $this->registry->categoryOf($delivery->template)->value));
         }
+    }
+
+    /** Offers a status that is no delivery of a company to the conversations: true when its message is one of theirs. */
+    public function offerToChat(MetaStatus $status): bool
+    {
+        $new = $status->deliveryStatus();
+        $cause = $new === DeliveryStatus::Failed ? $this->cause($status)->value : null;
+
+        return $this->chats->status(new ChatStatus($status->providerMessageId, $status->callbackId, $new->value, $status->timestamp, $cause));
+    }
+
+    private function cause(MetaStatus $status): FailureCause
+    {
+        return $status->errorCode === null ? FailureCause::UnknownError : $this->errors->fromCode($status->errorCode);
     }
 
     /** @param array<mixed> $value */
@@ -148,9 +165,19 @@ final class HandleMetaEvents
 
     private function status(MetaStatus $status): void
     {
+        // A notice to the team is no message of anyone's history: its statuses are not kept, not even as orphans.
+        if (str_starts_with($status->callbackId ?? '', self::TEAM_CALLBACK_PREFIX)) {
+            return;
+        }
+
         // The id of the event and its effect are one transaction: if applying it fails, the id is not kept and the retry of Meta is processed.
         DB::transaction(function () use ($status): void {
             $delivery = $this->find($status);
+
+            // A message of a conversation: Conversations keeps its status, and Messaging nothing of it.
+            if ($delivery === null && $this->offerToChat($status)) {
+                return;
+            }
 
             if ($this->inbox->firstTime('meta', $status->eventId(), $delivery === null ? $status->toOrphan() : null) && $delivery !== null) {
                 $this->apply($delivery, $status);

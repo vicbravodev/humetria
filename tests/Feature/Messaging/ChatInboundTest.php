@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Messaging\Actions\HandleMetaEvents;
 use App\Modules\Messaging\Actions\LiftOptOut;
 use App\Modules\Messaging\Actions\RecordOptOut;
+use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Contracts\ChannelConsent;
 use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Messaging\Contracts\ChatInbox;
@@ -26,13 +27,16 @@ use App\Modules\Messaging\Support\TemplateButton;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Messaging\DeliveryFactory;
 use Database\Factories\Messaging\OptOutFactory;
+use Database\Factories\Messaging\WebhookEventFactory;
 use Database\Factories\Tenancy\TenantChannelFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
-mutates(HandleMetaEvents::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
+mutates(HandleMetaEvents::class, ReplayOrphanEvents::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
 
 /** A ChatInbox that answers what it is told and remembers what it was offered, and at which transaction level. */
 final class RecordingChatInbox implements ChatInbox
@@ -395,4 +399,87 @@ it('leaves no opt-out and no reply when the STOP of a conversation fails halfway
 it('never opts out of every company when told not to, and says so', function (): void {
     expect(app(RecordOptOut::class)->handle(CHAT_PHONE, 'stop', allowGlobal: false))->toBe(0)
         ->and(OptOut::query()->count())->toBe(0);
+});
+
+/** @return array<string, mixed> */
+function chatStatusPayload(string $wamid, string $status, ?string $callback = null, ?int $code = null): array
+{
+    return ['entry' => [['changes' => [['field' => 'messages', 'value' => ['statuses' => [array_filter([
+        'id' => $wamid,
+        'status' => $status,
+        'timestamp' => '1795000300',
+        'recipient_id' => '5218186875767',
+        'biz_opaque_callback_data' => $callback,
+        'errors' => $code === null ? null : [['code' => $code]],
+    ], fn ($v): bool => $v !== null)]]]]]]];
+}
+
+it('offers a status of a message that is no delivery to the conversations, and keeps no orphan when it is theirs', function (): void {
+    $inbox = chatInbox(mine: true);
+
+    postMeta(chatStatusPayload('wamid.OUT', 'delivered', 'our-message-id'))->assertOk();
+
+    expect($inbox->statuses)->toEqual([new ChatStatus('wamid.OUT', 'our-message-id', 'delivered', 1_795_000_300, null)])
+        ->and(WebhookEvent::query()->count())->toBe(0);
+});
+
+it('offers a failure with its cause, and one without a code as unknown', function (): void {
+    $inbox = chatInbox(mine: true);
+
+    postMeta(chatStatusPayload('wamid.OUT', 'failed', code: 131026));
+    postMeta(chatStatusPayload('wamid.OUT2', 'failed'));
+
+    expect(array_map(fn (ChatStatus $s): ?string => $s->failureCause, $inbox->statuses))->toBe(['no_whatsapp_account', 'unknown_error']);
+});
+
+it('keeps the status as an orphan, as today, when it is not of a conversation either', function (): void {
+    chatInbox(mine: false);
+
+    postMeta(chatStatusPayload('wamid.LATE', 'read'));
+
+    expect(WebhookEvent::query()->whereNotNull('orphan')->sole()->event_id)->toBe('status:wamid.LATE:read:1795000300');
+});
+
+it('does not offer the status of a delivery of a company', function (): void {
+    $inbox = chatInbox(mine: true);
+    DeliveryFactory::new()->create(['provider_message_id' => 'wamid.N', 'status' => 'sent', 'accepted_at' => now()]);
+
+    postMeta(chatStatusPayload('wamid.N', 'delivered'));
+
+    expect($inbox->statuses)->toBe([]);
+});
+
+it('ignores, without keeping anything, the statuses of the notices to the team', function (): void {
+    $inbox = chatInbox(mine: false);
+    Log::spy();
+
+    postMeta(chatStatusPayload('wamid.TEAM', 'delivered', 'team:'.Str::uuid()->toString()))->assertOk();
+    app(ReplayOrphanEvents::class)->handle();
+
+    expect(WebhookEvent::query()->count())->toBe(0)->and($inbox->statuses)->toBe([]);
+    Log::shouldNotHaveReceived('info', ['whatsapp.orphans_discarded', Mockery::any()]);
+});
+
+it('gives an orphan to the conversations when its message was stored after the status arrived', function (): void {
+    config(['messaging.orphan_minutes' => 60]);
+    Log::spy();
+    $orphan = WebhookEventFactory::new()->create(['provider' => 'meta', 'orphan' => ['provider_message_id' => 'wamid.RACE', 'callback_id' => 'our-id', 'status' => 'failed', 'timestamp' => 1_795_000_300, 'error_code' => 131048], 'received_at' => now()->subMinutes(61)]);
+    $inbox = chatInbox(mine: true);
+
+    expect(app(ReplayOrphanEvents::class)->handle())->toBe(1)
+        ->and($inbox->statuses)->toEqual([new ChatStatus('wamid.RACE', 'our-id', 'failed', 1_795_000_300, 'spam_limited')])
+        ->and($orphan->refresh()->processed_at)->not->toBeNull();
+    Log::shouldNotHaveReceived('info', ['whatsapp.orphans_discarded', Mockery::any()]);
+});
+
+it('still discards an old orphan that is not of a conversation', function (): void {
+    config(['messaging.orphan_minutes' => 60]);
+    $orphan = WebhookEventFactory::new()->create(['provider' => 'meta', 'orphan' => ['provider_message_id' => 'wamid.OLD', 'callback_id' => null, 'status' => 'sent', 'timestamp' => 1, 'error_code' => null], 'received_at' => now()->subMinutes(61)]);
+    $young = WebhookEventFactory::new()->create(['provider' => 'meta', 'orphan' => ['provider_message_id' => 'wamid.YOUNG', 'callback_id' => null, 'status' => 'sent', 'timestamp' => 1, 'error_code' => null], 'received_at' => now()->subMinutes(59)]);
+    $inbox = chatInbox(mine: false);
+
+    expect(app(ReplayOrphanEvents::class)->handle())->toBe(0)
+        ->and(count($inbox->statuses))->toBe(2)
+        ->and($orphan->refresh()->processed_at)->not->toBeNull()
+        ->and($young->refresh()->processed_at)->toBeNull();
 });
