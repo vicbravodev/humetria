@@ -50,7 +50,7 @@ it('says which key signed each mark made without a connection, with its review i
     expect($origins)->toHaveCount(2)
         ->and($origins[$passkey->mark_id])->toBe([
             'signer' => 'passkey', 'untouched' => true, 'decision' => null,
-            'markedAt' => '2026-11-10 14:00:00+00', 'timezone' => 'America/Mexico_City', 'reviewerId' => null, 'reviewedAt' => null,
+            'markedAt' => '2026-11-10 14:00:00+00', 'timezone' => 'America/Mexico_City', 'reviewerId' => null, 'reviewedAt' => null, 'positionMissing' => false,
         ])
         ->and($origins[$device->mark_id]['signer'])->toBe('device_key')
         ->and($origins[$device->mark_id]['untouched'])->toBeTrue()
@@ -58,6 +58,21 @@ it('says which key signed each mark made without a connection, with its review i
         ->and($origins[$device->mark_id]['reviewerId'])->toBe($reviewer->id)
         ->and($origins[$device->mark_id]['reviewedAt'])->toBeString()
         ->and($origins[$device->mark_id]['markedAt'])->toBe('2026-11-11 00:00:00+00');
+});
+
+it('says whether the delivery came flagged with no position (criterio 3.3.1)', function (): void {
+    $flagged = AttendanceOfflineMarkFactory::new()->accepted()->flagged(App\Modules\Attendance\Enums\ReviewFlag::WideInterval, App\Modules\Attendance\Enums\ReviewFlag::NoPosition)->createOne([
+        'tenant_id' => $this->ana->tenant_id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->ana->work_center_id,
+        'declared_at' => CarbonImmutable::parse('2026-11-10 08:00', 'America/Mexico_City')->utc(),
+        'ticket_issued_at' => CarbonImmutable::parse('2026-11-10 07:00', 'America/Mexico_City')->utc(),
+        'received_at' => CarbonImmutable::parse('2026-11-10 09:00', 'America/Mexico_City')->utc(),
+    ]);
+    $quiet = originDelivery('2026-11-10 18:00');
+
+    $origins = OfflineOrigins::of([$flagged->mark_id, $quiet->mark_id]);
+
+    expect($origins[$flagged->mark_id]['positionMissing'])->toBeTrue()
+        ->and($origins[$quiet->mark_id]['positionMissing'])->toBeFalse();
 });
 
 it('names the key of the root for a correction of a mark made without a connection, as not untouched', function (): void {

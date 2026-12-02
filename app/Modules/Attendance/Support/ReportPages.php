@@ -7,7 +7,9 @@ namespace App\Modules\Attendance\Support;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Enums\MarkMethod;
+use App\Modules\Attendance\Enums\ReviewFlag;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendanceOfflineMark;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -225,7 +227,7 @@ final readonly class ReportPages
     /**
      * How each of these marks was taken, by its id, for la línea del día and the day's evidence: online, without a connection
      * or corrected (as the printed sheet draws it), whether it read the code and where it fell against the zones, as
-     * MarkEvidence says them. Never its point, its meters nor its zone. One query, none without marks.
+     * MarkEvidence says them (a position never taken or already erased is neither missing nor out of a zone). Never its point, its meters nor its zone. One query, none without marks.
      *
      * @param  list<string>  $markIds
      * @return array<string, array{kind: string, qr: string|null, location: string|null}>
@@ -233,9 +235,16 @@ final readonly class ReportPages
     private static function evidence(array $markIds): array
     {
         $evidence = [];
+        $marks = $markIds === [] ? [] : AttendanceMark::query()->whereIn('id', $markIds)
+            ->select(['id', 'method', 'zone_id', 'distance_m', 'latitude', 'away_center_id', 'created_at'])
+            // Whether its delivery without a connection was flagged with no position (criterio 3.3.1), in the same query.
+            ->selectSub(AttendanceOfflineMark::query()->selectRaw('1')->whereColumn('mark_id', 'attendance_marks.id')->whereJsonContains('review_flags', ReviewFlag::NoPosition->value)->limit(1), 'position_missing')
+            ->get()->all();
+        $forgottenBy = MarkEvidence::forgottenBy($marks);
 
-        foreach ($markIds === [] ? [] : AttendanceMark::query()->whereIn('id', $markIds)->get(['id', 'method', 'zone_id', 'distance_m', 'latitude', 'away_center_id']) as $mark) {
+        foreach ($marks as $mark) {
             $corrected = $mark->method === MarkMethod::Correction;
+            $offline = in_array($mark->method, [MarkMethod::OfflineQr, MarkMethod::OfflineDeclared], true);
             $evidence[$mark->id] = [
                 'kind' => match ($mark->method) {
                     MarkMethod::Correction => 'correction',
@@ -243,7 +252,7 @@ final readonly class ReportPages
                     default => 'online',
                 },
                 'qr' => $corrected ? null : MarkEvidence::qr($mark->method),
-                'location' => $corrected ? null : MarkEvidence::location($mark),
+                'location' => $corrected ? null : MarkEvidence::location($mark, $forgottenBy, $offline && $mark->getAttribute('position_missing') === null),
             ];
         }
 

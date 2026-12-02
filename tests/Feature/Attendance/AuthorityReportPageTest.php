@@ -257,7 +257,11 @@ describe('the page', function (): void {
             'zone_id' => $zone->id, 'latitude' => '19.876543', 'longitude' => '-99.765432', 'accuracy_m' => 7.6, 'distance_m' => 4321987.5]);
         $break = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::BreakStart, 'method' => MarkMethod::Qr, 'marked_at' => CarbonImmutable::parse('2027-01-26 12:00', 'America/Mexico_City')->utc()]);
         AttendanceMark::factory()->correcting($break)->create(['marked_at' => CarbonImmutable::parse('2027-01-26 12:10', 'America/Mexico_City')->utc()]);
-        OfflineDeliveries::accepted($this->ana, '2027-01-26 13:00', type: MarkType::BreakEnd);
+        // Its phone had no position to send: flagged, as RecordOfflineMark flags it (criterio 3.3.1).
+        OfflineDeliveries::accepted($this->ana, '2027-01-26 13:00', type: MarkType::BreakEnd, flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
+        // Trusted staff by the browser, and without a connection on a day of work from home: no position is taken (3.3.1, 4.4).
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::BreakStart, 'method' => MarkMethod::TrustedBrowser, 'marked_at' => CarbonImmutable::parse('2027-01-26 15:00', 'America/Mexico_City')->utc()]);
+        OfflineDeliveries::accepted($this->ana, '2027-01-26 15:30', type: MarkType::BreakEnd);
         $this->actingAs($manager ? memberOf($this->tenant, TenantRole::Owner) : $this->hr);
 
         $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -265,6 +269,8 @@ describe('the page', function (): void {
                 ['08:00', 'online', 'read', 'in_zone'],
                 ['12:10', 'correction', null, null],
                 ['13:00', 'offline', 'without', 'unlocated'],
+                ['15:00', 'online', 'not_asked', 'not_asked'],
+                ['15:30', 'offline', 'without', 'not_asked'],
             ]));
 
         expect($response->getContent())->not->toContain('Andén Escondido')->not->toContain('19.8765')->not->toContain('4321987')->not->toContain('"zone"')

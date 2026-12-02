@@ -6,6 +6,7 @@ const STATE = {
     not_required: 'No se pide',
     field: 'En campo',
     remote: 'A distancia',
+    erased: 'Ubicación borrada',
 };
 
 /**

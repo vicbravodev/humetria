@@ -54,8 +54,8 @@ export function personTrack(day: PersonDay): TrackDay {
 export type Tally = {
     met: number;
     of: number;
-    /** Nothing to count: no mark was asked for it, or the place is not a zone (field, remote). */
-    state?: 'not_required' | 'field' | 'remote';
+    /** Nothing to count: no mark was asked for it, the place is not a zone (field, remote), or it was erased (7.2). */
+    state?: 'not_required' | 'field' | 'remote' | 'erased';
 };
 
 const ZONED = new Set([
@@ -94,8 +94,13 @@ export function zoneTally(marks: readonly Evidenced[]): Tally {
         return { met, of: 0, state: 'field' };
     }
 
-    return marks.some((mark) => mark.location === 'remote')
-        ? { met, of: 0, state: 'remote' }
+    if (marks.some((mark) => mark.location === 'remote')) {
+        return { met, of: 0, state: 'remote' };
+    }
+
+    // A position never taken (`not_asked`) or erased at the end of the retention is never one out of a zone.
+    return marks.some((mark) => mark.location === 'erased')
+        ? { met, of: 0, state: 'erased' }
         : { met, of: 0, state: 'not_required' };
 }
 
@@ -110,6 +115,8 @@ const PLACE: Record<string, string> = {
     out_of_zone: 'Fuera de la zona',
     no_zones: 'Sin zonas con qué comparar',
     unlocated: 'Sin ubicación',
+    not_asked: 'No se pide',
+    erased: 'Borrada al cumplir el plazo',
     field: 'En campo',
     remote: 'Trabajo a distancia',
     away: 'En otro centro',

@@ -215,12 +215,47 @@ describe('the page', function (): void {
         'QR in a center with no zones' => [MarkMethod::Qr, ['zone_id' => null, 'distance_m' => null], 'read', 'no_zones'],
         'QR with no position' => [MarkMethod::Qr, ['zone_id' => null, 'distance_m' => null, 'latitude' => null, 'longitude' => null], 'read', 'unlocated'],
         'remote' => [MarkMethod::Remote, ['zone_id' => null], 'not_asked', 'remote'],
-        'trusted browser' => [MarkMethod::TrustedBrowser, ['zone_id' => null, 'distance_m' => null, 'latitude' => null, 'longitude' => null], 'not_asked', 'unlocated'],
+        // No zone is asked of trusted staff by the browser (criterio 4.4): never a missing position (#240, 3.3.1).
+        'trusted browser' => [MarkMethod::TrustedBrowser, ['zone_id' => null, 'distance_m' => null, 'latitude' => null, 'longitude' => null], 'not_asked', 'not_asked'],
         'field' => [MarkMethod::Field, ['zone_id' => null], 'not_asked', 'field'],
         'field with no position' => [MarkMethod::FieldUnlocated, ['zone_id' => null], 'not_asked', 'field'],
         'another center' => [MarkMethod::Qr, ['zone_id' => null, 'away_center_id' => fn () => WorkCenter::factory()->for(test()->tenant)->create()->id], 'read', 'away'],
         'RH\'s correction' => [MarkMethod::Correction, [], null, null],
     ]);
+
+    it('tells a mark made without a connection where no position was asked from one whose position is missing (criterio 3.3.1)', function (): void {
+        $offline = fn (string $local, array $flags) => AttendanceOfflineMarkFactory::new()->accepted()->flagged(...$flags)->createOne([
+            'tenant_id' => $this->ana->tenant_id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->ana->work_center_id, 'mark_type' => MarkType::Start,
+            'declared_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+            'ticket_issued_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->subHour()->utc(),
+            'received_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->addHour()->utc(),
+        ]);
+        // Working from home that day: no position is taken, nor flagged. The other one had none to send.
+        $offline('2026-11-02 08:00', []);
+        $offline('2026-11-03 08:00', [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.location', 'not_asked')
+            ->where('week.days.0.marks.0.located', false)
+            ->where('week.days.1.marks.0.location', 'unlocated'));
+    });
+
+    it('says the position of a mark was erased once its company\'s retention passed, never that it fell out of a zone (criterio 7.2)', function (): void {
+        // Received 13 months ago and its position forgotten at 12; another one 11 months ago never had one.
+        $old = CarbonImmutable::parse('2025-10-06 08:00', 'America/Mexico_City');
+        $young = CarbonImmutable::parse('2025-12-08 08:00', 'America/Mexico_City');
+        $forgotten = ['zone_id' => null, 'distance_m' => null, 'accuracy_m' => null, 'latitude' => null, 'longitude' => null];
+        personMark($this->ana, MarkType::Start, $old->toDateTimeString(), [...$forgotten, 'created_at' => $old->utc()]);
+        personMark($this->ana, MarkType::Start, $young->toDateTimeString(), ['method' => MarkMethod::Qr, ...$forgotten, 'created_at' => $young->utc()]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl(['week' => '2025-10-06']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.location', 'erased')
+            ->where('week.days.0.marks.0.located', false));
+        $this->get(personUrl(['week' => '2025-12-08']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.location', 'unlocated'));
+    });
 
     it('says no key for a mark signed by none, and the meters only of a mark that has them', function (): void {
         personMark($this->ana, MarkType::Start, '2026-11-02 08:00', ['credential_id' => null, 'distance_m' => null, 'accuracy_m' => null, 'latitude' => null, 'longitude' => null]);

@@ -11,6 +11,10 @@ export type MarkPlace =
     | 'out_of_zone'
     | 'no_zones'
     | 'unlocated'
+    /** No position is taken there: trusted staff by the browser, or without a connection on a day of work from home. */
+    | 'not_asked'
+    /** Forgotten at the end of the company's retention (criterio 7.2). */
+    | 'erased'
     | 'field'
     | 'remote'
     | 'away';
