@@ -337,6 +337,15 @@ describe('asking for days', function (): void {
         'a type that is not an id' => [['starts_on' => '2026-11-09', 'ends_on' => '2026-11-10', 'leave_type_id' => 'x'], 'leave_type_id', 'El campo tipo de permiso debe ser un UUID válido.'],
     ]);
 
+    it('says, as usted, that the dates are before the person started', function (): void {
+        $this->ana->update(['hired_on' => '2026-11-16']);
+
+        $this->post(route('portal.vacations.requests.store', $this->slug), ['starts_on' => '2026-11-09', 'ends_on' => '2026-11-20'])
+            ->assertSessionHasErrors(['starts_on' => 'Esas fechas son anteriores a su ingreso. Elija una fecha desde el día en que empezó.']);
+
+        expect(LeaveRequest::query()->count())->toBe(0);
+    });
+
     it('lets the person cancel their own request', function (): void {
         $request = leavePortalRequest($this->ana);
 

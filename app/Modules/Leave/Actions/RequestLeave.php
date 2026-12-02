@@ -52,7 +52,7 @@ final readonly class RequestLeave
      * @param  int|null  $recordedBy  the user of RH who records it for the person; RH may record days already gone
      * @param  bool  $announce  whether to email who answers it; false when the caller is about to answer it itself
      *
-     * @throws RequestRefused inactive_employee, type_unavailable, in_the_past, too_long, no_working_days or overlaps
+     * @throws RequestRefused inactive_employee, before_hire, type_unavailable, in_the_past, too_long, no_working_days or overlaps
      */
     public function handle(string $employeeId, ?string $leaveTypeId, CarbonImmutable $startsOn, CarbonImmutable $endsOn, ?string $note = null, ?int $recordedBy = null, bool $announce = true): LeaveRequest
     {
@@ -137,8 +137,14 @@ final readonly class RequestLeave
     {
         [$first, $last] = [$startsOn->toDateString(), $endsOn->toDateString()];
 
-        if (! ($this->roster->find($employeeId)->active ?? false)) {
+        $person = $this->roster->find($employeeId);
+
+        if (! ($person->active ?? false)) {
             throw new RequestRefused('inactive_employee');
+        }
+
+        if ($person?->hiredOn !== null && $first < $person->hiredOn->toDateString()) {
+            throw new RequestRefused('before_hire');
         }
 
         if ($leaveTypeId !== null && ! LeaveType::query()->whereKey($leaveTypeId)->whereNull('archived_at')->exists()) {

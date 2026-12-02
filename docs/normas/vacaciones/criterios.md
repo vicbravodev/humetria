@@ -99,7 +99,8 @@ que la persona puede exigir. Quien quiera dar días antes del aniversario usa la
 
 **Qué hacemos.** Una solicitud consume solo los días laborables entre sus dos fechas: los de la semana de la política
 de la persona (lunes a viernes o lunes a sábado), menos los días de descanso obligatorio del artículo 74 y los festivos
-que la empresa agregue. Un rango sin ningún día laborable se rechaza.
+que la empresa agregue. Un rango sin ningún día laborable se rechaza, y también uno que empieza antes de la fecha de
+ingreso de la persona: no hay vacaciones ni permisos de cuando aún no trabajaba aquí.
 
 **Qué dice la ley.** Las vacaciones se cuentan en «días laborables» [LFT, art. 76]. Son días de descanso obligatorio:
 el 1 de enero; el primer lunes de febrero; el tercer lunes de marzo; el 1 de mayo; el 16 de septiembre; el tercer lunes
@@ -399,6 +400,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-04.** Se rechaza una solicitud o ausencia que empieza antes de la fecha de ingreso: RH podía registrar
+  días anteriores a la relación (auditoría).
 
 - **2026-12-01 · C-18.** Una solicitud sin respuesta caduca cuando pasa su último día: antes quedaba «Solicitada» para
   siempre y seguía apartando sus días del saldo. Se cancela (no se rechaza: nadie la decidió) y se avisa a la persona.
