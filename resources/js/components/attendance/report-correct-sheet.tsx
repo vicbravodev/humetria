@@ -99,7 +99,7 @@ export default function ReportCorrectSheet({
                             aria-invalid={
                                 errors['note'] === undefined ? undefined : true
                             }
-                            placeholder="Por ejemplo: El lector de QR falló ese día; tu supervisor confirmó la hora."
+                            placeholder="Por ejemplo: El lector de QR falló ese día; su supervisor confirmó la hora."
                         />
                         <InputError message={errors['note']} />
                     </div>

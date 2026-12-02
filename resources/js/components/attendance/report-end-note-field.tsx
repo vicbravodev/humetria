@@ -24,7 +24,7 @@ export default function ReportEndNoteField({
                         ? 'end-note-hint'
                         : 'end-note-hint end-note-error'
                 }
-                placeholder="Por ejemplo: Olvidaste marcar tu salida; tu supervisor confirmó la hora."
+                placeholder="Por ejemplo: Olvidó marcar su salida; su supervisor confirmó la hora."
             />
             <span id="end-note-hint" className="text-sm text-muted-foreground">
                 Al menos 10 caracteres. La ven RH y la persona, junto a la
