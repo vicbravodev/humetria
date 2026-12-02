@@ -180,6 +180,18 @@ describe('in the counts of RH\'s overview', function (): void {
         expect($counts['pending'])->toBe(2)->and($states['Ana López'])->toBe('pending');
     });
 
+    it('counts whoever was away all week apart and lists them in their own tab, so the weeks confirmed are of those who answer', function (): void {
+        awayFrom($this->ana, '2026-11-02', '2026-11-06');
+        test()->actingAs(memberOf(test()->tenant, TenantRole::Hr));
+
+        expect(overviewStates()[0]['away'])->toBe(1);
+
+        $props = test()->get(route('tenant.attendance.index', ['acme', 'status' => 'away']))->assertOk()->inertiaProps();
+
+        expect($props['filters']['status'])->toBe('away')
+            ->and(array_column($props['people']['data'], 'status', 'name'))->toBe(['Ana López' => 'away']);
+    });
+
     it('leaves the week in course as it is: nobody answers it yet, away or not', function (): void {
         awayFrom($this->ana, '2026-11-13', '2026-11-13');
         test()->actingAs(memberOf(test()->tenant, TenantRole::Hr));

@@ -9,6 +9,7 @@ const input: OverviewKpiInput = {
         pending: 105,
         disputed: 1,
         confirmed: 74,
+        away: 0,
         at_risk: 6,
     },
     canManage: true,
@@ -114,6 +115,33 @@ describe('overviewKpis: who decides', () => {
                 offlineNeedsReview: 0,
             }).resolve.note,
         ).toBe('Nada espera una decisión de RH.');
+    });
+});
+
+describe('overviewKpis: the people away all week (#240)', () => {
+    it('counts the weeks confirmed among those with a week to answer, and says who was away', () => {
+        const { confirmed } = overviewKpis({
+            ...input,
+            counts: { ...input.counts, pending: 100, away: 5 },
+        });
+
+        expect(confirmed).toEqual({
+            value: '74 de 175',
+            done: 74,
+            all: 175,
+            note: '42 %. 5 personas ausentes no tienen semana que responder. El silencio no cuenta como conformidad.',
+        });
+    });
+
+    it('speaks of one away in the singular', () => {
+        expect(
+            overviewKpis({
+                ...input,
+                counts: { ...input.counts, pending: 104, away: 1 },
+            }).confirmed.note,
+        ).toBe(
+            '41 %. 1 persona ausente no tiene semana que responder. El silencio no cuenta como conformidad.',
+        );
     });
 });
 

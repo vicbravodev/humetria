@@ -1,11 +1,15 @@
 import type { Paginated } from './demos';
 
-/** The tabs of RH's overview: every person, each answer to the week, and the weeks near the year's limits. */
+/**
+ * The tabs of RH's overview: every person, each answer to the week, whoever was away with nothing to answer (#240), and the
+ * weeks near the year's limits.
+ */
 export type OverviewView =
     | 'all'
     | 'pending'
     | 'disputed'
     | 'confirmed'
+    | 'away'
     | 'at_risk';
 
 /** The week the overview shows: its Monday and Sunday, whether it ended, and the weeks around it (null: still to come). */

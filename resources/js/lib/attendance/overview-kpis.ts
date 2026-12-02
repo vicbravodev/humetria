@@ -120,18 +120,22 @@ function overtimeNote({ counts, overtimeCap }: OverviewKpiInput): string {
  */
 export function overviewKpis(input: OverviewKpiInput): OverviewKpis {
     const { counts, hours } = input;
-    const share = Math.round(
-        (counts.confirmed / Math.max(counts.all, 1)) * 100,
-    );
+    // Whoever was away all week with nothing marked has no week to answer (#240): neither confirmed nor silent.
+    const answering = counts.all - counts.away;
+    const share = Math.round((counts.confirmed / Math.max(answering, 1)) * 100);
+    const away =
+        counts.away === 0
+            ? ''
+            : ` ${plural(counts.away, 'persona ausente no tiene', 'personas ausentes no tienen')} semana que responder.`;
 
     return {
         resolve: resolveKpi(input),
         confirmed: {
-            value: `${counts.confirmed} de ${counts.all}`,
+            value: `${counts.confirmed} de ${answering}`,
             done: counts.confirmed,
-            all: counts.all,
+            all: answering,
             note: input.over
-                ? `${share} %. El silencio no cuenta como conformidad.`
+                ? `${share} %.${away} El silencio no cuenta como conformidad.`
                 : 'Cada persona confirma su semana cuando termina el domingo.',
         },
         overtime: {

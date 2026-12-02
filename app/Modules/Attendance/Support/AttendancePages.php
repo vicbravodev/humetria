@@ -41,8 +41,8 @@ final readonly class AttendancePages
 {
     private const int PER_PAGE = 25; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    /** The tabs of the list: every person, each answer, and the weeks at risk. */
-    private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
+    /** The tabs of the list: every person, each answer, whoever was away with nothing to answer, and the weeks at risk. */
+    private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'away', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
 
     /** The state of whoever was away with nothing marked and no week opened: nothing to answer. */
     private const string AWAY = 'away';
@@ -106,6 +106,8 @@ final readonly class AttendancePages
                     array_map(fn (WeekStatus $status): string => $status->value, WeekStatus::cases()),
                     array_map(fn (WeekStatus $status): int => count(array_keys($states, $status->value, true)), WeekStatus::cases()),
                 ),
+                // Away with nothing to answer: apart, so the weeks confirmed are of whoever had one to answer.
+                self::AWAY => count(array_keys($states, self::AWAY, true)),
                 'at_risk' => count($atRisk),
             ],
             'pendingCorrections' => CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count(),
