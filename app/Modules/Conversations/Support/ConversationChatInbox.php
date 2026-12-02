@@ -37,13 +37,13 @@ final readonly class ConversationChatInbox implements ChatInbox
         return $this->apply->handle($status);
     }
 
-    /** Sent counts what reached sent or beyond; blocked, the failures Meta pins on the number (spam, ecosystem). */
+    /** Sent counts what Meta took (it has Meta's id), blocked later or not, as Messaging does; blocked, the failures Meta pins on the number. */
     public function trafficSince(DateTimeInterface $since): ChatTraffic
     {
         $outbound = fn () => ConversationMessage::query()->where('direction', MessageDirection::Outbound)->where('occurred_at', '>=', $since);
 
         return new ChatTraffic(
-            $outbound()->whereIn('status', [MessageStatus::Sent, MessageStatus::Delivered, MessageStatus::Read])->count(),
+            $outbound()->whereNotNull('provider_message_id')->count(),
             $outbound()->where('status', MessageStatus::Failed)->whereIn('failure_cause', [FailureCause::SpamLimited, FailureCause::EcosystemBlocked])->count(),
         );
     }

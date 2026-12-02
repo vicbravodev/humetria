@@ -174,22 +174,23 @@ it('never dates a message, nor the window it opens, after now', function (): voi
         ->and($conversation->last_message_at->getTimestamp())->toBe(1_795_000_000);
 });
 
-it('counts the messages sent in the window and those Meta blocked, for the automatic pause', function (): void {
+it('counts as sent every message Meta took in the window, blocked ones too, and those Meta blocked, for the automatic pause', function (): void {
     $since = Carbon::parse('2026-12-02 12:00:00', 'UTC');
-    $out = fn (MessageStatus $status, Carbon $at, ?FailureCause $cause = null) => ConversationMessage::factory()->create(['direction' => MessageDirection::Outbound, 'status' => $status, 'occurred_at' => $at, 'failure_cause' => $cause]);
+    $out = fn (MessageStatus $status, Carbon $at, ?string $wamid, ?FailureCause $cause = null) => ConversationMessage::factory()->create(['direction' => MessageDirection::Outbound, 'status' => $status, 'occurred_at' => $at, 'provider_message_id' => $wamid, 'failure_cause' => $cause]);
+    $in = $since->copy()->addMinute();
 
-    $out(MessageStatus::Sent, $since);
-    $out(MessageStatus::Delivered, $since->copy()->addMinute());
-    $out(MessageStatus::Read, $since->copy()->addMinute());
-    $out(MessageStatus::Pending, $since->copy()->addMinute());
-    $out(MessageStatus::Sent, $since->copy()->subSecond());
-    $out(MessageStatus::Failed, $since->copy()->addMinute(), FailureCause::SpamLimited);
-    $out(MessageStatus::Failed, $since->copy()->addMinute(), FailureCause::EcosystemBlocked);
-    $out(MessageStatus::Failed, $since->copy()->addMinute(), FailureCause::OutsideWindow);
-    $out(MessageStatus::Failed, $since->copy()->subSecond(), FailureCause::SpamLimited);
+    $out(MessageStatus::Sent, $since, 'wamid.1');
+    $out(MessageStatus::Delivered, $in, 'wamid.2');
+    $out(MessageStatus::Read, $in, 'wamid.3');
+    $out(MessageStatus::Failed, $in, 'wamid.4', FailureCause::SpamLimited);
+    $out(MessageStatus::Pending, $in, null);
+    $out(MessageStatus::Failed, $in, null, FailureCause::EcosystemBlocked);
+    $out(MessageStatus::Failed, $in, null, FailureCause::OutsideWindow);
+    $out(MessageStatus::Sent, $since->copy()->subSecond(), 'wamid.5');
+    $out(MessageStatus::Failed, $since->copy()->subSecond(), 'wamid.6', FailureCause::SpamLimited);
     ConversationMessage::factory()->create(['direction' => MessageDirection::Inbound, 'status' => MessageStatus::Delivered, 'occurred_at' => $since]);
 
-    expect(app(ChatInbox::class)->trafficSince($since))->toEqual(new ChatTraffic(3, 2));
+    expect(app(ChatInbox::class)->trafficSince($since))->toEqual(new ChatTraffic(4, 2));
 });
 
 it('forgets the conversation of a phone, its messages and files, and says how many messages went', function (): void {
