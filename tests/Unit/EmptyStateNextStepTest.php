@@ -72,6 +72,7 @@ const WAITING_EMPTY_STATES = [
     'components/compensation/benefits-empty.tsx' => [1, 'Nothing archived: archiving is done from a benefit, not from this empty view.'],
     'components/compensation/scenarios-empty.tsx' => [1, 'Nothing archived: archiving is done from a scenario, not from this empty view.'],
     'components/attendance/report-start.tsx' => [1, 'The report waits for a center chosen in the toolbar right above it.'],
+    'components/attendance/center-visitors.tsx' => [1, 'Who visits marks from their own phone at this center (criterio 4.2): nobody has today, nothing to do about it.'],
     'components/demos/demo-requests-empty.tsx' => [1, 'No request at all yet: requests come from the landing, not from the console. A search or a state has its way out.'],
     'components/seating/position-people.tsx' => [1, 'The form that assigns a person sits right above the empty list, in view.'],
     'pages/results/screenings.tsx' => [1, 'Someone appears only when they answer Guía I and need it.'],
