@@ -271,6 +271,16 @@ Mientras no se revisa, la marca cuenta. Recursos Humanos se entera de las que ti
 verificar (`attendance.offline.review_age_days`) en «Necesita tu atención» del panel y por Humi, que solo da el conteo;
 no hay correo.
 
+*Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
+también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
+corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
+objeción de la semana ni cambia su propio horario: lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
+registro no puede ser la persona registrada: si no, el control que da valor probatorio a la corrección (quién la hizo y por
+qué) no controla nada. Al intentarlo, el panel le dice por qué y no se escribe nada; al verificar varias marcas sin conexión
+a la vez, las propias se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
+la asistencia, sí decide sobre lo suyo (si no, la empresa se quedaría sin salida), y la bitácora lo marca como autoaprobado
+(`attendance.self_approved`, solo con la acción y la persona). Un horario que guarda el sistema (la empresa demo) no es de nadie.
+
 ## 6. Reporte para la autoridad
 
 **6.1** · Norma (1.1) · Un reporte por centro de trabajo y periodo con: persona, fecha, hora de inicio y de fin, pausas,
@@ -395,3 +405,9 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     «fuera de zona» o «sin zonas configuradas», aunque en campo no se pide zona (4.5). Es un dato personal que no se necesita.
   - **5.4**: la revisión «Incorrecta» sin hora ya no anula una marca que dejaría el día abierto o en desorden con marcas
     después, igual que la corrección directa; antes la anulaba y el día quedaba roto.
+- 2026-12-01 · v0.9 · **5.4** (decisión del dueño, 2026-12-01): separación de funciones, «Nadie decide sobre su propio
+  registro». Antes, una persona de Recursos Humanos que también es trabajadora podía aprobar su propia corrección, agregarse
+  la salida que olvidó, verificar su propia marca sin conexión, resolver su propia objeción o cambiarse el horario: el registro
+  decía que lo corrigió «Recursos Humanos», pero el control no existía. Se bloquea lo propio; la excepción del dueño solo
+  cuando nadie más puede decidir, con la marca de autoaprobado en la bitácora, es la opción más segura que no deja a la
+  empresa sin salida.
