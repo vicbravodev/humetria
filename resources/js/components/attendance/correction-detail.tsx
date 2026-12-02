@@ -1,7 +1,7 @@
 import CorrectionAsk from '@/components/attendance/correction-ask';
 import CorrectionDecision from '@/components/attendance/correction-decision';
 import CorrectionResolved from '@/components/attendance/correction-resolved';
-import DayTimeline from '@/components/attendance/day-timeline';
+import DayCompare from '@/components/attendance/day-compare';
 import EffectList from '@/components/attendance/effect-list';
 import Initials from '@/components/humetria/initials';
 import { approveLines, rejectLines } from '@/lib/attendance/correction-effects';
@@ -53,7 +53,7 @@ export default function CorrectionDetail({
             {detail.day !== null && (
                 <section className="flex flex-col gap-3">
                     <h3 className="text-card-title">Ese día en el registro</h3>
-                    <DayTimeline day={detail.day} />
+                    <DayCompare day={detail.day} />
                 </section>
             )}
             {open && (

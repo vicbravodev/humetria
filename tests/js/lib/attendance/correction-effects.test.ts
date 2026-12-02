@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     approveLines,
-    dayTimeline,
     firstName,
     isBlocked,
     rejectLines,
@@ -173,70 +172,5 @@ describe('rejectLines', () => {
             'Su registro no cambia: queda como está.',
             'Bob verá tu nota en «Mi semana» y podrá pedir la corrección de nuevo.',
         ]);
-    });
-});
-
-describe('dayTimeline', () => {
-    const point = (type: string, time: string, nextDay = false) => ({
-        type,
-        time,
-        nextDay,
-    });
-
-    it('draws a day from 06:00 to 22:00 with the mark asked placed on it', () => {
-        const timeline = dayTimeline({
-            date: '2026-11-08',
-            marks: [],
-            asked: point('start', '10:00'),
-        });
-
-        expect(timeline.ticks).toEqual([
-            '06:00',
-            '10:00',
-            '14:00',
-            '18:00',
-            '22:00',
-        ]);
-        expect(timeline.asked).toEqual({
-            type: 'start',
-            percent: 25,
-            label: '10:00',
-        });
-        expect(timeline.band).toBeNull();
-    });
-
-    it('shades from the first start to the last end of the day', () => {
-        const timeline = dayTimeline({
-            date: '2026-11-08',
-            marks: [point('start', '08:00'), point('end', '18:00')],
-            asked: point('end', '20:00'),
-        });
-
-        expect(timeline.marks.map((mark) => mark.percent)).toEqual([12.5, 75]);
-        expect(timeline.band).toEqual({ left: 12.5, width: 62.5 });
-    });
-
-    it('does not shade a day that has a start and no end', () => {
-        expect(
-            dayTimeline({
-                date: '2026-11-08',
-                marks: [point('start', '08:00')],
-                asked: point('end', '20:00'),
-            }).band,
-        ).toBeNull();
-    });
-
-    it('widens to the whole hour around a mark outside 06:00 to 22:00, and past midnight', () => {
-        const timeline = dayTimeline({
-            date: '2026-11-08',
-            marks: [point('start', '05:30')],
-            asked: point('end', '02:15', true),
-        });
-
-        expect(timeline.ticks[0]).toBe('05:00');
-        expect(timeline.ticks[4]).toBe('03:00');
-        expect(timeline.asked.label).toBe('02:15');
-        expect(timeline.asked.percent).toBeGreaterThan(90);
-        expect(timeline.asked.percent).toBeLessThan(100);
     });
 });
