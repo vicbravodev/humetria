@@ -367,13 +367,16 @@ it('sends the policy of the landing of today when nothing is configured', functi
     $response->assertOk()->assertHeader('Content-Security-Policy', cspFor(nonceOf($response)));
 });
 
-it('opens camera and position to the person\'s pages only', function (Closure $visit, bool $opens): void {
+it('opens camera and position to the person\'s pages only, and the camera alone to the screen of a center', function (Closure $visit, bool|string $opens): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     resolve(CompanyModules::class)->syncPlan($tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
 
-    $visit()->assertHeader('Permissions-Policy', $opens
-        ? 'camera=(self), microphone=(), geolocation=(self), payment=(), usb=()'
-        : 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    $visit()->assertHeader('Permissions-Policy', match ($opens) {
+        true => 'camera=(self), microphone=(), geolocation=(self), payment=(), usb=()',
+        // The tablet reads the QR of a badge (criterio 4.2, enmienda C); a mark there never takes a position (criterio 3.4).
+        'camera' => 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+        default => 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    });
 })->with([
     'the person\'s start' => [fn (): TestResponse => test()->get('/me/acme'), true],
     'the start with a session cookie' => [fn (): TestResponse => test()->withCookie(config()->string('session.cookie'), 'a-session-id')->get('/me/acme'), true],
@@ -384,6 +387,8 @@ it('opens camera and position to the person\'s pages only', function (Closure $v
     'a company that does not exist' => [fn (): TestResponse => test()->get('/me/no-existe'), true],
     'the landing' => [fn (): TestResponse => test()->get('/'), false],
     'the panel, with a user' => [fn (): TestResponse => test()->actingAs(User::factory()->create())->get('/admin'), false],
-    'the screen of a center' => [fn (): TestResponse => test()->get('/a/acme/kiosk'), false],
+    'the screen of a center' => [fn (): TestResponse => test()->get('/a/acme/kiosk'), 'camera'],
+    'the code of a new screen' => [fn (): TestResponse => test()->get('/a/acme/screen'), false],
+    'a POST of the screen' => [fn (): TestResponse => test()->post('/a/acme/kiosk/identify'), false],
     'a POST under /me' => [fn (): TestResponse => test()->post('/me/acme/enter/options'), false],
 ]);

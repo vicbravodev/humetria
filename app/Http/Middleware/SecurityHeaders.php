@@ -86,13 +86,15 @@ final class SecurityHeaders
      * Closed for the whole app, except the documents the person who works opens under `/me/{slug}`: their own origin may
      * use the camera (Marcar reads the QR of the center's screen) and the position (Marcar checks the zone). The policy only
      * allows: the browser still asks the person, and a page that never calls either asks nothing. Setting it on every GET
-     * document under `/me` (not on Marcar alone) is what lets Inertia move from the start to Marcar without a full load.
+     * document under `/me` (not on Marcar alone) is what lets Inertia move from the start to Marcar without a full load. The
+     * screen of a center (`/a/{slug}/kiosk`) may use the camera alone, to read a badge: a mark there takes no position.
      */
     private function permissions(Request $request): string
     {
         $own = $request->isMethod('GET') && $request->is('me/*');
+        $camera = $own || ($request->isMethod('GET') && $request->is('a/*/kiosk'));
 
-        return 'camera='.($own ? '(self)' : '()').', microphone=(), geolocation='.($own ? '(self)' : '()').', payment=(), usb=()';
+        return 'camera='.($camera ? '(self)' : '()').', microphone=(), geolocation='.($own ? '(self)' : '()').', payment=(), usb=()';
     }
 
     /**
