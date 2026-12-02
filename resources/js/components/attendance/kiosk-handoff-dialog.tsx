@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import KioskHandoffWays from '@/components/attendance/kiosk-handoff-ways';
 import OneTimeLink from '@/components/humetria/one-time-link';
 import { Button } from '@/components/ui/button';
@@ -25,10 +25,18 @@ export default function KioskHandoffDialog({
     handoff: KioskHandoff;
 }) {
     const [open, setOpen] = useState(true);
+    // «Listo» takes the focus, not the link: copying it is the last resort.
+    const done = useRef<HTMLButtonElement>(null);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg md:max-w-2xl">
+            <DialogContent
+                className="max-h-[90svh] overflow-y-auto sm:max-w-lg md:max-w-2xl"
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    done.current?.focus();
+                }}
+            >
                 <DialogTitle>{`Abre «${handoff.name}» en la tableta`}</DialogTitle>
                 <DialogDescription>
                     Elige la forma que tengas a mano. Cualquiera funciona una
@@ -46,7 +54,7 @@ export default function KioskHandoffDialog({
                 </OneTimeLink>
                 <DialogFooter>
                     <DialogClose asChild>
-                        <Button>Listo</Button>
+                        <Button ref={done}>Listo</Button>
                     </DialogClose>
                 </DialogFooter>
             </DialogContent>

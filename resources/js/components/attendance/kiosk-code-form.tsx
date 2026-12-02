@@ -56,7 +56,7 @@ export default function KioskCodeForm({
                                 <InputOTPSlot
                                     key={index}
                                     index={index}
-                                    className="size-14 text-2xl font-semibold tabular-nums"
+                                    className="size-11 text-xl font-semibold tabular-nums sm:size-14 sm:text-2xl"
                                 />
                             ))}
                         </InputOTPGroup>

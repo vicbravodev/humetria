@@ -157,6 +157,8 @@ it('opens a new screen on a tablet without a camera by typing its six digits; a 
         ->assertSee('Abrir la pantalla del QR')
         ->assertSee('Sirve una sola vez y vence a los 10 minutos.')
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        // The six boxes fit inside the card, also on a phone.
+        ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form").getBoundingClientRect(); return boxes.left >= card.left && boxes.right <= card.right; }', true)
         ->type('[name="activation_code"]', $wrong)
         ->click('Abrir la pantalla')
         ->waitForText('Ese código no abrió la pantalla.');
