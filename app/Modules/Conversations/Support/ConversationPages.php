@@ -35,9 +35,18 @@ final readonly class ConversationPages
     /** The columns a message is shown from: never its Meta ids nor where its file lies. */
     private const array MESSAGE_COLUMNS = ['id', 'conversation_id', 'direction', 'type', 'body', 'template', 'status', 'failure_cause', 'automatic', 'file_name', 'file_size', 'file_path', 'download_status', 'occurred_at'];
 
+    /** Why nothing goes out of a conversation kept for reading while WhatsApp is off in this deployment: it is not a pause. */
+    public const string OFF = 'WhatsApp no está activo en esta plataforma: la conversación queda para consulta.';
+
     private const array FILES = [MessageType::Image, MessageType::Document, MessageType::Audio, MessageType::Video];
 
     public function __construct(private SendRules $rules, private TemplateTexts $texts, private DemoLeads $leads) {}
+
+    /** Whether the screen may tell to start a conversation: not while WhatsApp is off in this deployment. */
+    public function offered(): bool
+    {
+        return $this->rules->offered();
+    }
 
     /**
      * The rows of a page of the list, each with what its last message says, read in one query for the whole page.
@@ -87,7 +96,7 @@ final readonly class ConversationPages
             'window_minutes_left' => $conversation->windowOpen($now) && $conversation->last_inbound_at !== null
                 ? (int) floor($now->diffInMinutes($conversation->last_inbound_at->copy()->addHours(Conversation::WINDOW_HOURS)))
                 : null,
-            'refusal' => $refusal?->label(),
+            'refusal' => $refusal === null ? null : ($this->rules->offered() ? $refusal->label() : self::OFF),
             // Once text cannot go out because the window closed, only the resume template can: its words, or why not yet.
             'resume' => $refusal === SendRefusal::WindowClosed ? [
                 'preview' => $this->texts->of(SendKind::Resume->template(), $conversation->contact_name, $conversation->company),
@@ -132,10 +141,10 @@ final readonly class ConversationPages
             ]);
     }
 
-    /** @return array<string, mixed> «Escribir por WhatsApp» from a request: who it goes to, what it says and why it cannot yet */
-    public function start(DemoLead $lead): array
+    /** @return array<string, mixed>|null «Escribir por WhatsApp» from a request: who it goes to, what it says and why it cannot yet; null while WhatsApp is off */
+    public function start(DemoLead $lead): ?array
     {
-        return [
+        return ! $this->rules->offered() ? null : [
             'demo_request_id' => $lead->id,
             'company' => $lead->company,
             'contact_name' => $lead->contactName,

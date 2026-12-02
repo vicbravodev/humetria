@@ -468,6 +468,34 @@ it('shares the count of unread conversations with whoever attends them, after th
         ->assertJsonMissingPath('props.counts');
 });
 
+it('keeps a conversation readable while WhatsApp is off, saying so instead of calling it a pause', function (): void {
+    screenChat()->enabled = false;
+    $conversation = writtenTo(['last_inbound_at' => now()->subDays(2)]);
+
+    $this->actingAs(superadmin())->get(route('conversations.index', ['c' => $conversation->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('offered', false)
+            ->where('conversation.id', $conversation->id)
+            ->where('conversation.refusal', 'WhatsApp no está activo en esta plataforma: la conversación queda para consulta.')
+            ->where('conversation.resume', null)
+            ->has('messages.data', 1));
+});
+
+it('offers no start from a demo request while WhatsApp is off', function (): void {
+    screenChat()->enabled = false;
+    $request = DemoRequest::factory()->create();
+
+    $this->actingAs(superadmin())->get(route('conversations.index', ['request' => $request->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('offered', false)->where('start', null));
+});
+
+it('says the function is offered while WhatsApp is on, even paused', function (): void {
+    screenChat()->available = false;
+
+    $this->actingAs(superadmin())->get(route('conversations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('offered', true));
+});
+
 it('answers the count from the shared props only to whoever verified their email, as the pages themselves ask', function (): void {
     screenChat();
     writtenTo();

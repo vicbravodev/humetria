@@ -51,6 +51,7 @@ final class ConversationController extends Controller
 
         return Inertia::render('conversations/index', [
             'filters' => ['view' => $view->value, 'q' => $search],
+            'offered' => $pages->offered(),
             'counts' => fn (): array => $list->counts(),
             // Its links keep the tab and the search, never the conversation: turning a page of the list opens nothing.
             'inbox' => fn () => $pages->rows($list->handle($view, $search)->appends(array_filter(['view' => $view === InboxView::All ? null : $view->value, 'q' => $search]))),

@@ -55,6 +55,12 @@ final readonly class SendRules
         };
     }
 
+    /** WHATSAPP_ENABLED: off, nothing is offered (no start, no menu without history); paused, it is offered and refused. */
+    public function offered(): bool
+    {
+        return $this->chat->enabled();
+    }
+
     /** For the list of demo requests: only what holds for every phone (the pause, the first template's approval). */
     public function refusalToOffer(): ?SendRefusal
     {

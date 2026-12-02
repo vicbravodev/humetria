@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { MessageCircle, SearchX } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,8 @@ export default function ConversationsEmpty({
 }: {
     filters: InboxFilters;
 }) {
+    const { offered } = usePage<{ offered: boolean }>().props;
+
     if (filters.q.trim() !== '' || filters.view !== 'all') {
         return (
             <EmptyState
@@ -31,6 +33,14 @@ export default function ConversationsEmpty({
                 }
             >
                 Prueba con otro nombre, empresa o teléfono, o mira todas.
+            </EmptyState>
+        );
+    }
+
+    if (!offered) {
+        return (
+            <EmptyState icon={MessageCircle} title="Aún no hay conversaciones">
+                WhatsApp no está activo en esta plataforma.
             </EmptyState>
         );
     }

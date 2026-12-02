@@ -22,6 +22,8 @@ export default function Conversations(props: {
     conversation: OpenConversation | null;
     messages: Paginated<MessageRow> | null;
     start: StartOffer | null;
+    /** False while WhatsApp is off in this deployment: the history stays readable, nothing tells to start one. */
+    offered: boolean;
 }) {
     return (
         <>
