@@ -22,7 +22,10 @@ export default function WeekSwitch({
         });
 
     return (
-        <nav aria-label="Otras semanas" className="flex gap-2 max-sm:w-full">
+        <nav
+            aria-label="Otras semanas"
+            className="flex flex-wrap gap-2 max-sm:w-full"
+        >
             <Button asChild variant="outline" className="max-sm:flex-1">
                 <Link href={to(week.previous)} preserveScroll>
                     <ChevronLeft aria-hidden />

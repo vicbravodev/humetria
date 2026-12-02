@@ -47,7 +47,7 @@ export default function ReportTable({
                 <StackedTable
                     wide
                     // Seven columns beside the sidebar: a little less air between them, so a date takes no third line.
-                    className="@4xl:[&_td:not(:first-child)]:px-3 @4xl:[&_th]:px-3"
+                    className="@4xl:[&_td:not(:first-child)]:px-2.5 @4xl:[&_th]:px-2.5"
                 >
                     <TableHeader>
                         <TableRow>

@@ -196,3 +196,12 @@ it('keeps the name of a person on one line in the overview, up to two on a narro
         ->assertSee('Carla Domínguez')
         ->assertScript("() => [...document.querySelectorAll('tbody td:first-child span.font-medium')].every((name) => name.getBoundingClientRect().height <= {$lines} * parseFloat(getComputedStyle(name).lineHeight) + 1)", true);
 })->with([[2000, 1], [1350, 2]]);
+
+it('keeps both ways to another week on the screen of a phone', function (int $width): void {
+    $url = overviewPanel();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
+
+    visit("{$url}/attendance?week={$monday}")->resize($width, 800)
+        ->assertSee('Semana siguiente')
+        ->assertScript('() => [...document.querySelectorAll(\'[aria-label="Otras semanas"] a\')].every((link) => link.getBoundingClientRect().right <= innerWidth && link.scrollWidth <= link.clientWidth)', true);
+})->with([320, 375]);

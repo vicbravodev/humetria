@@ -302,3 +302,10 @@ it('shows a long warning of a person whole, not cut by its chip', function (int 
         ->assertSee('Trabajó en domingo')
         ->assertScript('() => [...document.querySelectorAll(\'tbody [data-slot="badge"]\')].every((badge) => badge.scrollHeight <= badge.clientHeight + 1 && badge.scrollWidth <= badge.clientWidth + 1)', true);
 })->with([375, 1350]);
+
+// CI draws the type a little wider than a Mac: the table needs air to spare, not a fit to the pixel.
+it('leaves the days some room to spare beside the sidebar', function (): void {
+    visit(crowdedReportPanel())->resize(1280, 900)
+        ->assertSee('Carla Domínguez')
+        ->assertScript('() => { const table = document.querySelector("main table"); const frame = table.parentElement.clientWidth; table.style.width = "1px"; return frame - table.scrollWidth >= 20; }', true);
+});
