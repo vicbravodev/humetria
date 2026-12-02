@@ -45,6 +45,21 @@ describe('at risk', function (): void {
     });
 });
 
+describe('the weekly cap of overtime', function (): void {
+    it('counts apart the weeks near the cap, from 80 % of it, and those over it; another limit broken is neither', function (): void {
+        expect(TeamWeek::capCounts([
+            'below' => weekWith(431),
+            'near' => weekWith(432),
+            'near too' => weekWith(540),
+            'over' => weekWith(541, [OverLimit::WeeklyOvertimeOverCap]),
+            'a long day' => weekWith(0, [OverLimit::DayOver12Hours]),
+        ], 2026))->toBe(['near' => 2, 'over' => 1])
+            // 2030: 12 h a week, 80 % is 576 minutes.
+            ->and(TeamWeek::capCounts(['below' => weekWith(575), 'near' => weekWith(576)], 2030))->toBe(['near' => 1, 'over' => 0])
+            ->and(TeamWeek::capCounts([], 2026))->toBe(['near' => 0, 'over' => 0]);
+    });
+});
+
 describe('the weeks of several people', function (): void {
     beforeEach(function (): void {
         config(['app.display_timezone' => 'America/Mexico_City']);

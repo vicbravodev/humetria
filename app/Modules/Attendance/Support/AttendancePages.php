@@ -42,7 +42,7 @@ final readonly class AttendancePages
     /** The tabs of the list: every person, each answer, and the weeks at risk. */
     private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
 
-    public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones) {}
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones, private TodayAtWork $today) {}
 
     /**
      * @return array<string, mixed>
@@ -128,6 +128,10 @@ final readonly class AttendancePages
                 'overtimeMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->overtimeMinutes, $summaries)),
                 'restDayMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->restDayMinutes, $summaries)),
             ],
+            // Of everyone in scope: near the year's weekly cap of overtime, and over it.
+            'overtimeCap' => TeamWeek::capCounts($summaries, LegalLimits::yearOfWeek($period->start())),
+            // «Hoy», whatever week is shown: each center of the scope in its own zone. Counts only.
+            'today' => $this->today->of(array_intersect_key($panel->byCenter, array_flip($scope))),
             'canManage' => Gate::allows('manage-attendance'),
         ];
     }
