@@ -22,6 +22,7 @@ use App\Modules\Messaging\Data\InboundChatMessage;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Models\WebhookEvent;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -193,6 +194,18 @@ it('forgets the conversation of a phone, its messages and files, and says how ma
         ->and($disk->exists("{$conversation->id}/a"))->toBeFalse()
         ->and($disk->exists("{$other->id}/b"))->toBeTrue()
         ->and(app(ChatInbox::class)->forget('+529999999999'))->toBe(0);
+});
+
+it('forgets nothing when the disk does not delete the files, so the request can be run again', function (): void {
+    $conversation = prospect();
+    ConversationMessage::factory()->for($conversation)->create();
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('deleteDirectory')->once()->with($conversation->id)->andReturnFalse();
+    Storage::shouldReceive('disk')->with(config()->string('filesystems.conversation_files'))->andReturn($disk);
+
+    expect(fn () => app(ChatInbox::class)->forget('+528186875767'))->toThrow(RuntimeException::class)
+        ->and(Conversation::query()->count())->toBe(1)
+        ->and(ConversationMessage::query()->count())->toBe(1);
 });
 
 it('answers a tap on a button of the first template by itself, once even if Meta delivers it twice', function (string $label, string $reply): void {

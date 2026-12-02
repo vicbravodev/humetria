@@ -19,6 +19,7 @@ use App\Modules\Messaging\Data\InboundChatMessage;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /** The conversations as the inbox of the number: what Messaging offers them, the traffic they add to the pause and the ARCO delete. */
 final readonly class ConversationChatInbox implements ChatInbox
@@ -46,7 +47,7 @@ final readonly class ConversationChatInbox implements ChatInbox
         );
     }
 
-    /** The files go with the folder of the conversation; the messages, with it (cascade). */
+    /** The files go with the folder of the conversation; the messages, with it (cascade). Throws when the disk keeps them. */
     public function forget(string $e164): int
     {
         $conversation = Conversation::query()->where('phone', $e164)->first();
@@ -56,7 +57,11 @@ final readonly class ConversationChatInbox implements ChatInbox
         }
 
         $messages = $conversation->messages()->count();
-        Storage::disk(config()->string('filesystems.conversation_files'))->deleteDirectory($conversation->id);
+        // The disks do not throw: files left behind would outlive the request, so nothing goes and it can be run again.
+        if (! Storage::disk(config()->string('filesystems.conversation_files'))->deleteDirectory($conversation->id)) {
+            throw new RuntimeException('conversation.forget_files_failed');
+        }
+
         $conversation->delete();
 
         Log::info('conversation.forgotten', ['conversation_id' => $conversation->id, 'messages' => $messages]);
