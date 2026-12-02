@@ -210,3 +210,41 @@ describe('matchPreset', () => {
         expect(matchPreset(presets, '2026-11-03', '2026-11-08')).toBe('other');
     });
 });
+
+describe('a person with days apart', () => {
+    it('names the hours on a rest day in their total, as their week in the overview does', () => {
+        expect(
+            personHours([
+                day({
+                    workedMinutes: 480,
+                    ordinaryMinutes: 0,
+                    doubleMinutes: 0,
+                    restDayMinutes: 480,
+                }),
+            ]),
+        ).toEqual({ total: '8 h', extra: '8 h en descanso' });
+    });
+
+    it('marks on the ribbon the days they were away and did not work', () => {
+        const ribbon = personRibbon([
+            day({
+                date: '2026-11-02',
+                workedMinutes: 0,
+                ordinaryMinutes: 0,
+                doubleMinutes: 0,
+                absence: 'vacation',
+            }),
+            day({ date: '2026-11-03', absence: 'vacation' }),
+        ]);
+
+        expect(ribbon?.map((entry) => entry.absent === true)).toEqual([
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+        ]);
+    });
+});
