@@ -617,6 +617,27 @@ function axisLabelsApart(): string
         JS;
 }
 
+/**
+ * A script that scrolls to the end of the page and says whether Humi's bubble stays clear of every card, button and link of
+ * the page there: the end of the content leaves it room.
+ */
+function humiLeavesTheEndClear(): string
+{
+    return <<<'JS'
+        () => new Promise((resolve) => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                const bubble = document.querySelector('[data-tour="humi-launcher"]').getBoundingClientRect();
+                const parts = [...document.querySelectorAll('[data-slot="page-body"] :is(section, .card, button, a, li)')].filter((part) => part.getClientRects().length > 0);
+                resolve(parts.length > 0 && parts.every((part) => {
+                    const box = part.getBoundingClientRect();
+                    return box.right <= bubble.left || box.left >= bubble.right || box.bottom <= bubble.top || box.top >= bubble.bottom;
+                }));
+            }));
+        })
+        JS;
+}
+
 function cspViolations(): string
 {
     return '() => new Promise((resolve) => {

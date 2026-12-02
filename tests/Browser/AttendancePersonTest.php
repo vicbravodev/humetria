@@ -85,6 +85,12 @@ it('gives the text of each request the whole width of a phone, with its state an
         ->assertScript('() => { const said = [...document.querySelectorAll("li span")].find((span) => span.textContent.includes("Se me acabó la batería.")); const row = said.closest("li").getBoundingClientRect(); const state = [...said.closest("li").querySelectorAll("[data-slot=badge]")][0].getBoundingClientRect(); return said.getBoundingClientRect().width >= row.width * 0.8 && state.bottom <= said.getBoundingClientRect().top; }', true);
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('leaves Humi\'s bubble room at the end of the page, on a computer and a phone', function (bool $mobile): void {
+    $page = visitPage('attendance/person', personPanel(), false, $mobile)->click('#person-tab-schedule')->assertSee('Acuerdo del registro');
+
+    ($mobile ? $page : resizeTo($page, 1350, 700))->assertScript(humiLeavesTheEndClear(), true);
+})->with(['computer' => [false], 'phone' => [true]]);
+
 it('fits the week without a side scroll', function (int $width): void {
     visit(personPanel())->resize($width, 900)
         ->assertSee('Abigail Ramos Vargas')
