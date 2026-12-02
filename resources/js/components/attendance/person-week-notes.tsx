@@ -28,7 +28,7 @@ export default function PersonWeekNotes({
                 >
                     <Link
                         href={scheduleHref}
-                        title="Sin horario acordado se cuenta con 8 h al día y sin día de descanso: fija el suyo."
+                        title="Sin horario acordado se cuenta con 8 h al día y domingo de descanso: fija el suyo."
                     >
                         Sin horario
                     </Link>
