@@ -23,6 +23,13 @@ describe('todayKpis', () => {
         expect([notArrived.arrived, notArrived.expected]).toEqual([151, 168]);
     });
 
+    it('speaks of one who arrived in the singular', () => {
+        expect(
+            todayKpis({ ...today, expected: 4, arrived: 1, withoutStart: 0 })
+                .notArrived.note,
+        ).toBe('de 4 con hora de entrada hoy · 1 ya llegó');
+    });
+
     it('says when nobody has a start time today, and leaves out who lacks one when nobody does', () => {
         expect(
             todayKpis({ ...today, expected: 0, arrived: 0, notArrived: 0 })

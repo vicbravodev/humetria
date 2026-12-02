@@ -17,7 +17,7 @@ function notArrivedNote(today: OverviewToday): string {
     const parts = [
         today.expected === 0
             ? 'Nadie tiene hora de entrada hoy'
-            : `de ${today.expected} con hora de entrada hoy · ${today.arrived} ya llegaron`,
+            : `de ${today.expected} con hora de entrada hoy · ${today.arrived} ${today.arrived === 1 ? 'ya llegó' : 'ya llegaron'}`,
         today.withoutStart === 0
             ? ''
             : `${today.withoutStart} sin hora de entrada, que no se cuentan aquí`,
