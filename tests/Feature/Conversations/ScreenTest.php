@@ -468,6 +468,16 @@ it('shares the count of unread conversations with whoever attends them, after th
         ->assertJsonMissingPath('props.counts');
 });
 
+it('answers the count from the shared props only to whoever verified their email, as the pages themselves ask', function (): void {
+    screenChat();
+    writtenTo();
+    $unverified = superadmin();
+    $unverified->forceFill(['email_verified_at' => null])->save();
+
+    $this->actingAs($unverified)->get(route('demo-requests.index'), [...partialScreen('conversations'), Header::PARTIAL_COMPONENT => 'demos/index'])
+        ->assertRedirect(route('verification.notice'));
+});
+
 it('shares nothing of the conversations with anyone who does not attend them', function (): void {
     $tenant = Tenant::factory()->create();
 

@@ -61,6 +61,8 @@ final class HandleInertiaRequests extends Middleware
             && $request->inertia()
             && $request->header(Header::PARTIAL_ONLY) === self::CONVERSATIONS
             && is_string($request->header(Header::PARTIAL_COMPONENT))
+            // It runs before the route's middleware: it asks the verified email the console's routes ask.
+            && $request->user()?->hasVerifiedEmail() === true
             && $this->attendsConversations($request);
     }
 
