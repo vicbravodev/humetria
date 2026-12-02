@@ -13,6 +13,7 @@ use App\Modules\Attendance\Support\PanelScope;
 use App\Modules\Attendance\Support\PrintableReport;
 use App\Modules\Attendance\Support\ReportPages;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Modules\Tenancy\Contracts\CompanyBranding;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
@@ -28,7 +29,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final readonly class ReportController
 {
-    public function __construct(private WorkCenters $workCenters, private Timezones $timezones, private Companies $companies) {}
+    public function __construct(private WorkCenters $workCenters, private Timezones $timezones, private Companies $companies, private CompanyBranding $branding) {}
 
     /**
      * The page; a center's report on its first page goes to the audit trail (AuditReport). A period too long for the screen
@@ -75,6 +76,8 @@ final readonly class ReportController
         $entry = $audit->handle('print', $center->id, $from, $to, employeeId: $person);
 
         return view('attendance.report-print', [
+            // White label: the sheet carries the company's logo and accent; Humetría stays as the seal at the foot.
+            'brand' => $this->branding->current(),
             'company' => $this->companies->current()->tradeName,
             'center' => $center->name,
             'period' => PrintableReport::period($from, $to),

@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\ReportController;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Support\PrintableReport;
+use App\Modules\Tenancy\Data\BrandPalette;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -138,4 +139,22 @@ it('draws a mark made without a connection and a correction with their own shape
     $this->actingAs($this->hr)->get(printUrl($this))->assertSee('data-mark="online"', false)->assertDontSee('data-mark="offline"', false);
 
     expect(resolve(BuildAuthorityReport::class)->markKinds([]))->toBe([]);
+});
+
+it('carries the company\'s logo and accent on the sheet, keeping the Humetría seal at the foot', function (): void {
+    $this->tenant->update(['logo_path' => 'logos/x/a.png', 'logo_width' => 100, 'logo_height' => 40, 'brand_color' => '#6a1b9a']);
+
+    $html = $this->actingAs($this->hr)->get(printUrl($this))->assertOk()->getContent();
+
+    expect($html)->toMatch('/<img class="logo" src="[^"]*logos\/x\/a\.png" alt="[^"]+" width="100" height="40">/')
+        ->toContain(':root{--primary:'.BrandPalette::from('#6a1b9a')->light.';')
+        ->toContain('Hecho con Humetría');
+});
+
+it('keeps Humetría\'s accent and shows no logo while the company has none', function (): void {
+    $html = $this->actingAs($this->hr)->get(printUrl($this))->assertOk()->getContent();
+
+    expect($html)->toContain(':root { color-scheme: light; --primary: #0b7a6f; }')
+        ->not->toContain('<img class="logo"')
+        ->not->toContain('--primary-foreground');
 });

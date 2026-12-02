@@ -9,7 +9,7 @@
         @elseif ($segment['kind'] === 'open')
             <rect x="{{ $segment['x'] }}%" width="{{ $segment['width'] }}%" y="3.5" height="7" fill="url(#hatch)" stroke="#56635f" stroke-width="0.75" stroke-dasharray="2 1.5"/>
         @else
-            <rect x="{{ $segment['x'] }}%" width="{{ $segment['width'] }}%" y="3.5" height="7" fill="{{ ['worked' => '#0b7a6f', 'overtime' => '#d69a2d', 'excess' => '#9a3b26'][$segment['kind']] }}"/>
+            <rect x="{{ $segment['x'] }}%" width="{{ $segment['width'] }}%" y="3.5" height="7" class="{{ $segment['kind'] }}"/>
         @endif
     @endforeach
     @foreach ($track['marks'] as $mark)

@@ -9,13 +9,13 @@
         <title>{{ $title }} · {{ $center }} · {{ $period }}</title>
         @fonts
         <style nonce="{{ Vite::cspNonce() }}">
-            :root { color-scheme: light; }
+            :root { color-scheme: light; --primary: #0b7a6f; }
             * { box-sizing: border-box; }
             @page {
                 size: letter landscape;
                 margin: 14mm 12mm;
                 @top-left { content: "{!! $running !!}"; font: 7pt system-ui, sans-serif; color: #56635f; }
-                @bottom-left { content: 'Generado con Humetría'; font: 7pt system-ui, sans-serif; color: #56635f; }
+                @bottom-left { content: 'Hecho con Humetría'; font: 7pt system-ui, sans-serif; color: #56635f; }
                 @bottom-right { content: 'Página ' counter(page) ' de ' counter(pages); font: 7pt system-ui, sans-serif; color: #56635f; }
             }
             @page :first { @top-left { content: none; } }
@@ -23,7 +23,12 @@
             main { max-width: 1060px; margin: 0 auto; }
             .actions { margin-bottom: 20px; }
             button { font: inherit; font-size: 14px; padding: 10px 18px; cursor: pointer; }
-            header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; border-bottom: 2pt solid #0b7a6f; padding-bottom: 8pt; }
+            header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; border-bottom: 2pt solid var(--primary); padding-bottom: 8pt; }
+            .logo { display: block; height: 21pt; width: auto; max-width: 150pt; object-fit: contain; object-position: left; margin-bottom: 3pt; }
+            svg .worked { fill: var(--primary); }
+            /* Overtime is told apart by its outline too: a company's accent may be close to amber or red. */
+            svg .overtime { fill: #d69a2d; stroke: #14211f; stroke-width: 0.6; }
+            svg .excess { fill: #9a3b26; stroke: #14211f; stroke-width: 1.2; }
             h1 { font-size: 19pt; line-height: 1.15; margin: 1pt 0; }
             h2 { font-size: 11pt; margin: 14pt 0 6pt; break-after: avoid; }
             .muted { color: #56635f; }
@@ -32,10 +37,10 @@
             .meta dt { color: #56635f; }
             .meta dd { margin: 0; font-weight: 600; }
             .facts { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.75pt solid #dce5e2; border-radius: 5pt; margin-top: 10pt; }
-            .facts div { padding: 7pt 10pt; border-left: 0.75pt solid #dce5e2; }
+            .facts div { padding: 5pt 10pt; border-left: 0.75pt solid #dce5e2; }
             .facts div:first-child { border-left: 0; }
             .facts b { display: block; font-size: 15pt; }
-            table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+            table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 8pt; }
             thead { display: table-header-group; }
             tbody { break-inside: avoid; }
             tr { break-inside: avoid; }
@@ -68,6 +73,9 @@
                 .actions { display: none; }
             }
         </style>
+        @if ($brand?->css !== null)
+            <style nonce="{{ Vite::cspNonce() }}">{!! $brand->css !!}</style>
+        @endif
     </head>
     <body class="{{ $individual ? 'individual' : '' }}">
         <svg width="0" height="0" aria-hidden="true"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="4" fill="#56635f"/></pattern></defs></svg>
@@ -75,6 +83,9 @@
             <div class="actions"><button type="button" id="print">Imprimir o guardar como PDF</button></div>
             <header>
                 <div>
+                    @if ($brand?->logo !== null)
+                        <img class="logo" src="{{ $brand->logo->url }}" alt="{{ $brand->name }}" width="{{ $brand->logo->width }}" height="{{ $brand->logo->height }}">
+                    @endif
                     <div class="muted">{{ $company }} · {{ $center }}</div>
                     <h1>{{ $title }}</h1>
                     <div class="muted">Registro electrónico de jornada · LFT art. 132, fr. XXXIV</div>
@@ -96,7 +107,6 @@
                 <div><span class="muted">De ellas, extra</span><b>{{ $report['totals']['extra'] }}</b><small>Doble {{ $report['totals']['double'] }} · triple {{ $report['totals']['triple'] }}</small></div>
                 <div><span class="muted">Días confirmados</span><b>{{ $report['totals']['confirmedPercent'] }}</b><small>{{ $report['totals']['confirmed'] }}</small></div>
             </section>
-            <h2>Día por día</h2>
             @if ($report['people'] === [])
                 <p>Nadie marcó en este centro en esas fechas.</p>
             @else
@@ -146,9 +156,9 @@
             <div class="close">
                 <h2>Cómo leer este reporte</h2>
                 <div class="keys">
-                    <span><svg width="22" height="8"><rect width="22" height="7" fill="#0b7a6f"/></svg> Trabajado</span>
-                    <span><svg width="22" height="8"><rect width="22" height="7" fill="#d69a2d"/></svg> Tiempo extra</span>
-                    <span><svg width="22" height="8"><rect width="22" height="7" fill="#9a3b26"/></svg> Extra de un día de más de 12 h</span>
+                    <span><svg width="22" height="8"><rect class="worked" width="22" height="7"/></svg> Trabajado</span>
+                    <span><svg width="22" height="8"><rect class="overtime" x="0.5" y="0.5" width="21" height="6"/></svg> Tiempo extra</span>
+                    <span><svg width="22" height="8"><rect class="excess" x="0.5" y="0.5" width="21" height="6"/></svg> Extra de un día de más de 12 h</span>
                     <span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#56635f" stroke-width="1.5" stroke-dasharray="1.5 2"/></svg> Pausa</span>
                     <span><svg width="22" height="8"><rect width="22" height="7" fill="url(#hatch)"/></svg> Sin marca de fin</span>
                     <span><svg width="8" height="8"><circle cx="4" cy="4" r="3.25" fill="#14211f"/></svg> Marca</span>
