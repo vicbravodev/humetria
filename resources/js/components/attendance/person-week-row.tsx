@@ -43,7 +43,7 @@ export default function PersonWeekRow({
 
     return (
         <TableRow>
-            <TableCell className="whitespace-normal max-md:w-full">
+            <TableCell className="whitespace-normal max-xl:w-full">
                 <div className="flex items-center gap-3">
                     <Initials name={person.name} />
                     <div className="flex min-w-0 flex-col">
@@ -63,8 +63,7 @@ export default function PersonWeekRow({
                 </div>
             </TableCell>
             <TableCell>
-                {/* Under 1280 px the hours go under the ribbon: four columns fit beside the sidebar without scrolling. */}
-                <div className="flex items-start gap-x-3 gap-y-1 max-xl:flex-col xl:items-center">
+                <div className="flex items-center gap-3">
                     <WeekRibbon
                         days={overviewRibbon(person)}
                         tips={ribbonTips(overviewRibbon(person))}
@@ -88,7 +87,7 @@ export default function PersonWeekRow({
                     </div>
                 </div>
             </TableCell>
-            <TableCell className="min-w-40 whitespace-normal">
+            <TableCell className="whitespace-normal xl:min-w-40">
                 <PersonWeekNotes
                     person={person}
                     scheduleHref={toSchedule.url}

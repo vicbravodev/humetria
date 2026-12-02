@@ -156,7 +156,9 @@ it('keeps the answer column and its actions inside the table with long notices a
             const inside = actions.every((action) => { const rect = action.getBoundingClientRect(); return rect.left >= frame.left - 0.5 && rect.right <= frame.right + 0.5; });
             return actions.length >= 2 && inside && box.scrollWidth <= box.clientWidth && document.documentElement.scrollWidth <= window.innerWidth;
         }
-        JS, true);
+        JS, true)
+        // A name breaks between words at most once: never one word a line.
+        ->assertScript('() => [...document.querySelectorAll(\'tbody a[href*="/attendance/people/"]\')].every((name) => name.getBoundingClientRect().height <= Math.max(44, 2 * parseFloat(getComputedStyle(name).lineHeight)) + 1)', true);
 })->with([375, 1024, 1350, 2000]);
 
 it('names where each page of Asistencia sits as the rest of the panel does: Tiempo › Asistencia › the page', function (): void {

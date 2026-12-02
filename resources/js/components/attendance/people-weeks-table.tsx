@@ -68,7 +68,7 @@ export default function PeopleWeeksTable({
 
     return (
         <>
-            <StackedTable>
+            <StackedTable below="xl">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Persona</TableHead>
