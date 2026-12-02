@@ -19,7 +19,8 @@ final readonly class ConversationBadgeReader implements ConversationBadges
         }
 
         $conversations = Conversation::query()->whereIn('demo_request_id', $demoRequestIds)->get(['id', 'demo_request_id', 'unread_count'])->keyBy('demo_request_id');
-        // Asked once, and only when some request has no conversation to open.
+        // Asked once, and only when some request has no conversation to open. In production it costs one query more than the
+        // tests count with the fake chat: the pause lookup (8 on the demo console, not 7).
         $refusal = count($conversations) < count($demoRequestIds) ? $this->rules->refusalToOffer()?->label() : null;
         $badges = [];
 
