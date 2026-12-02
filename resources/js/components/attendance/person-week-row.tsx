@@ -31,14 +31,18 @@ export default function PersonWeekRow({
 }) {
     const tenantSlug = useTenantSlug();
     const badge = weekBadge(person.status, over);
-    const hours = hoursSplit(person.ordinaryMinutes, person.overtimeMinutes);
+    const hours = hoursSplit(
+        person.ordinaryMinutes,
+        person.overtimeMinutes,
+        person.restDayMinutes,
+    );
     const toSchedule = schedules(tenantSlug, {
         query: { status: 'unscheduled', q: person.name },
     });
 
     return (
         <TableRow>
-            <TableCell className="max-md:w-full">
+            <TableCell className="min-w-48 whitespace-normal @max-4xl:w-full @4xl:w-1/3 @6xl:whitespace-nowrap">
                 <div className="flex items-center gap-3">
                     <Initials name={person.name} />
                     <div className="flex min-w-0 flex-col">
@@ -55,22 +59,20 @@ export default function PersonWeekRow({
                     <div className="flex flex-col whitespace-nowrap tabular-nums">
                         <span
                             className={
-                                person.ordinaryMinutes +
-                                    person.overtimeMinutes ===
-                                0
+                                hours.total === 'Sin horas'
                                     ? 'text-muted-foreground'
                                     : 'font-semibold'
                             }
                         >
                             {hours.total}
                         </span>
-                        <span className="text-caption text-muted-foreground">
+                        <span className="text-caption whitespace-normal text-muted-foreground @6xl:whitespace-nowrap">
                             {hours.extra ?? ' '}
                         </span>
                     </div>
                 </div>
             </TableCell>
-            <TableCell className="min-w-56 whitespace-normal">
+            <TableCell className="min-w-40 whitespace-normal">
                 <PersonWeekNotes
                     person={person}
                     scheduleHref={toSchedule.url}

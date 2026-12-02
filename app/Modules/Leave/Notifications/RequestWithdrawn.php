@@ -36,7 +36,7 @@ final class RequestWithdrawn extends Notification implements MailBag
     {
         return (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])->subject('Su solicitud fue cancelada')->greeting("Hola, {$this->name}")
             ->line($this->lapsed
-                ? "Su solicitud de {$this->request->what()} {$this->request->span()} se canceló: sus fechas pasaron sin que nadie la respondiera."
+                ? "Se canceló su solicitud de {$this->request->what()} {$this->request->span()}. Sus fechas pasaron sin que nadie la respondiera."
                 : "Recursos Humanos canceló su solicitud de {$this->request->what()} {$this->request->span()}.")
             ->line('Si tiene dudas, hable con Recursos Humanos.')
             ->action('Ver mis vacaciones', $this->url);

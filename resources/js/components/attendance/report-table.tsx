@@ -44,7 +44,11 @@ export default function ReportTable({
     if (people.total > 0) {
         return (
             <>
-                <StackedTable>
+                <StackedTable
+                    wide
+                    // Seven columns beside the sidebar: a little less air between them, so a date takes no third line.
+                    className="@4xl:[&_td:not(:first-child)]:px-2.5 @4xl:[&_th]:px-2.5"
+                >
                     <TableHeader>
                         <TableRow>
                             <TableHead>Día</TableHead>
@@ -52,7 +56,9 @@ export default function ReportTable({
                             <TableHead>Pausas</TableHead>
                             <TableHead>Horas</TableHead>
                             <TableHead>Evidencia</TableHead>
-                            <TableHead>Correcciones y avisos</TableHead>
+                            <TableHead className="whitespace-normal">
+                                Correcciones y avisos
+                            </TableHead>
                             <TableHead>Semana</TableHead>
                         </TableRow>
                     </TableHeader>

@@ -9,6 +9,7 @@ import {
     reviewText,
     shortenedPeriod,
     summaryHint,
+    isAwayOnly,
 } from '@/lib/attendance/report';
 import type { ReportDay } from '@/types';
 
@@ -205,5 +206,26 @@ describe('reviewText', () => {
         ).toBe(
             'Marca sin conexión de las 16:00: declarada incorrecta y corregida por Persona de RH (ya no tiene acceso) el 2027-01-07 01:05',
         );
+    });
+});
+
+describe('a day away with nothing else to tell', () => {
+    const day = {
+        absence: 'vacation' as const,
+        marks: [],
+        corrections: [],
+        flags: [],
+    };
+
+    it('is one with an absence and no mark, correction nor warning', () => {
+        expect(isAwayOnly(day)).toBe(true);
+    });
+
+    it('is not one with something to read, nor one without an absence', () => {
+        expect(isAwayOnly({ ...day, absence: null })).toBe(false);
+        expect(isAwayOnly({ ...day, corrections: ['marca anulada'] })).toBe(
+            false,
+        );
+        expect(isAwayOnly({ ...day, flags: ['Sin marca de fin'] })).toBe(false);
     });
 });

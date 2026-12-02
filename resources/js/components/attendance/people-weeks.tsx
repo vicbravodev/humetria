@@ -12,6 +12,7 @@ const TABS: { status: OverviewView; label: string }[] = [
     { status: 'pending', label: 'Sin confirmar' },
     { status: 'disputed', label: 'Objetadas' },
     { status: 'confirmed', label: 'Confirmadas' },
+    { status: 'away', label: 'Ausentes' },
     { status: 'at_risk', label: 'Topes en riesgo' },
 ];
 

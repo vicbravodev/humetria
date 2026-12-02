@@ -1,12 +1,4 @@
-export type BarPart = {
-    /** The share it counts. */
-    value: number;
-    /** A token class for its fill (`bg-primary`). */
-    tone: string;
-    name: string;
-    /** What the legend reads at its right: «4», «23 h». */
-    shown: string;
-};
+import type { BarPart } from '@/lib/bar-part';
 
 /**
  * A bar cut in parts, each as wide as its share and parted by a gap, with its legend under it; the bar says its numbers
