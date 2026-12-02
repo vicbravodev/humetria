@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories\Conversations;
 
 use App\Modules\Conversations\Models\Conversation;
-use App\Modules\Demos\Models\DemoRequest;
+use Database\Factories\Demos\DemoRequestFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +19,7 @@ final class ConversationFactory extends Factory
     public function definition(): array
     {
         return [
-            'demo_request_id' => DemoRequest::factory(),
+            'demo_request_id' => DemoRequestFactory::new(),
             'contact_name' => fake()->name(),
             'company' => fake()->company(),
             'phone' => '+52'.fake()->unique()->numerify('55########'),

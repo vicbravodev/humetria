@@ -93,7 +93,7 @@ final readonly class ChatMediaFile { public function __construct(public string $
 interface ChatInbox {
     public function receive(InboundChatMessage $message): ChatReceipt;   // NotMine | Duplicate | Stored
     public function status(ChatStatus $status): bool;                    // true si el mensaje es de una conversación
-    public function trafficSince(DateTimeInterface $since): ChatTraffic; // (int $sent, int $blocked)
+    public function trafficSince(DateTimeInterface $since): ChatTraffic; // (int $sent, int $blockedByMeta)
     public function forget(string $e164): int;
 }
 final readonly class InboundChatMessage { // providerMessageId, phone (E.164), type, ?text, ?mediaId, ?mime, ?fileName, int timestamp, bool isStop, bool isStart }
@@ -140,7 +140,7 @@ Gate `attend-conversations`: superadmin y soporte; otros `denyAsNotFound`.
 **Consumes:** Tareas 2–4. **Produces:** `ReceiveMessage::handle(InboundChatMessage): ChatReceipt`.
 
 `ConversationChatInbox` implementa los cuatro métodos: `trafficSince` cuenta salientes de la ventana con estado enviado o
-posterior (`sent`) y los fallidos con causa `SpamLimited` o `EcosystemBlocked` (`blocked`); `forget` borra la conversación de
+posterior (`sent`) y los fallidos con causa `SpamLimited` o `EcosystemBlocked` (`blockedByMeta`); `forget` borra la conversación de
 ese teléfono, sus mensajes y archivos, y devuelve cuántos mensajes borró.
 
 Comportamiento: se reconoce por `phone` o por `wa_id` (Meta puede contestar con un id distinto al número, fuera de México). Sin conversación → `NotMine`. Nuevo → guarda, `unread_count+1`, `awaiting_reply=true`, `last_inbound_at`, `unanswered_templates=0`; STOP pone `closed_at`, ALTA lo quita. Botón `Elegir horario` → respuesta automática `Dinos qué día y hora te acomodan.`; `Prefiero una llamada` → `¿A qué hora te llamamos?`; la automática no cambia `awaiting_reply`. Estados solo avanzan (`pending<sent<delivered<read`; `failed` solo si no está entregado) y se buscan por `provider_message_id` o por `callbackId` uuid. Archivo: `DownloadMedia` (solo con id de mensaje) guarda en `conversation_files`; si falla tras sus intentos, `download_status=failed`.

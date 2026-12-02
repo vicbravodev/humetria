@@ -42,7 +42,7 @@ final class WatchFailures
         $blocked = $this->events($since)
             ->where('messaging_delivery_events.status', DeliveryStatus::Failed->value)
             ->whereIn('messaging_delivery_events.failure_cause', [FailureCause::SpamLimited->value, FailureCause::EcosystemBlocked->value])
-            ->count() + $chat->blocked;
+            ->count() + $chat->blockedByMeta;
 
         // Whole numbers, so 4.9 % does not round into 5.
         if ($blocked * 100 < config()->integer('whatsapp.auto_pause.failure_rate_percent') * $sent) {
