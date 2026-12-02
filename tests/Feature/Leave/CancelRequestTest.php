@@ -10,6 +10,7 @@ use App\Modules\Leave\Enums\RequestStatus;
 use App\Modules\Leave\Enums\Tranche;
 use App\Modules\Leave\Exceptions\AlreadyDecided;
 use App\Modules\Leave\Jobs\RequestCancelled;
+use App\Modules\Leave\Jobs\RequestWithdrawn;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -271,10 +272,20 @@ describe('tells the manager when the person cancels what was approved', function
         Queue::assertNothingPushed();
     });
 
-    it('queues nothing when RH cancels: RH is the one who did it', function (): void {
+    it('tells the person, not the manager, when RH cancels it: RH is the one who did it', function (string $state): void {
+        Queue::fake();
+        $request = anasRequest($state, ['decided_by_employee_id' => $state === 'requested' ? null : Employee::factory()->create(['tenant_id' => $this->tenant->id])->id]);
+
+        resolve(CancelRequest::class)->handle($request->id, Decider::hr($this->rh->id));
+
+        Queue::assertNotPushed(RequestCancelled::class);
+        Queue::assertPushed(RequestWithdrawn::class, fn (RequestWithdrawn $job): bool => $job->requestId === $request->id && $job->tenantId === $this->tenant->id);
+    })->with(['requested', 'approved', 'taken']);
+
+    it('queues nothing when the system cancels it: the person is leaving', function (): void {
         Queue::fake();
 
-        resolve(CancelRequest::class)->handle(anasRequest('approved')->id, Decider::hr($this->rh->id));
+        resolve(CancelRequest::class)->handle(anasRequest('approved')->id, Decider::system());
 
         Queue::assertNothingPushed();
     });

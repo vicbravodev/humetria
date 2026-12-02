@@ -306,7 +306,9 @@ solicitud en todo momento, y queda en la bitácora. Lo que RH registra sin aprob
 el aviso como si la persona lo hubiera pedido. Si el jefe cambia, lo que esperaba al anterior (también lo que ya llegó a
 RH) pasa al nuevo en ese momento y se le avisa; el anterior ya no puede responderlo. Los correos salen en cola, se
 reintentan si el servidor falla y no se envían si la solicitud ya cambió; nunca dicen el tipo de permiso (C-22).
-Cancelar en el portal pide prueba reciente, y el jefe es avisado si la persona cancela lo que él había aprobado.
+Cancelar en el portal pide prueba reciente, y el jefe es avisado si la persona cancela lo que él había aprobado. Si RH
+cancela una solicitud (esperando, aprobada o disfrutada), la persona recibe un correo; lo que el sistema cancela por una
+baja no avisa a nadie.
 
 **Por qué.** La ley obliga a la empresa a conceder las vacaciones (C-09), no dice quién dentro de ella. El plazo evita
 que una solicitud se quede sin respuesta. Un festivo de la empresa tampoco es día de trabajo para el jefe (C-04), así
@@ -391,6 +393,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-18.** Cuando RH cancela una solicitud, la persona recibe un correo: antes se enteraba solo si entraba
+  a su portal (auditoría). Solo por correo: un aviso por WhatsApp necesita una plantilla nueva registrada en Messaging.
 
 - **2026-12-01 · C-04 y C-07.** Al acortar una vacación por baja se cuentan los días con el calendario con que se cobró,
   no con el de hoy: un festivo agregado o quitado después, o un cambio de semana laboral, devolvía días de más o de menos

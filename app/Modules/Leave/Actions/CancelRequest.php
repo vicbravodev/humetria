@@ -99,7 +99,7 @@ final readonly class CancelRequest
         });
 
         Log::info('leave.request_cancelled', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'by_hr' => $by->isHr, 'days_returned' => $returned]);
-        $this->notifier->cancelled($request, $by->isHr);
+        $this->notifier->cancelled($request, $by);
 
         return $request;
     }

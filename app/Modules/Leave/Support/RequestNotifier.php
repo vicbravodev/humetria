@@ -8,6 +8,7 @@ use App\Modules\Leave\Jobs\RequestCancelled;
 use App\Modules\Leave\Jobs\RequestDecided;
 use App\Modules\Leave\Jobs\RequestEscalated;
 use App\Modules\Leave\Jobs\RequestToDecide;
+use App\Modules\Leave\Jobs\RequestWithdrawn;
 use App\Modules\Leave\Models\LeaveRequest;
 
 /**
@@ -53,12 +54,15 @@ final readonly class RequestNotifier
     }
 
     /**
-     * Tells the manager who approved it that the person cancelled it. A request that still waited, that RH cancelled or that
-     * RH approved (no manager ever saw it) tells nobody.
+     * Tells the manager who approved it that the person cancelled it, or the person that RH cancelled it. What the person
+     * cancelled while it still waited, or that RH had approved (no manager ever saw it), tells no manager; what the system
+     * cancels because the person left tells nobody.
      */
-    public function cancelled(LeaveRequest $request, bool $byHr): void
+    public function cancelled(LeaveRequest $request, Decider $by): void
     {
-        if (! $byHr && $request->decided_by_employee_id !== null) {
+        if ($by->userId !== null) {
+            RequestWithdrawn::dispatch($request->tenant_id, $request->id);
+        } elseif (! $by->isHr && $request->decided_by_employee_id !== null) {
             RequestCancelled::dispatch($request->tenant_id, $request->id);
         }
     }
