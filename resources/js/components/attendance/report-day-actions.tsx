@@ -24,7 +24,9 @@ export default function ReportDayActions({
 
     return (
         <div className="flex flex-col items-start gap-2">
-            <Badge variant={badge.variant}>{badge.label}</Badge>
+            {badge !== null && (
+                <Badge variant={badge.variant}>{badge.label}</Badge>
+            )}
             {canManage && start !== null && (
                 <div className="print:hidden">
                     <ReportAddEndSheet

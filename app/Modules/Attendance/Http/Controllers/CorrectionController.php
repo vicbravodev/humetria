@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Modules\Attendance\Actions\ResolveCorrection;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Requests\ResolveCorrectionRequest;
 use App\Modules\Attendance\Support\CorrectionPages;
 use Illuminate\Http\RedirectResponse;
@@ -56,6 +57,8 @@ final readonly class CorrectionController
             Inertia::flash('toast', ['type' => 'success', 'message' => $done]);
         } catch (CorrectionRejected $refused) {
             Inertia::flash('toast', ['type' => 'error', 'message' => self::REFUSED[$refused->reason] ?? 'No se pudo resolver la solicitud.']);
+        } catch (OwnRecordRefused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => OwnRecordRefused::MESSAGE]);
         }
 
         return back();

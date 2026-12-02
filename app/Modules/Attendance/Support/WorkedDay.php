@@ -119,6 +119,34 @@ final class WorkedDay
     }
 
     /**
+     * The natural days (local dates, in the zone each stretch started) the day's worked stretches fall on, with time in each:
+     * a shift from Saturday 22:00 to Sunday 06:00 worked on Sunday too (arts. 71 and 75 pay the day, not the start). A
+     * stretch that ends at midnight sharp, or a break that runs past it, works none of the next day.
+     *
+     * @param  list<AttendanceMark>  $marks  the day's marks, in order of time
+     * @return list<string> Y-m-d, in order
+     */
+    public static function naturalDates(array $marks): array
+    {
+        $dates = [];
+        $since = null;
+
+        foreach ($marks as $mark) {
+            $at = $mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time.");
+
+            if ($since !== null && $mark->type !== MarkType::Start && $at->greaterThan($since)) {
+                for ($day = $since->startOfDay(); $day->lessThan($at->setTimezone($since->timezone)); $day = $day->addDay()) {
+                    $dates[$day->toDateString()] = true;
+                }
+            }
+
+            $since = in_array($mark->type, [MarkType::Start, MarkType::BreakEnd], true) ? $at->setTimezone($mark->timezone) : null;
+        }
+
+        return array_keys($dates);
+    }
+
+    /**
      * @param  list<AttendanceMark>  $marks
      */
     private static function minutes(array $marks): int

@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Modules\Attendance\Actions\AddMarkDirectly;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Requests\AddMarkRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +29,8 @@ final readonly class MarkAdditionController
         } catch (CorrectionRejected $refused) {
             // Beside the time, where the panel can say it while RH corrects it.
             throw ValidationException::withMessages(['at' => self::REFUSED[$refused->reason] ?? 'No se pudo agregar la marca.']);
+        } catch (OwnRecordRefused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => OwnRecordRefused::MESSAGE]);
         } catch (InvalidArgumentException) {
             abort(404);
         }

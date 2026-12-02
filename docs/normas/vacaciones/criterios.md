@@ -99,7 +99,8 @@ que la persona puede exigir. Quien quiera dar días antes del aniversario usa la
 
 **Qué hacemos.** Una solicitud consume solo los días laborables entre sus dos fechas: los de la semana de la política
 de la persona (lunes a viernes o lunes a sábado), menos los días de descanso obligatorio del artículo 74 y los festivos
-que la empresa agregue. Un rango sin ningún día laborable se rechaza.
+que la empresa agregue. Un rango sin ningún día laborable se rechaza, y también uno que empieza antes de la fecha de
+ingreso de la persona: no hay vacaciones ni permisos de cuando aún no trabajaba aquí.
 
 **Qué dice la ley.** Las vacaciones se cuentan en «días laborables» [LFT, art. 76]. Son días de descanso obligatorio:
 el 1 de enero; el primer lunes de febrero; el tercer lunes de marzo; el 1 de mayo; el 16 de septiembre; el tercer lunes
@@ -116,7 +117,9 @@ ordinarias, para efectuar la jornada electoral» [LFT, art. 74, fracción VII re
 - El 1 de octubre se calcula cada seis años contando desde 2024 (2024, 2030, 2036…).
 - La jornada electoral (fracción IX) no se calcula: depende de leyes electorales federales y locales. La empresa la
   agrega como festivo propio.
-- Un festivo que la empresa agrega después no cambia los días de una solicitud ya creada.
+- Un festivo que la empresa agrega después no cambia los días de una solicitud ya creada. La solicitud guarda cada día
+  laborable que contó; si una baja la acorta (C-07), se queda con los de esa lista hasta la fecha de la baja, aunque
+  después cambien los festivos o la semana laboral.
 
 ### C-05. Incapacidad dentro del periodo de vacaciones · Nuestro
 
@@ -154,6 +157,8 @@ en el libro (con su nota; no se borra nada). Una vacación aprobada o ya disfrut
 cancela y devuelve sus días; la que empieza antes o ese día y la cruza se acorta hasta la fecha efectiva y devuelve con
 ajustes los días laborables posteriores (primero al periodo más reciente, y los extra antes que los legales). Al liquidar,
 si el saldo de hoy no es el que la baja registró, se liquida igual y se avisa.
+Una vez liquidada, una vacación de esa relación (que empezó a más tardar el día de la baja) ya no se puede cancelar: sus
+días se pagaron y, devueltos, quedarían en un saldo que nadie puede usar. Si hay que corregirla, se corrige el finiquito.
 
 Si la persona regresa: con la baja aún sin liquidar, se toma como una baja deshecha y todo vuelve a valer, también los
 aniversarios del tiempo fuera. Con la baja ya liquidada es un reingreso: los aniversarios que cayeron después de la baja y
@@ -258,6 +263,8 @@ días que pasan al siguiente periodo. Sin esas reglas, se tratan igual que los d
 tiene tope** (C-11).
 Antes de que caduquen, la persona recibe un aviso, una sola vez por periodo, por WhatsApp o por correo: cuántos días
 adicionales le quedan y su último día. Sale 30 días antes (configurable).
+Si una vacación cancelada o acortada devuelve días adicionales a un periodo cuyos adicionales ya caducaron, vuelven a
+caducar en el mismo paso: no estaban disponibles cuando llegó su fecha.
 
 **Por qué.** La LFT regula el mínimo; no dice nada de los días que la empresa da de más. Nos apoyamos en que lo que la
 ley protege es el piso (art. 56 y transitorio Segundo del decreto, C-13) y en que una prestación superior se rige por
@@ -299,12 +306,16 @@ de 12, puede pedir 7 sin adelanto; una solicitud de 12 adelanta 5 más, con su a
 
 **Qué hacemos.** La solicitud le llega al jefe directo. Si está inactivo, al primer jefe activo hacia arriba. Le llega
 a RH cuando no hay ningún jefe activo, o cuando el jefe no responde en 3 días hábiles (lunes a viernes, sin los
-descansos obligatorios ni los festivos que la empresa agregue; configurable). RH puede ver y corregir cualquier
+descansos obligatorios ni los festivos que la empresa agregue; configurable), contados desde el día en que la solicitud
+le llegó a él: si pasa a otro jefe, el nuevo tiene sus propios 3 días. RH puede ver y corregir cualquier
 solicitud en todo momento, y queda en la bitácora. Lo que RH registra sin aprobar sigue el mismo camino, y el jefe recibe
 el aviso como si la persona lo hubiera pedido. Si el jefe cambia, lo que esperaba al anterior (también lo que ya llegó a
 RH) pasa al nuevo en ese momento y se le avisa; el anterior ya no puede responderlo. Los correos salen en cola, se
 reintentan si el servidor falla y no se envían si la solicitud ya cambió; nunca dicen el tipo de permiso (C-22).
-Cancelar en el portal pide prueba reciente, y el jefe es avisado si la persona cancela lo que él había aprobado.
+Cancelar en el portal pide prueba reciente, y el jefe es avisado si la persona cancela lo que él había aprobado. Si RH
+cancela una solicitud (esperando, aprobada o disfrutada), la persona recibe un correo; lo que el sistema cancela por una
+baja no avisa a nadie. Una solicitud que la persona pidió y nadie respondió se cancela sola cuando ya pasaron todos sus
+días, y se le avisa por correo; lo que RH registró para días ya pasados espera respuesta sin importar sus fechas.
 
 **Por qué.** La ley obliga a la empresa a conceder las vacaciones (C-09), no dice quién dentro de ella. El plazo evita
 que una solicitud se quede sin respuesta. Un festivo de la empresa tampoco es día de trabajo para el jefe (C-04), así
@@ -389,6 +400,30 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-04.** Se rechaza una solicitud o ausencia que empieza antes de la fecha de ingreso: RH podía registrar
+  días anteriores a la relación (auditoría).
+
+- **2026-12-01 · C-18.** Una solicitud sin respuesta caduca cuando pasa su último día: antes quedaba «Solicitada» para
+  siempre y seguía apartando sus días del saldo. Se cancela (no se rechaza: nadie la decidió) y se avisa a la persona.
+  Se eligió el último día y no el primero para que el jefe aún pueda aprobarla mientras transcurre (auditoría).
+
+- **2026-12-01 · C-14.** Los días adicionales caducos que devuelve una cancelación o una baja caducan de inmediato: antes
+  quedaban disponibles hasta la caducidad de la noche siguiente (auditoría).
+
+- **2026-12-01 · C-07.** Tras liquidar una baja, RH ya no puede cancelar una vacación de esa relación: devolvía días a
+  periodos ya liquidados y dejaba un saldo huérfano (auditoría).
+
+- **2026-12-01 · C-18.** El plazo de 3 días hábiles se cuenta desde que la solicitud llegó al jefe que la tiene, no desde
+  que se pidió: al pasar a otro jefe, ese jefe recibía una solicitud que podía subir a RH al día siguiente (auditoría).
+
+- **2026-12-01 · C-18.** Cuando RH cancela una solicitud, la persona recibe un correo: antes se enteraba solo si entraba
+  a su portal (auditoría). Solo por correo: un aviso por WhatsApp necesita una plantilla nueva registrada en Messaging.
+
+- **2026-12-01 · C-04 y C-07.** Al acortar una vacación por baja se cuentan los días con el calendario con que se cobró,
+  no con el de hoy: un festivo agregado o quitado después, o un cambio de semana laboral, devolvía días de más o de menos
+  (con dos festivos quitados, una devolución negativa). Las solicitudes creadas antes de guardar sus días se siguen
+  contando con el calendario de hoy (auditoría, hallazgo C-04).
 
 - **2026-11-30 · C-21.** Corregir la fecha de ingreso ya no otorga dos veces un aniversario ni pierde un periodo: los
   periodos se reacomodan cuando RH confirma la fecha (auditoría VAC-A1; decisión del dueño: reacomodar y avisar).

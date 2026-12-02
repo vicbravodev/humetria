@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.5 · 24 de noviembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.12 · 1 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -79,8 +79,10 @@ mientras está por verificar.
 de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un veinticinco por ciento, por lo menos»).
 Un horario se guarda solo con **al menos un día de descanso** (0 horas) a la semana: el formulario rechaza uno de siete días
 de trabajo. Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
-domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Las horas de ese día se cuentan
-como dice 2.9.
+domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Se juzga por los minutos
+trabajados en cada **día natural** (en la zona donde empezó cada tramo), no por el día en que empezó la jornada: un turno del
+sábado a las 22:00 al domingo a las 06:00 trabajó en domingo y su fila lo señala; uno que termina a las 00:00 en punto o una
+pausa que cruza la medianoche no. Lo mismo vale para el festivo trabajado (2.9). Las horas de ese día se cuentan como dice 2.9.
 
 **2.6 Distribución del horario por acuerdo** · Norma · art. 58, segundo párrafo: la jornada «podrá ser distribuida de
 común acuerdo». El horario de cada persona es un dato propio, no uno por empresa.
@@ -125,7 +127,8 @@ redondear:
 - Lo trabajado en un **día de descanso** se cuenta aparte (para el pago del art. 73) y no es tiempo extra.
 - Lo trabajado en un **día festivo** (los del art. 74 y los que la empresa agregó en Vacaciones y permisos) se cuenta como
   cualquier día de su horario, porque el salario de ese día ya lo cubre, y el reporte lo señala («Trabajó en día festivo
-  (art. 75)») para que RH pague el doble del art. 75.
+  (art. 75)») para que RH pague el doble del art. 75, también en la fila de un turno que empezó la víspera y entró al festivo
+  (por los minutos de cada día natural, 2.5).
 - En el turno **diurno**, lo programado es ordinario aunque un día pase de 8 h, porque el horario se distribuye por
   acuerdo (2.6). Pero si la suma de lo ordinario de la semana rebasa el **máximo semanal del año** (2.1), el exceso pasa
   a tiempo extra, del día en que se cruza el máximo en adelante.
@@ -162,22 +165,22 @@ etiqueta «Sin conexión · por verificar» hasta que Recursos Humanos la revisa
 acota: no puede ser **anterior** al último contacto del teléfono con el servidor (el boleto), al inicio de la ventana del QR
 del centro si lo leyó (el QR prueba que el código existía: la marca es «no antes de» esa ventana, no «a esa hora»), ni a la
 marca anterior; y no puede ser **posterior** a la recepción ni a la marca siguiente. Cuenta la hora declarada llevada a ese
-intervalo, si entre el boleto y la recepción pasaron hasta 72 horas; si pasaron más, cuenta la cota probada (la más temprana
-posible) hasta que Recursos Humanos la verifique o la corrija. La hora declarada es **no probada**. Un QR leído más de 30
+intervalo, pase el tiempo que pase entre el boleto y la recepción (dentro del horizonte del boleto), y se señala para revisión
+si ese intervalo pasa de 240 minutos. El orden del día se juzga a la hora contada. La hora declarada es **no probada**. Un QR leído más de 30
 minutos antes de la hora declarada no sube la evidencia (la marca queda como sin QR). Si el intervalo queda vacío, la marca no
 se acepta. Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo, sin posición,
-fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. El boleto vale hasta 35 días (el horizonte de la
+fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. La posición y la zona se leen como en línea: en teletrabajo (por el horario del día declarado) y para el personal de confianza sin QR donde la política le deja usar el navegador no se guarda posición ni se señala nada de ella (4.3 y 4.4); en un centro en campo se guarda la posición sin zona y solo se señala si falta (4.5). El boleto vale hasta 35 días (el horizonte de la
 corrección); más viejo, no se acepta. Una marca declarada después de que se revocó la llave que la firmó no se acepta. Toda
 marca no aceptada queda en el teléfono como «No aceptada» con su motivo; si traía boleto y firma válidos, también queda
 registrada para Recursos Humanos. Nada aceptable se pierde en silencio (salvo que se borren los datos del teléfono antes de
-entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos, 72 horas y 35 días.*
+entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos y 35 días.*
 
 **3.4 Ubicación** · Humetría · se guardan **las coordenadas, su precisión y la zona de la geocerca** donde se marcó, para
 poder demostrar dónde se hizo dentro de un centro grande. En un centro que marca **en campo** (4.5) se guardan las
 coordenadas y su precisión aunque la marca caiga fuera de toda zona. Es un dato personal; por eso se informa en la aceptación
 (criterio 5.1), solo se captura **al marcar** (nunca en segundo plano ni entre marcas; sin conexión se toma en el teléfono al marcar, viaja con
-la marca y se guarda igual), solo lo ven los roles
-autorizados, y se conserva por el plazo del criterio 7. Base: LFPDPPP (copia en
+la marca y se guarda igual, salvo en teletrabajo y para el personal de confianza desde el navegador, donde no se guarda: 3.3.1), solo lo ven los roles
+autorizados, y se conserva por el plazo de la empresa (criterio 7.1): al cumplirlo se borra (7.2). Base: LFPDPPP (copia en
 `../nom-037/fuentes/lfpdppp-extracto.txt`: arts. 3-VI, 7, 8 y 9).
 
 ## 4. A quién le toca registrar, y cómo
@@ -260,21 +263,36 @@ evidencia media.*
 
 **5.4 Registro inalterable** · Humetría · las marcas son de **solo inserción** (trigger de Postgres, como `audit_entries`).
 Una corrección es una **marca nueva** con autor, motivo y referencia a la original; la original nunca se edita ni se
-borra. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
+borra. Una marca que falta, agregada por Recursos Humanos o al aprobar la solicitud de la persona, va al centro y la zona
+de su día (donde empezó la jornada que cierra; si no cierra ninguna, el de las marcas vecinas o el que la persona tenía ese
+día), nunca al centro al que se cambió después. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
 alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
 vigente es la última. «Correcta» solo agrega esa revisión y no cambia la hora. «Incorrecta» siempre va con su corrección
-(anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación.
+(anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación. Como en toda corrección,
+no se anula una marca si el día quedaría abierto o en desorden y ya hay marcas después: se corrige su hora.
 Mientras no se revisa, la marca cuenta. Recursos Humanos se entera de las que tienen banderas o llevan más de 7 días sin
 verificar (`attendance.offline.review_age_days`) en «Necesita tu atención» del panel y por Humi, que solo da el conteo;
 no hay correo.
+
+*Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
+también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
+corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
+objeción de la semana ni cambia su propio horario: lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
+registro no puede ser la persona registrada: si no, el control que da valor probatorio a la corrección (quién la hizo y por
+qué) no controla nada. Al intentarlo, el panel le dice por qué y no se escribe nada; al verificar varias marcas sin conexión
+a la vez, las propias se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
+la asistencia, sí decide sobre lo suyo (si no, la empresa se quedaría sin salida), y la bitácora lo marca como autoaprobado
+(`attendance.self_approved`, solo con la acción y la persona). Un horario que guarda el sistema (la empresa demo) no es de nadie.
 
 ## 6. Reporte para la autoridad
 
 **6.1** · Norma (1.1) · Un reporte por centro de trabajo y periodo con: persona, fecha, hora de inicio y de fin, pausas,
 horas ordinarias y extra, nivel de evidencia, correcciones con su motivo y estado de la conformidad. Cada descarga se
-registra en la bitácora (acción sensible). El reporte muestra la etiqueta «Sin conexión» con la llave que firmó (también en
+registra en la bitácora (acción sensible), y también ver el reporte en pantalla, con cualquier página, búsqueda o filtro: una
+vez por persona, centro y periodo cada 30 minutos (pasar sus páginas o filtrarlo en ese rato no es otra vista). La bitácora
+guarda el centro, el periodo y los días que cuenta, nunca lo que se buscó. El reporte muestra la etiqueta «Sin conexión» con la llave que firmó (también en
 una marca corregida, por su marca original), si la marca sigue por verificar o Recursos Humanos ya la verificó, y cuántos días
 siguen por verificar (cuentan en las horas mientras tanto). **Nombra a quien revisó cada marca sin conexión y cuándo**
 (decisión del dueño, 2026-11-24): la persona de RH, la decisión (verificada o incorrecta, esta última siempre con su
@@ -283,6 +301,18 @@ corrección) y la fecha y hora local de esa revisión, la última vigente, por m
 no tiene acceso)». Nunca la nota de la persona ni la de RH. A quien corrige no se le nombra (dice «por RH»), y la bitácora
 de la empresa no cambia. Una entrega no aceptada no es una marca y no entra al reporte;
 Recursos Humanos la ve en Correcciones, con su motivo.
+**Un día de vacaciones o permiso sin marcas es una fila del reporte** (decisión del dueño, 2026-12-01): una por cada día
+de la ausencia dentro del periodo, que dice «Vacaciones» o «Permiso» (nunca el tipo de permiso, C-22), sin horas, sin
+evidencia ni avisos, en pantalla y en el CSV; así el reporte explica por qué la persona no marcó. Solo cuentan las ausencias
+aprobadas o ya disfrutadas (no las solicitadas, rechazadas ni canceladas), y solo en empresas con Vacaciones y permisos. Un
+día sin marcas no tiene centro propio: va al centro al que la persona pertenece hoy (o al que pertenecía al darse de baja),
+así que de quien cambió de centro sus días de ausencia anteriores al cambio salen en el centro nuevo. Va **cada día
+natural** de la ausencia, también los de descanso y festivos que caigan dentro: el reporte dice lo que el módulo de
+Vacaciones registró, no recalcula días hábiles. Lleva la conformidad de su semana si la semana tiene respuesta; si no la
+tiene, no dice nada: el día ausente no espera una respuesta propia (y una semana sin marcas ni siquiera se abre). En las cifras de la pantalla, los días de vacaciones y
+de permiso se cuentan aparte (trabajados o no); un día sin marcas no cuenta entre los días del periodo ni entre los que
+esperan conformidad. Un día con marcas estando ausente sigue diciendo «Marcó durante una ausencia»; no se bloquea ni se
+avisa al marcar (decisión del dueño, 2026-12-01).
 
 ## 7. Conservación
 
@@ -292,6 +322,17 @@ no fija un plazo nuevo. Humetría propone conservar **mientras dure la relación
 empresa pueda ampliarlo; el plazo se dice en la aceptación. *Por decidir con el usuario y revisar si la STPS fija otro.* La nota de la persona en una marca sin conexión (hasta 500
 caracteres) se conserva con el registro, solo la ve Recursos Humanos y nunca va a logs; las marcas sin conexión se conservan
 como las marcas, sin poda en esta versión.
+
+**7.2 La ubicación se borra al cumplir el plazo** · Humetría · cada noche, la ubicación de cada marca (coordenadas,
+precisión, distancia a la zona y zona de la geocerca, 3.4) se borra cuando han pasado los meses del plazo de conservación de
+**su** empresa (`retention_months`, 12 mientras no guarde su política) desde que se recibió la marca (`created_at`): una
+marca recibida hace exactamente el plazo ya lo cumplió; un día antes, no. La hora, el tipo, el método (la fuerza de la
+evidencia, 5.3), el centro, la marca «fuera de su centro» y las correcciones se conservan: son la prueba del registro (5.4).
+Es un dato personal que, pasado el plazo, deja de hacer falta para el fin que se informó (LFPDPPP; el extracto de `../nom-037/fuentes/` no trae el artículo de conservación: **falta cotejarlo**). Las marcas siguen
+siendo de solo inserción: la base de datos solo deja pasar el cambio que **vacía** las cinco columnas de la ubicación de una
+marca que ya cumplió el plazo de su empresa, sin tocar ninguna otra; cualquier otro cambio, uno antes del plazo o el borrado
+de una marca se rechaza. El acuerdo (5.1) lo dice; por ser texto nuevo, cada persona acepta la versión nueva en su siguiente
+marca. Humi no necesita saber más: nunca lee ubicaciones. *Decisión del dueño, 2026-12-01.*
 
 ## 8. Acceso de la persona a su registro
 
@@ -380,3 +421,53 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
   - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
     Se resuelve el «pendiente» de v0.3 sobre «Sin horario».
+- 2026-12-01 · v0.8 · **6.1**: un día de vacaciones o permiso sin marcas es una fila del reporte, una por día, con
+  «Vacaciones» o «Permiso» y sin horas (decisión del dueño). Antes el reporte solo tenía días con marca y un día ausente
+  no aparecía, así que a la autoridad le faltaba la razón de la falta. La marca hecha estando ausente solo se señala en el
+  reporte, sin bloquear ni avisar (decisión del dueño). Una semana que se reabre porque se aprobó o canceló una ausencia le
+  avisa a la persona que está lista para confirmar otra vez (el mismo aviso de semana por confirmar): nada más le decía que
+  su semana cambió.
+- 2026-12-01 · v0.9 · marcas sin conexión:
+  - **3.3.1** (decisión del dueño, 2026-12-01): se quita el tope de 72 h. Pasado el tope contaba la cota probada (la hora del
+    boleto): un lunes sin señal tras un boleto del viernes a las 18:00, entregado el lunes a las 19:10, contaba la entrada el
+    viernes a las 18:00 y su salida se rechazaba (el día parecía abierto más de 16 h): el lunes quedaba en 0 minutos. Un fin de
+    semana normal rebasa las 72 h, así que la regla castigaba al caso honesto más común. Ahora cuenta siempre la hora declarada
+    acotada (nunca antes del boleto ni de la marca anterior, nunca después de la recepción ni de la marca siguiente) con la
+    bandera `wide_interval` para Recursos Humanos, y el orden del día se juzga a la hora contada. Lo que una hora falsa puede
+    ganar con un boleto viejo queda acotado por las marcas vecinas, el horizonte de 35 días y la bandera. Se quita
+    `attendance.offline.count_declared_max_hours`.
+  - **3.3.1 y 3.4**: sin conexión la posición se trata como en línea. Antes se guardaba la de quien teletrabaja o marca como
+    personal de confianza desde el navegador (4.3 y 4.4 dicen que no hay geocerca) y en un centro en campo toda marca salía
+    «fuera de zona» o «sin zonas configuradas», aunque en campo no se pide zona (4.5). Es un dato personal que no se necesita.
+  - **5.4**: la revisión «Incorrecta» sin hora ya no anula una marca que dejaría el día abierto o en desorden con marcas
+    después, igual que la corrección directa; antes la anulaba y el día quedaba roto.
+- 2026-12-01 · v0.10 · **5.4** (decisión del dueño, 2026-12-01): separación de funciones, «Nadie decide sobre su propio
+  registro». Antes, una persona de Recursos Humanos que también es trabajadora podía aprobar su propia corrección, agregarse
+  la salida que olvidó, verificar su propia marca sin conexión, resolver su propia objeción o cambiarse el horario: el registro
+  decía que lo corrigió «Recursos Humanos», pero el control no existía. Se bloquea lo propio; la excepción del dueño solo
+  cuando nadie más puede decidir, con la marca de autoaprobado en la bitácora, es la opción más segura que no deja a la
+  empresa sin salida.
+- 2026-12-01 · v0.11 · **7.2** la ubicación de cada marca se borra al cumplir el plazo de conservación de su empresa; la base
+  de datos solo permite ese cambio (decisión del dueño). **3.4** y el texto del acuerdo (5.1) lo dicen.
+- 2026-12-01 · v0.12 · hallazgos menores de la auditoría de asistencia:
+  - **2.5 y 2.9** (M1): el domingo y el festivo trabajados se señalan por los minutos trabajados en cada día natural. Antes se
+    juzgaban por la fecha en que empezó la jornada, así que un turno del sábado 22:00 al domingo 06:00 salía sin prima dominical
+    (seis horas trabajadas en domingo, art. 71) y uno que entraba a un festivo, sin el doble del art. 75. El turno nocturno que
+    empieza en domingo sigue señalado: trabaja en domingo sus primeras horas.
+  - **6.1** (M5): ver el reporte en pantalla va a la bitácora con cualquier página, búsqueda o filtro. Antes solo la primera
+    página sin búsqueda ni filtro, así que abrirlo en la página 2, con `q` o con «con avisos» no dejaba rastro de una acción
+    sensible. Para no anotar cada página, se anota una vez por persona, centro y periodo cada 30 minutos.
+  - **5.4** (bajo): la marca que falta, agregada al aprobar la solicitud de la persona, va al centro y la zona de su día, como
+    ya lo hacía la que agrega Recursos Humanos directamente (v0.7). Antes iba al centro de hoy, y quien se había cambiado de
+    centro veía su día partido entre dos reportes y leído en otra zona.
+  - **Humi** (M7): Humi dice «Al día» solo si además todos los centros que lo necesitan tienen zona, nadie rebasó un tope de
+    los arts. 66 y 68 la semana que terminó y nadie activo la dejó sin confirmar (5.2): sin conformidad el registro pierde la
+    prueba plena (1.3). Solo conteos, nunca quién.
+  - **Panel** (M4): el rol de solo consulta ve que una semana se objetó, pero no el motivo de la persona ni la nota de RH,
+    igual que en las correcciones: es texto libre que puede ser médico.
+  - **4.2** (M6): guardar una zona deja en la bitácora y el log su radio, el que tenía y si su punto se movió; nunca sus
+    coordenadas. Antes solo los ids, así que no se podía saber si una zona se agrandó después de una marca dudosa. Una zona
+    nunca cambia de centro, así que su centro anterior es siempre el mismo.
+  - **Cierre nocturno** (bajos): un cierre que la cola rechaza o que falla todos sus intentos devuelve su turno y el siguiente
+    tic de ese día lo vuelve a encolar; antes el día quedaba sin cerrar (sin el aviso de salida olvidada). Y para encontrar las
+    empresas por cerrar se leen solo las marcas de los últimos 15 días, no la tabla entera cada 15 minutos.

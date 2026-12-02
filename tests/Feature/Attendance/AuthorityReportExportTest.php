@@ -104,6 +104,17 @@ describe('the file', function (): void {
             ->and(implode("\n", $lines))->not->toContain('Maternidad');
     });
 
+    it('gives a day away with no marks its own line, with no times nor hours (decisión del dueño, 2026-12-01)', function (): void {
+        $maternity = LeaveType::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Maternidad']);
+        LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+        LeaveRequest::factory()->ofType($maternity)->approved()->create(['employee_id' => $this->ana->id, 'starts_on' => '2027-01-06', 'ends_on' => '2027-01-06', 'working_days' => 1]);
+        $this->actingAs($this->hr);
+
+        expect($this->get(exportUrl(plantWeek($this)))->streamedContent())->toBe("\u{FEFF}".AUTHORITY_CSV_HEADER."\n"
+            .'Ana López,Operadora,2027-01-05,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Vacaciones,,,'."\n"
+            .'Ana López,Operadora,2027-01-06,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Permiso,,,'."\n");
+    });
+
     it('puts the marks made without a connection in the «Avisos» column, with who signed and whether RH has verified them', function (): void {
         OfflineDeliveries::accepted($this->ana, '2027-01-05 08:00', qr: true);
         csvMark($this->ana, MarkType::End, '2027-01-05 16:00');

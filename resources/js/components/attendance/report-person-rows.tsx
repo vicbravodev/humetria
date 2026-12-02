@@ -62,7 +62,9 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
                     />
                 </TableCell>
                 <TableCell>
-                    <Badge variant={answer.variant}>{answer.label}</Badge>
+                    {answer !== null && (
+                        <Badge variant={answer.variant}>{answer.label}</Badge>
+                    )}
                 </TableCell>
             </TableRow>
             {person.days.map((day) => (

@@ -21,6 +21,17 @@ final class WorkingDays
      */
     public static function count(CarbonImmutable $from, CarbonImmutable $to, WorkWeek $week, array $holidays): int
     {
+        return count(self::dates($from, $to, $week, $holidays));
+    }
+
+    /**
+     * The working days from one day to another, both included, in order.
+     *
+     * @param  list<string>  $holidays  Y-m-d
+     * @return list<string> Y-m-d
+     */
+    public static function dates(CarbonImmutable $from, CarbonImmutable $to, WorkWeek $week, array $holidays): array
+    {
         $day = $from->startOfDay();
         $last = $to->startOfDay();
 
@@ -28,14 +39,16 @@ final class WorkingDays
             throw new InvalidArgumentException('The range ends before it starts.');
         }
 
-        $count = 0;
+        $dates = [];
 
         // ponytail: walks day by day; a request spans at most a year.
         for (; $day <= $last; $day = $day->addDay()) {
-            $count += self::works($day, $week, $holidays) ? 1 : 0;
+            if (self::works($day, $week, $holidays)) {
+                $dates[] = $day->toDateString();
+            }
         }
 
-        return $count;
+        return $dates;
     }
 
     /**

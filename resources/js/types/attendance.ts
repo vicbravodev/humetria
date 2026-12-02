@@ -26,7 +26,8 @@ export type OverviewPerson = {
     ordinaryMinutes: number;
     overtimeMinutes: number;
     flags: string[];
-    status: 'pending' | 'confirmed' | 'disputed';
+    /** `away`: away with vacations or a leave, nothing marked and no week opened, so nothing to answer. */
+    status: 'pending' | 'confirmed' | 'disputed' | 'away';
     atRisk: boolean;
     /** Without an agreed schedule they are held to 8 h a day with no rest day, until RH sets one. */
     hasSchedule: boolean;
@@ -40,11 +41,14 @@ export type OverviewPerson = {
     dispute: OverviewDispute | null;
 };
 
-/** A person's dispute of their week: their reason in their words and, once resolved, RH's note to them. */
+/**
+ * A person's dispute of their week: their reason in their words and, once resolved, RH's note to them. Both null for a
+ * viewer, who only reads that the week was disputed (free text that may be medical).
+ */
 export type OverviewDispute = {
     /** The week's answer, to resolve it. */
     id: string;
-    reason: string;
+    reason: string | null;
     resolution: string | null;
 };
 
@@ -158,10 +162,11 @@ export type ReportDay = {
     doubleMinutes: number;
     tripleMinutes: number;
     restDayMinutes: number;
-    /** Fuerte, Media, Básica or Corregida: the weakest of the day's marks. */
+    /** Fuerte, Media, Básica or Corregida: the weakest of the day's marks; empty for a day away with no marks. */
     evidence: string;
     corrections: string[];
-    confirmation: 'confirmado' | 'objetada' | 'sin confirmar';
+    /** Empty only for a day away in a week with no mark: nobody had to answer it. */
+    confirmation: 'confirmado' | 'objetada' | 'sin confirmar' | '';
     flags: string[];
     /** Minutes late against the schedule's start time and the tolerance; null when there is none to compare. Informational. */
     lateMinutes?: number | null;
@@ -221,6 +226,9 @@ export type ReportSummary = {
     unconfirmedPeople: number;
     /** Days with a mark made without a connection that RH has not reviewed. */
     toVerify: number;
+    /** Days away with approved vacations / leave, worked or not: a day away with no marks is not among `days`. */
+    vacationDays: number;
+    leaveDays: number;
 };
 
 /** Which people the report lists: all, those with a flagged day or those with a week no one answered. */

@@ -28,10 +28,12 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * What RH's overview of the registro sends to the browser: one week (the last that ended unless another is asked for,
- * never one to come) of the people active in the company's centers in use, or in one of them. How many are al día,
+ * never one to come) of the people active in the company's centers in use, or in one of them, as they were that week
+ * (PanelScope: hired by its end, in the center where they marked). How many are al día,
  * objetadas, sin confirmar and near the year's limits, the correction requests waiting and the centers with no zone;
  * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke (the
- * centers have their own page). Which days a person was away with vacations or a leave, never which of the two. What a
+ * centers have their own page). Which days a person was away with vacations or a leave, never which of the two; whoever was
+ * away and worked nothing, with no week opened, is «away», not waiting for an answer. What a
  * person disputed and RH's note once resolved; a person who left stays in view while their week is disputed. Never a
  * position, a coordinate or a device.
  */
@@ -42,6 +44,9 @@ final readonly class AttendancePages
     /** The tabs of the list: every person, each answer, and the weeks at risk. */
     private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
 
+    /** The state of whoever was away with nothing marked and no week opened: nothing to answer. */
+    private const string AWAY = 'away';
+
     public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones) {}
 
     /**
@@ -51,7 +56,7 @@ final readonly class AttendancePages
     {
         // The week of the center asked for, in its zone; of the whole company, in the company's.
         $period = $this->week($week, $center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
-        $panel = PanelScope::of($this->workCenters, $this->roster, $center);
+        $panel = PanelScope::of($this->workCenters, $this->roster, $center, $period);
         $names = $panel->names;
         $scope = $center === null ? array_keys($names) : [$center->id];
         // Every answer of the week in the company: a person who left keeps their disputed week in view until RH resolves it.
@@ -59,15 +64,21 @@ final readonly class AttendancePages
             ->get(['id', 'employee_id', 'status', 'reason', 'resolution_note'])->keyBy('employee_id');
         $people = [...$panel->people, ...$this->leftWithDispute($answers, $panel->people, $scope)];
         [$summaries, $worked] = TeamWeek::withDays($people, $period);
+        // The days each person was away with vacations or a leave: not days they missed. One query.
+        $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), $people), $period);
         $states = [];
         foreach ($people as $id) {
-            $states[$id] = $answers->get($id)->status->value ?? WeekStatus::Pending->value;
+            // Whoever was away and worked nothing in a week that ended has no week to answer (none opens without marks).
+            $idle = $period->isOver() && ! isset($answers[$id]) && isset($away[$id]) && array_sum($worked[$id] ?? []) === 0;
+            $states[$id] = $idle ? self::AWAY : ($answers->get($id)->status->value ?? WeekStatus::Pending->value);
         }
         $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, LegalLimits::yearOfWeek($period->start()))));
         $zones = AttendanceZone::query()->toBase()->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
         // A center in the field needs no zone.
         $field = AttendanceCenterMode::fieldCenters();
         $view = in_array($view, self::VIEWS, true) ? $view : 'all';
+        // What a person wrote and what RH answered is free text, and may be medical: only whoever manages it reads it.
+        $manage = Gate::allows('manage-attendance');
         $page = $this->roster->page(new RosterQuery(employeeIds: match ($view) {
             'all' => $people,
             'at_risk' => $atRisk,
@@ -78,8 +89,6 @@ final readonly class AttendancePages
             ->among('employee_id', array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())))
             ->startedBy($period->end()->toDateString())
             ->get(['employee_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id)->all());
-        // The days each person of the page was away with vacations or a leave: not days they missed. One query.
-        $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items()))), $period);
 
         return [
             'week' => [
@@ -107,7 +116,8 @@ final readonly class AttendancePages
                 'id' => $person->id,
                 'name' => $person->name,
                 'jobTitle' => $person->jobTitle,
-                'center' => $names[$person->workCenterId] ?? '—',
+                // The center of that week: where they marked, else today's.
+                'center' => $names[$panel->centerOf[$person->id] ?? $person->workCenterId] ?? '—',
                 'ordinaryMinutes' => $summaries[$person->id]->ordinaryMinutes ?? 0,
                 'overtimeMinutes' => $summaries[$person->id]->overtimeMinutes ?? 0,
                 // Apart: neither ordinary nor overtime (criterio 2.9), paid double (art. 73).
@@ -119,7 +129,7 @@ final readonly class AttendancePages
                 'days' => $this->ribbon($worked[$person->id] ?? [], $summaries[$person->id]->overtimeByDay ?? [], $period),
                 'absentDays' => array_keys($away[$person->id] ?? []),
                 'active' => $person->active,
-                'dispute' => self::dispute($answers->get($person->id)),
+                'dispute' => self::dispute($answers->get($person->id), $manage),
             ]),
             'hasCenters' => $names !== [],
             'setup' => $this->setup->of($names, $panel->byCenter),
@@ -128,7 +138,7 @@ final readonly class AttendancePages
                 'overtimeMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->overtimeMinutes, $summaries)),
                 'restDayMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->restDayMinutes, $summaries)),
             ],
-            'canManage' => Gate::allows('manage-attendance'),
+            'canManage' => $manage,
         ];
     }
 
@@ -155,13 +165,14 @@ final readonly class AttendancePages
     }
 
     /**
-     * What the person disputed and, once RH resolved it, RH's note; null for a week never disputed.
+     * What the person disputed and, once RH resolved it, RH's note, both only for whoever manages attendance (a viewer
+     * reads that the week was disputed); null for a week never disputed.
      *
-     * @return array{id: string, reason: string, resolution: string|null}|null
+     * @return array{id: string, reason: string|null, resolution: string|null}|null
      */
-    private static function dispute(?WeeklyConfirmation $answer): ?array
+    private static function dispute(?WeeklyConfirmation $answer, bool $manage): ?array
     {
-        return $answer?->reason === null ? null : ['id' => $answer->id, 'reason' => $answer->reason, 'resolution' => $answer->resolution_note];
+        return $answer?->reason === null ? null : ['id' => $answer->id, 'reason' => $manage ? $answer->reason : null, 'resolution' => $manage ? $answer->resolution_note : null];
     }
 
     /**

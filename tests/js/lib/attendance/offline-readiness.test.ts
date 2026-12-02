@@ -154,4 +154,9 @@ describe('offlineReadiness, what only warns', () => {
         expect(rowOf({ ...ready, remote: true }, 'camera')).toBeUndefined();
         expect(rowOf(ready, 'camera')).toBeDefined();
     });
+
+    it('has no location row for a remote person, whose position is not taken', () => {
+        expect(rowOf({ ...ready, remote: true }, 'location')).toBeUndefined();
+        expect(rowOf(ready, 'location')).toBeDefined();
+    });
 });

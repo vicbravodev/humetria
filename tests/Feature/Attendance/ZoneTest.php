@@ -29,7 +29,7 @@ it('saves a zone in a work center, logging ids only', function (): void {
         ->latitude->toBe(19.4326)
         ->longitude->toBe(-99.1332)
         ->radius_m->toBe(60);
-    Log::shouldHaveReceived('info')->once()->with('attendance.zone_saved', ['zone_id' => $zone->id, 'work_center_id' => $this->center->id]);
+    Log::shouldHaveReceived('info')->once()->with('attendance.zone_saved', ['zone_id' => $zone->id, 'work_center_id' => $this->center->id, 'radius_m' => 60]);
 });
 
 it('updates a zone of the company', function (): void {
@@ -65,13 +65,21 @@ it('does not move a zone to another center: marks taken in it are of its own', f
         ->and($zone->fresh())->work_center_id->toBe($this->center->id)->name->toBe('Edificio A');
 });
 
-it('writes each save to the audit trail with ids only, never where the zone is', function (): void {
+it('writes each save to the audit trail with its radius before and after and whether it moved, never where the zone is', function (): void {
+    Log::spy();
     $zone = resolve(SaveZone::class)->handle($this->center->id, 'Edificio A', 19.4326, -99.1332, 60);
-    resolve(SaveZone::class)->handle($this->center->id, 'Edificio A', 19.5, -99.2, 80, $zone->id);
+    // Only north: one coordinate is enough to move it.
+    resolve(SaveZone::class)->handle($this->center->id, 'Edificio A', 19.5, -99.1332, 80, $zone->id);
+    resolve(SaveZone::class)->handle($this->center->id, 'Edificio B', 19.5, -99.1332, 80, $zone->id);
 
-    $entries = AuditEntry::query()->where('event', 'attendance.zone_saved')->get();
-    expect($entries)->toHaveCount(2)
+    $entries = AuditEntry::query()->where('event', 'attendance.zone_saved')->orderBy('id')->get();
+    $update = ['work_center_id' => $this->center->id, 'radius_m' => 80, 'previous_radius_m' => 60, 'moved' => true];
+    $renamed = ['work_center_id' => $this->center->id, 'radius_m' => 80, 'previous_radius_m' => 80, 'moved' => false];
+    // The database keeps the keys in its own order.
+    expect($entries)->toHaveCount(3)
         ->and($entries->pluck('subject_id')->unique()->all())->toBe([$zone->id])
-        ->and($entries->pluck('metadata')->all())->toBe([['work_center_id' => $this->center->id], ['work_center_id' => $this->center->id]])
-        ->and($entries->toJson())->not->toContain('19.4326')->not->toContain('latitude');
+        ->and($entries->pluck('metadata')->all())->toEqual([['work_center_id' => $this->center->id, 'radius_m' => 60], $update, $renamed])
+        ->and($entries->toJson())->not->toContain('19.4326')->not->toContain('latitude')->not->toContain('19.5');
+    Log::shouldHaveReceived('info')->with('attendance.zone_saved', ['zone_id' => $zone->id, ...$update])->once();
+    Log::shouldHaveReceived('info')->with('attendance.zone_saved', ['zone_id' => $zone->id, ...$renamed])->once();
 });

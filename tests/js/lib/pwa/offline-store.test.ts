@@ -32,6 +32,7 @@ const context = {
     rpId: 'humetria.test',
     offline: true,
     qrTypes: ['start', 'end'],
+    remote: false,
 };
 
 const pass = {

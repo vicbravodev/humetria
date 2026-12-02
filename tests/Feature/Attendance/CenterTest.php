@@ -196,7 +196,7 @@ describe('the center', function (): void {
 });
 
 describe('a zone', function (): void {
-    it('is added by RH to the center, to the audit trail and the log with ids only', function (): void {
+    it('is added by RH to the center, to the audit trail and the log with ids and its radius, never where it is', function (): void {
         Log::spy();
         $this->actingAs($this->hr);
 
@@ -207,9 +207,9 @@ describe('a zone', function (): void {
         $zone = AttendanceZone::query()->sole();
         expect($zone)->work_center_id->toBe($this->plant->id)->name->toBe('Patio de carga')->latitude->toBe(19.4401)->longitude->toBe(-99.2011)->radius_m->toBe(120);
         $entry = AuditEntry::query()->where('event', 'attendance.zone_saved')->sole();
-        expect($entry)->subject_id->toBe($zone->id)->metadata->toBe(['work_center_id' => $this->plant->id])
+        expect($entry)->subject_id->toBe($zone->id)->metadata->toEqual(['work_center_id' => $this->plant->id, 'radius_m' => 120])
             ->and(auditContent($entry))->not->toContain('19.44')->not->toContain('99.20');
-        Log::shouldHaveReceived('info')->with('attendance.zone_saved', ['zone_id' => $zone->id, 'work_center_id' => $this->plant->id]);
+        Log::shouldHaveReceived('info')->with('attendance.zone_saved', ['zone_id' => $zone->id, 'work_center_id' => $this->plant->id, 'radius_m' => 120]);
     });
 
     it('is changed by RH in its own center', function (): void {
