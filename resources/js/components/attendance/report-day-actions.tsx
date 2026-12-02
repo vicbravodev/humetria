@@ -26,15 +26,19 @@ export default function ReportDayActions({
         <div className="flex flex-col items-start gap-2">
             <Badge variant={badge.variant}>{badge.label}</Badge>
             {canManage && start !== null && (
-                <ReportAddEndSheet
-                    person={person}
-                    date={day.date}
-                    start={start}
-                    timezone={day.timezone ?? ''}
-                />
+                <div className="print:hidden">
+                    <ReportAddEndSheet
+                        person={person}
+                        date={day.date}
+                        start={start}
+                        timezone={day.timezone ?? ''}
+                    />
+                </div>
             )}
             {marks.length > 0 && (
-                <ReportCorrectSheet date={day.date} marks={marks} />
+                <div className="print:hidden">
+                    <ReportCorrectSheet date={day.date} marks={marks} />
+                </div>
             )}
         </div>
     );
