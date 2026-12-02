@@ -447,3 +447,15 @@ it('logs every start, relink, resume and send by its ids, never the phone, the p
         ->and($logged)->not->toContain('Acme')
         ->and($logged)->not->toContain('wamid');
 });
+
+it('leaves a template whose send broke failed, never pending, so it can be retried by hand', function (): void {
+    $inner = new FakeWhatsAppChat;
+    probingChat($inner, fn () => throw new RuntimeException('Connection reset.'));
+
+    expect(fn () => app(StartConversation::class)->handle(demoLead()->id, User::factory()->create()->id))->toThrow(RuntimeException::class, 'Connection reset.');
+
+    $message = ConversationMessage::query()->sole();
+
+    expect($message->status)->toBe(MessageStatus::Failed)
+        ->and($message->failure_cause)->toBe(FailureCause::UnknownError);
+});

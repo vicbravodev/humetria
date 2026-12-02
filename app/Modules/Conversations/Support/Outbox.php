@@ -11,10 +11,12 @@ use App\Modules\Conversations\Enums\SendKind;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * How a message of the staff goes out: written pending inside the caller's transaction (under the conversation's lock), sent
@@ -45,7 +47,15 @@ final readonly class Outbox
     /** Call only after the pending template committed: the name and the company of the conversation fill its variables. */
     public function sendTemplate(Conversation $conversation, ConversationMessage $message): void
     {
-        $outcome = $this->chat->template($conversation->phone, $message->template ?? '', [$conversation->contact_name, $conversation->company], $message->id);
+        try {
+            $outcome = $this->chat->template($conversation->phone, $message->template ?? '', [$conversation->contact_name, $conversation->company], $message->id);
+        } catch (Throwable $e) {
+            // Whether it reached the person is unknown: failed, never pending (a pending one counts as sent), so only by hand.
+            $this->keep($message->id, SendOutcome::failed(FailureCause::UnknownError));
+            Log::warning('conversation.template_failed', ['conversation_id' => $conversation->id, 'message_id' => $message->id, 'template' => $message->template, 'cause' => FailureCause::UnknownError->value]);
+
+            throw $e;
+        }
 
         $this->keep($message->id, $outcome);
 
