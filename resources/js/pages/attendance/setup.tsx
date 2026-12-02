@@ -4,9 +4,8 @@ import SetupSteps from '@/components/attendance/setup-steps';
 import PageHeader from '@/components/humetria/page-header';
 import ProgressBar from '@/components/humetria/progress-bar';
 import { Badge } from '@/components/ui/badge';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { deadlineText, setupProgress } from '@/lib/attendance/setup';
-import { index } from '@/routes/tenant/attendance';
 import type { AttendanceSetupProps } from '@/types';
 
 /**
@@ -14,12 +13,8 @@ import type { AttendanceSetupProps } from '@/types';
  * (1 January 2027, LFT art. 132-XXXIV), then the steps one under another, with a single filled button: the next one to do.
  */
 export default function AttendanceSetup({ setup }: AttendanceSetupProps) {
-    const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
-            { title: 'Puesta en marcha' },
-        ],
+        breadcrumbs: attendanceTrail('Puesta en marcha'),
     });
     const { done, total } = setupProgress(setup);
     const ready = done === total;

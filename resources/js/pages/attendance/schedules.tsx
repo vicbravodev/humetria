@@ -2,9 +2,8 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import SchedulePeople from '@/components/attendance/schedule-people';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { duration } from '@/lib/attendance/week-text';
-import { index } from '@/routes/tenant/attendance';
 import type { AttendanceSchedulesProps } from '@/types';
 
 /**
@@ -12,12 +11,8 @@ import type { AttendanceSchedulesProps } from '@/types';
  * with them the hours of each day are split into ordinary and overtime.
  */
 export default function AttendanceSchedules(props: AttendanceSchedulesProps) {
-    const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
-            { title: 'Horarios' },
-        ],
+        breadcrumbs: attendanceTrail('Horarios'),
     });
 
     return (

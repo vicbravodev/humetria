@@ -7,6 +7,7 @@ import WeekSwitch from '@/components/attendance/week-switch';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { overviewQuery } from '@/lib/attendance/overview';
 import { weekTitle } from '@/lib/attendance/week-text';
 import { index } from '@/routes/tenant/attendance';
@@ -21,10 +22,7 @@ export default function AttendanceIndex(props: AttendanceOverviewProps) {
     const { week, center, counts, hasCenters } = props;
     const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Registro de jornada' },
-            { title: 'Asistencia' },
-        ],
+        breadcrumbs: attendanceTrail('Resumen'),
     });
     const empty = counts.all === 0;
 

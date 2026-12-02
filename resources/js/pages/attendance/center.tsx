@@ -13,8 +13,9 @@ import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { centerState } from '@/lib/attendance/center-state';
-import { centers, index } from '@/routes/tenant/attendance';
+import { centers } from '@/routes/tenant/attendance';
 import type { AttendanceCenterPageProps } from '@/types';
 
 /**
@@ -41,11 +42,10 @@ export default function AttendanceCenter({
         requiresQr,
     );
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
+        breadcrumbs: attendanceTrail(
             { title: 'Centros y zonas', href: centers(tenantSlug) },
-            { title: center.name },
-        ],
+            center.name,
+        ),
     });
 
     return (

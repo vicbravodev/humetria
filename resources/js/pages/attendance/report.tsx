@@ -5,9 +5,8 @@ import ReportFilters from '@/components/attendance/report-filters';
 import ReportLegend from '@/components/attendance/report-legend';
 import PageHeader from '@/components/humetria/page-header';
 import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { weekTitle } from '@/lib/attendance/week-text';
-import { index } from '@/routes/tenant/attendance';
 import type { AttendanceReportProps } from '@/types';
 
 /**
@@ -16,12 +15,8 @@ import type { AttendanceReportProps } from '@/types';
  */
 export default function AttendanceReport(props: AttendanceReportProps) {
     const { center, period, exportUrl, printUrl, longPeriod } = props;
-    const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
-            { title: 'Reporte para la autoridad' },
-        ],
+        breadcrumbs: attendanceTrail('Reporte para la autoridad'),
     });
 
     return (

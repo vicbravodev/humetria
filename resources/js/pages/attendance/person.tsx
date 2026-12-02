@@ -8,6 +8,7 @@ import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
 import { useHashTab } from '@/hooks/use-hash-tab';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { index } from '@/routes/tenant/attendance';
 import type { AttendancePersonProps } from '@/types';
 
@@ -35,11 +36,10 @@ export default function AttendancePerson(props: AttendancePersonProps) {
         'seccion-',
     );
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
+        breadcrumbs: attendanceTrail(
             { title: 'Resumen', href: index(tenantSlug) },
-            { title: person.name },
-        ],
+            person.name,
+        ),
     });
 
     return (

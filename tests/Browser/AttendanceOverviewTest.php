@@ -145,7 +145,7 @@ it('keeps the answer column and its actions inside the table with long notices a
     AttendanceSchedule::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $daniela->id]);
     WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $daniela->id, 'week_start' => $monday->toDateString(), 'reason' => 'El jueves me quedé hasta las 19:10 por la junta de ventas; el registro dice que salí antes.']);
 
-    $page = resizeTo(visit("{$url}/attendance")->assertSee("Persona por persona"), $width)->assertSee('Rebasó el tope semanal de horas extra')->assertSee('Resolver')->assertSee('Fijar horario');
+    $page = resizeTo(visit("{$url}/attendance")->assertSee('Persona por persona'), $width)->assertSee('Rebasó el tope semanal de horas extra')->assertSee('Resolver')->assertSee('Fijar horario');
 
     // Every action of a row is whole inside the frame of the table, and the frame has nothing to scroll sideways.
     $page->assertScript(<<<'JS'
@@ -158,6 +158,17 @@ it('keeps the answer column and its actions inside the table with long notices a
         }
         JS, true);
 })->with([375, 1024, 1350, 2000]);
+
+it('names where each page of Asistencia sits as the rest of the panel does: Tiempo › Asistencia › the page', function (): void {
+    $url = overviewPanel();
+    $crumbs = '() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')].map((crumb) => crumb.textContent.trim()).filter((text) => text !== "").join(" › ")';
+    $carla = App\Modules\Organization\Models\Employee::query()->where('name', 'Carla Ruiz')->sole();
+
+    visit("{$url}/attendance")->assertSee('Persona por persona')->assertScript($crumbs, 'Tiempo › Asistencia › Resumen');
+    visit("{$url}/attendance/corrections")->assertSee('Correcciones')->assertScript($crumbs, 'Tiempo › Asistencia › Correcciones');
+    visit("{$url}/attendance/schedules")->assertSee('Horarios')->assertScript($crumbs, 'Tiempo › Asistencia › Horarios');
+    visit("{$url}/attendance/people/{$carla->id}")->assertSee('Carla Ruiz')->assertScript($crumbs, 'Resumen › Carla Ruiz');
+});
 
 /** A script that says whether the row of a person in the people list reads a text. */
 function overviewRowHas(string $name, string $text): string

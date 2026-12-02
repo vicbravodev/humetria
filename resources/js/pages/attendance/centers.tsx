@@ -1,8 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import CentersZones from '@/components/attendance/centers-zones';
 import PageHeader from '@/components/humetria/page-header';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { index } from '@/routes/tenant/attendance';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import type { AttendanceCentersPageProps } from '@/types';
 
 /** The centers in use of the registro, each with whether its people can mark in it, its zones and its QR screens. */
@@ -10,12 +9,8 @@ export default function AttendanceCenters({
     centers,
     requiresQr,
 }: AttendanceCentersPageProps) {
-    const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
-            { title: 'Centros y zonas' },
-        ],
+        breadcrumbs: attendanceTrail('Centros y zonas'),
     });
 
     return (

@@ -4,8 +4,9 @@ import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { fieldCentersLine } from '@/lib/attendance/center-state';
-import { centers, index } from '@/routes/tenant/attendance';
+import { centers } from '@/routes/tenant/attendance';
 import type { AttendancePolicyProps } from '@/types';
 
 /** The company's policy of the registro (pantalla Ajustes: one setting per row, its icon, what it does, the save at the end). */
@@ -17,10 +18,7 @@ export default function AttendancePolicyPage({
 }: AttendancePolicyProps) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
-            { title: 'Política' },
-        ],
+        breadcrumbs: attendanceTrail('Política'),
     });
 
     return (

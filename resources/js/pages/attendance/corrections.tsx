@@ -8,6 +8,7 @@ import SearchField from '@/components/humetria/search-field';
 import { useChosenRequest } from '@/hooks/use-chosen-request';
 import { useCorrectionFilters } from '@/hooks/use-correction-filters';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { URGENT_AFTER_DAYS } from '@/lib/attendance/correction-queue';
 import { correctionsQuery } from '@/lib/attendance/corrections';
 import { cn } from '@/lib/utils';
@@ -40,10 +41,7 @@ export default function Corrections(props: CorrectionsProps) {
         status,
     });
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Registro de jornada' },
-            { title: 'Correcciones' },
-        ],
+        breadcrumbs: attendanceTrail('Correcciones'),
     });
 
     return (
