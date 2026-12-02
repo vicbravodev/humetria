@@ -18,7 +18,7 @@ import type { OverviewPerson } from '@/types';
 
 /**
  * One person's week (board A1): who and where, the ribbon of their days with the hours and the overtime, what warns RH
- * (the limits broken, the week near the cap, no agreed schedule), the days away with vacations or a leave, their answer and the next step: fixing the schedule
+ * (the limits broken, the week near the cap, no agreed schedule), the days away with vacations or a leave, their answer with, under it, the next step: fixing the schedule
  * when they have none, since without it they are held to 8 h a day with no rest day, or resolving the week they disputed.
  */
 export default function PersonWeekRow({
@@ -75,29 +75,29 @@ export default function PersonWeekRow({
                     </div>
                 </div>
             </TableCell>
-            <TableCell className="min-w-56 whitespace-normal">
+            <TableCell className="min-w-44 whitespace-normal">
                 <PersonWeekNotes
                     person={person}
                     scheduleHref={toSchedule.url}
                 />
             </TableCell>
             <TableCell>
-                <Badge variant={badge.variant}>{badge.label}</Badge>
-            </TableCell>
-            <TableCell className="text-right">
-                {canManage &&
-                    person.status === 'disputed' &&
-                    person.dispute !== null && (
-                        <ResolveDisputeSheet
-                            name={person.name}
-                            dispute={person.dispute}
-                        />
+                <div className="flex flex-col items-start gap-2">
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                    {canManage &&
+                        person.status === 'disputed' &&
+                        person.dispute !== null && (
+                            <ResolveDisputeSheet
+                                name={person.name}
+                                dispute={person.dispute}
+                            />
+                        )}
+                    {!person.hasSchedule && person.status !== 'disputed' && (
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={toSchedule}>Fijar horario</Link>
+                        </Button>
                     )}
-                {!person.hasSchedule && person.status !== 'disputed' && (
-                    <Button asChild size="sm" variant="outline">
-                        <Link href={toSchedule}>Fijar horario</Link>
-                    </Button>
-                )}
+                </div>
             </TableCell>
         </TableRow>
     );

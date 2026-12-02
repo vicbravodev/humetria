@@ -61,7 +61,7 @@ export default function ReportPerson({
                         </span>
                     </span>
                 </CollapsibleTrigger>
-                <div className="flex flex-wrap items-center gap-3 pl-7 md:pl-0">
+                <div className="flex flex-wrap items-center gap-3 pl-8 md:pl-0">
                     <ReportPersonNotices
                         notices={personNotices(person.days)}
                         inProgress={hasDayInProgress(person.days)}

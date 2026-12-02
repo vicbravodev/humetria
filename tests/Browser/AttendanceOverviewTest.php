@@ -83,6 +83,15 @@ it('sets the three figures of the week in a row, one under another on a phone, w
     resizeTo($page, 375)->assertScript($rows, 3);
 });
 
+it('fits the people of the week in the page at the widths RH uses, with no column cut off', function (int $width): void {
+    $url = overviewPanel();
+
+    $page = visit("{$url}/attendance")->assertSee('Persona por persona');
+
+    resizeTo($page, $width)
+        ->assertScript('() => { const box = document.querySelector(\'[data-slot="table-container"]\'); return box.scrollWidth <= box.clientWidth; }', true);
+})->with([1350, 2000]);
+
 /** A script that says whether the row of a person in the people list reads a text. */
 function overviewRowHas(string $name, string $text): string
 {

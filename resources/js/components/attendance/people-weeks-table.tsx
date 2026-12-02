@@ -73,9 +73,6 @@ export default function PeopleWeeksTable({
                         <TableHead>Su semana</TableHead>
                         <TableHead>Avisos</TableHead>
                         <TableHead>Respuesta</TableHead>
-                        <TableHead className="text-right">
-                            Siguiente paso
-                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
