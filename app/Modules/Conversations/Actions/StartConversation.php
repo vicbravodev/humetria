@@ -70,6 +70,11 @@ final readonly class StartConversation
         $conversation->demo_request_id = $lead->id;
         $conversation->contact_name = $lead->contactName;
         $conversation->company = $lead->company;
+
+        if ($conversation->isDirty('demo_request_id')) {
+            Log::info('conversation.relinked', ['conversation_id' => $conversation->id, 'demo_request_id' => $lead->id]);
+        }
+
         $conversation->save();
 
         if ($conversation->messages()->where('direction', MessageDirection::Outbound)->where('status', '!=', MessageStatus::Failed)->exists()) {

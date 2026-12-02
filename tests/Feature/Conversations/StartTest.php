@@ -26,7 +26,9 @@ use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 mutates(DemoLeadRegistry::class, SendRules::class, StartConversation::class, ResumeConversation::class, Outbox::class);
 
@@ -423,4 +425,25 @@ it('resumes nothing the rules refuse, and writes nothing', function (): void {
     expect($conversation->messages()->count())->toBe(0)
         ->and($conversation->refresh()->unanswered_templates)->toBe(0)
         ->and($chat->sent())->toBe([]);
+});
+
+it('logs every start, relink, resume and send by its ids, never the phone, the person or the message ids of Meta', function (): void {
+    $lines = [];
+    Log::listen(function (MessageLogged $entry) use (&$lines): void {
+        $lines[] = $entry->message.' '.json_encode($entry->context, JSON_UNESCAPED_UNICODE);
+    });
+    $chat = startChat();
+    $chat->script(SendOutcome::accepted('wamid.START', '14155550123'), SendOutcome::failed(FailureCause::OutsideWindow));
+    $conversation = app(StartConversation::class)->handle(demoLead()->id, User::factory()->create()->id);
+    app(StartConversation::class)->handle(demoLead(name: 'Ana Ruiz', company: 'Globex')->id, User::factory()->create()->id);
+    $this->travel(4)->days();
+    app(ResumeConversation::class)->handle($conversation, User::factory()->create()->id);
+    $logged = implode("\n", $lines);
+
+    expect($logged)->toContain('conversation.started', 'conversation.relinked', 'conversation.resumed', 'conversation.template_sent', 'conversation.template_failed')
+        ->and($logged)->not->toContain('4155550123')
+        ->and($logged)->not->toContain('Laura')
+        ->and($logged)->not->toContain('Ana Ruiz')
+        ->and($logged)->not->toContain('Acme')
+        ->and($logged)->not->toContain('wamid');
 });
