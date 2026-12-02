@@ -33,10 +33,13 @@ final readonly class DisputeWeek
     public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones) {}
 
     /**
+     * `$credentialId` is the key that signed, or `$badgeId` the badge and PIN at the center's tablet: exactly one.
+     *
      * @throws WeekRejected
      */
-    public function handle(string $employeeId, CarbonImmutable $weekStart, string $reason, string $credentialId, string $digest): WeeklyConfirmation
+    public function handle(string $employeeId, CarbonImmutable $weekStart, string $reason, ?string $credentialId, string $digest, ?string $badgeId = null): WeeklyConfirmation
     {
+        $signer = WeeklyConfirmation::signer($credentialId, $badgeId);
         $reason = trim($reason);
 
         if (mb_strlen($reason) < self::MIN_REASON) {
@@ -49,7 +52,7 @@ final readonly class DisputeWeek
             throw new WeekRejected('week_not_over');
         }
 
-        return DB::transaction(function () use ($employeeId, $week, $reason, $credentialId, $digest): WeeklyConfirmation {
+        return DB::transaction(function () use ($employeeId, $week, $reason, $signer, $digest): WeeklyConfirmation {
             // Before the row (a correction takes this lock, then the row): a correction in flight commits first, and the
             // marks read below are the ones after it.
             MarkLock::of($employeeId);
@@ -63,8 +66,8 @@ final readonly class DisputeWeek
                 throw new WeekRejected('week_changed');
             }
 
-            $confirmation->update(['status' => WeekStatus::Disputed, 'confirmed_at' => null, 'disputed_at' => CarbonImmutable::now()->utc(), 'reason' => $reason, 'credential_id' => $credentialId, 'digest' => $digest, ...WeeklyConfirmation::NO_RESOLUTION]);
-            $ids = ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), 'key_id' => $credentialId];
+            $confirmation->update(['status' => WeekStatus::Disputed, 'confirmed_at' => null, 'disputed_at' => CarbonImmutable::now()->utc(), 'reason' => $reason, ...$signer['columns'], 'digest' => $digest, ...WeeklyConfirmation::NO_RESOLUTION]);
+            $ids = ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), ...$signer['ids']];
             $this->audit->handle('attendance.week_disputed', $confirmation, [...$ids, 'digest' => $digest]);
             Log::info('attendance.week_disputed', ['confirmation_id' => $confirmation->id, ...$ids]);
             event(new WeekDisputed($confirmation->id, $employeeId, $ids['week_start']));

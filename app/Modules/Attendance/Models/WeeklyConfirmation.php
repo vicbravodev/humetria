@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 /**
  * A person's answer about one week of their record (criterio 5.2): pending, confirmed or disputed with the reason, with the
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $disputed_at
  * @property string|null $reason
  * @property string|null $credential_id
+ * @property string|null $badge_id The badge and PIN that answered at the center's tablet instead of a key (criterio 5.2, enmienda C).
  * @property string|null $digest
  * @property string|null $resolution_note
  * @property int|null $resolved_by
@@ -38,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'week_start', 'status', 'confirmed_at', 'disputed_at', 'reason', 'credential_id', 'digest', 'resolution_note', 'resolved_by', 'resolved_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'week_start', 'status', 'confirmed_at', 'disputed_at', 'reason', 'credential_id', 'badge_id', 'digest', 'resolution_note', 'resolved_by', 'resolved_at'])]
 #[UseFactory(WeeklyConfirmationFactory::class)]
 final class WeeklyConfirmation extends Model
 {
@@ -52,6 +54,9 @@ final class WeeklyConfirmation extends Model
     /** What an answer of the person clears: the resolution of a dispute is about the answer before it. */
     public const array NO_RESOLUTION = ['resolution_note' => null, 'resolved_by' => null, 'resolved_at' => null];
 
+    /** What a week back to pending no longer carries: who signed the answer, a key or a badge. */
+    public const array NO_SIGNER = ['credential_id' => null, 'badge_id' => null];
+
     /** The row of a person's week, created pending when there is none, locked until the transaction ends. */
     public static function lockedFor(string $tenantId, string $employeeId, WeekPeriod $week): self
     {
@@ -59,6 +64,22 @@ final class WeeklyConfirmation extends Model
         self::query()->createOrFirst($keys, ['tenant_id' => $tenantId]);
 
         return self::query()->where($keys)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Who signs an answer, a key or a badge at the center's tablet: its columns, and its id as the log and the audit trail name it.
+     *
+     * @return array{columns: array{credential_id: string|null, badge_id: string|null}, ids: array<string, string>}
+     *
+     * @throws InvalidArgumentException unless exactly one is given
+     */
+    public static function signer(?string $credentialId, ?string $badgeId): array
+    {
+        return match (true) {
+            $credentialId !== null && $badgeId === null => ['columns' => ['credential_id' => $credentialId, 'badge_id' => null], 'ids' => ['key_id' => $credentialId]],
+            $badgeId !== null && $credentialId === null => ['columns' => ['credential_id' => null, 'badge_id' => $badgeId], 'ids' => ['badge_id' => $badgeId]],
+            default => throw new InvalidArgumentException('An answer is signed by a key or by a badge, never both nor neither.'),
+        };
     }
 
     /**

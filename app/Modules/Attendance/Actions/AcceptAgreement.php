@@ -10,19 +10,27 @@ use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 /**
- * Records that a person accepted the version of the agreement they read, with the key that signed it, and when (criterio
- * 5.1): before their first mark, and again when the text changes. Only the current version: a person who read an older one
+ * Records that a person accepted the version of the agreement they read, with the key that signed it or, at the center's
+ * tablet, their badge and PIN (exactly one), and when (criterio 5.1): before their first mark, and again when the text changes. Only the current version: a person who read an older one
  * reads the new one first. Accepting a version again keeps the first acceptance.
  */
 final readonly class AcceptAgreement
 {
     public function __construct(private CurrentTenant $tenant, private CurrentAgreement $agreement) {}
 
-    /** @throws AgreementOutdated when `$version` is not the company's current agreement */
-    public function handle(string $employeeId, string $credentialId, int $version): AgreementAcceptance
+    /**
+     * @throws AgreementOutdated when `$version` is not the company's current agreement
+     * @throws InvalidArgumentException unless exactly one of a key or a badge signed it
+     */
+    public function handle(string $employeeId, ?string $credentialId, int $version, ?string $badgeId = null): AgreementAcceptance
     {
+        if (($credentialId === null) === ($badgeId === null)) {
+            throw new InvalidArgumentException('An acceptance is signed by a key or by a badge, never both nor neither.');
+        }
+
         $agreement = $this->agreement->get();
 
         if ($agreement->version !== $version) {
@@ -40,10 +48,11 @@ final readonly class AcceptAgreement
             'agreement_id' => $agreement->id,
             'employee_id' => $employeeId,
             'credential_id' => $credentialId,
+            'badge_id' => $badgeId,
             'accepted_at' => CarbonImmutable::now(),
         ]);
 
-        Log::info('attendance.agreement_accepted', ['acceptance_id' => $acceptance->id, 'employee_id' => $employeeId, 'key_id' => $credentialId, 'version' => $version]);
+        Log::info('attendance.agreement_accepted', ['acceptance_id' => $acceptance->id, 'employee_id' => $employeeId, ...($badgeId === null ? ['key_id' => $credentialId] : ['badge_id' => $badgeId]), 'version' => $version]);
 
         return $acceptance;
     }
