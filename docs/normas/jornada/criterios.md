@@ -375,9 +375,8 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **Reporte** (6.1): además de lo listado, cada día dice qué se corrigió (hora reemplazada, marca anulada o agregada,
     quién la pidió y su motivo) y si la semana se confirmó con su huella; las horas se reparten con el horario vigente al
     generarlo. En pantalla se muestra un periodo de **hasta 93 días**; uno de 94 a 366 días se ofrece solo en CSV, que
-    acepta **hasta 366 días** (ambos valores en `config/attendance.php`). Ver el reporte en pantalla (con cualquier
-    página, búsqueda o filtro, una vez por persona, centro y periodo cada 30 minutos) y cada descarga van a la bitácora;
-    ofrecer solo el CSV no lee marcas y no se anota.
+    acepta **hasta 366 días** (ambos valores en `config/attendance.php`). Ver el reporte en pantalla (su primera página,
+    sin búsqueda) y cada descarga van a la bitácora; ofrecer solo el CSV no lee marcas y no se anota.
   - **Centro en campo** (4.1, 4.5, 5.3), 2026-11-16, decisión del usuario: la política sigue siendo una por empresa y
     cada centro solo elige su modo; «Campo» es un método propio, no «remoto» (que es teletrabajo, NOM-037). Con buena
     ubicación cuenta como Fuerte (aprobado por el usuario); sin ubicación utilizable baja a Media (propuesta del

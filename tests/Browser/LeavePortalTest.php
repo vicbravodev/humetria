@@ -284,7 +284,6 @@ it('tells the person in usted that days before they were hired cannot be asked (
         ->click('[data-state="open"] [data-day="2026-11-05"] button')
         ->assertScript(calendarClosed(), true)
         ->assertSee('Esas fechas son anteriores a su ingreso.')
-        ->screenshot(filename: 'leave-before-hire-portal')
         ->assertNoJavaScriptErrors();
 });
 

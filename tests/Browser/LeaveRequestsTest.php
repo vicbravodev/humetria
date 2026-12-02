@@ -190,7 +190,6 @@ it('tells RH that nobody can have been away before they were hired (criterio C-0
         ->assertSee('anteriores al ingreso de la persona')
         // An error under one day does not push the other: both fields stay on the same line.
         ->assertScript('() => document.querySelector("#record-starts-on").getBoundingClientRect().top === document.querySelector("#record-ends-on").getBoundingClientRect().top', true)
-        ->screenshot(filename: 'leave-before-hire-panel')
         ->assertNoJavaScriptErrors();
 });
 
@@ -206,7 +205,6 @@ it('refuses to cancel days a settled finiquito already paid, saying so (criterio
         ->press('Cancelar solicitud')
         ->click('[role=dialog] button:has-text("Sí, cancelar solicitud")')
         ->assertSee('Esta solicitud ya no se puede cancelar.')
-        ->screenshot(filename: 'leave-cancel-after-settlement')
         ->assertNoJavaScriptErrors();
 
     expect($request->fresh()?->status->value)->toBe('approved');

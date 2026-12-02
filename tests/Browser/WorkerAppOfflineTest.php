@@ -272,7 +272,7 @@ it('asks a remote person for neither the camera nor the location to be ready wit
     accessible(openPath($page, '/me/acme/punch')->waitForText('Salir a comer')->press('¿Puedo marcar sin internet?')->waitForText('Listo para marcar sin internet')
         ->assertSee('Su empresa activó marcar sin internet')
         ->assertDontSee('la cámara')
-        ->assertDontSee('la ubicación'), 1)->screenshot(filename: 'remote-ready');
+        ->assertDontSee('la ubicación'), 1);
 });
 
 it('says how ready the phone is: few tickets, none, and ready', function (): void {
