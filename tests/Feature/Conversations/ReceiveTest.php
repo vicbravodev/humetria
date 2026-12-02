@@ -433,3 +433,16 @@ it('keeps the id a message already has when a status by our id names another', f
     expect($message->refresh()->provider_message_id)->toBe('wamid.OUT')
         ->and($message->status)->toBe(MessageStatus::Delivered);
 });
+
+it('leaves a failed automatic reply for the staff to retry when its only attempt broke, but never one already sent', function (): void {
+    $broken = autoReply();
+    $sent = ConversationMessage::factory()->for($broken->conversation)->create(['direction' => MessageDirection::Outbound, 'automatic' => true, 'status' => MessageStatus::Sent]);
+
+    (new SendAutoReply($broken->id))->failed();
+    (new SendAutoReply($sent->id))->failed();
+    (new SendAutoReply('2b0f1c9e-4c8d-4a5e-9f3a-1d2e3f4a5b6c'))->failed();
+
+    expect($broken->refresh()->status)->toBe(MessageStatus::Failed)
+        ->and($broken->failure_cause)->toBe(FailureCause::UnknownError)
+        ->and($sent->refresh()->status)->toBe(MessageStatus::Sent);
+});

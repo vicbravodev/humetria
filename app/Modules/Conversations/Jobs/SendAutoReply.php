@@ -52,6 +52,17 @@ final class SendAutoReply implements ShouldQueue
         ]);
     }
 
+    /** Its only attempt broke (or timed out): it must not stay pending; whether it reached the person is unknown, so only by hand. */
+    public function failed(): void
+    {
+        $failed = ConversationMessage::query()->whereKey($this->messageId)->where('status', MessageStatus::Pending)
+            ->update(['status' => MessageStatus::Failed, 'failure_cause' => FailureCause::UnknownError]);
+
+        if ($failed > 0) {
+            Log::warning('conversation.auto_reply_failed', ['message_id' => $this->messageId, 'cause' => FailureCause::UnknownError->value]);
+        }
+    }
+
     /** A status of Meta may have arrived (by our id) while the send was out: it is never taken back. */
     private function keep(SendOutcome $outcome): void
     {
