@@ -27,12 +27,8 @@ export default function ConversationComposer({
     const { errors } = usePage().props;
     const { data, setData, processing } = draft;
     const send = useConversationSend(conversationId, draft);
-    // The caption and a refused retry are the server's names, not the draft's.
-    const error =
-        draft.errors.body ??
-        draft.errors.file ??
-        errors['caption'] ??
-        errors['retry'];
+    // The caption is the server's name, not the draft's.
+    const error = draft.errors.body ?? draft.errors.file ?? errors['caption'];
 
     return (
         <form

@@ -62,7 +62,7 @@ export default function ConversationRefused({
                             {resume.refusal}
                         </p>
                     )}
-                    <InputError message={errors['resume'] ?? errors['retry']} />
+                    <InputError message={errors['resume']} />
                 </>
             )}
         </div>
