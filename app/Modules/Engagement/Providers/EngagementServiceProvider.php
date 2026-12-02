@@ -9,7 +9,6 @@ use App\Modules\Engagement\Contracts\EngagementStanding;
 use App\Modules\Engagement\Events\SurveyClosed;
 use App\Modules\Engagement\Listeners\CancelOnDeactivation;
 use App\Modules\Engagement\Listeners\FallBackToMail;
-use App\Modules\Engagement\Listeners\MailUndeliveredNotice;
 use App\Modules\Engagement\Listeners\NotifyManagers;
 use App\Modules\Engagement\Listeners\QueueCommentSummaries;
 use App\Modules\Engagement\Support\ClimateWorkerSection;
@@ -21,7 +20,6 @@ use App\Modules\Engagement\Support\SurveyWorkerSection;
 use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -65,6 +63,5 @@ final class EngagementServiceProvider extends ServiceProvider
         Event::listen(SurveyClosed::class, QueueCommentSummaries::class);
         Event::listen(SurveyClosed::class, NotifyManagers::class);
         Event::listen(WhatsAppMessageFailed::class, FallBackToMail::class);
-        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
     }
 }

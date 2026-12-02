@@ -35,6 +35,7 @@ describe('pendingTabs', () => {
                 'complaints',
                 'telework',
                 'screenings',
+                'channels',
             ].map(pendingToolLabel),
         ).toEqual([
             'Vacaciones',
@@ -45,6 +46,7 @@ describe('pendingTabs', () => {
             'Quejas',
             'NOM-037',
             'Guía I',
+            'Canales',
         ]);
     });
 

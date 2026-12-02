@@ -6,6 +6,7 @@ namespace App\Modules\Onboarding\Actions;
 
 use App\Modules\Onboarding\Enums\DocumentStatus;
 use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Jobs\SendOnboardingDocuments;
 use App\Modules\Onboarding\Models\DocumentRequirement;
 use App\Modules\Onboarding\Models\OnboardingDocument;
 use App\Modules\Onboarding\Models\OnboardingFile;
@@ -23,7 +24,8 @@ use RuntimeException;
  * Opens the onboarding file of an active person of the current company: one document to hand in for each requirement of the
  * catalog that is still active, and, when they were hired through Reclutamiento, the CV of the application, already
  * accepted. A person with a file in progress keeps it: a second opening (a retried job, two clicks) finds the same one.
- * Opened on its own when someone joins a work center (OpenOnHire), by hand for whoever has none (a union's roster).
+ * Opened on its own when someone joins a work center (OpenOnHire), by hand for whoever has none (a union's roster). A new
+ * file asks the person for its documents 5 minutes later (criterio C-17): on a hire, the invitation to the portal goes first.
  */
 final readonly class OpenOnboardingFile
 {
@@ -59,6 +61,7 @@ final readonly class OpenOnboardingFile
             return self::inProgress($employeeId);
         }
 
+        SendOnboardingDocuments::dispatch($tenantId, $file->id)->delay(now()->addMinutes(5));
         Log::info('onboarding.file_opened', ['file_id' => $file->id, 'employee_id' => $employeeId, 'documents' => OnboardingDocument::query()->where('onboarding_file_id', $file->id)->count(), 'by' => $by]);
 
         return $file;

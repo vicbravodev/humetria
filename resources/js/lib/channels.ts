@@ -52,6 +52,22 @@ export function needsConsent(
     );
 }
 
+/**
+ * What the page says when WhatsApp is on with words of another version (paused until the owner accepts the current ones),
+ * in the approved words; null otherwise, or while WhatsApp is off for the whole platform.
+ */
+export function whatsAppPausedNotice(page: CompanyChannelsPage): string | null {
+    const current = page.channels.find((row) => row.channel === 'whatsapp');
+    const paused =
+        page.whatsAppAvailable &&
+        current?.enabled === true &&
+        current.consentVersion !== page.consent.version;
+
+    return paused
+        ? 'WhatsApp en pausa: acepta el texto nuevo para volver a escribirle a tu gente por WhatsApp.'
+        : null;
+}
+
 /** What is sent: explicit yes and no for each channel, a preferred channel that is on, and the cap or nothing. */
 export function channelsPayload(choice: ChannelChoice): ChannelsPayload {
     const preferred =

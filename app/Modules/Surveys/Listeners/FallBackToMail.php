@@ -11,6 +11,7 @@ use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Surveys\Enums\ApplicationStatus;
 use App\Modules\Surveys\Enums\InvitationStatus;
+use App\Modules\Surveys\Enums\SurveyMessage;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Models\Survey;
 use App\Modules\Surveys\Support\InvitationComposer;
@@ -33,6 +34,9 @@ final class FallBackToMail implements ShouldQueue
 {
     private const array TYPES = [InvitationReference::SURVEY_INVITATION_ANONYMOUS, InvitationReference::SURVEY_INVITATION_IDENTIFIED]; // @pest-mutate-ignore: RemoveArrayItem
 
+    /** The templates of the messages that resend a link the person already holds. */
+    private const array KEPT_LINK = ['custom_survey_reminder_anonymous_v1', 'custom_survey_reminder_identified_v1', 'custom_survey_extended_v1'];
+
     public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /** @var list<int> */
@@ -41,6 +45,14 @@ final class FallBackToMail implements ShouldQueue
     public function handle(WhatsAppMessageFailed $event): void
     {
         if (! self::ours($event)) {
+            return;
+        }
+
+        // A reminder, or the news of a later last day, by WhatsApp went to someone the invitation reached there: they still hold
+        // that link, which a rotation would kill for a second mail.
+        if (in_array($event->invitation->template, self::KEPT_LINK, true)) {
+            Log::info('surveys.fallback_unneeded', ['invitation_id' => $event->invitation->id]);
+
             return;
         }
 
@@ -97,7 +109,7 @@ final class FallBackToMail implements ShouldQueue
         }
 
         $survey = Survey::query()->findOrFail($application->survey_id);
-        Notification::routes(['mail' => $mail['mail']])->notify(resolve(InvitationComposer::class)->compose($invitation, $application, $survey, $person, $token, false));
+        Notification::routes(['mail' => $mail['mail']])->notify(resolve(InvitationComposer::class)->compose($invitation, $application, $survey, $person, $token, SurveyMessage::Invitation));
         Log::info('surveys.fallback_sent', ['invitation_id' => $invitation->id, 'cause' => $event->cause->value]);
     }
 

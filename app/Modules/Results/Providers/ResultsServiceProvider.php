@@ -9,14 +9,12 @@ use App\Modules\Results\Contracts\AnswerDistributions;
 use App\Modules\Results\Contracts\EvaluationResults;
 use App\Modules\Results\Contracts\RiskResults;
 use App\Modules\Results\Contracts\SmallGroups;
-use App\Modules\Results\Listeners\MailUndeliveredNotice;
 use App\Modules\Results\Listeners\SendClosingSummary;
 use App\Modules\Results\Support\AnswerDistribution;
 use App\Modules\Results\Support\CompanyEvaluationResults;
 use App\Modules\Results\Support\CompanyRiskResults;
 use App\Modules\Results\Support\GroupMinimum;
 use App\Modules\Results\Support\SupportWorkerSection;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -37,7 +35,6 @@ final class ResultsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(CampaignClosed::class, SendClosingSummary::class);
-        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
 
         // Per link, so a board room can open one at once; a cap per address keeps anyone from trying links in bulk.
         // The link is hashed: a key never holds it.

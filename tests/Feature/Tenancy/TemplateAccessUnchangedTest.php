@@ -135,7 +135,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.recruitment.applications.move', 'tenant.recruitment.applications.reject', 'tenant.recruitment.applications.store',
         'tenant.recruitment.candidates.show', 'tenant.recruitment.candidates.files.show', 'tenant.recruitment.candidates.internal',
         'tenant.recruitment.candidates.employees', 'tenant.recruitment.vacancies.kits.update',
-        'tenant.recruitment.applications.interviews.store', 'tenant.recruitment.applications.interviews.update',
+        'tenant.recruitment.applications.interviews.store', 'tenant.recruitment.applications.interviews.update', 'tenant.recruitment.applications.interviews.cancel',
         'tenant.recruitment.applications.scorecards.store',
         'tenant.recruitment.offers.index', 'tenant.recruitment.offers.store', 'tenant.recruitment.offers.revise', 'tenant.recruitment.offers.approve',
         'tenant.recruitment.offers.send', 'tenant.recruitment.offers.withdraw', 'tenant.recruitment.offers.answer', 'tenant.recruitment.offers.letter',
@@ -167,7 +167,7 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
     $ownerOnly = [
         'tenant.brand.app.update', 'tenant.brand.app-icon.destroy', 'tenant.brand.color.update', 'tenant.brand.edit', 'tenant.brand.logo-dark.destroy', 'tenant.brand.logo.destroy', 'tenant.brand.logos.update',
         'tenant.brand.mail.update', 'tenant.brand.reply-to.resend',
-        'tenant.channels.edit', 'tenant.channels.update', 'tenant.first-steps.hide', 'tenant.first-steps.show', 'tenant.first-steps.welcome', 'tenant.members.destroy',
+        'tenant.channels.edit', 'tenant.channels.notices.update', 'tenant.channels.update', 'tenant.first-steps.hide', 'tenant.first-steps.show', 'tenant.first-steps.welcome', 'tenant.members.destroy',
         'tenant.members.index', 'tenant.members.invitations.cancel', 'tenant.members.invitations.create',
         'tenant.members.invitations.resend', 'tenant.members.invitations.store', 'tenant.members.update', 'tenant.plan',
         'tenant.members.permissions.edit', 'tenant.members.permissions.update', 'tenant.roles.create', 'tenant.roles.destroy',

@@ -5,13 +5,11 @@ declare(strict_types=1);
 use App\Modules\Attendance\Actions\ResolveDispute;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Jobs\SendDisputeAnswer;
-use App\Modules\Attendance\Listeners\MailUndeliveredNotice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Notifications\DisputeAnswered;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
@@ -43,7 +41,7 @@ function resolveAnaDispute(object $test): WeeklyConfirmation
 it('queues the notice in the company once RH resolves the dispute, after the commit, with two more tries after a mail hiccup', function (): void {
     resolveAnaDispute($this);
 
-    Queue::assertPushed(SendDisputeAnswer::class, fn (SendDisputeAnswer $job): bool => $job->tenantId === $this->tenant->id && $job->confirmationId === $this->week->id && ! $job->mailOnly
+    Queue::assertPushed(SendDisputeAnswer::class, fn (SendDisputeAnswer $job): bool => $job->tenantId === $this->tenant->id && $job->confirmationId === $this->week->id
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
@@ -56,7 +54,7 @@ it('tells the person by WhatsApp that their dispute was answered, with no detail
         ->and(SentNotice::query()->sole()->route_name)->toBe('attendance.device.week.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($this->week->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(DisputeAnswered::class, 0);
+    Notification::assertSentOnDemandTimes(DisputeAnswered::class, 1);
 });
 
 it('mails who has no mobile, as usted, that it was answered and where to see it, with nothing of the dispute', function (): void {
@@ -86,7 +84,6 @@ it('tells nobody of a week still disputed, one confirmed since, a person who lef
     $arrange($this);
 
     app()->call([new SendDisputeAnswer($this->tenant->id, $this->week->id), 'handle']);
-    app()->call([new SendDisputeAnswer($this->tenant->id, $this->week->id, mailOnly: true), 'handle']);
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
@@ -114,13 +111,14 @@ it('finds nothing with an id that is no week', function (): void {
     Notification::assertNothingSent();
 });
 
-it('mails the answer when its WhatsApp could not be delivered', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
     resolveAnaDispute($this);
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'attendance_dispute_answered_v1', $this->week->id, $this->ana->id));
 
-    Queue::assertPushed(SendDisputeAnswer::class, fn (SendDisputeAnswer $job): bool => $job->confirmationId === $this->week->id && $job->mailOnly);
-    app()->call([new SendDisputeAnswer($this->tenant->id, $this->week->id, mailOnly: true), 'handle']);
+    app()->call([new SendDisputeAnswer($this->tenant->id, $this->week->id), 'handle']);
+    failWhatsAppNotices();
 
-    expect(whatsAppNotices())->toBe([]);
+    // Only the notice the action queued: nothing asks for the mail again.
+    Queue::assertPushed(SendDisputeAnswer::class, 1);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(DisputeAnswered::class, 1);
 });

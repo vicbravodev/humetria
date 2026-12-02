@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Messaging\Contracts\ChannelConsent;
 use App\Modules\Tenancy\Actions\UpdateCompanyChannels;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Http\Controllers\CompanyChannelsController;
@@ -32,7 +33,7 @@ function whatsAppRow(Tenant $tenant): ?TenantChannel
 }
 
 it('shows the owner the channels with their defaults, the words to accept and the extra cost (CUJ 1)', function (): void {
-    config(['billing.whatsapp.costs' => [['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 100_000]], 'billing.whatsapp.margin_percent' => 30]);
+    config(['billing.whatsapp.costs' => [['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 100_000], ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 500_000, 'category' => 'MARKETING']], 'billing.whatsapp.margin_percent' => 30]);
 
     $this->actingAs($this->owner)->get(route('tenant.channels.edit', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tenancy/channels')
@@ -44,7 +45,7 @@ it('shows the owner the channels with their defaults, the words to accept and th
         ->where('hasPlan', true)
         ->where('consent.version', config('whatsapp.consent.version'))
         ->where('consent.text', str_replace('{empresa}', 'Autopartes del Bajío', config('whatsapp.consent.text')))
-        ->where('costNotice', "WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a \$0.13\u{A0}MXN más IVA.")
+        ->where('costNotice', "WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a \$0.13\u{A0}MXN más IVA; los avisos e invitaciones que Meta clasifica como marketing, a \$0.65\u{A0}MXN más IVA.")
         ->where('whatsAppQuota', ['used' => 0, 'quota' => 1000])
         // What one message costs, so each cap the owner picks says the most it would cost in the month.
         ->where('whatsAppPrice', ['micros' => 130_000, 'currency' => 'MXN']));
@@ -236,4 +237,24 @@ it('still checks the function, the plan and the words when the version changed, 
     config(['whatsapp.enabled' => false]);
 
     $this->actingAs($this->owner)->put(route('tenant.channels.update', $this->tenant), channelsForm())->assertSessionHasErrors('whatsapp_enabled');
+});
+
+it('asks the owner to accept the words that cover the notices of procedures, version 2026-12-01', function (): void {
+    $fresh = require base_path('config/whatsapp.php');
+
+    expect($fresh['consent']['version'])->toBe('2026-12-01')
+        ->and($fresh['consent']['text'])->toBe('Declaro que las personas cuyo celular {empresa} registra en Humetría aceptaron recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia, vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.');
+});
+
+it('pauses the WhatsApp of a company that accepted the words of 2026-11-18 until the owner accepts the new ones', function (): void {
+    config(['whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    TenantChannelFactory::new()->for($this->tenant)->whatsAppEnabled()->create(['consent_wording_version' => '2026-11-18']);
+
+    expect(app(ChannelConsent::class)->canSend($this->tenant->id, 'whatsapp', '+528186875767'))->toBeFalse();
+
+    // The form compares the version the company accepted with the current one (`needsConsent`) and asks for the words again.
+    $this->actingAs($this->owner)->get(route('tenant.channels.edit', $this->tenant))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('channels.1.consentVersion', '2026-11-18')
+        ->where('consent.version', '2026-12-01'));
+    $this->actingAs($this->owner)->put(route('tenant.channels.update', $this->tenant), channelsForm(['consent_accepted' => false]))->assertSessionHasErrors('consent_accepted');
 });

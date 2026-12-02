@@ -25,10 +25,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property FileStatus $status
  * @property int|null $opened_by_user_id
  * @property CarbonImmutable|null $completed_at
+ * @property int $documents_reminders
+ * @property CarbonImmutable|null $documents_reminded_at
+ * @property CarbonImmutable|null $first_day_reminded_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'status', 'opened_by_user_id', 'completed_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'status', 'opened_by_user_id', 'completed_at', 'documents_reminders', 'documents_reminded_at', 'first_day_reminded_at'])]
 #[UseFactory(OnboardingFileFactory::class)]
 final class OnboardingFile extends Model
 {
@@ -59,6 +62,9 @@ final class OnboardingFile extends Model
         return [
             'status' => FileStatus::class,
             'completed_at' => 'immutable_datetime',
+            'documents_reminders' => 'integer',
+            'documents_reminded_at' => 'immutable_datetime',
+            'first_day_reminded_at' => 'immutable_datetime',
         ];
     }
 }

@@ -14,7 +14,6 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\ApprovalChain;
-use App\Modules\Expenses\Support\BusinessDays;
 use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\RequestLock;
 use App\Modules\Leave\Contracts\Absences;
@@ -22,6 +21,7 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Data\MemberSummary;
+use App\Support\BusinessDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Context;
@@ -250,7 +250,7 @@ final readonly class RouteRequests
         }
 
         Log::info('expenses.request_moved', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'from_employee_id' => $from, 'reason' => $why->value, 'approver_employee_id' => $request->approver_employee_id, 'status' => $request->status->value]);
-        $this->notifier->moved($request);
+        $this->notifier->moved($request, overnight: true);
 
         return true;
     }

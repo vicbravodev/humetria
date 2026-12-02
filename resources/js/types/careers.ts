@@ -180,6 +180,8 @@ export type CandidateStatusProps = {
     } | null;
     /** The day they left the talent pool, while they are out of it. */
     talentPoolLeftOn: string | null;
+    /** Whether they have a mobile (never which) and accept the notices by WhatsApp. */
+    whatsApp: { hasMobile: boolean; given: boolean; url: string };
     urls: { data: string; ai: string };
 };
 

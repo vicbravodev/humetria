@@ -38,10 +38,17 @@ return [
     | costo × (1 + margen), y cada línea de uso guarda las dos cifras. Supuesto por confirmar (Victor, antes de la Fase 3): la tarifa de Meta
     | para plantillas UTILITY en México (0.17 MXN) y el margen (30 %); si ya la tiene, antes del commit 8.
     | La cuota mensual por plan está en `versions.{versión}.plans.{plan}.quotas.whatsapp` (supuesto por confirmar: 1000 mensajes); sin plan, 0.
+    | Cada entrada es de una categoría de plantilla de Meta (UTILITY, MARKETING, AUTHENTICATION): un mensaje se cobra a la de la suya.
     */
     'whatsapp' => [
         'margin_percent' => 30,
-        'costs' => [['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000]],
+        'costs' => [
+            ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000, 'category' => 'UTILITY'],
+            // Supuesto por confirmar (Victor): tarifa de marketing de Meta en México.
+            ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 750_000, 'category' => 'MARKETING'],
+            // Supuesto por confirmar (Victor): tarifa de autenticación de Meta en México.
+            ['from' => '2026-07-01', 'currency' => 'MXN', 'unit_cost_micros' => 170_000, 'category' => 'AUTHENTICATION'],
+        ],
     ],
 
     /* Días antes del corte en que se avisa el próximo importe y la pérdida del descuento; días después de emitido en que un saldo se da por vencido. */

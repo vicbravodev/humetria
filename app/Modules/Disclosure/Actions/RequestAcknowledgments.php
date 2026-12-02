@@ -12,9 +12,9 @@ use App\Modules\Disclosure\Models\Acknowledgment;
 use App\Modules\Disclosure\Models\Document;
 use App\Modules\Disclosure\Models\DocumentCenter;
 use App\Modules\Disclosure\Support\PolicyStanding;
-use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +32,7 @@ final readonly class RequestAcknowledgments
 {
     private const int CHUNK = 500;
 
-    public function __construct(private CurrentTenant $tenant, private Roster $roster, private PolicyStanding $standing, private MailQuota $mail, private ChannelPicker $channels) {}
+    public function __construct(private CurrentTenant $tenant, private Roster $roster, private PolicyStanding $standing, private MailQuota $mail, private PortalNotices $notices) {}
 
     /**
      * @return int How many new requests were made.
@@ -98,35 +98,40 @@ final readonly class RequestAcknowledgments
     }
 
     /**
-     * Those the company reaches are told, each by their channel (the job decides it with PortalNotices); the rest are left to RH's
-     * record of paper acknowledgments. The quota holds only who goes by mail (the upper bound; the night gives back the rest) and,
-     * when it does not fit, they are not mailed and the requests stay; who goes by WhatsApp is told anyway (its month is held per
+     * Those the company reaches are told: by mail whoever has an address, and besides by WhatsApp whoever the company writes there
+     * (decision 1; the job sends the WhatsApp with PortalNotices); the rest are left to RH's record of paper acknowledgments. The
+     * quota holds everyone with an address (the upper bound; the night gives back the rest) and, when it does not fit, nobody is
+     * mailed and the requests stay; who is reached by WhatsApp is told there anyway, without the mail (its month is held per
      * message).
      *
      * @param  list<string>  $employees
      */
     private function tell(string $documentId, array $employees): void
     {
+        $withMail = [];
         $byWhatsApp = [];
-        $byMail = [];
 
         foreach (array_chunk($employees, self::CHUNK) as $chunk) {
             $waiting = array_values(Acknowledgment::query()->where('document_id', $documentId)->whereIn('employee_id', $chunk)->whereNull('acknowledged_at')->get(['employee_id'])->map(fn (Acknowledgment $ack): string => $ack->employee_id)->all());
 
             foreach ($this->roster->findMany($waiting) as $person) {
-                if (isset($this->channels->route($person->email, $person->mobile)['whatsapp'])) {
+                if ($person->email !== null) {
+                    $withMail[] = $person->id;
+                }
+
+                if ($this->notices->reachesByWhatsApp($person->id, $person->mobile, SendPolicyReminder::TEMPLATE)) {
                     $byWhatsApp[] = $person->id;
-                } elseif ($person->email !== null) {
-                    $byMail[] = $person->id;
                 }
             }
         }
 
-        if ($byMail !== [] && ! $this->mail->tryReserve(count($byMail))) {
-            Log::info('disclosure.acknowledgment_mail_withheld', ['document_id' => $documentId, 'employees' => count($byMail)]);
-            $byMail = [];
+        $mail = $withMail === [] || $this->mail->tryReserve(count($withMail));
+
+        if (! $mail) {
+            Log::info('disclosure.acknowledgment_mail_withheld', ['document_id' => $documentId, 'employees' => count($withMail)]);
         }
 
-        array_map(fn (string $id) => SendPolicyReminder::remind($this->tenant->id(), $id), [...$byWhatsApp, ...$byMail]);
+        $told = $mail ? array_unique([...$withMail, ...$byWhatsApp]) : $byWhatsApp;
+        array_map(fn (string $id) => SendPolicyReminder::remind($this->tenant->id(), $id, $mail), $told);
     }
 }

@@ -7,11 +7,11 @@ use App\Modules\Messaging\Data\SendOutcome;
 
 mutates(FailureCause::class, SendOutcome::class);
 
-it('has the sixteen causes of the design', function (): void {
+it('has the seventeen causes of the design', function (): void {
     expect(array_map(fn (FailureCause $cause): string => $cause->value, FailureCause::cases()))->toBe([
         'invalid_token', 'template_not_approved', 'no_whatsapp_account', 'outside_window', 'rate_limited', 'server_error',
         'timed_out', 'retries_exhausted', 'spam_limited', 'ecosystem_blocked', 'opted_out', 'invitation_closed', 'paused',
-        'disabled', 'unresolved', 'unknown_error',
+        'disabled', 'unresolved', 'unknown_error', 'marketing_limited',
     ]);
 });
 
@@ -25,7 +25,7 @@ it('falls back to mail only after the definitive failures of rule 9', function (
     $falls = array_filter(FailureCause::cases(), fn (FailureCause $cause): bool => $cause->fallsBackToMail());
 
     expect(array_values(array_map(fn (FailureCause $cause): string => $cause->value, $falls)))
-        ->toBe(['invalid_token', 'template_not_approved', 'no_whatsapp_account', 'retries_exhausted', 'opted_out']);
+        ->toBe(['invalid_token', 'template_not_approved', 'no_whatsapp_account', 'retries_exhausted', 'opted_out', 'marketing_limited']);
 });
 
 it('is accepted with the id of the provider, or failed with a cause', function (): void {

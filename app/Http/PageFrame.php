@@ -39,6 +39,7 @@ final class PageFrame
         'worker-access/key', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/not-me', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/proof', // @pest-mutate-ignore: RemoveArrayItem
+        'worker-access/notices', // @pest-mutate-ignore: RemoveArrayItem
         'compensation/shared-report', // @pest-mutate-ignore: RemoveArrayItem
         'telework/applies', // @pest-mutate-ignore: RemoveArrayItem
         'telework/write', // @pest-mutate-ignore: RemoveArrayItem

@@ -31,7 +31,7 @@ final class ScorecardRequest extends FormRequest
         }
 
         $id = $this->route('interview');
-        $this->interview = is_string($id) ? Interview::query()->whereKey($id)->first() : null;
+        $this->interview = is_string($id) ? Interview::query()->whereKey($id)->whereNull('cancelled_at')->first() : null;
 
         abort_if($this->interview === null || ! InterviewInterviewer::query()->where('interview_id', $this->interview->id)->where('interviewer_key', "user:{$user->id}")->exists(), 404);
 

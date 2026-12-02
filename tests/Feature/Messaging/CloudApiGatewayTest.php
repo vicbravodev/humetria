@@ -156,7 +156,7 @@ it('answers each Meta error with its cause', function (int $status, int $code, F
     [400, 131047, FailureCause::OutsideWindow],
     [429, 130429, FailureCause::RateLimited],
     [400, 131048, FailureCause::SpamLimited],
-    [400, 131049, FailureCause::EcosystemBlocked],
+    [400, 131049, FailureCause::MarketingLimited],
     [500, 131000, FailureCause::ServerError],
     [400, 424242, FailureCause::UnknownError],
 ]);

@@ -33,6 +33,7 @@ it('opens the form of a new application, by open link and by roster', function (
         ->assertSee('Mínimo de 5 por grupo.')
         ->click('Por plantilla')
         ->assertSee('A quién se invita')
+        ->assertSee('Los recordatorios salen por el mismo canal que su invitación, solo a quien no ha contestado.')
         ->click('Por centro y área')
         ->assertSee('Centros de trabajo')
         ->assertNoJavaScriptErrors();

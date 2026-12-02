@@ -15,17 +15,28 @@ uses(TestCase::class);
 
 mutates(TemplateRegistry::class);
 
-it('registers the two invitation templates as UTILITY in es_MX, with the variables of their text in order', function (string $key): void {
+it('registers the two invitation templates in es_MX with the category Meta gave them, and the variables of their text in order', function (string $key, TemplateCategory $category): void {
     $template = (new TemplateRegistry)->get($key);
 
     expect($template->key)->toBe($key)
         ->and($template->language)->toBe('es_MX')
-        ->and($template->category)->toBe(TemplateCategory::Utility)
+        ->and($template->category)->toBe($category)
         ->and($template->bodyVariables())->toBe(['empresa', 'fecha_limite'])
         ->and($template->bodyParameterCount)->toBe(2)
         ->and($template->footer)->toBe('Humetria')
         ->and($template->isPending())->toBeFalse();
-})->with(['survey_invite_v1', 'engagement_invite_v1']);
+})->with([
+    ['survey_invite_v1', TemplateCategory::Utility],
+    ['engagement_invite_v1', TemplateCategory::Marketing],
+]);
+
+it('enables every registered template but proof_code_v1, which waits for Meta, and nothing it does not register', function (): void {
+    $registered = array_keys((new TemplateRegistry)->all());
+    $enabled = config()->array('whatsapp.templates.enabled');
+
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1'])
+        ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
+});
 
 it('keeps the approved texts of the catalog, word for word', function (): void {
     $registry = new TemplateRegistry;
@@ -72,10 +83,11 @@ it('has a template for each invitation type the modules register', function (): 
     $types = collect(app()->tagged(App\Modules\Messaging\Contracts\InvitationLinks::TAG))->map(fn (App\Modules\Messaging\Contracts\InvitationLinks $links): string => $links->type())->sort()->values()->all();
     $registry = new TemplateRegistry;
 
-    // A notice of the portal has one template per notice: its reference always names it, so it has no template of its type.
-    expect($types)->toBe(['campaign_participant', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link', 'worker_portal_notice'])
-        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, array_slice($types, 0, 5)))->toBe(['survey_invite_v1', 'engagement_invite_v1', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v2'])
-        ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class);
+    // A notice of the portal or to a candidate has one template per notice: its reference always names it, so it has no template of its type.
+    expect($types)->toBe(['campaign_participant', 'candidate_notice', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link', 'worker_portal_notice'])
+        ->and(array_map(fn (string $type): string => $registry->forInvitation($type)->key, ['campaign_participant', 'engagement_invitation', 'survey_invitation_anonymous', 'survey_invitation_identified', 'worker_access_link']))->toBe(['survey_invite_v1', 'engagement_invite_v2', 'custom_survey_invite_anonymous_v1', 'custom_survey_invite_identified_v1', 'worker_invite_v2'])
+        ->and(fn () => $registry->forInvitation('worker_portal_notice'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $registry->forInvitation('candidate_notice'))->toThrow(InvalidArgumentException::class);
 });
 
 it('builds worker_invite_v1 with the access button and the accented footer', function (): void {
@@ -136,6 +148,32 @@ function catalog(): array
         'attendance_week_to_confirm_v1' => [null, 'Hola, buen día. Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', ['Confirmar semana', $stop]],
         'leave_days_granted_v1' => [null, 'Hola, buen día. Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
         'leave_days_expiring_v1' => [null, 'Hola, buen día. Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
+        // Submitted on 2026-11-28 (`2026-11-28-whatsapp-plantillas-levantamiento.md`, D, E and F), as Meta holds them.
+        'custom_survey_reminder_anonymous_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta anónima de {{empresa}} sigue pendiente. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],
+        'custom_survey_reminder_identified_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta de {{empresa}} sigue pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],
+        'custom_survey_extended_v1' => [null, 'Hola, buen día. {{empresa}} amplió el plazo de su encuesta pendiente. Ahora puede contestarla hasta el {{fecha_limite}} con el mismo enlace personal.', ['Contestar', $stop]],
+        'expense_to_approve_v1' => [null, 'Hola, buen día. Tiene una solicitud de gastos de su equipo en {{empresa}} por {{monto}} que le toca responder. Puede hacerlo en su portal.', ['Responder', $stop]],
+        'expense_rejected_v1' => [null, 'Hola, buen día. {{empresa}} rechazó su solicitud de gastos por {{monto}}. El motivo está en su portal.', ['Ver solicitud', $stop]],
+        'expense_advance_released_v1' => [null, 'Hola, buen día. {{empresa}} liberó su anticipo de {{monto}}. Guarde sus comprobantes; tiene hasta el {{fecha}} para comprobarlo.', ['Ver mi anticipo', $stop]],
+        'expense_proof_due_v1' => [null, 'Hola, buen día. Su anticipo de {{monto}} en {{empresa}} debe comprobarse a más tardar el {{fecha}}. Puede subir sus comprobantes en su portal.', ['Subir comprobantes', $stop]],
+        'expense_proof_overdue_v1' => [null, 'Hola, buen día. Venció el plazo para comprobar su anticipo de {{monto}} en {{empresa}}. Si tiene sus comprobantes, súbalos cuanto antes en su portal.', ['Ver mi anticipo']],
+        'expense_receipt_rejected_v1' => [null, 'Hola, buen día. {{empresa}} rechazó un comprobante de su solicitud de gastos. Puede reemplazarlo o quitarlo en su portal; su solicitud sigue abierta.', ['Ver comprobante', $stop]],
+        'expense_approved_v1' => [null, 'Hola, buen día. {{empresa}} aprobó {{monto}} de su reembolso. Le avisaremos cuando quede pagado.', ['Ver solicitud', $stop]],
+        'expense_paid_v1' => [null, 'Hola, buen día. {{empresa}} registró el pago de su reembolso por {{monto}}. Puede ver el detalle en su portal.', ['Ver solicitud', $stop]],
+        'expense_return_due_v1' => [null, 'Hola, buen día. Tiene que devolver {{monto}} de su anticipo en {{empresa}}. Los detalles están en su portal.', ['Ver mi anticipo']],
+        'expense_settled_v1' => [null, 'Hola, buen día. Su anticipo de {{monto}} en {{empresa}} quedó liquidado por {{forma}}. Puede ver el detalle en su portal.', ['Ver mi anticipo', $stop]],
+        'application_update_v1' => [null, 'Hola, buen día. Hay novedades sobre su postulación a {{vacante}} en {{empresa}}. Puede consultarlas con su enlace.', ['Ver mi postulación', $stop]],
+        'interview_scheduled_v1' => [null, 'Hola, buen día. {{empresa}} le invita a una entrevista para {{vacante}} el {{fecha}} a las {{hora}}. Los detalles y la invitación para su calendario están en su correo y en su enlace.', ['Ver detalles', $stop]],
+        'interview_rescheduled_v1' => [null, 'Hola, buen día. Cambió la fecha de su entrevista para {{vacante}} en {{empresa}}: ahora es el {{fecha}} a las {{hora}}. Los detalles están en su enlace.', ['Ver detalles', $stop]],
+        'interview_cancelled_v1' => [null, 'Hola, buen día. {{empresa}} canceló su entrevista para {{vacante}} del {{fecha}}. Le avisaremos si hay una nueva fecha.', ['Ver detalles', $stop]],
+        'interview_reminder_v1' => [null, 'Hola, buen día. Le recordamos su entrevista para {{vacante}} en {{empresa}} mañana a las {{hora}}. Los detalles están en su enlace.', ['Ver detalles', $stop]],
+        'offer_sent_v1' => [null, 'Hola, buen día. {{empresa}} le envió una propuesta para {{vacante}}. Puede responderla antes del {{fecha}} desde su enlace personal.', ['Ver propuesta', $stop]],
+        'offer_expiring_v1' => [null, 'Hola, buen día. Su propuesta para {{vacante}} en {{empresa}} vence el {{fecha}}. Puede responderla con su enlace.', ['Ver propuesta', $stop]],
+        'onboarding_documents_v1' => [null, 'Hola, buen día. Para completar su ingreso a {{empresa}}, suba sus documentos en su portal.', ['Subir documentos', $stop]],
+        'onboarding_documents_reminder_v1' => [null, 'Hola, buen día. Le faltan {{cuantos}} documentos para completar su ingreso a {{empresa}}. Puede subirlos en su portal.', ['Subir documentos', $stop]],
+        'onboarding_document_rejected_v1' => [null, 'Hola, buen día. {{empresa}} necesita otra versión de uno de sus documentos de ingreso. El motivo está en su portal.', ['Ver documento', $stop]],
+        'contract_to_acknowledge_v1' => [null, 'Hola, buen día. {{empresa}} le pide leer su contrato y firmar el acuse en su portal.', ['Leer contrato']],
+        'first_day_reminder_v1' => [null, 'Hola, buen día. Le recordamos que su primer día en {{empresa}} es el {{fecha}}. Si tiene dudas, consulte su portal.', ['Ver mi portal', $stop]],
     ];
 }
 
@@ -143,6 +181,16 @@ function catalog(): array
 function unaccented(): array
 {
     return ['survey_invite_v1', 'seating_invite_v1', 'engagement_invite_v1', 'survey_reminder_v1', 'engagement_reminder_v1'];
+}
+
+/**
+ * The templates Meta took as MARKETING: the seven that are sent (decision 3 of the design) and the three invitations v1 that v2
+ * replaced (Meta, 2026-12-01). The rest stay UTILITY.
+ */
+function marketing(): array
+{
+    return ['trauma_invite_v1', 'leave_days_granted_v1', 'support_waiting_v1', 'telework_reminder_v1', 'telework_invite_v1', 'seating_questions_v1', 'engagement_feedback_v1',
+        'seating_invite_v1', 'engagement_invite_v1', 'worker_invite_v1'];
 }
 
 /** The notices whose button opens the short address of a page of the portal (`/m/{code}`). */
@@ -153,12 +201,17 @@ function portalNotices(): array
         'telework_invite_v1', 'telework_reminder_v1', 'telework_answered_v1', 'support_waiting_v1', 'attendance_correction_v1', 'access_link_v1',
         'key_registered_v1', 'attendance_mark_corrected_v1', 'attendance_dispute_answered_v1', 'attendance_missing_exit_v1',
         'attendance_week_to_confirm_v1', 'leave_days_granted_v1', 'leave_days_expiring_v1',
+        'expense_to_approve_v1', 'expense_rejected_v1', 'expense_advance_released_v1', 'expense_proof_due_v1', 'expense_proof_overdue_v1',
+        'expense_receipt_rejected_v1', 'expense_approved_v1', 'expense_paid_v1', 'expense_return_due_v1', 'expense_settled_v1',
+        'onboarding_documents_v1', 'onboarding_documents_reminder_v1', 'onboarding_document_rejected_v1', 'contract_to_acknowledge_v1',
+        'first_day_reminder_v1', 'application_update_v1', 'interview_scheduled_v1', 'interview_rescheduled_v1', 'interview_cancelled_v1',
+        'interview_reminder_v1', 'offer_sent_v1', 'offer_expiring_v1',
     ];
 }
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(32);
+        ->and(count((new TemplateRegistry)->all()))->toBe(57);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -170,21 +223,34 @@ it('writes each text of the catalog word for word, with its footer and its butto
         ->and($template->body)->toBe($body)
         ->and($template->footer)->toBe(in_array($key, unaccented(), true) ? 'Humetria' : 'Humetría')
         ->and($template->language)->toBe('es_MX')
-        ->and($template->category)->toBe(TemplateCategory::Utility)
+        ->and($template->category)->toBe(in_array($key, marketing(), true) ? TemplateCategory::Marketing : TemplateCategory::Utility)
         ->and(array_map(fn (TemplateButton $button): string => $button->text, $template->buttons))->toBe($buttons);
 })->with(array_keys(catalog()));
 
 it('gives the examples of the catalog to every variable', function (): void {
+    // Meta was shown another amount for the return of an advance: that template keeps its own.
+    $own = ['expense_return_due_v1' => ['monto' => '$350.00']];
+
     foreach ((new TemplateRegistry)->all() as $template) {
         if ($template instanceof TemplateDefinition) {
             expect($template->examples)->each->not->toBeEmpty();
-            expect(array_diff_assoc($template->examples, ['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14']))->toBe([]);
+            expect(array_diff_assoc($template->examples, [...['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina', 'cuantos' => '3', 'vacante' => 'Operador de montacargas', 'hora' => '10:30'], ...$own[$template->key] ?? []]))->toBe([], $template->key);
         }
     }
 });
 
-it('has the opt-out in every template that is not a code or a security notice', function (): void {
-    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1'];
+it('gives the examples Meta was shown', function (string $key, array $examples): void {
+    expect((new TemplateRegistry)->get($key)->examples)->toBe($examples);
+})->with([
+    'monto' => ['expense_paid_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$2,500.00']],
+    'monto of a return' => ['expense_return_due_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$350.00']],
+    'forma' => ['expense_settled_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina']],
+    'cuantos' => ['onboarding_documents_reminder_v1', ['empresa' => 'Industrias Ejemplo', 'cuantos' => '3']],
+    'vacante and hora' => ['interview_scheduled_v1', ['empresa' => 'Industrias Ejemplo', 'fecha' => 'lunes 16 de noviembre', 'vacante' => 'Operador de montacargas', 'hora' => '10:30']],
+]);
+
+it('has the opt-out in every template that is not a code, a security notice or a mandatory notice', function (): void {
+    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1', 'expense_proof_overdue_v1', 'expense_return_due_v1', 'contract_to_acknowledge_v1'];
 
     foreach (catalog() as $key => [, , $buttons]) {
         expect(in_array('Dejar de recibir', $buttons, true))->toBe(! in_array($key, $without, true));
@@ -214,6 +280,9 @@ it('points every notice of the portal at its short address, and nothing is pendi
         ->and($survey('trauma_invite_v1'))->toBe('https://humetria.com.mx/survey/{{1}}')
         ->and($survey('engagement_invite_v2'))->toBe('https://humetria.com.mx/engagement/{{1}}')
         ->and($survey('worker_invite_v2'))->toBe('https://humetria.com.mx/access/{{1}}')
+        ->and($survey('custom_survey_reminder_anonymous_v1'))->toBe('https://humetria.com.mx/s/r/{{1}}')
+        ->and($survey('custom_survey_reminder_identified_v1'))->toBe('https://humetria.com.mx/s/r/{{1}}')
+        ->and($survey('custom_survey_extended_v1'))->toBe('https://humetria.com.mx/s/r/{{1}}')
         ->and($registry->get('seating_invite_v2')->buttons[1]->url)->toBe('https://humetria.com.mx/privacy-notice');
 });
 
@@ -283,3 +352,21 @@ it('points every button URL at https, with the variable only at the end, as Meta
         }
     }
 });
+
+it('marks the templates Meta took as MARKETING, and the rest as UTILITY but the proof code', function (): void {
+    $categories = array_map(fn (TemplateDefinition|AuthenticationTemplate $template): TemplateCategory => $template->category, (new TemplateRegistry)->all());
+
+    expect(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Marketing)))->toEqualCanonicalizing(marketing())
+        ->and(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Authentication)))->toBe(['proof_code_v1'])
+        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 11);
+});
+
+it('names the category of a template by its key, UTILITY when there is no key or it is unknown', function (?string $key, TemplateCategory $category): void {
+    expect((new TemplateRegistry)->categoryOf($key))->toBe($category);
+})->with([
+    'marketing' => ['telework_invite_v1', TemplateCategory::Marketing],
+    'utility' => ['survey_invite_v1', TemplateCategory::Utility],
+    'authentication' => ['proof_code_v1', TemplateCategory::Authentication],
+    'no key' => [null, TemplateCategory::Utility],
+    'unknown' => ['nope_v9', TemplateCategory::Utility],
+]);

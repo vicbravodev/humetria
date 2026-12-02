@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Data;
 
 /**
- * The invitation (of Campaigns, Engagement, Surveys or WorkerAccess) a message belongs to, and the campaign or survey it is for. The invitation
+ * The invitation (of Campaigns, Engagement, Surveys, WorkerAccess or Recruitment) a message belongs to, and the campaign or survey it is for. The invitation
  * already names the person and has no key to any answer, so this link adds no risk to anonymity.
  */
 final readonly class InvitationReference
@@ -24,6 +24,9 @@ final readonly class InvitationReference
 
     /** A notice of the person's portal (WorkerAccess): the notice is both the invitation and the source. */
     public const string WORKER_PORTAL_NOTICE = 'worker_portal_notice';
+
+    /** A notice of Recruitment to a candidate: the notice is both the invitation and the source. */
+    public const string CANDIDATE_NOTICE = 'candidate_notice';
 
     public const string CAMPAIGN = 'campaign';
 

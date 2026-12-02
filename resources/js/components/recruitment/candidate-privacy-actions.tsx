@@ -5,6 +5,7 @@ import CandidateEraseDialog from '@/components/recruitment/candidate-erase-dialo
 import CandidatePoolLeftRow from '@/components/recruitment/candidate-pool-left-row';
 import CandidateRequestButton from '@/components/recruitment/candidate-request-button';
 import CandidateRequestDialog from '@/components/recruitment/candidate-request-dialog';
+import CandidateWhatsAppConsent from '@/components/recruitment/candidate-whatsapp-consent';
 import type { WordedRequestKind } from '@/hooks/use-candidate-data-request';
 import { useSingleSend } from '@/hooks/use-single-send';
 import type { CandidateStatusProps } from '@/types';
@@ -16,6 +17,7 @@ type Props = Pick<
     | 'dataRequestDays'
     | 'urls'
     | 'talentPoolLeftOn'
+    | 'whatsApp'
 >;
 
 /**
@@ -28,6 +30,7 @@ export default function CandidatePrivacyActions({
     dataRequestDays,
     urls,
     talentPoolLeftOn,
+    whatsApp,
 }: Props) {
     const { sending, send } = useSingleSend();
     const [writing, setWriting] = useState<WordedRequestKind | null>(null);
@@ -80,6 +83,15 @@ export default function CandidatePrivacyActions({
                     opposesAi={opposesAi}
                     disabled={sending}
                     onOppose={() => send(urls.ai)}
+                />
+                <CandidateWhatsAppConsent
+                    whatsApp={whatsApp}
+                    disabled={sending}
+                    onChoose={(given) =>
+                        send(whatsApp.url, {
+                            consent_whatsapp: given ? '1' : '0',
+                        })
+                    }
                 />
                 {talentPoolLeftOn !== null && (
                     <CandidatePoolLeftRow leftOn={talentPoolLeftOn} />

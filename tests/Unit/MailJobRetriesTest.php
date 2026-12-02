@@ -8,7 +8,6 @@ use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Attendance\Jobs\SendMissingExit;
 use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
-use App\Modules\Engagement\Jobs\MailFeedbackPublished;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseNeedsOwner;
@@ -46,7 +45,6 @@ it('retries a job that sends one email', function (string $job): void {
     SendDisputeAnswer::class,
     SendMissingExit::class,
     SendWeekToConfirm::class,
-    MailFeedbackPublished::class,
     SendDaysGranted::class,
     SendDaysExpiring::class,
     SendNoticeAnswer::class,
@@ -64,6 +62,9 @@ it('retries a job that sends one email', function (string $job): void {
     ExpenseProofReminder::class,
     ExpenseOverdueAlert::class,
     ExpenseNeedsOwner::class,
+    App\Modules\Onboarding\Jobs\SendDocumentsReminder::class,
+    App\Modules\Onboarding\Jobs\SendFirstDayReminder::class,
+    App\Modules\Onboarding\Jobs\SendOnboardingDocuments::class,
     App\Modules\Recruitment\Jobs\ApplicationReceived::class,
     App\Modules\Recruitment\Jobs\DataRequestReceived::class,
     App\Modules\Recruitment\Jobs\RemindRequisition::class,
@@ -71,8 +72,11 @@ it('retries a job that sends one email', function (string $job): void {
     App\Modules\Recruitment\Jobs\RequisitionRequested::class,
     App\Modules\Recruitment\Jobs\SendCandidateLink::class,
     App\Modules\Recruitment\Jobs\SendDataRequestAnswer::class,
+    App\Modules\Recruitment\Jobs\SendInterviewCancellation::class,
     App\Modules\Recruitment\Jobs\SendInterviewInvitation::class,
+    App\Modules\Recruitment\Jobs\SendInterviewReminder::class,
     App\Modules\Recruitment\Jobs\SendOfferEmail::class,
+    App\Modules\Recruitment\Jobs\SendOfferExpiring::class,
     App\Modules\Recruitment\Jobs\SendPrivacyNotice::class,
     App\Modules\Recruitment\Jobs\SendRejection::class,
     App\Modules\Recruitment\Jobs\SendStageChanged::class,

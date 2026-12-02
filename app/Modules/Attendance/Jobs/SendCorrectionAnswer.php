@@ -20,10 +20,11 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Tells a person that RH answered their request to correct their record, through the channel the company reaches them by: by
- * WhatsApp a notice with no detail whose button opens their week (where the answer and RH's note are), by email the same and the
- * address of their week. Only ids travel in the job. Nothing goes while the request is pending, to a person who left or has no
- * channel, or when the company may not use Asistencia. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Tells a person that RH answered their request to correct their record, by email and, when the company reaches them there, by
+ * WhatsApp: by WhatsApp a notice with no detail whose button opens their week (where the answer and RH's note are), by email the
+ * same and the address of their week. Only ids travel in the job. Nothing goes while the request is pending, to a person who left
+ * or has no channel, or when the company may not use Asistencia. The mail goes first and then the WhatsApp (PortalNotices,
+ * decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendCorrectionAnswer implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -41,7 +42,7 @@ final class SendCorrectionAnswer implements ShouldQueue, ShouldQueueAfterCommit
     /** The person's week, where the answer is read. */
     private const string PAGE = 'attendance.device.week.show';
 
-    public function __construct(public readonly string $tenantId, public readonly string $requestId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $requestId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -54,11 +55,11 @@ final class SendCorrectionAnswer implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName], $request->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new CorrectionAnswered($links->to(self::PAGE), $person->name, $company));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new CorrectionAnswered($links->to(self::PAGE), $person->name, $company));
             Log::info('attendance.correction_answer_mailed', ['request_id' => $request->id]);
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$company->tradeName], $request->id));
     }
 }

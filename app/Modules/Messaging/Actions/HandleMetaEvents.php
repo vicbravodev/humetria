@@ -14,6 +14,7 @@ use App\Modules\Messaging\Support\MetaStatus;
 use App\Modules\Messaging\Support\PhoneForMeta;
 use App\Modules\Messaging\Support\RecordDeliveryEvent;
 use App\Modules\Messaging\Support\TemplateButton;
+use App\Modules\Messaging\Support\TemplateRegistry;
 use App\Modules\Messaging\Support\WebhookInbox;
 use App\Modules\Messaging\Support\WhatsAppErrorMap;
 use App\Modules\Tenancy\Contracts\Companies;
@@ -41,6 +42,7 @@ final class HandleMetaEvents
         private readonly RecordOptOut $optOut,
         private readonly LiftOptOut $lift,
         private readonly PhoneForMeta $phones,
+        private readonly TemplateRegistry $registry,
     ) {}
 
     /** @param array<mixed> $payload */
@@ -98,7 +100,7 @@ final class HandleMetaEvents
         $this->record->handle($delivery, $new, $occurredAt);
 
         if ($settlesAcceptance) {
-            event(new WhatsAppMessageAccepted($delivery->id, $delivery->tenant_id));
+            event(new WhatsAppMessageAccepted($delivery->id, $delivery->tenant_id, $this->registry->categoryOf($delivery->template)->value));
         }
     }
 

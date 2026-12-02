@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 use App\Modules\Leave\Jobs\RequestDecided;
 use App\Modules\Leave\Jobs\RequestToDecide;
-use App\Modules\Leave\Listeners\MailUndeliveredNotice;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Notifications\RequestDecided as DecidedMail;
 use App\Modules\Leave\Notifications\RequestToDecide as ToDecideMail;
 use App\Modules\Organization\Models\Employee;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-mutates(RequestDecided::class, RequestToDecide::class, MailUndeliveredNotice::class);
+mutates(RequestDecided::class, RequestToDecide::class);
 
 /*
- * The notices of vacations reach the person through the channel the company put first for them: by WhatsApp, a notice with no
- * detail whose button opens their vacations; by mail, the email as always. A WhatsApp that fails for good becomes the email.
+ * The notices of vacations reach the person by mail, as always, and also by WhatsApp when the company reaches them there
+ * (decision 1): a notice with no detail whose button opens their vacations. A WhatsApp that fails for good asks nothing more.
  */
 
 beforeEach(function (): void {
@@ -37,7 +35,7 @@ it('tells the person their request was answered by WhatsApp, with the day it sta
         ->and(App\Modules\WorkerAccess\Models\SentNotice::query()->sole()->route_name)->toBe('portal.vacations.show')
         ->and(App\Modules\WorkerAccess\Models\SentNotice::query()->sole()->subject_id)->toBe($this->request->id);
     Notification::assertSentOnDemand(App\Modules\WorkerAccess\Notifications\PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(DecidedMail::class, 0);
+    Notification::assertSentOnDemandTimes(DecidedMail::class, 1);
 });
 
 it('mails the person who has no mobile, as always', function (): void {
@@ -49,13 +47,12 @@ it('mails the person who has no mobile, as always', function (): void {
     Notification::assertSentOnDemand(DecidedMail::class, fn (DecidedMail $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'ana@autopartes.test');
 });
 
-it('mails the answer when its WhatsApp could not be delivered', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_decision_v1', $this->request->id, $this->ana->id));
+it('a failed WhatsApp mails nothing more: the mail already went (RequestDecided)', function (): void {
+    app()->call([new RequestDecided($this->tenant->id, $this->request->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(RequestDecided::class, fn (RequestDecided $job): bool => $job->tenantId === $this->tenant->id && $job->requestId === $this->request->id && $job->mailOnly);
-    app()->call([new RequestDecided($this->tenant->id, $this->request->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(RequestDecided::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(DecidedMail::class, 1);
 });
 
@@ -67,7 +64,7 @@ it('tells the manager a request is theirs to answer by WhatsApp, with no detail'
     expect(whatsAppNotices())->toBe([['leave_to_decide_v1', $this->boss->id, ['Autopartes Demo']]])
         ->and(App\Modules\WorkerAccess\Models\SentNotice::query()->sole()->route_name)->toBe('portal.vacations.team.show')
         ->and(App\Modules\WorkerAccess\Models\SentNotice::query()->sole()->subject_id)->toBe($this->request->id);
-    Notification::assertSentOnDemandTimes(ToDecideMail::class, 0);
+    Notification::assertSentOnDemandTimes(ToDecideMail::class, 1);
 });
 
 it('mails the manager who has no mobile, as always, and tells nobody of a request already answered', function (): void {
@@ -83,20 +80,40 @@ it('mails the manager who has no mobile, as always, and tells nobody of a reques
     Notification::assertSentOnDemand(ToDecideMail::class, fn (ToDecideMail $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'beto@autopartes.test');
 });
 
-it('mails the manager when the WhatsApp of a request to answer could not be delivered', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went (RequestToDecide)', function (): void {
     $this->request->update(['status' => App\Modules\Leave\Enums\RequestStatus::Requested]);
 
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'leave_to_decide_v1', $this->request->id, $this->boss->id));
+    app()->call([new RequestToDecide($this->tenant->id, $this->request->id, $this->boss->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed(RequestToDecide::class, fn (RequestToDecide $job): bool => $job->tenantId === $this->tenant->id && $job->requestId === $this->request->id && $job->managerId === $this->boss->id && $job->mailOnly);
-    app()->call([new RequestToDecide($this->tenant->id, $this->request->id, $this->boss->id, mailOnly: true), 'handle']);
-
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed(RequestToDecide::class);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemand(ToDecideMail::class, fn (ToDecideMail $mail, array $channels, object $notifiable): bool => $notifiable->routes['mail'] === 'beto@autopartes.test');
 });
 
-it('leaves the notices of other modules to them', function (): void {
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'telework_invite_v1', $this->request->id, $this->ana->id));
+it('queues one WhatsApp when the mail fails and the job retries', function (): void {
+    // The real mail channel, against a server that is not there: the mail goes first, so the WhatsApp is never reached.
+    app()->forgetInstance(Illuminate\Notifications\ChannelManager::class);
+    Notification::clearResolvedInstance(Illuminate\Notifications\ChannelManager::class);
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
+    $job = new RequestDecided($this->tenant->id, $this->request->id);
 
-    Queue::assertNothingPushed();
+    expect(fn () => app()->call([$job, 'handle']))->toThrow(Symfony\Component\Mailer\Exception\TransportException::class)
+        ->and(whatsAppNotices())->toBe([]);
+
+    // The mail server is back by the retry.
+    Notification::fake();
+    app()->call([$job, 'handle']);
+
+    expect(whatsAppNotices())->toHaveCount(1);
+    Notification::assertSentOnDemandTimes(DecidedMail::class, 1);
+});
+
+it('mails nobody who left', function (): void {
+    $this->ana->update(['deactivated_at' => now()]);
+
+    app()->call([new RequestDecided($this->tenant->id, $this->request->id), 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertNothingSent();
 });

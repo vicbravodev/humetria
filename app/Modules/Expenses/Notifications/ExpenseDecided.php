@@ -15,9 +15,9 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Tells a person, as "usted", that their request was rejected, with the reason they are owed, that the money of their
- * advance was released, that every receipt of their reimbursement was accepted, that the proof of their advance was
- * accepted and how much they owe, or that their advance was settled (what they returned, what was missing). It links their
- * own request in their portal.
+ * advance was released, that every receipt of their reimbursement was accepted, that their reimbursement was paid, that
+ * the proof of their advance was accepted (or they cancelled it) and how much they owe, or that their advance was settled
+ * (what they returned, what was missing). It links their own request in their portal.
  */
 final class ExpenseDecided extends Notification implements MailBag
 {
@@ -30,6 +30,7 @@ final class ExpenseDecided extends Notification implements MailBag
         private readonly RequestStatus $status,
         private readonly ?string $reason,
         private readonly Settlement $settlement = new Settlement,
+        private readonly bool $cancelled = false,
     ) {}
 
     /**
@@ -43,6 +44,7 @@ final class ExpenseDecided extends Notification implements MailBag
     public function toMail(object $notifiable): MailMessage
     {
         $what = mb_strtolower($this->kind->label()).' de '.Mxn::withCode($this->amountCents);
+        $paid = $this->status === RequestStatus::Settled && $this->kind === RequestKind::Reimbursement;
         $owes = $this->settlement->owedCents !== null;
         // Owing all of it; and nothing spent when the person said so, not when what they spent the company paid (C-27).
         $all = $owes && $this->settlement->owedCents >= $this->amountCents;
@@ -50,6 +52,7 @@ final class ExpenseDecided extends Notification implements MailBag
         $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
             ->subject(match (true) {
                 $this->status === RequestStatus::Released => 'Su anticipo fue liberado',
+                $paid => 'Su reembolso fue pagado',
                 $this->status === RequestStatus::Settled => 'Su anticipo quedó liquidado',
                 $all => 'Debe devolver su anticipo',
                 $owes => 'Debe devolver parte de su anticipo',
@@ -59,7 +62,9 @@ final class ExpenseDecided extends Notification implements MailBag
             ->greeting("Hola, {$this->name}")
             ->line(match (true) {
                 $this->status === RequestStatus::Released => "Contabilidad liberó su {$what}. Guarde sus comprobantes para comprobarlo.",
+                $paid => 'Contabilidad registró el pago de '.($this->settlement->recognizedCents === null ? '' : Mxn::withCode($this->settlement->recognizedCents).' de ')."su {$what}.",
                 $this->status === RequestStatus::Settled => 'Su '.$what.' quedó liquidado.',
+                $owes && $this->cancelled => "Usted canceló su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
                 $unspent => "Registramos que no gastó su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
                 $owes => "Contabilidad aceptó la comprobación de su {$what}. Debe devolver ".Mxn::withCode($this->settlement->owedCents ?? 0).'.',
                 $this->status === RequestStatus::Approved && $this->settlement->recognizedCents !== null => 'Contabilidad aceptó '.Mxn::withCode($this->settlement->recognizedCents)." de su {$what}: un comprobante pasaba del tope de su política y se aceptó hasta el tope. Queda pendiente su pago.",

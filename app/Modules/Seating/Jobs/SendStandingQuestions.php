@@ -21,11 +21,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Asks a person the 2 questions of their Ley Silla page while their assessment waits, through the channel the company reaches them
- * by: by WhatsApp a notice with no detail whose button opens their Ley Silla page, by email the address of that page (no
- * credential: they enter first). Only ids travel in the job. Nothing is sent once they answered after it started, when it is
- * signed, when they have no channel or left, or when the company may not be used; a person has at most one waiting. `$mailOnly`:
- * the WhatsApp could not be delivered, so the email goes, under its own lock.
+ * Asks a person the 2 questions of their Ley Silla page while their assessment waits, by email and, when the company reaches them
+ * there, by WhatsApp: by WhatsApp a notice with no detail whose button opens their Ley Silla page, by email the address of that
+ * page (no credential: they enter first). Only ids travel in the job. Nothing is sent once they answered after it started, when
+ * it is signed, when they have no channel or left, or when the company may not be used; a person has at most one waiting. The
+ * mail goes first and then the WhatsApp (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendStandingQuestions implements ShouldBeUniqueUntilProcessing, ShouldQueue, ShouldQueueAfterCommit
 {
@@ -43,11 +43,11 @@ final class SendStandingQuestions implements ShouldBeUniqueUntilProcessing, Shou
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'seating_questions_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly string $employeeId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $employeeId) {}
 
     public function uniqueId(): string
     {
-        return "{$this->tenantId}:{$this->employeeId}".($this->mailOnly ? ':mail' : '');
+        return "{$this->tenantId}:{$this->employeeId}";
     }
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
@@ -65,11 +65,11 @@ final class SendStandingQuestions implements ShouldBeUniqueUntilProcessing, Shou
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.seating.show', [$company->tradeName], $draft->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new StandingQuestions($company, $person->name, $links->to('portal.seating.show')));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new StandingQuestions($company, $person->name, $links->to('portal.seating.show')));
             Log::info('seating.standing_questions_sent', ['employee_id' => $person->id]);
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.seating.show', [$company->tradeName], $draft->id));
     }
 }

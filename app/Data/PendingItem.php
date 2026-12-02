@@ -8,7 +8,7 @@ namespace App\Data;
 final readonly class PendingItem
 {
     public function __construct(
-        /** 'vacations'|'expenses'|'attendance'|'onboarding'|'recruitment'|'complaints'|'telework'|'screenings' */
+        /** 'vacations'|'expenses'|'attendance'|'onboarding'|'recruitment'|'complaints'|'telework'|'screenings'|'channels' */
         public string $tool,
         /** «Solicitud de 5 días (15 al 19 dic)» */
         public string $title,

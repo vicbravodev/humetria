@@ -45,6 +45,7 @@ const PURPOSES: Record<ProfileConsent['purpose'], string> = {
     process: 'Proceso de selección',
     talent_pool: 'Bolsa de talento',
     ai_assessment_notice: 'IA de apoyo',
+    whatsapp: 'Avisos por WhatsApp',
 };
 
 const REQUESTS: Record<ProfilePrivacy['requests'][number]['type'], string> = {

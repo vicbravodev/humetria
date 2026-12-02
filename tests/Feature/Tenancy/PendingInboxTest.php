@@ -75,6 +75,15 @@ it('does not apply when only a source of a module the company does not have woul
     expect(inboxOf(pendingWorkSource('expenses', []))->applies($this->user))->toBeFalse();
 });
 
+it('counts a source of the company itself whatever modules the company has', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config()->string('app.display_timezone')));
+    $inbox = inboxOf(pendingWorkSource(PendingWork::COMPANY, [pendingRow('channels', '2026-11-20')]));
+
+    expect($inbox->counts($this->user))->toBe(['channels' => 1])
+        ->and($inbox->applies($this->user))->toBeTrue()
+        ->and(pendingTitles($inbox->page($this->user, 'channels', 1)->items()))->toHaveCount(1);
+});
+
 it('leaves out a source that does not apply to the person', function (): void {
     $other = pendingWorkSource('expenses', [pendingRow('expenses', '2026-11-25')], applies: false);
     $inbox = inboxOf(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-20')]), $other);

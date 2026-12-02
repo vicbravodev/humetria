@@ -55,6 +55,7 @@ require __DIR__.'/organization-portal.php';
 require __DIR__.'/attendance-device.php';
 require __DIR__.'/worker-access.php';
 require __DIR__.'/notifications-portal.php';
+require __DIR__.'/notices-portal.php';
 require __DIR__.'/leave-portal.php';
 require __DIR__.'/expenses-portal.php';
 require __DIR__.'/engagement-survey.php';
