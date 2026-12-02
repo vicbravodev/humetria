@@ -23,6 +23,7 @@ use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InboundChatMessage;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
@@ -122,6 +123,19 @@ it('mails the superadmins and support when the request has no owner', function (
 
     Notification::assertSentTo([$admin, $help], NewConversationMessage::class);
     Notification::assertNotSentTo($nobody, NewConversationMessage::class);
+});
+
+it('finds the staff whatever company the worker last worked in: platform roles belong to none', function (): void {
+    Notification::fake();
+    $admin = superadmin();
+    $help = support();
+    $tenant = Tenant::factory()->create();
+    setPermissionsTeamId($tenant->id);
+
+    sendNotices(noticed()->id);
+
+    Notification::assertSentTo([$admin, $help], NewConversationMessage::class);
+    expect(getPermissionsTeamId())->toBe($tenant->id);
 });
 
 it('tells only whoever attends conversations: an owner who no longer does is left out', function (): void {

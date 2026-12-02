@@ -84,9 +84,16 @@ final class SendTeamNotices implements ShouldQueue
     private function recipients(?int $ownerId): Collection
     {
         $roles = $ownerId === null ? [User::SUPERADMIN, User::SUPPORT] : [User::SUPERADMIN];
+        // The platform roles belong to no company: read outside whichever one a job before left this worker in, then back.
+        $team = getPermissionsTeamId();
+        setPermissionsTeamId(null);
 
-        return User::query()->role($roles)->when($ownerId !== null, fn (Builder $query): Builder => $query->orWhereKey($ownerId))->get()
-            ->filter(fn (User $user): bool => Gate::forUser($user)->allows('attend-conversations'))
-            ->values();
+        try {
+            $staff = User::query()->role($roles)->when($ownerId !== null, fn (Builder $query): Builder => $query->orWhereKey($ownerId))->get();
+        } finally {
+            setPermissionsTeamId($team);
+        }
+
+        return $staff->filter(fn (User $user): bool => Gate::forUser($user)->allows('attend-conversations'))->values();
     }
 }
