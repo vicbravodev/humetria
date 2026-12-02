@@ -9,6 +9,8 @@ use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Conversations\Notifications\NewConversationMessage;
 use App\Modules\Demos\Contracts\DemoLeads;
+use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatStatus;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -16,6 +18,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Tells the team a conversation has a new message: the owner of its demo request and the superadmins or, without an owner, the
@@ -34,7 +37,10 @@ final class SendTeamNotices implements ShouldQueue
         $this->onQueue('whatsapp');
     }
 
-    public function handle(DemoLeads $leads): void
+    /** The template that tells a person of the staff, by WhatsApp, which company wrote. */
+    public const string TEMPLATE = 'team_new_message_v1';
+
+    public function handle(DemoLeads $leads, WhatsAppChat $chat): void
     {
         $conversation = Conversation::query()->find($this->conversationId);
 
@@ -49,6 +55,29 @@ final class SendTeamNotices implements ShouldQueue
 
         Notification::send($mailed, new NewConversationMessage($conversation->company, $conversation->id));
         Log::info('conversation.team_notice_sent', ['conversation_id' => $conversation->id, 'channel' => 'email', 'recipients' => $mailed->count()]);
+
+        // Only on: the template approved, WhatsApp neither off nor paused. Each costs, so a phone that opted out gets nothing.
+        if (! $chat->available() || ! $chat->templateEnabled(self::TEMPLATE)) {
+            return;
+        }
+
+        foreach ($preferences as $preference) {
+            $phone = $preference->whatsapp_phone;
+
+            if ($preference->whatsapp && $phone !== null && ! $chat->optedOut($phone)) {
+                $this->whatsApp($chat, $conversation, $preference->user_id, $phone);
+            }
+        }
+    }
+
+    private function whatsApp(WhatsAppChat $chat, Conversation $conversation, int $userId, string $phone): void
+    {
+        // A team send: the statuses Meta reports of it are ignored, as no message of a conversation.
+        $outcome = $chat->template($phone, self::TEMPLATE, [$conversation->company], ChatStatus::TEAM_CALLBACK_PREFIX.Str::uuid()->toString());
+
+        Log::info($outcome->isAccepted() ? 'conversation.team_notice_sent' : 'conversation.team_notice_failed', [
+            'conversation_id' => $conversation->id, 'channel' => 'whatsapp', 'user_id' => $userId, 'cause' => $outcome->cause?->value,
+        ]);
     }
 
     /** @return Collection<int, User> */

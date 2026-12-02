@@ -13,7 +13,10 @@ use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Conversations\Notifications\NewConversationMessage;
 use App\Modules\Demos\Models\DemoRequest;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatStatus;
+use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InboundChatMessage;
+use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -137,6 +140,52 @@ it('mails nobody who turned the email off, and everybody else by default', funct
     Notification::assertSentTo($default, NewConversationMessage::class);
 });
 
+it('sends the WhatsApp notice to whoever turned it on, with the company only, as a team send the statuses ignore', function (): void {
+    Notification::fake();
+    $chat = noticeChat();
+    $on = superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => $on->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+    StaffNotificationPreference::factory()->create(['user_id' => superadmin()->id, 'whatsapp' => false, 'whatsapp_phone' => '+525599998888']);
+    StaffNotificationPreference::factory()->create(['user_id' => User::factory()->create()->id, 'whatsapp' => true, 'whatsapp_phone' => '+525577776666']);
+
+    sendNotices(noticed()->id);
+
+    expect($chat->sent())->toHaveCount(1)
+        ->and($chat->sent()[0])->toMatchArray(['kind' => 'template', 'to' => '+525512345678', 'content' => 'team_new_message_v1', 'parameters' => ['Acme']])
+        ->and($chat->sent()[0]['callbackId'])->toStartWith(ChatStatus::TEAM_CALLBACK_PREFIX);
+});
+
+it('sends no WhatsApp notice while its template is not approved, WhatsApp is paused or the phone opted out', function (Closure $turn): void {
+    Notification::fake();
+    $chat = noticeChat();
+    $on = superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => $on->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+    $turn($chat);
+
+    sendNotices(noticed()->id);
+
+    expect($chat->sent())->toBe([]);
+    Notification::assertSentTo($on, NewConversationMessage::class);
+})->with([
+    'template not approved' => [fn (FakeWhatsAppChat $chat) => $chat->disabledTemplates = ['team_new_message_v1']],
+    'paused' => [fn (FakeWhatsAppChat $chat) => $chat->available = false],
+    'off' => [fn (FakeWhatsAppChat $chat) => $chat->enabled = false],
+    'opted out' => [fn (FakeWhatsAppChat $chat) => $chat->optedOut = ['+525512345678']],
+]);
+
+it('keeps telling the rest when one WhatsApp notice fails', function (): void {
+    Notification::fake();
+    $chat = noticeChat();
+    $chat->script(SendOutcome::failed(FailureCause::ServerError));
+    foreach (['+525512345678', '+525587654321'] as $phone) {
+        StaffNotificationPreference::factory()->create(['user_id' => superadmin()->id, 'whatsapp' => true, 'whatsapp_phone' => $phone]);
+    }
+
+    sendNotices(noticed()->id);
+
+    expect($chat->sent())->toHaveCount(2);
+});
+
 it('does nothing for a conversation deleted before its notice went out', function (): void {
     Notification::fake();
     superadmin();
@@ -167,7 +216,7 @@ it('names only the company in the email, never the message nor the phone, and op
 it('logs the notices by ids, never the phone', function (): void {
     Notification::fake();
     Queue::fake();
-    superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => superadmin()->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
     $lines = [];
     Event::listen(MessageLogged::class, function (MessageLogged $entry) use (&$lines): void {
         $lines[] = $entry->message.' '.json_encode($entry->context);
@@ -179,7 +228,9 @@ it('logs the notices by ids, never the phone', function (): void {
 
     expect(implode("\n", $lines))->toContain('conversation.team_notice_queued')
         ->toContain('conversation.team_notice_sent')
-        ->not->toContain('8186875767');
+        ->toContain('"channel":"whatsapp"')
+        ->not->toContain('8186875767')
+        ->not->toContain('5512345678');
 });
 
 function sendNotices(string $conversationId): void
