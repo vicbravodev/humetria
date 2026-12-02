@@ -36,7 +36,10 @@ export function personTrack(day: PersonDay): TrackDay {
         marks: day.marks.map((mark) => ({
             at: minutesOf(mark.time) + (mark.nextDay ? DAY_MINUTES : 0),
             kind: kindOf(mark),
-            label: markName(mark.type),
+            label:
+                mark.visit === undefined
+                    ? markName(mark.type)
+                    : `${markName(mark.type)} de visita en ${mark.visit}`,
             type: mark.type,
         })),
         scheduledStart: day.scheduledStart,
@@ -143,6 +146,11 @@ export function markEvidence(mark: PersonMark): {
                 : place,
         key: KEY[mark.key ?? ''] ?? '—',
     };
+}
+
+/** «De visita en Oficinas Tijuana»: a mark taken at a center enabled for the person; it informs, never warns (criterio 6.1). */
+export function markVisit(mark: PersonMark): string | null {
+    return mark.visit === undefined ? null : `De visita en ${mark.visit}`;
 }
 
 /**

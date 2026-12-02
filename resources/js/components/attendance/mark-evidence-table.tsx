@@ -8,13 +8,18 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { markName } from '@/lib/attendance/next-step';
-import { markEvidence, markMeters, markState } from '@/lib/attendance/person';
+import {
+    markEvidence,
+    markMeters,
+    markState,
+    markVisit,
+} from '@/lib/attendance/person';
 import { cn } from '@/lib/utils';
 import type { PersonMark } from '@/types';
 
 /**
  * The marks of a day, one per row (design system, MarkEvidenceTable): its time and which mark, whether it read the code, where it
- * was against the zones, the key that signed it and where it stands. Whoever manages the registro also reads the zone's
+ * was against the zones (and the center, on a visit), the key that signed it and where it stands. Whoever manages the registro also reads the zone's
  * name and the meters, and `action` beside a mark (its map). On a phone each row is a card.
  */
 export default function MarkEvidenceTable({
@@ -40,6 +45,7 @@ export default function MarkEvidenceTable({
                     const evidence = markEvidence(mark);
                     const meters = markMeters(mark);
                     const state = markState(mark);
+                    const visit = markVisit(mark);
 
                     return (
                         <TableRow key={mark.id}>
@@ -62,6 +68,11 @@ export default function MarkEvidenceTable({
                                 {evidence.qr}
                             </TableCell>
                             <TableCell className="whitespace-normal">
+                                {visit !== null && (
+                                    <span className="block font-medium">
+                                        {visit}
+                                    </span>
+                                )}
                                 <span
                                     className={cn(
                                         'block',

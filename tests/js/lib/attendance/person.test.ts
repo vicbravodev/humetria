@@ -3,6 +3,7 @@ import {
     markEvidence,
     markMeters,
     markState,
+    markVisit,
     personTrack,
     qrTally,
     zoneTally,
@@ -79,6 +80,22 @@ describe('personTrack', () => {
             overTwelve: true,
             open: null,
         });
+    });
+
+    it('names the center of a mark taken on a visit (criterio 6.1)', () => {
+        const track = personTrack(
+            day({
+                marks: [
+                    mark({ visit: 'Oficinas Tijuana' }),
+                    mark({ id: 'e', type: 'end', time: '17:00' }),
+                ],
+            }),
+        );
+
+        expect(track.marks.map((one) => one.label)).toEqual([
+            'Entrada de visita en Oficinas Tijuana',
+            'Salida',
+        ]);
     });
 
     it('is still running when its last mark is not an end and nothing is missing', () => {
@@ -163,6 +180,13 @@ describe('a mark in words', () => {
         expect(
             markEvidence(mark({ qr: null, location: null, key: null })),
         ).toEqual({ qr: '—', place: '—', key: '—' });
+    });
+
+    it('says a mark was taken on a visit and where, and nothing of the rest (criterio 6.1)', () => {
+        expect(markVisit(mark({ visit: 'Oficinas Tijuana' }))).toBe(
+            'De visita en Oficinas Tijuana',
+        );
+        expect(markVisit(mark())).toBeNull();
     });
 
     it('gives the meters only when they came', () => {

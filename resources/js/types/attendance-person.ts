@@ -31,6 +31,8 @@ export type PersonMark = WeekMark & {
     meters?: number | null;
     accuracy?: number | null;
     located?: boolean;
+    /** The center enabled for the person where it was taken, only on a visit (criterio 6.1). */
+    visit?: string;
 };
 
 export type PersonDay = Omit<WeekDay, 'marks'> & {

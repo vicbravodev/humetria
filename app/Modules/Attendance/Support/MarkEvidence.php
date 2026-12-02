@@ -7,6 +7,8 @@ namespace App\Modules\Attendance\Support;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceZone;
+use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,7 +18,8 @@ use Carbon\CarbonImmutable;
  * forgotten at the end of the retention, `field`, `remote`, `away` at another center) and
  * the key that signed it (`passkey`, `device_key` for the plan B without a connection). A mark RH made says none of the
  * three. Never the coordinates: whoever manages the registro also reads the zone's name, the meters to it and the
- * accuracy, and whether there is a point to see on the map (its own route, to the audit trail).
+ * accuracy, and whether there is a point to see on the map (its own route, to the audit trail). A mark taken on a visit
+ * names the center enabled for the person where it was taken (`visit`, criterio 6.1), to whoever reads; the rest say nothing.
  */
 final class MarkEvidence
 {
@@ -34,11 +37,17 @@ final class MarkEvidence
         $zoneIds = array_values(array_unique(array_filter(array_map(fn (AttendanceMark $mark): ?string => $mark->zone_id, $marks))));
         $zones = $place && $zoneIds !== [] ? AttendanceZone::query()->whereIn('id', $zoneIds)->pluck('name', 'id')->all() : [];
         $forgottenBy = self::forgottenBy($marks);
+        // The centers' names only when a mark was taken on a visit: a week without one costs no query.
+        $names = array_any($marks, fn (AttendanceMark $mark): bool => $mark->visit_center_id !== null)
+            ? array_column(array_map(fn (WorkCenterSummary $center): array => [$center->id, $center->name], resolve(WorkCenters::class)->all()), 1, 0)
+            : [];
         $evidence = [];
 
         foreach ($marks as $mark) {
             $corrected = $mark->method === MarkMethod::Correction;
+            $visit = $names[$mark->visit_center_id ?? ''] ?? null;
             $evidence[$mark->id] = [
+                ...$visit === null ? [] : ['visit' => $visit],
                 'qr' => $corrected ? null : self::qr($mark->method),
                 'location' => $corrected ? null : self::location($mark, $forgottenBy, self::offline($mark) && ! ($origins[$mark->id]['positionMissing'] ?? true)),
                 'key' => match (true) {

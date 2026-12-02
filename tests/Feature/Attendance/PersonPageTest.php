@@ -195,6 +195,17 @@ describe('the page', function (): void {
             ->not->toContain($this->credential->id);
     });
 
+    it('names the center enabled for the person where a mark was taken on a visit, to whoever reads, and nothing on the rest (criterio 6.1)', function (TenantRole $role): void {
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana']);
+        personMark($this->ana, MarkType::Start, '2026-11-02 08:00', ['visit_center_id' => $offices->id, 'zone_id' => null]);
+        personMark($this->ana, MarkType::Start, '2026-11-03 08:00');
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.visit', 'Oficinas Tijuana')
+            ->missing('week.days.1.marks.0.visit'));
+    })->with([TenantRole::Viewer, TenantRole::Hr]);
+
     it('says what each method proves of the QR and of the place, and a correction says neither', function (MarkMethod $method, array $with, ?string $qr, ?string $location): void {
         $mark = personMark($this->ana, MarkType::Start, '2026-11-02 08:00', $method === MarkMethod::Correction ? [] : ['method' => $method, ...$with]);
 
