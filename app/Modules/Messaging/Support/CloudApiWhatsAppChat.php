@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Support;
 
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\OutboundMessage;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Models\OptOut;
 use App\Support\PhoneNumber;
 use Closure;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 
 /**
@@ -56,6 +58,29 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
         return $this->post($to, fn (string $meta): array => ['messaging_product' => 'whatsapp', 'to' => $meta, 'type' => 'text', 'biz_opaque_callback_data' => $callbackId, 'text' => ['body' => $body]]);
     }
 
+    public function media(string $to, ChatMediaFile $file, string $callbackId, ?string $caption): SendOutcome
+    {
+        if ($this->phones->toMetaInternational($to) === null) {
+            return SendOutcome::failed(FailureCause::NoWhatsappAccount);
+        }
+
+        $id = $this->upload($file);
+
+        if ($id instanceof FailureCause) {
+            return SendOutcome::failed($id);
+        }
+
+        $kind = strstr($file->mime, '/', true);
+        $type = in_array($kind, ['image', 'video', 'audio'], true) ? $kind : 'document';
+        $object = array_filter([
+            'id' => $id,
+            'caption' => $type === 'audio' ? null : $caption,
+            'filename' => $type === 'document' ? $file->name : null,
+        ], fn (?string $value): bool => $value !== null);
+
+        return $this->post($to, fn (string $meta): array => ['messaging_product' => 'whatsapp', 'to' => $meta, 'type' => $type, 'biz_opaque_callback_data' => $callbackId, $type => $object]);
+    }
+
     public function markRead(string $providerMessageId): void
     {
         try {
@@ -63,6 +88,26 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
         } catch (ConnectionException) {
             // Best effort: the person's phone keeps the grey check.
         }
+    }
+
+    /** The media id Meta gives the uploaded file, or why it did not take it. The file is streamed, not read into memory. */
+    private function upload(ChatMediaFile $file): string|FailureCause
+    {
+        try {
+            $response = $this->api->request()
+                ->attach('file', Utils::tryFopen($file->path, 'r'), $file->name, ['Content-Type' => $file->mime])
+                ->post($this->api->numberUrl('media'), ['messaging_product' => 'whatsapp', 'type' => $file->mime]);
+        } catch (ConnectionException) {
+            return FailureCause::TimedOut;
+        }
+
+        if (! $response->successful()) {
+            return $this->api->failure($response);
+        }
+
+        $id = $response->json('id');
+
+        return is_string($id) && $id !== '' ? $id : FailureCause::ServerError;
     }
 
     /** @param Closure(string): array<string, mixed> $payload the body to send, given the phone as Meta writes it */

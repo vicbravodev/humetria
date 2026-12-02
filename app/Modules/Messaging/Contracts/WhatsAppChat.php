@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Contracts;
 
+use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\SendOutcome;
 
 /**
@@ -29,6 +30,12 @@ interface WhatsAppChat
 
     /** Free text: Meta takes it only inside the 24 hours the person's last message opens. */
     public function text(string $to, string $body, string $callbackId): SendOutcome;
+
+    /**
+     * Uploads the file to the number and sends it by its id: an image, video or audio by its mime, anything else as a document
+     * with its name. The caption goes with everything but audio.
+     */
+    public function media(string $to, ChatMediaFile $file, string $callbackId, ?string $caption): SendOutcome;
 
     /** Best effort: a failure only leaves the double check grey in the person's phone. */
     public function markRead(string $providerMessageId): void;

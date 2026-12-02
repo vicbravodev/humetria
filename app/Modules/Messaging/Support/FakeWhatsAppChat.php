@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Support;
 
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\SendOutcome;
 
 /**
@@ -58,6 +59,11 @@ final class FakeWhatsAppChat implements WhatsAppChat
     public function text(string $to, string $body, string $callbackId): SendOutcome
     {
         return $this->record(['kind' => 'text', 'to' => $to, 'content' => $body, 'callbackId' => $callbackId]);
+    }
+
+    public function media(string $to, ChatMediaFile $file, string $callbackId, ?string $caption): SendOutcome
+    {
+        return $this->record(['kind' => 'media', 'to' => $to, 'content' => $file->name, 'callbackId' => $callbackId, 'caption' => $caption]);
     }
 
     public function markRead(string $providerMessageId): void

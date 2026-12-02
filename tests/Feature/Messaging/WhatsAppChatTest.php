@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Models\OptOut;
@@ -141,6 +142,83 @@ it('accepts without a wa_id when Meta does not give one', function (): void {
     expect($outcome->providerMessageId)->toBe('wamid.ABC')->and($outcome->recipientWaId)->toBeNull();
 });
 
+function chatFile(string $mime, string $name): ChatMediaFile
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'chat');
+    file_put_contents($path, 'the-bytes');
+    register_shutdown_function(static fn (): bool => is_file($path) && unlink($path));
+
+    return new ChatMediaFile($path, $mime, $name, 9);
+}
+
+function mediaAcceptedByMeta(): void
+{
+    Http::preventStrayRequests();
+    Http::fake([
+        'graph.example.test/v99.0/1234567890/media' => Http::response(['id' => 'media-123'], 200),
+        'graph.example.test/v99.0/1234567890/messages' => Http::response(['contacts' => [['wa_id' => '5218112345678']], 'messages' => [['id' => 'wamid.FILE']]], 200),
+    ]);
+}
+
+it('uploads a file to the number and sends it by its id, with our message id as callback data', function (): void {
+    mediaAcceptedByMeta();
+
+    $outcome = cloudChat()->media('+528112345678', chatFile('application/pdf', 'Propuesta.pdf'), 'message-uuid', 'Te comparto la propuesta');
+
+    expect($outcome->providerMessageId)->toBe('wamid.FILE')->and($outcome->recipientWaId)->toBe('5218112345678');
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://graph.example.test/v99.0/1234567890/media'
+        && $request->hasHeader('Authorization', 'Bearer the-access-token')
+        && $request->isMultipart()
+        && $request->hasFile('file', 'the-bytes', 'Propuesta.pdf')
+        && in_array(['name' => 'messaging_product', 'contents' => 'whatsapp'], $request->data(), true)
+        && in_array(['name' => 'type', 'contents' => 'application/pdf'], $request->data(), true));
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://graph.example.test/v99.0/1234567890/messages'
+        && $request->data() === [
+            'messaging_product' => 'whatsapp',
+            'to' => '528112345678',
+            'type' => 'document',
+            'biz_opaque_callback_data' => 'message-uuid',
+            'document' => ['id' => 'media-123', 'caption' => 'Te comparto la propuesta', 'filename' => 'Propuesta.pdf'],
+        ]);
+});
+
+it('sends each kind of file as Meta names it: the caption where it fits, the name only on a document', function (string $mime, ?string $caption, string $type, array $object): void {
+    mediaAcceptedByMeta();
+
+    cloudChat()->media('+14155552671', chatFile($mime, 'archivo'), 'message-uuid', $caption);
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://graph.example.test/v99.0/1234567890/messages'
+        && $request->data()['to'] === '14155552671'
+        && $request->data()['type'] === $type
+        && $request->data()[$type] === $object);
+})->with([
+    'image' => ['image/jpeg', 'Mira', 'image', ['id' => 'media-123', 'caption' => 'Mira']],
+    'video' => ['video/mp4', 'Mira', 'video', ['id' => 'media-123', 'caption' => 'Mira']],
+    'audio, which takes no caption' => ['audio/ogg', 'Escucha', 'audio', ['id' => 'media-123']],
+    'document without caption' => ['text/plain', null, 'document', ['id' => 'media-123', 'filename' => 'archivo']],
+]);
+
+it('sends no file when its upload fails, and says why', function (mixed $upload, FailureCause $cause): void {
+    Http::preventStrayRequests();
+    Http::fake(['*/media' => $upload]);
+
+    expect(cloudChat()->media('+528112345678', chatFile('image/png', 'foto.png'), 'message-uuid', null)->cause)->toBe($cause);
+    Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/messages'));
+})->with([
+    'a Meta error' => [fn () => Http::response(['error' => ['code' => 190]], 401), FailureCause::InvalidToken],
+    'no media id' => [fn () => Http::response([], 200), FailureCause::ServerError],
+    'an empty media id' => [fn () => Http::response(['id' => ''], 200), FailureCause::ServerError],
+    'the connection' => [fn () => fn (): never => throw new ConnectionException('timeout'), FailureCause::TimedOut],
+]);
+
+it('uploads nothing for a phone that is not a number', function (): void {
+    Http::preventStrayRequests();
+    Http::fake();
+
+    expect(cloudChat()->media('not a phone', chatFile('image/png', 'foto.png'), 'message-uuid', null)->cause)->toBe(FailureCause::NoWhatsappAccount);
+    Http::assertNothingSent();
+});
+
 it('marks a message as read in WhatsApp', function (): void {
     acceptedByMeta();
 
@@ -225,7 +303,8 @@ it('offers nothing and sends nothing while the function is off', function (): vo
         ->and($chat->optedOut('+528112345678'))->toBeFalse()
         ->and($chat->templateEnabled('demo_followup_v1'))->toBeFalse()
         ->and($chat->template('+528112345678', 'demo_followup_v1', ['Ana', 'Acme'], 'id')->cause)->toBe(FailureCause::Disabled)
-        ->and($chat->text('+528112345678', 'Hola', 'id')->cause)->toBe(FailureCause::Disabled);
+        ->and($chat->text('+528112345678', 'Hola', 'id')->cause)->toBe(FailureCause::Disabled)
+        ->and($chat->media('+528112345678', chatFile('image/png', 'foto.png'), 'id', null)->cause)->toBe(FailureCause::Disabled);
     Http::assertNothingSent();
 });
 
@@ -236,6 +315,7 @@ it('fakes the chat for the tests: scripted outcomes in order, then accepted, and
     $first = $chat->text('+528111111111', 'Hola', 'id-1');
     $second = $chat->template('+528122222222', 'demo_followup_v1', ['Ana', 'Acme'], 'id-2');
     $third = $chat->text('+528111111111', 'Otra', 'id-3');
+    $chat->media('+528111111111', chatFile('image/png', 'foto.png'), 'id-4', 'Mira');
     $chat->markRead('wamid.IN');
 
     expect($first->cause)->toBe(FailureCause::OutsideWindow)
@@ -245,6 +325,7 @@ it('fakes the chat for the tests: scripted outcomes in order, then accepted, and
             ['kind' => 'text', 'to' => '+528111111111', 'content' => 'Hola', 'callbackId' => 'id-1'],
             ['kind' => 'template', 'to' => '+528122222222', 'content' => 'demo_followup_v1', 'callbackId' => 'id-2', 'parameters' => ['Ana', 'Acme']],
             ['kind' => 'text', 'to' => '+528111111111', 'content' => 'Otra', 'callbackId' => 'id-3'],
+            ['kind' => 'media', 'to' => '+528111111111', 'content' => 'foto.png', 'callbackId' => 'id-4', 'caption' => 'Mira'],
         ])
         ->and($chat->read())->toBe(['wamid.IN']);
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Support;
 
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 
@@ -34,6 +35,11 @@ final class NullWhatsAppChat implements WhatsAppChat
     }
 
     public function text(string $to, string $body, string $callbackId): SendOutcome
+    {
+        return SendOutcome::failed(FailureCause::Disabled);
+    }
+
+    public function media(string $to, ChatMediaFile $file, string $callbackId, ?string $caption): SendOutcome
     {
         return SendOutcome::failed(FailureCause::Disabled);
     }
