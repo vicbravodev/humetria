@@ -138,10 +138,13 @@ export function markEvidence(mark: PersonMark): {
     };
 }
 
-/** «a 12 m · precisión de 8 m»: only for whoever manages the registro, and only of a mark that has them. */
+/**
+ * «a 12 m del centro de la zona · precisión de 8 m»: Geofence measures to the zone's center, inside it or out. Only for
+ * whoever manages the registro, and only of a mark that has them.
+ */
 export function markMeters(mark: PersonMark): string | null {
     const parts = [
-        typeof mark.meters === 'number' ? `a ${mark.meters} m de la zona` : '',
+        typeof mark.meters === 'number' ? `a ${mark.meters} m del centro de la zona` : '',
         typeof mark.accuracy === 'number'
             ? `precisión de ${mark.accuracy} m`
             : '',

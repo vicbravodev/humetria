@@ -168,7 +168,7 @@ describe('a mark in words', () => {
     it('gives the meters only when they came', () => {
         expect(markMeters(mark())).toBeNull();
         expect(markMeters(mark({ meters: 12, accuracy: 8 }))).toBe(
-            'a 12 m de la zona · precisión de 8 m',
+            'a 12 m del centro de la zona · precisión de 8 m',
         );
         expect(markMeters(mark({ meters: null, accuracy: 8 }))).toBe(
             'precisión de 8 m',

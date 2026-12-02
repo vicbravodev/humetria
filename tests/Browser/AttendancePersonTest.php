@@ -52,7 +52,7 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     $page->click('[aria-label^="Abrir el lunes"]')
         ->assertSee('Leyó el código')
         ->assertSee('Dentro de Zona almacén A')
-        ->assertSee('a 11 m de la zona')
+        ->assertSee('a 11 m del centro de la zona')
         ->assertSee('Su llave de acceso')
         ->assertSee('Corregir una marca')
         ->assertNoJavaScriptErrors();
