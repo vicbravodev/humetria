@@ -283,6 +283,18 @@ corrección) y la fecha y hora local de esa revisión, la última vigente, por m
 no tiene acceso)». Nunca la nota de la persona ni la de RH. A quien corrige no se le nombra (dice «por RH»), y la bitácora
 de la empresa no cambia. Una entrega no aceptada no es una marca y no entra al reporte;
 Recursos Humanos la ve en Correcciones, con su motivo.
+**Un día de vacaciones o permiso sin marcas es una fila del reporte** (decisión del dueño, 2026-12-01): una por cada día
+de la ausencia dentro del periodo, que dice «Vacaciones» o «Permiso» (nunca el tipo de permiso, C-22), sin horas, sin
+evidencia ni avisos, en pantalla y en el CSV; así el reporte explica por qué la persona no marcó. Solo cuentan las ausencias
+aprobadas o ya disfrutadas (no las solicitadas, rechazadas ni canceladas), y solo en empresas con Vacaciones y permisos. Un
+día sin marcas no tiene centro propio: va al centro al que la persona pertenece hoy (o al que pertenecía al darse de baja),
+así que de quien cambió de centro sus días de ausencia anteriores al cambio salen en el centro nuevo. Va **cada día
+natural** de la ausencia, también los de descanso y festivos que caigan dentro: el reporte dice lo que el módulo de
+Vacaciones registró, no recalcula días hábiles. Lleva la conformidad de su semana si la semana tiene respuesta; si en esa
+semana no hubo marcas, nadie tenía que confirmarla y no dice nada. En las cifras de la pantalla, los días de vacaciones y
+de permiso se cuentan aparte (trabajados o no); un día sin marcas no cuenta entre los días del periodo ni entre los que
+esperan conformidad. Un día con marcas estando ausente sigue diciendo «Marcó durante una ausencia»; no se bloquea ni se
+avisa al marcar (decisión del dueño, 2026-12-01).
 
 ## 7. Conservación
 
@@ -380,3 +392,7 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
   - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
     Se resuelve el «pendiente» de v0.3 sobre «Sin horario».
+- 2026-12-01 · v0.8 · **6.1**: un día de vacaciones o permiso sin marcas es una fila del reporte, una por día, con
+  «Vacaciones» o «Permiso» y sin horas (decisión del dueño). Antes el reporte solo tenía días con marca y un día ausente
+  no aparecía, así que a la autoridad le faltaba la razón de la falta. La marca hecha estando ausente solo se señala en el
+  reporte, sin bloquear ni avisar (decisión del dueño).

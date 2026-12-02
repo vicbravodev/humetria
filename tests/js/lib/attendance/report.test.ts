@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     confirmationBadge,
     dayHours,
+    dayTimes,
     endText,
     evidenceDots,
     reportQuery,
@@ -77,6 +78,49 @@ describe('confirmationBadge', () => {
             label: 'Sin confirmar',
             variant: 'warning',
         });
+    });
+
+    it('has no chip for a day away whose week nobody had to answer', () => {
+        expect(confirmationBadge('')).toBeNull();
+    });
+});
+
+describe('dayTimes', () => {
+    it('gives the start and the end, a dash for a missing start', () => {
+        expect(dayTimes(day())).toBe('08:00 – 16:00');
+        expect(dayTimes(day({ start: null }))).toBe('— – 16:00');
+        expect(dayTimes(day({ end: null, endDate: null }))).toBe(
+            '08:00 – sin fin',
+        );
+    });
+
+    it('gives only a dash for a day away with no marks', () => {
+        expect(
+            dayTimes(
+                day({
+                    start: null,
+                    end: null,
+                    endDate: null,
+                    marks: [],
+                    absence: 'vacation',
+                }),
+            ),
+        ).toBe('—');
+    });
+
+    it('keeps the dash and «sin fin» of a day whose marks were all voided', () => {
+        expect(
+            dayTimes(
+                day({
+                    start: null,
+                    end: null,
+                    endDate: null,
+                    marks: [],
+                    absence: 'vacation',
+                    corrections: ['marca de inicio anulada (por RH): error'],
+                }),
+            ),
+        ).toBe('— – sin fin');
     });
 });
 

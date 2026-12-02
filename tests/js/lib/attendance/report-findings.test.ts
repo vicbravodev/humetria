@@ -21,6 +21,8 @@ const summary = (overrides: Partial<ReportSummary> = {}): ReportSummary => ({
     flaggedPeople: 0,
     unconfirmedPeople: 0,
     toVerify: 0,
+    vacationDays: 0,
+    leaveDays: 0,
     ...overrides,
 });
 

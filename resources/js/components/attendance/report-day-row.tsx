@@ -3,7 +3,7 @@ import ReportDayNotes from '@/components/attendance/report-day-notes';
 import ReportEvidence from '@/components/attendance/report-evidence';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { dayHours, endText } from '@/lib/attendance/report';
+import { dayHours, dayTimes } from '@/lib/attendance/report';
 import { lateLabel } from '@/lib/attendance/late';
 import { absenceLabel, dayTitle, duration } from '@/lib/attendance/week-text';
 import type { ReportDay, ReportPerson } from '@/types';
@@ -28,7 +28,7 @@ export default function ReportDayRow({
                 {dayTitle(day.date)}
             </TableCell>
             <TableCell className="whitespace-nowrap tabular-nums">
-                {day.start ?? '—'} – {endText(day)}
+                {dayTimes(day)}
             </TableCell>
             <TableCell className="tabular-nums">
                 <span className="text-muted-foreground md:hidden">Pausas </span>
@@ -36,7 +36,7 @@ export default function ReportDayRow({
             </TableCell>
             <TableCell className="tabular-nums">{dayHours(day)}</TableCell>
             <TableCell className="whitespace-nowrap">
-                <ReportEvidence level={day.evidence} />
+                {day.evidence !== '' && <ReportEvidence level={day.evidence} />}
             </TableCell>
             <TableCell className="min-w-56 whitespace-normal max-md:w-full">
                 {away !== null && (

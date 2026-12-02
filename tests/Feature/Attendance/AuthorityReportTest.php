@@ -167,7 +167,9 @@ describe('with the absences of Vacaciones (criterio 2.6)', function (): void {
             ->and(serialize($rows))->not->toContain('Maternidad');
     });
 
-    it('reads an absence on every local day it covers, the first and the last of the week and of the absence included', function (string $zone, string $from, string $to, array $marked, array $away): void {
+    // Since the owner's decision of 2026-12-01 a day away with no marks is a row too (criterio 6.1): the days of each case
+    // are now every day of the absence inside the period, and the ones marked keep their flag.
+    it('reads an absence on every local day it covers, the first and the last of the week and of the absence included', function (string $zone, string $from, string $to, array $marked, array $days): void {
         $this->plant->update(['timezone' => $zone]);
         LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => $from, 'ends_on' => $to, 'working_days' => 1]);
 
@@ -177,16 +179,99 @@ describe('with the absences of Vacaciones (criterio 2.6)', function (): void {
 
         $rows = authorityRows($this->plant, '2027-01-04', '2027-01-10');
 
-        expect(array_map(fn (AuthorityRow $row): string => $row->localDate, $rows))->toBe($marked)
-            ->and(array_map(fn (AuthorityRow $row): ?string => $row->absence, $rows))->toBe($away)
+        expect(array_map(fn (AuthorityRow $row): string => $row->localDate, $rows))->toBe($days)
+            ->and(array_map(fn (AuthorityRow $row): ?string => $row->absence, $rows))->each->toBe('vacation')
             ->and(array_map(fn (AuthorityRow $row): ?int => $row->lateMinutes, $rows))->each->toBeNull()
-            ->and(array_map(fn (AuthorityRow $row): array => $row->flags, $rows))->each->toBe([BuildAuthorityReport::MARKED_WHILE_AWAY]);
+            ->and(array_map(fn (AuthorityRow $row): array => $row->flags, array_values(array_filter($rows, fn (AuthorityRow $row): bool => $row->marks !== []))))
+            ->toBe(array_fill(0, count($marked), [BuildAuthorityReport::MARKED_WHILE_AWAY]));
     })->with([
-        'one day, the Monday that opens the week' => ['America/Mexico_City', '2027-01-04', '2027-01-04', ['2027-01-04'], ['vacation']],
-        'begun before the period, ends midweek' => ['America/Mexico_City', '2026-12-28', '2027-01-06', ['2027-01-06'], ['vacation']],
-        'Monday to Friday of the same week' => ['America/Mexico_City', '2027-01-04', '2027-01-08', ['2027-01-04', '2027-01-08'], ['vacation', 'vacation']],
-        'a center in Tijuana' => ['America/Tijuana', '2027-01-04', '2027-01-08', ['2027-01-04', '2027-01-08'], ['vacation', 'vacation']],
+        'one day, the Monday that opens the week' => ['America/Mexico_City', '2027-01-04', '2027-01-04', ['2027-01-04'], ['2027-01-04']],
+        'begun before the period, ends midweek' => ['America/Mexico_City', '2026-12-28', '2027-01-06', ['2027-01-06'], ['2027-01-04', '2027-01-05', '2027-01-06']],
+        'Monday to Friday of the same week' => ['America/Mexico_City', '2027-01-04', '2027-01-08', ['2027-01-04', '2027-01-08'], ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08']],
+        'a center in Tijuana' => ['America/Tijuana', '2027-01-04', '2027-01-08', ['2027-01-04', '2027-01-08'], ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08']],
     ]);
+
+    describe('a day away with no marks (decisión del dueño, 2026-12-01)', function (): void {
+        it('is a row of its own that says Vacaciones, with no times, hours, evidence nor warnings', function (): void {
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+            reportDay($this->ana, '2027-01-06 09:00', '2027-01-06 17:00');
+
+            expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+                fn ($row) => $row->localDate->toBe('2027-01-05')->absence->toBe('vacation')->start->toBeNull()->end->toBeNull()->endDate->toBeNull()
+                    ->breakMinutes->toBe(0)->workedMinutes->toBe(0)->ordinaryMinutes->toBe(0)->doubleMinutes->toBe(0)->tripleMinutes->toBe(0)->restDayMinutes->toBe(0)
+                    ->evidence->toBe('')->timezone->toBe('')->flags->toBe([])->corrections->toBe([])->marks->toBe([])->lateMinutes->toBeNull()
+                    // No week opens with no mark: nothing to confirm.
+                    ->confirmation->toBe(''),
+                fn ($row) => $row->localDate->toBe('2027-01-06')->absence->toBeNull()->workedMinutes->toBe(480),
+            );
+        });
+
+        it('carries the answer of its week when the person answered it', function (): void {
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+            reportDay($this->ana, '2027-01-06 09:00', '2027-01-06 17:00');
+            WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-04']);
+
+            expect(array_map(fn (AuthorityRow $row): string => $row->confirmation, authorityRows($this->plant, '2027-01-04', '2027-01-10')))->toBe(['confirmado', 'confirmado']);
+        });
+
+        it('says Permiso for any leave, never its type', function (): void {
+            $maternity = LeaveType::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Maternidad']);
+            LeaveRequest::factory()->ofType($maternity)->approved()->create(['employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-06', 'working_days' => 2]);
+
+            $rows = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+
+            expect(array_map(fn (AuthorityRow $row): ?string => $row->absence, $rows))->toBe(['leave', 'leave'])
+                ->and(serialize($rows))->not->toContain('Maternidad');
+        });
+
+        it('counts only an absence approved or already enjoyed', function (string $state, int $rows): void {
+            LeaveRequest::factory()->when($state !== 'requested', fn ($factory) => $factory->{$state}())->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-06', 'working_days' => 2]);
+
+            expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->toHaveCount($rows);
+        })->with([
+            'approved' => ['approved', 2],
+            'taken' => ['taken', 2],
+            'requested' => ['requested', 0],
+            'rejected' => ['rejected', 0],
+            'cancelled' => ['cancelled', 0],
+        ]);
+
+        it('keeps the period: only its days, the first and the last included', function (): void {
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-14', 'working_days' => 10]);
+
+            expect(array_map(fn (AuthorityRow $row): string => $row->localDate, authorityRows($this->plant, '2027-01-05', '2027-01-11')))
+                ->toBe(['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10', '2027-01-11']);
+        });
+
+        it('belongs to the center the person belongs to, whoever has no mark in the period included', function (): void {
+            $bob = reportPerson($this->office, 'Bob Díaz');
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+            // Ana is of the plant: her day away is there even when she marked another day in the office.
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-07', 'ends_on' => '2027-01-07', 'working_days' => 1]);
+            reportDay($this->ana, '2027-01-06 09:00', '2027-01-06 17:00', $this->office);
+
+            $plant = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+            $office = authorityRows($this->office, '2027-01-04', '2027-01-10');
+
+            expect(array_map(fn (AuthorityRow $row): string => "{$row->personName} {$row->localDate}", $plant))->toBe(['Ana López 2027-01-07'])
+                ->and(array_map(fn (AuthorityRow $row): string => "{$row->personName} {$row->localDate}", $office))->toBe(['Ana López 2027-01-06', 'Bob Díaz 2027-01-05']);
+        });
+
+        it('includes whoever left, by the center they belonged to', function (): void {
+            $bob = reportPerson($this->plant, 'Bob Díaz');
+            LeaveRequest::factory()->taken()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+            $bob->update(['deactivated_at' => '2027-01-20 12:00:00', 'terminated_on' => '2027-01-20']);
+
+            expect(array_map(fn (AuthorityRow $row): string => $row->personName, authorityRows($this->plant, '2027-01-04', '2027-01-10')))->toBe(['Bob Díaz']);
+        });
+
+        it('is not read in a company that does not use Vacaciones', function (): void {
+            LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
+            resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+
+            expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->toBe([]);
+        });
+    });
 
     it('reads no absence in a company that does not use Vacaciones', function (): void {
         LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
@@ -738,8 +823,10 @@ it('streams hundreds of people in chunks, every row in order, in the same querie
     $names = array_map(fn (AuthorityRow $row): string => $row->personName, authorityRows($this->plant, '2027-01-04', '2027-01-10'));
 
     expect($names)->toBe(array_map(fn (int $index): string => sprintf('Persona %03d', $index), range(0, 449)))
-        // Who has days and their order, the center's zone, the company's holidays once, then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and who was away among them).
-        ->and(count(DB::getQueryLog()))->toBe(4 + 3 * 9);
+        // Who has days (who marked, everyone of the company in order, who of them was away: a day away is a row, decisión
+        // del dueño 2026-12-01), the center's zone, the company's holidays once, then nine reads for each of the three chunks of
+        // 200 (what was corrected, where the marks come from and who was away among them).
+        ->and(count(DB::getQueryLog()))->toBe(5 + 3 * 9);
 });
 
 it('holds at most a thousand person-weeks of marks at once, so a long period takes fewer people per chunk', function (string $to, int $perChunk): void {

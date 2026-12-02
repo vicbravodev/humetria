@@ -158,10 +158,11 @@ export type ReportDay = {
     doubleMinutes: number;
     tripleMinutes: number;
     restDayMinutes: number;
-    /** Fuerte, Media, Básica or Corregida: the weakest of the day's marks. */
+    /** Fuerte, Media, Básica or Corregida: the weakest of the day's marks; empty for a day away with no marks. */
     evidence: string;
     corrections: string[];
-    confirmation: 'confirmado' | 'objetada' | 'sin confirmar';
+    /** Empty only for a day away in a week with no mark: nobody had to answer it. */
+    confirmation: 'confirmado' | 'objetada' | 'sin confirmar' | '';
     flags: string[];
     /** Minutes late against the schedule's start time and the tolerance; null when there is none to compare. Informational. */
     lateMinutes?: number | null;
@@ -221,6 +222,9 @@ export type ReportSummary = {
     unconfirmedPeople: number;
     /** Days with a mark made without a connection that RH has not reviewed. */
     toVerify: number;
+    /** Days away with approved vacations / leave, worked or not: a day away with no marks is not among `days`. */
+    vacationDays: number;
+    leaveDays: number;
 };
 
 /** Which people the report lists: all, those with a flagged day or those with a week no one answered. */

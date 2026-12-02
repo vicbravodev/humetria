@@ -26,6 +26,7 @@ use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Attendance\Support\WorkedDay;
 use App\Modules\Leave\Contracts\Absences;
+use App\Modules\Leave\Data\AbsenceData;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -43,7 +44,9 @@ use LogicException;
  * The report for the authority (LFT art. 132-XXXIV, criterio 6.1): every day of every person in one work center over a
  * period of local dates, both included. A day belongs to the local date of its start and to the center of its start, so a
  * person who moved appears in each center only for the days started there; deactivated people with days are in it. Only
- * days with a mark: a scheduled day with none does not appear. The hours are split as «Mi semana» splits them, week by
+ * days with a mark, and the days away with approved vacations or leave (decisión del dueño, 2026-12-01): a scheduled day
+ * with neither does not appear. A day away with no mark is one row per date, in the center the person belongs to, with no
+ * hours, evidence nor flags, and the answer of its week only when it has one. The hours are split as «Mi semana» splits them, week by
  * week from its Monday even when the period starts later; the week's double-pay cap goes to its earliest overtime, day
  * by day, and the rest is triple.
  *
@@ -55,7 +58,8 @@ use LogicException;
  * member of RH reviewed it and when (owner's decision, 2026-11-24): never their note.
  *
  * Streamed: the people go in chunks, each read in the same nine queries (marks in two, what was corrected, the origin of the
- * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk.
+ * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk. Who is in the report is read once,
+ * before the chunks: who started a day in the center, and who of the company was away in the period.
  */
 final readonly class BuildAuthorityReport
 {
@@ -123,8 +127,9 @@ final readonly class BuildAuthorityReport
     }
 
     /**
-     * The people with a day started in the center in the period, by name: two queries, the starts of this module's table
-     * and the roster's order.
+     * The people with a day started in the center in the period, or of the center and away in it, by name: three queries
+     * (the starts of this module's table, everyone of the company in order and their absences), a fourth for the center of
+     * whoever was away with no start.
      *
      * @return list<string>
      */
@@ -147,8 +152,14 @@ final readonly class BuildAuthorityReport
             ->pluck('employee_id')
             ->all();
         $ids = array_values(array_filter($ids, is_string(...)));
+        // Whoever of the center was away in the period (a day away is a row too, decisión del dueño 2026-12-01): everyone of the
+        // company is asked, who left included, and each absent person goes to the center they belong to.
+        $everyone = $this->roster->matchingIds(new RosterQuery);
+        $away = array_values(array_diff(array_map(fn (AbsenceData $absence): string => $absence->employeeId, $this->absences->between($from, $to, $everyone)), $ids));
+        $awayHere = $away === [] ? [] : array_filter($this->roster->findMany($away), fn (RosterEntry $person): bool => $person->workCenterId === $workCenterId);
+        $wanted = array_flip([...$ids, ...array_keys($awayHere)]);
 
-        return $ids === [] ? [] : $this->roster->matchingIds(new RosterQuery(employeeIds: $ids));
+        return array_values(array_filter($everyone, fn (string $id): bool => isset($wanted[$id])));
     }
 
     /**
@@ -210,6 +221,9 @@ final readonly class BuildAuthorityReport
             }
 
             [$days, $voids] = self::withVoids($byPerson[$id] ?? [], $history->voidsOf($id));
+            // A day away with no marks is a day of the report too: its week is read even with no mark in it.
+            $days += array_fill_keys(array_map(strval(...), array_keys($away[$id] ?? [])), []);
+            ksort($days);
 
             foreach (self::byWeek($days) as $monday => $days) {
                 $hours = array_map(
@@ -228,9 +242,10 @@ final readonly class BuildAuthorityReport
                     $doubleLeft -= $double;
                     $marks = $days[$date] ?? [];
                     $dayVoids = $voids[$date] ?? [];
-                    $center = $marks === [] ? ($dayVoids[0]['center'] ?? null) : $marks[0]->work_center_id;
+                    // A day away with no mark at all is of the center the person belongs to.
+                    $center = $marks === [] ? ($dayVoids[0]['center'] ?? (isset($away[$id][$date]) ? $person->workCenterId : null)) : $marks[0]->work_center_id;
 
-                    if (($marks !== [] || $dayVoids !== []) && $date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
+                    if ($date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
                         $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), isset($holidays[$date]), $latest[$id] ?? null);
@@ -360,6 +375,8 @@ final readonly class BuildAuthorityReport
         $ended = $last?->type === MarkType::End;
         [$minutes, $double] = $overtime;
         $confirmed = $answer?->status === WeekStatus::Confirmed;
+        // A day away with nothing marked nor voided in it: no evidence, no warning, and no answer unless its week has one.
+        $awayOnly = $marks === [] && $voidIds === [];
 
         return new AuthorityRow(
             employeeId: $person->id,
@@ -375,15 +392,15 @@ final readonly class BuildAuthorityReport
             doubleMinutes: $double,
             tripleMinutes: $minutes - $double,
             restDayMinutes: $day->restDay ? $day->workedMinutes : 0,
-            evidence: self::evidence($marks, $corrections !== []),
+            evidence: $awayOnly ? '' : self::evidence($marks, $corrections !== []),
             corrections: $corrections,
             confirmation: match ($answer?->status) {
                 WeekStatus::Confirmed => 'confirmado',
                 WeekStatus::Disputed => 'objetada',
-                default => 'sin confirmar',
+                default => $awayOnly ? '' : 'sin confirmar',
             },
             weekDigest: $confirmed ? ($answer->digest ?? '') : '',
-            flags: [
+            flags: $awayOnly ? [] : [
                 ...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline, $latestId),
                 ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : []),
                 // What the law pays apart, for RH to pay it (criterios 2.5 and 2.9): the hours stay where 2.9 counts them.

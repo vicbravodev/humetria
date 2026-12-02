@@ -26,8 +26,8 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(ReportController::class, ReportPages::class);
 
-/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), and the zone of the center, read once. */
-const REPORT_PAGE_QUERIES = 39;
+/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), and the zone of the center, read once; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01). */
+const REPORT_PAGE_QUERIES = 40;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.
@@ -221,7 +221,7 @@ describe('the page', function (): void {
             ->where('period', ['from' => '2027-01-25', 'to' => '2027-01-31'])
             ->where('summary', [
                 'people' => 2, 'days' => 3, 'workedMinutes' => 1080, 'confirmedPercent' => 67, 'withCorrections' => 1, 'unconfirmed' => 1,
-                'confirmedDays' => 2, 'ordinaryMinutes' => 960, 'overtimeMinutes' => 120, 'overTwelveDays' => 0, 'withoutEndDays' => 1, 'flaggedPeople' => 1, 'unconfirmedPeople' => 1, 'toVerify' => 0,
+                'confirmedDays' => 2, 'ordinaryMinutes' => 960, 'overtimeMinutes' => 120, 'overTwelveDays' => 0, 'withoutEndDays' => 1, 'flaggedPeople' => 1, 'unconfirmedPeople' => 1, 'toVerify' => 0, 'vacationDays' => 0, 'leaveDays' => 0,
             ])
             ->where('people.total', 2)
             ->where('people.per_page', 25)
@@ -305,7 +305,7 @@ describe('the page', function (): void {
         $this->get(authorityReportUrl(['center' => $this->plant->id]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('summary', [
                 'people' => 0, 'days' => 0, 'workedMinutes' => 0, 'confirmedPercent' => 0, 'withCorrections' => 0, 'unconfirmed' => 0,
-                'confirmedDays' => 0, 'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'overTwelveDays' => 0, 'withoutEndDays' => 0, 'flaggedPeople' => 0, 'unconfirmedPeople' => 0, 'toVerify' => 0,
+                'confirmedDays' => 0, 'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'overTwelveDays' => 0, 'withoutEndDays' => 0, 'flaggedPeople' => 0, 'unconfirmedPeople' => 0, 'toVerify' => 0, 'vacationDays' => 0, 'leaveDays' => 0,
             ])
             ->where('people.total', 0));
     });
@@ -398,6 +398,21 @@ describe('before showing it to an inspection', function (): void {
             ->where('summary.flaggedPeople', 2)
             ->where('summary.unconfirmedPeople', 2)
             ->where('summary.confirmedDays', 0));
+    });
+
+    it('counts the days away apart, vacations and leave, and lists whoever was only away without counting them among the days to confirm', function (): void {
+        $maternity = LeaveType::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Maternidad']);
+        LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-25', 'ends_on' => '2027-01-27', 'working_days' => 3]);
+        LeaveRequest::factory()->ofType($maternity)->taken()->create(['employee_id' => $this->bob->id, 'starts_on' => '2027-01-29', 'ends_on' => '2027-02-02', 'working_days' => 3]);
+        // A day worked while away is a day with marks, and a day of vacations too.
+        pageDay($this->ana, '2027-01-27 08:00', '2027-01-27 16:00');
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.people', 2)->where('summary.days', 1)->where('summary.workedMinutes', 480)
+            ->where('summary.vacationDays', 3)->where('summary.leaveDays', 3)
+            ->where('summary.unconfirmed', 1)->where('summary.unconfirmedPeople', 1)->where('summary.flaggedPeople', 1)->where('summary.confirmedPercent', 0)
+            ->where('people.data.1.name', 'Bob Díaz')->where('people.data.1.days.0.absence', 'leave')->where('people.data.1.days.0.start', null)->has('people.data.1.days', 3));
     });
 
     it('counts a person once, whatever the days of theirs that are flagged or unconfirmed', function (): void {
