@@ -25,6 +25,8 @@ export function useConversationRefresh(id: string, unread: number): void {
                         only: OPEN_PROPS,
                         preserveScroll: true,
                         preserveState: true,
+                        // Beside a send, never instead of it: a sync visit would cancel a reply or an upload on its way.
+                        async: true,
                     },
                 );
             }
