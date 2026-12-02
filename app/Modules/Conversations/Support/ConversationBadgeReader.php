@@ -21,11 +21,18 @@ final readonly class ConversationBadgeReader implements ConversationBadges
         $conversations = Conversation::query()->whereIn('demo_request_id', $demoRequestIds)->get(['id', 'demo_request_id', 'unread_count'])->keyBy('demo_request_id');
         // Asked once, and only when some request has no conversation to open. In production it costs one query more than the
         // tests count with the fake chat: the pause lookup (8 on the demo console, not 7).
-        $refusal = count($conversations) < count($demoRequestIds) ? $this->rules->refusalToOffer()?->label() : null;
+        $offered = $this->rules->offered();
+        $refusal = $offered && count($conversations) < count($demoRequestIds) ? $this->rules->refusalToOffer()?->label() : null;
         $badges = [];
 
         foreach ($demoRequestIds as $id) {
             $conversation = $conversations->get($id);
+
+            // While WhatsApp is off a request without a conversation is offered nothing: no badge at all.
+            if ($conversation === null && ! $offered) {
+                continue;
+            }
+
             $badges[$id] = $conversation === null
                 ? new ConversationBadge(null, 0, $refusal)
                 : new ConversationBadge($conversation->id, $conversation->unread_count, null);

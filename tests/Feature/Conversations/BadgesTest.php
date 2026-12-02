@@ -9,6 +9,7 @@ use App\Modules\Conversations\Support\SendRules;
 use App\Modules\Demos\Models\DemoRequest;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(ConversationBadgeReader::class, SendRules::class);
@@ -46,6 +47,20 @@ it('tells each demo request whether it has a conversation, how much of it is unr
 
     $chat->available = false;
     expect($badges->forDemoRequests([$without->id])[$without->id]->refusal)->toBe('WhatsApp está en pausa: por ahora no sale ningún mensaje.');
+});
+
+it('offers no start while WhatsApp is off, and still opens the conversation a request already has, in one query', function (): void {
+    badgeChat()->enabled = false;
+    $withChat = DemoRequest::factory()->create();
+    $without = DemoRequest::factory()->create();
+    $conversation = Conversation::factory()->create(['demo_request_id' => $withChat->id, 'unread_count' => 1]);
+
+    DB::enableQueryLog();
+    $read = app(ConversationBadges::class)->forDemoRequests([$withChat->id, $without->id]);
+
+    expect(DB::getQueryLog())->toHaveCount(1)
+        ->and($read)->toHaveKeys([$withChat->id])->not->toHaveKey($without->id)
+        ->and($read[$withChat->id]->toArray())->toBe(['id' => $conversation->id, 'unread' => 1, 'refusal' => null]);
 });
 
 it('puts the conversation of each request of the page in the demo console, in one more query', function (): void {

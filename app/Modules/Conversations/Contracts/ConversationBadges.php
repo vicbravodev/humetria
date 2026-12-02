@@ -11,10 +11,11 @@ interface ConversationBadges
 {
     /**
      * Each request's conversation, in one query: its id and its unread messages, or why one cannot start now (only what holds
-     * for every phone: a phone that opted out is told when it is started).
+     * for every phone: a phone that opted out is told when it is started). While WhatsApp is off a request without a
+     * conversation has no badge: nothing is offered.
      *
      * @param  list<string>  $demoRequestIds
-     * @return array<string, ConversationBadge> by demo request id, one for each id given
+     * @return array<string, ConversationBadge> by demo request id: every id given, but those without a conversation while WhatsApp is off
      */
     public function forDemoRequests(array $demoRequestIds): array;
 
