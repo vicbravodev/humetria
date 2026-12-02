@@ -3,6 +3,7 @@ import { FileCheck } from 'lucide-react';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { markName } from '@/lib/attendance/next-step';
 import { dayTitle } from '@/lib/attendance/week-text';
@@ -30,7 +31,15 @@ export default function PersonCorrections({
 
     if (corrections.total === 0) {
         return (
-            <EmptyState icon={FileCheck} title="Sin solicitudes de corrección">
+            <EmptyState
+                icon={FileCheck}
+                title="Sin solicitudes de corrección"
+                action={
+                    <Button asChild variant="outline">
+                        <Link href={index(tenantSlug)}>Ir a Correcciones</Link>
+                    </Button>
+                }
+            >
                 {`Cuando ${person.name.split(' ')[0]} pida corregir su registro desde su portal, su solicitud aparece aquí y en Correcciones.`}
             </EmptyState>
         );
