@@ -50,9 +50,11 @@
             tr.person td { background: #f1f5f4; border-top: 0.75pt solid #aebcb8; padding: 4pt; }
             tr.recurring td { font-size: 8pt; color: #7a5714; }
             td ul { margin: 0; padding: 0; list-style: none; }
-            .c-day { width: 8.5%; } .c-times { width: 10%; } .c-line { width: 24%; } .c-pause { width: 5%; } .c-hours { width: 9%; } .c-extra { width: 10%; } .c-level { width: 7%; } .c-notes { width: 18%; } .c-week { width: 8.5%; }
+            .c-day { width: 8.5%; } .c-times { width: 10%; } .c-line { width: 24%; } .c-pause { width: 5%; } .c-hours { width: 9%; } .c-extra { width: 13%; } .c-level { width: 7%; } .c-notes { width: 15%; } .c-week { width: 8.5%; }
+            /* Each kind of overtime of a day reads whole, on its own line. */
+            .extra div { white-space: nowrap; }
             td.nowrap { white-space: nowrap; }
-            body.individual .c-notes { width: 12%; } body.individual .c-line { width: 31%; } body.individual .c-level { width: 6%; }
+            body.individual .c-notes { width: 12%; } body.individual .c-line { width: 28%; } body.individual .c-level { width: 6%; }
             body.individual td { padding-top: 4pt; padding-bottom: 4pt; }
             svg.track { display: block; overflow: visible; }
             svg text { font-size: 7pt; fill: #56635f; }
@@ -88,7 +90,8 @@
                     @endif
                     <div class="muted">{{ $company }} · {{ $center }}</div>
                     <h1>{{ $title }}</h1>
-                    <div class="muted">Registro electrónico de jornada · LFT art. 132, fr. XXXIV</div>
+                    {{-- One person's post goes under the title: in a card a long one would make the row of figures taller. --}}
+                    <div class="muted">Registro electrónico de jornada · LFT art. 132, fr. XXXIV{{ $individual && $report['people'] !== [] ? ' · '.$report['people'][0]['jobTitle'] : '' }}</div>
                 </div>
                 <dl class="meta">
                     <dt>Folio</dt><dd>{{ $folio }}</dd>
@@ -99,7 +102,7 @@
             </header>
             <section class="facts">
                 @if ($individual && $report['people'] !== [])
-                    <div><span class="muted">Puesto</span><b>{{ $report['people'][0]['jobTitle'] }}</b><small>{{ $report['totals']['days'] }} con registro</small></div>
+                    <div><span class="muted">Días con registro</span><b>{{ $report['totals']['days'] }}</b><small>En el periodo</small></div>
                 @else
                     <div><span class="muted">Con registro</span><b>{{ $report['totals']['people'] }}</b><small>{{ $report['totals']['days'] }}</small></div>
                 @endif
@@ -139,7 +142,7 @@
                                     <td class="line">@include('attendance.print-track', ['track' => $day['track'], 'ticks' => $report['ticks'], 'label' => $day['date'], 'individual' => $individual])</td>
                                     <td>{{ $day['breaks'] }}</td>
                                     <td class="nowrap"><b>{{ $day['worked'] }}</b></td>
-                                    <td>
+                                    <td class="extra">
                                         @if ($day['double'] === '—' && $day['triple'] === '—') — @endif
                                         @if ($day['double'] !== '—') <div>{{ $day['double'] }} <span class="muted">doble</span></div> @endif
                                         @if ($day['triple'] !== '—') <div>{{ $day['triple'] }} <span class="muted">triple</span></div> @endif

@@ -122,6 +122,21 @@ it('gives one person their own sheet, with the hours of each mark on the line', 
     expect(AuditEntry::query()->where('event', 'attendance.report_exported')->sole()->metadata)->toMatchArray(['format' => 'print', 'employee_id' => $this->ana->id]);
 });
 
+it('keeps the figures of one person\'s sheet in one height: the post goes under the title, not in a card', function (): void {
+    $this->ana->update(['job_title' => 'Supervisora de producción y control de calidad del turno nocturno']);
+
+    $this->actingAs($this->hr)->get(printUrl($this, ['person' => $this->ana->id]))
+        ->assertSee('Registro electrónico de jornada · LFT art. 132, fr. XXXIV · Supervisora de producción y control de calidad del turno nocturno')
+        ->assertDontSee('<span class="muted">Puesto</span>', false)
+        ->assertSee('<span class="muted">Días con registro</span><b>1 día</b>', false);
+});
+
+it('writes each kind of overtime of a day whole, on its own line', function (): void {
+    $this->actingAs($this->hr)->get(printUrl($this))
+        ->assertSee('.extra div { white-space: nowrap; }', false)
+        ->assertSee('<td class="extra">', false);
+});
+
 it('knows nothing of a person who has no day in that center and period', function (): void {
     $stranger = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
 
