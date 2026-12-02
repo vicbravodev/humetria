@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Modules\Attendance\Actions\AuditReport;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
+use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Http\Requests\ReportRequest;
 use App\Modules\Attendance\Support\AuthorityCsv;
 use App\Modules\Attendance\Support\PanelScope;
@@ -49,8 +50,9 @@ final readonly class ReportController
     }
 
     /**
-     * The sheet to print or save as PDF: the whole period, everyone, laid out to be read on paper. Taking it goes to the
-     * audit trail like the CSV. Only for a period that fits on screen; a longer one is the CSV's.
+     * The sheet to print or save as PDF: the whole period, everyone or one person, laid out to be read on paper. Taking it
+     * goes to the audit trail like the CSV, and the entry gives the sheet its folio. Only for a period that fits on screen;
+     * a longer one is the CSV's.
      */
     public function print(ReportRequest $request, BuildAuthorityReport $report, AuditReport $audit): View
     {
@@ -59,16 +61,31 @@ final readonly class ReportController
         $from = $request->from();
         $to = $request->to();
         $zone = $this->timezones->forCenter($center->id);
-        $audit->handle('print', $center->id, $from, $to);
+        $ids = $report->people($center->id, $from, $to);
+        $person = $request->person();
+
+        if ($person !== null) {
+            $ids = in_array($person, $ids, true) ? [$person] : abort(404);
+        }
+
+        $rows = $report->rowsOf($ids, $center->id, $from, $to)->values()->all();
+        $markIds = array_merge([], ...array_map(fn (AuthorityRow $row): array => array_column($row->marks, 'id'), $rows));
+        $sheet = PrintableReport::of($rows, $report->markKinds($markIds));
+        abort_if($person !== null && $sheet['people'] === [], 404);
+        $entry = $audit->handle('print', $center->id, $from, $to, employeeId: $person);
 
         return view('attendance.report-print', [
             'company' => $this->companies->current()->tradeName,
             'center' => $center->name,
-            'period' => PrintableReport::date($from->toDateString()).' '.$from->year.' al '.PrintableReport::date($to->toDateString()).' '.$to->year,
+            'period' => PrintableReport::period($from, $to),
             'timezone' => $this->timezones->label($zone),
             'generatedAt' => CarbonImmutable::now($zone)->format('d/m/Y H:i'),
             'generatedBy' => $request->user()?->name,
-            'report' => PrintableReport::of($report->handle($center->id, $from, $to)),
+            'folio' => $folio = PrintableReport::folio($entry->id, CarbonImmutable::now($zone)),
+            // Printed at the head of every sheet from a CSS string.
+            'running' => PrintableReport::cssText($this->companies->current()->tradeName.' · '.$center->name.' · '.$folio),
+            'individual' => $person !== null,
+            'report' => $sheet,
         ]);
     }
 

@@ -35,6 +35,7 @@ final class ReportRequest extends FormRequest
             'from' => [$export ? 'required' : 'required_with:to', 'date_format:Y-m-d'],
             'to' => [$export ? 'required' : 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
             'show' => ['nullable', 'string', 'in:all,flagged,unconfirmed'],
+            'person' => ['nullable', 'uuid'],
         ];
     }
 
@@ -42,6 +43,12 @@ final class ReportRequest extends FormRequest
     public function show(): string
     {
         return $this->string('show', 'all')->toString();
+    }
+
+    /** The one person whose sheet is asked for; null for everyone's. */
+    public function person(): ?string
+    {
+        return $this->filled('person') ? $this->string('person')->toString() : null;
     }
 
     /** Whether the period was asked for: without it the page shows the last week that ended. */

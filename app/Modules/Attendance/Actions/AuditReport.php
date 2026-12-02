@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Actions;
 
 use App\Actions\RecordAudit;
+use App\Models\AuditEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
@@ -26,11 +27,13 @@ final readonly class AuditReport
      *
      * @param  'view'|'export'|'print'  $action
      */
-    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null): void
+    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null, ?string $employeeId = null): AuditEntry
     {
-        $this->record($action === 'view'
+        $person = $employeeId === null ? [] : ['employee_id' => $employeeId];
+
+        return $this->record($action === 'view'
             ? [...self::ids('view', $workCenterId, $from, $to), 'rows' => $rows ?? 0, 'format' => 'page']
-            : [...self::ids($action, $workCenterId, $from, $to), 'format' => $action === 'print' ? 'print' : 'csv']);
+            : [...self::ids($action, $workCenterId, $from, $to), ...$person, 'format' => $action === 'print' ? 'print' : 'csv']);
     }
 
     /** The download's end: the same ids with the rows that went out. */
@@ -42,10 +45,11 @@ final readonly class AuditReport
     /**
      * @param  array<string, mixed>  $metadata
      */
-    private function record(array $metadata): void
+    private function record(array $metadata): AuditEntry
     {
-        $this->audit->handle('attendance.report_exported', metadata: $metadata);
         Log::info('attendance.report_exported', $metadata);
+
+        return $this->audit->handle('attendance.report_exported', metadata: $metadata);
     }
 
     /**

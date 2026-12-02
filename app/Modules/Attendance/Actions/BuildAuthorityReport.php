@@ -115,6 +115,29 @@ final readonly class BuildAuthorityReport
     public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members) {}
 
     /**
+     * How each of these marks was made, by its id: online, offline or correction. For the line of the day on paper.
+     *
+     * @param  list<string>  $markIds
+     * @return array<string, string>
+     */
+    public function markKinds(array $markIds): array
+    {
+        $kinds = [];
+
+        foreach (array_chunk($markIds, 1000) as $chunk) {
+            foreach (AttendanceMark::query()->whereIn('id', $chunk)->get(['id', 'method']) as $mark) {
+                $kinds[$mark->id] = match ($mark->method) {
+                    MarkMethod::Correction => 'correction',
+                    MarkMethod::OfflineQr, MarkMethod::OfflineDeclared => 'offline',
+                    default => 'online',
+                };
+            }
+        }
+
+        return $kinds;
+    }
+
+    /**
      * @return LazyCollection<int, AuthorityRow> by person (by name) and date
      */
     public function handle(string $workCenterId, CarbonImmutable $from, CarbonImmutable $to): LazyCollection

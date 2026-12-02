@@ -193,6 +193,8 @@ export type ReportMark = {
 
 /** A person with days in the report's period, each of them. */
 export type ReportPerson = {
+    /** Their own sheet to print or save as PDF. */
+    printUrl: string;
     id: string;
     name: string;
     jobTitle: string;

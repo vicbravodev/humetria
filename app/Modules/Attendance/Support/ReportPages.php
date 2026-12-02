@@ -172,6 +172,7 @@ final readonly class ReportPages
                 'toVerify' => $totals['toVerify'],
             ],
             'people' => $people->through(fn (RosterEntry $person): array => [
+                'printUrl' => self::printUrl($slug, $center, $from, $to, $person->id),
                 'id' => $person->id,
                 'name' => $person->name,
                 'jobTitle' => $person->jobTitle,
@@ -184,7 +185,7 @@ final readonly class ReportPages
                 'local' => $now->setTimezone($this->timezones->forCenter($center->id))->format('Y-m-d H:i'),
             ],
             'exportUrl' => self::exportUrl($slug, $center, $from, $to),
-            'printUrl' => route('tenant.attendance.report.print', [$slug, 'center' => $center->id, 'from' => $from->toDateString(), 'to' => $to->toDateString()]),
+            'printUrl' => self::printUrl($slug, $center, $from, $to),
         ];
     }
 
@@ -203,6 +204,11 @@ final readonly class ReportPages
         }
 
         return $days;
+    }
+
+    private static function printUrl(string $slug, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to, ?string $person = null): string
+    {
+        return route('tenant.attendance.report.print', [$slug, 'center' => $center->id, 'from' => $from->toDateString(), 'to' => $to->toDateString(), ...($person === null ? [] : ['person' => $person])]);
     }
 
     private static function exportUrl(string $slug, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to): string

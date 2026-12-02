@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
+use App\Modules\Attendance\Actions\BuildAuthorityReport;
+use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\ReportController;
 use App\Modules\Attendance\Models\AttendanceMark;
@@ -84,4 +87,55 @@ it('links the sheet from the report page, only when the period fits on screen', 
 
     $this->actingAs($this->hr)->get(route('tenant.attendance.report', ['acme', 'center' => $this->plant->id, 'from' => '2026-06-01', 'to' => '2027-01-31']))
         ->assertInertia(fn ($page) => $page->where('printUrl', null));
+});
+
+it('draws the line of each day, with a folio traceable in the audit trail', function (): void {
+    $html = $this->actingAs($this->hr)->get(printUrl($this))
+        ->assertSee('Línea del día')
+        ->assertSee('aria-label="lun 25 ene: Entrada 08:00, salida 19:00"', false)
+        ->assertSee('Folio')
+        ->assertSee('Representante de la empresa')
+        ->getContent();
+
+    $entry = AuditEntry::query()->where('event', 'attendance.report_exported')->sole();
+    expect($html)->toContain('AST-2027-'.strtoupper(substr(str_replace('-', '', $entry->id), -8)))
+        ->not->toContain('style="');
+});
+
+it('gives one person their own sheet, with the hours of each mark on the line', function (): void {
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bob Díaz']);
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-26 09:00', 'America/Mexico_City')->utc()]);
+
+    $this->actingAs($this->hr)->get(printUrl($this, ['person' => $this->ana->id]))
+        ->assertOk()
+        ->assertSee('Registro de jornada de Ana López')
+        ->assertSee('data-mark-label="08:00"', false)
+        ->assertDontSee('Bob Díaz');
+
+    expect(AuditEntry::query()->where('event', 'attendance.report_exported')->sole()->metadata)->toMatchArray(['format' => 'print', 'employee_id' => $this->ana->id]);
+});
+
+it('knows nothing of a person who has no day in that center and period', function (): void {
+    $stranger = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+    $this->actingAs($this->hr)->get(printUrl($this, ['person' => $stranger->id]))->assertNotFound();
+});
+
+it('links each person of the report page to their own sheet', function (): void {
+    $this->actingAs($this->hr)->get(route('tenant.attendance.report', ['acme', 'center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))
+        ->assertInertia(fn ($page) => $page->where('people.data.0.printUrl', printUrl($this, ['person' => $this->ana->id])));
+});
+
+it('keeps a company name from breaking out of the page header of the sheet', function (): void {
+    $this->tenant->update(['trade_name' => 'La "Mejor" </style> SA']);
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertDontSee('</style> SA', false);
+});
+
+it('draws a mark made without a connection and a correction with their own shapes', function (): void {
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'method' => MarkMethod::Remote, 'marked_at' => CarbonImmutable::parse('2027-01-27 08:00', 'America/Mexico_City')->utc()]);
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertSee('data-mark="online"', false)->assertDontSee('data-mark="offline"', false);
+
+    expect(resolve(BuildAuthorityReport::class)->markKinds([]))->toBe([]);
 });

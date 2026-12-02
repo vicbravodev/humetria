@@ -3,6 +3,8 @@ import ReportPersonNotices from '@/components/attendance/report-person-notices';
 import Initials from '@/components/humetria/initials';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Printer } from 'lucide-react';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { lateCount } from '@/lib/attendance/late';
 import { confirmationBadge } from '@/lib/attendance/report';
@@ -62,7 +64,25 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
                     />
                 </TableCell>
                 <TableCell>
-                    <Badge variant={answer.variant}>{answer.label}</Badge>
+                    <div className="flex flex-col items-start gap-2">
+                        <Badge variant={answer.variant}>{answer.label}</Badge>
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="print:hidden"
+                        >
+                            <a
+                                href={person.printUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`PDF de ${person.name}`}
+                            >
+                                <Printer aria-hidden />
+                                Su PDF
+                            </a>
+                        </Button>
+                    </div>
                 </TableCell>
             </TableRow>
             {person.days.map((day) => (

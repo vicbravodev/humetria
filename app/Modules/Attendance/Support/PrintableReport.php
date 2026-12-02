@@ -21,11 +21,30 @@ final class PrintableReport
 
     private const array DECISIONS = ['verified' => 'verificada', 'incorrect' => 'marcada como incorrecta'];
 
+    /** «25 ene 2027 al 31 ene 2027». */
+    public static function period(CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        return self::date($from->toDateString()).' '.$from->year.' al '.self::date($to->toDateString()).' '.$to->year;
+    }
+
+    /** The sheet's folio: the year and the end of the id of its entry in the audit trail, so it can be found there. */
+    public static function folio(string $auditId, CarbonImmutable $at): string
+    {
+        return 'AST-'.$at->year.'-'.strtoupper(substr(str_replace('-', '', $auditId), -8));
+    }
+
+    /** A text quoted inside a CSS string of the sheet's page headers: nothing in it can end the string or the style block. */
+    public static function cssText(string $text): string
+    {
+        return str_replace(['\\', '"', '<', '>', "\n", "\r"], ['', '”', '‹', '›', ' ', ' '], $text);
+    }
+
     /**
      * @param  iterable<AuthorityRow>  $rows  by person and date
-     * @return array{people: list<array{name: string, jobTitle: string, totals: array<string, string>, recurring: list<string>, days: list<array<string, mixed>>}>, totals: array<string, string>}
+     * @param  array<string, string>  $kinds  how each mark was made, by its id
+     * @return array{ticks: list<array{x: float, label: string}>, people: list<array{name: string, jobTitle: string, totals: array<string, string>, recurring: list<string>, days: list<array<string, mixed>>}>, totals: array<string, string>}
      */
-    public static function of(iterable $rows): array
+    public static function of(iterable $rows, array $kinds = []): array
     {
         $byPerson = [];
 
@@ -34,18 +53,22 @@ final class PrintableReport
         }
 
         $all = array_merge(...array_values($byPerson));
+        $window = PrintTrack::window($all);
 
         return [
-            'people' => array_values(array_map(self::person(...), $byPerson)),
+            'ticks' => PrintTrack::ticks($window),
+            'people' => array_values(array_map(fn (array $days): array => self::person($days, $window, $kinds), $byPerson)),
             'totals' => [...self::totals($all), 'people' => self::counted(count($byPerson), 'persona', 'personas')],
         ];
     }
 
     /**
      * @param  non-empty-list<AuthorityRow>  $days
+     * @param  array{from: int, to: int}  $window
+     * @param  array<string, string>  $kinds
      * @return array{name: string, jobTitle: string, totals: array<string, string>, recurring: list<string>, days: list<array<string, mixed>>}
      */
-    private static function person(array $days): array
+    private static function person(array $days, array $window, array $kinds): array
     {
         $dates = [];
 
@@ -62,7 +85,7 @@ final class PrintableReport
             'jobTitle' => $days[0]->jobTitle,
             'totals' => self::totals($days),
             'recurring' => array_map(fn (string $flag, array $on): string => "{$flag}: ".implode(', ', $on), array_keys($recurring), array_values($recurring)),
-            'days' => array_map(fn (AuthorityRow $row): array => self::day($row, array_keys($recurring)), $days),
+            'days' => array_map(fn (AuthorityRow $row): array => [...self::day($row, array_keys($recurring)), 'track' => PrintTrack::of($row, $window, $kinds)], $days),
         ];
     }
 
@@ -87,7 +110,7 @@ final class PrintableReport
 
     /**
      * @param  list<AuthorityRow>  $rows
-     * @return array{days: string, worked: string, ordinary: string, double: string, triple: string, confirmed: string}
+     * @return array{days: string, worked: string, ordinary: string, double: string, triple: string, confirmed: string, confirmedPercent: string, extra: string}
      */
     private static function totals(array $rows): array
     {
@@ -102,6 +125,8 @@ final class PrintableReport
             'double' => self::duration($sum(fn (AuthorityRow $row): int => $row->doubleMinutes)),
             'triple' => self::duration($sum(fn (AuthorityRow $row): int => $row->tripleMinutes)),
             'confirmed' => "{$confirmed} de ".count($rows),
+            'confirmedPercent' => ($rows === [] ? 0 : (int) round($confirmed * 100 / count($rows))).' %',
+            'extra' => self::duration($sum(fn (AuthorityRow $row): int => $row->doubleMinutes + $row->tripleMinutes)),
         ];
     }
 
