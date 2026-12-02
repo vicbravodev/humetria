@@ -6,6 +6,8 @@ namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
+use App\Modules\Attendance\Enums\MarkMethod;
+use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -197,13 +199,43 @@ final readonly class ReportPages
      */
     private function daysOf(array $ids, string $centerId, CarbonImmutable $from, CarbonImmutable $to): array
     {
+        $rows = $ids === [] ? [] : $this->report->rowsOf($ids, $centerId, $from, $to)->all();
+        $evidence = self::evidence(array_merge([], ...array_map(fn (AuthorityRow $row): array => array_column($row->marks, 'id'), $rows)));
         $days = [];
 
-        foreach ($ids === [] ? [] : $this->report->rowsOf($ids, $centerId, $from, $to) as $row) {
-            $days[$row->employeeId][] = self::day($row);
+        foreach ($rows as $row) {
+            $days[$row->employeeId][] = self::day($row, $evidence);
         }
 
         return $days;
+    }
+
+    /**
+     * How each of these marks was taken, by its id, for la línea del día and the day's evidence: online, without a connection
+     * or corrected (as the printed sheet draws it), whether it read the code and where it fell against the zones, as
+     * MarkEvidence says them. Never its point, its meters nor its zone. One query, none without marks.
+     *
+     * @param  list<string>  $markIds
+     * @return array<string, array{kind: string, qr: string|null, location: string|null}>
+     */
+    private static function evidence(array $markIds): array
+    {
+        $evidence = [];
+
+        foreach ($markIds === [] ? [] : AttendanceMark::query()->whereIn('id', $markIds)->get(['id', 'method', 'zone_id', 'distance_m', 'latitude', 'away_center_id']) as $mark) {
+            $corrected = $mark->method === MarkMethod::Correction;
+            $evidence[$mark->id] = [
+                'kind' => match ($mark->method) {
+                    MarkMethod::Correction => 'correction',
+                    MarkMethod::OfflineQr, MarkMethod::OfflineDeclared => 'offline',
+                    default => 'online',
+                },
+                'qr' => $corrected ? null : MarkEvidence::qr($mark->method),
+                'location' => $corrected ? null : MarkEvidence::location($mark),
+            ];
+        }
+
+        return $evidence;
     }
 
     private static function printUrl(string $slug, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to, ?string $person = null): string
@@ -217,9 +249,10 @@ final readonly class ReportPages
     }
 
     /**
+     * @param  array<string, array{kind: string, qr: string|null, location: string|null}>  $evidence  by mark id: see evidence()
      * @return array<string, mixed>
      */
-    private static function day(AuthorityRow $row): array
+    private static function day(AuthorityRow $row, array $evidence): array
     {
         return [
             'date' => $row->localDate,
@@ -239,7 +272,7 @@ final readonly class ReportPages
             'lateMinutes' => $row->lateMinutes,
             'timezone' => $row->timezone,
             'absence' => $row->absence,
-            'marks' => $row->marks,
+            'marks' => array_map(fn (array $mark): array => [...$mark, ...$evidence[$mark['id']] ?? []], $row->marks),
             'reviews' => $row->reviews,
         ];
     }

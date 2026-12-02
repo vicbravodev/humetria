@@ -26,8 +26,8 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(ReportController::class, ReportPages::class);
 
-/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), and the zone of the center, read once. */
-const REPORT_PAGE_QUERIES = 39;
+/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), and the zone of the center, read once; one more: how each mark of the page's days was taken. */
+const REPORT_PAGE_QUERIES = 40;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.
@@ -232,8 +232,8 @@ describe('the page', function (): void {
                 'ordinaryMinutes' => 480, 'doubleMinutes' => 120, 'tripleMinutes' => 0, 'restDayMinutes' => 0, 'evidence' => 'Fuerte',
                 'corrections' => [], 'confirmation' => 'confirmado', 'flags' => [], 'lateMinutes' => null, 'timezone' => 'UTC−06:00 · America/Mexico_City', 'absence' => null,
                 'marks' => [
-                    ['id' => $first->id, 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00'],
-                    ['id' => AttendanceMark::query()->where('employee_id', $this->ana->id)->where('type', MarkType::End)->orderBy('marked_at')->value('id'), 'type' => 'end', 'date' => '2027-01-26', 'time' => '18:00'],
+                    ['id' => $first->id, 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
+                    ['id' => AttendanceMark::query()->where('employee_id', $this->ana->id)->where('type', MarkType::End)->orderBy('marked_at')->value('id'), 'type' => 'end', 'date' => '2027-01-26', 'time' => '18:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
                 ],
                 'reviews' => [],
             ])
@@ -250,6 +250,26 @@ describe('the page', function (): void {
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain('longitude')
             ->not->toContain('accuracy')->not->toContain('distance')->not->toContain('credential_id')->not->toContain('credentialId');
     });
+
+    it('says of each mark how it was taken (online, without a connection or corrected), whether it read the code and where it fell against the zones, never the point, the meters nor the zone', function (bool $manager): void {
+        $zone = App\Modules\Attendance\Models\AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Andén Escondido', 'latitude' => 19.432712, 'longitude' => -99.133298]);
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-26 08:00', 'America/Mexico_City')->utc(),
+            'zone_id' => $zone->id, 'latitude' => '19.876543', 'longitude' => '-99.765432', 'accuracy_m' => 7.6, 'distance_m' => 4321.5]);
+        $break = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::BreakStart, 'method' => MarkMethod::Qr, 'marked_at' => CarbonImmutable::parse('2027-01-26 12:00', 'America/Mexico_City')->utc()]);
+        AttendanceMark::factory()->correcting($break)->create(['marked_at' => CarbonImmutable::parse('2027-01-26 12:10', 'America/Mexico_City')->utc()]);
+        OfflineDeliveries::accepted($this->ana, '2027-01-26 13:00', type: MarkType::BreakEnd);
+        $this->actingAs($manager ? memberOf($this->tenant, TenantRole::Owner) : $this->hr);
+
+        $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.days.0.marks', fn ($marks): bool => collect($marks)->map(fn (array $mark): array => [$mark['time'], $mark['kind'], $mark['qr'], $mark['location']])->all() === [
+                ['08:00', 'online', 'read', 'in_zone'],
+                ['12:10', 'correction', null, null],
+                ['13:00', 'offline', 'without', 'unlocated'],
+            ]));
+
+        expect($response->getContent())->not->toContain('Andén Escondido')->not->toContain('19.8765')->not->toContain('4321')->not->toContain('"zone"')
+            ->not->toContain('meters')->not->toContain('accuracy')->not->toContain('"located"');
+    })->with(['who only reads' => [false], 'who manages the registro' => [true]]);
 
     it('counts the days with marks made without a connection that wait for RH, and points at the person; a verified one only informs', function (): void {
         OfflineDeliveries::accepted($this->ana, '2027-01-26 08:00', qr: true);

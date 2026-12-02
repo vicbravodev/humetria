@@ -57,7 +57,8 @@ final class MarkEvidence
         return in_array($mark->method, [MarkMethod::OfflineQr, MarkMethod::OfflineDeclared], true);
     }
 
-    private static function qr(MarkMethod $method): string
+    /** Whether the mark read the center's code: `read`, `without` or `not_asked`. */
+    public static function qr(MarkMethod $method): string
     {
         return match ($method) {
             MarkMethod::QrAndGeofence, MarkMethod::Qr, MarkMethod::OfflineQr => 'read',
@@ -66,7 +67,8 @@ final class MarkEvidence
         };
     }
 
-    private static function location(AttendanceMark $mark): string
+    /** Where the mark fell against the zones, never the point: see the class. */
+    public static function location(AttendanceMark $mark): string
     {
         return match (true) {
             $mark->method === MarkMethod::Remote => 'remote',
