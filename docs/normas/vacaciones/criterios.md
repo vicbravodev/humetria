@@ -262,6 +262,8 @@ días que pasan al siguiente periodo. Sin esas reglas, se tratan igual que los d
 tiene tope** (C-11).
 Antes de que caduquen, la persona recibe un aviso, una sola vez por periodo, por WhatsApp o por correo: cuántos días
 adicionales le quedan y su último día. Sale 30 días antes (configurable).
+Si una vacación cancelada o acortada devuelve días adicionales a un periodo cuyos adicionales ya caducaron, vuelven a
+caducar en el mismo paso: no estaban disponibles cuando llegó su fecha.
 
 **Por qué.** La LFT regula el mínimo; no dice nada de los días que la empresa da de más. Nos apoyamos en que lo que la
 ley protege es el piso (art. 56 y transitorio Segundo del decreto, C-13) y en que una prestación superior se rige por
@@ -396,6 +398,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-14.** Los días adicionales caducos que devuelve una cancelación o una baja caducan de inmediato: antes
+  quedaban disponibles hasta la caducidad de la noche siguiente (auditoría).
 
 - **2026-12-01 · C-07.** Tras liquidar una baja, RH ya no puede cancelar una vacación de esa relación: devolvía días a
   periodos ya liquidados y dejaba un saldo huérfano (auditoría).

@@ -83,10 +83,10 @@ final readonly class CancelRequest
             $returned = 0;
 
             foreach (self::held($request->id) as ['entry' => $charge, 'days' => $days]) {
-                LeaveEntry::query()->create([
+                ExpireExtraDays::ifLapsed(LeaveEntry::query()->create([
                     'tenant_id' => $charge->tenant_id, 'employee_id' => $charge->employee_id, 'leave_entitlement_id' => $charge->leave_entitlement_id, 'kind' => EntryKind::Adjustment,
                     'tranche' => $charge->tranche, 'days' => $days, 'leave_request_id' => $request->id, 'recorded_by' => $by->userId,
-                ]);
+                ]));
                 $returned += $days;
             }
 

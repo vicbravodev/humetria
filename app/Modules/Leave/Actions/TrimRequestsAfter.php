@@ -115,10 +115,10 @@ final readonly class TrimRequestsAfter
             $back = min($days, $holds);
 
             if ($back > 0) {
-                LeaveEntry::query()->create([
+                ExpireExtraDays::ifLapsed(LeaveEntry::query()->create([
                     'tenant_id' => $charge->tenant_id, 'employee_id' => $charge->employee_id, 'leave_entitlement_id' => $charge->leave_entitlement_id, 'kind' => EntryKind::Adjustment,
                     'tranche' => $charge->tranche, 'days' => $back, 'leave_request_id' => $request->id,
-                ]);
+                ]));
                 $days -= $back;
             }
         }

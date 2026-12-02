@@ -2,16 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use App\Modules\Leave\Actions\CancelRequest;
 use App\Modules\Leave\Actions\ExpireExtraDays;
 use App\Modules\Leave\Actions\GrantEntitlement;
 use App\Modules\Leave\Actions\GrantEntitlements;
+use App\Modules\Leave\Actions\TrimRequestsAfter;
 use App\Modules\Leave\Enums\EntryKind;
 use App\Modules\Leave\Enums\Tranche;
 use App\Modules\Leave\Enums\WorkWeek;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveEntry;
+use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Support\Balances;
+use App\Modules\Leave\Support\Decider;
 use App\Modules\Leave\Support\PolicyTerms;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
@@ -66,6 +71,22 @@ it('takes off the extra days of a period the day after they expire, once', funct
     expect(resolve(ExpireExtraDays::class)->handle())->toBe(0)
         ->and(expiries())->toHaveCount(1);
 });
+
+it('takes off again, right away, the lapsed extra days a cancelled or shortened vacation gives back', function (string $how): void {
+    // Charged in June to 2 extra and 3 statutory days of a period whose extra days lapsed on 30 June.
+    $period = periodWithExtra($this->ana, 2, ['statutory_days' => 12]);
+    $request = LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2026-06-29', 'ends_on' => '2026-07-03', 'working_days' => 5]);
+    LeaveEntry::factory()->of($period)->taken(2, Tranche::Extra)->create(['leave_request_id' => $request->id]);
+    LeaveEntry::factory()->of($period)->taken(3)->create(['leave_request_id' => $request->id]);
+
+    $how === 'cancelled'
+        ? resolve(CancelRequest::class)->handle($request->id, Decider::hr(User::factory()->create()->id))
+        : resolve(TrimRequestsAfter::class)->handle($this->ana->id, CarbonImmutable::parse('2026-06-29'));
+
+    $left = Balances::of([$this->ana->id])[$this->ana->id][0];
+    expect([$left->statutoryLeft, $left->extraLeft])->toBe($how === 'cancelled' ? [12, 0] : [11, 0])
+        ->and(expiries())->toBe([[$period->id, Tranche::Extra, -2]]);
+})->with(['cancelled', 'shortened']);
 
 it('decides the day in Mexico, not in UTC', function (): void {
     periodWithExtra($this->ana, 3);
