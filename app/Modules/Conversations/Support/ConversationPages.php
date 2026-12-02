@@ -115,6 +115,8 @@ final readonly class ConversationPages
     {
         $batches = 1 + min(max($older, 0), self::MAX_BATCHES - 1);
         $now = Carbon::now();
+        // While WhatsApp is off nothing goes out again: «Reintentar» would do nothing.
+        $offered = $this->rules->offered();
 
         return $conversation->messages()
             ->select(self::MESSAGE_COLUMNS)
@@ -130,7 +132,7 @@ final readonly class ConversationPages
                 'day' => $this->when($message->occurred_at, $now, null),
                 'status' => $message->status->value,
                 'failure_cause' => $message->failure_cause?->value,
-                'retryable' => $message->retryable(),
+                'retryable' => $offered && $message->retryable(),
                 'automatic' => $message->automatic,
                 'file' => in_array($message->type, self::FILES, true) ? [
                     'name' => $message->file_name,

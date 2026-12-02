@@ -481,6 +481,18 @@ it('keeps a conversation readable while WhatsApp is off, saying so instead of ca
             ->has('messages.data', 1));
 });
 
+it('offers no «Reintentar» while WhatsApp is off: nothing could go out again', function (): void {
+    screenChat()->enabled = false;
+    $conversation = writtenTo();
+    $failed = ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'body' => 'Dos', 'status' => MessageStatus::Failed, 'occurred_at' => now()->subMinute()]);
+    $failed->forceFill(['failure_cause' => FailureCause::RateLimited])->save();
+
+    $this->actingAs(superadmin())->get(route('conversations.index', ['c' => $conversation->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('messages.data.0.id', $failed->id)
+            ->where('messages.data.0.retryable', false));
+});
+
 it('offers no start from a demo request while WhatsApp is off', function (): void {
     screenChat()->enabled = false;
     $request = DemoRequest::factory()->create();
