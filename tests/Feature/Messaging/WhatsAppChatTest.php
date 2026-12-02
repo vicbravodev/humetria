@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
+use App\Modules\Messaging\Data\OutboundMessage;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Models\OptOut;
 use App\Modules\Messaging\Models\Pause;
@@ -15,6 +16,8 @@ use App\Modules\Messaging\Support\MetaCloudApi;
 use App\Modules\Messaging\Support\NullWhatsAppChat;
 use App\Modules\Messaging\Support\PhoneForMeta;
 use App\Modules\Messaging\Support\RecipientHash;
+use App\Modules\Messaging\Support\TemplateDefinition;
+use App\Modules\Messaging\Support\TemplateRegistry;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
@@ -81,6 +84,45 @@ it('sends a demo template with its named parameters and our message id as callba
                 ]]],
             ],
         ]);
+});
+
+/** @param list<string> $parameters */
+function templateComponents(string $key, array $parameters, string $suffix = ''): mixed
+{
+    return data_get(app(MetaCloudApi::class)->templatePayload(new OutboundMessage('+528112345678', $key, 'es_MX', $parameters, $suffix, 'id'), '528112345678'), 'template.components');
+}
+
+it('builds every template body the way both senders share it: header, body, link button and verification code', function (): void {
+    $registry = new TemplateRegistry;
+    $withHeader = new TemplateDefinition(
+        key: 'headed_v1',
+        language: 'es_MX',
+        body: 'Le escribimos de parte de {{empresa}}.',
+        examples: ['empresa' => 'Industrias Ejemplo'],
+        header: 'Encuesta de {{empresa}}',
+        footer: null,
+        buttons: [],
+    );
+    (new ReflectionProperty($registry, 'templates'))->setValue($registry, [...$registry->all(), 'headed_v1' => $withHeader]);
+    app()->instance(TemplateRegistry::class, $registry);
+
+    expect(templateComponents('headed_v1', ['Acme']))->toBe([
+        ['type' => 'header', 'parameters' => [['type' => 'text', 'parameter_name' => 'empresa', 'text' => 'Acme']]],
+        ['type' => 'body', 'parameters' => [['type' => 'text', 'parameter_name' => 'empresa', 'text' => 'Acme']]],
+    ])
+        ->and(templateComponents('survey_invite_v1', ['Acme', '12 de mayo'], 'the-token'))->toBe([
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'empresa', 'text' => 'Acme'],
+                ['type' => 'text', 'parameter_name' => 'fecha_limite', 'text' => '12 de mayo'],
+            ]],
+            ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => 'the-token']]],
+        ])
+        ->and(templateComponents('proof_code_v1', ['123456']))->toBe([
+            ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => '123456']]],
+            ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => '123456']]],
+        ])
+        ->and(fn () => templateComponents('proof_code_v1', []))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => templateComponents('demo_followup_v1', ['Ana']))->toThrow(InvalidArgumentException::class);
 });
 
 it('sends a free text with our message id as callback data', function (): void {
