@@ -521,6 +521,25 @@ it('tells how many centers mark by rules of their own, without making attendance
     ]);
 });
 
+it('tells how many people may also mark in another center, without making attendance wait on it (criterio 4.2)', function (): void {
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    [$plant, $office] = [WorkCenter::factory()->for($this->a)->create(['name' => 'Planta']), WorkCenter::factory()->for($this->a)->create(['name' => 'Oficinas'])];
+    attendanceZoneIn($this->a, $plant->id);
+    attendanceZoneIn($this->a, $office->id);
+    foreach (['Ana', 'Bob'] as $name) {
+        $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id, 'name' => $name]);
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+        App\Modules\Attendance\Models\AttendancePersonCenter::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $office->id]);
+    }
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'2 personas pueden marcar también en otro centro además del suyo.',
+    ]);
+});
+
 describe('what Humi knew nothing of (M7)', function (): void {
     beforeEach(function (): void {
         // Wednesday 11 November 2026 in Mexico City: the last week that ended is the one of Monday 2 November.

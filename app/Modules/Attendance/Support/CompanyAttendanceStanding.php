@@ -67,6 +67,26 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
             overOvertimeCap: $cap['over'],
             driftedSchedules: count($this->drift->of($people)),
             centersWithOwnRules: count(array_filter(array_keys($panel->names), fn (string $id): bool => CenterPolicy::ownCount($policy, $modes[$id] ?? null) > 0)),
+            peopleInMoreCenters: count(array_filter(PersonCenters::forMany(self::bases($panel->byCenter)))),
         );
+    }
+
+    /**
+     * The center of each active person, by employee id.
+     *
+     * @param  array<string, list<string>>  $byCenter
+     * @return array<string, string>
+     */
+    private static function bases(array $byCenter): array
+    {
+        $bases = [];
+
+        foreach ($byCenter as $centerId => $people) {
+            foreach ($people as $person) {
+                $bases[$person] = $centerId;
+            }
+        }
+
+        return $bases;
     }
 }

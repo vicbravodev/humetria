@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
@@ -210,4 +211,25 @@ it('counts the centers in use whose own rules apply: the company lets them, not 
     AttendancePolicy::query()->update(['centers_may_override' => true]);
 
     expect($this->standing->current()->centersWithOwnRules)->toBe(1);
+});
+
+it('counts the active people who may also mark in another center, never by an archived one nor their own, nor of another company (criterio 4.2)', function (): void {
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    $office = WorkCenter::factory()->for($this->a)->create();
+    $closed = WorkCenter::factory()->for($this->a)->create(['archived_at' => now()]);
+    $enable = fn (Employee $person, WorkCenter $center) => AttendancePersonCenter::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $center->id]);
+    [$ana, $bob, $eva] = Employee::factory()->count(3)->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id])->all();
+    $enable($ana, $office);
+    $enable($ana, $closed);
+    $enable($bob, $closed);
+    $enable(Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]), $office);
+    $stranger = Employee::factory()->create(['tenant_id' => $this->b->id, 'work_center_id' => WorkCenter::factory()->for($this->b)->create()->id]);
+    $enable($stranger, WorkCenter::factory()->for($this->b)->create());
+    workIn($this->a);
+
+    expect($this->standing->current()->peopleInMoreCenters)->toBe(1);
+
+    $enable($eva, $office);
+
+    expect($this->standing->current()->peopleInMoreCenters)->toBe(2);
 });

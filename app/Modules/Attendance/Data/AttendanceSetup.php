@@ -16,7 +16,8 @@ namespace App\Modules\Attendance\Data;
  * Of this week: `nearOvertimeCap` the people from 80 % of the year's weekly cap of overtime, `overOvertimeCap` those over
  * it (criterio 2.3). Of the last 4 weeks: `driftedSchedules` the people whose average day is more than 30 min away from
  * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules out of zone or of
- * the QR apply (criterio 4.1: the company lets them, not in the field). Built with named arguments.
+ * the QR apply (criterio 4.1: the company lets them, not in the field). `peopleInMoreCenters` the active people who may also
+ * mark in another center besides their own (criterio 4.2). Built with named arguments.
  */
 final readonly class AttendanceSetup
 {
@@ -36,5 +37,6 @@ final readonly class AttendanceSetup
         public int $overOvertimeCap = 0,
         public int $driftedSchedules = 0,
         public int $centersWithOwnRules = 0,
+        public int $peopleInMoreCenters = 0,
     ) {}
 }
