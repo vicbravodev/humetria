@@ -46,7 +46,6 @@ it('writes the operation screens with the scale of the design system', function 
     'kiosk code card with a shadow' => ['attendance/kiosk-code-panel.tsx', 'shadow-raised'],
     'kiosk status pulsing on its own' => ['attendance/kiosk-status.tsx', 'animate-pulse'],
     'week gate radius of 16' => ['attendance/week-gate.tsx', 'rounded-2xl'],
-    'week panel padding of 22' => ['attendance/week-panel.tsx', 'p-[22px]'],
     'week heading note on muted at 50 %' => ['attendance/week-heading.tsx', 'bg-muted/50'],
     'punch done radius of 14 by hand' => ['attendance/punch-done.tsx', 'rounded-[14px]'],
     'punch offline radius of 14 by hand' => ['attendance/punch-offline-saved.tsx', 'rounded-[14px]'],

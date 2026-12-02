@@ -45,8 +45,11 @@ it('shows RH the week by state and its people', function (bool $dark, bool $mobi
         ->assertSee('Necesita tu atención')
         ->assertSee('1 centro sin zonas')
         ->assertSee('1 persona cerca o por encima de un tope legal')
-        ->assertSee('Puesta en marcha')
-        ->assertSee('Cómo van las 2 semanas')
+        ->assertSee('Puesta en marcha:')
+        ->assertSee('Seguir con la puesta en marcha')
+        ->assertSee('Semanas confirmadas')
+        ->assertSee('1 de 2')
+        ->assertSee('Tiempo extra')
         ->assertScript(overviewRowHas('Carla Ruiz', 'Sin horario'), true)
         ->assertScript(overviewRowHas('Ana López', 'Sin horario'), false);
 })->with([
@@ -71,24 +74,13 @@ it('asks RH to verify the marks made without a connection that have flags, with 
     'dark, phone' => [true, true],
 ]);
 
-it('sets the puesta en marcha and what needs RH beside the week, leaving no hole under either', function (): void {
+it('sets the three figures of the week in a row, one under another on a phone, with one primary button on the page', function (): void {
     $page = visitPage('attendance/index', overviewPanel().'/attendance');
-    $layout = <<<'JS'
-        () => {
-            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-            const setup = box('[aria-labelledby="puesta-en-marcha"]');
-            const attention = box('[aria-labelledby="atencion"]');
-            const week = box('[aria-labelledby="semanas"]');
+    $rows = '() => new Set([...document.querySelectorAll(\'[data-slot="kpi-card"]\')].map((card) => Math.round(card.getBoundingClientRect().top))).size';
+    $primaries = '() => document.querySelectorAll(\'[data-slot="sidebar-inset"] [data-slot="button"].bg-primary\').length';
 
-            return setup.right <= week.left && Math.round(setup.top) === Math.round(week.top)
-                ? 'beside' : (week.top >= attention.bottom ? 'below' : 'other');
-        }
-        JS;
-    // The hours split in ordinary and extra reads on one line, as on board A1.
-    $hoursLegend = '() => new Set([...document.querySelectorAll(\'[aria-labelledby="semanas"] ul\')].at(-1).querySelectorAll("li").values().map((item) => Math.round(item.getBoundingClientRect().top))).size';
-
-    resizeTo($page, 1440)->assertScript($layout, 'beside')->assertScript($hoursLegend, 1);
-    resizeTo($page, 1100)->assertScript($layout, 'below');
+    resizeTo($page, 1440)->assertScript($rows, 1)->assertScript($primaries, 1);
+    resizeTo($page, 375)->assertScript($rows, 3);
 });
 
 /** A script that says whether the row of a person in the people list reads a text. */
@@ -120,7 +112,7 @@ it('takes RH to the weeks at risk from what asks for their attention, and to the
         ->waitForText('Carla Ruiz')
         ->assertQueryStringHas('status', 'at_risk')
         ->assertDontSee('Ana López')
-        ->click('Semana anterior')
+        ->click('[aria-label="Otras semanas"] a >> nth=0')
         ->waitForText('Ninguna semana en riesgo')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');

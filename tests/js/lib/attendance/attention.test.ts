@@ -11,6 +11,7 @@ const none: AttentionInput = {
     offlineNeedsReview: 0,
     centersWithoutZones: 0,
     findings: [],
+    setup: { done: 4, total: 4, daysLeft: 30 },
 };
 
 describe('attentionItems: what asks for RH', () => {
@@ -216,5 +217,47 @@ describe('attentionItems: marks made without a connection', () => {
             attentionItems('acme', { ...none, offlineNeedsReview: 1 })[0]
                 ?.title,
         ).toBe('1 marca sin conexión por verificar');
+    });
+});
+
+describe('attentionItems: the puesta en marcha', () => {
+    it('says nothing once the four steps are done', () => {
+        expect(
+            attentionItems('acme', none).map((item) => item.key),
+        ).not.toContain('setup');
+    });
+
+    it('comes last, with how far it is, the days left and the way to it', () => {
+        const items = attentionItems('acme', {
+            ...none,
+            pendingCorrections: 1,
+            centersWithoutZones: 1,
+            setup: { done: 2, total: 4, daysLeft: 31 },
+        });
+
+        expect(items.map((item) => item.key)).toEqual([
+            'corrections',
+            'zones',
+            'setup',
+        ]);
+        expect(items[2]).toEqual({
+            key: 'setup',
+            tone: 'warn',
+            title: 'Puesta en marcha: 2 de 4 pasos listos',
+            text: 'El registro de jornada es obligatorio desde el 1 de enero de 2027: faltan 31 días.',
+            action: 'Seguir con la puesta en marcha',
+            href: '/admin/acme/attendance/setup',
+        });
+    });
+
+    it('says it is already mandatory once the day came', () => {
+        const [item] = attentionItems('acme', {
+            ...none,
+            setup: { done: 3, total: 4, daysLeft: 0 },
+        });
+
+        expect(item?.text).toBe(
+            'El registro de jornada ya es obligatorio: termina los pasos para que todos puedan marcar.',
+        );
     });
 });
