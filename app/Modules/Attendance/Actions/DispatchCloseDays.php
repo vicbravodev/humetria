@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Actions;
 
 use App\Modules\Attendance\Jobs\CloseCenterDays;
-use App\Modules\Attendance\Models\AttendanceMark;
-use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
@@ -34,10 +32,7 @@ final readonly class DispatchCloseDays
     /** @return int how many closes were queued */
     public function handle(): int
     {
-        $tenantIds = array_unique([
-            ...AttendanceMark::query()->withoutGlobalScopes()->distinct()->get(['tenant_id'])->map(fn (AttendanceMark $mark): string => $mark->tenant_id),
-            ...AttendanceSchedule::query()->withoutGlobalScopes()->distinct()->get(['tenant_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->tenant_id),
-        ]);
+        $tenantIds = CloseDays::companies();
         $queued = 0;
 
         foreach ($tenantIds as $tenantId) {
