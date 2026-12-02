@@ -180,6 +180,31 @@ it('asks RH for a note to reject, and keeps it with the request', function (): v
     expect($request->fresh()?->status)->toBe(CorrectionStatus::Rejected);
 });
 
+it('tells whoever tries to reject their own request why not, and keeps the dialog open with the note (criterio 5.4)', function (): void {
+    $me = App\Models\User::factory()->create(['email' => 'ana.lopez@acme.test']);
+    $url = signInToPanel($me);
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    // Someone else of RH can decide: the owner may not decide on their own record.
+    memberOf($tenant, TenantRole::Hr);
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id, 'name' => 'Ana López', 'email' => 'ana.lopez@acme.test']);
+    $request = forgottenStart($ana, CarbonImmutable::now('America/Mexico_City')->subDay()->startOfDay());
+
+    visit("{$url}/attendance/corrections")
+        ->click('#reject-correction')
+        ->waitForText('Nota para Ana')
+        ->fill('note', 'Ese día no hubo falla del lector.')
+        ->click('button:has-text("Rechazar solicitud")')
+        ->waitForText('No puedes resolver ni corregir tu propio registro de asistencia')
+        // Past the dialog's way out (200 ms): it is still there.
+        ->wait(1)
+        ->assertVisible('[role="dialog"]')
+        ->assertSee('Nota para Ana')
+        ->assertValue('note', 'Ese día no hubo falla del lector.')
+        ->assertNoJavaScriptErrors();
+    expect($request->fresh()?->status)->toBe(CorrectionStatus::Pending);
+});
+
 it('warns before RH approves what the server would refuse, and keeps the approval from being sent', function (): void {
     [$url, $ana, $yesterday] = correctionsPanel();
     // Ana\'s end is at 18:00: an end asked for 08:00 would come before any start of the day.

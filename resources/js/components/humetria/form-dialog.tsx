@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { refused } from '@/lib/flash-toast';
 import type { ReactNode } from 'react';
 import DiscardChangesDialog from '@/components/humetria/discard-changes-dialog';
 import { Button } from '@/components/ui/button';
@@ -87,7 +88,12 @@ export default function FormDialog({
                         {...form}
                         ref={formRef}
                         options={{ preserveScroll: true }}
-                        onSuccess={() => {
+                        onSuccess={(page) => {
+                            // Refused with its reason in a notice: stays open with what was written.
+                            if (refused(page.flash)) {
+                                return;
+                            }
+
                             // What the server accepted is no longer a change to lose: closing after it does not ask.
                             remember();
                             onOpenChange(keepOpen);

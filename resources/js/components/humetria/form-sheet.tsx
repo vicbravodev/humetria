@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { closeOnAccept } from '@/lib/flash-toast';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import DiscardChangesDialog from '@/components/humetria/discard-changes-dialog';
@@ -101,10 +102,9 @@ export default function FormSheet({
                         ref={formRef}
                         noValidate
                         options={{ preserveScroll: true }}
-                        onSuccess={() => {
-                            onOpenChange(false);
-                            onSuccess?.();
-                        }}
+                        onSuccess={(page) =>
+                            closeOnAccept(page.flash, onOpenChange, onSuccess)
+                        }
                         className="flex min-h-0 flex-1 flex-col"
                     >
                         {({ processing, errors, clearErrors }) => (

@@ -298,6 +298,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar, destruir, o una acción de uno o dos campos sobre algo que ya existe.
 - **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás. Todo `Sheet` entra en 300 ms y sale en 200 con la curva de cajón (`ease-drawer`), con `shadow-float`.
 - **Cerrar con cambios:** `FormSheet` y `FormDialog` preguntan «¿Descartar los cambios?» («Seguir editando» con el foco, «Descartar») si lo que mandarían cambió desde que se abrieron; sin cambios cierran directo `BottomSheet` del portal pregunta lo mismo, de usted («Lo que escribió se pierde si cierra ahora.»), al jalarla, con `Escape`, la X o el velo; la hoja jalada regresa con `glide` bajo la pregunta.
+- **Rechazo del servidor:** si el servidor rechaza lo enviado y dice por qué en un aviso de error (nadie decide sobre su propio registro de asistencia, criterio 5.4), `FormSheet` y `FormDialog` se quedan abiertos con lo escrito; el aviso dice el motivo.
 - **Página propia:** un flujo largo o de varios pasos.
 - **Portal:** los datos de una tarea suben en una hoja desde abajo; nunca una hoja sobre otra.
 - Es la regla para lo nuevo; las altas que hoy son diálogo pasan a revisión.
