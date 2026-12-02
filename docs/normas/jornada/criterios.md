@@ -290,8 +290,8 @@ aprobadas o ya disfrutadas (no las solicitadas, rechazadas ni canceladas), y sol
 día sin marcas no tiene centro propio: va al centro al que la persona pertenece hoy (o al que pertenecía al darse de baja),
 así que de quien cambió de centro sus días de ausencia anteriores al cambio salen en el centro nuevo. Va **cada día
 natural** de la ausencia, también los de descanso y festivos que caigan dentro: el reporte dice lo que el módulo de
-Vacaciones registró, no recalcula días hábiles. Lleva la conformidad de su semana si la semana tiene respuesta; si en esa
-semana no hubo marcas, nadie tenía que confirmarla y no dice nada. En las cifras de la pantalla, los días de vacaciones y
+Vacaciones registró, no recalcula días hábiles. Lleva la conformidad de su semana si la semana tiene respuesta; si no la
+tiene, no dice nada: el día ausente no espera una respuesta propia (y una semana sin marcas ni siquiera se abre). En las cifras de la pantalla, los días de vacaciones y
 de permiso se cuentan aparte (trabajados o no); un día sin marcas no cuenta entre los días del periodo ni entre los que
 esperan conformidad. Un día con marcas estando ausente sigue diciendo «Marcó durante una ausencia»; no se bloquea ni se
 avisa al marcar (decisión del dueño, 2026-12-01).

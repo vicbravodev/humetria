@@ -200,7 +200,7 @@ describe('with the absences of Vacaciones (criterio 2.6)', function (): void {
                 fn ($row) => $row->localDate->toBe('2027-01-05')->absence->toBe('vacation')->start->toBeNull()->end->toBeNull()->endDate->toBeNull()
                     ->breakMinutes->toBe(0)->workedMinutes->toBe(0)->ordinaryMinutes->toBe(0)->doubleMinutes->toBe(0)->tripleMinutes->toBe(0)->restDayMinutes->toBe(0)
                     ->evidence->toBe('')->timezone->toBe('')->flags->toBe([])->corrections->toBe([])->marks->toBe([])->lateMinutes->toBeNull()
-                    // No week opens with no mark: nothing to confirm.
+                    // A day away waits for no answer of its own: none unless its week has one.
                     ->confirmation->toBe(''),
                 fn ($row) => $row->localDate->toBe('2027-01-06')->absence->toBeNull()->workedMinutes->toBe(480),
             );
