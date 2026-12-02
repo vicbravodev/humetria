@@ -154,6 +154,11 @@ final class RedactSensitiveData implements ProcessorInterface
         'device_key_id', // @pest-mutate-ignore: RemoveArrayItem
         'pass', // @pest-mutate-ignore: RemoveArrayItem
         'signature', // @pest-mutate-ignore: RemoveArrayItem
+        // La tableta del centro (criterio 5.5): the badge's code, the PIN typed or chosen and its stored hash are a person's credentials.
+        'badge', // @pest-mutate-ignore: RemoveArrayItem
+        'pin', // @pest-mutate-ignore: RemoveArrayItem
+        'pin_confirmation', // @pest-mutate-ignore: RemoveArrayItem
+        'pin_hash', // @pest-mutate-ignore: RemoveArrayItem
         // Registro de jornada, marks made without a connection: the screen's code, the note of the person (it may speak of their
         // health) and the position in the integers the phone signs.
         'qr', // @pest-mutate-ignore: RemoveArrayItem

@@ -61,4 +61,12 @@ return [
     'device_keys_max' => (int) env('WORKER_ACCESS_DEVICE_KEYS_MAX', 3),
     'pass_hours' => (int) env('WORKER_ACCESS_OFFLINE_PASS_HOURS', 24),
 
+    /*
+    | The badge of the center's tablet (criterio 5.5): wrong PINs in a row that lock it, and for how many minutes.
+    */
+    'badge' => [
+        'attempts' => 5,
+        'lock_minutes' => 15,
+    ],
+
 ];
