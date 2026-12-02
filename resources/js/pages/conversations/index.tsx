@@ -1,11 +1,13 @@
 import { Head } from '@inertiajs/react';
 import ConversationsInbox from '@/components/conversations/conversations-inbox';
+import NoticesButton from '@/components/conversations/notices-button';
 import PageHeader from '@/components/humetria/page-header';
 import type {
     InboxFilters,
     InboxRow,
     InboxView,
     MessageRow,
+    NoticePreferences,
     OpenConversation,
     Paginated,
     StartOffer,
@@ -24,7 +26,11 @@ export default function Conversations(props: {
     start: StartOffer | null;
     /** False while WhatsApp is off in this deployment: the history stays readable, nothing tells to start one. */
     offered: boolean;
+    /** «Mis avisos»: asked for when its card opens. */
+    notices?: NoticePreferences;
 }) {
+    const { notices, ...inbox } = props;
+
     return (
         <>
             <Head title="Conversaciones" />
@@ -32,8 +38,10 @@ export default function Conversations(props: {
                 <PageHeader
                     title="Conversaciones"
                     description="WhatsApp con quienes pidieron una demo, desde el número oficial."
-                />
-                <ConversationsInbox {...props} />
+                >
+                    <NoticesButton notices={notices} />
+                </PageHeader>
+                <ConversationsInbox {...inbox} />
             </div>
         </>
     );

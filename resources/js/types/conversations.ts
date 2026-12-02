@@ -99,3 +99,16 @@ export type ConversationBadge = {
 
 /** What the staff is writing: the text, or the caption of the file chosen. */
 export type ConversationDraft = { body: string; file: File | null };
+
+/** «Mis avisos» of whoever looks: how they hear of a new message. */
+export type NoticePreferences = {
+    email: boolean;
+    browser: boolean;
+    whatsapp: boolean;
+    /** E.164, or null while none was given. */
+    whatsapp_phone: string | null;
+    /** False while WhatsApp is off in this deployment: no switch for it. */
+    whatsapp_offered: boolean;
+    /** False while Meta has not approved the template of the notice: it can be turned on, and nothing goes yet. */
+    whatsapp_approved: boolean;
+};

@@ -11,12 +11,15 @@ export default function SwitchField({
     label,
     hint,
     defaultChecked,
+    onCheckedChange,
 }: {
     id: string;
     name: string;
     label: string;
     hint: string;
     defaultChecked: boolean;
+    /** Called in the click itself, so whatever needs a person's gesture (the browser's permission) may run there. */
+    onCheckedChange?: ((on: boolean) => void) | undefined;
 }) {
     const [on, setOn] = useState(defaultChecked);
 
@@ -40,7 +43,10 @@ export default function SwitchField({
                 aria-checked={on}
                 aria-labelledby={id}
                 aria-describedby={`${id}-hint`}
-                onClick={() => setOn(!on)}
+                onClick={() => {
+                    setOn(!on);
+                    onCheckedChange?.(!on);
+                }}
                 className={switchTrack(on)}
             >
                 <span aria-hidden className={switchKnob(on)} />

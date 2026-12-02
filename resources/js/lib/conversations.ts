@@ -166,3 +166,26 @@ export function menuUnread({
 
     return history ? last : null;
 }
+
+/** Whether this browser can show notices at all (not every one has the Notification API). */
+function browserNotices(): boolean {
+    return typeof window !== 'undefined' && 'Notification' in window;
+}
+
+/** The browser refused, or cannot show, notices of this page: «Navegador» would tell nothing. */
+export function browserNoticesBlocked(): boolean {
+    return !browserNotices() || Notification.permission === 'denied';
+}
+
+/** Asks the browser to let this page show notices (in the click that turned «Navegador» on); true once it may. */
+export async function askBrowserNotices(): Promise<boolean> {
+    if (!browserNotices()) {
+        return false;
+    }
+
+    if (Notification.permission === 'default') {
+        return (await Notification.requestPermission()) === 'granted';
+    }
+
+    return Notification.permission === 'granted';
+}
