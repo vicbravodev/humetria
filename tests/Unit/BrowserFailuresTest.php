@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
  */
 
 /** @return list<string> the lines the script printed for a JUnit report with these testcases */
-function browserFailures(?string $cases): array
+function browserFailures(?string $cases, string ...$options): array
 {
     $path = sys_get_temp_dir().'/browser-failures-'.bin2hex(random_bytes(4)).'.xml';
 
@@ -19,7 +19,7 @@ function browserFailures(?string $cases): array
         file_put_contents($path, '<?xml version="1.0" encoding="UTF-8"?><testsuites><testsuite name="">'.$cases.'</testsuite></testsuites>');
     }
 
-    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/browser-failures.php', $path]);
+    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/browser-failures.php', $path, ...$options]);
     $process->mustRun();
 
     return array_values(array_filter(explode("\n", $process->getOutput()), fn (string $line): bool => $line !== ''));
@@ -52,3 +52,13 @@ it('prints nothing when no test failed or the report is missing', function (?str
     'all passed' => [browserCase('tests/Browser/PagesTest.php', 'it renders the landing page')],
     'no report' => [null],
 ]);
+
+it('names each test that failed, once and without its dataset, for the log of the repetition', function (): void {
+    $cases = browserCase('tests/Browser/PhoneInputTest.php', 'it starts on Mexico with data set "dataset "light, desktop""', '<failure>no</failure>')
+        .browserCase('tests/Browser/PhoneInputTest.php', 'it starts on Mexico with data set "dataset "dark, desktop""', '<failure>no</failure>')
+        .browserCase('tests/Browser/PagesTest.php', 'it renders the landing page.', '<error>Timeout</error>')
+        .browserCase('tests/Browser/PagesTest.php', 'it passes');
+
+    expect(browserFailures($cases, '--names'))->toBe(['it starts on Mexico', 'it renders the landing page.'])
+        ->and(browserFailures(null, '--names'))->toBe([]);
+});
