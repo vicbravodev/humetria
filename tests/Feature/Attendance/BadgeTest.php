@@ -8,14 +8,16 @@ use App\Modules\Attendance\Actions\IssueBadge;
 use App\Modules\Attendance\Actions\RevokeBadge;
 use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Controllers\BadgeController;
+use App\Modules\Attendance\Listeners\AuditBadgeLock;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Log;
 
-mutates(IssueBadge::class, RevokeBadge::class, ClearBadgePin::class, BadgeController::class);
+mutates(IssueBadge::class, RevokeBadge::class, ClearBadgePin::class, BadgeController::class, AuditBadgeLock::class);
 
 /*
  * The badge of a person without a phone (criterio 5.5): whoever manages attendance issues it, reissues it (the one before stops
@@ -144,4 +146,19 @@ it('lets the owner alone handle their own badge, flagged in the audit trail', fu
     $this->post(route('tenant.attendance.people.badge.issue', ['solo', $mine->id]))->assertSessionHas('inertia.flash_data.badge');
 
     expect(AuditEntry::query()->where('event', 'attendance.self_approved')->sole()->metadata)->toEqual(['action' => 'issue_badge', 'employee_id' => $mine->id]);
+});
+
+it('writes to the audit trail, with ids only, when a badge is locked by its fifth wrong PIN in a row', function (): void {
+    $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin('482913')->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    foreach (range(1, 4) as $try) {
+        resolve(WorkerBadges::class)->verify('K7M2Q9XR4T8P', '000000');
+    }
+    expect(AuditEntry::query()->where('event', 'attendance.badge_locked')->exists())->toBeFalse();
+
+    resolve(WorkerBadges::class)->verify('K7M2Q9XR4T8P', '000000');
+
+    expect(AuditEntry::query()->where('event', 'attendance.badge_locked')->sole())
+        ->tenant_id->toBe($this->tenant->id)->user_id->toBeNull()
+        ->metadata->toEqual(['employee_id' => $this->ana->id, 'badge_id' => $badge->id]);
 });

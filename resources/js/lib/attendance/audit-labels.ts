@@ -13,6 +13,7 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.badge_reissued': 'Gafete repuesto',
     'attendance.badge_revoked': 'Gafete revocado',
     'attendance.badge_pin_cleared': 'PIN del gafete borrado',
+    'attendance.badge_locked': 'Gafete bloqueado por PIN equivocado',
     'attendance.policy_saved': 'Política de asistencia guardada',
     'attendance.correction_resolved': 'Corrección de asistencia resuelta',
     'attendance.mark_corrected': 'Marca de asistencia corregida',
