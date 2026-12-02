@@ -11,6 +11,7 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PersonTimezone;
 use App\Modules\Attendance\Support\TouchedWeeks;
+use App\Modules\WorkerAccess\Data\PortalNotice;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
@@ -61,7 +62,7 @@ final readonly class ReopenWeeks
         }
 
         foreach ($this->reopen($employeeId, $weeks, ['leave_request_id' => $requestId]) as $week) {
-            SendWeekToConfirm::dispatch($week->tenant_id, $week->id);
+            SendWeekToConfirm::dispatch($week->tenant_id, $week->id)->delay(PortalNotice::morning($this->timezones->of($employeeId)));
         }
     }
 

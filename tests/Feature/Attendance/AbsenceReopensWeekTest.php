@@ -101,6 +101,18 @@ it('tells the person each week it reopened is ready to confirm again, and no oth
     Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->confirmationId === $week->id);
 });
 
+it('waits for the morning to tell it, as the week to confirm does: nobody gets a WhatsApp before 8', function (): void {
+    anaConfirms('2026-11-02');
+    $request = anasLeave('2026-11-05', '2026-11-05');
+    $this->travelTo(CarbonImmutable::parse('2026-11-19 02:30', 'America/Mexico_City'));
+    Queue::fake();
+
+    resolve(DecideRequest::class)->handle($request->id, true, Decider::hr($this->hr->id));
+
+    Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->delay instanceof DateTimeInterface
+        && $job->delay->getTimestamp() === CarbonImmutable::parse('2026-11-19 08:00', 'America/Mexico_City')->getTimestamp());
+});
+
 it('tells nothing when the absence falls in no answered week', function (): void {
     Queue::fake();
 

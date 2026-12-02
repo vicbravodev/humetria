@@ -395,4 +395,6 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
 - 2026-12-01 · v0.8 · **6.1**: un día de vacaciones o permiso sin marcas es una fila del reporte, una por día, con
   «Vacaciones» o «Permiso» y sin horas (decisión del dueño). Antes el reporte solo tenía días con marca y un día ausente
   no aparecía, así que a la autoridad le faltaba la razón de la falta. La marca hecha estando ausente solo se señala en el
-  reporte, sin bloquear ni avisar (decisión del dueño).
+  reporte, sin bloquear ni avisar (decisión del dueño). Una semana que se reabre porque se aprobó o canceló una ausencia le
+  avisa a la persona que está lista para confirmar otra vez (el mismo aviso de semana por confirmar): nada más le decía que
+  su semana cambió.
