@@ -287,7 +287,7 @@ describe('verifying several', function (): void {
         Event::fake([OfflineMarkReviewed::class]);
         $marks = array_map(fn (string $day) => OfflineDeliveries::accepted($this->ana, "2026-11-0{$day} 09:00")->mark_id ?? '', ['2', '3', '4']);
 
-        expect(verifyMany($marks))->toBe(['verified' => 3, 'skipped' => 0])
+        expect(verifyMany($marks))->toBe(['verified' => 3, 'skipped' => 0, 'own' => 0])
             ->and(MarkReview::query()->count())->toBe(3)
             ->and(AuditEntry::query()->where('event', 'attendance.offline_mark_reviewed')->count())->toBe(3);
         Event::assertDispatchedTimes(OfflineMarkReviewed::class, 3);
@@ -304,7 +304,7 @@ describe('verifying several', function (): void {
             }
         });
 
-        expect(verifyMany([$mark->id]))->toBe(['verified' => 0, 'skipped' => 1])
+        expect(verifyMany([$mark->id]))->toBe(['verified' => 0, 'skipped' => 1, 'own' => 0])
             ->and(MarkReview::query()->count())->toBe(0);
     });
 
@@ -321,12 +321,12 @@ describe('verifying several', function (): void {
         $foreign = OfflineDeliveries::accepted(EmployeeFactory::new()->create(['tenant_id' => $other->id, 'work_center_id' => WorkCenter::factory()->for($other)->create()->id]), '2026-11-02 09:00')->mark_id ?? '';
         workIn($this->tenant);
 
-        expect(verifyMany([$fresh, $reviewed, $corrected, $online, $alien, $foreign]))->toBe(['verified' => 1, 'skipped' => 5])
+        expect(verifyMany([$fresh, $reviewed, $corrected, $online, $alien, $foreign]))->toBe(['verified' => 1, 'skipped' => 5, 'own' => 0])
             ->and(MarkReview::query()->where('mark_id', $fresh)->count())->toBe(1);
     });
 
     it('does nothing with an empty list', function (): void {
-        expect(verifyMany([]))->toBe(['verified' => 0, 'skipped' => 0])
+        expect(verifyMany([]))->toBe(['verified' => 0, 'skipped' => 0, 'own' => 0])
             ->and(MarkReview::query()->count())->toBe(0);
     });
 
@@ -335,6 +335,6 @@ describe('verifying several', function (): void {
     });
 
     it('takes a page of 25 marks', function (): void {
-        expect(verifyMany(array_map(fn (int $n): string => (string) fake()->uuid(), range(1, 25))))->toBe(['verified' => 0, 'skipped' => 25]);
+        expect(verifyMany(array_map(fn (int $n): string => (string) fake()->uuid(), range(1, 25))))->toBe(['verified' => 0, 'skipped' => 25, 'own' => 0]);
     });
 });

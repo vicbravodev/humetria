@@ -9,11 +9,13 @@ use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\ReviewDecision;
 use App\Modules\Attendance\Events\OfflineMarkReviewed;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\MarkReview;
 use App\Modules\Attendance\Support\CorrectedSequence;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\Tenancy\Contracts\Members;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -27,7 +29,7 @@ use InvalidArgumentException;
  * incorrect. Either way it is an insertion in `attendance_mark_reviews`; the decision in force is the last. Verifying
  * changes nothing in the mark: its time is the one the rule of the delivery counted. An incorrect one only exists with its
  * correction, in the same transaction (CorrectMark: to the local time RH writes, or voided without one), so a day left out
- * of order (`sequence_invalid`, or `void_breaks_day` for a void) leaves no review behind. To the audit trail, the log and the event with ids only: never the
+ * of order (`sequence_invalid`, or `void_breaks_day` for a void) leaves no review behind. Never one's own (OwnRecord). To the audit trail, the log and the event with ids only: never the
  * note nor a time.
  */
 final readonly class ReviewOfflineMark
@@ -39,12 +41,13 @@ final readonly class ReviewOfflineMark
 
     private const array OFFLINE = [MarkMethod::OfflineQr, MarkMethod::OfflineDeclared]; // @pest-mutate-ignore: RemoveArrayItem
 
-    public function __construct(private Members $members, private CorrectMark $correct, private RecordAudit $audit) {}
+    public function __construct(private Members $members, private CorrectMark $correct, private RecordAudit $audit, private OwnRecord $own) {}
 
     /**
      * @param  string|null  $local  the correct local time, Y-m-d H:i in the zone of the mark; null voids an incorrect mark
      *
      * @throws CorrectionRejected
+     * @throws OwnRecordRefused
      */
     public function handle(string $markId, ReviewDecision $decision, int $userId, ?string $note, ?string $local = null): MarkReview
     {
@@ -62,6 +65,7 @@ final readonly class ReviewOfflineMark
             $employeeId = AttendanceMark::query()->findOrFail($markId, ['id', 'employee_id'])->employee_id;
             // The person's marks hold still while the mark is checked and, if it is incorrect, corrected.
             MarkLock::of($employeeId);
+            $this->own->check($userId, $employeeId, 'review_offline_mark');
             $mark = EffectiveMarks::of($employeeId)->whereKey($markId)->first() ?? throw new CorrectionRejected('mark_changed');
 
             if (! in_array($mark->method, self::OFFLINE, true)) {
@@ -93,10 +97,10 @@ final readonly class ReviewOfflineMark
     /**
      * Verifies the marks made without a connection, with no review yet, among these ids (at most one page). Each one in its
      * own transaction, with its own review, audit entry and event. What is not found (another company's, one already
-     * reviewed or corrected, one made online) is skipped, and so is one that changed meanwhile.
+     * reviewed or corrected, one made online) is skipped, and so is one that changed meanwhile; one's own is left and counted apart.
      *
      * @param  list<string>  $markIds
-     * @return array{verified: int, skipped: int}
+     * @return array{verified: int, skipped: int, own: int}
      */
     public function verifyMany(array $markIds, int $userId): array
     {
@@ -113,6 +117,7 @@ final readonly class ReviewOfflineMark
             ->get(['id'])->all();
         $skipped = count($ids) - count($pending);
         $verified = 0;
+        $own = 0;
 
         foreach ($pending as $mark) {
             try {
@@ -120,10 +125,12 @@ final readonly class ReviewOfflineMark
                 $verified++;
             } catch (CorrectionRejected) {
                 $skipped++;
+            } catch (OwnRecordRefused) {
+                $own++;
             }
         }
 
-        return ['verified' => $verified, 'skipped' => $skipped];
+        return ['verified' => $verified, 'skipped' => $skipped, 'own' => $own];
     }
 
     /**
