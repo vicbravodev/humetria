@@ -46,18 +46,21 @@ export default function ReportPerson({
                         className="size-4 shrink-0 text-muted-foreground transition-transform duration-base group-data-[state=open]/person:rotate-90"
                     />
                     <Initials name={person.name} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-medium">{person.name}</span>
-                        <span className="text-caption text-muted-foreground">
-                            {person.jobTitle}
+                    {/* The hours drop under the name before the name would break a word a line (a phone). */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="flex min-w-40 flex-1 flex-col">
+                            <span className="font-medium">{person.name}</span>
+                            <span className="text-caption text-muted-foreground">
+                                {person.jobTitle}
+                            </span>
                         </span>
-                    </span>
-                    <span className="flex flex-col items-end text-right whitespace-nowrap tabular-nums">
-                        <span className="font-semibold">{hours.total}</span>
-                        <span className="text-caption text-muted-foreground">
-                            {[days, hours.extra, late]
-                                .filter((part) => part !== null)
-                                .join(' · ')}
+                        <span className="ml-auto flex flex-col items-end text-right whitespace-nowrap tabular-nums">
+                            <span className="font-semibold">{hours.total}</span>
+                            <span className="text-caption text-muted-foreground">
+                                {[days, hours.extra, late]
+                                    .filter((part) => part !== null)
+                                    .join(' · ')}
+                            </span>
                         </span>
                     </span>
                 </CollapsibleTrigger>

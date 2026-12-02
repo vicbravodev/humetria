@@ -152,6 +152,27 @@ it('labels the hours above the days of a person so that no two labels touch, at 
         ->assertScript(axisLabelsApart(), true);
 })->with([1280, 1350, 1600, 2000]);
 
+it('fits a person with a long name and long notices on a phone: the download, the name in whole words and every notice whole', function (bool $dark): void {
+    [$url, $plant] = reportPanel();
+    $juan = EmployeeFactory::new()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Juan Carlos Garza Villarreal', 'job_title' => 'Supervisor de producción']);
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+
+    foreach (range(0, 4) as $day) {
+        foreach ([[MarkType::Start, 6], [MarkType::End, 19]] as [$type, $hour]) {
+            AttendanceMark::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $juan->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $monday->addDays($day)->setTime($hour, 0)->utc()]);
+        }
+    }
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, true)
+        ->assertSee('Juan Carlos Garza Villarreal')
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript('() => { const csv = [...document.querySelectorAll("a")].find((link) => link.textContent.includes("Descargar CSV")).getBoundingClientRect(); return csv.left >= 0 && csv.right <= window.innerWidth; }', true)
+        // The name breaks between words at most once: two lines, never one word a line.
+        ->assertScript('() => { const name = [...document.querySelectorAll("button span")].find((span) => span.textContent === "Juan Carlos Garza Villarreal"); return name.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(name).lineHeight) + 1; }', true)
+        // Every notice of the row shows whole: nothing cut by its box.
+        ->assertScript('() => { const row = [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Juan Carlos Garza Villarreal")).parentElement; const notices = [...row.querySelectorAll("*")].filter((box) => box.textContent.includes("(art.") && ![...box.children].some((child) => child.textContent.includes("(art."))); return notices.length >= 2 && notices.every((box) => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1); }', true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('offers only the CSV for a period too long for the screen, saying why', function (): void {
     [$url, $plant] = reportPanel();
 

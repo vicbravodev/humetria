@@ -37,8 +37,9 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                             : weekTitle(period.from, period.to)
                     }
                 >
+                    {/* The header's own row of actions wraps them on a phone: no row of ours that would not. */}
                     {exportUrl !== null && (
-                        <div className="flex gap-2.5 print:hidden">
+                        <>
                             {printUrl !== null && (
                                 <Button asChild variant="outline">
                                     <a
@@ -57,7 +58,7 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                                     Descargar CSV
                                 </a>
                             </Button>
-                        </div>
+                        </>
                     )}
                 </PageHeader>
                 <ReportFilters
