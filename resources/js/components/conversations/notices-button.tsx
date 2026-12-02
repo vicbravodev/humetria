@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import NoticesForm from '@/components/conversations/notices-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +18,7 @@ export default function NoticesButton({
     notices: NoticePreferences | undefined;
 }) {
     const [open, setOpen] = useState(false);
+    const title = useId();
     const toggle = (next: boolean) => {
         setOpen(next);
 
@@ -36,10 +37,13 @@ export default function NoticesButton({
             </PopoverTrigger>
             <PopoverContent
                 align="end"
+                aria-labelledby={title}
                 className="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-4 p-5"
             >
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-card-title">Mis avisos</h2>
+                    <h2 id={title} className="text-card-title">
+                        Mis avisos
+                    </h2>
                     <p className="text-caption text-muted-foreground">
                         Sale uno por conversación hasta que alguien la abra.
                     </p>

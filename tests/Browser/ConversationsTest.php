@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Conversations\Enums\DownloadStatus;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
@@ -122,6 +123,36 @@ it('says why a refused «Reintentar» did not go, under its message, when the 24
         ->assertNoJavaScriptErrors();
 
     expect($chat->sent())->toBe([]);
+});
+
+it('opens «Mis avisos»: turning the browser on asks its permission, and saving does not open the conversation again', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    $page = visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        // The browser of the test answers for the person: it counts each time the page asks.
+        ->assertScript("() => { window.asked = 0; window.Notification = class { static permission = 'default'; static requestPermission() { window.asked++; return Promise.resolve('granted'); } }; return true; }", true)
+        ->click('Mis avisos')
+        ->waitForText('Mi celular')
+        ->assertSee('Sale uno por conversación hasta que alguien la abra.')
+        ->assertSee('Correo')
+        ->assertSee('Cada aviso puede tener costo.')
+        // axe reads the colors as painted: the card has finished fading in.
+        ->assertScript('() => Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => true)', true);
+    accessible($page);
+
+    $page->click('[aria-labelledby="notices-browser"]')
+        ->assertScript('() => window.asked', 0)
+        ->click('[aria-labelledby="notices-browser"]')
+        ->assertScript('() => window.asked', 1)
+        ->click('Guardar avisos')
+        ->waitForText('Enviar mensaje')
+        ->assertDontSee('Mi celular')
+        ->assertScript('() => window.asked', 2)
+        ->assertNoJavaScriptErrors();
+
+    expect(AuditEntry::query()->where('event', 'conversation.opened')->count())->toBe(1);
 });
 
 it('lets a phone go from the list to a conversation and answer it', function (): void {
