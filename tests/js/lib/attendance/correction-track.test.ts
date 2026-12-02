@@ -29,4 +29,24 @@ describe('correctionTrack', () => {
         expect(after.marks[1]?.at).toBe(26 * 60);
         expect(window.to).toBeGreaterThanOrEqual(27 * 60);
     });
+
+    it('moves a changed mark: the day after has the new hour, corrected, in place of the original, never both', () => {
+        const { before, after } = correctionTrack(
+            {
+                date: '2026-11-08',
+                marks: [
+                    { type: 'start', time: '08:40', nextDay: false },
+                    { type: 'end', time: '17:00', nextDay: false },
+                ],
+                asked: { type: 'start', time: '08:00', nextDay: false },
+            },
+            '2026-11-08 08:40',
+        );
+
+        expect(before.marks.map((mark) => mark.at)).toEqual([520, 1020]);
+        expect(after.marks.map((mark) => [mark.at, mark.kind])).toEqual([
+            [1020, 'online'],
+            [480, 'correction'],
+        ]);
+    });
 });
