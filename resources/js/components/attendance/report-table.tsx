@@ -44,7 +44,11 @@ export default function ReportTable({
     if (people.total > 0) {
         return (
             <>
-                <StackedTable wide>
+                <StackedTable
+                    wide
+                    // Seven columns beside the sidebar: a little less air between them, so a date takes no third line.
+                    className="@4xl:[&_td:not(:first-child)]:px-3 @4xl:[&_th]:px-3"
+                >
                     <TableHeader>
                         <TableRow>
                             <TableHead>Día</TableHead>

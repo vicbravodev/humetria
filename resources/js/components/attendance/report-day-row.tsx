@@ -22,7 +22,7 @@ export default function ReportDayRow({
     const late = lateLabel(day.lateMinutes);
     const away = absenceLabel(day.absence ?? null);
     const title = (
-        <TableCell className="pl-8 font-medium whitespace-normal @max-4xl:w-full">
+        <TableCell className="min-w-38 pl-5 font-medium whitespace-normal @max-4xl:w-full">
             {dayTitle(day.date)}
         </TableCell>
     );
@@ -44,7 +44,10 @@ export default function ReportDayRow({
     return (
         <TableRow>
             {title}
-            <TableCell className="whitespace-normal tabular-nums">
+            <TableCell
+                // A day that ends the day it starts reads on one line; only a night, with its words, may break.
+                className={`tabular-nums ${day.endDate === day.date ? 'whitespace-nowrap' : 'whitespace-normal'}`}
+            >
                 {dayTimes(day)}
             </TableCell>
             <TableCell className="tabular-nums">
@@ -59,7 +62,7 @@ export default function ReportDayRow({
             <TableCell className="whitespace-nowrap">
                 {day.evidence !== '' && <ReportEvidence level={day.evidence} />}
             </TableCell>
-            <TableCell className="min-w-36 whitespace-normal @max-4xl:w-full">
+            <TableCell className="min-w-32 whitespace-normal @max-4xl:w-full">
                 {away !== null && (
                     <Badge variant="secondary" className="mr-1 mb-1">
                         {away}

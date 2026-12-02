@@ -286,5 +286,7 @@ it('fits the days in the window without scrolling sideways, whatever the sidebar
         ->assertSee('Carla Domínguez')
         ->assertScript('() => { const frame = document.querySelector(\'[data-slot="table-container"]\'); return frame.scrollWidth <= frame.clientWidth; }', true)
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        // A date never breaks into more than two lines.
+        ->assertScript('() => [...document.querySelectorAll("tbody tr td:first-child")].filter((cell) => / de /.test(cell.innerText) && !cell.querySelector("div")).every((cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size <= 2; })', true)
         ->assertNoJavaScriptErrors();
 })->with([375, 768, 1024, 1280, 1350, 2000]);
