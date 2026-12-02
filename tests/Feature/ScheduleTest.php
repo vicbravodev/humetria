@@ -29,6 +29,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'demo:end-stale-session' => '0 * * * *',
         'demos:forget-ad-clicks' => '20 3 * * *',
         'complaints:purge' => '15 3 * * *',
+        'attendance:forget-positions' => '35 3 * * *',
         'attendance:dispatch-close-days' => '*/15 * * * *',
         'humetria:reconcile-limits' => '30 3 * * *',
         'billing:expire-usage-reservations' => '*/10 * * * *',
@@ -77,6 +78,14 @@ it('dispatches the close of each center every 15 minutes in UTC, once and withou
     $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'attendance:dispatch-close-days'));
 
     expect($event->timezone)->toBe('UTC')
+        ->and($event->onOneServer)->toBeTrue()
+        ->and($event->withoutOverlapping)->toBeTrue();
+});
+
+it('forgets the old positions of the marks at 03:35 display time, once and without overlapping', function (): void {
+    $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'attendance:forget-positions'));
+
+    expect($event->timezone)->toBe('America/Mexico_City')
         ->and($event->onOneServer)->toBeTrue()
         ->and($event->withoutOverlapping)->toBeTrue();
 });

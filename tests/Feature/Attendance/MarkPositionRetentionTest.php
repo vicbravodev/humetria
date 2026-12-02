@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
-use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,16 +17,8 @@ use Illuminate\Support\Facades\DB;
 /** A mark taken at a zone of its center, with its position, `$monthsAgo` months ago (received then). */
 function locatedMark(int $monthsAgo, ?Tenant $tenant = null): AttendanceMark
 {
-    $zone = AttendanceZone::factory()->create(['tenant_id' => ($tenant ?? Tenant::factory()->create())->id]);
-
-    return AttendanceMark::factory()->create([
-        'tenant_id' => $zone->tenant_id,
-        'work_center_id' => $zone->work_center_id,
-        'zone_id' => $zone->id,
-        'latitude' => '19.432600',
-        'longitude' => '-99.133200',
-        'accuracy_m' => 12.5,
-        'distance_m' => 8.0,
+    return AttendanceMark::factory()->located()->create([
+        'tenant_id' => ($tenant ?? Tenant::factory()->create())->id,
         'marked_at' => now()->subMonthsNoOverflow($monthsAgo),
         'created_at' => now()->subMonthsNoOverflow($monthsAgo),
     ]);
