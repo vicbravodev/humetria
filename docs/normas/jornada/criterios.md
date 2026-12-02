@@ -81,7 +81,8 @@ de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un v
 Un horario se guarda solo con **al menos un día de descanso** (0 horas) a la semana: el formulario rechaza uno de siete días
 de trabajo. Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
 domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Se juzga por los minutos
-trabajados en cada **día natural** (en la zona donde empezó cada tramo), no por el día en que empezó la jornada: un turno del
+trabajados en cada **día natural** (en la zona en que se lee cada tramo: la de su centro, o la del centro donde marcó fuera de
+su centro; en un centro habilitado, la de su centro base, 2.6), no por el día en que empezó la jornada: un turno del
 sábado a las 22:00 al domingo a las 06:00 trabajó en domingo y su fila lo señala; uno que termina a las 00:00 en punto o una
 pausa que cruza la medianoche no. Lo mismo vale para el festivo trabajado (2.9). Las horas de ese día se cuentan como dice 2.9.
 
@@ -232,7 +233,12 @@ marcas de ese centro (5.3); el motivo escrito y la bitácora dicen quién lo dec
 *Personas que marcan en varios centros* · Humetría · decisión del dueño, 2026-12-02 · cada persona tiene su **centro
 base** (el de su expediente) y Recursos Humanos puede habilitarle hasta **3 centros más**. En un centro habilitado valen el
 QR, la zona y las reglas de ese centro. Una marca fuera del centro base se señala «De visita», como información y no como
-aviso. No hay calendario de qué día le toca cada centro. Su horario y su reporte siguen al centro base (2.6 y 6.1).
+aviso. No hay calendario de qué día le toca cada centro. Su horario y su reporte siguen al centro base (2.6 y 6.1). En un
+centro habilitado la persona marca con su QR o, donde ese centro no lo pide, dentro de una de sus zonas. Un centro que no le
+habilitaron sigue como siempre: su QR se toma solo donde la regla de fuera de zona del centro base es «permitir y señalar», y
+la marca queda «fuera de su centro», leída a la hora de ese centro. Si la persona pasa a tener como base uno de sus centros
+habilitados, ese deja de estar en la lista; un centro archivado deja de valer. Quien administra Asistencia los habilita;
+quien solo consulta los ve; nadie cambia los suyos (5.4).
 
 *Tableta del centro con gafete y PIN* · Humetría · decisión del dueño, 2026-12-02 · quien no usa teléfono marca en una
 **pantalla del centro a la que Recursos Humanos le permitió marcar**, con su **gafete** (un código al azar que se lee con
@@ -345,7 +351,8 @@ revisión de Recursos Humanos no la sube.
 Una corrección es una **marca nueva** con autor, motivo y referencia a la original; la original nunca se edita ni se
 borra. Una marca que falta, agregada por Recursos Humanos o al aprobar la solicitud de la persona, va al centro y la zona
 de su día (donde empezó la jornada que cierra; si no cierra ninguna, el de las marcas vecinas o el que la persona tenía ese
-día), nunca al centro al que se cambió después. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
+día), nunca al centro al que se cambió después. La que cierra una jornada que empezó de visita (4.2) queda de visita en ese
+mismo centro, en la zona de su centro base (2.6); una corrección conserva la visita de la marca que corrige. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
 alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
@@ -359,7 +366,7 @@ no hay correo.
 *Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
 también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
 corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
-objeción de la semana ni cambia su propio horario: lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
+objeción de la semana ni cambia su propio horario ni sus centros habilitados (4.2): lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
 registro no puede ser la persona registrada: si no, el control que da valor probatorio a la corrección (quién la hizo y por
 qué) no controla nada. Al intentarlo, el panel le dice por qué y no se escribe nada; al verificar varias marcas sin conexión
 a la vez, las propias se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
@@ -407,7 +414,9 @@ avisa al marcar (decisión del dueño, 2026-12-01).
 
 *Quien marca en varios centros* (decisión del dueño, 2026-12-02): la semana completa de la persona va en el reporte de su
 **centro base** (4.2), y cada marca de visita dice en qué centro se hizo. No aparece en el reporte del centro visitado, para
-que sus horas no se cuenten dos veces. Sus días de vacaciones y permiso siguen la misma regla: van en el centro base.
+que sus horas no se cuenten dos veces. Sus días de vacaciones y permiso siguen la misma regla: van en el centro base. Lo
+marcado en un centro no habilitado («fuera de su centro», 4.2) ya iba al reporte del centro base y sigue igual. «De visita en
+<centro>» informa, no avisa: no cuenta a la persona entre las que tienen avisos.
 
 *Tableta del centro* (decisión del dueño, 2026-12-02): el reporte nombra esas marcas «Tableta del centro» y dice cuándo una
 aceptación (5.1) o una conformidad (5.2) se firmó con gafete y PIN. El código del gafete nunca aparece.
@@ -425,7 +434,7 @@ como las marcas, sin poda en esta versión.
 precisión, distancia a la zona y zona de la geocerca, 3.4) se borra cuando han pasado los meses del plazo de conservación de
 **su** empresa (`retention_months`, 12 mientras no guarde su política) desde que se recibió la marca (`created_at`): una
 marca recibida hace exactamente el plazo ya lo cumplió; un día antes, no. La hora, el tipo, el método (la fuerza de la
-evidencia, 5.3), el centro, la marca «fuera de su centro» y las correcciones se conservan: son la prueba del registro (5.4).
+evidencia, 5.3), el centro, la marca «fuera de su centro», la de visita con su centro y las correcciones se conservan: son la prueba del registro (5.4).
 Es un dato personal que, pasado el plazo, deja de hacer falta para el fin que se informó (LFPDPPP; el extracto de `../nom-037/fuentes/` no trae el artículo de conservación: **falta cotejarlo**). Las marcas siguen
 siendo de solo inserción: la base de datos solo deja pasar el cambio que **vacía** las cinco columnas de la ubicación de una
 marca que ya cumplió el plazo de su empresa, sin tocar ninguna otra; cualquier otro cambio, uno antes del plazo o el borrado
@@ -580,6 +589,12 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
     conexión la marca se señala según su centro. Antes, «un centro solo puede cambiar cómo se marca en él».
   - **B. Personas que marcan en varios centros** (2.6, 4.2, 6.1): centro base más hasta 3 centros habilitados, marca «De
     visita» informativa, días y semanas en la zona del centro base, la semana completa en el reporte del centro base.
+    Como consecuencia, al construirla (2026-12-02): **2.5** decía que cada día natural se lee «en la zona donde empezó cada
+    tramo», y el código leía una marca de otro centro a la hora de ese centro; para una visita a un centro habilitado manda
+    2.6 (la zona del centro base) y 2.5 lo dice. Lo marcado en un centro no habilitado sigue a la hora de ese centro. **4.2**
+    dice cómo se reconoce el centro de la visita (su QR o su zona) y qué pasa al cambiar de base o archivar un centro; **5.4**,
+    que la marca agregada y la corrección conservan la visita y que nadie cambia sus propios centros habilitados; **7.2**, que
+    la visita se conserva al borrar la ubicación; **6.1**, que lo «fuera de su centro» no cambia y que «De visita» informa.
   - **C. Tableta del centro con gafete y PIN** (3.3.1, 3.4, 4.2, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5 nuevo, 6.1, 8.1): quien no usa
     teléfono marca, acepta el acuerdo y confirma u objeta su semana en la tableta, con gafete y PIN de 6 números; solo con
     conexión, sin ubicación, evidencia Media.
