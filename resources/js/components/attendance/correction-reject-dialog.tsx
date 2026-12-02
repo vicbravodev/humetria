@@ -28,6 +28,8 @@ export default function CorrectionRejectDialog({
             description={`Su registro no cambia. ${first} verá tu nota en «Mi semana» y podrá pedirla de nuevo.`}
             form={reject.form({ tenant: tenantSlug, correction: detail.id })}
             submit="Rechazar solicitud"
+            // It is resolved once and cannot be undone (DESIGN.md, «Destructive»), like revoking a screen.
+            tone="destructive"
         >
             {(errors) => (
                 <div className="grid gap-2">

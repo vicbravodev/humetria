@@ -165,6 +165,8 @@ it('asks RH for a note to reject, and keeps it with the request', function (): v
     $page = visit("{$url}/attendance/corrections")
         ->click('#reject-correction')
         ->waitForText('Nota para Ana')
+        // A rejection cannot be undone (DESIGN.md, «Destructive»): its button says so in its color, as revoking a screen does.
+        ->assertScript('() => document.querySelector(\'[role="dialog"] button[type="submit"]\').className.includes("bg-destructive")', true)
         ->click('button:has-text("Rechazar solicitud")')
         ->waitForText('El campo nota es obligatorio')
         ->fill('note', 'La cámara dice que llegaste a las 9:20.')
