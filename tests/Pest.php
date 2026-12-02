@@ -597,6 +597,26 @@ function amountColumnAligned(string $within = 'main'): string
         .'return column >= 0 && right(heads[column]) && [...table.querySelectorAll("tbody tr")].every((row) => right(row.children[column])); }';
 }
 
+/**
+ * A script that says whether every axis of hours above a block of DayTrack rows on the page shows at least two hours, and no
+ * two of its visible labels touch nor leave the axis.
+ */
+function axisLabelsApart(): string
+{
+    return <<<'JS'
+        () => {
+            const axes = [...document.querySelectorAll('div[aria-hidden="true"].h-5.w-full')].filter((axis) => axis.offsetParent !== null);
+            return axes.length > 0 && axes.every((axis) => {
+                const frame = axis.getBoundingClientRect();
+                const labels = [...axis.children].filter((label) => getComputedStyle(label).visibility !== 'hidden').map((label) => label.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+                return labels.length >= 2
+                    && labels.every((label) => label.left >= frame.left - 0.5 && label.right <= frame.right + 0.5)
+                    && labels.every((label, index) => index === 0 || label.left - labels[index - 1].right >= 4);
+            });
+        }
+        JS;
+}
+
 function cspViolations(): string
 {
     return '() => new Promise((resolve) => {

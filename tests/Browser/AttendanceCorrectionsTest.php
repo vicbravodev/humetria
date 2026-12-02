@@ -61,6 +61,15 @@ it('tells what backs a request: the same weekday the last 4 weeks, what the phon
         ->assertNoJavaScriptErrors();
 })->with(['1350 px' => 1350, '2000 px' => 2000]);
 
+it('labels the hours of the day before and after a request without two labels touching', function (int $width): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    forgottenStart($ana, $yesterday);
+
+    resizeTo(visit("{$url}/attendance/corrections")->assertSee('Qué la respalda'), $width)
+        ->assertSee('antes y después en la misma escala')
+        ->assertScript(axisLabelsApart(), true);
+})->with([1280, 1350, 2000]);
+
 it('shows RH the queue of corrections with its states and each request', function (bool $dark, bool $mobile): void {
     [$url, $ana, $yesterday] = correctionsPanel();
     forgottenStart($ana, $yesterday);

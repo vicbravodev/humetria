@@ -137,6 +137,21 @@ it('counts on each day the marks that read the code and fell in a zone, draws th
     $page->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
 })->with([1350, 2000]);
 
+it('labels the hours above the days of a person so that no two labels touch, at every width', function (int $width): void {
+    [$url, $plant] = reportPanel();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    // A day from 05:10 to 19:40 widens the window to fifteen hours.
+    foreach ([[MarkType::Start, $monday->addDays(3)->setTime(5, 10)], [MarkType::End, $monday->addDays(3)->setTime(19, 40)]] as [$type, $at]) {
+        AttendanceMark::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $at->utc()]);
+    }
+
+    resizeTo(visit("{$url}/attendance/report?center={$plant->id}")->assertSee('Ana López'), $width)
+        ->click('button:has-text("Ana López")')
+        ->assertSee('05:10')
+        ->assertScript(axisLabelsApart(), true);
+})->with([1280, 1350, 1600, 2000]);
+
 it('offers only the CSV for a period too long for the screen, saying why', function (): void {
     [$url, $plant] = reportPanel();
 
