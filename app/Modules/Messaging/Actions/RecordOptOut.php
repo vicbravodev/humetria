@@ -35,7 +35,7 @@ final class RecordOptOut
 
         foreach ($global ? [null] : $tenantIds as $tenantId) {
             $row = OptOut::query()->firstOrCreate(
-                ['tenant_id' => $tenantId, 'recipient_hash' => $hash],
+                ['tenant_id' => $tenantId, 'recipient_hash' => $hash, 'scope' => 'notices'],
                 ['key_version' => $version, 'source' => $source],
             );
 

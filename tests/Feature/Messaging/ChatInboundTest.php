@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Modules\Messaging\Actions\HandleMetaEvents;
+use App\Modules\Messaging\Actions\LiftOptOut;
+use App\Modules\Messaging\Actions\RecordOptOut;
+use App\Modules\Messaging\Contracts\ChannelConsent;
+use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Messaging\Contracts\ChatInbox;
+use App\Modules\Messaging\Contracts\PlatformDeliveries;
 use App\Modules\Messaging\Data\ChatReceipt;
 use App\Modules\Messaging\Data\ChatStatus;
 use App\Modules\Messaging\Data\ChatTraffic;
@@ -12,14 +17,21 @@ use App\Modules\Messaging\Jobs\SendWhatsAppServiceReply;
 use App\Modules\Messaging\Models\OptOut;
 use App\Modules\Messaging\Models\WebhookEvent;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
+use App\Modules\Messaging\Support\ChannelRules;
+use App\Modules\Messaging\Support\CloudApiWhatsAppChat;
 use App\Modules\Messaging\Support\NullChatInbox;
+use App\Modules\Messaging\Support\PlatformTraffic;
 use App\Modules\Messaging\Support\RecipientHash;
 use App\Modules\Messaging\Support\TemplateButton;
+use App\Modules\Tenancy\Models\Tenant;
+use Database\Factories\Messaging\OptOutFactory;
+use Database\Factories\Tenancy\TenantChannelFactory;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-mutates(HandleMetaEvents::class, NullChatInbox::class, MessagingServiceProvider::class);
+mutates(HandleMetaEvents::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
 
 /** A ChatInbox that answers what it is told and remembers what it was offered, and at which transaction level. */
 final class RecordingChatInbox implements ChatInbox
@@ -217,4 +229,72 @@ it('does nothing with a STOP or an ALTA the conversations had already stored', f
 
     expect(OptOut::query()->count())->toBe(1)->and(WebhookEvent::query()->count())->toBe(0);
     Queue::assertNothingPushed();
+});
+
+const CHAT_PHONE = '+528186875767';
+
+function chatOptOut(string $phone = CHAT_PHONE): OptOut
+{
+    return OptOutFactory::new()->chat()->createOne(['recipient_hash' => (new RecipientHash)->current($phone)['hash']]);
+}
+
+function refusedChatRow(Closure $insert): string
+{
+    try {
+        DB::transaction($insert);
+    } catch (QueryException $e) {
+        return $e->getMessage();
+    }
+
+    return '';
+}
+
+it('keeps the opt-out of a conversation apart: one per phone, for no company, beside the notices one', function (): void {
+    $hash = (new RecipientHash)->current(CHAT_PHONE)['hash'];
+    OptOutFactory::new()->global()->createOne(['recipient_hash' => $hash]);
+    chatOptOut();
+
+    expect(OptOut::query()->where('recipient_hash', $hash)->pluck('scope')->sort()->values()->all())->toBe(['chat', 'notices'])
+        ->and(refusedChatRow(fn () => chatOptOut()))->toContain('unique')
+        ->and(refusedChatRow(fn () => OptOutFactory::new()->createOne(['scope' => 'chat'])))->toContain('messaging_opt_outs_chat_check')
+        ->and(refusedChatRow(fn () => OptOutFactory::new()->global()->createOne(['scope' => 'everything'])))->toContain('messaging_opt_outs_scope_check');
+});
+
+it('records the global STOP of a phone whose conversation was closed', function (): void {
+    chatOptOut();
+
+    expect(app(RecordOptOut::class)->handle(CHAT_PHONE, 'stop'))->toBe(1)
+        ->and(OptOut::query()->where('scope', 'notices')->sole()->tenant_id)->toBeNull();
+});
+
+it('does not lift the opt-out of a conversation with an ALTA of the notices', function (): void {
+    chatOptOut();
+
+    expect(app(LiftOptOut::class)->handle(CHAT_PHONE))->toBe(0)->and(OptOut::query()->sole()->scope)->toBe('chat');
+});
+
+it('does not stop the notices of any company for the opt-out of a conversation', function (): void {
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false]);
+    $tenant = Tenant::factory()->create();
+    TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create();
+    workIn($tenant);
+    chatOptOut();
+
+    expect(app(ChannelConsent::class)->canSend($tenant->id, 'whatsapp', CHAT_PHONE))->toBeTrue()
+        ->and(app(ChannelPicker::class)->route(null, CHAT_PHONE))->toBe(['whatsapp' => CHAT_PHONE]);
+});
+
+it('does not count the opt-out of a conversation among the opt-outs of the notices', function (): void {
+    chatOptOut();
+    OptOutFactory::new()->global()->createOne();
+
+    expect((array) app(PlatformDeliveries::class)->optOuts())->toMatchArray(['everyCompany' => 1, 'oneCompany' => 0, 'lastThirtyDays' => 1]);
+});
+
+it('tells the conversations a phone opted out of them', function (): void {
+    config(['whatsapp.enabled' => true]);
+    chatOptOut();
+
+    expect(app(CloudApiWhatsAppChat::class)->optedOut(CHAT_PHONE))->toBeTrue()
+        ->and(app(CloudApiWhatsAppChat::class)->optedOut('+528100000000'))->toBeFalse();
 });

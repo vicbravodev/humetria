@@ -14,16 +14,18 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Someone who asked not to be written to: the HMAC of their phone for one company, or for all (no tenant_id).
- * Not deleted by the retention: it is what stops us writing to them again.
+ * Not deleted by the retention: it is what stops us writing to them again. The `notices` scope stops the notices of the
+ * companies; the `chat` one (always for no company) only the conversations, and nothing that reads the notices looks at it.
  *
  * @property string $id
  * @property string|null $tenant_id
  * @property string $recipient_hash
  * @property int $key_version
  * @property string $source
+ * @property 'notices'|'chat' $scope
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['tenant_id', 'recipient_hash', 'key_version', 'source'])]
+#[Fillable(['tenant_id', 'recipient_hash', 'key_version', 'source', 'scope'])]
 #[UseFactory(OptOutFactory::class)]
 final class OptOut extends Model
 {
