@@ -8,7 +8,9 @@ use App\Modules\Conversations\Enums\DownloadStatus;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
 use App\Modules\Conversations\Enums\MessageType;
+use App\Modules\Messaging\Data\FailureCause;
 use Database\Factories\Conversations\ConversationMessageFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $template
  * @property string|null $provider_message_id Meta's id (wamid); unique, so a repeated webhook is one message.
  * @property MessageStatus $status
- * @property string|null $failure_cause
+ * @property FailureCause|null $failure_cause
  * @property bool $automatic Sent by the platform, not by a person of the staff.
  * @property int|null $sent_by_user_id
  * @property string|null $file_disk
@@ -42,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $updated_at
  * @property-read Conversation $conversation
  */
+#[Fillable(['direction', 'type', 'body', 'provider_message_id', 'status', 'automatic', 'occurred_at'])]
 #[UseFactory(ConversationMessageFactory::class)]
 final class ConversationMessage extends Model
 {
@@ -57,6 +60,7 @@ final class ConversationMessage extends Model
             'direction' => MessageDirection::class,
             'type' => MessageType::class,
             'status' => MessageStatus::class,
+            'failure_cause' => FailureCause::class,
             'automatic' => 'boolean',
             'file_size' => 'integer',
             'download_status' => DownloadStatus::class,

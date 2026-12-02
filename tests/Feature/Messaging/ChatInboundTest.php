@@ -125,6 +125,9 @@ function chatText(string $text, string $id = 'wamid.CHAT1'): array
 }
 
 it('binds a null inbox that owns no phone, no status, no traffic and forgets nothing', function (): void {
+    // Conversations binds its own: without it, Messaging's is the one left.
+    app()->offsetUnset(ChatInbox::class);
+    (new MessagingServiceProvider(app()))->register();
     $inbox = app(ChatInbox::class);
     $message = new InboundChatMessage('wamid.X', '+528186875767', 'text', 'hola', null, null, null, 1_795_000_000, false, false);
 

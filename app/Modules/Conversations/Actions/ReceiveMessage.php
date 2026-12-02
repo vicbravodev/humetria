@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Conversations\Actions;
+
+use App\Modules\Conversations\Enums\MessageDirection;
+use App\Modules\Conversations\Enums\MessageStatus;
+use App\Modules\Conversations\Enums\MessageType;
+use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Messaging\Data\ChatReceipt;
+use App\Modules\Messaging\Data\InboundChatMessage;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * A message the person wrote to the number, inside the webhook's transaction. Only a phone with a conversation is ours (by its
+ * number, or by the id Meta answers with outside Mexico); any other leaves no row and no log. The conversation is locked, so a
+ * message Meta delivers twice at once is still kept, and counted unread, once.
+ */
+final class ReceiveMessage
+{
+    /** Meta's types kept as they come; anything else (sticker, location, contacts…) is kept as unsupported. */
+    private const array TYPES = ['text', 'button', 'image', 'document', 'audio', 'video'];
+
+    public function handle(InboundChatMessage $message): ChatReceipt
+    {
+        $conversation = Conversation::query()
+            ->where('phone', $message->phone)
+            ->orWhere('wa_id', substr($message->phone, 1))
+            ->lockForUpdate()
+            ->first();
+
+        if ($conversation === null) {
+            return ChatReceipt::NotMine;
+        }
+
+        if (ConversationMessage::query()->where('provider_message_id', $message->providerMessageId)->exists()) {
+            return ChatReceipt::Duplicate;
+        }
+
+        $occurredAt = Carbon::createFromTimestampUTC($message->timestamp);
+        $type = in_array($message->type, self::TYPES, true) ? MessageType::from($message->type) : MessageType::Unsupported;
+
+        $stored = $conversation->messages()->create([
+            'direction' => MessageDirection::Inbound,
+            'type' => $type,
+            'body' => $type === MessageType::Unsupported ? null : $message->text,
+            'provider_message_id' => $message->providerMessageId,
+            'status' => MessageStatus::Delivered,
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $this->touch($conversation, $message, $occurredAt);
+
+        Log::info('conversation.message_received', ['conversation_id' => $conversation->id, 'message_id' => $stored->id, 'type' => $type->value]);
+
+        return ChatReceipt::Stored;
+    }
+
+    private function touch(Conversation $conversation, InboundChatMessage $message, Carbon $occurredAt): void
+    {
+        $conversation->unread_count++;
+        $conversation->awaiting_reply = true;
+        $conversation->unanswered_templates = 0;
+
+        // Webhooks may arrive out of order: the window counts from the person's latest message, never from an older one.
+        if ($conversation->last_inbound_at === null || $occurredAt->isAfter($conversation->last_inbound_at)) {
+            $conversation->last_inbound_at = $occurredAt;
+        }
+
+        if ($occurredAt->isAfter($conversation->last_message_at)) {
+            $conversation->last_message_at = $occurredAt;
+        }
+
+        if ($message->isStop && $conversation->closed_at === null) {
+            $conversation->closed_at = Carbon::now();
+            Log::info('conversation.closed', ['conversation_id' => $conversation->id]);
+        } elseif ($message->isStart && $conversation->closed_at !== null) {
+            $conversation->closed_at = null;
+            Log::info('conversation.reopened', ['conversation_id' => $conversation->id]);
+        }
+
+        $conversation->save();
+    }
+}

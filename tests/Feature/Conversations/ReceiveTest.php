@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Conversations\Actions\ReceiveMessage;
+use App\Modules\Conversations\Enums\MessageDirection;
+use App\Modules\Conversations\Enums\MessageStatus;
+use App\Modules\Conversations\Enums\MessageType;
+use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Providers\ConversationsServiceProvider;
+use App\Modules\Conversations\Support\ConversationChatInbox;
+use App\Modules\Messaging\Contracts\ChatInbox;
+use App\Modules\Messaging\Data\ChatReceipt;
+use App\Modules\Messaging\Data\ChatTraffic;
+use App\Modules\Messaging\Data\FailureCause;
+use App\Modules\Messaging\Data\InboundChatMessage;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+
+mutates(ReceiveMessage::class, ConversationChatInbox::class, ConversationsServiceProvider::class);
+
+beforeEach(function (): void {
+    config(['whatsapp.app_secrets' => [META_SECRET], 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    Http::preventStrayRequests();
+    Queue::fake();
+});
+
+/**
+ * One message as Meta signs it, from a Mexican mobile written the way Meta writes it (521…).
+ *
+ * @param  array<string, mixed>  $message  what Meta sends in one `messages[]` element, besides from, id and timestamp
+ * @return array<string, mixed>
+ */
+function inboxWebhook(array $message, string $id = 'wamid.IN1', string $from = '5218186875767', string $timestamp = '1795000000'): array
+{
+    return ['entry' => [['changes' => [['field' => 'messages', 'value' => ['messages' => [['from' => $from, 'id' => $id, 'timestamp' => $timestamp, ...$message]]]]]]]];
+}
+
+/** @return array<string, mixed> */
+function inboxText(string $text, string $id = 'wamid.IN1', string $timestamp = '1795000000'): array
+{
+    return inboxWebhook(['type' => 'text', 'text' => ['body' => $text]], $id, timestamp: $timestamp);
+}
+
+function prospect(array $attributes = []): Conversation
+{
+    return Conversation::factory()->create(['phone' => '+528186875767', ...$attributes]);
+}
+
+it('binds the conversations as the inbox of the number, over the null one of Messaging', function (): void {
+    expect(app(ChatInbox::class))->toBeInstanceOf(ConversationChatInbox::class);
+});
+
+it('keeps a text the person wrote, through the signed webhook, as unread and awaiting a reply', function (): void {
+    $conversation = prospect(['unread_count' => 2, 'awaiting_reply' => false, 'unanswered_templates' => 2, 'last_message_at' => Carbon::parse('2026-11-01', 'UTC')]);
+
+    postMeta(inboxText('Hola, ¿qué días tienen?'))->assertOk();
+
+    $message = ConversationMessage::query()->sole();
+    $conversation->refresh();
+    $at = Carbon::createFromTimestampUTC(1_795_000_000);
+
+    expect($message->conversation_id)->toBe($conversation->id)
+        ->and($message->direction)->toBe(MessageDirection::Inbound)
+        ->and($message->type)->toBe(MessageType::Text)
+        ->and($message->body)->toBe('Hola, ¿qué días tienen?')
+        ->and($message->provider_message_id)->toBe('wamid.IN1')
+        ->and($message->status)->toBe(MessageStatus::Delivered)
+        ->and($message->automatic)->toBeFalse()
+        ->and($message->media_id)->toBeNull()
+        ->and($message->download_status)->toBeNull()
+        ->and($message->occurred_at->equalTo($at))->toBeTrue()
+        ->and($conversation->unread_count)->toBe(3)
+        ->and($conversation->awaiting_reply)->toBeTrue()
+        ->and($conversation->unanswered_templates)->toBe(0)
+        ->and($conversation->last_inbound_at?->equalTo($at))->toBeTrue()
+        ->and($conversation->last_message_at->equalTo($at))->toBeTrue();
+});
+
+it('recognizes the person by the id Meta answers with when it is not the number', function (): void {
+    $conversation = Conversation::factory()->create(['phone' => '+541123456789', 'wa_id' => '5491123456789']);
+
+    postMeta(inboxText('Hola'))->assertOk();
+    postMeta(inboxWebhook(['type' => 'text', 'text' => ['body' => 'Hola']], 'wamid.IN2', '5491123456789'))->assertOk();
+
+    expect(ConversationMessage::query()->pluck('conversation_id')->all())->toBe([$conversation->id]);
+});
+
+it('answers NotMine and writes nothing for a phone without a conversation', function (): void {
+    prospect(['phone' => '+525512345678']);
+    $message = new InboundChatMessage('wamid.IN1', '+528186875767', 'text', 'Hola', null, null, null, 1_795_000_000, false, false);
+
+    expect(app(ReceiveMessage::class)->handle($message))->toBe(ChatReceipt::NotMine)
+        ->and(ConversationMessage::query()->count())->toBe(0);
+});
+
+it('keeps a message Meta delivers twice once, and counts it unread once', function (): void {
+    $conversation = prospect();
+    $message = new InboundChatMessage('wamid.IN1', '+528186875767', 'text', 'Hola', null, null, null, 1_795_000_000, false, false);
+
+    $first = app(ReceiveMessage::class)->handle($message);
+    postMeta(inboxText('Hola'))->assertOk();
+
+    expect($first)->toBe(ChatReceipt::Stored)
+        ->and(app(ReceiveMessage::class)->handle($message))->toBe(ChatReceipt::Duplicate)
+        ->and(ConversationMessage::query()->count())->toBe(1)
+        ->and($conversation->refresh()->unread_count)->toBe(1);
+});
+
+it('keeps a sticker, a location and a contact as an unsupported message, with no file', function (string $type, array $body): void {
+    prospect();
+
+    postMeta(inboxWebhook(['type' => $type, $type => $body]))->assertOk();
+
+    $message = ConversationMessage::query()->sole();
+
+    expect($message->type)->toBe(MessageType::Unsupported)
+        ->and($message->body)->toBeNull()
+        ->and($message->media_id)->toBeNull()
+        ->and($message->file_mime)->toBeNull()
+        ->and($message->download_status)->toBeNull();
+})->with([
+    'sticker' => ['sticker', ['id' => 'media-1', 'mime_type' => 'image/webp']],
+    'location' => ['location', ['latitude' => 25.6, 'longitude' => -100.3]],
+    'contacts' => ['contacts', ['name' => ['formatted_name' => 'Ana']]],
+]);
+
+it('closes the conversation on a STOP and reopens it on an ALTA', function (): void {
+    $conversation = prospect();
+
+    postMeta(inboxText('STOP'))->assertOk();
+    $closedAt = $conversation->refresh()->closed_at;
+    postMeta(inboxText('ALTA', 'wamid.IN2'))->assertOk();
+
+    expect($closedAt)->not->toBeNull()
+        ->and($conversation->refresh()->closed_at)->toBeNull()
+        ->and(ConversationMessage::query()->count())->toBe(2);
+});
+
+it('never moves the last message of the person back when an older one arrives late', function (): void {
+    $conversation = prospect(['last_message_at' => Carbon::createFromTimestampUTC(1_790_000_000)]);
+
+    postMeta(inboxText('Segundo', 'wamid.IN2', '1795000600'))->assertOk();
+    postMeta(inboxText('Primero', 'wamid.IN1', '1795000000'))->assertOk();
+    $conversation->refresh();
+
+    expect($conversation->last_inbound_at?->getTimestamp())->toBe(1_795_000_600)
+        ->and($conversation->last_message_at->getTimestamp())->toBe(1_795_000_600)
+        ->and($conversation->unread_count)->toBe(2);
+});
+
+it('counts the messages sent in the window and those Meta blocked, for the automatic pause', function (): void {
+    $since = Carbon::parse('2026-12-02 12:00:00', 'UTC');
+    $out = fn (MessageStatus $status, Carbon $at, ?FailureCause $cause = null) => ConversationMessage::factory()->create(['direction' => MessageDirection::Outbound, 'status' => $status, 'occurred_at' => $at, 'failure_cause' => $cause]);
+
+    $out(MessageStatus::Sent, $since);
+    $out(MessageStatus::Delivered, $since->copy()->addMinute());
+    $out(MessageStatus::Read, $since->copy()->addMinute());
+    $out(MessageStatus::Pending, $since->copy()->addMinute());
+    $out(MessageStatus::Sent, $since->copy()->subSecond());
+    $out(MessageStatus::Failed, $since->copy()->addMinute(), FailureCause::SpamLimited);
+    $out(MessageStatus::Failed, $since->copy()->addMinute(), FailureCause::EcosystemBlocked);
+    $out(MessageStatus::Failed, $since->copy()->addMinute(), FailureCause::OutsideWindow);
+    $out(MessageStatus::Failed, $since->copy()->subSecond(), FailureCause::SpamLimited);
+    ConversationMessage::factory()->create(['direction' => MessageDirection::Inbound, 'status' => MessageStatus::Delivered, 'occurred_at' => $since]);
+
+    expect(app(ChatInbox::class)->trafficSince($since))->toEqual(new ChatTraffic(3, 2));
+});
+
+it('forgets the conversation of a phone, its messages and files, and says how many messages went', function (): void {
+    Storage::fake(config()->string('filesystems.conversation_files'));
+    $conversation = prospect();
+    $other = prospect(['phone' => '+525512345678']);
+    ConversationMessage::factory()->count(3)->for($conversation)->create();
+    ConversationMessage::factory()->for($other)->create();
+    $disk = Storage::disk(config()->string('filesystems.conversation_files'));
+    $disk->put("{$conversation->id}/a", 'x');
+    $disk->put("{$other->id}/b", 'y');
+
+    expect(app(ChatInbox::class)->forget('+528186875767'))->toBe(3)
+        ->and(Conversation::query()->pluck('id')->all())->toBe([$other->id])
+        ->and(ConversationMessage::query()->count())->toBe(1)
+        ->and($disk->exists("{$conversation->id}/a"))->toBeFalse()
+        ->and($disk->exists("{$other->id}/b"))->toBeTrue()
+        ->and(app(ChatInbox::class)->forget('+529999999999'))->toBe(0);
+});
