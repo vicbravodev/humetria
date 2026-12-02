@@ -1,3 +1,4 @@
+import type { MarkPlace, MarkQr } from './attendance-person';
 import type { Paginated } from './demos';
 
 /** The tabs of RH's overview: every person, each answer to the week, and the weeks near the year's limits. */
@@ -189,6 +190,11 @@ export type ReportMark = {
     type: string;
     date: string;
     time: string;
+    /** How it was taken, as the printed sheet draws it: online (solid), without a connection (hollow) or by RH (a diamond). */
+    kind?: 'online' | 'offline' | 'correction';
+    /** Whether it read the center's code and where it fell against the zones; null for a mark RH made. Never the point. */
+    qr?: MarkQr | null;
+    location?: MarkPlace | null;
 };
 
 /** A person with days in the report's period, each of them. */

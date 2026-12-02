@@ -152,6 +152,22 @@ describe('reportTrack', () => {
         );
     });
 
+    it('draws each mark as it was taken: online, without a connection (hollow) or corrected by RH (a diamond)', () => {
+        const track = reportTrack(
+            day({
+                marks: [
+                    { ...mark('start', '08:00'), kind: 'offline' },
+                    { ...mark('end', '17:00'), kind: 'correction' },
+                ],
+            }),
+        );
+
+        expect(track.marks.map((point) => point.kind)).toEqual([
+            'offline',
+            'correction',
+        ]);
+    });
+
     it('takes no marks for a day without them', () => {
         const { marks, ...rest } = day();
 
@@ -189,5 +205,44 @@ describe('legendItems', () => {
             'mark',
         ]);
         expect(legendItems([])).toEqual([]);
+    });
+
+    it('explains the hollow point and the diamond only when a row draws them', () => {
+        const offline = reportTrack(
+            day({
+                doubleMinutes: 0,
+                marks: [
+                    { ...mark('start', '08:00'), kind: 'offline' },
+                    mark('end', '16:00'),
+                ],
+            }),
+        );
+        const corrected = reportTrack(
+            day({
+                doubleMinutes: 0,
+                marks: [
+                    mark('start', '08:00'),
+                    { ...mark('end', '16:00'), kind: 'correction' },
+                ],
+            }),
+        );
+        const onlyOffline = reportTrack(
+            day({
+                doubleMinutes: 0,
+                marks: [
+                    { ...mark('start', '08:00'), kind: 'offline' },
+                    { ...mark('end', '16:00'), kind: 'offline' },
+                ],
+            }),
+        );
+
+        expect(legendItems([offline])).toEqual(['worked', 'mark', 'offline']);
+        expect(legendItems([corrected, offline])).toEqual([
+            'worked',
+            'mark',
+            'offline',
+            'correction',
+        ]);
+        expect(legendItems([onlyOffline])).toEqual(['worked', 'offline']);
     });
 });

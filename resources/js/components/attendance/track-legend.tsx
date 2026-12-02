@@ -33,10 +33,23 @@ const ITEMS: Record<
     },
     mark: {
         swatch: 'size-3 rounded-full border-2 border-card bg-foreground',
-        title: 'Punto: una marca',
-        text: 'Pasa el cursor o enfoca un punto para ver su hora; las correcciones y las marcas sin conexión se dicen debajo del día.',
+        title: 'Punto lleno: marca en línea',
+        text: 'Pasa el cursor o enfoca un punto para ver su hora.',
+    },
+    offline: {
+        swatch: 'size-3 rounded-full border-2 border-foreground bg-card',
+        title: 'Punto vacío: marca sin conexión',
+        text: 'Llegó después y cuenta a la hora que declaró la persona. Debajo del día se dice si RH ya la revisó.',
+    },
+    correction: {
+        swatch: 'size-3 rotate-45 rounded-mark border-2 border-card bg-foreground',
+        title: 'Rombo: corrección de RH',
+        text: 'La marca original se conserva en el registro. Debajo del día se dice qué cambió y por qué.',
     },
 };
+
+/** The items drawn as one point, not as a stretch of the line. */
+const POINTS = new Set<LegendItem>(['mark', 'offline', 'correction']);
 
 /**
  * «Cómo leer la línea del día», folded until it is wanted: only what the rows of the page show. La línea is drawn on wide
@@ -78,7 +91,7 @@ export default function TrackLegend({
                                 <span
                                     className={cn(
                                         ITEMS[item].swatch,
-                                        item === 'mark' ? '' : 'w-full',
+                                        POINTS.has(item) ? '' : 'w-full',
                                     )}
                                 />
                             </span>

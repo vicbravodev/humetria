@@ -65,8 +65,11 @@ const ZONED = new Set([
     'away',
 ]);
 
+/** What a tally reads of a mark: the person's page and the report send both, never the point. */
+type Evidenced = Partial<Pick<PersonMark, 'qr' | 'location'>>;
+
 /** «Código 3 de 4»: of the marks that could read the center's code, how many did. */
-export function qrTally(marks: readonly PersonMark[]): Tally {
+export function qrTally(marks: readonly Evidenced[]): Tally {
     const asked = marks.filter(
         (mark) => mark.qr === 'read' || mark.qr === 'without',
     );
@@ -78,7 +81,7 @@ export function qrTally(marks: readonly PersonMark[]): Tally {
 }
 
 /** «En zona 4 de 4»: of the marks measured against the zones, how many fell in one; field and remote say so instead. */
-export function zoneTally(marks: readonly PersonMark[]): Tally {
+export function zoneTally(marks: readonly Evidenced[]): Tally {
     const measured = marks.filter((mark) => ZONED.has(mark.location ?? ''));
     const met = measured.filter((mark) => mark.location === 'in_zone').length;
 

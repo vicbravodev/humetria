@@ -2,6 +2,7 @@ import {
     trackDay,
     trackWindow,
     type TrackDay,
+    type TrackMarkKind,
 } from '@/lib/attendance/day-track';
 import { markName } from '@/lib/attendance/next-step';
 import { dayHours } from '@/lib/attendance/report';
@@ -117,8 +118,8 @@ const minutesOf = (time: string): number => {
 
 /**
  * A day of the report as la línea del día: its marks in minutes from its own midnight (the next day past 1440), its
- * overtime (double and triple) at the end, serious past twelve hours, and running only while it is «En curso». Every mark is
- * drawn as one taken online: the report does not say which one was made without a connection or corrected, its notes do.
+ * overtime (double and triple) at the end, serious past twelve hours, and running only while it is «En curso». Each mark is
+ * drawn as it was taken, as on the printed sheet: online solid, without a connection hollow, corrected by RH a diamond.
  */
 export function reportTrack(day: ReportDay): TrackDay {
     return {
@@ -126,7 +127,7 @@ export function reportTrack(day: ReportDay): TrackDay {
             at:
                 minutesOf(mark.time) +
                 (mark.date === day.date ? 0 : DAY_MINUTES),
-            kind: 'online',
+            kind: mark.kind ?? 'online',
             label: markName(mark.type),
         })),
         scheduledStart: null,
@@ -137,9 +138,32 @@ export function reportTrack(day: ReportDay): TrackDay {
     };
 }
 
-export type LegendItem = 'worked' | 'overtime' | 'pause' | 'open' | 'mark';
+export type LegendItem =
+    | 'worked'
+    | 'overtime'
+    | 'pause'
+    | 'open'
+    | 'mark'
+    | 'offline'
+    | 'correction';
 
-const ORDER: LegendItem[] = ['worked', 'overtime', 'pause', 'open', 'mark'];
+const ORDER: LegendItem[] = [
+    'worked',
+    'overtime',
+    'pause',
+    'open',
+    'mark',
+    'offline',
+    'correction',
+];
+
+/** The item of the guide that explains a point by its shape: the solid one (online) is «mark». */
+const POINT: Record<TrackMarkKind, LegendItem> = {
+    online: 'mark',
+    offline: 'offline',
+    correction: 'correction',
+    asked: 'mark',
+};
 
 /** What the guide to la línea del día explains: only the parts its rows show. */
 export function legendItems(days: readonly TrackDay[]): LegendItem[] {
@@ -150,7 +174,7 @@ export function legendItems(days: readonly TrackDay[]): LegendItem[] {
 
             return [
                 ...layout.segments.map((segment) => segment.kind),
-                ...layout.marks.map(() => 'mark'),
+                ...layout.marks.map((mark) => POINT[mark.kind]),
             ];
         }),
     );

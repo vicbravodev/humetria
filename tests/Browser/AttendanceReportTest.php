@@ -117,6 +117,26 @@ it('shows RH who reviewed a mark made without a connection and when, on its day'
     'dark, phone' => [true, true],
 ]);
 
+it('counts on each day the marks that read the code and fell in a zone, draws the one made without a connection hollow and explains it, with no side scroll', function (int $width): void {
+    [$url, $plant] = reportPanel();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    OfflineDeliveries::accepted($ana, $monday->addDays(3)->setTime(8, 0)->format('Y-m-d H:i'));
+    AttendanceMark::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => MarkType::End, 'marked_at' => $monday->addDays(3)->setTime(16, 0)->utc()]);
+
+    $page = resizeTo(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}"), $width)
+        ->click('button:has-text("Ana López")')
+        ->assertSee('Código 1 de 2')
+        ->assertSee('Código 2 de 2')
+        ->assertSee('En zona 0 de 2')
+        ->click('Cómo leer la línea del día')
+        ->assertSee('Punto vacío: marca sin conexión')
+        ->assertDontSee('Rombo: corrección de RH')
+        ->assertNoJavaScriptErrors();
+
+    $page->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
+})->with([1350, 2000]);
+
 it('offers only the CSV for a period too long for the screen, saying why', function (): void {
     [$url, $plant] = reportPanel();
 
