@@ -116,7 +116,9 @@ ordinarias, para efectuar la jornada electoral» [LFT, art. 74, fracción VII re
 - El 1 de octubre se calcula cada seis años contando desde 2024 (2024, 2030, 2036…).
 - La jornada electoral (fracción IX) no se calcula: depende de leyes electorales federales y locales. La empresa la
   agrega como festivo propio.
-- Un festivo que la empresa agrega después no cambia los días de una solicitud ya creada.
+- Un festivo que la empresa agrega después no cambia los días de una solicitud ya creada. La solicitud guarda cada día
+  laborable que contó; si una baja la acorta (C-07), se queda con los de esa lista hasta la fecha de la baja, aunque
+  después cambien los festivos o la semana laboral.
 
 ### C-05. Incapacidad dentro del periodo de vacaciones · Nuestro
 
@@ -389,6 +391,11 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-04 y C-07.** Al acortar una vacación por baja se cuentan los días con el calendario con que se cobró,
+  no con el de hoy: un festivo agregado o quitado después, o un cambio de semana laboral, devolvía días de más o de menos
+  (con dos festivos quitados, una devolución negativa). Las solicitudes creadas antes de guardar sus días se siguen
+  contando con el calendario de hoy (auditoría, hallazgo C-04).
 
 - **2026-11-30 · C-21.** Corregir la fecha de ingreso ya no otorga dos veces un aniversario ni pierde un periodo: los
   periodos se reacomodan cuando RH confirma la fecha (auditoría VAC-A1; decisión del dueño: reacomodar y avisar).

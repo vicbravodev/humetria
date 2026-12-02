@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property int $working_days
+ * @property list<string>|null $working_dates Y-m-d, each working day it counted when it was made; null if made before they were kept
  * @property RequestStatus $status
  * @property string|null $note
  * @property bool|null $had_balance
@@ -47,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'leave_type_id', 'starts_on', 'ends_on', 'working_days', 'status', 'note', 'had_balance', 'allocation', 'short_by', 'approver_employee_id', 'escalated_at', 'escalation_reason', 'decided_by_employee_id', 'decided_by_user_id', 'decided_at', 'rejection_reason', 'recorded_by', 'requested_on', 'cancelled_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'leave_type_id', 'starts_on', 'ends_on', 'working_days', 'working_dates', 'status', 'note', 'had_balance', 'allocation', 'short_by', 'approver_employee_id', 'escalated_at', 'escalation_reason', 'decided_by_employee_id', 'decided_by_user_id', 'decided_at', 'rejection_reason', 'recorded_by', 'requested_on', 'cancelled_at'])]
 #[UseFactory(LeaveRequestFactory::class)]
 final class LeaveRequest extends Model
 {
@@ -64,6 +65,7 @@ final class LeaveRequest extends Model
             'ends_on' => 'immutable_date',
             'requested_on' => 'immutable_date',
             'working_days' => 'integer',
+            'working_dates' => 'array',
             'short_by' => 'integer',
             'status' => RequestStatus::class,
             'had_balance' => 'boolean',

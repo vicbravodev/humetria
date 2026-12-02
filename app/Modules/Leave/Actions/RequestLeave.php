@@ -76,6 +76,7 @@ final readonly class RequestLeave
                 'starts_on' => $startsOn->toDateString(),
                 'ends_on' => $endsOn->toDateString(),
                 'working_days' => $plan['workingDays'],
+                'working_dates' => $plan['workingDates'],
                 'status' => RequestStatus::Requested,
                 'note' => $note === '' ? null : $note,
                 'had_balance' => $plan['hadBalance'],
@@ -129,7 +130,7 @@ final readonly class RequestLeave
     }
 
     /**
-     * @return array{workingDays: int, hadBalance: bool|null, allocation: list<AllocationLine>, shortBy: int, periods: list<PeriodBalance>}
+     * @return array{workingDays: int, workingDates: list<string>, hadBalance: bool|null, allocation: list<AllocationLine>, shortBy: int, periods: list<PeriodBalance>}
      */
     private function plan(string $employeeId, ?string $leaveTypeId, CarbonImmutable $startsOn, CarbonImmutable $endsOn): array
     {
@@ -152,7 +153,8 @@ final readonly class RequestLeave
         }
 
         $terms = $this->policies->for([$employeeId])[$employeeId] ?? PolicyTerms::statutory(WorkWeek::MonFri);
-        $workingDays = WorkingDays::count($startsOn, $endsOn, $terms->workWeek, Holidays::between($startsOn, $endsOn));
+        $workingDates = WorkingDays::dates($startsOn, $endsOn, $terms->workWeek, Holidays::between($startsOn, $endsOn));
+        $workingDays = count($workingDates);
 
         if ($workingDays === 0) {
             throw new RequestRefused('no_working_days');
@@ -163,7 +165,7 @@ final readonly class RequestLeave
         }
 
         if ($leaveTypeId !== null) {
-            return ['workingDays' => $workingDays, 'hadBalance' => null, 'allocation' => [], 'shortBy' => 0, 'periods' => []];
+            return ['workingDays' => $workingDays, 'workingDates' => $workingDates, 'hadBalance' => null, 'allocation' => [], 'shortBy' => 0, 'periods' => []];
         }
 
         $periods = Balances::of([$employeeId])[$employeeId] ?? [];
@@ -173,6 +175,7 @@ final readonly class RequestLeave
 
         return [
             'workingDays' => $workingDays,
+            'workingDates' => $workingDates,
             'hadBalance' => Balances::available($employeeId) - $waiting >= $workingDays,
             'allocation' => $allocation->lines,
             'shortBy' => $allocation->shortBy,
