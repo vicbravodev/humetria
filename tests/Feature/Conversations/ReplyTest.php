@@ -281,12 +281,21 @@ function chatUpload(string $bytes, string $name, ?int $size = null): ChatMediaFi
     $bytes = $size === null ? $bytes : str_pad($bytes, $size, "\0");
     $path = (string) tempnam(sys_get_temp_dir(), 'upload-test');
     file_put_contents($path, $bytes);
+    $GLOBALS['chatUploads'][] = $path;
 
     return new ChatMediaFile($path, 'application/octet-stream', $name, strlen($bytes));
 }
 
 beforeEach(function (): void {
     Storage::fake(config()->string('filesystems.conversation_files'));
+});
+
+afterEach(function (): void {
+    foreach ($GLOBALS['chatUploads'] ?? [] as $path) {
+        @unlink($path);
+    }
+
+    $GLOBALS['chatUploads'] = [];
 });
 
 it('sends a file to the person: kept on the private disk, uploaded from a temporary copy that does not stay', function (): void {
@@ -687,4 +696,30 @@ it('logs replies, files, retries and openings by their ids, never the phone, the
         ->and($logged)->not->toContain('8186875767')
         ->and($logged)->not->toContain('secret')
         ->and($logged)->not->toContain('wamid');
+});
+
+it('retries no template once a newer one went out: that would be another resume, without its wait nor its count', function (): void {
+    $chat = replyChat();
+    $conversation = Conversation::factory()->create(['phone' => '+528186875767', 'last_inbound_at' => now()->subDays(9), 'last_template_at' => now()->subHour()]);
+    $old = failedMessage($conversation, FailureCause::RateLimited, ['type' => MessageType::Template, 'template' => 'demo_resume_v1', 'body' => null, 'occurred_at' => now()->subDays(4)]);
+    ConversationMessage::factory()->for($conversation)->create([
+        'direction' => MessageDirection::Outbound, 'type' => MessageType::Template, 'template' => 'demo_resume_v1', 'status' => MessageStatus::Sent, 'occurred_at' => now()->subHour(),
+    ]);
+
+    expect(app(RetryMessage::class)->handle($old, User::factory()->create()->id)->status)->toBe(MessageStatus::Failed)
+        ->and($chat->sent())->toBe([]);
+});
+
+it('moves a retried message to when it went out, so it answers whatever the person wrote before it', function (): void {
+    $this->freezeSecond();
+    replyChat();
+    $conversation = answerable(['last_inbound_at' => now()->subMinute()]);
+    $failed = failedMessage($conversation, FailureCause::RateLimited, ['occurred_at' => now()->subMinutes(5)]);
+
+    $message = app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+    $conversation->refresh();
+
+    expect($message->occurred_at->equalTo(now()))->toBeTrue()
+        ->and($conversation->last_message_at->equalTo(now()))->toBeTrue()
+        ->and($conversation->awaiting_reply)->toBeFalse();
 });
