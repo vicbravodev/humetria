@@ -110,8 +110,8 @@
                 <div><span class="muted">De ellas, extra</span><b>{{ $report['totals']['extra'] }}</b><small>Doble {{ $report['totals']['double'] }} · triple {{ $report['totals']['triple'] }}</small></div>
                 <div><span class="muted">Días confirmados</span><b>{{ $report['totals']['confirmedPercent'] }}</b><small>{{ $report['totals']['confirmed'] }}</small></div>
             </section>
-            @if ($report['totals']['vacation'] !== '0 días' || $report['totals']['leave'] !== '0 días')
-                <p class="muted">Aparte: {{ $report['totals']['vacation'] }} de vacaciones y {{ $report['totals']['leave'] }} de permiso, que no cuentan como días con registro ni esperan conformidad.</p>
+            @if ($report['totals']['away'] !== '')
+                <p class="muted">Aparte: {{ $report['totals']['away'] }}, que no cuentan como días con registro ni esperan conformidad.</p>
             @endif
             @if ($report['people'] === [])
                 <p>Nadie marcó en este centro en esas fechas.</p>
@@ -132,7 +132,7 @@
                             @unless ($individual)
                                 <tr class="person">
                                     <td colspan="3"><b>{{ $person['name'] }}</b> · {{ $person['jobTitle'] }}</td>
-                                    <td colspan="6"><b>{{ $person['totals']['worked'] }}</b> en {{ $person['totals']['days'] }} · extra doble {{ $person['totals']['double'] }} · extra triple {{ $person['totals']['triple'] }} · confirmados {{ $person['totals']['confirmed'] }}@if ($person['totals']['vacation'] !== '0 días') · {{ $person['totals']['vacation'] }} de vacaciones @endif @if ($person['totals']['leave'] !== '0 días') · {{ $person['totals']['leave'] }} de permiso @endif</td>
+                                    <td colspan="6"><b>{{ $person['totals']['worked'] }}</b> en {{ $person['totals']['days'] }} · extra doble {{ $person['totals']['double'] }} · extra triple {{ $person['totals']['triple'] }} · confirmados {{ $person['totals']['confirmed'] }}@if ($person['totals']['away'] !== '') · {{ $person['totals']['away'] }}@endif</td>
                                 </tr>
                             @endunless
                             @if ($person['recurring'] !== [])

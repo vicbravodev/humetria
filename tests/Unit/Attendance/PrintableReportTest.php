@@ -68,3 +68,9 @@ it('keeps a day worked while away as a day worked, saying it was away', function
         ->and($report['people'][0]['days'][0])->toMatchArray(['absence' => null, 'evidence' => 'Fuerte'])
         ->and($report['people'][0]['days'][0]['notes'])->toContain('Permiso');
 });
+
+it('says the days away in one phrase, leaving out the kind with none', function (): void {
+    expect(PrintableReport::of([sheetRow('2027-01-25', []), awayRow('2027-01-26', 'leave')])['totals']['away'])->toBe('1 día de permiso')
+        ->and(PrintableReport::of([awayRow('2027-01-26', 'vacation'), awayRow('2027-01-27', 'vacation'), awayRow('2027-01-28', 'leave')])['totals']['away'])->toBe('2 días de vacaciones y 1 de permiso')
+        ->and(PrintableReport::of([sheetRow('2027-01-25', [])])['totals']['away'])->toBe('');
+});

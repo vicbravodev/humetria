@@ -116,7 +116,7 @@ final class PrintableReport
      * for an answer; the days away, worked or not, are counted apart (criterio 6.1).
      *
      * @param  list<AuthorityRow>  $all
-     * @return array{days: string, worked: string, ordinary: string, double: string, triple: string, confirmed: string, confirmedPercent: string, extra: string, vacation: string, leave: string}
+     * @return array{days: string, worked: string, ordinary: string, double: string, triple: string, confirmed: string, confirmedPercent: string, extra: string, vacation: string, leave: string, away: string}
      */
     private static function totals(array $all): array
     {
@@ -124,7 +124,8 @@ final class PrintableReport
         /** @param callable(AuthorityRow): int $minutes */
         $sum = fn (callable $minutes): int => array_sum(array_map($minutes, $rows));
         $confirmed = count(array_filter($rows, fn (AuthorityRow $row): bool => $row->confirmation === 'confirmado'));
-        $away = fn (string $kind): string => self::counted(count(array_filter($all, fn (AuthorityRow $row): bool => $row->absence === $kind)), 'día', 'días');
+        $count = fn (string $kind): int => count(array_filter($all, fn (AuthorityRow $row): bool => $row->absence === $kind));
+        $away = fn (string $kind): string => self::counted($count($kind), 'día', 'días');
 
         return [
             'days' => self::counted(count($rows), 'día', 'días'),
@@ -137,7 +138,21 @@ final class PrintableReport
             'extra' => self::duration($sum(fn (AuthorityRow $row): int => $row->doubleMinutes + $row->tripleMinutes)),
             'vacation' => $away('vacation'),
             'leave' => $away('leave'),
+            'away' => self::awayPhrase($count('vacation'), $count('leave')),
         ];
+    }
+
+    /** «2 días de vacaciones y 1 de permiso», leaving out the kind with none; empty with no day away. */
+    private static function awayPhrase(int $vacation, int $leave): string
+    {
+        $days = fn (int $count): string => self::counted($count, 'día', 'días');
+
+        return match (true) {
+            $vacation === 0 && $leave === 0 => '',
+            $leave === 0 => $days($vacation).' de vacaciones',
+            $vacation === 0 => $days($leave).' de permiso',
+            default => $days($vacation)." de vacaciones y {$leave} de permiso",
+        };
     }
 
     /** «Vacaciones» or «Permiso»; null on a day the person was not away. */

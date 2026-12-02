@@ -189,8 +189,8 @@ it('prints each day away as Vacaciones or Permiso, with no times, hours nor evid
         ->assertSee('mar 26 ene')
         ->assertSee('jue 28 ene')
         ->assertSeeInOrder(['mar 26 ene', 'Vacaciones', 'mié 27 ene', 'Vacaciones', 'jue 28 ene', 'Permiso'])
-        ->assertSee('2 días de vacaciones')
-        ->assertSee('1 día de permiso')
+        ->assertSee('Aparte: 2 días de vacaciones y 1 de permiso')
+        ->assertDontSee('0 días de')
         ->assertDontSee('Maternidad')
         ->assertDontSee('— – —')
         ->getContent();
