@@ -6,7 +6,10 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { correctionsQuery } from '@/lib/attendance/corrections';
 import { index } from '@/routes/tenant/attendance/corrections';
 
-/** Above the marks to verify: choose the whole page (whoever resolves) and show only the marks with no flags. */
+/**
+ * Above the marks to verify, two controls that say apart what they do: choose every mark of the page that can be verified
+ * together (whoever resolves; one with flags is opened one by one), and a filter that shows only those, or all again.
+ */
 export default function OfflineMarkToolbar({
     q,
     unflagged,
@@ -32,17 +35,13 @@ export default function OfflineMarkToolbar({
                         onCheckedChange={(value) => onToggleAll(value === true)}
                     />
                     <Label htmlFor="offline-select-page">
-                        Elegir las que no traen banderas
+                        Elegir todas para verificarlas juntas
                     </Label>
                 </div>
             ) : (
                 <span />
             )}
-            <Button
-                asChild
-                size="sm"
-                variant={unflagged ? 'default' : 'outline'}
-            >
+            <Button asChild size="sm" variant="outline">
                 <Link
                     href={index(tenantSlug, {
                         query: correctionsQuery({
@@ -51,9 +50,10 @@ export default function OfflineMarkToolbar({
                             flags: unflagged ? '' : 'none',
                         }),
                     })}
-                    aria-current={unflagged ? 'true' : undefined}
                 >
-                    Sin banderas
+                    {unflagged
+                        ? 'Ver todas'
+                        : 'Ver solo las que no traen banderas'}
                 </Link>
             </Button>
         </div>

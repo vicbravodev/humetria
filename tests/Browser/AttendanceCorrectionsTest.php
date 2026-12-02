@@ -315,10 +315,13 @@ it('lets RH leave only the marks with no flags and verify the selected ones toge
     anaOffline($bob, $yesterday);
     anaOffline($eva, $yesterday);
 
+    // Two controls that say what they do apart: one shows fewer marks, the other chooses them to verify together.
     visit("{$url}/attendance/corrections?status=offline")
-        ->click('a:has-text("Sin banderas")')
+        ->assertSee('Elegir todas para verificarlas juntas')
+        ->click('a:has-text("Ver solo las que no traen banderas")')
         ->waitForText('Bob Díaz')
         ->assertDontSee('Más de 4 h sin conexión')
+        ->assertSee('Ver todas')
         ->click('button[aria-label="Elegir la marca de Bob Díaz"]')
         ->click('button[aria-label="Elegir la marca de Eva Ruiz"]')
         ->assertSee('2 marcas elegidas')
@@ -350,7 +353,7 @@ it('shows a viewer the marks made without a connection, without the boxes, the d
         ->assertSee('Sin conexión · por verificar')
         ->assertSee('Solo lectura')
         ->assertSee('Solo el dueño y RH verifican las marcas')
-        ->assertDontSee('Elegir las que no traen banderas')
+        ->assertDontSee('Elegir todas para verificarlas juntas')
         ->assertDontSee('Se me fue la señal en el túnel.')
         ->assertDontSee('como correctas');
 });
