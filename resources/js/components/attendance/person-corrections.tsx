@@ -54,7 +54,7 @@ export default function PersonCorrections({
                     return (
                         <li
                             key={request.id}
-                            className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 py-4 md:px-5"
+                            className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-x-6 md:px-5"
                         >
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
                                 <span className="font-medium">
@@ -65,7 +65,8 @@ export default function PersonCorrections({
                                     <span className="text-sm">{`RH respondió: «${request.note}»`}</span>
                                 )}
                             </div>
-                            <div className="flex flex-col items-end gap-2">
+                            {/* On a phone the state and its date go above the request, in a row, and the text takes the whole width. */}
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:order-first sm:flex-col sm:items-end sm:gap-2">
                                 {status !== undefined && (
                                     <Badge variant={status.variant}>
                                         {status.label}

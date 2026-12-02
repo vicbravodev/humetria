@@ -78,6 +78,13 @@ it('opens the last eight weeks, the person\'s requests and the schedule against 
         ->assertScript(cspViolations(), '[]');
 });
 
+it('gives the text of each request the whole width of a phone, with its state and date above it', function (bool $dark): void {
+    visitPage('attendance/person', personPanel(), $dark, true)
+        ->click('#person-tab-corrections')
+        ->assertSee('Se me acabó la batería.')
+        ->assertScript('() => { const said = [...document.querySelectorAll("li span")].find((span) => span.textContent.includes("Se me acabó la batería.")); const row = said.closest("li").getBoundingClientRect(); const state = [...said.closest("li").querySelectorAll("[data-slot=badge]")][0].getBoundingClientRect(); return said.getBoundingClientRect().width >= row.width * 0.8 && state.bottom <= said.getBoundingClientRect().top; }', true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('fits the week without a side scroll', function (int $width): void {
     visit(personPanel())->resize($width, 900)
         ->assertSee('Abigail Ramos Vargas')
