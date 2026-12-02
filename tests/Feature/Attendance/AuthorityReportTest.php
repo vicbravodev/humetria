@@ -341,6 +341,46 @@ it('flags a Sunday worked, for its prima dominical (art. 71), and a holiday work
         ->and(BuildAuthorityReport::SUNDAY_WORKED)->toBe('Trabajó en domingo (prima dominical, art. 71)');
 });
 
+it('flags a Sunday or a holiday by the minutes worked on it, also those of a shift that started the day before (arts. 71 and 75)', function (): void {
+    // Saturday 22:00 to Sunday 06:00: six of its hours fall on Sunday. Sunday 22:00 to Monday 06:00 still is a Sunday
+    // worked; Thursday 31 December 22:00 to Friday 1 January 06:00 falls on a holiday (art. 74).
+    reportDay($this->ana, '2026-12-31 22:00', '2027-01-01 06:00');
+    reportDay($this->ana, '2027-01-09 22:00', '2027-01-10 06:00');
+    reportDay($this->ana, '2027-01-17 22:00', '2027-01-18 06:00');
+
+    $flags = array_column(array_map(fn (AuthorityRow $row): array => [$row->localDate, $row->flags], authorityRows($this->plant, '2026-12-28', '2027-01-24')), 1, 0);
+
+    expect($flags['2026-12-31'])->toContain(BuildAuthorityReport::HOLIDAY_WORKED)->not->toContain(BuildAuthorityReport::SUNDAY_WORKED)
+        ->and($flags['2027-01-09'])->toContain(BuildAuthorityReport::SUNDAY_WORKED)->not->toContain(BuildAuthorityReport::HOLIDAY_WORKED)
+        ->and($flags['2027-01-17'])->toContain(BuildAuthorityReport::SUNDAY_WORKED);
+});
+
+it('flags the holiday a shift of the period\'s last day runs into, though the holiday is after the period', function (): void {
+    // Monday 1 February 2027 is a holiday of art. 74 (first Monday of February).
+    reportDay($this->ana, '2027-01-31 22:00', '2027-02-01 06:00');
+
+    expect(authorityRows($this->plant, '2027-01-25', '2027-01-31')[0]->flags)->toContain(BuildAuthorityReport::HOLIDAY_WORKED)->toContain(BuildAuthorityReport::SUNDAY_WORKED);
+});
+
+it('does not flag the next day for a shift that ends at its midnight, nor for a break that runs past it', function (): void {
+    // Saturday 16:00 to Sunday 00:00 sharp; Saturday 9 from 18:00, out on a break at 23:30 and the day closed at 00:30.
+    reportDay($this->ana, '2027-01-02 16:00', '2027-01-03 00:00');
+    reportMark($this->ana, MarkType::Start, '2027-01-09 18:00');
+    reportMark($this->ana, MarkType::BreakStart, '2027-01-09 23:30');
+    reportMark($this->ana, MarkType::End, '2027-01-10 00:30');
+    // Saturday 16 from 20:00, back from a break at midnight sharp and closed in that same minute: no time on Sunday.
+    reportMark($this->ana, MarkType::Start, '2027-01-16 20:00');
+    reportMark($this->ana, MarkType::BreakStart, '2027-01-16 23:00');
+    reportMark($this->ana, MarkType::BreakEnd, '2027-01-17 00:00');
+    reportMark($this->ana, MarkType::End, '2027-01-17 00:00');
+
+    $flags = array_column(array_map(fn (AuthorityRow $row): array => [$row->localDate, $row->flags], authorityRows($this->plant, '2026-12-28', '2027-01-17')), 1, 0);
+
+    expect($flags['2027-01-02'])->not->toContain(BuildAuthorityReport::SUNDAY_WORKED)
+        ->and($flags['2027-01-09'])->not->toContain(BuildAuthorityReport::SUNDAY_WORKED)
+        ->and($flags['2027-01-16'])->not->toContain(BuildAuthorityReport::SUNDAY_WORKED);
+});
+
 it('does not flag a Sunday or a holiday with no minutes worked', function (): void {
     reportMark($this->ana, MarkType::Start, '2027-01-01 08:00');
     reportMark($this->ana, MarkType::Start, '2027-01-03 08:00');

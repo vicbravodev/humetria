@@ -179,7 +179,8 @@ final readonly class BuildAuthorityReport
 
         return LazyCollection::make(function () use ($employeeIds, $workCenterId, $period, $weeks, $size) {
             // The company's holidays of the weeks, once for every chunk: a day worked on one is flagged (art. 75).
-            $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()));
+            // One day past the last week: a shift of its Sunday night may run into a holiday.
+            $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()->addDay()));
 
             foreach (array_chunk($employeeIds, $size) as $chunk) {
                 foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays) as $row) {
@@ -248,7 +249,7 @@ final readonly class BuildAuthorityReport
                     if ($date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), isset($holidays[$date]), $latest[$id] ?? null);
+                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null);
                     }
                 }
             }
@@ -364,10 +365,13 @@ final readonly class BuildAuthorityReport
      * @param  'vacation'|'leave'|null  $absence
      * @param  list<string>  $voidIds  the corrections that voided a mark of the day
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline  by mark id: see offlineMarks()
+     * @param  array<string, int>  $holidays  the company's holidays, by Y-m-d
      * @param  string|null  $latestId  the person's last effective mark, when a day of theirs may still be going
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, bool $holiday, ?string $latestId): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId): AuthorityRow
     {
+        // The natural days it was worked on: a shift from Saturday night into Sunday worked on Sunday (arts. 71 and 75).
+        $worked = WorkedDay::naturalDates($marks);
         $first = $marks[0] ?? null;
         $last = $marks === [] ? null : $marks[count($marks) - 1];
         // Each mark at the hour of the place it was taken.
@@ -404,8 +408,8 @@ final readonly class BuildAuthorityReport
                 ...self::flags($marks, $day, $minutes, $minutes - $double, $week, $offline, $latestId),
                 ...($absence !== null && $marks !== [] ? [self::MARKED_WHILE_AWAY] : []),
                 // What the law pays apart, for RH to pay it (criterios 2.5 and 2.9): the hours stay where 2.9 counts them.
-                ...($holiday && $day->workedMinutes > 0 ? [self::HOLIDAY_WORKED] : []),
-                ...($day->date->isSunday() && $day->workedMinutes > 0 ? [self::SUNDAY_WORKED] : []),
+                ...(array_intersect_key($holidays, array_flip($worked)) !== [] ? [self::HOLIDAY_WORKED] : []),
+                ...(array_filter($worked, fn (string $date): bool => CarbonImmutable::parse($date)->isSunday()) !== [] ? [self::SUNDAY_WORKED] : []),
             ],
             lateMinutes: $day->lateMinutes,
             timezone: self::zoneOf($first, $ended ? $last : null),
