@@ -26,7 +26,8 @@ const InputOTPGroup = React.forwardRef<
   React.ElementRef<"div">,
   React.ComponentPropsWithoutRef<"div">
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex items-center", className)} {...props} />
+  // Boxes apart, not joined: the 2 px ring of the active one, 2 px out, would otherwise land on the box beside it.
+  <div ref={ref} className={cn("flex items-center gap-1.5", className)} {...props} />
 ))
 InputOTPGroup.displayName = "InputOTPGroup"
 
@@ -44,7 +45,7 @@ const InputOTPSlot = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "relative flex h-9 w-9 items-center justify-center border-y border-r border-input text-sm transition-[color,border-color,box-shadow] duration-fast ease-out first:rounded-l-md first:border-l last:rounded-r-md",
+        "relative flex h-9 w-9 items-center justify-center rounded-md border border-input text-sm transition-[color,border-color,box-shadow] duration-fast ease-out",
         isActive && "z-10 outline-2 outline-offset-2 outline-ring",
         className
       )}

@@ -287,6 +287,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 - **Style:** fondo `card`, contorno #7E8C88 (≥ 3:1), 44 px de alto, texto de 16 px, radio 8px. Label siempre visible arriba.
 - **Focus:** borde `ring` más anillo sólido de 2 px con separación.
+- **Código de un solo uso:** casillas sueltas, cada una con su contorno y radio de 8px, a 6 px una de otra (`ui/input-otp.tsx`): el anillo de la activa, 2 px por fuera, no monta sobre la vecina.
 - **Ayuda y opcional:** la ayuda va bajo el campo (`hint`) y «(opcional)» junto al label en `muted-foreground` (`optional` de `Label` y `FormField`, u `OptionalMark` junto a una leyenda; nunca escrito a mano); el placeholder es solo un ejemplo, nunca la ayuda ni «Opcional».
 - **Elegido sin moverse:** lo elegido va en 500; en una pieza de ancho libre (las pastillas de `PillChoice`, las de un `AccidentActionChips`, los niveles de `LevelControl`) `SteadyText` pone una copia invisible del texto en el peso elegido que reserva el ancho, para que elegir no empuje a las vecinas. En columnas iguales de una rejilla el peso no mueve nada y no hace falta.
 - **Deshabilitado:** un solo valor en todo el sistema, opacidad al 50 % como `Button`; los campos además pasan a fondo `muted`. Lo mismo un día fuera de rango del calendario o una flecha sin mes al que ir.
@@ -338,6 +339,8 @@ Medidor de 5 segmentos llenos según el nivel, más la etiqueta escrita («Riesg
 `components/humetria/`: los usan Humi, Primeros pasos y el guía de la demo. Primeros pasos ilumina con la burbuja de
 driver.js vestida con los tokens; el guía de la demo, con un contorno `primary` de 3 px (`data-guide-spotlight`) que no
 tapa la página. Ficha: `docs/design-system/componentes/HumiAvatar.md`.
+
+Mientras la burbuja de Humi está en pantalla, el final de cada página del panel le deja espacio (`app.css`, `page-body`: 3 rem, y en el celular además la barra de abajo): la última tarjeta o botón nunca queda debajo de ella. La página de Humi llena la pantalla y no lo necesita.
 
 ### Survey Shell (componente firma)
 

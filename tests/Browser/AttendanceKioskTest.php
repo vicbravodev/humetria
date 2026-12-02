@@ -159,6 +159,8 @@ it('opens a new screen on a tablet without a camera by typing its six digits; a 
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
         // The six boxes fit inside the card, also on a phone.
         ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form").getBoundingClientRect(); return boxes.left >= card.left && boxes.right <= card.right; }', true)
+        // The ring of the box that takes the next digit stays off the box beside it.
+        ->assertScript('() => { const active = [...document.querySelector("form").querySelectorAll("div")].find((box) => getComputedStyle(box).outlineStyle !== "none" && box.nextElementSibling !== null); const style = getComputedStyle(active); const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); return active.nextElementSibling.getBoundingClientRect().left >= active.getBoundingClientRect().right + reach; }', true)
         ->type('[name="activation_code"]', $wrong)
         ->click('Abrir la pantalla')
         ->waitForText('Ese código no abrió la pantalla.');
