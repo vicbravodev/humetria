@@ -160,6 +160,18 @@ it('never moves the last message of the person back when an older one arrives la
         ->and($conversation->unread_count)->toBe(2);
 });
 
+it('never dates a message, nor the window it opens, after now', function (): void {
+    $this->travelTo(Carbon::createFromTimestampUTC(1_795_000_000));
+    $conversation = prospect();
+
+    postMeta(inboxText('Del futuro', 'wamid.IN1', '1795003600'))->assertOk();
+    $conversation->refresh();
+
+    expect(ConversationMessage::query()->sole()->occurred_at->getTimestamp())->toBe(1_795_000_000)
+        ->and($conversation->last_inbound_at?->getTimestamp())->toBe(1_795_000_000)
+        ->and($conversation->last_message_at->getTimestamp())->toBe(1_795_000_000);
+});
+
 it('counts the messages sent in the window and those Meta blocked, for the automatic pause', function (): void {
     $since = Carbon::parse('2026-12-02 12:00:00', 'UTC');
     $out = fn (MessageStatus $status, Carbon $at, ?FailureCause $cause = null) => ConversationMessage::factory()->create(['direction' => MessageDirection::Outbound, 'status' => $status, 'occurred_at' => $at, 'failure_cause' => $cause]);

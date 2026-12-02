@@ -55,7 +55,8 @@ final class ReceiveMessage
             return ChatReceipt::Duplicate;
         }
 
-        $occurredAt = Carbon::createFromTimestampUTC($message->timestamp);
+        // Meta's clock, but never after ours: a message dated ahead would hold the 24-hour window open past its end.
+        $occurredAt = Carbon::createFromTimestampUTC($message->timestamp)->min(Carbon::now());
         $type = in_array($message->type, self::TYPES, true) ? MessageType::from($message->type) : MessageType::Unsupported;
 
         $stored = $conversation->messages()->create([
