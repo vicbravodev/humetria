@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Attendance\Enums\MarkMethod;
+use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\AttendanceZone;
+use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
+use Carbon\CarbonImmutable;
+use Database\Factories\Organization\EmployeeFactory;
+
+/** RH's panel with Ana's last week: a full Monday in the zone with the code, a Tuesday with no end and out of the zone. */
+function personPanel(): string
+{
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Centro de distribución']);
+    $zone = AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Zona almacén A']);
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Abigail Ramos Vargas', 'job_title' => 'Auxiliar de almacén']);
+    AttendanceSchedule::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+    $key = WorkerCredential::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id]);
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    $mark = fn (MarkType $type, CarbonImmutable $at, array $with = []) => AttendanceMark::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $at->utc(),
+        'method' => MarkMethod::QrAndGeofence, 'zone_id' => $zone->id, 'latitude' => '19.432791', 'longitude' => '-99.133377', 'accuracy_m' => 7.6, 'distance_m' => 11.25,
+        'credential_id' => $key->id, ...$with,
+    ]);
+    $mark(MarkType::Start, $monday->setTime(7, 58));
+    $mark(MarkType::End, $monday->setTime(16, 40));
+    $mark(MarkType::Start, $monday->addDay()->setTime(8, 12), ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 230.4]);
+    CorrectionRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'type' => MarkType::End, 'proposed_at' => $monday->addDay()->setTime(16, 30)->utc(), 'reason' => 'Se me acabó la batería.']);
+
+    return "{$url}/attendance/people/{$ana->id}";
+}
+
+it('shows RH a person\'s week day by day, a day opened under its row with how each mark was taken', function (bool $dark, bool $mobile): void {
+    $page = visitPage('attendance/person', personPanel(), $dark, $mobile)
+        ->assertSee('Abigail Ramos Vargas')
+        ->assertSee('Auxiliar de almacén · Centro de distribución')
+        ->assertSee('Últimas 8 semanas')
+        ->assertSee('Sin salida')
+        ->assertSee('Sábado y domingo')
+        ->assertSee('Por resolver')
+        ->assertDontSee('19.43');
+
+    $page->click('[aria-label^="Abrir el lunes"]')
+        ->assertSee('Leyó el código')
+        ->assertSee('Dentro de Zona almacén A')
+        ->assertSee('a 11 m de la zona')
+        ->assertSee('Su llave de acceso')
+        ->assertSee('Corregir una marca')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+]);
+
+it('opens the last eight weeks, the person\'s requests and the schedule against what they do', function (): void {
+    visitPage('attendance/person', personPanel())
+        ->click('Últimas 8 semanas')
+        ->assertSee('Sus días')
+        ->assertSee('Falta 1 salida')
+        ->click('#person-tab-corrections')
+        ->assertSee('Se me acabó la batería.')
+        ->assertSee('Resolver en Correcciones')
+        ->click('#person-tab-schedule')
+        ->assertSee('Horario pactado contra lo que hace')
+        ->assertSee('Entra 08:00 · 8 h')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
+it('fits the week without a side scroll', function (int $width): void {
+    visit(personPanel())->resize($width, 900)
+        ->assertSee('Abigail Ramos Vargas')
+        ->click('[aria-label^="Abrir el martes"]')
+        ->assertSee('Fuera de la zona')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true);
+})->with(['320 px' => 320, '1024 px' => 1024, '1350 px' => 1350, '2000 px' => 2000]);
+
+it('shows whoever manages the registro where a mark was taken, on a map, and writes the look to the audit trail', function (): void {
+    visitPage('attendance/person', personPanel())
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->click('button:has-text("Ver en el mapa") >> nth=0')
+        ->waitForText('El círculo es Zona almacén A')
+        ->assertSee('queda en la bitácora')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(App\Models\AuditEntry::query()->where('event', 'attendance.location_viewed')->count())->toBe(1);
+});

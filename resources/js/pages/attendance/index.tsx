@@ -6,7 +6,10 @@ import PeopleWeeks from '@/components/attendance/people-weeks';
 import WeekSwitch from '@/components/attendance/week-switch';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { overviewQuery } from '@/lib/attendance/overview';
 import { weekTitle } from '@/lib/attendance/week-text';
+import { index } from '@/routes/tenant/attendance';
 import type { AttendanceOverviewProps } from '@/types';
 
 /**
@@ -16,6 +19,7 @@ import type { AttendanceOverviewProps } from '@/types';
  */
 export default function AttendanceIndex(props: AttendanceOverviewProps) {
     const { week, center, counts, hasCenters } = props;
+    const tenantSlug = useTenantSlug();
     setLayoutProps({
         breadcrumbs: [
             { title: 'Registro de jornada' },
@@ -40,7 +44,15 @@ export default function AttendanceIndex(props: AttendanceOverviewProps) {
                 >
                     <WeekSwitch
                         week={week}
-                        filters={{ ...props.filters, center: center?.id ?? '' }}
+                        to={(start) =>
+                            index(tenantSlug, {
+                                query: overviewQuery({
+                                    ...props.filters,
+                                    center: center?.id ?? '',
+                                    week: start,
+                                }),
+                            })
+                        }
                     />
                 </PageHeader>
                 {empty ? (

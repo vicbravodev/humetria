@@ -1,0 +1,256 @@
+/**
+ * The words and the shapes of RH's page of one person (board Persona): each day as la línea del día, how many of its marks
+ * read the code and fell in the zone, each mark's evidence in words, the rest days folded into one row, and what is left
+ * to resolve. Nothing here draws.
+ */
+
+import type { TrackDay, TrackMarkKind } from '@/lib/attendance/day-track';
+import { clock } from '@/lib/attendance/day-track';
+import { markName } from '@/lib/attendance/next-step';
+import { nextDate } from '@/lib/attendance/report-add-end';
+import { absenceLabel, dayTitle } from '@/lib/attendance/week-text';
+import type { PersonDay, PersonMark, ReportMark } from '@/types';
+
+const DAY_MINUTES = 24 * 60;
+const TWELVE_HOURS = 12 * 60;
+
+const minutesOf = (time: string): number => {
+    const [hours = 0, minutes = 0] = time.split(':').map(Number);
+
+    return hours * 60 + minutes;
+};
+
+const kindOf = (mark: PersonMark): TrackMarkKind => {
+    if (mark.corrected) {
+        return 'correction';
+    }
+
+    return mark.offline ? 'offline' : 'online';
+};
+
+/** A day of the person as la línea del día: still running when its last mark is not an end and nothing is missing. */
+export function personTrack(day: PersonDay): TrackDay {
+    const last = day.marks.at(-1);
+
+    return {
+        marks: day.marks.map((mark) => ({
+            at: minutesOf(mark.time) + (mark.nextDay ? DAY_MINUTES : 0),
+            kind: kindOf(mark),
+            label: markName(mark.type),
+        })),
+        scheduledStart: day.scheduledStart,
+        tolerance: day.tolerance,
+        overtimeMinutes: day.overtimeMinutes,
+        overTwelve: day.workedMinutes > TWELVE_HOURS,
+        open:
+            last !== undefined && last.type !== 'end' && !day.missingEnd
+                ? 'running'
+                : null,
+    };
+}
+
+/** How many of a set of marks answered one question of evidence, out of how many it was asked of. */
+export type Tally = {
+    met: number;
+    of: number;
+    /** Nothing to count: no mark was asked for it, or the place is not a zone (field, remote). */
+    state?: 'not_required' | 'field' | 'remote';
+};
+
+const ZONED = new Set([
+    'in_zone',
+    'out_of_zone',
+    'no_zones',
+    'unlocated',
+    'away',
+]);
+
+/** «Código 3 de 4»: of the marks that could read the center's code, how many did. */
+export function qrTally(marks: readonly PersonMark[]): Tally {
+    const asked = marks.filter(
+        (mark) => mark.qr === 'read' || mark.qr === 'without',
+    );
+    const met = asked.filter((mark) => mark.qr === 'read').length;
+
+    return asked.length === 0
+        ? { met, of: 0, state: 'not_required' }
+        : { met, of: asked.length };
+}
+
+/** «En zona 4 de 4»: of the marks measured against the zones, how many fell in one; field and remote say so instead. */
+export function zoneTally(marks: readonly PersonMark[]): Tally {
+    const measured = marks.filter((mark) => ZONED.has(mark.location ?? ''));
+    const met = measured.filter((mark) => mark.location === 'in_zone').length;
+
+    if (measured.length > 0) {
+        return { met, of: measured.length };
+    }
+
+    if (marks.some((mark) => mark.location === 'field')) {
+        return { met, of: 0, state: 'field' };
+    }
+
+    return marks.some((mark) => mark.location === 'remote')
+        ? { met, of: 0, state: 'remote' }
+        : { met, of: 0, state: 'not_required' };
+}
+
+const QR: Record<string, string> = {
+    read: 'Leyó el código',
+    without: 'Sin código',
+    not_asked: 'No se pide',
+};
+
+const PLACE: Record<string, string> = {
+    in_zone: 'Dentro de la zona',
+    out_of_zone: 'Fuera de la zona',
+    no_zones: 'Sin zonas con qué comparar',
+    unlocated: 'Sin ubicación',
+    field: 'En campo',
+    remote: 'Trabajo a distancia',
+    away: 'En otro centro',
+};
+
+const KEY: Record<string, string> = {
+    passkey: 'Su llave de acceso',
+    device_key: 'La llave del teléfono (plan B)',
+};
+
+/** The code, the place and the key of a mark in words; a mark RH made says «—» for the three. */
+export function markEvidence(mark: PersonMark): {
+    qr: string;
+    place: string;
+    key: string;
+} {
+    const place = PLACE[mark.location ?? ''] ?? '—';
+
+    return {
+        qr: QR[mark.qr ?? ''] ?? '—',
+        place:
+            mark.location === 'in_zone' && typeof mark.zone === 'string'
+                ? `Dentro de ${mark.zone}`
+                : place,
+        key: KEY[mark.key ?? ''] ?? '—',
+    };
+}
+
+/** «a 12 m · precisión de 8 m»: only for whoever manages the registro, and only of a mark that has them. */
+export function markMeters(mark: PersonMark): string | null {
+    const parts = [
+        typeof mark.meters === 'number' ? `a ${mark.meters} m de la zona` : '',
+        typeof mark.accuracy === 'number'
+            ? `precisión de ${mark.accuracy} m`
+            : '',
+    ].filter((part) => part !== '');
+
+    return parts.length === 0 ? null : parts.join(' · ');
+}
+
+const REVIEW: Record<string, string> = {
+    pending: 'Sin conexión · por verificar',
+    verified: 'Sin conexión · verificada por RH',
+    incorrect: 'Sin conexión · RH dijo que es incorrecta',
+};
+
+/** Where a mark stands: corrected by RH with why, made without a connection and its review, or nothing to say. */
+export function markState(mark: PersonMark): { text: string; warn: boolean } {
+    if (mark.corrected) {
+        return {
+            text: `Corregida por RH${mark.reason === null ? '' : ` · motivo: ${mark.reason}`}`,
+            warn: false,
+        };
+    }
+
+    if (mark.review !== null) {
+        return {
+            text: REVIEW[mark.review] ?? 'Sin conexión',
+            warn: mark.review !== 'verified',
+        };
+    }
+
+    return { text: 'Completa', warn: false };
+}
+
+/** A row of the table of days: a day, or the rest days without marks folded into one. */
+export type DayRow =
+    | { kind: 'day'; day: PersonDay }
+    | { kind: 'rest'; days: PersonDay[] };
+
+const folds = (day: PersonDay): boolean =>
+    day.restDay && day.marks.length === 0 && (day.absence ?? null) === null;
+
+/** The week's days in order, the rest days with no marks together at the end: the whole week fits at a glance. */
+export function dayRows(days: readonly PersonDay[]): DayRow[] {
+    const rest = days.filter(folds);
+    const rows: DayRow[] = days
+        .filter((day) => !folds(day))
+        .map((day) => ({ kind: 'day', day }));
+
+    return rest.length === 0 ? rows : [...rows, { kind: 'rest', days: rest }];
+}
+
+/** «Sábado y domingo», «Domingo», «Miércoles, sábado y domingo». */
+export function restLabel(days: readonly PersonDay[]): string {
+    const names = days.map((day) => dayTitle(day.date).split(' ')[0] ?? '');
+    const last = names.pop() ?? '';
+    const joined =
+        names.length === 0
+            ? last
+            : `${names.join(', ')} y ${last.toLowerCase()}`;
+
+    return joined.charAt(0).toUpperCase() + joined.slice(1).toLowerCase();
+}
+
+/** «07:58 – 16:40», «08:12 – sin salida», or «Sin marcas». */
+export function dayRange(day: PersonDay): string {
+    const first = day.marks[0];
+    const last = day.marks.at(-1);
+
+    if (first === undefined || last === undefined) {
+        return 'Sin marcas';
+    }
+
+    if (day.missingEnd) {
+        return `${first.time} – sin salida`;
+    }
+
+    return last.type === 'end'
+        ? `${first.time} – ${last.time}${last.nextDay ? ' (día siguiente)' : ''}`
+        : `${first.time} – en curso`;
+}
+
+/** «Entra 08:00» for a day with an agreed start; nothing otherwise. */
+export function plannedStart(
+    day: Pick<PersonDay, 'scheduledStart'>,
+): string | null {
+    return day.scheduledStart === null
+        ? null
+        : `Entra ${clock(day.scheduledStart)}`;
+}
+
+/** The marks of a day with the date each fell on: what RH's correction of one of them asks. */
+export function dayMarks(day: PersonDay): ReportMark[] {
+    return day.marks.map((mark) => ({
+        id: mark.id,
+        type: mark.type,
+        date: mark.nextDay ? nextDate(day.date) : day.date,
+        time: mark.time,
+    }));
+}
+
+/** What goes under a day's range: the end it misses, how late it started, or that the person was away. */
+export function dayNote(day: PersonDay): { text: string; warn: boolean } {
+    if (day.missingEnd) {
+        return { text: 'Sin salida', warn: true };
+    }
+
+    if ((day.lateMinutes ?? 0) > 0) {
+        return { text: `${day.lateMinutes ?? 0} min tarde`, warn: true };
+    }
+
+    return { text: absenceLabel(day.absence ?? null) ?? '', warn: false };
+}
+
+/** The columns of a day of the week: day, start – end and hours; la línea del día from 1024 px; its evidence apart from 1280 px. */
+export const PERSON_DAY_GRID =
+    'md:grid-cols-[7rem_minmax(0,1fr)_7rem] lg:grid-cols-[7rem_9rem_minmax(0,1fr)_7rem] xl:grid-cols-[7rem_9rem_minmax(0,1fr)_7rem_9rem]';

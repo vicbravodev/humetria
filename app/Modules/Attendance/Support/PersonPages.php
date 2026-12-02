@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Attendance\Support;
+
+use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Tenancy\Contracts\Timezones;
+use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/**
+ * What RH's page of one person sends to the browser (board Persona): who they are; one week of their registro, read in the
+ * zone of their center as «Mi semana» reads it but with no address of their device, each mark with how it was taken
+ * (MarkEvidence), the start agreed for each day and the tolerance; their last eight weeks (PersonWeeks); their requests to
+ * correct the record, ten at a time, the newest first, with how many wait; their agreed schedule beside what they did on
+ * average; whether they linked a device and accepted the agreement. Never a coordinate: the zone and the meters only for
+ * whoever manages the registro. A person who is not of the company is a 404.
+ */
+final readonly class PersonPages
+{
+    private const int PER_PAGE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones, private WorkerCredentials $credentials, private AgreementStatus $agreements) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function show(string $employeeId, string $week, bool $canManage): array
+    {
+        $person = $this->roster->find($employeeId) ?? abort(404);
+        $period = WeekPeriod::asked($week, $this->timezones->forCenter($person->workCenterId));
+        $schedules = ScheduleTimeline::of([$person->id]);
+        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage));
+        $recent = PersonWeeks::of($person->id, $period, $schedules);
+        $agreed = $schedules->on($person->id, $period->end());
+
+        return [
+            'person' => [
+                'id' => $person->id,
+                'name' => $person->name,
+                'jobTitle' => $person->jobTitle,
+                'center' => $this->workCenters->findActive($person->workCenterId)->name ?? '—',
+                'active' => $person->active,
+            ],
+            'week' => [
+                'start' => $period->start()->toDateString(),
+                'end' => $period->end()->toDateString(),
+                'previous' => $period->start()->subWeek()->toDateString(),
+                'next' => $period->isOver() ? $period->start()->addWeek()->toDateString() : null,
+                ...array_diff_key($view, array_flip(['name', 'week', 'digest'])),
+                'days' => array_map(fn (array $day, int $offset): array => [
+                    ...$day,
+                    // The start agreed for the day and the minutes of grace after it: la línea del día marks them.
+                    'scheduledStart' => self::start($schedules->on($person->id, $date = $period->start()->addDays($offset)), $date->isoWeekday()),
+                    'tolerance' => $tolerance,
+                ], array_values($view['days']), range(0, 6)),
+            ],
+            'weeks' => $recent['weeks'],
+            'corrections' => $this->corrections($person->id, $period->timezone()),
+            'pendingCorrections' => CorrectionRequest::query()->where('employee_id', $person->id)->where('status', CorrectionStatus::Pending)->count(),
+            'schedule' => [
+                'days' => $agreed === null ? null : array_map(fn (int $weekday): array => [
+                    'minutes' => $agreed->minutes_by_weekday[$weekday] ?? 0,
+                    'start' => $agreed->starts_by_weekday[$weekday] ?? null,
+                ], range(1, 7)),
+                // A schedule in force since always has no date worth saying.
+                'validFrom' => $agreed === null || $agreed->valid_from->toDateString() === AttendanceSchedule::SINCE_ALWAYS ? null : $agreed->valid_from->toDateString(),
+                'remote' => $agreed?->work_mode->value === 'remote',
+                'real' => $recent['real'],
+            ],
+            'device' => ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) > 0,
+            'agreementVersion' => $this->agreements->acceptedVersion($person->id),
+            'canManage' => $canManage,
+        ];
+    }
+
+    private static function start(?AttendanceSchedule $schedule, int $weekday): ?int
+    {
+        return $schedule?->starts_by_weekday[$weekday] ?? null;
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, array{id: string, type: string, date: string, time: string, status: string, reason: string, note: string|null, askedAt: string}>
+     */
+    private function corrections(string $employeeId, string $timezone): LengthAwarePaginator
+    {
+        return CorrectionRequest::query()->where('employee_id', $employeeId)->latest()->orderByDesc('id')
+            ->paginate(self::PER_PAGE, ['id', 'type', 'proposed_at', 'status', 'reason', 'note', 'created_at'], 'corrections')
+            ->withQueryString()
+            ->through(fn (CorrectionRequest $request): array => [
+                'id' => $request->id,
+                'type' => $request->type->value,
+                'date' => $request->proposed_at->setTimezone($timezone)->toDateString(),
+                'time' => $request->proposed_at->setTimezone($timezone)->format('H:i'),
+                'status' => $request->status->value,
+                'reason' => $request->reason,
+                'note' => $request->note,
+                'askedAt' => $request->created_at->setTimezone($timezone)->toDateString(),
+            ]);
+    }
+}

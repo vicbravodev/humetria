@@ -522,6 +522,7 @@ const OPACITY_EXCEPTIONS = [
     'components/worker-access/portal-tab-bar.tsx' => ['bg-card/85', 'The frosted glass of the floating bar of the portal, over a backdrop blur.'],
     'hooks/use-zone-picker-map.ts' => ['fill-primary/15', 'The fill of a zone drawn on the map: the streets under it must be read.'],
     'hooks/use-zones-map.ts' => ['fill-primary/15', 'The fill of the zones on the map: the streets under them must be read.'],
+    'hooks/use-mark-map.ts' => ['fill-primary/15', 'The fill of the zone around a mark on its map: the streets under it must be read.'],
     'components/attendance/qr-viewfinder.tsx' => ['bg-primary/10', 'The tint of the window over the live camera when a code is read: the picture must still show.'],
     'components/ui/sheet.tsx' => ['bg-foreground/32', 'The veil behind a side panel: the page behind dims, still in view.'],
     'components/demos/guide-dock.tsx' => ['bg-foreground/32', 'The veil behind the step of a demo guide on a phone, the same veil as a side panel: the page behind dims, still in view.'],

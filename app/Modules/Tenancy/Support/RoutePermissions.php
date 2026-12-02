@@ -148,6 +148,7 @@ final class RoutePermissions
         'tenant.attendance.corrections.index' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.policy.show' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.schedules.index' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.attendance.people.show' => 'view-attendance', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.attendance.*' => 'manage-attendance', // @pest-mutate-ignore: RemoveArrayItem
 
         'tenant.vacations.index' => 'view-vacations', // @pest-mutate-ignore: RemoveArrayItem

@@ -1,29 +1,20 @@
 import { Link } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { overviewQuery, weekLinkLabel } from '@/lib/attendance/overview';
-import type { OverviewFilters } from '@/lib/attendance/overview';
-import { index } from '@/routes/tenant/attendance';
-import type { OverviewWeek } from '@/types';
+import { weekLinkLabel } from '@/lib/attendance/overview';
 
 /**
- * The week before and the one after, each named by its days («Semana del 16 al 22 de nov»), keeping the center, the tab and
- * the search: the next one only once it started.
+ * The week before and the one after, each named by its days («Semana del 16 al 22 de nov»), at the address `to` gives for
+ * its Monday (the page keeps there what it filters): the next one only once it started.
  */
 export default function WeekSwitch({
     week,
-    filters,
+    to,
 }: {
-    week: OverviewWeek;
-    filters: Omit<OverviewFilters, 'week'>;
+    week: { previous: string; next: string | null };
+    to: (start: string) => NonNullable<InertiaLinkProps['href']>;
 }) {
-    const tenantSlug = useTenantSlug();
-    const to = (start: string) =>
-        index(tenantSlug, {
-            query: overviewQuery({ ...filters, week: start }),
-        });
-
     return (
         <nav
             aria-label="Otras semanas"

@@ -1,0 +1,105 @@
+import type { WeekRequest } from '@/lib/attendance/correction';
+import type { WeekDay, WeekMark, WeekSummary } from '@/lib/attendance/week';
+import type { Paginated } from './demos';
+
+/** Whether a mark read the center's code: `not_asked` where its mode never asks it (remote, field, trusted browser). */
+export type MarkQr = 'read' | 'without' | 'not_asked';
+
+/** Where a mark was against the zones, in words: never the point. */
+export type MarkPlace =
+    | 'in_zone'
+    | 'out_of_zone'
+    | 'no_zones'
+    | 'unlocated'
+    | 'field'
+    | 'remote'
+    | 'away';
+
+/**
+ * A mark as RH's page of a person shows it: «Mi semana»'s, with how it was taken; a mark RH made says none of the three.
+ * The zone, the meters and whether there is a point to see come only to whoever manages the registro.
+ */
+export type PersonMark = WeekMark & {
+    qr: MarkQr | null;
+    location: MarkPlace | null;
+    key: 'passkey' | 'device_key' | null;
+    zone?: string | null;
+    meters?: number | null;
+    accuracy?: number | null;
+    located?: boolean;
+};
+
+export type PersonDay = Omit<WeekDay, 'marks'> & {
+    marks: PersonMark[];
+    /** The start agreed for the day, in minutes from midnight; null with none. */
+    scheduledStart: number | null;
+    /** Minutes of grace after it. */
+    tolerance: number;
+};
+
+/** One of the person's last eight weeks: its days for the ribbon, its hours, what is left to resolve and their answer. */
+export type PersonWeekLine = {
+    start: string;
+    end: string;
+    days: { worked: number; overtime: number; absent: boolean }[];
+    ordinaryMinutes: number;
+    overtimeMinutes: number;
+    restDayMinutes: number;
+    missingEnds: number;
+    toVerify: number;
+    status: string;
+};
+
+/** A request of the person to correct their record, at the hour of their center. */
+export type PersonCorrection = {
+    id: string;
+    type: string;
+    date: string;
+    time: string;
+    status: string;
+    reason: string;
+    note: string | null;
+    askedAt: string;
+};
+
+/** The schedule agreed (Monday first; null with none) beside what the person did on average in the last four weeks. */
+export type PersonSchedule = {
+    days: { minutes: number; start: number | null }[] | null;
+    validFrom: string | null;
+    remote: boolean;
+    real: { start: number | null; end: number | null; days: number }[];
+};
+
+export type AttendancePersonProps = {
+    person: {
+        id: string;
+        name: string;
+        jobTitle: string;
+        center: string;
+        active: boolean;
+    };
+    week: {
+        start: string;
+        end: string;
+        previous: string;
+        next: string | null;
+        status: string;
+        answeredAt: string | null;
+        disputeReason: string | null;
+        resolution: string | null;
+        blocked: string | null;
+        uncoveredDays: string[];
+        days: PersonDay[];
+        requests: WeekRequest[];
+        summary: WeekSummary;
+    };
+    weeks: PersonWeekLine[];
+    corrections: Paginated<PersonCorrection>;
+    pendingCorrections: number;
+    schedule: PersonSchedule;
+    /** Whether the person has a key in use: without one they cannot mark yet. */
+    device: boolean;
+    /** The version of the agreement in force they accepted; null when they have not. */
+    agreementVersion: number | null;
+    canManage: boolean;
+};

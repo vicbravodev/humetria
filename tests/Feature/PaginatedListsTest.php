@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Assistant\Models\ConversationParticipant;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Demos\Models\DemoRequest;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -124,6 +125,12 @@ it('sends each list of records as a paginator', function (string $component, Clo
         return route('tenant.attendance.center', [$tenant, $plant->id]);
     }, ['zones', 'kiosks']],
     'time clock schedules: the people with their agreed schedules' => ['attendance/schedules', fn () => route('tenant.attendance.schedules.index', listsCompany()[0]), ['people']],
+    'time clock person: their requests to correct the record' => ['attendance/person', function () {
+        [$tenant, $plant] = listsCompany();
+        workIn($tenant);
+
+        return route('tenant.attendance.people.show', [$tenant, Employee::query()->where('work_center_id', $plant->id)->firstOrFail()->id]);
+    }, ['corrections']],
     'time clock report for the authority: the people of a center\'s period with their days' => ['attendance/report', function () {
         [$tenant, $plant] = listsCompany();
 

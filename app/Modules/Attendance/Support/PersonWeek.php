@@ -17,6 +17,7 @@ use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
@@ -39,6 +40,28 @@ final class PersonWeek
      */
     public static function of(string $employeeId, string $name, WeekPeriod $week, string $slug): array
     {
+        $view = self::view($employeeId, $name, $week);
+        $start = $week->start()->toDateString();
+        $blocked = $view['status'] === 'pending' && $view['blocked'] === null;
+
+        return [
+            ...$view,
+            'confirmUrl' => $blocked ? route('attendance.device.week.confirm', [$slug, $start]) : null,
+            'disputeUrl' => in_array($view['status'], ['pending', 'confirmed'], true) ? route('attendance.device.week.dispute', [$slug, $start]) : null,
+            'previousUrl' => route('attendance.device.week.show', [$slug, $week->start()->subWeek()->toDateString()]),
+            'nextUrl' => $week->isOver() ? route('attendance.device.week.show', [$slug, $week->start()->addWeek()->toDateString()]) : null,
+        ];
+    }
+
+    /**
+     * The same week with no address of the person's device: what RH's panel reads of it. `$extra` adds to each mark what
+     * the caller reads of all the week's marks at once (by mark id).
+     *
+     * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
+     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
+     */
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null): array
+    {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
         $byDay = EffectiveMarks::byDay($employeeId, $week, $schedules);
@@ -54,6 +77,7 @@ final class PersonWeek
         // The tolerance is read only when a schedule has start times: a week without them costs no query more.
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
         $reviews = self::reviews($byDay);
+        $added = $extra === null ? [] : $extra(array_merge([], ...array_values($byDay)));
         $days = [];
         $hours = [];
 
@@ -64,7 +88,7 @@ final class PersonWeek
 
             $days[] = [
                 'date' => $date->toDateString(),
-                'marks' => array_map(fn (AttendanceMark $mark): array => self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null), $marks),
+                'marks' => array_map(fn (AttendanceMark $mark): array => [...self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null), ...$added[$mark->id] ?? []], $marks),
                 'workedMinutes' => $day->workedMinutes,
                 'scheduledMinutes' => $day->scheduledMinutes,
                 'restDay' => $day->restDay,
@@ -108,10 +132,6 @@ final class PersonWeek
                 'restDayMinutes' => $summary->restDayMinutes,
                 'flags' => array_map(fn (OverLimit $flag): string => $flag->value, $summary->flags),
             ],
-            'confirmUrl' => $status === 'pending' && $blocked === null ? route('attendance.device.week.confirm', [$slug, $start]) : null,
-            'disputeUrl' => in_array($status, ['pending', 'confirmed'], true) ? route('attendance.device.week.dispute', [$slug, $start]) : null,
-            'previousUrl' => route('attendance.device.week.show', [$slug, $week->start()->subWeek()->toDateString()]),
-            'nextUrl' => $week->isOver() ? route('attendance.device.week.show', [$slug, $week->start()->addWeek()->toDateString()]) : null,
         ];
     }
 

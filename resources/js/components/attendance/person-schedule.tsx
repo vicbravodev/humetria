@@ -1,0 +1,115 @@
+import { Link } from '@inertiajs/react';
+import PersonMarkingFacts from '@/components/attendance/person-marking-facts';
+import Notice from '@/components/humetria/notice';
+import StackedTable from '@/components/humetria/stacked-table';
+import { Button } from '@/components/ui/button';
+import {
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { scheduleCaption, scheduleRows } from '@/lib/attendance/person-summary';
+import { cn } from '@/lib/utils';
+import { index as schedules } from '@/routes/tenant/attendance/schedules';
+import type { AttendancePersonProps } from '@/types';
+
+/**
+ * «Horario» of a person (board Persona): what was agreed each weekday beside what they did on average in the last four
+ * weeks, warning where the start drifts more than 30 minutes; then how they mark and whether they accepted the agreement.
+ */
+export default function PersonSchedule({
+    props,
+}: {
+    props: Pick<
+        AttendancePersonProps,
+        'schedule' | 'person' | 'device' | 'agreementVersion' | 'canManage'
+    >;
+}) {
+    const tenantSlug = useTenantSlug();
+    const { schedule, person } = props;
+    const unscheduled = schedule.days === null;
+    const toSchedule = schedules(tenantSlug, {
+        query: {
+            q: person.name,
+            ...(unscheduled ? { status: 'unscheduled' } : {}),
+        },
+    });
+
+    return (
+        <div className="flex flex-col gap-6">
+            <section className="flex flex-col gap-4 card p-4 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-h3">
+                            Horario pactado contra lo que hace
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {scheduleCaption(schedule)} Junto a cada día, el
+                            promedio de sus últimas 4 semanas.
+                        </p>
+                    </div>
+                    <Button asChild variant="outline">
+                        <Link href={toSchedule}>
+                            {props.canManage
+                                ? unscheduled
+                                    ? 'Fijar horario'
+                                    : 'Cambiar horario'
+                                : 'Ver en Horarios'}
+                        </Link>
+                    </Button>
+                </div>
+                {unscheduled && (
+                    <Notice tone="warning">
+                        No tiene horario: se cuenta con 8 h al día y el domingo
+                        de descanso.
+                    </Notice>
+                )}
+                <StackedTable>
+                    <TableHeader className="bg-muted">
+                        <TableRow>
+                            <TableHead>Día</TableHead>
+                            <TableHead>Pactado</TableHead>
+                            <TableHead>Promedio real</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {scheduleRows(schedule).map((row) => (
+                            <TableRow key={row.day}>
+                                <TableCell className="font-medium max-md:w-full">
+                                    {row.day}
+                                </TableCell>
+                                <TableCell className="tabular-nums">
+                                    {row.planned}
+                                </TableCell>
+                                <TableCell
+                                    className={cn(
+                                        'tabular-nums',
+                                        row.drift && 'text-warning-foreground',
+                                    )}
+                                >
+                                    <span className="ph-mask">{row.real}</span>
+                                    {row.days > 0 && (
+                                        <span className="text-caption text-muted-foreground">{` · ${row.days} ${row.days === 1 ? 'día' : 'días'}`}</span>
+                                    )}
+                                    {row.drift && (
+                                        <span className="block text-caption">
+                                            Más de 30 min de diferencia al
+                                            entrar
+                                        </span>
+                                    )}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </StackedTable>
+            </section>
+            <PersonMarkingFacts
+                device={props.device}
+                agreementVersion={props.agreementVersion}
+            />
+        </div>
+    );
+}

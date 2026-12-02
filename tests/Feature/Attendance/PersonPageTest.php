@@ -1,0 +1,336 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Enums\MarkMethod;
+use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Http\Controllers\PersonController;
+use App\Modules\Attendance\Http\Requests\PersonRequest;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\AttendanceZone;
+use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\MarkEvidence;
+use App\Modules\Attendance\Support\PersonPages;
+use App\Modules\Attendance\Support\PersonWeek;
+use App\Modules\Attendance\Support\PersonWeeks;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
+use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
+use Database\Factories\Organization\EmployeeFactory;
+use Inertia\Testing\AssertableInertia;
+
+mutates(PersonController::class, PersonRequest::class, PersonPages::class, PersonWeeks::class, MarkEvidence::class, PersonWeek::class);
+
+/**
+ * The queries of a person's page, whatever the number of their marks, weeks or requests: the panel's own (session, company,
+ * roles), the person, their week as «Mi semana» reads it, their eight weeks, how their marks were taken, their requests in a
+ * page, their keys and the agreement.
+ */
+const PERSON_QUERIES = 46;
+
+beforeEach(function (): void {
+    // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($this->tenant);
+    $this->plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Norte']);
+    $this->zone = AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Zona almacén A', 'latitude' => 19.432712, 'longitude' => -99.133298]);
+    $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Ana López', 'job_title' => 'Operadora']);
+    AttendanceSchedule::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'valid_from' => '2026-10-01',
+        'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null],
+    ]);
+    $this->credential = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+});
+
+/** A mark of `$person` at `$local` (Mexico City), taken in the zone with a QR and their key unless said otherwise. */
+function personMark(Employee $person, MarkType $type, string $local, array $with = []): AttendanceMark
+{
+    return AttendanceMark::factory()->create([
+        'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => $type,
+        'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'method' => MarkMethod::QrAndGeofence,
+        'zone_id' => test()->zone->id, 'latitude' => '19.432791', 'longitude' => '-99.133377', 'accuracy_m' => 7.6, 'distance_m' => 11.25,
+        'credential_id' => test()->credential->id, ...$with,
+    ]);
+}
+
+function personUrl(array $query = [], ?string $employee = null): string
+{
+    return route('tenant.attendance.people.show', ['acme', $employee ?? test()->ana->id, ...$query]);
+}
+
+/** Ana's week of 2 to 8 November: a full Monday, a Tuesday with no end and out of the zone, and a Wednesday made without a connection. */
+function anasWeek(): void
+{
+    $ana = test()->ana;
+    personMark($ana, MarkType::Start, '2026-11-02 07:58');
+    personMark($ana, MarkType::End, '2026-11-02 16:40');
+    personMark($ana, MarkType::Start, '2026-11-03 08:12', ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 230.4]);
+    $delivery = AttendanceOfflineMarkFactory::new()->accepted()->deviceKey()->createOne([
+        'tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'mark_type' => MarkType::Start,
+        'declared_at' => CarbonImmutable::parse('2026-11-04 07:50', 'America/Mexico_City')->utc(),
+        'ticket_issued_at' => CarbonImmutable::parse('2026-11-04 06:50', 'America/Mexico_City')->utc(),
+        'received_at' => CarbonImmutable::parse('2026-11-04 09:00', 'America/Mexico_City')->utc(),
+    ]);
+    test()->offline = $delivery->mark_id;
+    personMark($ana, MarkType::End, '2026-11-04 16:00', ['method' => MarkMethod::Geofence]);
+}
+
+describe('the page', function (): void {
+    it('shows a person\'s week day by day, with how each mark was taken and never where, to whoever only reads', function (): void {
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $response = $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('attendance/person')
+            ->where('person', ['id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte', 'active' => true])
+            ->where('week.start', '2026-11-02')
+            ->where('week.end', '2026-11-08')
+            ->where('week.previous', '2026-10-26')
+            ->where('week.next', '2026-11-09')
+            ->where('week.status', 'pending')
+            ->where('week.days.0.marks.0.time', '07:58')
+            ->where('week.days.0.marks.0.qr', 'read')
+            ->where('week.days.0.marks.0.location', 'in_zone')
+            ->where('week.days.0.marks.0.key', 'passkey')
+            ->missing('week.days.0.marks.0.zone')
+            ->missing('week.days.0.marks.0.meters')
+            ->missing('week.days.0.marks.0.accuracy')
+            ->missing('week.days.0.marks.0.located')
+            ->where('week.days.0.scheduledStart', 480)
+            ->where('week.days.0.tolerance', 10)
+            ->where('week.days.1.marks.0.location', 'out_of_zone')
+            ->where('week.days.1.missingEnd', true)
+            ->where('week.days.2.marks.0.offline', true)
+            ->where('week.days.2.marks.0.qr', 'without')
+            ->where('week.days.2.marks.0.key', 'device_key')
+            ->where('week.days.2.marks.1.qr', 'not_asked')
+            ->where('week.days.5.scheduledStart', null)
+            ->missing('week.confirmUrl')
+            ->missing('week.disputeUrl')
+            ->missing('week.previousUrl')
+            ->missing('week.nextUrl')
+            ->missing('week.digest')
+            ->where('canManage', false));
+
+        expect($response->getContent())->not->toContain('19.4327')->not->toContain('-99.133')->not->toContain('latitude')->not->toContain('longitude')
+            ->not->toContain('Zona almacén A')->not->toContain('11.25')->not->toContain('230')->not->toContain('accuracy')->not->toContain('distance')
+            ->not->toContain($this->credential->id)->not->toContain($this->credential->credential_id)->not->toContain('credential')->not->toContain('/me/');
+    });
+
+    it('gives whoever manages the registro the zone and the meters of each mark, never its coordinates', function (): void {
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $response = $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('canManage', true)
+            ->where('week.days.0.marks.0.zone', 'Zona almacén A')
+            ->where('week.days.0.marks.0.meters', 11)
+            ->where('week.days.0.marks.0.accuracy', 8)
+            ->where('week.days.0.marks.0.located', true)
+            ->where('week.days.1.marks.0.zone', null)
+            ->where('week.days.1.marks.0.meters', 230));
+
+        expect($response->getContent())->not->toContain('19.4327')->not->toContain('-99.133')->not->toContain('latitude')->not->toContain('longitude')
+            ->not->toContain($this->credential->id);
+    });
+
+    it('says what each method proves of the QR and of the place, and a correction says neither', function (MarkMethod $method, array $with, ?string $qr, ?string $location): void {
+        $mark = personMark($this->ana, MarkType::Start, '2026-11-02 08:00', $method === MarkMethod::Correction ? [] : ['method' => $method, ...$with]);
+
+        if ($method === MarkMethod::Correction) {
+            AttendanceMark::factory()->correcting($mark)->create(['marked_at' => $mark->marked_at?->subMinutes(30)]);
+        }
+
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.qr', $qr)
+            ->where('week.days.0.marks.0.location', $location)
+            ->where('week.days.0.marks.0.key', $method === MarkMethod::Correction ? null : 'passkey'));
+    })->with([
+        'QR and zone' => [MarkMethod::QrAndGeofence, [], 'read', 'in_zone'],
+        'zone without a QR' => [MarkMethod::Geofence, [], 'not_asked', 'in_zone'],
+        'QR out of the zone' => [MarkMethod::Qr, ['zone_id' => null], 'read', 'out_of_zone'],
+        'QR in a center with no zones' => [MarkMethod::Qr, ['zone_id' => null, 'distance_m' => null], 'read', 'no_zones'],
+        'QR with no position' => [MarkMethod::Qr, ['zone_id' => null, 'distance_m' => null, 'latitude' => null, 'longitude' => null], 'read', 'unlocated'],
+        'remote' => [MarkMethod::Remote, ['zone_id' => null], 'not_asked', 'remote'],
+        'trusted browser' => [MarkMethod::TrustedBrowser, ['zone_id' => null, 'distance_m' => null, 'latitude' => null, 'longitude' => null], 'not_asked', 'unlocated'],
+        'field' => [MarkMethod::Field, ['zone_id' => null], 'not_asked', 'field'],
+        'field with no position' => [MarkMethod::FieldUnlocated, ['zone_id' => null], 'not_asked', 'field'],
+        'another center' => [MarkMethod::Qr, ['zone_id' => null, 'away_center_id' => fn () => WorkCenter::factory()->for(test()->tenant)->create()->id], 'read', 'away'],
+        'RH\'s correction' => [MarkMethod::Correction, [], null, null],
+    ]);
+
+    it('says no key for a mark signed by none, and the meters only of a mark that has them', function (): void {
+        personMark($this->ana, MarkType::Start, '2026-11-02 08:00', ['credential_id' => null, 'distance_m' => null, 'accuracy_m' => null, 'latitude' => null, 'longitude' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Owner));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.key', null)
+            ->where('week.days.0.marks.0.meters', null)
+            ->where('week.days.0.marks.0.accuracy', null)
+            ->where('week.days.0.marks.0.located', false));
+    });
+
+    it('opens the week asked for, the one under way with no next one', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl(['week' => '2026-11-12']))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.start', '2026-11-09')
+            ->where('week.previous', '2026-11-02')
+            ->where('week.next', null)
+            ->where('week.status', 'open'));
+    });
+
+    it('costs a fixed number of queries for a week with every kind of mark', function (): void {
+        anasWeek();
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES);
+        $this->get(personUrl())->assertOk();
+    });
+
+    it('costs no more with every week busy, requests and marks made without a connection', function (): void {
+        anasWeek();
+        foreach (range(1, 7) as $weeks) {
+            $monday = CarbonImmutable::parse('2026-11-02')->subWeeks($weeks);
+            personMark($this->ana, MarkType::Start, $monday->format('Y-m-d').' 08:00');
+            personMark($this->ana, MarkType::End, $monday->format('Y-m-d').' 17:00');
+        }
+        CorrectionRequest::factory()->count(3)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES);
+        $this->get(personUrl())->assertOk();
+    });
+});
+
+describe('the last eight weeks', function (): void {
+    it('sums each of the eight weeks up to the one in view, the newest first, with what is left to resolve and the answer', function (): void {
+        anasWeek();
+        personMark($this->ana, MarkType::Start, '2026-10-27 08:00');
+        personMark($this->ana, MarkType::End, '2026-10-27 18:00');
+        WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-10-26']);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('weeks', 8)
+            ->where('weeks.0.start', '2026-11-02')
+            ->where('weeks.0.end', '2026-11-08')
+            ->where('weeks.0.status', 'pending')
+            // Monday 8 h 42 and Wednesday 8 h 10 against 8 h agreed; Tuesday has no end.
+            ->where('weeks.0.ordinaryMinutes', 960)
+            ->where('weeks.0.overtimeMinutes', 52)
+            ->where('weeks.0.missingEnds', 1)
+            ->where('weeks.0.toVerify', 1)
+            ->where('weeks.0.days.0', ['worked' => 522, 'overtime' => 42, 'absent' => false])
+            ->where('weeks.1.start', '2026-10-26')
+            ->where('weeks.1.status', 'confirmed')
+            ->where('weeks.1.ordinaryMinutes', 480)
+            ->where('weeks.1.overtimeMinutes', 120)
+            ->where('weeks.1.days.1', ['worked' => 600, 'overtime' => 120, 'absent' => false])
+            ->where('weeks.1.missingEnds', 0)
+            ->where('weeks.1.toVerify', 0)
+            ->where('weeks.7.start', '2026-09-14')
+            ->where('weeks.7.ordinaryMinutes', 0));
+    });
+
+    it('does not count as missing the end of the day still open now', function (): void {
+        personMark($this->ana, MarkType::Start, '2026-11-11 08:00');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl(['week' => '2026-11-11']))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('weeks.0.start', '2026-11-09')
+            ->where('weeks.0.missingEnds', 0));
+    });
+});
+
+describe('the requests and the schedule', function (): void {
+    it('lists the person\'s requests newest first, ten at a time, with how many wait', function (): void {
+        CorrectionRequest::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'status' => CorrectionStatus::Rejected, 'resolved_by' => User::factory(), 'resolved_at' => now(),
+            'created_at' => now()->subDays(3), 'proposed_at' => CarbonImmutable::parse('2026-11-03 16:30', 'America/Mexico_City')->utc(), 'note' => 'Ese día no viniste.',
+        ]);
+        CorrectionRequest::factory()->count(10)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'created_at' => now()->subDay()]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl(['corrections' => 2]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pendingCorrections', 10)
+            ->where('corrections.total', 11)
+            ->where('corrections.per_page', 10)
+            ->where('corrections.data.0.status', 'rejected')
+            ->where('corrections.data.0.type', 'start')
+            ->where('corrections.data.0.date', '2026-11-03')
+            ->where('corrections.data.0.time', '16:30')
+            ->where('corrections.data.0.reason', 'Olvidé marcar mi entrada.')
+            ->where('corrections.data.0.note', 'Ese día no viniste.')
+            ->where('corrections.data.0.askedAt', '2026-11-08'));
+    });
+
+    it('sets the agreed schedule beside what the person did on average in the last four weeks', function (): void {
+        foreach (['2026-10-12', '2026-10-19', '2026-10-26', '2026-11-02'] as $index => $monday) {
+            personMark($this->ana, MarkType::Start, "{$monday} 08:0{$index}");
+            personMark($this->ana, MarkType::End, "{$monday} 17:00");
+        }
+        // Older than the four weeks: left out of the average.
+        personMark($this->ana, MarkType::Start, '2026-10-05 11:00');
+        personMark($this->ana, MarkType::End, '2026-10-05 19:00');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('schedule.validFrom', '2026-10-01')
+            ->where('schedule.remote', false)
+            ->where('schedule.days.0', ['minutes' => 480, 'start' => 480])
+            ->where('schedule.days.5', ['minutes' => 0, 'start' => null])
+            ->where('schedule.real.0', ['start' => 482, 'end' => 1020, 'days' => 4])
+            ->where('schedule.real.1', ['start' => null, 'end' => null, 'days' => 0]));
+    });
+
+    it('gives no start date to a schedule that applies since always', function (): void {
+        AttendanceSchedule::query()->update(['valid_from' => AttendanceSchedule::SINCE_ALWAYS]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('schedule.validFrom', null)->where('schedule.days.0.minutes', 480));
+    });
+
+    it('says when the person has no agreed schedule', function (): void {
+        AttendanceSchedule::query()->delete();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('schedule.days', null)->where('schedule.validFrom', null));
+    });
+});
+
+describe('who may open it', function (): void {
+    it('is closed to a member who may not read the registro', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Committee))->get(personUrl())->assertForbidden();
+    });
+
+    it('is a 404 for a person of another company, one that does not exist, or not an id', function (): void {
+        $other = Tenant::factory()->create();
+        $outsider = EmployeeFactory::new()->create(['tenant_id' => $other->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Owner));
+
+        $this->get(personUrl(employee: $outsider->id))->assertNotFound();
+        $this->get(personUrl(employee: '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c'))->assertNotFound();
+        $this->get('/admin/acme/attendance/people/not-an-id')->assertNotFound();
+    });
+
+    it('shows a person who left, as such', function (): void {
+        $this->ana->update(['deactivated_at' => now(), 'terminated_on' => now()->toDateString()]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('person.active', false));
+    });
+});

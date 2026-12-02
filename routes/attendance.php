@@ -13,6 +13,7 @@ use App\Modules\Attendance\Http\Controllers\MarkAdditionController;
 use App\Modules\Attendance\Http\Controllers\MarkCorrectionController;
 use App\Modules\Attendance\Http\Controllers\MarkLocationController;
 use App\Modules\Attendance\Http\Controllers\OfflineMarkController;
+use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Controllers\PlaceController;
 use App\Modules\Attendance\Http\Controllers\PolicyController;
 use App\Modules\Attendance\Http\Controllers\ReportController;
@@ -59,6 +60,10 @@ Route::post('admin/{tenant:slug}/attendance/corrections/{correction}/reject', [C
 Route::post('admin/{tenant:slug}/attendance/offline-marks/verify', [OfflineMarkController::class, 'verifyMany'])->where('tenant', $notReserved)->name('tenant.attendance.offline.verify-many');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/verify', [OfflineMarkController::class, 'verify'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.verify');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [OfflineMarkController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.reject');
+
+// A person of the registro: their week day by day with how each mark was taken, their last eight weeks, their requests and
+// their schedule against what they do. Owner, hr and viewer read it; the zone and the meters, only who manages it.
+Route::get('admin/{tenant:slug}/attendance/people/{employee}', [PersonController::class, 'show'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.people.show');
 
 // Where one mark was taken, for its map: owner and hr only; each look goes to the audit trail, never the point (criterio 3.4).
 Route::get('admin/{tenant:slug}/attendance/marks/{mark}/location', MarkLocationController::class)->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.marks.location');
