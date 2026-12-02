@@ -499,3 +499,20 @@ it('knows a definite failure from an uncertain one', function (): void {
         ->and($failed(FailureCause::TimedOut)->outcomeUncertain())->toBeTrue()
         ->and(ConversationMessage::factory()->make(['status' => MessageStatus::Sent])->outcomeUncertain())->toBeFalse();
 });
+
+it('logs the relink only once it committed', function (): void {
+    startChat();
+    $conversation = Conversation::factory()->create(['phone' => '+14155550123']);
+    ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => MessageStatus::Sent]);
+    $levels = [];
+    Log::listen(function (MessageLogged $entry) use (&$levels): void {
+        if ($entry->message === 'conversation.relinked') {
+            $levels[] = DB::transactionLevel();
+        }
+    });
+    $level = DB::transactionLevel();
+
+    app(StartConversation::class)->handle(demoLead()->id, User::factory()->create()->id);
+
+    expect($levels)->toBe([$level]);
+});

@@ -41,7 +41,11 @@ final readonly class StartConversation
     {
         $lead = $this->leads->find($demoRequestId) ?? throw new ModelNotFoundException;
 
-        [$conversation, $message] = DB::transaction(fn (): array => $this->open($lead, $userId));
+        [$conversation, $message, $relinked] = DB::transaction(fn (): array => $this->open($lead, $userId));
+
+        if ($relinked) {
+            Log::info('conversation.relinked', ['conversation_id' => $conversation->id, 'demo_request_id' => $lead->id]);
+        }
 
         if ($message !== null) {
             $this->outbox->sendTemplate($conversation, $message);
@@ -50,7 +54,7 @@ final readonly class StartConversation
         return $conversation->refresh();
     }
 
-    /** @return array{Conversation, ConversationMessage|null} the conversation, and its first template when it must go out */
+    /** @return array{Conversation, ConversationMessage|null, bool} the conversation, its first template when it must go out, and whether it now shows another request */
     private function open(DemoLead $lead, int $userId): array
     {
         $now = Carbon::now();
@@ -72,14 +76,11 @@ final readonly class StartConversation
         $conversation->contact_name = $lead->contactName;
         $conversation->company = $lead->company;
 
-        if ($conversation->isDirty('demo_request_id')) {
-            Log::info('conversation.relinked', ['conversation_id' => $conversation->id, 'demo_request_id' => $lead->id]);
-        }
-
+        $relinked = $conversation->isDirty('demo_request_id');
         $conversation->save();
 
         if ($this->sentBefore($conversation)) {
-            return [$conversation, null];
+            return [$conversation, null, $relinked];
         }
 
         $refusal = $this->rules->refusal($conversation, SendKind::Start);
@@ -93,7 +94,7 @@ final readonly class StartConversation
         Log::info('conversation.started', ['conversation_id' => $conversation->id, 'demo_request_id' => $lead->id, 'message_id' => $message->id]);
         $this->recordAudit->handle('conversation.started', $conversation, ['demo_request_id' => $lead->id]);
 
-        return [$conversation, $message];
+        return [$conversation, $message, $relinked];
     }
 
     /** Something went out, or may have: anything but a definite failure (a pending send, or an uncertain failure, counts). */
