@@ -275,12 +275,12 @@ function mediaOnMeta(array $media, mixed $file = null): void
     Http::preventStrayRequests();
     Http::fake([
         'graph.example.test/v99.0/media-9' => Http::response($media, 200),
-        'lookaside.example.test/*' => $file ?? Http::response('the-bytes', 200),
+        'lookaside.fbsbx.com/*' => $file ?? Http::response('the-bytes', 200),
     ]);
 }
 
 it('downloads a received file by its id: asks Meta for its address and streams it to disk with the token', function (): void {
-    mediaOnMeta(['url' => 'https://lookaside.example.test/whatsapp_business/attachments/?mid=9', 'mime_type' => 'image/jpeg', 'file_size' => 9, 'id' => 'media-9']);
+    mediaOnMeta(['url' => 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=9', 'mime_type' => 'image/jpeg', 'file_size' => 9, 'id' => 'media-9']);
     $path = downloadTarget();
 
     $file = cloudChat()->download('media-9', $path, 9);
@@ -290,12 +290,12 @@ it('downloads a received file by its id: asks Meta for its address and streams i
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
         && $request->url() === 'https://graph.example.test/v99.0/media-9'
         && $request->hasHeader('Authorization', 'Bearer the-access-token'));
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://lookaside.example.test/whatsapp_business/attachments/?mid=9'
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=9'
         && $request->hasHeader('Authorization', 'Bearer the-access-token'));
 });
 
 it('does not download a file Meta says is over the limit', function (): void {
-    mediaOnMeta(['url' => 'https://lookaside.example.test/f', 'mime_type' => 'video/mp4', 'file_size' => 10, 'id' => 'media-9']);
+    mediaOnMeta(['url' => 'https://lookaside.fbsbx.com/f', 'mime_type' => 'video/mp4', 'file_size' => 10, 'id' => 'media-9']);
     $path = downloadTarget();
 
     expect(cloudChat()->download('media-9', $path, 9))->toBeNull()
@@ -304,7 +304,7 @@ it('does not download a file Meta says is over the limit', function (): void {
 });
 
 it('throws away a download that turns out over the limit', function (): void {
-    mediaOnMeta(['url' => 'https://lookaside.example.test/f', 'mime_type' => 'video/mp4', 'id' => 'media-9'], Http::response('ten bytes!', 200));
+    mediaOnMeta(['url' => 'https://lookaside.fbsbx.com/f', 'mime_type' => 'video/mp4', 'id' => 'media-9'], Http::response('ten bytes!', 200));
     $path = downloadTarget();
 
     expect(cloudChat()->download('media-9', $path, 9))->toBeNull()
@@ -318,11 +318,85 @@ it('answers null and leaves no file when the download fails', function (array $m
     expect(cloudChat()->download('media-9', $path, 100))->toBeNull()
         ->and(is_file($path))->toBeFalse();
 })->with([
-    'the file answers an error' => [['url' => 'https://lookaside.example.test/f', 'mime_type' => 'image/png'], fn () => Http::response('gone', 404)],
-    'the file connection fails' => [['url' => 'https://lookaside.example.test/f', 'mime_type' => 'image/png'], fn () => fn (): never => throw new ConnectionException('timeout')],
+    'the file answers an error' => [['url' => 'https://lookaside.fbsbx.com/f', 'mime_type' => 'image/png'], fn () => Http::response('gone', 404)],
+    'the file connection fails' => [['url' => 'https://lookaside.fbsbx.com/f', 'mime_type' => 'image/png'], fn () => fn (): never => throw new ConnectionException('timeout')],
     'no address' => [['mime_type' => 'image/png'], null],
-    'no mime type' => [['url' => 'https://lookaside.example.test/f'], null],
+    'no mime type' => [['url' => 'https://lookaside.fbsbx.com/f'], null],
 ]);
+
+it('sends the token only to a Meta host over https', function (string $url): void {
+    mediaOnMeta(['url' => $url, 'mime_type' => 'image/png', 'file_size' => 9]);
+    Http::fake(['*' => Http::response('the-bytes', 200)]);
+    $path = downloadTarget();
+
+    expect(cloudChat()->download('media-9', $path, 100))->toBeNull()
+        ->and(is_file($path))->toBeFalse();
+    Http::assertSentCount(1);
+})->with([
+    'a foreign host' => ['https://evil.example.test/f'],
+    'a host that only ends like Meta' => ['https://evilfbsbx.com/f'],
+    'plain http' => ['http://lookaside.fbsbx.com/f'],
+    'no host' => ['https:///f'],
+    'not a url' => ['lookaside.fbsbx.com/f'],
+]);
+
+it('accepts every Meta host of the list, and the list is config', function (string $url): void {
+    mediaOnMeta(['url' => $url, 'mime_type' => 'image/png', 'file_size' => 9]);
+    Http::fake(['*' => Http::response('the-bytes', 200)]);
+
+    expect(cloudChat()->download('media-9', downloadTarget(), 100))->not->toBeNull();
+})->with([
+    'fbsbx' => ['https://lookaside.fbsbx.com/f'],
+    'facebook' => ['https://lookaside.facebook.com/f'],
+    'whatsapp' => ['https://mmg.whatsapp.net/f'],
+]);
+
+it('reads the allowed media hosts from config', function (): void {
+    $chat = cloudChat();
+    config(['whatsapp.media_hosts' => ['.example.test']]);
+    mediaOnMeta(['url' => 'https://files.example.test/f', 'mime_type' => 'image/png', 'file_size' => 9]);
+    Http::fake(['*' => Http::response('the-bytes', 200)]);
+
+    expect($chat->download('media-9', downloadTarget(), 100))->not->toBeNull();
+});
+
+it('gives the file its own, longer timeout', function (): void {
+    $chat = cloudChat();
+    config(['whatsapp.download_timeout_seconds' => 77]);
+    $options = [];
+    Http::preventStrayRequests();
+    Http::fake([
+        'graph.example.test/*' => Http::response(['url' => 'https://lookaside.fbsbx.com/f', 'mime_type' => 'image/png'], 200),
+        'lookaside.fbsbx.com/*' => function (Request $request, array $sent) use (&$options) {
+            $options = $sent;
+
+            return Http::response('the-bytes', 200);
+        },
+    ]);
+
+    $chat->download('media-9', downloadTarget(), 100);
+
+    expect($options['timeout'] ?? null)->toBe(77)
+        ->and($options['connect_timeout'] ?? null)->toBe(3);
+});
+
+it('asks Meta for no media id outside its charset', function (string $id): void {
+    Http::preventStrayRequests();
+    Http::fake();
+
+    expect(cloudChat()->download($id, downloadTarget(), 100))->toBeNull();
+    Http::assertNothingSent();
+})->with([
+    'a path' => ['../1234567890/messages'],
+    'a query' => ['123?fields=x'],
+    'empty' => [''],
+    'spaces' => ['12 34'],
+]);
+
+it('ships the media hosts and the download timeout', function (): void {
+    expect(config('whatsapp.media_hosts'))->toBe(['.fbsbx.com', '.facebook.com', '.whatsapp.net'])
+        ->and(config('whatsapp.download_timeout_seconds'))->toBe(120);
+});
 
 it('answers null when Meta does not know the id or cannot be reached', function (mixed $lookup): void {
     Http::preventStrayRequests();

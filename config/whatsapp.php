@@ -103,6 +103,12 @@ return [
     ],
     'timeout_seconds' => 10,
 
+    // A received file of a conversation (up to 100 MB) is streamed to disk: it gets its own timeout, and the send one to connect.
+    'download_timeout_seconds' => (int) env('WHATSAPP_DOWNLOAD_TIMEOUT_SECONDS', 120),
+
+    // The hosts where Meta keeps the received files: the token goes only to https addresses whose host ends in one of these.
+    'media_hosts' => ['.fbsbx.com', '.facebook.com', '.whatsapp.net'],
+
     // Supuesto por confirmar (Victor, antes de la Fase 2 (c)): sends a second, against the limit of the number.
     'max_per_second' => (int) env('WHATSAPP_MAX_PER_SECOND', 20),
 

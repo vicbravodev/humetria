@@ -92,18 +92,28 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
 
     public function download(string $mediaId, string $toPath, int $maxBytes): ?ChatMediaFile
     {
+        // Only Meta's own ids (digits, or a token without separators) become a path of the API.
+        if (preg_match('/\A[A-Za-z0-9_-]+\z/', $mediaId) !== 1) {
+            return null;
+        }
+
         try {
             $media = $this->api->request()->get($this->api->url($mediaId));
             $url = $media->json('url');
             $mime = $media->json('mime_type');
             $declared = $media->json('file_size');
 
-            if (! is_string($url) || ! is_string($mime) || (is_int($declared) && $declared > $maxBytes)) {
+            if (! is_string($url) || ! $this->onMetaHost($url) || ! is_string($mime) || (is_int($declared) && $declared > $maxBytes)) {
                 return null;
             }
 
             // ponytail: the size Meta declares and the size written are checked; a stream longer than declared is cut only after.
-            $saved = $this->api->request()->sink($toPath)->get($url)->successful();
+            $saved = $this->api->request()
+                ->connectTimeout(config()->integer('whatsapp.timeout_seconds'))
+                ->timeout(config()->integer('whatsapp.download_timeout_seconds'))
+                ->sink($toPath)
+                ->get($url)
+                ->successful();
         } catch (ConnectionException) {
             $saved = false;
         }
@@ -119,6 +129,24 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
         }
 
         return new ChatMediaFile($toPath, $mime, basename($toPath), $size);
+    }
+
+    /** The bearer token goes only over https to a host of `whatsapp.media_hosts`, whatever address Meta's answer carries. */
+    private function onMetaHost(string $url): bool
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https' || ! is_string($host)) {
+            return false;
+        }
+
+        foreach (config()->array('whatsapp.media_hosts') as $suffix) {
+            if (is_string($suffix) && str_ends_with('.'.$host, $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The media id Meta gives the uploaded file, or why it did not take it. The file is streamed, not read into memory. */
