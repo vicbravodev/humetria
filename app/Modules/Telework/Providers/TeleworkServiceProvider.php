@@ -16,7 +16,6 @@ use App\Modules\Telework\Contracts\TeleworkStanding;
 use App\Modules\Telework\Events\DocumentPublished;
 use App\Modules\Telework\Listeners\EndOnDeactivation;
 use App\Modules\Telework\Listeners\EndOnMove;
-use App\Modules\Telework\Listeners\MailUndeliveredNotice;
 use App\Modules\Telework\Listeners\RequestOnPublication;
 use App\Modules\Telework\Listeners\RequestPolicyFromNewStaff;
 use App\Modules\Telework\Support\CommitteeGate;
@@ -25,7 +24,6 @@ use App\Modules\Telework\Support\CompanyTeleworkRoute;
 use App\Modules\Telework\Support\CompanyTeleworkStanding;
 use App\Modules\Telework\Support\TeleworkPendingWork;
 use App\Modules\Telework\Support\TeleworkWorkerSection;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -50,7 +48,6 @@ final class TeleworkServiceProvider extends ServiceProvider
         Event::listen(EmployeeDeactivated::class, EndOnDeactivation::class);
         Event::listen(EmployeeMoved::class, EndOnMove::class);
         Event::listen(DocumentPublished::class, RequestOnPublication::class);
-        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
         Event::listen([EmployeeCreated::class, EmployeeReactivated::class, EmployeeMoved::class], RequestPolicyFromNewStaff::class);
     }
 }

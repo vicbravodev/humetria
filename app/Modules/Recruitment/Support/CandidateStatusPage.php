@@ -82,6 +82,12 @@ final class CandidateStatusPage
             'opposesAi' => $candidate->opposesAi(),
             'talentPool' => $this->talentPool($candidate, $company),
             'talentPoolLeftOn' => $this->leftTalentPool($candidate),
+            // Whether they have a mobile, never which: the page keeps none of their contact.
+            'whatsApp' => [
+                'hasMobile' => $candidate->mobile !== null,
+                'given' => CandidateConsent::query()->where('candidate_id', $candidate->id)->where('purpose', ConsentPurpose::WhatsApp)->whereNull('revoked_at')->exists(),
+                'url' => route('careers.status.whatsapp', $company->slug),
+            ],
             'dataRequestDays' => config()->integer('recruitment.data_request_days'),
             'urls' => ['data' => route('careers.status.data', $company->slug), 'ai' => route('careers.status.ai', $company->slug)],
         ];

@@ -96,7 +96,9 @@ Logs `expenses.<acción>` con ids y conteos, nunca el motivo, la descripción ni
 decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido, exportar el CSV y cada comprobante que se
 descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); los que descargan la persona y su jefe desde
 el portal, no. Las pantallas de Gastos no
-se graban (`UNRECORDED`). Solo correo: sin avisos push ni WhatsApp en esta versión.
+se graban (`UNRECORDED`). Los avisos a la persona y a su jefe salen por correo y, cuando la empresa y la persona lo tienen encendido, por WhatsApp
+(`WorkerAccess\Contracts\PortalNotices`, plantillas `expense_*`); los de la rutina de la madrugada esperan a las 8:00
+(`PortalNotice::morning`). Contabilidad y el dueño, solo por correo. Sin avisos push.
 
 ## Decisiones abiertas
 

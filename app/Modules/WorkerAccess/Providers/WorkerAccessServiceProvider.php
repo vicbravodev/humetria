@@ -8,6 +8,7 @@ use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
+use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
@@ -25,6 +26,7 @@ use App\Modules\WorkerAccess\Support\CeremonySignatures;
 use App\Modules\WorkerAccess\Support\CompanyDeviceKeySignatures;
 use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
+use App\Modules\WorkerAccess\Support\EloquentNoticeMutes;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
 use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
 use App\Modules\WorkerAccess\Support\PortalNoticeSender;
@@ -34,6 +36,7 @@ use App\Modules\WorkerAccess\Support\WorkerInvitationLinks;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -56,7 +59,10 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
-        $this->app->bind(PortalNotices::class, PortalNoticeSender::class);
+        // Scoped: it keeps the company's topics for the request or the job, never across them.
+        $this->app->scoped(PortalNoticeSender::class);
+        $this->app->bind(PortalNotices::class, fn (Application $app): PortalNoticeSender => $app->make(PortalNoticeSender::class));
+        $this->app->bind(NoticeMutes::class, EloquentNoticeMutes::class);
         $this->app->tag([WorkerInvitationLinks::class, PortalNoticeLinks::class], InvitationLinks::TAG);
     }
 

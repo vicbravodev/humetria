@@ -24,7 +24,8 @@ ver en producción está en la última sección, como verificación manual. El d
 - `ssr`: la imagen `ghcr.io/vicbravodev/humetria-ssr` (objetivo `ssr`). Node ejecuta el bundle de Inertia; no tiene `.env`, base de
   datos, puertos ni Traefik, y corre como usuario `node`, de solo lectura, con 384 MB y sin permisos extra. Vive en la red
   `ssr-internal` (`internal: true`), que solo comparte con `web`; `web` lo alcanza por el alias `humetria-ssr` en el puerto 13714.
-- Las dos imágenes se construyen del mismo commit en `.github/workflows/deploy.yml` y llevan dos etiquetas: `latest` y `sha-<commit>`.
+- Las dos imágenes se construyen del mismo commit en `.github/workflows/deploy.yml` y llevan dos etiquetas: `staging` y `sha-<commit>`;
+  `promote.yml` les agrega `production`.
   Las dos van siempre a la misma `HUMETRIA_TAG`.
 
 Solo se renderiza en Node lo que dice `App\Http\SsrPages` (la landing, el aviso de privacidad, cada herramienta, la guía, el blog y la página de empleos de cada empresa) y solo para visitantes sin sesión.
@@ -57,7 +58,7 @@ Se ponen en la pestaña Environment del servicio de Dokploy. La plantilla es `.e
 | `INERTIA_SSR_URL` | `http://humetria-ssr:13714` | Dónde está Node, por la red interna. |
 | `INERTIA_SSR_TIMEOUT` | `2` | Segundos que `web` espera a Node antes de servir sin el render. Un render real tarda unos 5 ms. |
 | `INERTIA_SSR_ENSURE_BUNDLE` | `false` | **Obligatoria en `web`.** El bundle vive en la imagen `ssr`, no en `web`; con `true` (el valor por omisión) Inertia no encuentra `bootstrap/ssr` y nunca llama a Node, sin avisar. |
-| `HUMETRIA_TAG` | vacía (`latest`) o `sha-<commit>` | Etiqueta de las dos imágenes. Ver la sección 5. |
+| `HUMETRIA_TAG` | vacía (`production`) en producción; `staging` en staging | Etiqueta de las dos imágenes. Ver la sección 5. |
 | `HUMETRIA_IMAGE` | omitida | Repositorio de la imagen `app`, sin etiqueta. |
 | `HUMETRIA_SSR_IMAGE` | omitida | Repositorio de la imagen `ssr`, sin etiqueta. |
 | `HUMETRIA_PULL_POLICY` | omitida (`always`) | Política de descarga de las dos imágenes. |
@@ -68,9 +69,10 @@ Ojo con el nombre: el paquete de Inertia lee `INERTIA_SSR_ENSURE_BUNDLE_EXISTS`,
 `INERTIA_SSR_ENSURE_BUNDLE`, y esa es la que vale. Poner la otra no hace nada.
 
 Variables que no son de este servicio pero intervienen: `APP_URL` (Q12 del diseño: sigue sin confirmar el valor en Dokploy; solo
-bloquea la redirección de `www`) y el secreto de GitHub `DOKPLOY_WEBHOOK_URL`, el webhook "Deploy" de Dokploy: sin él, `deploy.yml`
-publica las imágenes pero no redespliega ni comprueba el sitio. El paso lo llama como un push de GitHub a `main` y falla si Dokploy
-no responde «Compose deployed successfully»: un POST vacío recibe «Branch Not Match» y no despliega nada.
+bloquea la redirección de `www`) y los secretos de GitHub `DOKPLOY_WEBHOOK_URL` (producción, lo usa `promote.yml`) y
+`DOKPLOY_STAGING_WEBHOOK_URL` (staging, lo usa `deploy.yml`), los webhooks "Deploy" de Dokploy: sin el de staging, `deploy.yml`
+publica las imágenes pero no redespliega ni comprueba staging. `scripts/deploy/redeploy.sh` los llama como un push de GitHub a
+`main` y falla si Dokploy no responde «Compose deployed successfully»: un POST vacío recibe «Branch Not Match» y no despliega nada.
 
 ## 3. Primer encendido, en orden
 
@@ -98,15 +100,13 @@ no responde «Compose deployed successfully»: un POST vacío recibe «Branch No
 
 ## 5. Despliegue y rollback
 
-Cada merge a `main` con el CI en verde publica `latest` y `sha-<commit>` para `humetria` y `humetria-ssr`, y Dokploy descarga `latest`.
-Durante el reemplazo hay unos segundos con `web` y `ssr` de versiones distintas: React se recupera y la comprobación sintética lo
-ve hasta que `build-revision` (Node) y `app-revision` (PHP) coinciden.
+Cada merge a `main` con el CI en verde publica `sha-<commit>` y `staging` para `humetria` y `humetria-ssr`, y el Dokploy de staging
+descarga `staging`. Cada noche `promote.yml` le pone `production` a esas mismas imágenes y el Dokploy de producción las descarga
+(`despliegue.md`). Durante el reemplazo hay unos segundos con `web` y `ssr` de versiones distintas: React se recupera y la
+comprobación sintética lo ve hasta que `build-revision` (Node) y `app-revision` (PHP) coinciden.
 
-**Rollback**: en Environment pon `HUMETRIA_TAG=sha-<commit anterior>` (un commit que ya publicó `deploy.yml`, con las dos imágenes) y
-despliega. `web`, `horizon`, `scheduler` y `ssr` vuelven juntos a esa versión. Comprueba que `build-revision` y `app-revision` de
-`https://humetria.com.mx/` sean ese commit. Mientras `HUMETRIA_TAG` esté fija, los siguientes merges publican imágenes nuevas
-pero no se despliegan, y el paso de comprobación de `deploy.yml` falla por la revisión: es lo esperado. Para volver a avanzar,
-borra `HUMETRIA_TAG` (o pon `latest`) y despliega.
+**Rollback**: *promote* a mano con el `sha` del commit anterior (`despliegue.md`, sección 2). `web`, `horizon`, `scheduler` y `ssr`
+vuelven juntos a esa versión, porque las dos imágenes llevan la misma etiqueta. Nunca fijes `HUMETRIA_TAG` en producción.
 
 No se puede volver a un commit anterior a la primera imagen `humetria-ssr`: esa etiqueta no existe. Ante la duda, apaga el SSR
 (sección 4) en lugar de fijar una etiqueta.
@@ -316,7 +316,7 @@ tras cada cambio de `compose.production.yaml`:
 4. **Reinicio de `ssr`** (`docker restart <ssr>`): unos segundos de `csr` y vuelta a `ssr` sin intervención.
 5. **Imagen equivocada** (arranca el servicio `ssr` con la imagen `humetria` a propósito, en un entorno de prueba): `ssr` no arranca y `web`
    sigue sirviendo en `csr`, sin 5xx.
-6. **Rollback** con `HUMETRIA_TAG=sha-<commit anterior>`: las dos imágenes vuelven juntas.
+6. **Rollback** con *promote* a mano y el `sha` del commit anterior: las dos imágenes vuelven juntas.
 7. **Memoria**: `docker stats` de `ssr`, esperado menos de 200 MB en reposo (el límite es 384).
 8. **Redirección de `www`**: `curl -sI https://www.humetria.com.mx/` da 301 a `https://humetria.com.mx/` conservando ruta y query. Depende de Q12 (`APP_URL`).
    Redirigir `www` invalida las llaves de acceso (passkeys) registradas en ese host: confírmalo antes.

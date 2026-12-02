@@ -31,6 +31,7 @@ final readonly class GetMyPending implements Tool
         'complaints' => ['denuncia por acusar de recibo', 'denuncias por acusar de recibo'],
         'telework' => ['centro con accidentes sin revisar', 'centros con accidentes sin revisar'],
         'screenings' => ['evaluación con personas por canalizar', 'evaluaciones con personas por canalizar'],
+        'channels' => ['texto nuevo de WhatsApp por aceptar', 'textos nuevos de WhatsApp por aceptar'],
     ];
 
     public function __construct(
@@ -42,7 +43,7 @@ final readonly class GetMyPending implements Tool
 
     public function description(): string
     {
-        return 'Lo que espera a la persona que pregunta en sus herramientas (sus Pendientes): cuántas solicitudes de vacaciones, gastos, marcas de asistencia, expedientes de ingreso, pendientes de reclutamiento, denuncias por acusar, accidentes de NOM-037 y personas por canalizar de la Guía I le toca atender. Solo conteos. Para lo que le falta a la empresa en sus normas, usa ListPendingActions. No recibe argumentos.';
+        return 'Lo que espera a la persona que pregunta en sus herramientas (sus Pendientes): cuántas solicitudes de vacaciones, gastos, marcas de asistencia, expedientes de ingreso, pendientes de reclutamiento, denuncias por acusar, accidentes de NOM-037 y personas por canalizar de la Guía I le toca atender, y si como dueño le falta aceptar el texto nuevo de WhatsApp. Solo conteos. Para lo que le falta a la empresa en sus normas, usa ListPendingActions. No recibe argumentos.';
     }
 
     public function handle(Request $request): string

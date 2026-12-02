@@ -51,7 +51,8 @@ final readonly class EloquentRecruitmentStanding implements RecruitmentStanding
         $dueBy = CarbonImmutable::now(config()->string('app.display_timezone'))->addDays(self::DUE_SOON_DAYS)->toDateString();
         $withoutRange = fn (): EloquentBuilder => Vacancy::query()->where('status', '<>', VacancyStatus::Closed->value)
             ->where(fn (EloquentBuilder $missing) => $missing->whereNull('salary_min_cents')->orWhereNull('salary_max_cents')->orWhereNull('salary_unit'));
-        $interviews = Interview::query()->join('applications', 'applications.id', '=', 'interviews.application_id')->where('applications.disposition', Disposition::Active->value);
+        $interviews = Interview::query()->join('applications', 'applications.id', '=', 'interviews.application_id')->where('applications.disposition', Disposition::Active->value)
+            ->whereNull('interviews.cancelled_at');
 
         return new RecruitmentStandingData(
             Vacancy::query()->where('status', VacancyStatus::Open->value)->count(),

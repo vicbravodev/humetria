@@ -8,6 +8,7 @@ const TOOLS: { tool: string; label: string }[] = [
     { tool: 'complaints', label: 'Quejas' },
     { tool: 'telework', label: 'NOM-037' },
     { tool: 'screenings', label: 'Guía I' },
+    { tool: 'channels', label: 'Canales' },
 ];
 
 export type PendingTab = {

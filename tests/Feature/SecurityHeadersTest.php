@@ -141,12 +141,12 @@ it('uses a fresh nonce on every request', function (): void {
         ->and($first)->not->toBe($second);
 });
 
-it('sends HSTS only in production', function (): void {
-    app()->detectEnvironment(fn (): string => 'production');
+it('sends HSTS where the site is deployed: production and staging', function (string $environment): void {
+    app()->detectEnvironment(fn (): string => $environment);
 
     $this->get(route('login'))
         ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-});
+})->with(['production', 'staging']);
 
 function useHotFile(string $origin): void
 {

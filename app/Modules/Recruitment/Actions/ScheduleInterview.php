@@ -66,7 +66,7 @@ final readonly class ScheduleInterview
         });
 
         Log::info('recruitment.interview_scheduled', ['interview_id' => $interview->id, 'application_id' => $application->id, 'interviewers' => count($keys), 'by' => $by]);
-        SendInterviewInvitation::toEveryone($interview, $keys, $by);
+        SendInterviewInvitation::toEveryone($interview, $keys);
 
         return $interview;
     }

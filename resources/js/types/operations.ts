@@ -36,7 +36,7 @@ export type WhatsAppState = {
 /** A WhatsApp template in code and what it sent in 30 days. `pendingInCode`: a button waits for a route (not Meta's approval). */
 export type TemplateTraffic = {
     key: string;
-    category: 'UTILITY' | 'AUTHENTICATION';
+    category: 'UTILITY' | 'AUTHENTICATION' | 'MARKETING';
     pendingInCode: boolean;
     total: number;
     delivered: number;

@@ -209,6 +209,14 @@ it('settles an unknown message by the id it carried: keeps the wamid, announces 
     Event::assertDispatched(WhatsAppMessageAccepted::class, fn (WhatsAppMessageAccepted $e): bool => $e->deliveryId === $delivery->id && $e->tenantId === $this->tenant->id);
 });
 
+it('settles an unknown message with the category of its template', function (): void {
+    $delivery = DeliveryFactory::new()->create(['tenant_id' => $this->tenant->id, 'provider_message_id' => null, 'status' => DeliveryStatus::Unknown, 'accepted_at' => null, 'template' => 'telework_invite_v1']);
+
+    postMeta(statusPayload('wamid.NEW', 'delivered', $delivery->id));
+
+    Event::assertDispatched(WhatsAppMessageAccepted::class, fn (WhatsAppMessageAccepted $e): bool => $e->deliveryId === $delivery->id && $e->category === 'MARKETING');
+});
+
 it('settles an unknown message that Meta says failed with 131026 and falls back to mail', function (): void {
     $delivery = DeliveryFactory::new()->create(['tenant_id' => $this->tenant->id, 'provider_message_id' => null, 'status' => DeliveryStatus::Unknown, 'accepted_at' => null]);
 

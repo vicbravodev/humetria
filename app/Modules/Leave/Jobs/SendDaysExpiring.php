@@ -18,7 +18,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Warns the person, once, of the extra days of a period about to expire (by WhatsApp or mail), with what is left of them when it runs. Nothing to who left or a period that is gone. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Warns the person, once, of the extra days of a period about to expire (by mail and, when the company reaches them there, by
+ * WhatsApp), with what is left of them when it runs. Nothing to who left or a period that is gone. The mail goes first and then
+ * the WhatsApp (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendDaysExpiring implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -33,7 +35,7 @@ final class SendDaysExpiring implements ShouldQueue, ShouldQueueAfterCommit
     /** @var list<int> Seconds before the second and the third try. */
     public array $backoff = [60, 300];
 
-    public function __construct(public readonly string $tenantId, public readonly string $entitlementId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $entitlementId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -52,10 +54,10 @@ final class SendDaysExpiring implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.vacations.show', [(string) $days, $company->tradeName, PortalNotice::day($expiresOn)], $period->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new DaysExpiringMail($links->to('portal.vacations.show'), $company, $person->name, $days, $expiresOn));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new DaysExpiringMail($links->to('portal.vacations.show'), $company, $person->name, $days, $expiresOn));
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.vacations.show', [(string) $days, $company->tradeName, PortalNotice::day($expiresOn)], $period->id));
     }
 }

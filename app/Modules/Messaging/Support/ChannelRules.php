@@ -8,9 +8,12 @@ use App\Modules\Messaging\Contracts\ChannelConsent;
 use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Messaging\Models\OptOut;
 use App\Modules\Tenancy\Contracts\CompanyChannels;
+use App\Modules\Tenancy\Contracts\CompanyNoticeTopics;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use App\Modules\Tenancy\Data\ChannelSetting;
+use App\Modules\Tenancy\Data\NoticeTopic;
+use App\Modules\Tenancy\Data\NoticeTopicSetting;
 use App\Support\PhoneNumber;
 
 /**
@@ -20,7 +23,7 @@ use App\Support\PhoneNumber;
  */
 final class ChannelRules implements ChannelConsent, ChannelPicker
 {
-    /** @var array<string, array{settings: list<ChannelSetting>, whatsAppOpen: bool, demo: bool, optOuts: array<string, true>}> */
+    /** @var array<string, array{settings: list<ChannelSetting>, whatsAppOpen: bool, demo: bool, optOuts: array<string, true>, topics: array<string, NoticeTopicSetting>}> */
     private array $routing = [];
 
     public function __construct(
@@ -30,6 +33,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
         private readonly WhatsAppSwitch $switch,
         private readonly RecipientHash $hashes,
         private readonly PhoneForMeta $meta,
+        private readonly CompanyNoticeTopics $topics,
     ) {}
 
     public function canSend(string $tenantId, string $channel, string $phone): bool
@@ -52,7 +56,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
             ->exists();
     }
 
-    public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true): array
+    public function route(?string $email, ?string $mobile, bool $whatsAppAllowed = true, ?NoticeTopic $topic = null): array
     {
         $hasEmail = $email !== null && $email !== '';
 
@@ -64,6 +68,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
         $tenantId = $this->current->id();
         $routing = $this->routing[$tenantId] ??= $this->load($tenantId);
         $routes = [];
+        $whatsAppAllowed = $whatsAppAllowed && ($topic === null || $routing['topics'][$topic->value]->whatsAppEnabled);
 
         foreach ($routing['settings'] as $setting) {
             if (! $setting->enabled) {
@@ -88,7 +93,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
     }
 
     /**
-     * @return array{settings: list<ChannelSetting>, whatsAppOpen: bool, demo: bool, optOuts: array<string, true>}
+     * @return array{settings: list<ChannelSetting>, whatsAppOpen: bool, demo: bool, optOuts: array<string, true>, topics: array<string, NoticeTopicSetting>}
      */
     private function load(string $tenantId): array
     {
@@ -102,7 +107,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
 
         $settings = $this->channels->settings($tenantId);
 
-        return ['settings' => $settings, 'whatsAppOpen' => $this->whatsAppOpen($tenantId, $settings), 'demo' => $this->demo->isDemo($tenantId), 'optOuts' => $optOuts];
+        return ['settings' => $settings, 'whatsAppOpen' => $this->whatsAppOpen($tenantId, $settings), 'demo' => $this->demo->isDemo($tenantId), 'optOuts' => $optOuts, 'topics' => $this->topics->settings($tenantId)];
     }
 
     /** @param array<string, true> $optOuts */

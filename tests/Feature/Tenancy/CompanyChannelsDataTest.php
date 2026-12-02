@@ -131,3 +131,29 @@ it('refuses two rows of the same company and channel', function (): void {
 
     expect(refusedChannel(fn () => TenantChannelFactory::new()->for($tenant)->create(['channel' => 'mail'])))->not->toBeNull();
 });
+
+it('says WhatsApp awaits the owner\'s consent only when it is on, on the platform too, with words of another version', function (bool $platform, ?array $whatsApp, bool $awaiting): void {
+    config(['whatsapp.enabled' => $platform]);
+    $tenant = Tenant::factory()->create();
+
+    if ($whatsApp !== null) {
+        TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create($whatsApp);
+    }
+
+    expect(app(CompanyChannels::class)->whatsAppAwaitingConsent($tenant->id))->toBe($awaiting);
+})->with([
+    'old words' => [true, ['consent_wording_version' => '2026-11-18'], true],
+    'current words' => [true, [], false],
+    'channel off with old words' => [true, ['enabled' => false, 'consent_wording_version' => '2026-11-18'], false],
+    'platform off with old words' => [false, ['consent_wording_version' => '2026-11-18'], false],
+    'no row' => [true, null, false],
+]);
+
+it('reads the consent of the company asked for, not another one', function (): void {
+    config(['whatsapp.enabled' => true]);
+    [$paused, $other] = Tenant::factory()->count(2)->create();
+    TenantChannelFactory::new()->for($paused)->whatsAppEnabled()->create(['consent_wording_version' => '2026-11-18']);
+
+    expect(app(CompanyChannels::class)->whatsAppAwaitingConsent($other->id))->toBeFalse()
+        ->and(app(CompanyChannels::class)->whatsAppAwaitingConsent($paused->id))->toBeTrue();
+});

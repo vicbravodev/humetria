@@ -40,6 +40,34 @@ const TEMPLATES: Record<string, string> = {
     access_link: 'Enlace para entrar al portal',
     key_registered: 'Llave de acceso nueva',
     proof_code: 'Clave de verificación',
+    expense_to_approve: 'Gasto por aprobar',
+    expense_rejected: 'Gasto rechazado',
+    expense_advance_released: 'Anticipo entregado',
+    expense_proof_due: 'Comprobantes por entregar',
+    expense_proof_overdue: 'Comprobantes vencidos',
+    expense_receipt_rejected: 'Comprobante rechazado',
+    expense_approved: 'Reembolso aprobado',
+    expense_paid: 'Reembolso pagado',
+    expense_return_due: 'Saldo por devolver',
+    expense_settled: 'Anticipo liquidado',
+    onboarding_documents: 'Documentos de ingreso por subir',
+    onboarding_documents_reminder: 'Recordatorio de documentos de ingreso',
+    onboarding_document_rejected: 'Documento de ingreso rechazado',
+    contract_to_acknowledge: 'Contrato por acusar',
+    first_day_reminder: 'Recordatorio del primer día',
+    application_update: 'Novedad de una postulación',
+    interview_scheduled: 'Entrevista agendada',
+    interview_rescheduled: 'Entrevista reagendada',
+    interview_cancelled: 'Entrevista cancelada',
+    interview_reminder: 'Recordatorio de entrevista',
+    offer_sent: 'Propuesta enviada',
+    offer_expiring: 'Propuesta por vencer',
+    custom_survey_invite_anonymous: 'Invitación a una encuesta anónima',
+    custom_survey_invite_identified: 'Invitación a una encuesta identificada',
+    custom_survey_reminder_anonymous: 'Recordatorio de una encuesta anónima',
+    custom_survey_reminder_identified:
+        'Recordatorio de una encuesta identificada',
+    custom_survey_extended: 'Encuesta con más plazo',
 };
 
 /** «Invitación a la evaluación NOM-035 · v1»; a template not named here shows its key. */
@@ -50,8 +78,14 @@ export function templateLabel(key: string): string {
     return name === undefined ? key : `${name} · v${match?.[2] ?? ''}`;
 }
 
+const CATEGORY_LABELS: Record<TemplateTraffic['category'], string> = {
+    UTILITY: 'Utilidad',
+    AUTHENTICATION: 'Autenticación',
+    MARKETING: 'Marketing',
+};
+
 export function categoryLabel(category: TemplateTraffic['category']): string {
-    return category === 'AUTHENTICATION' ? 'Autenticación' : 'Utilidad';
+    return CATEGORY_LABELS[category];
 }
 
 /** Whether WhatsApp sends now: off, paused or on. */

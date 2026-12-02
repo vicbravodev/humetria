@@ -15,7 +15,6 @@ use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
 use App\Modules\Attendance\Events\WeekDisputed;
 use App\Modules\Attendance\Listeners\AlertDispute;
-use App\Modules\Attendance\Listeners\MailUndeliveredNotice;
 use App\Modules\Attendance\Listeners\ReopenOnAbsence;
 use App\Modules\Attendance\Listeners\ReopenOnCorrection;
 use App\Modules\Attendance\Listeners\ReopenOnOfflineMark;
@@ -30,7 +29,6 @@ use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\PunchWorkerSection;
 use App\Modules\Leave\Events\AbsenceChanged;
 use App\Modules\WorkerAccess\Contracts\WorkerDays;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -64,7 +62,6 @@ final class AttendanceServiceProvider extends ServiceProvider
         Event::listen(AbsenceChanged::class, ReopenOnAbsence::class);
         Event::listen(CorrectionResolved::class, TellCorrectionAnswer::class);
         Event::listen(DayClosed::class, WarnMissingExit::class);
-        Event::listen(PortalNoticeUndelivered::class, MailUndeliveredNotice::class);
 
         // A screen asks for a code about twice a minute: per address, so a center with several screens behind one router fits,
         // and guessing a token is slowed down before any is read.

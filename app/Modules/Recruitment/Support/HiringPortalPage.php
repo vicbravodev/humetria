@@ -94,7 +94,7 @@ final readonly class HiringPortalPage
         $key = HiringScope::key($employeeId);
         $vacancy = Vacancy::query()->findOrFail($application->vacancy_id, ['id', 'title']);
         $interviews = Interview::query()->where('application_id', $application->id)->get(['id', 'pipeline_stage_id']);
-        $next = Interview::query()->where('application_id', $application->id)->where('starts_at', '>=', now())
+        $next = Interview::query()->where('application_id', $application->id)->whereNull('cancelled_at')->where('starts_at', '>=', now())
             ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', $key))->orderBy('starts_at')->first();
 
         return ['candidate' => [

@@ -29,7 +29,7 @@ final class PortalScorecardRequest extends FormRequest
     {
         $person = $session->current() ?? abort(404);
         $id = $this->route('interview');
-        $this->interview = is_string($id) ? Interview::query()->whereKey($id)
+        $this->interview = is_string($id) ? Interview::query()->whereKey($id)->whereNull('cancelled_at')
             ->whereIn('id', InterviewInterviewer::query()->select('interview_id')->where('interviewer_key', HiringScope::key($person->employeeId)))
             ->whereIn('application_id', $scope->applications($person->employeeId)->select('id'))->first() : null;
 

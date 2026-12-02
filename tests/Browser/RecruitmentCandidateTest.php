@@ -137,6 +137,40 @@ it('schedules an interview from the page of a candidate, with whoever of the tea
         ->and($interview->location)->toBe('Planta Escobedo, sala 2');
 });
 
+/** An interview of the candidate in three days, at noon, with nobody scored yet. */
+function interviewForBrowser(Candidate $candidate): App\Modules\Recruitment\Models\Interview
+{
+    $vacancy = Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->sole();
+    $starts = now()->addDays(3)->setTime(18, 0);
+
+    return App\Modules\Recruitment\Models\Interview::factory()->create([
+        'tenant_id' => $vacancy->tenant_id, 'application_id' => Application::query()->where('candidate_id', $candidate->id)->where('vacancy_id', $vacancy->id)->valueOrFail('id'),
+        'pipeline_stage_id' => PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Interview)->valueOrFail('id'),
+        'starts_at' => $starts, 'ends_at' => $starts->addHour(), 'location' => 'Planta Escobedo, sala 2',
+    ]);
+}
+
+it('cancels an interview from the page of a candidate, only after confirming', function (bool $dark, bool $mobile): void {
+    $candidate = candidateForBrowser();
+    $interview = interviewForBrowser($candidate);
+
+    visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}", $dark, $mobile)
+        ->click('[aria-label="Más acciones de Óscar Medina Ruiz"]')
+        ->click('Cambiar fecha de la entrevista')
+        ->press('Cancelar entrevista')
+        ->assertSee('¿Cancelar la entrevista?')
+        ->assertSee('Avisamos a la persona candidata por correo y WhatsApp, y a quienes entrevistan por correo; la entrevista sale de su calendario. Para verla de nuevo, agenda otra.')
+        ->click('[role="dialog"]:has-text("¿Cancelar la entrevista?") button:has-text("Cancelar entrevista")')
+        ->assertSee('Entrevista cancelada. Avisamos a la persona candidata y a quienes entrevistan.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($interview->refresh()->cancelled_at)->not->toBeNull();
+})->with([
+    'light' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
 it('opens «Agendar entrevista» on a phone in the dark', function (): void {
     $candidate = candidateForBrowser();
 

@@ -110,8 +110,8 @@ export default function AudiencePicker({ form }: { form: NewApplicationForm }) {
             <InputError message={error} />
             <p className="text-sm text-muted-foreground">
                 Cada persona recibe su enlace por el canal que tiene encendido.
-                Los recordatorios salen por correo solo a quien no ha
-                contestado.
+                Los recordatorios salen por el mismo canal que su invitación,
+                solo a quien no ha contestado.
             </p>
         </fieldset>
     );

@@ -16,7 +16,10 @@ interface PendingWork
 {
     public const string TAG = 'pending.work';
 
-    /** The company module this source belongs to (CompanyModules key: 'vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'). */
+    /** A source of the company itself, not of a module: it counts whatever tools the company has (WhatsApp's words to accept). */
+    public const string COMPANY = 'company';
+
+    /** The company module this source belongs to (CompanyModules key: 'vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'), or COMPANY. */
     public function module(): string;
 
     /** Whether this person may resolve anything of this kind at all (permissions only, no query). */

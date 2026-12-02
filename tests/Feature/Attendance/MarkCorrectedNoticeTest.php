@@ -7,7 +7,6 @@ use App\Modules\Attendance\Actions\ResolveCorrection;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
 use App\Modules\Attendance\Jobs\SendMarkCorrected;
-use App\Modules\Attendance\Listeners\MailUndeliveredNotice;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Notifications\MarkCorrectedNotice;
@@ -15,7 +14,6 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
 use Carbon\CarbonImmutable;
@@ -59,7 +57,7 @@ function correctAnaDirectly(object $test, ?string $local): AttendanceMark
 it('queues the notice in the company once RH corrects a mark directly, after the commit, with two more tries after a mail hiccup', function (): void {
     $correction = correctAnaDirectly($this, '2026-11-03 23:00');
 
-    Queue::assertPushed(SendMarkCorrected::class, fn (SendMarkCorrected $job): bool => $job->tenantId === $this->tenant->id && $job->markId === $correction->id && ! $job->mailOnly
+    Queue::assertPushed(SendMarkCorrected::class, fn (SendMarkCorrected $job): bool => $job->tenantId === $this->tenant->id && $job->markId === $correction->id
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
@@ -72,7 +70,7 @@ it('tells the person by WhatsApp the day of the mark in the zone of their center
         ->and(SentNotice::query()->sole()->route_name)->toBe('attendance.device.week.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($correction->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(MarkCorrectedNotice::class, 0);
+    Notification::assertSentOnDemandTimes(MarkCorrectedNotice::class, 1);
 });
 
 it('says the day of the mark it voided too', function (): void {
@@ -111,7 +109,6 @@ it('tells nobody of a mark that is not a correction, a person who left or a comp
     $markId = $arrange($this, $correction);
 
     app()->call([new SendMarkCorrected($this->tenant->id, $markId), 'handle']);
-    app()->call([new SendMarkCorrected($this->tenant->id, $markId, mailOnly: true), 'handle']);
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
@@ -130,14 +127,15 @@ it('tells nobody of a mark that is not a correction, a person who left or a comp
     }],
 ]);
 
-it('mails the notice when its WhatsApp could not be delivered', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
     $correction = correctAnaDirectly($this, '2026-11-03 23:00');
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'attendance_mark_corrected_v1', $correction->id, $this->ana->id));
 
-    Queue::assertPushed(SendMarkCorrected::class, fn (SendMarkCorrected $job): bool => $job->markId === $correction->id && $job->mailOnly);
-    app()->call([new SendMarkCorrected($this->tenant->id, $correction->id, mailOnly: true), 'handle']);
+    app()->call([new SendMarkCorrected($this->tenant->id, $correction->id), 'handle']);
+    failWhatsAppNotices();
 
-    expect(whatsAppNotices())->toBe([]);
+    // Only the notice the action queued: nothing asks for the mail again.
+    Queue::assertPushed(SendMarkCorrected::class, 1);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(MarkCorrectedNotice::class, 1);
 });
 

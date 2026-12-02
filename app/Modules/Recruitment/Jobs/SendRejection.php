@@ -12,6 +12,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\ApplicationRejected;
 use App\Modules\Recruitment\Support\CandidateEmail;
 use App\Modules\Recruitment\Support\CandidateLinks;
+use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -35,7 +36,7 @@ final class SendRejection implements ShouldQueue, ShouldQueueAfterCommit
 
     public function __construct(public readonly string $tenantId, public readonly string $applicationId, public readonly string $rejectedAt) {}
 
-    public function handle(Companies $companies, CandidateLinks $links): void
+    public function handle(Companies $companies, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
         $application = Application::query()->where('disposition', Disposition::Rejected)->find($this->applicationId);
@@ -54,5 +55,7 @@ final class SendRejection implements ShouldQueue, ShouldQueueAfterCommit
         Notification::route('mail', $candidate->email)->notify(new ApplicationRejected(
             $company, CandidateEmail::template(EmailTemplate::Rejected), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName], $links->issue($candidate),
         ));
+        // Its WhatsApp never says it is a rejection: only that there is news.
+        $whatsApp->send($candidate, 'application_update_v1', [$vacancy->title, $company->tradeName]);
     }
 }

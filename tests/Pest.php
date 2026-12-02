@@ -1353,7 +1353,7 @@ function planFor(BillingAccount $account, array $attributes = [], ?Tenant $tenan
 function whatsAppFirstCompany(array $attributes = []): Tenant
 {
     config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'messaging.recipient_keys' => [1 => base64_encode('a-key')],
-        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, 'whatsapp.templates.portal_notices' => true]);
+        'billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 100, ]);
     [, $account] = paidCompany();
     $tenant = planFor($account, tenant: Tenant::factory()->create($attributes));
     Database\Factories\Tenancy\TenantChannelFactory::new()->for($tenant)->whatsAppEnabled()->create(['preference' => 1]);
@@ -1368,6 +1368,15 @@ function whatsAppNotices(): array
 {
     return App\Modules\WorkerAccess\Models\SentNotice::query()->orderBy('created_at')->get()
         ->map(fn (App\Modules\WorkerAccess\Models\SentNotice $notice): array => [$notice->template, $notice->employee_id, $notice->parameters])->all();
+}
+
+/** Every WhatsApp notice of the portal fails for good, as Messaging reports it when Meta gives up. */
+function failWhatsAppNotices(): void
+{
+    foreach (App\Modules\WorkerAccess\Models\SentNotice::query()->get() as $notice) {
+        $reference = new App\Modules\Messaging\Data\InvitationReference(App\Modules\Messaging\Data\InvitationReference::WORKER_PORTAL_NOTICE, $notice->id, App\Modules\Messaging\Data\InvitationReference::WORKER_PORTAL_NOTICE, $notice->id, $notice->template);
+        event(new App\Modules\Messaging\Events\WhatsAppMessageFailed((string) Str::uuid(), $notice->tenant_id, Carbon\CarbonImmutable::now(), $reference, App\Modules\Messaging\Data\FailureCause::UnknownError));
+    }
 }
 
 /**

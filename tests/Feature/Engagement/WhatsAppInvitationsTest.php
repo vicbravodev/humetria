@@ -202,7 +202,7 @@ it('tells Messaging, when it runs, the phone, the template, the two parameters a
     $answer = $links->whatsApp($invitation->id);
 
     expect($answer?->mobile)->toBe($mobile)
-        ->and($answer->template)->toBe('engagement_invite_v1')
+        ->and($answer->template)->toBe('engagement_invite_v2')
         ->and($answer->bodyParameters)->toBe(['Autopartes del Bajío', '20 de noviembre'])
         ->and($answer->buttonSuffix)->toBe($invitation->surveyToken())
         ->and(count($answer->bodyParameters))->toBe((new TemplateRegistry)->get($answer->template)->bodyParameterCount);

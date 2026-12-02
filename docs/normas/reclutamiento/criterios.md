@@ -111,11 +111,18 @@ candidate there».
 
 **Qué hacemos.** El formulario muestra el aviso de privacidad de la empresa y guarda su versión junto al
 consentimiento. Sin la casilla del proceso no hay postulación. Cada consentimiento se puede revocar.
+Los avisos por WhatsApp tienen su propia casilla, opcional y sin marcar, que solo cuenta si la persona escribió su
+celular. RH nunca consiente por la persona: quien entra capturado a mano no recibe WhatsApp hasta que lo acepta en su
+página de seguimiento, donde también lo retira cuando quiera. El consentimiento vale para el número de esa ficha:
+aceptar solo toca la ficha del enlace; retirar alcanza todas las fichas del mismo correo. Al unir dos candidaturas manda
+la decisión más reciente (en empate, el retiro), y el consentimiento de una ficha nunca pasa a un celular distinto que
+conserve la otra. Si RH rectifica el celular, el consentimiento del número anterior se retira.
 
 **Qué dice la ley.** El aviso se pone a disposición al recabar los datos [LFPDPPP, arts. 15 y 16]; el consentimiento
 puede ser tácito con el aviso y es revocable [LFPDPPP, art. 7].
 
-**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «missing process consent fails».
+**Prueba obligatoria.** `tests/Feature/Recruitment/ApplyTest.php`: «missing process consent fails»;
+`tests/Feature/Recruitment/WhatsAppConsentTest.php`.
 
 ### C-07. Retención: bloqueo y luego supresión · Ley + Nuestro
 
@@ -296,8 +303,9 @@ distinto del que leyó, el acuse deja de valer: el expediente vuelve a «Mi ingr
 pendiente. Si la persona ya tiene otro expediente abierto, este no se reabre y RH lo ve pendiente igual. Un cambio hecho
 en otra parte (la dirección del centro, el puesto, la razón social, la oferta) no invalida un acuse ya firmado. La
 pantalla dice que el acuse no sustituye su firma en papel. El expediente se completa cuando todos los documentos
-obligatorios están aceptados y el contrato tiene un acuse vigente. RH puede pedirle el acuse por correo desde el contrato
-con «Pedir el acuse en su portal», mientras haya uno que pedir.
+obligatorios están aceptados y el contrato tiene un acuse vigente. RH puede pedirle el acuse desde el contrato con «Pedir
+el acuse en su portal», mientras haya uno que pedir: le llega por correo y, si la empresa la alcanza ahí, por WhatsApp
+(C-17).
 
 **Lo que es nuestro.** Todo: la ley pide el contrato por escrito (C-15), y lo que vale ante la autoridad laboral es el
 firmado en papel. El acuse es evidencia de entrega, no una firma electrónica del contrato.
@@ -307,6 +315,95 @@ signature for this contract», «a changed contract needs a new acknowledgement�
 the terms of a completed file, for a new acknowledgement» y «does not outdate the acknowledgement when the center address
 or the job title change elsewhere» y «has the key sign the exact text shown: a signature over another hash is refused».
 
+## E. Avisos de ingreso
+
+### C-17. La persona nueva sabe por correo y por WhatsApp qué le toca entregar · Nuestro
+
+**Qué hacemos.** Tres avisos llevan a la persona a «Mi ingreso»:
+
+- **Documentos por entregar**, al abrirse su expediente. Sale **5 minutos después** de abrirlo: en una contratación,
+  la invitación a su portal se encola en el mismo momento y debe llegar antes, porque sin portal el aviso no tiene a dónde
+  llevarla. Si al salir el expediente ya no está abierto (completo o cancelado) o no le queda ningún documento por
+  entregar, no se manda.
+- **Documento rechazado**, cuando RH rechaza uno, mientras siga rechazado.
+- **Contrato por acusar**, cuando RH pide el acuse desde el contrato (C-16).
+
+Cada aviso sale siempre por correo a quien tiene correo y, además, por WhatsApp (plantillas `onboarding_documents_v1`,
+`onboarding_document_rejected_v1` y `contract_to_acknowledge_v1`, del tema «Nuevo ingreso», que la persona no puede
+apagar) cuando la empresa la alcanza ahí, con las reglas de los avisos del portal. El WhatsApp solo dice la empresa: nunca
+el documento, el motivo ni el contrato. A quien ya no está activo no le llega nada. Quien vino en un padrón sindical
+incompleto (sin género o sin centro) recibe solo el correo hasta que su ingreso lo complete.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se avisa. El retraso de 5 minutos es una decisión del diseño de avisos
+(2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/WhatsAppNoticesTest.php`.
+
+### C-18. Mientras le falten documentos o se acerque su primer día, se le recuerda · Nuestro
+
+**Qué hacemos.** Una tarea diaria, a las 8:30 (hora de la Ciudad de México), manda dos recordatorios:
+
+- **Documentos pendientes**: a quien tiene el expediente abierto con documentos por entregar o rechazados, **cada 3 días
+  hábiles** desde que se abrió (o desde el recordatorio anterior), **máximo 2 recordatorios**. Dice cuántos le faltan.
+- **Primer día**: **el día hábil anterior** a su primer día (el de la oferta que aceptó o, sin oferta, el de su alta, como
+  lo fecha el contrato), una sola vez. Un primer día en sábado, domingo o día de descanso se recuerda el día hábil anterior.
+  No sale a quien cambia de puesto ni a quien tiene el expediente cancelado.
+
+Los días hábiles son de lunes a viernes sin los descansos obligatorios del art. 74 LFT; los días festivos que la empresa
+agrega en Vacaciones no cuentan. Correr la tarea dos veces el mismo día no repite ninguno. Cada recordatorio sale siempre
+por correo a quien tiene correo y, además, por WhatsApp (`onboarding_documents_reminder_v1` y `first_day_reminder_v1`, del
+tema «Nuevo ingreso», que la persona no puede apagar) con las reglas de C-17. El WhatsApp dice solo cuántos documentos
+faltan, la empresa y la fecha. A quien ya no está activo no le llega nada.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se recuerda. Los 3 días hábiles, el máximo de 2 y el día hábil anterior
+son decisión del diseño de avisos (2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Onboarding/RemindNewcomersTest.php`.
+
+## F. Avisos de entrevistas
+
+### C-19. La persona candidata sabe por correo y por WhatsApp cuándo es su entrevista, o si se canceló · Nuestro
+
+**Qué hacemos.** Agendar una entrevista manda a la persona candidata y a cada entrevistador la invitación por correo, con
+su archivo de calendario (`.ics`). Cambiar la fecha, el lugar o el enlace manda la invitación nueva, que reemplaza la
+anterior en su calendario (misma UID, secuencia más uno).
+
+A la persona candidata, además del correo, le llega un WhatsApp cuando aceptó ese canal (C-06): `interview_scheduled_v1`
+al agendarla e `interview_rescheduled_v1` al cambiarla. Esa plantilla dice «cambió la fecha», así que **solo sale si
+cambió la hora de inicio**: un lugar o un enlace nuevos van solo por correo. El WhatsApp dice la empresa, la vacante, el día
+y la hora; nunca el lugar. A quienes entrevistan nunca les llega un WhatsApp.
+
+**Cancelar una entrevista** también avisa a todos: a la persona candidata por correo y por WhatsApp
+(`interview_cancelled_v1`: la empresa, la vacante y el día), y a cada entrevistador solo por correo. Ambos correos llevan
+el `.ics` de cancelación (misma UID, secuencia más uno), que la quita de su calendario. Una entrevista cancelada no se
+reagenda ni se cancela otra vez, y deja de contar en el tablero, la ficha, el portal de quien entrevista y Humi; para
+verla de nuevo se agenda otra. Una entrevista con evaluaciones enviadas ya ocurrió: no se cancela.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se avisa una entrevista. Decisión del diseño de avisos (2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/InterviewsTest.php`, `tests/Feature/Recruitment/CancelInterviewTest.php` y
+`tests/Feature/Recruitment/CandidateWhatsAppTest.php`.
+
+### C-20. Se le recuerda su entrevista la víspera y su propuesta antes de que venza · Nuestro
+
+**Qué hacemos.** Una tarea diaria, a las 8:00 (hora de la Ciudad de México), recuerda a la persona candidata cada
+entrevista **de mañana** que no se canceló, una sola vez; si se cambia la fecha después del recordatorio, se recuerda de
+nuevo la víspera de la nueva. A las 8:05 otra tarea le recuerda cada propuesta enviada que **vence en 2 días hábiles**,
+una sola vez; una que vence en sábado, domingo o día de descanso se recuerda el mismo día que las del día hábil siguiente,
+para que ninguna se quede sin recordatorio. Una propuesta ya contestada, retirada o vencida no se
+recuerda.
+
+Los días hábiles son de lunes a viernes sin los descansos obligatorios del art. 74 LFT. Correr la tarea dos veces el mismo
+día no repite ninguno. El recordatorio sale siempre por correo y, además, por WhatsApp a quien lo aceptó (C-06):
+`interview_reminder_v1` (la vacante, la empresa y la hora) y `offer_expiring_v1` (la vacante, la empresa y el día), con
+las mismas reglas de C-19: solo a quien sigue en el proceso, no está bloqueado y tiene correo. A quienes entrevistan no
+se les recuerda nada.
+
+**Lo que es nuestro.** Todo: la ley no regula cómo se recuerda. Las 8:00 de la víspera y los 2 días hábiles son decisión
+del diseño de avisos (2026-11-30).
+
+**Prueba obligatoria.** `tests/Feature/Recruitment/CandidateRemindersTest.php`.
+
 ---
 
 ## Historial
@@ -314,3 +411,14 @@ or the job title change elsewhere» y «has the key sign the exact text shown: a
 - **2026-11-28 · v1 (propuesta).** Primera versión, escrita con lo que recoge la investigación del módulo (§3.7) y las
   decisiones del diseño (D2, D3, D7). Sin cotejar con el texto oficial: la LFT, la LFPDPPP 2025 y las sentencias de la
   SCJN (ver [`fuentes/`](fuentes/README.md)).
+- **2026-11-30 · C-17.** Sección E, avisos de ingreso por correo y WhatsApp: documentos al abrir el expediente (5 minutos
+  después, tras la invitación al portal), documento rechazado y contrato por acusar. C-16 deja de decir que el acuse se
+  pide solo por correo.
+- **2026-11-30 · C-18.** Recordatorios diarios de ingreso: documentos pendientes cada 3 días hábiles, máximo 2, y el
+  primer día el día hábil anterior.
+- **2026-11-30 · C-19.** Sección F, avisos de entrevistas: el WhatsApp de una entrevista reagendada sale solo si cambió la
+  hora de inicio.
+- **2026-11-30 · C-19.** Cancelar una entrevista avisa a la persona candidata por correo y WhatsApp, y a quienes
+  entrevistan por correo con el `.ics` de cancelación (enmienda de Victor, 2026-11-30).
+- **2026-12-01 · C-20.** Recordatorios diarios a la persona candidata: la entrevista de mañana a las 8:00 y la propuesta
+  que vence en 2 días hábiles a las 8:05, una sola vez cada una.
