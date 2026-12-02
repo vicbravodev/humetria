@@ -248,6 +248,15 @@ it('answers a tap on a button of the first template by itself, once even if Meta
     'Prefiero una llamada' => ['Prefiero una llamada', '¿A qué hora te llamamos?'],
 ]);
 
+it('does not answer by itself a button tapped in a closed conversation', function (): void {
+    prospect(['closed_at' => now()]);
+
+    postMeta(inboxWebhook(['type' => 'button', 'button' => ['text' => 'Elegir horario']]))->assertOk();
+
+    expect(ConversationMessage::query()->where('direction', MessageDirection::Outbound)->count())->toBe(0);
+    Queue::assertNotPushed(SendAutoReply::class);
+});
+
 it('does not answer by itself any other button nor a text that says the same', function (): void {
     prospect();
 

@@ -75,7 +75,8 @@ final class ReceiveMessage
 
         $this->touch($conversation, $message, $occurredAt);
 
-        if ($type === MessageType::Button && ! $message->isStop) {
+        // A closed conversation (the person said STOP, now or before) gets nothing by itself.
+        if ($type === MessageType::Button && $conversation->closed_at === null) {
             $this->autoReply($conversation, $message->text);
         }
 
