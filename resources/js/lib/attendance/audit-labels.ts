@@ -21,6 +21,8 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.offline_mark_reviewed': 'Marca sin conexión verificada',
     'attendance.report_exported': 'Reporte de asistencia exportado',
     'attendance.schedule_saved': 'Horario de asistencia guardado',
+    'attendance.person_centers_saved':
+        'Centros donde también marca una persona guardados',
     'attendance.self_approved':
         'Decisión del dueño sobre su propio registro de asistencia',
 };

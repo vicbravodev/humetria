@@ -8,6 +8,7 @@ use App\Modules\Attendance\Models\AttendanceAgreement;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -60,6 +61,18 @@ it('does not read the mode of a center of another company with a query', functio
 
     workIn($b);
     expect(AttendanceCenterMode::query()->count())->toBe(1);
+});
+
+it('does not read the centers a person of another company also marks in with a query', function (): void {
+    $a = Tenant::factory()->create();
+    $b = Tenant::factory()->create();
+    $centerOfB = AttendancePersonCenter::factory()->create(['tenant_id' => $b->id]);
+
+    workIn($a);
+    expect(AttendancePersonCenter::query()->find($centerOfB->id))->toBeNull();
+
+    workIn($b);
+    expect(AttendancePersonCenter::query()->count())->toBe(1);
 });
 
 it('does not read the QR screens of another company with a query', function (): void {

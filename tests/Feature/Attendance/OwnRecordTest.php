@@ -9,6 +9,7 @@ use App\Modules\Attendance\Actions\CorrectMarkDirectly;
 use App\Modules\Attendance\Actions\ResolveCorrection;
 use App\Modules\Attendance\Actions\ResolveDispute;
 use App\Modules\Attendance\Actions\ReviewOfflineMark;
+use App\Modules\Attendance\Actions\SavePersonCenters;
 use App\Modules\Attendance\Actions\SaveSchedule;
 use App\Modules\Attendance\Actions\SaveSchedules;
 use App\Modules\Attendance\Enums\MarkType;
@@ -26,6 +27,7 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\OwnRecord;
+use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -38,10 +40,10 @@ use Tests\Support\OfflineDeliveries;
  * Separation of duties (criterio 5.4, decisión del dueño 2026-12-01): who decides on a person's record of attendance is never
  * that person. A member of RH (or the owner) whose account is a person of the company does not resolve their own request,
  * correct or add their own marks, review their own marks made without a connection, resolve their own dispute nor set their
- * own schedule: another person of RH or the owner does. The owner alone (nobody else may decide) does, flagged in the audit trail.
+ * own schedule nor the centers they also mark in: another person of RH or the owner does. The owner alone (nobody else may decide) does, flagged in the audit trail.
  */
 
-mutates(OwnRecord::class, ResolveCorrection::class, CorrectMarkDirectly::class, AddMarkDirectly::class, ReviewOfflineMark::class, ResolveDispute::class, SaveSchedule::class, SaveSchedules::class, CorrectionController::class, MarkCorrectionController::class, MarkAdditionController::class, OfflineMarkController::class, WeekResolutionController::class, ScheduleController::class);
+mutates(OwnRecord::class, ResolveCorrection::class, CorrectMarkDirectly::class, AddMarkDirectly::class, ReviewOfflineMark::class, ResolveDispute::class, SaveSchedule::class, SaveSchedules::class, SavePersonCenters::class, CorrectionController::class, MarkCorrectionController::class, MarkAdditionController::class, OfflineMarkController::class, WeekResolutionController::class, ScheduleController::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
@@ -99,6 +101,7 @@ function decisionsOnARecord(): array
             return resolve(ResolveDispute::class)->handle($week->id, $by->id, 'Revisamos el lector y está bien.');
         }],
         'set a schedule' => ['save_schedule', fn (User $by, Employee $person): mixed => resolve(SaveSchedule::class)->handle($person->id, ShiftType::Day, WorkMode::Onsite, [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], userId: $by->id)],
+        'set the centers one also marks in' => ['save_person_centers', fn (User $by, Employee $person): mixed => resolve(SavePersonCenters::class)->handle(resolve(Roster::class)->find($person->id) ?? throw new LogicException('No person.'), [WorkCenter::factory()->for(Tenant::query()->findOrFail($person->tenant_id))->create()->id], $by->id)],
     ];
 }
 
@@ -226,6 +229,7 @@ describe('the panel', function (): void {
         'say a mark made without a connection is incorrect' => [fn (object $test) => $test->post(route('tenant.attendance.offline.reject', ['acme', OfflineDeliveries::accepted($test->mine, '2026-11-03 09:00')->mark_id]), ['note' => 'No estaba ahí.'])],
         'resolve a dispute' => [fn (object $test) => $test->post(route('tenant.attendance.weeks.resolve', ['acme', WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->mine->id])->id]), ['note' => 'Revisamos el lector y está bien.'])],
         'set a schedule' => [fn (object $test) => $test->put(route('tenant.attendance.schedules.update', ['acme', $test->mine->id]), ['shift_type' => 'day', 'work_mode' => 'onsite', 'minutes' => ['1' => '480', '2' => '480', '3' => '480', '4' => '480', '5' => '480', '6' => '0', '7' => '0']])],
+        'set the centers one also marks in' => [fn (object $test) => $test->put(route('tenant.attendance.people.centers', ['acme', $test->mine->id]), ['centers' => [WorkCenter::factory()->for($test->tenant)->create()->id]])],
         'set a schedule for several people' => [fn (object $test) => $test->put(route('tenant.attendance.schedules.bulk', 'acme'), ['employee_ids' => [$test->ana->id, $test->mine->id], 'shift_type' => 'day', 'work_mode' => 'onsite', 'minutes' => ['1' => '480', '2' => '480', '3' => '480', '4' => '480', '5' => '480', '6' => '0', '7' => '0']])],
     ]);
 
