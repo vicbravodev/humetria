@@ -129,7 +129,8 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
                 ->attach('file', Utils::tryFopen($file->path, 'r'), $file->name, ['Content-Type' => $file->mime])
                 ->post($this->api->numberUrl('media'), ['messaging_product' => 'whatsapp', 'type' => $file->mime]);
         } catch (ConnectionException) {
-            return FailureCause::TimedOut;
+            // Nothing reached the person: worth another attempt.
+            return FailureCause::ServerError;
         }
 
         if (! $response->successful()) {

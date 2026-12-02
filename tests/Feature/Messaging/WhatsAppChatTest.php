@@ -250,7 +250,7 @@ it('sends no file when its upload fails, and says why', function (mixed $upload,
     'a Meta error' => [fn () => Http::response(['error' => ['code' => 190]], 401), FailureCause::InvalidToken],
     'no media id' => [fn () => Http::response([], 200), FailureCause::ServerError],
     'an empty media id' => [fn () => Http::response(['id' => ''], 200), FailureCause::ServerError],
-    'the connection' => [fn () => fn (): never => throw new ConnectionException('timeout'), FailureCause::TimedOut],
+    'the connection, which leaves nothing sent and may be retried' => [fn () => fn (): never => throw new ConnectionException('timeout'), FailureCause::ServerError],
 ]);
 
 it('uploads nothing for a phone that is not a number', function (): void {
