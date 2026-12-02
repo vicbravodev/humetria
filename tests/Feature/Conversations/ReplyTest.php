@@ -3,15 +3,18 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Conversations\Actions\SendAttachment;
 use App\Modules\Conversations\Actions\SendReply;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
 use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Enums\SendRefusal;
+use App\Modules\Conversations\Exceptions\AttachmentRefused;
 use App\Modules\Conversations\Exceptions\CannotSend;
 use App\Modules\Conversations\Jobs\SendAutoReply;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Support\AttachmentRules;
 use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatMediaFile;
@@ -19,8 +22,9 @@ use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
-mutates(SendReply::class, Outbox::class);
+mutates(SendReply::class, SendAttachment::class, AttachmentRules::class, Outbox::class);
 
 function replyChat(): FakeWhatsAppChat
 {
@@ -33,13 +37,13 @@ function replyChat(): FakeWhatsAppChat
 /**
  * A chat that runs `$during` inside each text and file send, after the action asked Meta and before Meta answered.
  *
- * @param  Closure(string): void  $during  gets the callback id: our message's id
+ * @param  Closure(string, ?ChatMediaFile): void  $during  gets the callback id (our message's id) and the file sent, if any
  */
 function replyProbe(FakeWhatsAppChat $inner, Closure $during): void
 {
     app()->instance(WhatsAppChat::class, new readonly class($inner, $during) implements WhatsAppChat
     {
-        /** @param Closure(string): void $during */
+        /** @param Closure(string, ?ChatMediaFile): void $during */
         public function __construct(private FakeWhatsAppChat $inner, private Closure $during) {}
 
         public function available(): bool
@@ -59,21 +63,21 @@ function replyProbe(FakeWhatsAppChat $inner, Closure $during): void
 
         public function template(string $to, string $key, array $parameters, string $callbackId): SendOutcome
         {
-            ($this->during)($callbackId);
+            ($this->during)($callbackId, null);
 
             return $this->inner->template($to, $key, $parameters, $callbackId);
         }
 
         public function text(string $to, string $body, string $callbackId): SendOutcome
         {
-            ($this->during)($callbackId);
+            ($this->during)($callbackId, null);
 
             return $this->inner->text($to, $body, $callbackId);
         }
 
         public function media(string $to, ChatMediaFile $file, string $callbackId, ?string $caption): SendOutcome
         {
-            ($this->during)($callbackId);
+            ($this->during)($callbackId, $file);
 
             return $this->inner->media($to, $file, $callbackId, $caption);
         }
@@ -214,4 +218,214 @@ it('leaves the conversation awaiting a reply after an automatic answer went out'
 
     expect($automatic->refresh()->status)->toBe(MessageStatus::Sent)
         ->and($conversation->refresh()->awaiting_reply)->toBeTrue();
+});
+
+/** @param  array<string, string>  $entries */
+function zipped(array $entries): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'zip');
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::OVERWRITE);
+
+    foreach ($entries as $name => $contents) {
+        $zip->addFromString($name, $contents);
+    }
+
+    $zip->close();
+    $bytes = (string) file_get_contents($path);
+    unlink($path);
+
+    return $bytes;
+}
+
+/** The first bytes of each kind of file, as its content says it (the name proves nothing). */
+function fileHeader(string $kind): string
+{
+    $office = fn (string $part): string => zipped(['[Content_Types].xml' => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"></Types>', $part => '<x/>']);
+
+    return match ($kind) {
+        'jpeg' => "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00",
+        'png' => "\x89PNG\r\n\x1a\n\x00\x00\x00\x0DIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xDE",
+        'pdf' => "%PDF-1.4\n%",
+        'docx' => $office('word/document.xml'),
+        'xlsx' => $office('xl/workbook.xml'),
+        'pptx' => $office('ppt/presentation.xml'),
+        'ole' => "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".str_repeat("\0", 600),
+        'txt' => "Hola, ¿qué tal?\nAquí va la cotización.\n",
+        'mp4' => "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom".str_repeat("\0", 40),
+        '3gp' => "\x00\x00\x00\x14ftyp3gp4\x00\x00\x00\x003gp4".str_repeat("\0", 40),
+        'm4a' => "\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00M4A mp42isom\x00\x00\x00\x00".str_repeat("\0", 40),
+        'aac' => "\xFF\xF1\x50\x80\x02\x1F\xFC".str_repeat("\0", 40),
+        'amr' => "#!AMR\n".str_repeat("\0", 40),
+        'mp3' => "\xFF\xFB\x90\x64".str_repeat("\0", 400),
+        'ogg' => "OggS\x00\x02".str_repeat("\0", 20)."\x01\x13OpusHead\x01\x02".str_repeat("\0", 40),
+        'webp' => "RIFF\x24\x00\x00\x00WEBPVP8 ".str_repeat("\0", 40),
+        'gif' => 'GIF89a'.str_repeat("\0", 20),
+        'html' => '<!DOCTYPE html><html><body>Hola</body></html>',
+        'csv' => "a,b,c\n1,2,3\n4,5,6\n",
+        'zip' => zipped(['a.txt' => 'hola']),
+        default => throw new InvalidArgumentException($kind),
+    };
+}
+
+/** A local temporary file, as the console's upload leaves it: `bytes` padded to `size`. */
+function chatUpload(string $bytes, string $name, ?int $size = null): ChatMediaFile
+{
+    $bytes = $size === null ? $bytes : str_pad($bytes, $size, "\0");
+    $path = (string) tempnam(sys_get_temp_dir(), 'upload-test');
+    file_put_contents($path, $bytes);
+
+    return new ChatMediaFile($path, 'application/octet-stream', $name, strlen($bytes));
+}
+
+beforeEach(function (): void {
+    Storage::fake(config()->string('filesystems.conversation_files'));
+});
+
+it('sends a file to the person: kept on the private disk, uploaded from a temporary copy that does not stay', function (): void {
+    $this->freezeSecond();
+    $inner = new FakeWhatsAppChat;
+    $inner->script(SendOutcome::accepted('wamid.FILE'));
+    $sent = [];
+    replyProbe($inner, function (string $callbackId, ?ChatMediaFile $file) use (&$sent): void {
+        $sent = [$file?->mime, $file?->name, $file?->size, $file === null ? null : file_get_contents($file->path), $file?->path];
+    });
+    $user = User::factory()->create();
+    $conversation = answerable();
+    $pdf = fileHeader('pdf').'cotización';
+
+    $message = app(SendAttachment::class)->handle($conversation, chatUpload($pdf, 'cotizacion.pdf'), 'Te mando la cotización', $user->id);
+    $disk = Storage::disk(config()->string('filesystems.conversation_files'));
+
+    expect($message->only(['direction', 'type', 'body', 'status', 'provider_message_id', 'sent_by_user_id', 'file_disk', 'file_name', 'file_mime', 'file_size']))->toBe([
+        'direction' => MessageDirection::Outbound, 'type' => MessageType::Document, 'body' => 'Te mando la cotización', 'status' => MessageStatus::Sent,
+        'provider_message_id' => 'wamid.FILE', 'sent_by_user_id' => $user->id, 'file_disk' => config()->string('filesystems.conversation_files'),
+        'file_name' => 'cotizacion.pdf', 'file_mime' => 'application/pdf', 'file_size' => strlen($pdf),
+    ])
+        ->and($message->file_path)->toStartWith($conversation->id.'/')
+        ->and($disk->get($message->file_path ?? ''))->toBe($pdf)
+        ->and(array_slice($sent, 0, 4))->toBe(['application/pdf', 'cotizacion.pdf', strlen($pdf), $pdf])
+        ->and(is_file((string) $sent[4]))->toBeFalse()
+        ->and($inner->sent())->toBe([['kind' => 'media', 'to' => '+528186875767', 'content' => 'cotizacion.pdf', 'callbackId' => $message->id, 'caption' => 'Te mando la cotización']])
+        ->and($conversation->refresh()->awaiting_reply)->toBeFalse()
+        ->and($conversation->last_message_at->equalTo(now()))->toBeTrue();
+});
+
+it('sends each type WhatsApp takes, as its content says, with the type Meta knows it by', function (string $kind, string $name, string $mime, MessageType $type): void {
+    $chat = replyChat();
+
+    $message = app(SendAttachment::class)->handle(answerable(), chatUpload(fileHeader($kind), $name), null, User::factory()->create()->id);
+
+    expect($message->only(['type', 'file_mime', 'status']))->toBe(['type' => $type, 'file_mime' => $mime, 'status' => MessageStatus::Sent])
+        ->and($chat->sent())->toHaveCount(1);
+})->with([
+    'JPEG' => ['jpeg', 'foto.jpg', 'image/jpeg', MessageType::Image],
+    'PNG named as a PDF' => ['png', 'captura.pdf', 'image/png', MessageType::Image],
+    'PDF' => ['pdf', 'cotizacion.pdf', 'application/pdf', MessageType::Document],
+    'DOCX' => ['docx', 'propuesta.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', MessageType::Document],
+    'XLSX' => ['xlsx', 'precios.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', MessageType::Document],
+    'PPTX' => ['pptx', 'demo.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', MessageType::Document],
+    'DOC' => ['ole', 'propuesta.DOC', 'application/msword', MessageType::Document],
+    'XLS' => ['ole', 'precios.xls', 'application/vnd.ms-excel', MessageType::Document],
+    'PPT' => ['ole', 'demo.ppt', 'application/vnd.ms-powerpoint', MessageType::Document],
+    'TXT' => ['txt', 'notas.txt', 'text/plain', MessageType::Document],
+    'MP4' => ['mp4', 'recorrido.mp4', 'video/mp4', MessageType::Video],
+    '3GP' => ['3gp', 'recorrido.3gp', 'video/3gpp', MessageType::Video],
+    'AAC' => ['aac', 'nota.aac', 'audio/aac', MessageType::Audio],
+    'AMR' => ['amr', 'nota.amr', 'audio/amr', MessageType::Audio],
+    'MP3' => ['mp3', 'nota.mp3', 'audio/mpeg', MessageType::Audio],
+    'M4A' => ['m4a', 'nota.m4a', 'audio/mp4', MessageType::Audio],
+    'OGG' => ['ogg', 'nota.ogg', 'audio/ogg', MessageType::Audio],
+]);
+
+it('refuses a type WhatsApp does not take from the console, whatever its name says: nothing is kept nor sent', function (string $kind, string $name): void {
+    $chat = replyChat();
+    $conversation = answerable();
+
+    expect(fn () => app(SendAttachment::class)->handle($conversation, chatUpload(fileHeader($kind), $name), null, User::factory()->create()->id))
+        ->toThrow(AttachmentRefused::class, 'No se puede enviar ese tipo de archivo. Envía una imagen JPG o PNG; un PDF, Word, Excel, PowerPoint o TXT; un video MP4 o 3GP; o un audio AAC, AMR, MP3, M4A u OGG.');
+
+    expect(ConversationMessage::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.conversation_files'))->allFiles())->toBe([])
+        ->and($chat->sent())->toBe([]);
+})->with([
+    'WebP' => ['webp', 'foto.webp'],
+    'GIF' => ['gif', 'foto.gif'],
+    'HTML named as a PDF' => ['html', 'cotizacion.pdf'],
+    'CSV' => ['csv', 'precios.csv'],
+    'ZIP named as a DOCX' => ['zip', 'propuesta.docx'],
+    'Office container that is not a document' => ['ole', 'instalador.msi'],
+]);
+
+it('refuses a file that is no longer there', function (): void {
+    replyChat();
+
+    expect(fn () => app(SendAttachment::class)->handle(answerable(), new ChatMediaFile('/nonexistent/upload', 'application/pdf', 'cotizacion.pdf', 10), null, User::factory()->create()->id))
+        ->toThrow(AttachmentRefused::class);
+});
+
+it('takes images up to 5 MB and other files up to 16 MB, exactly', function (): void {
+    $chat = replyChat();
+    $conversation = answerable();
+    $send = fn (string $kind, string $name, int $size) => app(SendAttachment::class)->handle($conversation, chatUpload(fileHeader($kind), $name, $size), null, User::factory()->create()->id);
+
+    $send('jpeg', 'foto.jpg', 5 * 1024 * 1024);
+    expect(fn () => $send('png', 'foto.png', 5 * 1024 * 1024 + 1))->toThrow(AttachmentRefused::class, 'La imagen pesa más de 5 MB, el máximo de WhatsApp para imágenes.');
+
+    $send('pdf', 'grande.pdf', 16 * 1024 * 1024);
+    expect(fn () => $send('mp4', 'video.mp4', 16 * 1024 * 1024 + 1))->toThrow(AttachmentRefused::class, 'El archivo pesa más de 16 MB, el máximo que se envía desde la consola.');
+
+    expect($chat->sent())->toHaveCount(2)
+        ->and(Storage::disk(config()->string('filesystems.conversation_files'))->allFiles())->toHaveCount(2);
+});
+
+it('refuses a file once the window closed, and keeps nothing of it', function (): void {
+    $chat = replyChat();
+    $conversation = answerable(['last_inbound_at' => now()->subHours(24)]);
+
+    expect(fn () => app(SendAttachment::class)->handle($conversation, chatUpload(fileHeader('pdf'), 'cotizacion.pdf'), null, User::factory()->create()->id))
+        ->toThrow(CannotSend::class, SendRefusal::WindowClosed->label());
+
+    expect(ConversationMessage::query()->count())->toBe(0)
+        ->and(Storage::disk(config()->string('filesystems.conversation_files'))->allFiles())->toBe([])
+        ->and($chat->sent())->toBe([]);
+});
+
+it('keeps an audio without a caption: WhatsApp would not show it', function (): void {
+    $chat = replyChat();
+
+    $message = app(SendAttachment::class)->handle(answerable(), chatUpload(fileHeader('ogg'), 'nota.ogg'), 'Escucha esto', User::factory()->create()->id);
+
+    expect($message->body)->toBeNull()
+        ->and($chat->sent()[0])->toHaveKey('caption', null);
+});
+
+it('keeps why a file failed, with the file, to retry it', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::failed(FailureCause::NoWhatsappAccount));
+
+    $message = app(SendAttachment::class)->handle(answerable(), chatUpload(fileHeader('pdf'), 'cotizacion.pdf'), null, User::factory()->create()->id);
+
+    expect($message->only(['status', 'failure_cause']))->toBe(['status' => MessageStatus::Failed, 'failure_cause' => FailureCause::NoWhatsappAccount])
+        ->and(Storage::disk(config()->string('filesystems.conversation_files'))->exists($message->file_path ?? ''))->toBeTrue();
+});
+
+it('keeps the file pending in the database before asking Meta, and asks outside any transaction', function (): void {
+    $seen = [];
+    $level = DB::transactionLevel();
+    replyProbe(new FakeWhatsAppChat, function (string $callbackId) use (&$seen): void {
+        $seen = [DB::transactionLevel(), ConversationMessage::query()->find($callbackId)?->status];
+    });
+
+    app(SendAttachment::class)->handle(answerable(), chatUpload(fileHeader('pdf'), 'cotizacion.pdf'), null, User::factory()->create()->id);
+
+    expect($seen)->toBe([$level, MessageStatus::Pending]);
+});
+
+it('cuts a name too long for its column', function (): void {
+    replyChat();
+
+    $message = app(SendAttachment::class)->handle(answerable(), chatUpload(fileHeader('pdf'), str_repeat('ñ', 300).'.pdf'), null, User::factory()->create()->id);
+
+    expect(mb_strlen($message->file_name ?? ''))->toBe(255);
 });

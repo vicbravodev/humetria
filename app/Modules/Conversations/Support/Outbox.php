@@ -11,12 +11,16 @@ use App\Modules\Conversations\Enums\SendKind;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -64,7 +68,8 @@ final readonly class Outbox
         try {
             $outcome = match ($message->type) {
                 MessageType::Template => $this->chat->template($conversation->phone, $message->template ?? '', [$conversation->contact_name, $conversation->company], $message->id),
-                default => $this->chat->text($conversation->phone, $message->body ?? '', $message->id),
+                MessageType::Text => $this->chat->text($conversation->phone, $message->body ?? '', $message->id),
+                default => $this->sendFile($conversation, $message),
             };
         } catch (Throwable $e) {
             // Whether it reached the person is unknown: failed, never pending (a pending one counts as sent), so only by hand.
@@ -77,6 +82,29 @@ final readonly class Outbox
         $this->keep($message->id, $outcome);
 
         Log::info($event.($outcome->isAccepted() ? 'sent' : 'failed'), [...$context, 'cause' => $outcome->cause?->value]);
+    }
+
+    /** The chat takes only a local file: the kept one is copied to a temporary file that never stays. */
+    private function sendFile(Conversation $conversation, ConversationMessage $message): SendOutcome
+    {
+        $temporary = sys_get_temp_dir().'/conversation-send-'.Str::uuid()->toString();
+        $stream = Storage::disk($message->file_disk ?? '')->readStream($message->file_path ?? '');
+
+        try {
+            if ($stream === null || file_put_contents($temporary, $stream) === false) {
+                throw new RuntimeException('The file of the message could not be read from its disk.');
+            }
+
+            return $this->chat->media($conversation->phone, new ChatMediaFile($temporary, $message->file_mime ?? '', $message->file_name ?? '', $message->file_size ?? 0), $message->id, $message->body);
+        } finally {
+            if ($stream !== null) {
+                fclose($stream);
+            }
+
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
     }
 
     /**
