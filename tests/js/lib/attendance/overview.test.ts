@@ -7,6 +7,7 @@ import {
     overviewQuery,
     overviewRibbon,
     weekBadge,
+    weekLinkLabel,
     weekNotes,
 } from '@/lib/attendance/overview';
 
@@ -131,5 +132,20 @@ describe("days away in RH's overview", () => {
         expect(absentNote([])).toBeNull();
         expect(absentNote([1])).toBe('Ausente 1 día');
         expect(absentNote([1, 2, 6])).toBe('Ausente 3 días');
+    });
+});
+
+describe('weekLinkLabel: a week named by its days', () => {
+    it('names the month once when the week is in one month', () => {
+        expect(weekLinkLabel('2026-11-16')).toBe('Semana del 16 al 22 de nov');
+    });
+
+    it('names both months when it crosses into the next', () => {
+        expect(weekLinkLabel('2026-11-30')).toBe(
+            'Semana del 30 de nov al 6 de dic',
+        );
+        expect(weekLinkLabel('2026-12-28')).toBe(
+            'Semana del 28 de dic al 3 de ene',
+        );
     });
 });

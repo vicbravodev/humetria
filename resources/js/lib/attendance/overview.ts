@@ -114,3 +114,30 @@ export function absentNote(absentDays: readonly number[]): string | null {
 
     return `Ausente ${absentDays.length} ${absentDays.length === 1 ? 'día' : 'días'}`;
 }
+
+const SHORT_MONTHS = [
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
+];
+
+/** «Semana del 16 al 22 de nov», «Semana del 30 de nov al 6 de dic», from its Monday (Y-m-d), read as a calendar date. */
+export function weekLinkLabel(monday: string): string {
+    const [year = 0, month = 1, day = 1] = monday.split('-').map(Number);
+    const from = new Date(Date.UTC(year, month - 1, day));
+    const to = new Date(Date.UTC(year, month - 1, day + 6));
+    const name = (date: Date): string => SHORT_MONTHS[date.getUTCMonth()] ?? '';
+
+    return from.getUTCMonth() === to.getUTCMonth()
+        ? `Semana del ${from.getUTCDate()} al ${to.getUTCDate()} de ${name(to)}`
+        : `Semana del ${from.getUTCDate()} de ${name(from)} al ${to.getUTCDate()} de ${name(to)}`;
+}
