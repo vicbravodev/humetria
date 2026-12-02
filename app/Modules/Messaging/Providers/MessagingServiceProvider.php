@@ -11,11 +11,14 @@ use App\Modules\Messaging\Contracts\DeliveryOutcomes;
 use App\Modules\Messaging\Contracts\DeliverySummary;
 use App\Modules\Messaging\Contracts\PlatformDeliveries;
 use App\Modules\Messaging\Contracts\TemplateCatalog;
+use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Contracts\WhatsAppGateway;
 use App\Modules\Messaging\Support\ChannelDeliveryTallies;
 use App\Modules\Messaging\Support\ChannelRules;
+use App\Modules\Messaging\Support\CloudApiWhatsAppChat;
 use App\Modules\Messaging\Support\CloudApiWhatsAppGateway;
 use App\Modules\Messaging\Support\DeliveryLedger;
+use App\Modules\Messaging\Support\NullWhatsAppChat;
 use App\Modules\Messaging\Support\NullWhatsAppGateway;
 use App\Modules\Messaging\Support\PlatformTraffic;
 use App\Modules\Messaging\Support\TemplateRegistry;
@@ -43,6 +46,7 @@ final class MessagingServiceProvider extends ServiceProvider
         $this->app->bind(ChannelConsent::class, fn (Application $app): ChannelRules => $app->make(ChannelRules::class));
         $this->app->bind(ChannelPicker::class, fn (Application $app): ChannelRules => $app->make(ChannelRules::class));
         $this->app->bind(WhatsAppGateway::class, config()->boolean('whatsapp.enabled') ? CloudApiWhatsAppGateway::class : NullWhatsAppGateway::class);
+        $this->app->bind(WhatsAppChat::class, config()->boolean('whatsapp.enabled') ? CloudApiWhatsAppChat::class : NullWhatsAppChat::class);
     }
 
     public function boot(): void

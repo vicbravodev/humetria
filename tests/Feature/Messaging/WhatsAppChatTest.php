@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\FailureCause;
+use App\Modules\Messaging\Data\SendOutcome;
+use App\Modules\Messaging\Models\OptOut;
+use App\Modules\Messaging\Models\Pause;
+use App\Modules\Messaging\Providers\MessagingServiceProvider;
+use App\Modules\Messaging\Support\CloudApiWhatsAppChat;
+use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use App\Modules\Messaging\Support\MetaCloudApi;
+use App\Modules\Messaging\Support\NullWhatsAppChat;
+use App\Modules\Messaging\Support\PhoneForMeta;
+use App\Modules\Messaging\Support\RecipientHash;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+mutates(CloudApiWhatsAppChat::class, MetaCloudApi::class, NullWhatsAppChat::class, FakeWhatsAppChat::class, PhoneForMeta::class, MessagingServiceProvider::class);
+
+function cloudChat(): CloudApiWhatsAppChat
+{
+    config([
+        'whatsapp.enabled' => true,
+        'whatsapp.paused' => false,
+        'whatsapp.base_url' => 'https://graph.example.test',
+        'whatsapp.api_version' => 'v99.0',
+        'whatsapp.phone_number_id' => '1234567890',
+        'whatsapp.access_token' => 'the-access-token',
+        'whatsapp.timeout_seconds' => 3,
+        'messaging.recipient_keys' => [1 => base64_encode('a-key')],
+    ]);
+
+    return app(CloudApiWhatsAppChat::class);
+}
+
+function acceptedByMeta(string $id = 'wamid.ABC', string $waId = '5218112345678'): void
+{
+    Http::preventStrayRequests();
+    Http::fake(['*' => Http::response(['contacts' => [['input' => '528112345678', 'wa_id' => $waId]], 'messages' => [['id' => $id]]], 200)]);
+}
+
+it('writes any valid number as Meta takes it: a Mexican one as 52 and ten digits, another one with its country', function (?string $stored, ?string $expected): void {
+    expect((new PhoneForMeta)->toMetaInternational($stored))->toBe($expected);
+})->with([
+    'null' => [null, null],
+    'not a number' => ['abc', null],
+    'Mexico' => ['+528186875767', '528186875767'],
+    'the old 521 form' => ['+5218186875767', '528186875767'],
+    'the United States' => ['+14155552671', '14155552671'],
+    'Spain' => ['+34612345678', '34612345678'],
+    'too short' => ['+52818687', null],
+]);
+
+it('sends a demo template with its named parameters and our message id as callback data', function (): void {
+    acceptedByMeta();
+
+    $outcome = cloudChat()->template('+528112345678', 'demo_followup_v1', ['Ana', 'Acme'], 'message-uuid');
+
+    expect($outcome->isAccepted())->toBeTrue()
+        ->and($outcome->providerMessageId)->toBe('wamid.ABC')
+        ->and($outcome->recipientWaId)->toBe('5218112345678');
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://graph.example.test/v99.0/1234567890/messages'
+        && $request->hasHeader('Authorization', 'Bearer the-access-token')
+        && $request->data() === [
+            'messaging_product' => 'whatsapp',
+            'to' => '528112345678',
+            'type' => 'template',
+            'biz_opaque_callback_data' => 'message-uuid',
+            'template' => [
+                'name' => 'demo_followup_v1',
+                'language' => ['code' => 'es_MX'],
+                'components' => [['type' => 'body', 'parameters' => [
+                    ['type' => 'text', 'parameter_name' => 'nombre', 'text' => 'Ana'],
+                    ['type' => 'text', 'parameter_name' => 'empresa', 'text' => 'Acme'],
+                ]]],
+            ],
+        ]);
+});
+
+it('sends a free text with our message id as callback data', function (): void {
+    acceptedByMeta('wamid.TXT');
+
+    $outcome = cloudChat()->text('+528112345678', 'Hola, ¿te acomoda el jueves?', 'message-uuid');
+
+    expect($outcome->providerMessageId)->toBe('wamid.TXT');
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://graph.example.test/v99.0/1234567890/messages'
+        && $request->data() === [
+            'messaging_product' => 'whatsapp',
+            'to' => '528112345678',
+            'type' => 'text',
+            'biz_opaque_callback_data' => 'message-uuid',
+            'text' => ['body' => 'Hola, ¿te acomoda el jueves?'],
+        ]);
+});
+
+it('writes to a phone outside Mexico', function (): void {
+    acceptedByMeta(waId: '14155552671');
+
+    $outcome = cloudChat()->text('+14155552671', 'Hello', 'message-uuid');
+
+    expect($outcome->isAccepted())->toBeTrue()->and($outcome->recipientWaId)->toBe('14155552671');
+    Http::assertSent(fn (Request $request): bool => $request->data()['to'] === '14155552671');
+});
+
+it('sends nothing to a phone that is not a number', function (): void {
+    Http::preventStrayRequests();
+    Http::fake();
+
+    expect(cloudChat()->text('not a phone', 'Hola', 'message-uuid')->cause)->toBe(FailureCause::NoWhatsappAccount);
+    Http::assertNothingSent();
+});
+
+it('answers each Meta error with its cause', function (int $status, array|string $body, FailureCause $cause): void {
+    Http::fake(['*' => Http::response($body, $status)]);
+
+    expect(cloudChat()->text('+528112345678', 'Hola', 'message-uuid')->cause)->toBe($cause);
+})->with([
+    'outside the window' => [400, ['error' => ['code' => 131047]], FailureCause::OutsideWindow],
+    'rate limit by status' => [429, ['error' => ['code' => 4242]], FailureCause::RateLimited],
+    'no code, server status' => [502, 'bad gateway', FailureCause::ServerError],
+    'accepted without an id' => [200, ['messages' => []], FailureCause::ServerError],
+    'accepted with an empty id' => [200, ['messages' => [['id' => '']]], FailureCause::ServerError],
+]);
+
+it('answers timed_out when the connection fails, since it cannot know whether the message left', function (): void {
+    Http::fake(fn (): never => throw new ConnectionException('timeout'));
+
+    expect(cloudChat()->template('+528112345678', 'demo_resume_v1', ['Ana', 'Acme'], 'message-uuid')->cause)->toBe(FailureCause::TimedOut);
+});
+
+it('accepts without a wa_id when Meta does not give one', function (): void {
+    Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.ABC']]], 200)]);
+
+    $outcome = cloudChat()->text('+528112345678', 'Hola', 'message-uuid');
+
+    expect($outcome->providerMessageId)->toBe('wamid.ABC')->and($outcome->recipientWaId)->toBeNull();
+});
+
+it('marks a message as read in WhatsApp', function (): void {
+    acceptedByMeta();
+
+    cloudChat()->markRead('wamid.IN');
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://graph.example.test/v99.0/1234567890/messages'
+        && $request->hasHeader('Authorization', 'Bearer the-access-token')
+        && $request->data() === ['messaging_product' => 'whatsapp', 'status' => 'read', 'message_id' => 'wamid.IN']);
+});
+
+it('never throws nor logs when marking read fails', function (): void {
+    $logged = [];
+    Log::listen(function (MessageLogged $entry) use (&$logged): void {
+        $logged[] = $entry->message;
+    });
+    Http::fake(['*' => Http::sequence()->push(['error' => ['code' => 100]], 400)->pushFailedConnection()]);
+    $chat = cloudChat();
+
+    $chat->markRead('wamid.IN');
+    $chat->markRead('wamid.IN');
+
+    Http::assertSentCount(2);
+    expect($logged)->toBe([]);
+});
+
+it('is available only while the function is on and no pause is open', function (): void {
+    $chat = cloudChat();
+
+    expect($chat->available())->toBeTrue();
+
+    config(['whatsapp.paused' => true]);
+    expect($chat->available())->toBeFalse();
+
+    config(['whatsapp.paused' => false]);
+    Pause::query()->create(['reason' => 'failure_rate', 'started_at' => now()]);
+    expect($chat->available())->toBeFalse();
+});
+
+it('says a phone opted out when any opt-out of it stands, for every company or for one', function (): void {
+    $chat = cloudChat();
+    $hashes = app(RecipientHash::class);
+
+    expect($chat->optedOut('+528112345678'))->toBeFalse();
+
+    OptOut::factory()->global()->create(['recipient_hash' => $hashes->current('+528112345678')['hash']]);
+    OptOut::factory()->create(['recipient_hash' => $hashes->current('+528187654321')['hash']]);
+
+    expect($chat->optedOut('+528112345678'))->toBeTrue()
+        ->and($chat->optedOut('+5218112345678'))->toBeTrue()
+        ->and($chat->optedOut('+528187654321'))->toBeTrue()
+        ->and($chat->optedOut('+528100000000'))->toBeFalse()
+        ->and($chat->optedOut('not a phone'))->toBeFalse();
+});
+
+it('says whether a template may go out', function (): void {
+    $chat = cloudChat();
+    config(['whatsapp.templates.enabled' => ['demo_resume_v1']]);
+
+    expect($chat->templateEnabled('demo_resume_v1'))->toBeTrue()
+        ->and($chat->templateEnabled('demo_followup_v1'))->toBeFalse()
+        ->and($chat->templateEnabled('not_a_template'))->toBeFalse();
+});
+
+it('binds the null chat while the function is off and the Cloud API one when on', function (): void {
+    expect(app(WhatsAppChat::class))->toBeInstanceOf(NullWhatsAppChat::class);
+
+    config(['whatsapp.enabled' => true, 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    app()->forgetInstance(WhatsAppChat::class);
+    (new MessagingServiceProvider(app()))->register();
+
+    expect(app(WhatsAppChat::class))->toBeInstanceOf(CloudApiWhatsAppChat::class);
+});
+
+it('offers nothing and sends nothing while the function is off', function (): void {
+    Http::preventStrayRequests();
+    Http::fake();
+    $chat = new NullWhatsAppChat;
+
+    $chat->markRead('wamid.IN');
+
+    expect($chat->available())->toBeFalse()
+        ->and($chat->optedOut('+528112345678'))->toBeFalse()
+        ->and($chat->templateEnabled('demo_followup_v1'))->toBeFalse()
+        ->and($chat->template('+528112345678', 'demo_followup_v1', ['Ana', 'Acme'], 'id')->cause)->toBe(FailureCause::Disabled)
+        ->and($chat->text('+528112345678', 'Hola', 'id')->cause)->toBe(FailureCause::Disabled);
+    Http::assertNothingSent();
+});
+
+it('fakes the chat for the tests: scripted outcomes in order, then accepted, and what it was asked', function (): void {
+    $chat = new FakeWhatsAppChat;
+    $chat->script(SendOutcome::failed(FailureCause::OutsideWindow));
+
+    $first = $chat->text('+528111111111', 'Hola', 'id-1');
+    $second = $chat->template('+528122222222', 'demo_followup_v1', ['Ana', 'Acme'], 'id-2');
+    $third = $chat->text('+528111111111', 'Otra', 'id-3');
+    $chat->markRead('wamid.IN');
+
+    expect($first->cause)->toBe(FailureCause::OutsideWindow)
+        ->and($second->isAccepted())->toBeTrue()
+        ->and($third->providerMessageId)->not->toBe($second->providerMessageId)
+        ->and($chat->sent())->toBe([
+            ['kind' => 'text', 'to' => '+528111111111', 'content' => 'Hola', 'callbackId' => 'id-1'],
+            ['kind' => 'template', 'to' => '+528122222222', 'content' => 'demo_followup_v1', 'callbackId' => 'id-2', 'parameters' => ['Ana', 'Acme']],
+            ['kind' => 'text', 'to' => '+528111111111', 'content' => 'Otra', 'callbackId' => 'id-3'],
+        ])
+        ->and($chat->read())->toBe(['wamid.IN']);
+});
+
+it('fakes the switches the tests turn', function (): void {
+    $chat = new FakeWhatsAppChat;
+
+    expect($chat->available())->toBeTrue()
+        ->and($chat->optedOut('+528111111111'))->toBeFalse()
+        ->and($chat->templateEnabled('demo_followup_v1'))->toBeTrue();
+
+    $chat->available = false;
+    $chat->optedOut = ['+528111111111'];
+    $chat->disabledTemplates = ['demo_followup_v1'];
+
+    expect($chat->available())->toBeFalse()
+        ->and($chat->optedOut('+528111111111'))->toBeTrue()
+        ->and($chat->optedOut('+528122222222'))->toBeFalse()
+        ->and($chat->templateEnabled('demo_followup_v1'))->toBeFalse()
+        ->and($chat->templateEnabled('demo_resume_v1'))->toBeTrue();
+});
