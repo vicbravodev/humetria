@@ -6,6 +6,7 @@ use App\Modules\Messaging\Actions\HandleMetaEvents;
 use App\Modules\Messaging\Actions\LiftOptOut;
 use App\Modules\Messaging\Actions\RecordOptOut;
 use App\Modules\Messaging\Actions\ReplayOrphanEvents;
+use App\Modules\Messaging\Actions\WatchFailures;
 use App\Modules\Messaging\Contracts\ChannelConsent;
 use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Messaging\Contracts\ChatInbox;
@@ -16,6 +17,7 @@ use App\Modules\Messaging\Data\ChatTraffic;
 use App\Modules\Messaging\Data\InboundChatMessage;
 use App\Modules\Messaging\Jobs\SendWhatsAppServiceReply;
 use App\Modules\Messaging\Models\OptOut;
+use App\Modules\Messaging\Models\Pause;
 use App\Modules\Messaging\Models\WebhookEvent;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
 use App\Modules\Messaging\Support\ChannelRules;
@@ -25,6 +27,7 @@ use App\Modules\Messaging\Support\PlatformTraffic;
 use App\Modules\Messaging\Support\RecipientHash;
 use App\Modules\Messaging\Support\TemplateButton;
 use App\Modules\Tenancy\Models\Tenant;
+use Database\Factories\Messaging\DeliveryEventFactory;
 use Database\Factories\Messaging\DeliveryFactory;
 use Database\Factories\Messaging\OptOutFactory;
 use Database\Factories\Messaging\WebhookEventFactory;
@@ -36,7 +39,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-mutates(HandleMetaEvents::class, ReplayOrphanEvents::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
+mutates(HandleMetaEvents::class, ReplayOrphanEvents::class, WatchFailures::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
 
 /** A ChatInbox that answers what it is told and remembers what it was offered, and at which transaction level. */
 final class RecordingChatInbox implements ChatInbox
@@ -73,8 +76,12 @@ final class RecordingChatInbox implements ChatInbox
         return $this->mine;
     }
 
+    public ?DateTimeInterface $since = null;
+
     public function trafficSince(DateTimeInterface $since): ChatTraffic
     {
+        $this->since = $since;
+
         return $this->traffic;
     }
 
@@ -483,3 +490,32 @@ it('still discards an old orphan that is not of a conversation', function (): vo
         ->and($orphan->refresh()->processed_at)->not->toBeNull()
         ->and($young->refresh()->processed_at)->toBeNull();
 });
+
+/** The automatic pause with its thresholds: 5 % of at least 50 messages in the last hour; `$notices` sent by the companies. */
+function pauseWith(ChatTraffic $chat, int $notices = 0): RecordingChatInbox
+{
+    test()->travelTo('2027-03-15 12:00:00');
+    config(['whatsapp.enabled' => true, 'whatsapp.paused' => false, 'whatsapp.auto_pause' => ['failure_rate_percent' => 5, 'minimum_messages' => 50, 'window_minutes' => 60]]);
+
+    foreach ($notices > 0 ? range(1, $notices) : [] as $ignored) {
+        DeliveryEventFactory::new()->create(['delivery_id' => DeliveryFactory::new()->create()->id, 'status' => 'sent', 'occurred_at' => now()->subMinutes(30)]);
+    }
+
+    $inbox = new RecordingChatInbox(traffic: $chat);
+    app()->instance(ChatInbox::class, $inbox);
+
+    return $inbox;
+}
+
+it('counts the messages of the conversations towards the automatic pause: the number is the same', function (ChatTraffic $chat, int $notices, bool $pauses): void {
+    $inbox = pauseWith($chat, $notices);
+
+    expect(app(WatchFailures::class)->handle())->toBe($pauses)
+        ->and(Pause::query()->count())->toBe($pauses ? 1 : 0)
+        ->and($inbox->since?->format('c'))->toBe('2027-03-15T11:00:00+00:00');
+})->with([
+    '49 notices and 1 conversation message, 3 of it blocked' => [new ChatTraffic(1, 3), 49, true],
+    '49 notices and no conversation message, 3 blocked' => [new ChatTraffic(0, 3), 49, false],
+    '50 conversation messages, 3 blocked (6 %)' => [new ChatTraffic(50, 3), 0, true],
+    '50 conversation messages, 2 blocked (4 %)' => [new ChatTraffic(50, 2), 0, false],
+]);
