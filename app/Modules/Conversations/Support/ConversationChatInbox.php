@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Conversations\Support;
 
+use App\Modules\Conversations\Actions\ApplyMessageStatus;
 use App\Modules\Conversations\Actions\ReceiveMessage;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Storage;
 /** The conversations as the inbox of the number: what Messaging offers them, the traffic they add to the pause and the ARCO delete. */
 final readonly class ConversationChatInbox implements ChatInbox
 {
-    public function __construct(private ReceiveMessage $receive) {}
+    public function __construct(private ReceiveMessage $receive, private ApplyMessageStatus $apply) {}
 
     public function receive(InboundChatMessage $message): ChatReceipt
     {
@@ -31,7 +32,7 @@ final readonly class ConversationChatInbox implements ChatInbox
 
     public function status(ChatStatus $status): bool
     {
-        return false;
+        return $this->apply->handle($status);
     }
 
     /** Sent counts what reached sent or beyond; blocked, the failures Meta pins on the number (spam, ecosystem). */

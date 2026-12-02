@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Conversations\Actions\ApplyMessageStatus;
 use App\Modules\Conversations\Actions\ReceiveMessage;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
@@ -14,17 +15,19 @@ use App\Modules\Conversations\Support\ConversationChatInbox;
 use App\Modules\Messaging\Contracts\ChatInbox;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatReceipt;
+use App\Modules\Messaging\Data\ChatStatus;
 use App\Modules\Messaging\Data\ChatTraffic;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InboundChatMessage;
 use App\Modules\Messaging\Data\SendOutcome;
+use App\Modules\Messaging\Models\WebhookEvent;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-mutates(ReceiveMessage::class, ConversationChatInbox::class, ConversationsServiceProvider::class, SendAutoReply::class);
+mutates(ApplyMessageStatus::class, ReceiveMessage::class, ConversationChatInbox::class, ConversationsServiceProvider::class, SendAutoReply::class);
 
 beforeEach(function (): void {
     config(['whatsapp.app_secrets' => [META_SECRET], 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
@@ -314,4 +317,83 @@ it('works the queue of the conversations on the long connection, in every enviro
     foreach (['production', 'staging', 'local'] as $environment) {
         expect(config("horizon.environments.{$environment}"))->toHaveKey('supervisor-conversations');
     }
+});
+
+/** A message the staff sent, as its job left it. */
+function sentByStaff(MessageStatus $status = MessageStatus::Sent, ?string $wamid = 'wamid.OUT'): ConversationMessage
+{
+    return ConversationMessage::factory()->for(prospect())->create(['direction' => MessageDirection::Outbound, 'status' => $status, 'provider_message_id' => $wamid]);
+}
+
+/** @return array<string, mixed> */
+function inboxStatus(string $status, string $wamid = 'wamid.OUT', ?string $callback = null, string $timestamp = '1795000100'): array
+{
+    $raw = ['id' => $wamid, 'status' => $status, 'timestamp' => $timestamp, 'recipient_id' => '5218186875767'];
+
+    return ['entry' => [['changes' => [['field' => 'messages', 'value' => ['statuses' => [$callback === null ? $raw : [...$raw, 'biz_opaque_callback_data' => $callback]]]]]]]];
+}
+
+function chatStatus(string $status, string $wamid = 'wamid.OUT', ?string $callback = null, ?FailureCause $cause = null): ChatStatus
+{
+    return new ChatStatus($wamid, $callback, $status, 1_795_000_100, $cause?->value);
+}
+
+it('places a status that arrives before the id by the id of ours it carries, keeps the id, and leaves nothing in Messaging', function (): void {
+    $message = sentByStaff(MessageStatus::Pending, null);
+
+    postMeta(inboxStatus('sent', callback: $message->id))->assertOk();
+    postMeta(inboxStatus('delivered'))->assertOk();
+
+    expect($message->refresh()->provider_message_id)->toBe('wamid.OUT')
+        ->and($message->status)->toBe(MessageStatus::Delivered)
+        ->and(WebhookEvent::query()->count())->toBe(0);
+});
+
+it('only moves a status forward, and answers that the message is its even when nothing changes', function (MessageStatus $from, string $to, MessageStatus $expected): void {
+    $message = sentByStaff($from);
+
+    expect(app(ChatInbox::class)->status(chatStatus($to)))->toBeTrue()
+        ->and($message->refresh()->status)->toBe($expected);
+})->with([
+    'pending → sent' => [MessageStatus::Pending, 'sent', MessageStatus::Sent],
+    'sent → delivered' => [MessageStatus::Sent, 'delivered', MessageStatus::Delivered],
+    'sent → read' => [MessageStatus::Sent, 'read', MessageStatus::Read],
+    'delivered → read' => [MessageStatus::Delivered, 'read', MessageStatus::Read],
+    'delivered, sent again' => [MessageStatus::Delivered, 'sent', MessageStatus::Delivered],
+    'read, delivered late' => [MessageStatus::Read, 'delivered', MessageStatus::Read],
+    'read, read again' => [MessageStatus::Read, 'read', MessageStatus::Read],
+    'failed, delivered late' => [MessageStatus::Failed, 'delivered', MessageStatus::Failed],
+    'sent, a status it does not know' => [MessageStatus::Sent, 'deleted', MessageStatus::Sent],
+]);
+
+it('fails a message with its cause only while it is not delivered', function (MessageStatus $from, MessageStatus $expected, ?FailureCause $cause): void {
+    $message = sentByStaff($from);
+
+    expect(app(ChatInbox::class)->status(chatStatus('failed', cause: FailureCause::SpamLimited)))->toBeTrue()
+        ->and($message->refresh()->status)->toBe($expected)
+        ->and($message->failure_cause)->toBe($cause);
+})->with([
+    'pending' => [MessageStatus::Pending, MessageStatus::Failed, FailureCause::SpamLimited],
+    'sent' => [MessageStatus::Sent, MessageStatus::Failed, FailureCause::SpamLimited],
+    'delivered' => [MessageStatus::Delivered, MessageStatus::Delivered, null],
+    'read' => [MessageStatus::Read, MessageStatus::Read, null],
+]);
+
+it('does not claim a status of a message that is not one of its', function (): void {
+    $message = sentByStaff();
+    $inbox = app(ChatInbox::class);
+
+    expect($inbox->status(chatStatus('delivered', 'wamid.OTHER')))->toBeFalse()
+        ->and($inbox->status(chatStatus('delivered', 'wamid.OTHER', 'not-a-uuid')))->toBeFalse()
+        ->and($inbox->status(chatStatus('delivered', 'wamid.OTHER', '2b0f1c9e-4c8d-4a5e-9f3a-1d2e3f4a5b6c')))->toBeFalse()
+        ->and($message->refresh()->status)->toBe(MessageStatus::Sent);
+});
+
+it('keeps the id a message already has when a status by our id names another', function (): void {
+    $message = sentByStaff();
+
+    app(ChatInbox::class)->status(chatStatus('delivered', 'wamid.OTHER', $message->id));
+
+    expect($message->refresh()->provider_message_id)->toBe('wamid.OUT')
+        ->and($message->status)->toBe(MessageStatus::Delivered);
 });
