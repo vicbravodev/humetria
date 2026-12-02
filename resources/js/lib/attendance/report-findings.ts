@@ -87,3 +87,21 @@ export function confirmedHint(confirmed: number, days: number): string {
         ? 'Sin días en el periodo'
         : `${confirmed} de ${days} días`;
 }
+
+/** « Aparte, 3 días de vacaciones y 1 de permiso.»: the days away of the period, not among the days with marks (6.1). */
+export function awayDays({
+    vacationDays,
+    leaveDays,
+}: Pick<ReportSummary, 'vacationDays' | 'leaveDays'>): string {
+    const days = (count: number) => `${count} ${count === 1 ? 'día' : 'días'}`;
+
+    if (leaveDays === 0) {
+        return vacationDays === 0
+            ? ''
+            : ` Aparte, ${days(vacationDays)} de vacaciones.`;
+    }
+
+    return vacationDays === 0
+        ? ` Aparte, ${days(leaveDays)} de permiso.`
+        : ` Aparte, ${days(vacationDays)} de vacaciones y ${leaveDays} de permiso.`;
+}

@@ -21,6 +21,9 @@ final class PrintableReport
 
     private const array DECISIONS = ['verified' => 'verificada', 'incorrect' => 'marcada como incorrecta'];
 
+    /** A day away in a word, never the type of the leave (C-22). */
+    private const array ABSENCES = ['vacation' => 'Vacaciones', 'leave' => 'Permiso'];
+
     /** «25 ene 2027 al 31 ene 2027». */
     public static function period(CarbonImmutable $from, CarbonImmutable $to): string
     {
@@ -109,14 +112,19 @@ final class PrintableReport
     }
 
     /**
-     * @param  list<AuthorityRow>  $rows
-     * @return array{days: string, worked: string, ordinary: string, double: string, triple: string, confirmed: string, confirmedPercent: string, extra: string}
+     * Of the days with a record: a day away with nothing marked nor corrected is neither a day of the period nor one waiting
+     * for an answer; the days away, worked or not, are counted apart (criterio 6.1).
+     *
+     * @param  list<AuthorityRow>  $all
+     * @return array{days: string, worked: string, ordinary: string, double: string, triple: string, confirmed: string, confirmedPercent: string, extra: string, vacation: string, leave: string}
      */
-    private static function totals(array $rows): array
+    private static function totals(array $all): array
     {
+        $rows = array_values(array_filter($all, fn (AuthorityRow $row): bool => ! self::onlyAway($row)));
         /** @param callable(AuthorityRow): int $minutes */
         $sum = fn (callable $minutes): int => array_sum(array_map($minutes, $rows));
         $confirmed = count(array_filter($rows, fn (AuthorityRow $row): bool => $row->confirmation === 'confirmado'));
+        $away = fn (string $kind): string => self::counted(count(array_filter($all, fn (AuthorityRow $row): bool => $row->absence === $kind)), 'día', 'días');
 
         return [
             'days' => self::counted(count($rows), 'día', 'días'),
@@ -127,7 +135,21 @@ final class PrintableReport
             'confirmed' => "{$confirmed} de ".count($rows),
             'confirmedPercent' => ($rows === [] ? 0 : (int) round($confirmed * 100 / count($rows))).' %',
             'extra' => self::duration($sum(fn (AuthorityRow $row): int => $row->doubleMinutes + $row->tripleMinutes)),
+            'vacation' => $away('vacation'),
+            'leave' => $away('leave'),
         ];
+    }
+
+    /** «Vacaciones» or «Permiso»; null on a day the person was not away. */
+    private static function away(AuthorityRow $row): ?string
+    {
+        return self::ABSENCES[$row->absence ?? ''] ?? null;
+    }
+
+    /** A day of vacations or a leave with nothing marked nor corrected in it: only the reason the person did not mark. */
+    private static function onlyAway(AuthorityRow $row): bool
+    {
+        return $row->absence !== null && $row->marks === [] && $row->corrections === [];
     }
 
     private static function counted(int $count, string $one, string $many): string
@@ -153,6 +175,8 @@ final class PrintableReport
             'double' => self::duration($row->doubleMinutes),
             'triple' => self::duration($row->tripleMinutes),
             'evidence' => $row->evidence,
+            // «Vacaciones» or «Permiso» in place of la línea del día, on a day with nothing else to show.
+            'absence' => self::onlyAway($row) ? self::away($row) : null,
             'answer' => self::ANSWERS[$row->confirmation] ?? $row->confirmation,
             'notes' => self::notes($row, $saidAbove),
         ];
@@ -165,7 +189,8 @@ final class PrintableReport
     private static function notes(AuthorityRow $row, array $saidAbove): array
     {
         return [
-            ...($row->absence === null ? [] : [$row->absence]),
+            // Said in place of la línea del día when the day holds nothing else.
+            ...(self::away($row) === null || self::onlyAway($row) ? [] : [self::away($row)]),
             ...($row->lateMinutes === null || $row->lateMinutes === 0 ? [] : ['Retardo de '.self::duration($row->lateMinutes)]),
             ...($row->restDayMinutes === 0 ? [] : ['Trabajo en día de descanso: '.self::duration($row->restDayMinutes)]),
             ...$row->corrections,

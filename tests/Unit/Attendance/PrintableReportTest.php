@@ -31,3 +31,40 @@ it('keeps a notice of one or two days on its own lines', function (): void {
     expect($report['people'][0]['recurring'])->toBe([])
         ->and($report['people'][0]['days'][1]['notes'])->toBe(['Aviso']);
 });
+
+/** A day away with nothing marked nor corrected (criterio 6.1, #240): no hours, no evidence, no answer of its own. */
+function awayRow(string $date, string $kind, string $confirmation = ''): AuthorityRow
+{
+    return new AuthorityRow('p1', 'Ana López', 'Operadora', $date, null, null, null, 0, 0, 0, 0, 0, 0, '', [], $confirmation, '', [], absence: $kind);
+}
+
+it('counts a day away apart: neither among the days worked nor among those waiting for an answer (criterio 6.1)', function (): void {
+    $report = PrintableReport::of([
+        sheetRow('2027-01-25', []),
+        awayRow('2027-01-26', 'vacation'),
+        awayRow('2027-01-27', 'vacation', 'confirmado'),
+        awayRow('2027-01-28', 'leave'),
+    ]);
+
+    expect($report['totals'])->toMatchArray(['days' => '1 día', 'confirmed' => '1 de 1', 'confirmedPercent' => '100 %', 'vacation' => '2 días', 'leave' => '1 día'])
+        ->and($report['people'][0]['totals'])->toMatchArray(['days' => '1 día', 'confirmed' => '1 de 1', 'vacation' => '2 días', 'leave' => '1 día']);
+});
+
+it('says Vacaciones or Permiso on a day away, with no hours, evidence nor answer of its own, never the raw kind', function (): void {
+    $days = PrintableReport::of([awayRow('2027-01-26', 'vacation'), awayRow('2027-01-27', 'leave'), awayRow('2027-01-28', 'leave', 'objetada')])['people'][0]['days'];
+
+    expect($days[0])->toMatchArray(['absence' => 'Vacaciones', 'start' => '—', 'end' => '—', 'worked' => '—', 'evidence' => '', 'answer' => '', 'notes' => []])
+        ->and($days[1])->toMatchArray(['absence' => 'Permiso', 'answer' => ''])
+        // A day away in a week that has its answer carries it.
+        ->and($days[2]['answer'])->toBe('Objetada')
+        ->and(json_encode($days, JSON_THROW_ON_ERROR))->not->toContain('vacation')->not->toContain('"leave"');
+});
+
+it('keeps a day worked while away as a day worked, saying it was away', function (): void {
+    $worked = new AuthorityRow('p1', 'Ana López', 'Operadora', '2027-01-26', '08:00', '12:00', '2027-01-26', 0, 240, 240, 0, 0, 0, 'Fuerte', [], 'sin confirmar', '', ['Marcó durante una ausencia'], absence: 'leave', marks: [['id' => 'm1', 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00'], ['id' => 'm2', 'type' => 'end', 'date' => '2027-01-26', 'time' => '12:00']]);
+    $report = PrintableReport::of([$worked]);
+
+    expect($report['totals'])->toMatchArray(['days' => '1 día', 'confirmed' => '0 de 1', 'leave' => '1 día'])
+        ->and($report['people'][0]['days'][0])->toMatchArray(['absence' => null, 'evidence' => 'Fuerte'])
+        ->and($report['people'][0]['days'][0]['notes'])->toContain('Permiso');
+});

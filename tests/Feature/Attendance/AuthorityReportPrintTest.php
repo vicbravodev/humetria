@@ -179,3 +179,22 @@ it('keeps Humetría\'s accent and shows no logo while the company has none', fun
         ->not->toContain('<img class="logo"')
         ->not->toContain('--primary-foreground');
 });
+
+it('prints each day away as Vacaciones or Permiso, with no times, hours nor evidence, and counts them apart (criterio 6.1)', function (): void {
+    $maternity = App\Modules\Leave\Models\LeaveType::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Maternidad']);
+    App\Modules\Leave\Models\LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-26', 'ends_on' => '2027-01-27', 'working_days' => 2]);
+    App\Modules\Leave\Models\LeaveRequest::factory()->ofType($maternity)->approved()->create(['employee_id' => $this->ana->id, 'starts_on' => '2027-01-28', 'ends_on' => '2027-01-28', 'working_days' => 1]);
+
+    $sheet = $this->actingAs($this->hr)->get(printUrl($this))->assertOk()
+        ->assertSee('mar 26 ene')
+        ->assertSee('jue 28 ene')
+        ->assertSeeInOrder(['mar 26 ene', 'Vacaciones', 'mié 27 ene', 'Vacaciones', 'jue 28 ene', 'Permiso'])
+        ->assertSee('2 días de vacaciones')
+        ->assertSee('1 día de permiso')
+        ->assertDontSee('Maternidad')
+        ->assertDontSee('— – —')
+        ->getContent();
+
+    // One day worked, unanswered: the days away are no days of the period nor wait for an answer.
+    expect($sheet)->toContain('0 de 1')->not->toContain('0 de 4')->not->toContain('>vacation<');
+});

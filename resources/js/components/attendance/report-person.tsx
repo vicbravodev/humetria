@@ -11,6 +11,7 @@ import {
 import { lateCount } from '@/lib/attendance/late';
 import {
     hasDayInProgress,
+    personDays,
     personHours,
     personNotices,
 } from '@/lib/attendance/report-person';
@@ -32,7 +33,7 @@ export default function ReportPerson({
     const late = lateCount(person.days);
     const weeks = reportWeeks(person.days);
     const open = openWeeks(weeks);
-    const days = `${person.days.length} ${person.days.length === 1 ? 'día' : 'días'}`;
+    const days = personDays(person.days);
 
     return (
         <Collapsible

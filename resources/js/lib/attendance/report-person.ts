@@ -37,10 +37,47 @@ export function personRibbon(days: readonly ReportDay[]): RibbonDay[] | null {
     return Array.from({ length: 7 }, (_, index) => {
         const match = days.find(({ date }) => weekday(date) === index);
 
-        return match === undefined
-            ? { worked: 0, overtime: 0 }
-            : { worked: match.workedMinutes, overtime: overtimeOf(match) };
+        if (match === undefined) {
+            return { worked: 0, overtime: 0 };
+        }
+
+        return {
+            worked: match.workedMinutes,
+            overtime: overtimeOf(match),
+            ...((match.absence ?? null) !== null && { absent: true }),
+        };
     });
+}
+
+/** A day of vacations or a leave with nothing marked nor corrected in it: only why the person did not mark (criterio 6.1). */
+export const onlyAway = (day: ReportDay): boolean =>
+    (day.absence ?? null) !== null &&
+    (day.marks ?? []).length === 0 &&
+    day.corrections.length === 0;
+
+const days = (count: number): string =>
+    `${count} ${count === 1 ? 'día' : 'días'}`;
+
+/** «3 días · 2 de vacaciones · 1 de permiso»: the days with a record, and apart the days away with nothing marked. */
+export function personDays(all: readonly ReportDay[]): string {
+    const worked = all.filter((day) => !onlyAway(day)).length;
+    const away = (absence: string, words: string) => ({
+        count: all.filter((day) => onlyAway(day) && day.absence === absence)
+            .length,
+        words,
+    });
+    const parts: string[] = worked > 0 ? [days(worked)] : [];
+
+    for (const { count, words } of [
+        away('vacation', 'de vacaciones'),
+        away('leave', 'de permiso'),
+    ]) {
+        if (count > 0) {
+            parts.push(`${parts.length === 0 ? days(count) : count} ${words}`);
+        }
+    }
+
+    return parts.length === 0 ? days(0) : parts.join(' · ');
 }
 
 /** «45 h» and, apart, «5 h extra» of all the person's days; «Sin horas» when none was worked. */
