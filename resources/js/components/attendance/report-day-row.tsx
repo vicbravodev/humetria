@@ -3,7 +3,7 @@ import ReportDayNotes from '@/components/attendance/report-day-notes';
 import ReportEvidence from '@/components/attendance/report-evidence';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { dayHours, dayTimes } from '@/lib/attendance/report';
+import { dayHours, dayTimes, isAwayOnly } from '@/lib/attendance/report';
 import { lateLabel } from '@/lib/attendance/late';
 import { absenceLabel, dayTitle, duration } from '@/lib/attendance/week-text';
 import type { ReportDay, ReportPerson } from '@/types';
@@ -21,24 +21,45 @@ export default function ReportDayRow({
 }) {
     const late = lateLabel(day.lateMinutes);
     const away = absenceLabel(day.absence ?? null);
+    const title = (
+        <TableCell className="pl-8 font-medium whitespace-normal @max-4xl:w-full">
+            {dayTitle(day.date)}
+        </TableCell>
+    );
+
+    if (isAwayOnly(day)) {
+        return (
+            <TableRow>
+                {title}
+                <TableCell colSpan={5}>
+                    <Badge variant="secondary">{away}</Badge>
+                </TableCell>
+                <TableCell>
+                    <ReportDayActions day={day} person={person} />
+                </TableCell>
+            </TableRow>
+        );
+    }
 
     return (
         <TableRow>
-            <TableCell className="pl-8 font-medium whitespace-nowrap max-md:w-full">
-                {dayTitle(day.date)}
-            </TableCell>
-            <TableCell className="whitespace-nowrap tabular-nums">
+            {title}
+            <TableCell className="whitespace-normal tabular-nums">
                 {dayTimes(day)}
             </TableCell>
             <TableCell className="tabular-nums">
-                <span className="text-muted-foreground md:hidden">Pausas </span>
+                <span className="text-muted-foreground @4xl:hidden print:hidden">
+                    Pausas{' '}
+                </span>
                 {day.breakMinutes === 0 ? '—' : duration(day.breakMinutes)}
             </TableCell>
-            <TableCell className="tabular-nums">{dayHours(day)}</TableCell>
+            <TableCell className="whitespace-normal tabular-nums">
+                {dayHours(day)}
+            </TableCell>
             <TableCell className="whitespace-nowrap">
                 {day.evidence !== '' && <ReportEvidence level={day.evidence} />}
             </TableCell>
-            <TableCell className="min-w-56 whitespace-normal max-md:w-full">
+            <TableCell className="min-w-36 whitespace-normal @max-4xl:w-full">
                 {away !== null && (
                     <Badge variant="secondary" className="mr-1 mb-1">
                         {away}

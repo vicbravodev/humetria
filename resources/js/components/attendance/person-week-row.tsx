@@ -42,7 +42,7 @@ export default function PersonWeekRow({
 
     return (
         <TableRow>
-            <TableCell className="max-md:w-full">
+            <TableCell className="whitespace-normal @max-4xl:w-full">
                 <div className="flex items-center gap-3">
                     <Initials name={person.name} />
                     <div className="flex min-w-0 flex-col">
@@ -72,7 +72,7 @@ export default function PersonWeekRow({
                     </div>
                 </div>
             </TableCell>
-            <TableCell className="min-w-56 whitespace-normal">
+            <TableCell className="min-w-40 whitespace-normal">
                 <PersonWeekNotes
                     person={person}
                     scheduleHref={toSchedule.url}

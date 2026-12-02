@@ -70,7 +70,7 @@ export default function PeopleWeeksTable({
 
     return (
         <>
-            <StackedTable>
+            <StackedTable wide>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Persona</TableHead>

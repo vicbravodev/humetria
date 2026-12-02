@@ -28,7 +28,10 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
     return (
         <>
             <TableRow className="bg-muted hover:bg-muted">
-                <TableCell colSpan={2} className="max-md:w-full">
+                <TableCell
+                    colSpan={2}
+                    className="whitespace-normal @max-4xl:w-full"
+                >
                     <div className="flex items-center gap-3">
                         <Initials name={person.name} />
                         <div className="flex min-w-0 flex-col">
@@ -54,7 +57,7 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
                 </TableCell>
                 <TableCell
                     colSpan={2}
-                    className="whitespace-normal max-md:w-full"
+                    className="whitespace-normal @max-4xl:w-full"
                 >
                     <ReportPersonNotices
                         notices={personNotices(person.days)}

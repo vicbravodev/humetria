@@ -6,6 +6,8 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -252,3 +254,37 @@ it('lets RH correct a mark of a day with no request first, from a phone too', fu
     'light, desktop' => [false, false],
     'dark, phone' => [true, true],
 ]);
+
+/** The report with the worst rows a table has to hold: a week of vacations, and a night into Sunday with its long warning. */
+function crowdedReportPanel(): string
+{
+    [$url, $plant] = reportPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    $carla = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Carla Domínguez Larguísimo Apellido', 'job_title' => 'Supervisora de producción']);
+    LeaveSetting::factory()->create(['tenant_id' => $tenant->id]);
+    LeaveRequest::factory()->approved()->create(['tenant_id' => $tenant->id, 'employee_id' => $carla->id, 'starts_on' => $monday->toDateString(), 'ends_on' => $monday->addDays(4)->toDateString(), 'working_days' => 5]);
+    foreach ([[MarkType::Start, $monday->addDays(5)->setTime(22, 0)], [MarkType::End, $monday->addDays(6)->setTime(6, 0)]] as [$type, $at]) {
+        AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $carla->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $at->utc()]);
+    }
+
+    return "{$url}/attendance/report?center={$plant->id}";
+}
+
+it('reads a day away as its absence alone, with no empty columns around it', function (bool $mobile): void {
+    $url = crowdedReportPanel();
+
+    visitPage('attendance/report', $url, false, $mobile)
+        ->assertSee('Vacaciones')
+        ->assertScript('() => { const days = [...document.querySelectorAll("tbody tr")].filter((row) => row.innerText.includes("Vacaciones")); return days.length === 5 && days.every((row) => !/Sin horas|Sin notas|Pausas|—/.test(row.innerText)); }', true);
+})->with(['desktop' => [false], 'phone' => [true]]);
+
+it('fits the days in the window without scrolling sideways, whatever the sidebar leaves them', function (int $width): void {
+    $url = crowdedReportPanel();
+
+    visit($url)->resize($width, 900)
+        ->assertSee('Carla Domínguez')
+        ->assertScript('() => { const frame = document.querySelector(\'[data-slot="table-container"]\'); return frame.scrollWidth <= frame.clientWidth; }', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertNoJavaScriptErrors();
+})->with([375, 768, 1024, 1280, 1350, 2000]);

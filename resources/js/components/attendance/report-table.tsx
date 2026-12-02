@@ -44,7 +44,7 @@ export default function ReportTable({
     if (people.total > 0) {
         return (
             <>
-                <StackedTable>
+                <StackedTable wide>
                     <TableHeader>
                         <TableRow>
                             <TableHead>Día</TableHead>
@@ -52,7 +52,9 @@ export default function ReportTable({
                             <TableHead>Pausas</TableHead>
                             <TableHead>Horas</TableHead>
                             <TableHead>Evidencia</TableHead>
-                            <TableHead>Correcciones y avisos</TableHead>
+                            <TableHead className="whitespace-normal">
+                                Correcciones y avisos
+                            </TableHead>
                             <TableHead>Semana</TableHead>
                         </TableRow>
                     </TableHeader>
