@@ -160,7 +160,7 @@
                     <span><svg width="22" height="8"><rect class="overtime" x="0.5" y="0.5" width="21" height="6"/></svg> Tiempo extra</span>
                     <span><svg width="22" height="8"><rect class="excess" x="0.5" y="0.5" width="21" height="6"/></svg> Extra de un día de más de 12 h</span>
                     <span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#56635f" stroke-width="1.5" stroke-dasharray="1.5 2"/></svg> Pausa</span>
-                    <span><svg width="22" height="8"><rect width="22" height="7" fill="url(#hatch)"/></svg> Sin marca de fin</span>
+                    <span><svg width="22" height="8"><rect width="22" height="7" fill="url(#hatch)"/></svg> Falta una marca: sin entrada o sin salida</span>
                     <span><svg width="8" height="8"><circle cx="4" cy="4" r="3.25" fill="#14211f"/></svg> Marca</span>
                     <span><svg width="8" height="8"><circle cx="4" cy="4" r="3" fill="#fff" stroke="#14211f" stroke-width="1.5"/></svg> Marca sin conexión</span>
                     <span><svg width="9" height="9"><path d="M4.5 0 9 4.5 4.5 9 0 4.5Z" fill="#14211f"/></svg> Corrección</span>

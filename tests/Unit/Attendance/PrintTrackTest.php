@@ -50,6 +50,24 @@ it('leaves a stretch without an end open', function (): void {
     expect(array_column($track['segments'], 'kind'))->toBe(['open']);
 });
 
+it('leaves the stretch before an end without its start open, ending at that end', function (): void {
+    $track = PrintTrack::of(trackRow([['end', '2027-01-25', '15:00']], worked: 0), ['from' => 420, 'to' => 1140]);
+
+    expect($track['segments'])->toBe([['kind' => 'open', 'x' => 60.67, 'width' => 6.0]]);
+});
+
+it('pairs the marks by what they are when the start is missing: the break is a pause, then work', function (): void {
+    $track = PrintTrack::of(trackRow([['break_start', '2027-01-25', '12:00'], ['break_end', '2027-01-25', '13:00'], ['end', '2027-01-25', '18:00']], worked: 300), ['from' => 420, 'to' => 1140]);
+
+    expect(array_column($track['segments'], 'kind'))->toBe(['open', 'pause', 'worked']);
+});
+
+it('counts the time between an end and the next start as out, not worked', function (): void {
+    $track = PrintTrack::of(trackRow([['start', '2027-01-25', '08:00'], ['end', '2027-01-25', '12:00'], ['start', '2027-01-25', '13:00'], ['end', '2027-01-25', '17:00']], worked: 480), ['from' => 420, 'to' => 1140]);
+
+    expect(array_column($track['segments'], 'kind'))->toBe(['worked', 'pause', 'worked']);
+});
+
 it('gives each mark the shape of how it was made, and the next day past midnight', function (): void {
     $track = PrintTrack::of(trackRow([['start', '2027-01-25', '22:00'], ['end', '2027-01-26', '06:00']]), ['from' => 1260, 'to' => 1860], ['m0' => 'offline', 'm1' => 'correction']);
 

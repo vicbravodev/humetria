@@ -103,6 +103,12 @@ it('draws the line of each day, with a folio traceable in the audit trail', func
         ->not->toContain('style="');
 });
 
+it('says on the key of the sheet that the hatching is a missing mark, the start as well as the end', function (): void {
+    $this->actingAs($this->hr)->get(printUrl($this))
+        ->assertSee('Falta una marca: sin entrada o sin salida')
+        ->assertDontSee('Sin marca de fin</span>', false);
+});
+
 it('gives one person their own sheet, with the hours of each mark on the line', function (): void {
     $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bob Díaz']);
     AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-26 09:00', 'America/Mexico_City')->utc()]);

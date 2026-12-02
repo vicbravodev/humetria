@@ -89,7 +89,7 @@ final class PrintTrack
             $next = $row->marks[$index + 1] ?? null;
 
             if ($next !== null) {
-                $stretches[] = [$mark['type'] === 'break_start' ? 'pause' : 'worked', self::minutes($row, $mark), self::minutes($row, $next)];
+                $stretches[] = [in_array($mark['type'], ['break_start', 'end'], true) ? 'pause' : 'worked', self::minutes($row, $mark), self::minutes($row, $next)];
             }
         }
 
@@ -112,7 +112,13 @@ final class PrintTrack
         }
 
         $segments = array_map(fn (array $part): array => ['kind' => $part[0], 'x' => self::percent($part[1], $window), 'width' => round(($part[2] - $part[1]) * 100 / ($window['to'] - $window['from']), 2)], array_reverse($cut));
+        $first = $row->marks[0] ?? null;
         $last = $row->marks === [] ? null : $row->marks[count($row->marks) - 1];
+
+        if ($first !== null && $first['type'] !== 'start') {
+            // The start is missing: the open stretch ends at the first mark.
+            array_unshift($segments, ['kind' => 'open', 'x' => round(self::percent(self::minutes($row, $first), $window) - 6.0, 2), 'width' => 6.0]);
+        }
 
         if ($last !== null && $last['type'] !== 'end') {
             // Short and never reaching an hour: nothing says when it ended.
