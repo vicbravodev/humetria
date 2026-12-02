@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.5 · 24 de noviembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.12 · 1 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -79,8 +79,10 @@ mientras está por verificar.
 de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un veinticinco por ciento, por lo menos»).
 Un horario se guarda solo con **al menos un día de descanso** (0 horas) a la semana: el formulario rechaza uno de siete días
 de trabajo. Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
-domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Las horas de ese día se cuentan
-como dice 2.9.
+domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Se juzga por los minutos
+trabajados en cada **día natural** (en la zona donde empezó cada tramo), no por el día en que empezó la jornada: un turno del
+sábado a las 22:00 al domingo a las 06:00 trabajó en domingo y su fila lo señala; uno que termina a las 00:00 en punto o una
+pausa que cruza la medianoche no. Lo mismo vale para el festivo trabajado (2.9). Las horas de ese día se cuentan como dice 2.9.
 
 **2.6 Distribución del horario por acuerdo** · Norma · art. 58, segundo párrafo: la jornada «podrá ser distribuida de
 común acuerdo». El horario de cada persona es un dato propio, no uno por empresa.
@@ -125,7 +127,8 @@ redondear:
 - Lo trabajado en un **día de descanso** se cuenta aparte (para el pago del art. 73) y no es tiempo extra.
 - Lo trabajado en un **día festivo** (los del art. 74 y los que la empresa agregó en Vacaciones y permisos) se cuenta como
   cualquier día de su horario, porque el salario de ese día ya lo cubre, y el reporte lo señala («Trabajó en día festivo
-  (art. 75)») para que RH pague el doble del art. 75.
+  (art. 75)») para que RH pague el doble del art. 75, también en la fila de un turno que empezó la víspera y entró al festivo
+  (por los minutos de cada día natural, 2.5).
 - En el turno **diurno**, lo programado es ordinario aunque un día pase de 8 h, porque el horario se distribuye por
   acuerdo (2.6). Pero si la suma de lo ordinario de la semana rebasa el **máximo semanal del año** (2.1), el exceso pasa
   a tiempo extra, del día en que se cruza el máximo en adelante.
@@ -260,7 +263,9 @@ evidencia media.*
 
 **5.4 Registro inalterable** · Humetría · las marcas son de **solo inserción** (trigger de Postgres, como `audit_entries`).
 Una corrección es una **marca nueva** con autor, motivo y referencia a la original; la original nunca se edita ni se
-borra. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
+borra. Una marca que falta, agregada por Recursos Humanos o al aprobar la solicitud de la persona, va al centro y la zona
+de su día (donde empezó la jornada que cierra; si no cierra ninguna, el de las marcas vecinas o el que la persona tenía ese
+día), nunca al centro al que se cambió después. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
 alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
@@ -285,7 +290,9 @@ la asistencia, sí decide sobre lo suyo (si no, la empresa se quedaría sin sali
 
 **6.1** · Norma (1.1) · Un reporte por centro de trabajo y periodo con: persona, fecha, hora de inicio y de fin, pausas,
 horas ordinarias y extra, nivel de evidencia, correcciones con su motivo y estado de la conformidad. Cada descarga se
-registra en la bitácora (acción sensible). El reporte muestra la etiqueta «Sin conexión» con la llave que firmó (también en
+registra en la bitácora (acción sensible), y también ver el reporte en pantalla, con cualquier página, búsqueda o filtro: una
+vez por persona, centro y periodo cada 30 minutos (pasar sus páginas o filtrarlo en ese rato no es otra vista). La bitácora
+guarda el centro, el periodo y los días que cuenta, nunca lo que se buscó. El reporte muestra la etiqueta «Sin conexión» con la llave que firmó (también en
 una marca corregida, por su marca original), si la marca sigue por verificar o Recursos Humanos ya la verificó, y cuántos días
 siguen por verificar (cuentan en las horas mientras tanto). **Nombra a quien revisó cada marca sin conexión y cuándo**
 (decisión del dueño, 2026-11-24): la persona de RH, la decisión (verificada o incorrecta, esta última siempre con su
@@ -442,3 +449,25 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   empresa sin salida.
 - 2026-12-01 · v0.11 · **7.2** la ubicación de cada marca se borra al cumplir el plazo de conservación de su empresa; la base
   de datos solo permite ese cambio (decisión del dueño). **3.4** y el texto del acuerdo (5.1) lo dicen.
+- 2026-12-01 · v0.12 · hallazgos menores de la auditoría de asistencia:
+  - **2.5 y 2.9** (M1): el domingo y el festivo trabajados se señalan por los minutos trabajados en cada día natural. Antes se
+    juzgaban por la fecha en que empezó la jornada, así que un turno del sábado 22:00 al domingo 06:00 salía sin prima dominical
+    (seis horas trabajadas en domingo, art. 71) y uno que entraba a un festivo, sin el doble del art. 75. El turno nocturno que
+    empieza en domingo sigue señalado: trabaja en domingo sus primeras horas.
+  - **6.1** (M5): ver el reporte en pantalla va a la bitácora con cualquier página, búsqueda o filtro. Antes solo la primera
+    página sin búsqueda ni filtro, así que abrirlo en la página 2, con `q` o con «con avisos» no dejaba rastro de una acción
+    sensible. Para no anotar cada página, se anota una vez por persona, centro y periodo cada 30 minutos.
+  - **5.4** (bajo): la marca que falta, agregada al aprobar la solicitud de la persona, va al centro y la zona de su día, como
+    ya lo hacía la que agrega Recursos Humanos directamente (v0.7). Antes iba al centro de hoy, y quien se había cambiado de
+    centro veía su día partido entre dos reportes y leído en otra zona.
+  - **Humi** (M7): Humi dice «Al día» solo si además todos los centros que lo necesitan tienen zona, nadie rebasó un tope de
+    los arts. 66 y 68 la semana que terminó y nadie activo la dejó sin confirmar (5.2): sin conformidad el registro pierde la
+    prueba plena (1.3). Solo conteos, nunca quién.
+  - **Panel** (M4): el rol de solo consulta ve que una semana se objetó, pero no el motivo de la persona ni la nota de RH,
+    igual que en las correcciones: es texto libre que puede ser médico.
+  - **4.2** (M6): guardar una zona deja en la bitácora y el log su radio, el que tenía y si su punto se movió; nunca sus
+    coordenadas. Antes solo los ids, así que no se podía saber si una zona se agrandó después de una marca dudosa. Una zona
+    nunca cambia de centro, así que su centro anterior es siempre el mismo.
+  - **Cierre nocturno** (bajos): un cierre que la cola rechaza o que falla todos sus intentos devuelve su turno y el siguiente
+    tic de ese día lo vuelve a encolar; antes el día quedaba sin cerrar (sin el aviso de salida olvidada). Y para encontrar las
+    empresas por cerrar se leen solo las marcas de los últimos 15 días, no la tabla entera cada 15 minutos.

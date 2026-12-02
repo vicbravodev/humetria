@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
  * nothing: everything comes in.
  *
  * A day is covered, and no mark is asked for, when the person has no schedule in effect that day (none yet, or a day
- * before their first one: WorkedDay holds them to 8 hours every day of the week, which would block every Sunday), when
+ * before their first one: nothing was agreed for it, so criterio 5.2 asks no mark of it), when
  * the schedule in effect that day rests it (each day with its own, so a change in the middle of the week splits it),
  * when it is a holiday, when it is before the person's hire date, when they are away with approved vacations or a leave,
  * or when it has not ended: its local date, in the zone of the week, is today or later. Otherwise the day is required, and
