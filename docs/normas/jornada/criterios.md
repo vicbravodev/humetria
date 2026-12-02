@@ -41,8 +41,9 @@ no publique las reglas, Humetría no excluye a nadie. El sistema guarda, por emp
 > trabajadora y empleadora.»
 
 Es la frase que más pesa en el diseño. El registro solo vale como prueba plena si se puede **demostrar el acuerdo**.
-Humetría lo hace con dos evidencias (criterio 5): la **aceptación** de la persona al vincular su dispositivo, con el
-texto aceptado y su versión, y la **conformidad semanal** del registro.
+Humetría lo hace con dos evidencias (criterio 5): la **aceptación** de la persona antes de su primera marca (5.1), firmada
+con su llave o, en la tableta del centro, con su gafete y su PIN, con el texto aceptado y su versión, y la **conformidad
+semanal** del registro (5.2).
 
 **1.4 Multa** · Norma · art. 994-IV Bis: de 250 a 5,000 UMA a la persona empleadora que incumpla el 132-XXXIV.
 
@@ -584,3 +585,5 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
     conexión, sin ubicación, evidencia Media.
   - **D. Texto nuevo del acuerdo** (5.1): las frases de la tableta y «con su dispositivo»; se publica como versión nueva
     junto con la tableta.
+  - **1.3** (redacción, sin regla nueva): la aceptación se da antes de la primera marca, con la llave o con gafete y PIN, como
+    ya dicen 5.1 y la enmienda C. Decía «al vincular su dispositivo», que no era así desde que se acepta al marcar.
