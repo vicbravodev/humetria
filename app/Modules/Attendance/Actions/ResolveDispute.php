@@ -6,9 +6,11 @@ namespace App\Modules\Attendance\Actions;
 
 use App\Actions\RecordAudit;
 use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Jobs\SendDisputeAnswer;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\Tenancy\Contracts\Members;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -18,16 +20,17 @@ use InvalidArgumentException;
 /**
  * RH (owner or hr, a member of the company) resolves a person's dispute of their week (criterio 5.2) with a note the person
  * reads: the week goes back to pending, so the person confirms it or disputes it again. What was disputed stays beside the
- * note. Once: a week already resolved is not disputed anymore. To the audit trail with ids only: never the reason or the note.
+ * note. Once: a week already resolved is not disputed anymore. Never one's own (OwnRecord). To the audit trail with ids only: never the reason or the note.
  */
 final readonly class ResolveDispute
 {
     public const int MIN_NOTE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private Members $members, private RecordAudit $audit) {}
+    public function __construct(private Members $members, private RecordAudit $audit, private OwnRecord $own) {}
 
     /**
      * @throws WeekRejected
+     * @throws OwnRecordRefused
      */
     public function handle(string $confirmationId, int $userId, string $note): WeeklyConfirmation
     {
@@ -47,6 +50,8 @@ final readonly class ResolveDispute
             if ($week->status !== WeekStatus::Disputed) {
                 throw new WeekRejected('not_disputed');
             }
+
+            $this->own->check($userId, $week->employee_id, 'resolve_dispute');
 
             $week->update([
                 'status' => WeekStatus::Pending, 'credential_id' => null, 'digest' => null,

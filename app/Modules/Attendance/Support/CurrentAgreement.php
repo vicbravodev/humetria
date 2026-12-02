@@ -11,7 +11,7 @@ use App\Modules\Tenancy\Contracts\CurrentTenant;
 /**
  * The company's current agreement on the electronic record (criterio 5.1): what is recorded (the location only when the
  * person marks, criterio 3.4, also outside every zone in a field center, criterio 4.5), who sees it, how it is corrected, how long it is kept (the policy's retention, criterio
- * 7.1) and its value as evidence (criterio 1.3), in plain words and «usted». Written as version 1 on first use; when the
+ * 7.1; the location of each mark is erased when it ends, ForgetMarkPositions) and its value as evidence (criterio 1.3), in plain words and «usted». Written as version 1 on first use; when the
  * text changes (the retention did), it is written as the next version, and the ones already accepted stay as they were.
  */
 final readonly class CurrentAgreement
@@ -44,7 +44,7 @@ final readonly class CurrentAgreement
             'Qué se guarda. El tipo de marca, la hora y la ubicación: las coordenadas, su precisión y la zona del centro de trabajo donde marcó, tomadas solo en el momento en que usted marca. Si su centro de trabajo marca en campo, la ubicación se guarda aunque usted marque fuera de las zonas del centro. Nunca se toma su ubicación en otro momento ni en segundo plano.',
             'Quién lo ve. Usted siempre puede ver su propio registro. Además, solo lo ven Recursos Humanos y las personas que su empresa autorice.',
             'Cómo se corrige. Si una marca está mal, se pide una corrección. La corrección es una marca nueva que dice quién la hizo y por qué; la marca original no se borra ni se cambia. Cada semana usted revisa su registro y lo confirma u objeta.',
-            "Cuánto tiempo se guarda. Durante su relación de trabajo y {$retentionMonths} meses después.",
+            "Cuánto tiempo se guarda. Durante su relación de trabajo y {$retentionMonths} meses después. La ubicación de cada marca se borra {$retentionMonths} meses después de la marca; la hora, el tipo y la forma en que marcó se conservan.",
             'Valor de prueba. Al aceptar, usted y su empresa acuerdan este registro, por lo que hará prueba plena, como dice el artículo 132, fracción XXXIV, de la Ley Federal del Trabajo.',
         ]);
     }

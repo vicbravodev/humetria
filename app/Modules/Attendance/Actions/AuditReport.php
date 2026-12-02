@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Log;
 /**
  * Who saw or took the report for the authority (criterio 6.1, a sensitive action): to the audit trail and the log as
  * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV, `print` as the sheet).
- * Never a name, a reason or a position. The page writes its first page with no search only: turning to the next pages
- * of the same report, or searching in it, writes nothing more. A download is written before its first row and its row
- * count logged at its end.
+ * Never a name, a search, a reason or a position. The page is written whatever page, search or filter opens it, once per
+ * person, center and period every 30 minutes (ReportController): turning its pages or filtering it writes nothing more. A
+ * download is written before its first row and its row count logged at its end.
  */
 final readonly class AuditReport
 {

@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import ReportAddEndSheet from '@/components/attendance/report-add-end-sheet';
-import { endText } from '@/lib/attendance/report';
+import { dayTimes } from '@/lib/attendance/report';
 import { openStart } from '@/lib/attendance/report-add-end';
 import { duration } from '@/lib/attendance/week-text';
 import type { ReportDay, ReportPerson } from '@/types';
@@ -22,9 +22,7 @@ export default function ReportDayRange({
     return (
         <div className="flex flex-col items-start gap-1.5 tabular-nums">
             {start === null ? (
-                <span>
-                    {day.start ?? '—'} – {endText(day)}
-                </span>
+                <span>{dayTimes(day)}</span>
             ) : (
                 <>
                     <span>{day.start ?? '—'} –</span>

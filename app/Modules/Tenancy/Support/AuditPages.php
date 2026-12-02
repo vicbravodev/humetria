@@ -196,6 +196,10 @@ final class AuditPages
         'digest' => 'Huella del documento', // @pest-mutate-ignore: RemoveArrayItem
         'corrects_mark_id' => 'Marca que corrige', // @pest-mutate-ignore: RemoveArrayItem
         'employee_id' => 'Persona', // @pest-mutate-ignore: RemoveArrayItem
+        'action' => 'Acción', // @pest-mutate-ignore: RemoveArrayItem
+        'radius_m' => 'Radio (m)', // @pest-mutate-ignore: RemoveArrayItem
+        'previous_radius_m' => 'Radio anterior (m)', // @pest-mutate-ignore: RemoveArrayItem
+        'moved' => 'Se movió', // @pest-mutate-ignore: RemoveArrayItem
         'employee_ids' => 'Personas', // @pest-mutate-ignore: RemoveArrayItem
         'time_basis' => 'Base de la hora', // @pest-mutate-ignore: RemoveArrayItem
         'signer_type' => 'Firmante', // @pest-mutate-ignore: RemoveArrayItem

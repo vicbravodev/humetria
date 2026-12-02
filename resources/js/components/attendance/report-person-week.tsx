@@ -23,7 +23,7 @@ import type { ReportPerson } from '@/types';
 
 /**
  * A week of a person in the report: its hours as criterio 2.9 splits them, its ribbon and the person's answer to it, said
- * once for the week (a day is not confirmed); folded, its days on one axis of hours.
+ * once for the week (a day is not confirmed; none for a week only away, nobody had to answer it); folded, its days on one axis of hours.
  */
 export default function ReportPersonWeek({
     week,
@@ -58,12 +58,14 @@ export default function ReportPersonWeek({
                     labeled
                     tips={ribbonTips(week.ribbon)}
                 />
-                <div className="flex items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">
-                        Respuesta de {person.name.split(' ')[0]}:
-                    </span>
-                    <Badge variant={answer.variant}>{answer.label}</Badge>
-                </div>
+                {answer !== null && (
+                    <div className="flex items-center gap-2 text-sm">
+                        <span className="text-muted-foreground">
+                            Respuesta de {person.name.split(' ')[0]}:
+                        </span>
+                        <Badge variant={answer.variant}>{answer.label}</Badge>
+                    </div>
+                )}
             </div>
             <CollapsibleContent>
                 <div

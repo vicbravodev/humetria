@@ -44,7 +44,8 @@ it('counts the people of the centers in use without a schedule and the correctio
     CorrectionRequest::factory()->count(2)->create(['tenant_id' => $this->b->id]);
     workIn($this->a);
 
-    expect($this->standing->current())->toEqual(new AttendanceSetup(true, 2, 1));
+    // Its center has no zone yet (M7: Humi knows it too).
+    expect($this->standing->current())->toEqual(new AttendanceSetup(true, 2, 1, centersWithoutZones: 1));
 });
 
 it('counts a person with several schedules once, and one whose first schedule has not started yet as without one', function (): void {
@@ -125,6 +126,57 @@ it('tells Humi how many people work far from their schedule, as «Desfasados» c
     workIn($this->a);
 
     expect($this->standing->current()->driftedSchedules)->toBe(2);
+});
+
+it('counts the centers in use where nobody can mark by zone: neither an archived one, one in the field, one with a zone, nor another company\'s', function (): void {
+    [$bare, $alsoBare, $zoned, $field] = WorkCenter::factory()->for($this->a)->count(4)->create()->all();
+    WorkCenter::factory()->for($this->a)->create(['archived_at' => now()]);
+    App\Modules\Attendance\Models\AttendanceZone::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $zoned->id]);
+    App\Modules\Attendance\Models\AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $field->id]);
+    WorkCenter::factory()->for($this->b)->create();
+    workIn($this->a);
+
+    expect($this->standing->current()->centersWithoutZones)->toBe(2)->and($bare->id)->not->toBe($alsoBare->id);
+});
+
+describe('the week that last ended', function (): void {
+    beforeEach(function (): void {
+        // Wednesday 11 November 2026 in Mexico City: the last week that ended is the one of Monday 2 November.
+        $this->travelTo(CarbonImmutable::parse('2026-11-11 12:00', 'America/Mexico_City'));
+        $this->center = WorkCenter::factory()->for($this->a)->create();
+        $this->person = fn (): Employee => Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id]);
+    });
+
+    it('counts the active people whose week waits for their answer, never one who left, of another week or company', function (): void {
+        $week = fn (Employee $person, string $start = '2026-11-02') => App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'week_start' => $start]);
+        $week(($this->person)());
+        $week(($this->person)());
+        App\Modules\Attendance\Models\WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->a->id, 'employee_id' => ($this->person)()->id, 'week_start' => '2026-11-02']);
+        App\Modules\Attendance\Models\WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->a->id, 'employee_id' => ($this->person)()->id, 'week_start' => '2026-11-02']);
+        $week(($this->person)(), '2026-10-26');
+        $week(($this->person)(), '2026-11-09');
+        $week(Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id]));
+        App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $this->b->id, 'week_start' => '2026-11-02']);
+        workIn($this->a);
+
+        expect($this->standing->current()->unconfirmedWeeks)->toBe(2);
+    });
+
+    it('counts the people whose week broke a limit of arts. 66 or 68, not one only near it, nor of another week', function (): void {
+        $day = function (Employee $person, string $start, string $end): void {
+            foreach ([[MarkType::Start, $start], [MarkType::End, $end]] as [$type, $local]) {
+                AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $this->center->id,
+                    'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+            }
+        };
+        // 13 h on Tuesday: over 12 h in a day (art. 68). 10 h: 2 h of overtime, within every limit. 13 h this week: not ended.
+        $day(($this->person)(), '2026-11-03 07:00', '2026-11-03 20:00');
+        $day(($this->person)(), '2026-11-03 08:00', '2026-11-03 18:00');
+        $day(($this->person)(), '2026-11-10 07:00', '2026-11-10 20:00');
+        workIn($this->a);
+
+        expect($this->standing->current()->overLimits)->toBe(1);
+    });
 });
 
 function offlinePerson(Tenant $tenant): Employee

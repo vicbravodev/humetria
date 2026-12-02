@@ -61,11 +61,11 @@ describe('the examples of the design', function (): void {
             ->and(flagValues($decision))->toBe(['declared_adjusted']);
     });
 
-    it('counts the lower bound of a ticket older than 72 hours, flagged wide and adjusted', function (): void {
+    it('counts the declared time of a ticket older than 72 hours, flagged wide', function (): void {
         $decision = OfflineTime::decide(offlineAt('12:00:00')->addDays(3), offlineAt('08:00:00'), offlineAt('08:00:00')->addHours(80), null, null, null, OfflinePosition::Inside);
 
-        expect($decision?->countedAt->equalTo(offlineAt('08:00:00')))->toBeTrue()
-            ->and(flagValues($decision))->toBe(['wide_interval', 'declared_adjusted']);
+        expect($decision?->countedAt->equalTo(offlineAt('12:00:00')->addDays(3)))->toBeTrue()
+            ->and(flagValues($decision))->toBe(['wide_interval']);
     });
 });
 
@@ -125,13 +125,13 @@ describe('the limits', function (): void {
             ->and(flagValues(decideOffline('08:30:00', '08:00:00', '12:00:01')))->toBe(['wide_interval']);
     });
 
-    it('counts the declared time up to 72 hours and the lower bound past them', function (): void {
+    it('counts the declared time at 72 hours and past them', function (): void {
         $declared = offlineAt('12:00:00')->addDays(1);
         $at72 = OfflineTime::decide($declared, offlineAt('08:00:00'), offlineAt('08:00:00')->addHours(72), null, null, null, OfflinePosition::Inside);
         $past72 = OfflineTime::decide($declared, offlineAt('08:00:00'), offlineAt('08:00:00')->addHours(72)->addSecond(), null, null, null, OfflinePosition::Inside);
 
         expect($at72?->countedAt->equalTo($declared))->toBeTrue()
-            ->and($past72?->countedAt->equalTo(offlineAt('08:00:00')))->toBeTrue();
+            ->and($past72?->countedAt->equalTo($declared))->toBeTrue();
     });
 
     it('counts an end and a break start of a wide interval at their declared time, bounded', function (): void {

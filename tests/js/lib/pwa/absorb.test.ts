@@ -11,6 +11,7 @@ const context = {
     rpId: 'humetria.test',
     offline: true,
     qrTypes: ['start', 'end'],
+    remote: false,
 };
 
 const answer = (employeeId = 'ana', ...names: string[]) => ({

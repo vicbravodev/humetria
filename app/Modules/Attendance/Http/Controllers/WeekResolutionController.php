@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Modules\Attendance\Actions\ResolveDispute;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Http\Requests\ResolveDisputeRequest;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,8 @@ final readonly class WeekResolutionController
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Objeción resuelta. La semana vuelve a esperar la respuesta de la persona.']);
         } catch (WeekRejected) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Esta objeción ya se resolvió.']);
+        } catch (OwnRecordRefused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => OwnRecordRefused::MESSAGE]);
         }
 
         return back();

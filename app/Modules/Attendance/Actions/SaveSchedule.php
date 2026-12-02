@@ -8,9 +8,11 @@ use App\Actions\RecordAudit;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Enums\WorkMode;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Exceptions\ScheduleStartLocked;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -26,19 +28,22 @@ use InvalidArgumentException;
  * date changes it. The date may be in the past, to correct a record; either way the audit trail keeps what was in effect
  * that day and what is now. It cannot start inside, or before, a week the person already confirmed or disputed: that would
  * change what they signed (its digest stops matching) and the report of those weeks; the weeks nobody answered can still be corrected.
+ * Never one's own (OwnRecord).
  */
 final readonly class SaveSchedule
 {
-    public function __construct(private CurrentTenant $tenant, private Roster $roster, private Timezones $timezones, private RecordAudit $audit) {}
+    public function __construct(private CurrentTenant $tenant, private Roster $roster, private Timezones $timezones, private RecordAudit $audit, private OwnRecord $own) {}
 
     /**
      * @param  array<int, int>  $minutesByWeekday  minutes agreed by ISO weekday, 1 Monday to 7 Sunday
      * @param  array<int, int|null>|null  $startsByWeekday  the minute of the day each ISO weekday starts; null for none
      * @param  CarbonImmutable|null  $validFrom  the first day it applies (its date only); null for today in the company's zone
+     * @param  int|null  $userId  who sets it; null for the system (the demo)
      *
      * @throws ScheduleStartLocked when it would start in a week the person already confirmed or disputed, or before one
+     * @throws OwnRecordRefused when it is the schedule of the one who sets it
      */
-    public function handle(string $employeeId, ShiftType $shiftType, WorkMode $workMode, array $minutesByWeekday, ?array $startsByWeekday = null, ?CarbonImmutable $validFrom = null): AttendanceSchedule
+    public function handle(string $employeeId, ShiftType $shiftType, WorkMode $workMode, array $minutesByWeekday, ?array $startsByWeekday = null, ?CarbonImmutable $validFrom = null, ?int $userId = null): AttendanceSchedule
     {
         if ($this->roster->find($employeeId) === null) {
             throw new InvalidArgumentException('The person is not in the company.');
@@ -51,7 +56,8 @@ final readonly class SaveSchedule
             throw new ScheduleStartLocked($employeeId, $free);
         }
 
-        return DB::transaction(function () use ($employeeId, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $from): AttendanceSchedule {
+        return DB::transaction(function () use ($employeeId, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $from, $userId): AttendanceSchedule {
+            $this->own->check($userId, $employeeId, 'save_schedule');
             $before = ScheduleTimeline::of([$employeeId])->on($employeeId, CarbonImmutable::parse($from));
             $beforeSnapshot = $before === null ? null : self::snapshot($before);
 

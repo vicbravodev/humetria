@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-mutates(DispatchCloseDays::class, CloseCenterDays::class, LocalRuns::class);
+mutates(DispatchCloseDays::class, CloseCenterDays::class, LocalRuns::class, App\Modules\Attendance\Actions\CloseDays::class);
 
 /*
  * The nightly close by center (design of time zones §4, phase 3): a dispatcher every 15 minutes queues, for each center whose
@@ -108,6 +108,26 @@ it('queues nothing for a company with no registro', function (): void {
     expect(Queue::pushed(CloseCenterDays::class)->every(fn (CloseCenterDays $job): bool => $job->tenantId === $this->tenant->id))->toBeTrue();
 });
 
+it('reads only the marks of the last 15 days to find the companies with no schedule to close', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'UTC'));
+    // Both mark with no schedule: Globex last on the 15th (15 days ago), Initech on the 14th, before anything a night reads.
+    $companyMarkedOn = function (string $day): Tenant {
+        $tenant = Tenant::factory()->create();
+        $center = WorkCenter::factory()->for($tenant)->create();
+        AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id])->id,
+            'work_center_id' => $center->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse("{$day} 11:59", 'UTC')->addMinute()]);
+
+        return $tenant;
+    };
+    $globex = $companyMarkedOn('2026-11-15');
+    $initech = $companyMarkedOn('2026-11-14');
+
+    resolve(DispatchCloseDays::class)->handle();
+
+    $tenants = Queue::pushed(CloseCenterDays::class)->map(fn (CloseCenterDays $job): string => $job->tenantId)->unique()->values()->all();
+    expect($tenants)->toContain($this->tenant->id)->toContain($globex->id)->not->toContain($initech->id);
+});
+
 it('closes, in the job, the day before yesterday of the center\'s local date, whenever the job runs', function (): void {
     Event::fake([DayClosed::class]);
     Log::spy();
@@ -142,4 +162,45 @@ it('reports the failure of one company and still queues the others', function ()
     expect(resolve(DispatchCloseDays::class)->handle())->toBe(3);
 
     Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'The company could not be entered.');
+});
+
+it('gives the claim back when the queue refuses the close, so the next tick queues that day again', function (): void {
+    Exceptions::fake();
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 00:20', 'America/Mexico_City'));
+    $working = Queue::getFacadeRoot();
+    Queue::swap(new class(app()) extends Illuminate\Support\Testing\Fakes\QueueFake
+    {
+        public function push($job, $data = '', $queue = null)
+        {
+            throw new RuntimeException('The queue is down.');
+        }
+    });
+
+    resolve(DispatchCloseDays::class)->handle();
+
+    // The first center refused stops its company: no center keeps a claim it did not queue.
+    expect(DB::table('local_runs')->count())->toBe(0);
+    Exceptions::assertReported(fn (RuntimeException $failure): bool => $failure->getMessage() === 'The queue is down.');
+
+    Queue::swap($working);
+    $this->travel(15)->minutes();
+    resolve(DispatchCloseDays::class)->handle();
+
+    // 00:35 in Mexico City, 01:35 in Cancún: both queue the 11th; Tijuana, at 22:35, its 10th.
+    expect(queuedCloses())->toEqual([$this->cancun->id => '2026-11-11', $this->mexico->id => '2026-11-11', $this->tijuana->id => '2026-11-10']);
+});
+
+it('gives the claim back once a close failed for good, so the next tick that day queues it again', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 00:20', 'America/Mexico_City'));
+    resolve(DispatchCloseDays::class)->handle();
+    $job = Queue::pushed(CloseCenterDays::class, fn (CloseCenterDays $job): bool => $job->workCenterId === $this->mexico->id)->sole();
+    $others = DB::table('local_runs')->count();
+
+    $job->failed(new RuntimeException('The roster went away.'));
+
+    expect(DB::table('local_runs')->count())->toBe($others - 1)
+        ->and(DB::table('local_runs')->where('scope_id', $this->mexico->id)->exists())->toBeFalse();
+    $this->travel(15)->minutes();
+    resolve(DispatchCloseDays::class)->handle();
+    expect(Queue::pushed(CloseCenterDays::class, fn (CloseCenterDays $job): bool => $job->workCenterId === $this->mexico->id && $job->localDate === '2026-11-11'))->toHaveCount(2);
 });

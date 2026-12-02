@@ -81,6 +81,13 @@ describe('weekBadge', () => {
             variant: 'secondary',
         });
     });
+
+    it('says who was away with nothing to answer, never vacations or leave', () => {
+        expect(weekBadge('away', true)).toEqual({
+            label: 'Ausente',
+            variant: 'secondary',
+        });
+    });
 });
 
 describe('weekNotes', () => {

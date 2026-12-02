@@ -11,6 +11,7 @@ use App\Modules\Leave\Events\AbsenceChanged;
 use App\Modules\Leave\Exceptions\AlreadyDecided;
 use App\Modules\Leave\Models\LeaveEntry;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveTermination;
 use App\Modules\Leave\Support\Decider;
 use App\Modules\Leave\Support\EmployeeLock;
 use App\Modules\Leave\Support\PeriodWindow;
@@ -57,7 +58,7 @@ final readonly class CancelRequest
     }
 
     /**
-     * @throws AlreadyDecided when it is no longer theirs to cancel; nothing changes
+     * @throws AlreadyDecided when it is no longer theirs to cancel, or it belongs to a relationship whose days were settled; nothing changes
      * @throws ModelNotFoundException<LeaveRequest> when it is not theirs
      */
     public function handle(string $requestId, Decider $by): LeaveRequest
@@ -71,17 +72,21 @@ final readonly class CancelRequest
 
             $theirs = $by->isHr ? in_array($was, RequestStatus::live(), true) : self::openToRequester($request);
 
-            if (! $theirs) {
+            // The days of a relationship already settled were paid off: given back now, nobody could ever use them.
+            $settled = self::held($request->id) !== [] && LeaveTermination::query()->where('employee_id', $request->employee_id)->whereNotNull('settled_at')->whereNull('voided_at')
+                ->where('terminated_on', '>=', $request->starts_on->toDateString())->exists();
+
+            if (! $theirs || $settled) {
                 throw new AlreadyDecided;
             }
 
             $returned = 0;
 
             foreach (self::held($request->id) as ['entry' => $charge, 'days' => $days]) {
-                LeaveEntry::query()->create([
+                ExpireExtraDays::ifLapsed(LeaveEntry::query()->create([
                     'tenant_id' => $charge->tenant_id, 'employee_id' => $charge->employee_id, 'leave_entitlement_id' => $charge->leave_entitlement_id, 'kind' => EntryKind::Adjustment,
                     'tranche' => $charge->tranche, 'days' => $days, 'leave_request_id' => $request->id, 'recorded_by' => $by->userId,
-                ]);
+                ]));
                 $returned += $days;
             }
 
@@ -99,7 +104,7 @@ final readonly class CancelRequest
         });
 
         Log::info('leave.request_cancelled', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'by_hr' => $by->isHr, 'days_returned' => $returned]);
-        $this->notifier->cancelled($request, $by->isHr);
+        $this->notifier->cancelled($request, $by);
 
         return $request;
     }

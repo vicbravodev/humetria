@@ -70,7 +70,7 @@ export default function ReportDay({
                 </span>
             </div>
             <div className="flex flex-col gap-1 text-sm">
-                <ReportEvidence level={day.evidence} />
+                {day.evidence !== '' && <ReportEvidence level={day.evidence} />}
                 {marks.length > 0 && (
                     <>
                         <EvidenceTally kind="qr" tally={qrTally(marks)} />

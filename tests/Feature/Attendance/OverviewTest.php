@@ -26,8 +26,9 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
 
-/** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH; six more: «Hoy», see TodayAtWork). */
-const OVERVIEW_QUERIES = 42;
+/** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH; three more: the people of the week, by their hire date
+ * and the centers where they marked in it; six more: «Hoy», see TodayAtWork). */
+const OVERVIEW_QUERIES = 45;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -309,6 +310,15 @@ describe('a disputed week', function (): void {
             ->where('people.data.0.dispute', ['id' => $answer->id, 'reason' => 'El martes salí a las 18:00, no a las 16:00.', 'resolution' => 'Revisamos el lector: salió a las 16:00.']));
     });
 
+    it('tells a viewer that a week was disputed, never the reason nor RH\'s note: free text that may be medical', function (): void {
+        $answer = WeeklyConfirmation::query()->where('employee_id', $this->bob->id)->sole();
+        resolve(ResolveDispute::class)->handle($answer->id, $this->hr->id, 'Revisamos el lector: salió a las 16:00.');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(overviewUrl(['q' => 'Bob']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.dispute', ['id' => $answer->id, 'reason' => null, 'resolution' => null]));
+    });
+
     it('keeps in view the disputed week of a person who left, in their center, until RH resolves it', function (): void {
         $gone = EmployeeFactory::new()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Eva Ríos']);
         WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $gone->id, 'week_start' => '2026-11-02']);
@@ -326,6 +336,79 @@ describe('a disputed week', function (): void {
         $this->actingAs($this->hr);
 
         $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 4));
+    });
+});
+
+describe('the people of a week gone by', function (): void {
+    it('leaves out whoever was hired after the week, and counts them from the week of their hire', function (): void {
+        overviewPerson($this->plant, 'Fede Gil', 'Operador')->update(['hired_on' => '2026-11-09']);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 4)->where('counts.pending', 2));
+        $this->get(overviewUrl(['week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 5));
+    });
+
+    it('tells «Hoy» of today\'s people whatever week is shown, the one hired after it included', function (): void {
+        $fede = overviewPerson($this->plant, 'Fede Gil', 'Operador');
+        $fede->update(['hired_on' => '2026-11-09']);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $fede->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 4)->where('today.expected', 1)->where('today.notArrived', 1));
+        $this->get(overviewUrl(['week' => '2026-10-26']))->assertInertia(fn (AssertableInertia $page) => $page->where('today.expected', 1));
+    });
+
+    it('counts whoever was hired on the last day of the week in it', function (): void {
+        overviewPerson($this->plant, 'Fede Gil', 'Operador')->update(['hired_on' => '2026-11-08']);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 5));
+    });
+
+    it('keeps whoever left in the middle of the week and marked in it, and not in the weeks after', function (): void {
+        $eva = overviewPerson($this->plant, 'Eva Ríos', 'Operadora');
+        overviewDay($eva, '2026-11-03 08:00', '2026-11-03 16:00');
+        $eva->update(['deactivated_at' => '2026-11-04 18:00:00', 'terminated_on' => '2026-11-04']);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl(['center' => $this->plant->id]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counts.all', 3)->where('people.data.2.name', 'Eva Ríos')->where('people.data.2.active', false)->where('people.data.2.ordinaryMinutes', 480));
+        $this->get(overviewUrl(['center' => $this->plant->id, 'week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 2));
+    });
+
+    it('names the center a person has when they also marked in it, whatever else they marked in', function (): void {
+        // The last of every id: the center they have would come after any other in their order.
+        $store = WorkCenter::factory()->for($this->tenant)->create(['id' => 'ffffffff-ffff-4fff-bfff-ffffffffffff', 'name' => 'Bodega']);
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $store->id]);
+        $gil = overviewPerson($store, 'Gil Mora', 'Operador');
+        foreach ([[$this->office, '2026-11-04'], [$store, '2026-11-05']] as [$center, $date]) {
+            foreach ([[MarkType::Start, "{$date} 08:00"], [MarkType::End, "{$date} 16:00"]] as [$type, $local]) {
+                AttendanceMark::factory()->create([
+                    'tenant_id' => $this->tenant->id, 'employee_id' => $gil->id, 'work_center_id' => $center->id, 'type' => $type,
+                    'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+                ]);
+            }
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl(['q' => 'Gil']))->assertInertia(fn (AssertableInertia $page) => $page->where('people.data.0.center', 'Bodega'));
+    });
+
+    it('counts a person who moved in the center where they marked that week, not in the one they have today', function (): void {
+        $gil = overviewPerson($this->office, 'Gil Mora', 'Operador');
+        foreach ([[MarkType::Start, '2026-11-04 08:00'], [MarkType::End, '2026-11-04 16:00']] as [$type, $local]) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $gil->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+                'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+            ]);
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl(['center' => $this->plant->id]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counts.all', 3)->where('people.data.2.name', 'Gil Mora')->where('people.data.2.center', 'Planta Norte'));
+        $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 2));
+        // With nothing marked in a week, a person is of the center they have today.
+        $this->get(overviewUrl(['center' => $this->office->id, 'week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 3));
     });
 });
 

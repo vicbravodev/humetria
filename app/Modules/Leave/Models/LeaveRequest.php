@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property int $working_days
+ * @property list<string>|null $working_dates Y-m-d, each working day it counted when it was made; null if made before they were kept
  * @property RequestStatus $status
  * @property string|null $note
  * @property bool|null $had_balance
@@ -43,11 +44,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $rejection_reason
  * @property int|null $recorded_by
  * @property CarbonImmutable $requested_on
+ * @property CarbonImmutable $assigned_on the day it reached the manager who answers it now; their business days count from it
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'leave_type_id', 'starts_on', 'ends_on', 'working_days', 'status', 'note', 'had_balance', 'allocation', 'short_by', 'approver_employee_id', 'escalated_at', 'escalation_reason', 'decided_by_employee_id', 'decided_by_user_id', 'decided_at', 'rejection_reason', 'recorded_by', 'requested_on', 'cancelled_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'leave_type_id', 'starts_on', 'ends_on', 'working_days', 'working_dates', 'status', 'note', 'had_balance', 'allocation', 'short_by', 'approver_employee_id', 'escalated_at', 'escalation_reason', 'decided_by_employee_id', 'decided_by_user_id', 'decided_at', 'rejection_reason', 'recorded_by', 'requested_on', 'assigned_on', 'cancelled_at'])]
 #[UseFactory(LeaveRequestFactory::class)]
 final class LeaveRequest extends Model
 {
@@ -63,7 +65,9 @@ final class LeaveRequest extends Model
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
             'requested_on' => 'immutable_date',
+            'assigned_on' => 'immutable_date',
             'working_days' => 'integer',
+            'working_dates' => 'array',
             'short_by' => 'integer',
             'status' => RequestStatus::class,
             'had_balance' => 'boolean',

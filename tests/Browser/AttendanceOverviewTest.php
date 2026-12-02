@@ -266,3 +266,18 @@ it('shows RH a disputed week with its reason and resolves it with a note, from a
     'light, desktop' => [false, false],
     'dark, phone' => [true, true],
 ]);
+
+it('tells a viewer a week was disputed, never in the person\'s words, and offers nothing to resolve', function (): void {
+    $url = overviewPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::query()->where('name', 'Planta Norte')->value('id'), 'name' => 'Bob Díaz', 'job_title' => 'Almacenista']);
+    WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $bob->id, 'week_start' => CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString()]);
+    $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Viewer));
+
+    accessible(visitPage('attendance/index', "{$url}/attendance?status=disputed")
+        ->assertSee('Bob Díaz')
+        ->assertSee('Objetó la semana.')
+        ->assertDontSee('El martes salí a las 18:00, no a las 16:00.')
+        ->assertDontSee('Resolver'))
+        ->assertNoJavaScriptErrors();
+});

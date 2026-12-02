@@ -14,6 +14,7 @@ export const context = {
     rpId: 'humetria.test',
     offline: true,
     qrTypes: ['start', 'end'],
+    remote: false,
 };
 
 export const NOW = Date.parse('2026-11-25T09:00:30Z');

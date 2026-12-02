@@ -18,6 +18,7 @@ use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,9 +32,13 @@ final readonly class ReportController
 {
     public function __construct(private WorkCenters $workCenters, private Timezones $timezones, private Companies $companies, private CompanyBranding $branding) {}
 
+    /** How long a report stays seen by whoever opened it: its pages, searches and filters in that time are the same view. */
+    private const int VIEW_MINUTES = 30; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
     /**
-     * The page; a center's report on its first page goes to the audit trail (AuditReport). A period too long for the screen
-     * offers only the CSV: it reads no marks, so it is no view (the download is audited on its own).
+     * The page; a center's report goes to the audit trail (AuditReport) whatever page, search or filter opens it, once per
+     * person, center and period every 30 minutes. A period too long for the screen offers only the CSV: it reads no marks,
+     * so it is no view (the download is audited on its own).
      */
     public function show(ReportRequest $request, ReportPages $pages, AuditReport $audit): Response
     {
@@ -42,8 +47,8 @@ final readonly class ReportController
         $onlyDownload = $request->onlyDownload();
         $page = $pages->show($request->tenantSlug(), $center, $from, $to, $request->string('q')->trim()->limit(100, '')->toString(), $onlyDownload ? $request->days() : null, $request->show());
 
-        // Its first page with no search or filter: the next pages and each search or filter of the same report are not new views.
-        if ($center !== null && ! $onlyDownload && $request->integer('page', 1) <= 1 && ! $request->filled('q') && $request->show() === 'all') {
+        // Any page, search or filter is the view; turning the pages of the same report or filtering it soon after is not a new one.
+        if ($center !== null && ! $onlyDownload && Cache::add("attendance.report_viewed:{$request->user()?->id}:{$center->id}:{$from->toDateString()}:{$to->toDateString()}", true, now()->addMinutes(self::VIEW_MINUTES))) {
             $audit->handle('view', $center->id, $from, $to, $pages->days($page));
         }
 
