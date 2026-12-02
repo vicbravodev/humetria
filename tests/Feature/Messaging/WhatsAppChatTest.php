@@ -446,6 +446,22 @@ it('is available only while the function is on and no pause is open', function (
     expect($chat->available())->toBeFalse();
 });
 
+it('tells the function off from a pause: the Cloud API chat is on even while paused, the null one never, the fake as the test turns it', function (): void {
+    $cloud = cloudChat();
+    config(['whatsapp.paused' => true]);
+    $fake = new FakeWhatsAppChat;
+
+    expect($cloud->enabled())->toBeTrue()
+        ->and($cloud->available())->toBeFalse()
+        ->and((new NullWhatsAppChat)->enabled())->toBeFalse()
+        ->and($fake->enabled())->toBeTrue()
+        ->and($fake->available())->toBeTrue();
+
+    $fake->enabled = false;
+    expect($fake->enabled())->toBeFalse()
+        ->and($fake->available())->toBeFalse();
+});
+
 it('says a phone opted out when any opt-out of it stands, for every company or for one', function (): void {
     $chat = cloudChat();
     $hashes = app(RecipientHash::class);

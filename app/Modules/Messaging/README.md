@@ -20,7 +20,7 @@ mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue
 | `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5); aceptados por tema de aviso y categoría (costo de «Avisos»)                                                                                                            |
 | `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                                                                                                                                   |
 | `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas                                                                                                     |
-| `WhatsAppChat`       | WhatsApp como conversación (lo usa Conversations): plantilla, texto, archivo, leído, descarga, pausa y baja (`optedOut` ve las dos clases de baja)                                                                                  |
+| `WhatsAppChat`       | WhatsApp como conversación (lo usa Conversations): plantilla, texto, archivo, leído, descarga, encendido (`enabled`: `WHATSAPP_ENABLED`), pausa y baja (`optedOut` ve las dos clases de baja)                                       |
 | `ChatInbox`          | lo implementa Conversations (Messaging liga uno nulo con `bindIf`): recibe entrantes y estados, cuenta su tráfico para la pausa y olvida un teléfono                                                                                |
 
 Los contratos se agregan en el commit que los usa; el diseño fija sus firmas.

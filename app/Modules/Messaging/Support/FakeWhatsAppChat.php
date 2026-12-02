@@ -14,6 +14,9 @@ use App\Modules\Messaging\Data\SendOutcome;
  */
 final class FakeWhatsAppChat implements WhatsAppChat
 {
+    /** Off, it is never available either, as the null chat. */
+    public bool $enabled = true;
+
     public bool $available = true;
 
     /** @var list<string> */
@@ -39,9 +42,14 @@ final class FakeWhatsAppChat implements WhatsAppChat
         $this->outcomes = array_values($outcomes);
     }
 
+    public function enabled(): bool
+    {
+        return $this->enabled;
+    }
+
     public function available(): bool
     {
-        return $this->available;
+        return $this->enabled && $this->available;
     }
 
     public function optedOut(string $e164): bool

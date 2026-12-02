@@ -29,6 +29,12 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
         private readonly RecipientHash $hashes,
     ) {}
 
+    /** Bound only while WHATSAPP_ENABLED is true. */
+    public function enabled(): bool
+    {
+        return true;
+    }
+
     public function available(): bool
     {
         return $this->switch->available();

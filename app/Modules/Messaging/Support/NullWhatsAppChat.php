@@ -14,6 +14,11 @@ use App\Modules\Messaging\Data\SendOutcome;
  */
 final class NullWhatsAppChat implements WhatsAppChat
 {
+    public function enabled(): bool
+    {
+        return false;
+    }
+
     public function available(): bool
     {
         return false;

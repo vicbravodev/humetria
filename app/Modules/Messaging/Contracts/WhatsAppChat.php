@@ -16,6 +16,9 @@ use App\Modules\Messaging\Data\SendOutcome;
  */
 interface WhatsAppChat
 {
+    /** WHATSAPP_ENABLED: the function exists in this deployment, paused or not. Off, it is not offered at all. */
+    public function enabled(): bool;
+
     /** The function is on, the operator has not paused it and no automatic pause is open. */
     public function available(): bool;
 

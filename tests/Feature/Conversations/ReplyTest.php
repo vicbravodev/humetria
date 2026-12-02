@@ -56,6 +56,11 @@ function replyProbe(FakeWhatsAppChat $inner, Closure $during): void
         /** @param Closure(string, ?ChatMediaFile): void $during */
         public function __construct(private FakeWhatsAppChat $inner, private Closure $during) {}
 
+        public function enabled(): bool
+        {
+            return $this->inner->enabled();
+        }
+
         public function available(): bool
         {
             return $this->inner->available();

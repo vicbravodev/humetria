@@ -160,6 +160,11 @@ function probingChat(FakeWhatsAppChat $inner, Closure $during): WhatsAppChat
         /** @param Closure(string): void $during */
         public function __construct(private FakeWhatsAppChat $inner, private Closure $during) {}
 
+        public function enabled(): bool
+        {
+            return $this->inner->enabled();
+        }
+
         public function available(): bool
         {
             return $this->inner->available();
