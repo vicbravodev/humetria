@@ -106,6 +106,16 @@ describe('consentLine', () => {
         ).toBe(
             'Bolsa de talento: aceptó el 18 de noviembre de 2026 y luego lo retiró (aviso versión 3).',
         );
+        expect(
+            consentLine({
+                purpose: 'whatsapp',
+                version: 3,
+                givenOn: '2026-11-18',
+                revoked: false,
+            }),
+        ).toBe(
+            'Avisos por WhatsApp: aceptó el 18 de noviembre de 2026 (aviso versión 3).',
+        );
     });
 
     it('says whether the person opposed the AI after its notice', () => {

@@ -199,7 +199,8 @@ solicitud cancelada no cuenta como comprobado en el tablero ni para Humi. Los je
 
 **Qué hacemos.** La persona tiene los días hábiles que fija la empresa (10 por omisión) después de la última fecha del
 gasto para comprobar su anticipo; si el dinero se entregó después de esa fecha, se cuentan desde el día en que se entregó
-(en la hora de la Ciudad de México). Tres días hábiles antes de que venza, se le recuerda por correo, una sola vez. La fecha
+(en la hora de la Ciudad de México). Tres días hábiles antes de que venza, se le recuerda una sola vez, por correo y por
+WhatsApp cuando la empresa y la persona lo tienen encendido (el aviso de la rutina de la madrugada sale a las 8:00). La fecha
 de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
 Si la persona no gastó nada del anticipo, lo dice en su portal («No gasté nada», con confirmación) antes de agregar
@@ -235,6 +236,12 @@ jefes (con el umbral del anticipo más el faltante, C-02) y queda aprobado para 
 
 Lo que pagó la empresa con su tarjeta o su monedero (C-27) no cuenta para lo comprobado: no reduce lo que sobra ni hace un
 faltante.
+
+A la persona se le avisa por correo, y por WhatsApp cuando la empresa y la persona lo tienen encendido: cuando debe devolver
+(al aceptarse la comprobación con algo que sobra o al cancelar un anticipo entregado que no quedó comprobado completo, C-12),
+con lo que debe; cuando su anticipo se liquida, con lo entregado y la forma: **comprobación completa**, **devolución**,
+**descuento por nómina** o **registro como ingreso** (las tres últimas, lo que contabilidad registró en un vencido, C-14); y
+cuando contabilidad marca pagado su reembolso, con lo pagado (C-01).
 
 **Por qué.** Cada peso entregado termina comprobado, devuelto o reconocido.
 
@@ -520,3 +527,9 @@ a la persona lo que no recibió (decisión de Victor, 2026-11-29).
   facturas); C-17 avisa los límites diarios en lugar de no aplicarlos; C-20, lo que Humi sabe de los impuestos.
 - Versión 6 (2026-11-29): C-27, cómo se pagó cada gasto (decisión de Victor); C-15, C-17, C-20 y C-26 dicen lo que cambia
   con ella.
+- Versión 7 (2026-11-30): C-13, los avisos a la persona y a su jefe (le toca responder, rechazada, anticipo liberado,
+  reembolso aprobado, comprobación por vencer o vencida, comprobante rechazado) salen por correo y por WhatsApp cuando la
+  empresa y la persona lo tienen encendido; los de la rutina de la madrugada esperan a las 8:00.
+- Versión 8 (2026-11-30): C-15, la persona recibe aviso, por correo y por WhatsApp, cuando debe devolver (también al
+  cancelar debiendo), cuando su anticipo se liquida (con la forma: comprobación completa, devolución, descuento por nómina o
+  registro como ingreso) y cuando su reembolso se marca pagado.

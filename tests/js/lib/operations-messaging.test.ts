@@ -132,6 +132,7 @@ describe('the traffic', () => {
     it('names the category of a template', () => {
         expect(categoryLabel('UTILITY')).toBe('Utilidad');
         expect(categoryLabel('AUTHENTICATION')).toBe('Autenticación');
+        expect(categoryLabel('MARKETING')).toBe('Marketing');
     });
 });
 

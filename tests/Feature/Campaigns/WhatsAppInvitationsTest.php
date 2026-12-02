@@ -255,7 +255,7 @@ it('goes all the way to the gateway with the real invitation: the phone, the par
 
     (new SendWhatsAppMessage($delivery->id))->handle(...array_map(fn (string $class): object => resolve($class), [
         WhatsAppGateway::class, App\Modules\Messaging\Contracts\ChannelConsent::class, App\Modules\Messaging\Support\WhatsAppSwitch::class,
-        App\Modules\Tenancy\Contracts\Companies::class, App\Modules\Messaging\Support\DeliveryFailures::class, App\Modules\Messaging\Support\RecordDeliveryEvent::class,
+        App\Modules\Tenancy\Contracts\Companies::class, App\Modules\Messaging\Support\DeliveryFailures::class, App\Modules\Messaging\Support\RecordDeliveryEvent::class, TemplateRegistry::class,
     ]));
 
     $participant = Participant::query()->withoutGlobalScopes()->findOrFail($delivery->invitation_id);

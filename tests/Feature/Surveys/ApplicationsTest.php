@@ -645,6 +645,21 @@ describe('extending an application', function (): void {
         Log::shouldHaveReceived('info')->with('surveys.application_extended', ['survey_id' => $this->survey->id, 'application_id' => $application->id, 'from' => '2027-03-08', 'to' => '2027-03-09'])->once();
     })->with([ApplicationStatus::Open, ApplicationStatus::Scheduled]);
 
+    it('extends a scheduled application without telling anyone', function (): void {
+        // H13: nobody was sent a link yet; a row with an earlier send date still gets nothing while it waits to open.
+        $application = launchedApplication($this->survey, ApplicationStatus::Scheduled, '2027-03-03', '2027-03-08');
+        Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id, 'invited_at' => null]);
+        Invitation::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => $application->id]);
+        Illuminate\Support\Facades\Bus::fake();
+        Illuminate\Support\Facades\Notification::fake();
+
+        resolve(ExtendApplication::class)->handle($application, CarbonImmutable::parse('2027-03-10'));
+
+        expect($application->refresh()->closes_on->toDateString())->toBe('2027-03-10');
+        Illuminate\Support\Facades\Bus::assertNothingBatched();
+        Illuminate\Support\Facades\Notification::assertNothingSent();
+    });
+
     it('never moves it back nor leaves it where it is', function (string $closesOn): void {
         $application = launchedApplication($this->survey, ApplicationStatus::Open, '2027-03-01', '2027-03-08');
 

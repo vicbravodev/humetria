@@ -201,7 +201,7 @@ final readonly class PipelineBoard
     private function interviews(array $ids): array
     {
         $now = CarbonImmutable::now();
-        $rows = Interview::query()->toBase()->whereIn('interviews.application_id', $ids)
+        $rows = Interview::query()->toBase()->whereIn('interviews.application_id', $ids)->whereNull('interviews.cancelled_at')
             ->leftJoin('interview_interviewers', 'interview_interviewers.interview_id', '=', 'interviews.id')
             ->leftJoin('scorecards', fn (JoinClause $join) => $join->on('scorecards.interview_id', '=', 'interviews.id')->whereNotNull('scorecards.submitted_at'))
             ->groupBy('interviews.application_id')

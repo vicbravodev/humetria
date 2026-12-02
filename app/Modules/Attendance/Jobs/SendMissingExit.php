@@ -19,9 +19,10 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Tells a person that a day of theirs was left with no exit, through the channel the company reaches them by: the day, and their
- * week, where they ask for the correction if they did leave. Only ids travel in the job. Nothing goes to a person who left or has
- * no channel, or when the company may not use Asistencia. `$mailOnly`: the WhatsApp could not be delivered, so the email goes.
+ * Tells a person that a day of theirs was left with no exit, by email and, when the company reaches them there, by WhatsApp: the
+ * day, and their week, where they ask for the correction if they did leave. Only ids travel in the job. Nothing goes to a person
+ * who left or has no channel, or when the company may not use Asistencia. The mail goes first and then the WhatsApp
+ * (PortalNotices, decision 1): a retry after a mail hiccup never queues a second one.
  */
 final class SendMissingExit implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -39,7 +40,7 @@ final class SendMissingExit implements ShouldQueue, ShouldQueueAfterCommit
     /** The person's week, where the correction is asked for. */
     private const string PAGE = 'attendance.device.week.show';
 
-    public function __construct(public readonly string $tenantId, public readonly string $noticeId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $noticeId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -52,11 +53,11 @@ final class SendMissingExit implements ShouldQueue, ShouldQueueAfterCommit
         }
 
         $day = PortalNotice::day($claim->date);
-        $mail = $this->mailOnly ? $person->email : $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$day, $company->tradeName], $claim->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new MissingExit($links->to(self::PAGE), $person->name, $company, $day));
+        if ($person->email !== null) {
+            Notification::route('mail', $person->email)->notify(new MissingExit($links->to(self::PAGE), $person->name, $company, $day));
             Log::info('attendance.missing_exit_mailed', ['notice_id' => $claim->id]);
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $person->id, self::PAGE, [$day, $company->tradeName], $claim->id));
     }
 }

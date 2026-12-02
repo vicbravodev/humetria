@@ -30,8 +30,10 @@ enlace abierto, QR o tableta, y lee sus resultados con los mínimos de siempre. 
 - **Invitaciones** (`Actions/QueueInvitations`, `Jobs/SendInvitations`): un solo canal por persona (`ChannelPicker`), con el
   cupo de cada canal apartado antes; al abrir en su día, el canal que no cabe queda fallido y el otro sale. Por WhatsApp,
   Messaging lee el enlace al mandar (`Support/SurveyInvitationLinks`, una instancia por modo, cada una con su tipo y su
-  plantilla) y, si falla para siempre, `Listeners/FallBackToMail` rota el enlace y lo manda por correo. Los recordatorios van
-  solo por correo: quien solo tiene WhatsApp conserva el enlace que ya recibió.
+  plantilla) y, si falla para siempre, `Listeners/FallBackToMail` rota el enlace y lo manda por correo. El recordatorio
+  (`RemindPending`) y el aviso de la ampliación (`ExtendApplication`, solo abierta y solo a quien ya fue invitado y no ha
+  contestado) van como la invitación (`Enums/SurveyMessage`): por WhatsApp, con su plantilla y el mismo enlace, solo a quien la
+  invitación le llegó por ahí y si la plantilla está encendida; al resto, por correo. Si uno de ellos falla, no se rota el enlace.
 
 ## Qué garantiza el anonimato
 

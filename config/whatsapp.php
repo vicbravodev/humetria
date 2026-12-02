@@ -3,9 +3,72 @@
 declare(strict_types=1);
 
 /*
- * WhatsApp (Cloud API de Meta): un número central de Humetria, plantillas UTILITY, solo salida.
+ * WhatsApp (Cloud API de Meta): un número central de Humetría, plantillas UTILITY y algunas que Meta tomó como MARKETING, solo salida.
  * docs/superpowers/specs/2026-11-18-whatsapp-channel.md. Cada valor marcado "Supuesto por confirmar (Victor)" es un supuesto.
  */
+/*
+ * The templates Meta has approved (checked 2026-12-01), the ones it took as MARKETING included. proof_code_v1 is registered but
+ * not in Meta: it stays out until Meta approves it, and the proof code goes by mail.
+ */
+$approved = [
+    'survey_invite_v1',
+    'seating_invite_v1',
+    'engagement_invite_v1',
+    'survey_reminder_v1',
+    'engagement_reminder_v1',
+    'engagement_invite_v2',
+    'seating_invite_v2',
+    'trauma_invite_v1',
+    'custom_survey_invite_anonymous_v1',
+    'custom_survey_invite_identified_v1',
+    'custom_survey_reminder_anonymous_v1',
+    'custom_survey_reminder_identified_v1',
+    'custom_survey_extended_v1',
+    'leave_decision_v1',
+    'leave_to_decide_v1',
+    'policy_to_confirm_v1',
+    'engagement_feedback_v1',
+    'seating_risks_v1',
+    'seating_questions_v1',
+    'telework_invite_v1',
+    'telework_reminder_v1',
+    'telework_answered_v1',
+    'support_waiting_v1',
+    'attendance_correction_v1',
+    'attendance_mark_corrected_v1',
+    'attendance_dispute_answered_v1',
+    'attendance_missing_exit_v1',
+    'attendance_week_to_confirm_v1',
+    'leave_days_granted_v1',
+    'leave_days_expiring_v1',
+    'expense_to_approve_v1',
+    'expense_rejected_v1',
+    'expense_advance_released_v1',
+    'expense_proof_due_v1',
+    'expense_proof_overdue_v1',
+    'expense_receipt_rejected_v1',
+    'expense_approved_v1',
+    'expense_paid_v1',
+    'expense_return_due_v1',
+    'expense_settled_v1',
+    'onboarding_documents_v1',
+    'onboarding_documents_reminder_v1',
+    'onboarding_document_rejected_v1',
+    'contract_to_acknowledge_v1',
+    'first_day_reminder_v1',
+    'application_update_v1',
+    'interview_scheduled_v1',
+    'interview_rescheduled_v1',
+    'interview_cancelled_v1',
+    'interview_reminder_v1',
+    'offer_sent_v1',
+    'offer_expiring_v1',
+    'worker_invite_v1',
+    'worker_invite_v2',
+    'access_link_v1',
+    'key_registered_v1',
+];
+
 return [
     // The function does not exist in this deployment while false (the null gateway). Operated by Victor in Dokploy.
     'enabled' => (bool) env('WHATSAPP_ENABLED', false),
@@ -27,13 +90,16 @@ return [
 
     'language' => 'es_MX',
 
-    // Templates that go out only once Meta approves them; until then their message goes by mail. Victor turns each on in Dokploy.
     'templates' => [
         // The invitation to the portal (WorkerAccess): v2, approved by Meta as UTILITY on 2026-11-30 (v1 was taken as MARKETING).
         'worker_invite_v2' => (bool) env('WHATSAPP_WORKER_INVITE', false),
-        // The notices of the portal (WorkerAccess's PortalNotices: vacations, attendance, telework, policy…), submitted on 2026-11-28.
-        // Off until Meta approves them and the owner's consent covers them: the current words speak only of survey invitations.
-        'portal_notices' => (bool) env('WHATSAPP_PORTAL_NOTICES', false),
+        // The templates that may go out by WhatsApp (Messaging's TemplateCatalog): the ones Meta approved, those it took as MARKETING
+        // included, and those WHATSAPP_TEMPLATES_ENABLED adds (comma separated) once Meta approves one, without waiting for a deploy.
+        // A template out of this list goes by mail.
+        'enabled' => [
+            ...$approved,
+            ...array_values(array_filter(array_map(trim(...), explode(',', (string) env('WHATSAPP_TEMPLATES_ENABLED', ''))))),
+        ],
     ],
     'timeout_seconds' => 10,
 
@@ -53,17 +119,18 @@ return [
         'window_minutes' => 60,
     ],
 
-    // Supuesto por confirmar (Victor, antes de la Fase 2): the words the owner accepts and the notice of the extra cost.
+    // The words the owner accepts (approved by Victor, 2026-11-30). A new version pauses the WhatsApp of every company until its
+    // owner accepts it again (Messaging's ChannelRules); the demo accepts it again each time a session is staged.
     'consent' => [
-        'version' => '2026-11-18',
-        'text' => 'Declaro que las personas cuyo celular {empresa} registra en Humetria aceptaron recibir por WhatsApp, desde el número de Humetria, las invitaciones a sus encuestas, y que pueden darse de baja respondiendo STOP.',
+        'version' => '2026-12-01',
+        'text' => 'Declaro que las personas cuyo celular {empresa} registra en Humetría aceptaron recibir por WhatsApp, desde el número de Humetría, las invitaciones a sus encuestas y los avisos de sus trámites (asistencia, vacaciones, gastos, documentos y nuevo ingreso), y que pueden darse de baja respondiendo STOP.',
     ],
-    // Supuesto por confirmar (Victor): the answers of service to a STOP and to an ALTA or START. Free text inside the 24 hours that
+    // Approved by Victor (2026-11-30): the answers of service to a STOP and to an ALTA or START. Free text inside the 24 hours that
     // the person's own message opens; not a template, not metered, not charged. Meta's policy asks to honor a STOP always.
     'replies' => [
-        'opted_out' => 'A partir de hoy no recibirá invitaciones por WhatsApp de Humetria. Para volver a recibirlas, responda ALTA.',
-        'opted_in' => 'A partir de hoy volverá a recibir por este número las invitaciones de sus encuestas. Para darse de baja, responda STOP.',
+        'opted_out' => 'A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.',
+        'opted_in' => 'A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.',
     ],
 
-    'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA.',
+    'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA; los avisos e invitaciones que Meta clasifica como marketing, a {precio_marketing} más IVA.',
 ];

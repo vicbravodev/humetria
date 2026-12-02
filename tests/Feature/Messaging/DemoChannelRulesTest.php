@@ -134,3 +134,17 @@ it('lets the demo send mail and WhatsApp without a billed plan and without count
         ->and(UsageCounter::query()->where('tenant_id', $tenant->id)->sum('reserved'))->toEqual(0)
         ->and(UsageCounter::query()->where('tenant_id', $tenant->id)->sum('used'))->toEqual(0);
 });
+
+it('respects a person\'s mute in the demo', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+    config(['whatsapp.templates.enabled' => ['leave_decision_v1']]);
+    [$tenant, , , $staff] = demoChannelsCompany();
+    workIn($tenant);
+    Database\Factories\WorkerAccess\NoticeMuteFactory::new()->create(['tenant_id' => $tenant->id, 'employee_id' => $staff[0]->id, 'topic' => App\Modules\Tenancy\Data\NoticeTopic::Leave]);
+
+    foreach ($staff as $person) {
+        resolve(App\Modules\WorkerAccess\Contracts\PortalNotices::class)->send(new App\Modules\WorkerAccess\Data\PortalNotice('leave_decision_v1', $person->id, 'portal.vacations.show', ['Demo', 'lunes 16 de noviembre'], 'the-request'));
+    }
+
+    expect(whatsAppNotices())->toBe([['leave_decision_v1', $staff[1]->id, ['Demo', 'lunes 16 de noviembre']]]);
+});

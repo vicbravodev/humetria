@@ -34,8 +34,11 @@ use App\Modules\Messaging\Actions\ReconcileUnknown;
 use App\Modules\Messaging\Actions\ReplayOrphanEvents;
 use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
+use App\Modules\Onboarding\Actions\RemindNewcomers;
 use App\Modules\Operations\Contracts\SchedulerHeartbeat;
 use App\Modules\Organization\Actions\RehashIdentityDocuments;
+use App\Modules\Recruitment\Actions\RemindExpiringOffers;
+use App\Modules\Recruitment\Actions\RemindInterviews;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
 use App\Modules\Recruitment\Jobs\BlockExpiredCandidates;
 use App\Modules\Recruitment\Jobs\DeleteBlockedCandidates;
@@ -49,6 +52,7 @@ use App\Modules\Surveys\Actions\OpenDueApplications;
 use App\Modules\Telework\Actions\RemindUnansweredAccidents;
 use App\Modules\Telework\Actions\ScheduleReviews;
 use App\Modules\Telework\Actions\SendTeleworkDigests;
+use App\Modules\Tenancy\Actions\AskOwnersToReaccept;
 use App\Modules\Tenancy\Actions\WarnAccessEnding;
 use App\Modules\Tenancy\Contracts\CompanyRegistry;
 use App\Support\PhoneNumber;
@@ -190,6 +194,14 @@ Artisan::command('recruitment:remind-requisitions', function (RemindPendingRequi
     $this->info('Requisiciones recordadas: '.$remind->handle());
 })->purpose('Remind whoever approves requisitions of each one that waited five days without an answer, once');
 
+Artisan::command('recruitment:remind-interviews', function (RemindInterviews $remind): void {
+    $this->info('Entrevistas recordadas: '.$remind->handle());
+})->purpose('Remind each candidate, once, of their interview tomorrow that was not cancelled');
+
+Artisan::command('recruitment:remind-offers', function (RemindExpiringOffers $remind): void {
+    $this->info('Propuestas recordadas: '.$remind->handle());
+})->purpose('Remind each candidate, once, of their offer sent that runs out within 2 business days');
+
 Artisan::command('recruitment:block-candidates', function (): void {
     BlockExpiredCandidates::dispatch();
     $this->info('Bloqueo de candidatos encolado');
@@ -213,6 +225,10 @@ Artisan::command('demo:end-stale-session', function (EndStaleDemoSession $end): 
         'none' => 'Sin cambios.',
     });
 })->purpose('End the demo session open for more than 24 hours (its reset wipes what the audience left), and free the lock of one stuck because its run died');
+
+Artisan::command('onboarding:remind-newcomers', function (RemindNewcomers $remind): void {
+    $this->info('Recordatorios de ingreso: '.$remind->handle());
+})->purpose('Remind each new person of the documents they still owe, every 3 business days and twice at most, and of their first day the business day before');
 
 Artisan::command('leave:route-requests', function (RouteRequests $route): void {
     $done = $route->handle();
@@ -263,6 +279,10 @@ Artisan::command('tenancy:warn-access-ending', function (WarnAccessEnding $warn)
     $this->info('Avisos: '.$warn->handle());
 })->purpose('Tell the owner and the superadmins, 7 days and 1 day before, that a company\'s access or trial ends');
 Schedule::command('tenancy:warn-access-ending')->dailyAt('09:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Artisan::command('tenancy:ask-whatsapp-consent', function (AskOwnersToReaccept $ask): void {
+    $this->info('Avisos: '.$ask->handle());
+})->purpose('Mail once the owner of each company whose WhatsApp waits for the current words to accept them');
+Schedule::command('tenancy:ask-whatsapp-consent')->dailyAt('09:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Artisan::command('billing:renew', function (RenewSubscriptions $renew): void {
     $summary = $renew->handle();
     $this->info("Borradores: {$summary->drafted}; ya hechos: {$summary->alreadyDrafted}; planes terminados: {$summary->ended}; omitidas: ".count($summary->skipped));
@@ -317,9 +337,14 @@ Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // After Vacaciones: who is away today is known, and a step nobody answered moves up first thing in the day.
 Schedule::command('expenses:route-requests')->dailyAt('00:50')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// In the local morning, after 8: the reminders reach the person at the start of the working day; a run again reminds nobody twice.
+Schedule::command('onboarding:remind-newcomers')->dailyAt('08:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
 Schedule::command('recruitment:remind-requisitions')->dailyAt('08:20')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // The retention of candidates (design §6.9), at night: block whom the clock reached, erase whom the block kept enough.
+// The day before, at the start of the working day; a run again reminds nobody twice.
+Schedule::command('recruitment:remind-interviews')->dailyAt('08:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('recruitment:remind-offers')->dailyAt('08:05')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:block-candidates')->dailyAt('03:05')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:delete-candidates')->dailyAt('03:10')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('recruitment:remind-talent-pool')->dailyAt('10:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
@@ -385,7 +410,7 @@ Schedule::command('schedule:heartbeat')->everyFiveMinutes();
 // DB-IP publishes at the start of each month. On every server: each reads its own copy.
 Schedule::command('geoip:update')->monthlyOn(5, '06:00');
 Schedule::command('queue:prune-batches')->daily();
-// The notices of the portal that went by WhatsApp: a month later their message ended long ago.
-Schedule::command('model:prune', ['--model' => [App\Modules\WorkerAccess\Models\SentNotice::class]])->daily()->onOneServer();
+// The notices of the portal and to candidates that went by WhatsApp: a month later their message ended long ago.
+Schedule::command('model:prune', ['--model' => [App\Modules\WorkerAccess\Models\SentNotice::class, App\Modules\Recruitment\Models\SentCandidateNotice::class]])->daily()->onOneServer();
 // A week, as long as Horizon keeps them (horizon.trim.failed): a failure is still there to read after a weekend.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->daily();

@@ -19,11 +19,12 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells a manager that a request is theirs to answer, through the channel the company reaches them by: by WhatsApp a notice
- * with no detail, whose button opens the requests of their team; by email the request. The request is read again when it runs:
- * one that was answered, cancelled or given to another manager since is no longer theirs, and tells nobody; one that reached
- * RH still is: the manager keeps it until it is answered. Only ids travel in the job. `$mailOnly`: the WhatsApp could not be
- * delivered, so the email goes. Whoever has no channel gets nothing, and the person's pages are the same either way.
+ * Tells a manager that a request is theirs to answer, by email and, when the company reaches them there, by WhatsApp: by WhatsApp
+ * a notice with no detail, whose button opens the requests of their team; by email the request. The request is read again when it
+ * runs: one that was answered, cancelled or given to another manager since is no longer theirs, and tells nobody; one that
+ * reached RH still is: the manager keeps it until it is answered. Only ids travel in the job. Whoever has no channel gets
+ * nothing, and the person's pages are the same either way. The mail goes first and then the WhatsApp (PortalNotices, decision 1):
+ * a retry after a mail hiccup never queues a second one.
  */
 final class RequestToDecide implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -38,7 +39,7 @@ final class RequestToDecide implements ShouldQueue, ShouldQueueAfterCommit
     /** Its WhatsApp template, as registered in Messaging. */
     public const string TEMPLATE = 'leave_to_decide_v1';
 
-    public function __construct(public readonly string $tenantId, public readonly string $requestId, public readonly string $managerId, public readonly bool $mailOnly = false) {}
+    public function __construct(public readonly string $tenantId, public readonly string $requestId, public readonly string $managerId) {}
 
     public function handle(Companies $companies, Roster $roster, WorkerLinks $links, PortalNotices $notices): void
     {
@@ -56,10 +57,10 @@ final class RequestToDecide implements ShouldQueue, ShouldQueueAfterCommit
             return;
         }
 
-        $mail = $this->mailOnly ? $manager->email : $notices->send(new PortalNotice(self::TEMPLATE, $manager->id, 'portal.vacations.team.show', [$company->tradeName], $request->id));
-
-        if ($mail !== null) {
-            Notification::route('mail', $mail)->notify(new RequestToDecideMail($links->to('portal.vacations.team.show'), $company, $manager->name, ($people[$request->employee_id] ?? $manager)->name, RequestSummary::of($request)));
+        if ($manager->email !== null) {
+            Notification::route('mail', $manager->email)->notify(new RequestToDecideMail($links->to('portal.vacations.team.show'), $company, $manager->name, ($people[$request->employee_id] ?? $manager)->name, RequestSummary::of($request)));
         }
+
+        $notices->send(new PortalNotice(self::TEMPLATE, $manager->id, 'portal.vacations.team.show', [$company->tradeName], $request->id));
     }
 }

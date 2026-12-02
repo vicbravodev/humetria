@@ -12,6 +12,7 @@ use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\StageChanged;
 use App\Modules\Recruitment\Support\CandidateEmail;
 use App\Modules\Recruitment\Support\CandidateLinks;
+use App\Modules\Recruitment\Support\CandidateWhatsApp;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -34,7 +35,7 @@ final class SendStageChanged implements ShouldQueue, ShouldQueueAfterCommit
 
     public function __construct(public readonly string $tenantId, public readonly string $applicationId) {}
 
-    public function handle(Companies $companies, CandidateLinks $links): void
+    public function handle(Companies $companies, CandidateLinks $links, CandidateWhatsApp $whatsApp): void
     {
         $company = $companies->enter($this->tenantId);
         $application = Application::query()->where('disposition', Disposition::Active)->find($this->applicationId);
@@ -48,5 +49,6 @@ final class SendStageChanged implements ShouldQueue, ShouldQueueAfterCommit
         Notification::route('mail', $candidate->email)->notify(new StageChanged(
             $company, CandidateEmail::template(EmailTemplate::StageChanged), ['candidato' => $candidate->name, 'vacante' => $vacancy->title, 'empresa' => $company->tradeName], $links->issue($candidate),
         ));
+        $whatsApp->send($candidate, 'application_update_v1', [$vacancy->title, $company->tradeName]);
     }
 }

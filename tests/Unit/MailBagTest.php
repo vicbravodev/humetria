@@ -24,14 +24,16 @@ it('makes every notification of every module declare its mail bag', function ():
 it('puts the emails that carry access, recovery, security or an accident in the free bag', function (): void {
     $essential = ['InvitationEmail', 'PortalInvitation', 'AccidentReported', 'NextAmountNotice', 'EligibilityLostNotice', 'OverdueBalanceNotice', 'SensitiveMentions', 'RequestEscalated', 'RequestDecided', 'RequestToDecide', 'RequestCancelled', 'OwnerReplaced', 'CompanyRestricted', 'CompanyReactivated', 'TrialExtended', 'AccessEnding', 'ToolsChanged', 'DemoRequested', 'ComplaintReceived', 'DailyCapReached', 'AccessLinkRequested', 'KeyRegistered', 'KeyDisowned', 'WorkerInvitation', 'ProofCode', 'WeekDisputedAlert', 'PortalNoticeMessage', 'CorrectionAnswered', 'MarkCorrectedNotice', 'DisputeAnswered', 'MissingExit', 'WeekToConfirm', 'DaysGranted', 'DaysExpiring',
         // Reclutamiento: links, the privacy notice and legal answers, appointments and decisions on a person's own process.
-        'CandidateLink', 'AddedToProcess', 'ApplicationReceived', 'DataRequestReceived', 'DataRequestAnswered', 'OfferSent', 'InterviewScheduled',
-        'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'TalentPoolRenewal',
-        // Ingreso: what a new person must hand in again, or acknowledge, to join.
-        'DocumentRejected', 'ContractAcknowledgementRequested',
+        'CandidateLink', 'AddedToProcess', 'ApplicationReceived', 'DataRequestReceived', 'DataRequestAnswered', 'OfferSent', 'InterviewScheduled', 'InterviewCancelled', 'InterviewReminder', 'OfferExpiring',
+        'RequisitionRequested', 'RequisitionDecided', 'ApplicationRejected', 'StageChanged', 'TalentPoolRenewal', 'CandidateNoticeMessage',
+        // Ingreso: what a new person must hand in, hand in again, or acknowledge, to join.
+        'OnboardingDocumentsRequested', 'DocumentRejected', 'ContractAcknowledgementRequested', 'OnboardingDocumentsReminder', 'FirstDayReminder',
         // Gastos: what a person or accounting must answer, and what was decided on a person's own expenses.
         'ExpenseToApprove', 'ExpenseToRelease', 'ExpenseDecided', 'ExpenseReceiptRejected', 'ExpenseProofReminder', 'ExpenseOverdueAlert', 'ExpenseNeedsOwner',
         // Marca: the link that confirms the address a company's replies go to (security: nobody else's address is used).
-        'ConfirmReplyToEmail'];
+        'ConfirmReplyToEmail',
+        // Canales: the owner learns WhatsApp is paused until they accept the new consent words.
+        'WhatsAppConsentChanged'];
 
     foreach (glob(__DIR__.'/../../app/Modules/*/Notifications/*.php') ?: [] as $file) {
         $name = basename($file, '.php');

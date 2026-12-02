@@ -2,7 +2,7 @@ import InputError from '@/components/humetria/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { CareersApplyForm } from '@/types';
 
-/** «Sus datos»: who is responsible, and each consent apart (LFPDPPP): the process, required; the talent pool and the AI, optional. */
+/** «Sus datos»: who is responsible, and each consent apart (LFPDPPP): the process, required; the talent pool, WhatsApp and the AI, optional. */
 export default function CareersApplyConsents({
     company,
     form,
@@ -61,6 +61,11 @@ export default function CareersApplyConsents({
                     `Guarden mis datos ${form.talentPool} para avisarme de otras vacantes.`,
                     'Opcional.',
                 )}
+            {consent(
+                'consent_whatsapp',
+                'Quiero recibir por WhatsApp los avisos de esta postulación (novedades, entrevistas y propuestas). Puedo darme de baja respondiendo STOP.',
+                'Opcional.',
+            )}
             {form.ai && (
                 <div className="flex flex-col gap-2 rounded-lg bg-accent px-4 py-3">
                     <p className="text-base">

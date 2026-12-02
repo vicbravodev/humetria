@@ -25,6 +25,8 @@ enum FailureCause: string
     case Disabled = 'disabled';
     case Unresolved = 'unresolved';
     case UnknownError = 'unknown_error';
+    /** Meta's per-person limit on MARKETING messages (131049): this person, not the number, so it goes by mail and never pauses. */
+    case MarketingLimited = 'marketing_limited';
 
     /** Worth another attempt with the job's backoff. */
     public function retryable(): bool
@@ -35,6 +37,6 @@ enum FailureCause: string
     /** The definitive failures after which the person gets the mail instead (rule 9). */
     public function fallsBackToMail(): bool
     {
-        return in_array($this, [self::NoWhatsappAccount, self::TemplateNotApproved, self::InvalidToken, self::RetriesExhausted, self::OptedOut], true);
+        return in_array($this, [self::NoWhatsappAccount, self::TemplateNotApproved, self::InvalidToken, self::RetriesExhausted, self::OptedOut, self::MarketingLimited], true);
     }
 }

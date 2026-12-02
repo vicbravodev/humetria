@@ -14,9 +14,14 @@ use Illuminate\Support\Str;
  */
 final class CounterHold
 {
-    /** @return int|null null when it held `$count`; otherwise what is left of `$limit` (nothing is held then). */
-    public function take(string $tenantId, string $meter, int $count, int $limit): ?int
+    /**
+     * Holds up to `$ceiling` (the whole `$limit` without one); the counter's quota always records `$limit`.
+     *
+     * @return int|null null when it held `$count`; otherwise what is left under the ceiling (nothing is held then).
+     */
+    public function take(string $tenantId, string $meter, int $count, int $limit, ?int $ceiling = null): ?int
     {
+        $ceiling ??= $limit;
         $now = CarbonImmutable::now();
         $period = UsagePeriod::containing($now);
 
@@ -32,7 +37,7 @@ final class CounterHold
         ]);
 
         $counter = UsageCounter::query()->where('tenant_id', $tenantId)->where('meter', $meter)->whereDate('period_start', $period->toDateString());
-        $taken = (clone $counter)->whereRaw('"used" + "reserved" + ? <= ?', [$count, $limit])->increment('reserved', $count, ['quota' => $limit]);
+        $taken = (clone $counter)->whereRaw('"used" + "reserved" + ? <= ?', [$count, $ceiling])->increment('reserved', $count, ['quota' => $limit]);
 
         if ($taken > 0) {
             return null;
@@ -40,6 +45,6 @@ final class CounterHold
 
         $current = (clone $counter)->first();
 
-        return max(0, $limit - ($current->used ?? 0) - ($current->reserved ?? 0));
+        return max(0, $ceiling - ($current->used ?? 0) - ($current->reserved ?? 0));
     }
 }

@@ -8,10 +8,12 @@ use App\Modules\Billing\Contracts\MailQuota;
 use App\Modules\Billing\Contracts\WhatsAppQuota;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Surveys\Enums\InvitationStatus;
+use App\Modules\Surveys\Enums\SurveyMessage;
 use App\Modules\Surveys\Jobs\SendInvitations;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
-use App\Modules\Surveys\Notifications\SurveyInvitation;
+use App\Modules\Surveys\Models\Survey;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,8 +24,8 @@ use Illuminate\Support\Str;
  * mail or WhatsApp wait in a new batch of jobs, one per block of people, dispatched once the surrounding transaction commits;
  * those no channel reaches, and with no link from before, are marked so. Each channel is held from the company's monthly quota
  * first (all or none): what does not fit sends nothing and, unless it `$mustFit`, is marked failed instead of refused, while the
- * other channel still goes out. The request that does it sends nothing. Whoever already holds a link keeps it: a reminder sends
- * the same one, and never through WhatsApp.
+ * other channel still goes out. The request that does it sends nothing. Whoever already holds a link keeps it: a reminder, or
+ * the news of a later last day, sends the same one, through WhatsApp only to whoever the invitation reached there.
  */
 final readonly class QueueInvitations
 {
@@ -37,11 +39,15 @@ final readonly class QueueInvitations
      * @throws \App\Modules\Billing\Exceptions\MailQuotaExceeded when `$mustFit` and the mail does not fit.
      * @throws \App\Modules\Billing\Exceptions\WhatsAppQuotaExceeded when `$mustFit` and the WhatsApp messages do not fit.
      */
-    public function handle(Application $application, bool $mustFit = true): int
+    public function handle(Application $application, bool $mustFit = true, SurveyMessage $message = SurveyMessage::Invitation): int
     {
-        $invitations = Invitation::query()->where('application_id', $application->id)->where('answered', false)->where('cancelled', false)->get(['id', 'employee_id', 'token_hash', 'invited_at']);
+        $invitations = Invitation::query()->where('application_id', $application->id)->where('answered', false)->where('cancelled', false)
+            // The news of a later last day is only for whoever already holds a link.
+            ->when($message === SurveyMessage::Extended, fn (Builder $query) => $query->whereNotNull('invited_at'))
+            ->get(['id', 'employee_id', 'token_hash', 'invited_at', 'invited_via']);
         $people = $this->roster->findMany(array_values($invitations->map(fn (Invitation $invitation): string => $invitation->employee_id)->all()));
-        $channels = $invitations->mapWithKeys(fn (Invitation $invitation): array => [$invitation->id => isset($people[$invitation->employee_id]) ? SurveyInvitation::channel($people[$invitation->employee_id], $invitation->invited_at !== null) : null]);
+        $mode = Survey::query()->whereKey($application->survey_id)->sole(['mode'])->mode;
+        $channels = $invitations->mapWithKeys(fn (Invitation $invitation): array => [$invitation->id => isset($people[$invitation->employee_id]) ? array_key_first(SendInvitations::routes($people[$invitation->employee_id], $invitation, $message, $mode)) : null]);
 
         // Who already holds a link keeps it: it works again as soon as they are reached.
         $unreached = $invitations->filter(fn (Invitation $invitation): bool => $channels[$invitation->id] === null && $invitation->token_hash === null);
@@ -76,7 +82,7 @@ final readonly class QueueInvitations
 
         $batch = (string) Str::uuid();
         Invitation::query()->whereKey($ids)->update(['invitation_status' => InvitationStatus::Queued, 'invitation_batch' => $batch]);
-        $jobs = array_map(fn (array $block): SendInvitations => new SendInvitations($application->id, $batch, $block), array_chunk($ids, self::BLOCK));
+        $jobs = array_map(fn (array $block): SendInvitations => new SendInvitations($application->id, $batch, $block, $message), array_chunk($ids, self::BLOCK));
 
         DB::afterCommit(fn () => Bus::batch($jobs)->name("surveys-invitations:{$application->id}")->allowFailures()->dispatch());
 

@@ -6,13 +6,11 @@ use App\Modules\Leave\Actions\GrantEntitlements;
 use App\Modules\Leave\Actions\WarnExpiringExtraDays;
 use App\Modules\Leave\Jobs\SendDaysExpiring;
 use App\Modules\Leave\Jobs\SendDaysGranted;
-use App\Modules\Leave\Listeners\MailUndeliveredNotice;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Notifications\DaysExpiring;
 use App\Modules\Leave\Notifications\DaysGranted;
 use App\Modules\Organization\Models\Employee;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -25,7 +23,7 @@ mutates(SendDaysGranted::class, SendDaysExpiring::class, WarnExpiringExtraDays::
 /*
  * Two notices of the days of vacations, with no detail beyond their count: the days of the year of service a person completes
  * (once, on their anniversary) and the extra days of a period about to expire (once, LEAVE_EXPIRING_NOTICE_DAYS before). By
- * WhatsApp to whoever the company reaches there, by mail to the rest; a WhatsApp that fails becomes the mail.
+ * mail, as always, and also by WhatsApp to whoever the company reaches there (decision 1); a failed WhatsApp asks nothing more.
  */
 
 beforeEach(function (): void {
@@ -56,7 +54,7 @@ it('tells the person the days of the year of service they complete today, by Wha
     expect(whatsAppNotices())->toBe([['leave_days_granted_v1', $this->ana->id, ['14', 'Autopartes Demo']]])
         ->and(SentNotice::query()->sole()->route_name)->toBe('portal.vacations.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($period->id);
-    Notification::assertSentOnDemandTimes(DaysGranted::class, 0);
+    Notification::assertSentOnDemandTimes(DaysGranted::class, 1);
 });
 
 it('mails the days to whoever has no mobile, in «usted» and with their vacations', function (): void {
@@ -182,20 +180,17 @@ it('mails the warning to whoever has no mobile', function (): void {
     });
 });
 
-it('mails each notice when its WhatsApp could not be delivered', function (string $template, string $job): void {
+it('a failed WhatsApp mails nothing more: the mail already went', function (string $job): void {
     $period = LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'extra_days' => 3, 'extra_expires_on' => '2026-04-13']);
     Queue::fake();
 
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, $template, $period->id, $this->ana->id));
+    app()->call([new $job($this->tenant->id, $period->id), 'handle']);
+    failWhatsAppNotices();
 
-    Queue::assertPushed($job, fn ($pushed): bool => $pushed->tenantId === $this->tenant->id && $pushed->entitlementId === $period->id && $pushed->mailOnly);
-    app()->call([new $job($this->tenant->id, $period->id, true), 'handle']);
-    expect(whatsAppNotices())->toBe([]);
+    Queue::assertNotPushed($job);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes($job === SendDaysGranted::class ? DaysGranted::class : DaysExpiring::class, 1);
-})->with([
-    ['leave_days_granted_v1', SendDaysGranted::class],
-    ['leave_days_expiring_v1', SendDaysExpiring::class],
-]);
+})->with([SendDaysGranted::class, SendDaysExpiring::class]);
 
 it('retries each mail twice, a minute and five minutes later, after the commit', function (string $job): void {
     $instance = new $job('t', 'e');

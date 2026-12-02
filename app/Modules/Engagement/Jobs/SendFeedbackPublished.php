@@ -18,12 +18,12 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Tells everyone who was invited to the survey, and is still active, that the company published what it will do about it,
- * through the channel the company reaches each by: by WhatsApp a notice with no detail whose button opens the climate page, by
- * email the address of that page (no credential: they enter first; the same for everyone). It runs in the company that queued
+ * Tells everyone who was invited to the survey, and is still active, that the company published what it will do about it, by
+ * email the address of the climate page (no credential: they enter first; the same for everyone) and, when the company reaches
+ * them there, also by WhatsApp a notice with no detail whose button opens it (decision 1). It runs in the company that queued
  * it. Only the survey's id travels. Publishing happens once, so this is queued once, and it is tried once (the default
  * supervisor's `tries` is 1): a worker that dies halfway leaves the rest untold rather than paying a second WhatsApp to whoever
- * already got one. A WhatsApp that fails becomes the email of that one person (MailFeedbackPublished).
+ * already got one. A WhatsApp that fails asks nothing more: the mail already went.
  */
 final class SendFeedbackPublished implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -52,11 +52,15 @@ final class SendFeedbackPublished implements ShouldQueue, ShouldQueueAfterCommit
                 $ids = array_values($block->map(fn (object $row): string => is_string($row->employee_id) ? $row->employee_id : '')->filter()->all());
 
                 foreach ($roster->findMany($ids) as $person) {
-                    $mail = $person->active ? $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.climate.show', [$company->tradeName], $survey->id)) : null;
-
-                    if (($mail ?? '') !== '') {
-                        Notification::route('mail', $mail)->notify(new FeedbackPublished($url, $person->name, $company));
+                    if (! $person->active) {
+                        continue;
                     }
+
+                    if (($person->email ?? '') !== '') {
+                        Notification::route('mail', $person->email)->notify(new FeedbackPublished($url, $person->name, $company));
+                    }
+
+                    $notices->send(new PortalNotice(self::TEMPLATE, $person->id, 'portal.climate.show', [$company->tradeName], $survey->id));
                 }
             });
     }

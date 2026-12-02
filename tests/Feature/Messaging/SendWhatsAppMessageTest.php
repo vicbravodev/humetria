@@ -108,6 +108,23 @@ it('sends the template its delivery was made for, which the invitation type alon
     Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'whatsapp.message_accepted' && $context['template'] === 'survey_reminder_v1')->once();
 });
 
+it('announces the accepted message with the category Meta gave its template, so Billing charges its own price', function (): void {
+    runSend(pendingDelivery($this->tenant, ['template' => 'telework_invite_v1']));
+    runSend(pendingDelivery($this->tenant));
+
+    Event::assertDispatched(WhatsAppMessageAccepted::class, fn (WhatsAppMessageAccepted $e): bool => $e->category === 'MARKETING');
+    Event::assertDispatched(WhatsAppMessageAccepted::class, fn (WhatsAppMessageAccepted $e): bool => $e->category === 'UTILITY');
+});
+
+it('settles an unknown with the category of its template', function (): void {
+    $old = pendingDelivery($this->tenant, ['status' => DeliveryStatus::Unknown, 'template' => 'telework_invite_v1']);
+    Delivery::query()->whereKey($old->id)->toBase()->update(['updated_at' => now()->subHours(25)]);
+
+    app(ReconcileUnknown::class)->handle();
+
+    Event::assertDispatched(WhatsAppMessageAccepted::class, fn (WhatsAppMessageAccepted $e): bool => $e->deliveryId === $old->id && $e->category === 'MARKETING');
+});
+
 it('says which template a failed message was, so a module can tell a reminder from an invitation', function (): void {
     $delivery = pendingDelivery($this->tenant, ['template' => 'survey_reminder_v1']);
     $this->gateway->script(SendOutcome::failed(FailureCause::NoWhatsappAccount));

@@ -6,14 +6,12 @@ use App\Modules\Attendance\Actions\CloseDays;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Jobs\SendWeekToConfirm;
-use App\Modules\Attendance\Listeners\MailUndeliveredNotice;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Notifications\WeekToConfirm;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
-use App\Modules\WorkerAccess\Events\PortalNoticeUndelivered;
 use App\Modules\WorkerAccess\Models\SentNotice;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\PortalNoticeMessage;
@@ -57,7 +55,7 @@ it('queues one notice for the week it opens, after the commit, with two more tri
     resolve(CloseDays::class)->center($this->tenant->id, $this->center->id);
 
     Queue::assertPushedTimes(SendWeekToConfirm::class, 1);
-    Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->confirmationId === $week->id && ! $job->mailOnly
+    Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->confirmationId === $week->id
         && $job instanceof Illuminate\Contracts\Queue\ShouldQueueAfterCommit && $job->tries === 3 && $job->backoff === [60, 300]);
 });
 
@@ -85,7 +83,7 @@ it('tells the person by WhatsApp their week is ready to confirm, whose button op
         ->and(SentNotice::query()->sole()->route_name)->toBe('attendance.device.week.show')
         ->and(SentNotice::query()->sole()->subject_id)->toBe($week->id);
     Notification::assertSentOnDemand(PortalNoticeMessage::class);
-    Notification::assertSentOnDemandTimes(WeekToConfirm::class, 0);
+    Notification::assertSentOnDemandTimes(WeekToConfirm::class, 1);
 });
 
 it('mails who has no mobile, as usted, that their week is ready to confirm and where', function (): void {
@@ -113,7 +111,6 @@ it('tells nobody of a week answered since, a person who left, an id that is no w
     $id = $arrange($this, openAnaWeek($this));
 
     app()->call([new SendWeekToConfirm($this->tenant->id, $id), 'handle']);
-    app()->call([new SendWeekToConfirm($this->tenant->id, $id, mailOnly: true), 'handle']);
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
@@ -137,13 +134,14 @@ it('tells nobody of a week answered since, a person who left, an id that is no w
     }],
 ]);
 
-it('mails the notice when its WhatsApp could not be delivered', function (): void {
+it('a failed WhatsApp mails nothing more: the mail already went', function (): void {
     $week = openAnaWeek($this);
-    (new MailUndeliveredNotice)->handle(new PortalNoticeUndelivered($this->tenant->id, 'attendance_week_to_confirm_v1', $week->id, $this->ana->id));
 
-    Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->confirmationId === $week->id && $job->mailOnly);
-    app()->call([new SendWeekToConfirm($this->tenant->id, $week->id, mailOnly: true), 'handle']);
+    app()->call([new SendWeekToConfirm($this->tenant->id, $week->id), 'handle']);
+    failWhatsAppNotices();
 
-    expect(whatsAppNotices())->toBe([]);
+    // Only the notice the action queued: nothing asks for the mail again.
+    Queue::assertPushed(SendWeekToConfirm::class, 1);
+    expect(whatsAppNotices())->toHaveCount(1);
     Notification::assertSentOnDemandTimes(WeekToConfirm::class, 1);
 });
