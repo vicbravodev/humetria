@@ -829,3 +829,55 @@ it('leaves no message and no piece of the file when the disk fails to keep it', 
     'refused' => [fn (): bool => false],
     'broken mid-write' => [fn () => throw new RuntimeException('R2 down.')],
 ]);
+
+it('gives the conversation back its wait when Meta fails, after taking it, the only reply to the person', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.LATE_FAIL'));
+    $conversation = answerable();
+    $message = app(SendReply::class)->handle($conversation, 'Hola', User::factory()->create()->id);
+    expect($conversation->refresh()->awaiting_reply)->toBeFalse();
+
+    metaStatus('failed', 'wamid.LATE_FAIL', $message->callbackId(), FailureCause::RateLimited);
+
+    expect($conversation->refresh()->awaiting_reply)->toBeTrue();
+});
+
+it('keeps the conversation answered when another reply since the person wrote still stands', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.FIRST'), SendOutcome::accepted('wamid.SECOND'));
+    $conversation = answerable();
+    $user = User::factory()->create();
+    app(SendReply::class)->handle($conversation, 'Hola', $user->id);
+    $second = app(SendReply::class)->handle($conversation, '¿Te queda el martes?', $user->id);
+
+    metaStatus('failed', 'wamid.SECOND', $second->callbackId(), FailureCause::RateLimited);
+
+    expect($conversation->refresh()->awaiting_reply)->toBeFalse();
+});
+
+it('awaits nothing after a failed send to a person who never wrote, to a closed conversation, or of an automatic answer', function (Closure $setUp): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.ANY'));
+    [$conversation, $message] = $setUp();
+
+    metaStatus('failed', 'wamid.ANY', $message->callbackId(), FailureCause::RateLimited);
+
+    expect($conversation->refresh()->awaiting_reply)->toBeFalse();
+})->with([
+    'never wrote' => [function (): array {
+        $conversation = Conversation::factory()->create(['last_inbound_at' => null, 'awaiting_reply' => false]);
+
+        return [$conversation, ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'type' => MessageType::Template, 'status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.ANY'])];
+    }],
+    'closed' => [function (): array {
+        $conversation = answerable(['closed_at' => now(), 'awaiting_reply' => false]);
+
+        return [$conversation, ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.ANY', 'sent_by_user_id' => User::factory()->create()->id])];
+    }],
+    'automatic' => [function (): array {
+        $conversation = answerable(['awaiting_reply' => true]);
+        $conversation->forceFill(['awaiting_reply' => false])->save();
+
+        return [$conversation, ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.ANY', 'automatic' => true])];
+    }],
+]);
