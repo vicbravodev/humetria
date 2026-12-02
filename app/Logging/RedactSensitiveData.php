@@ -52,6 +52,8 @@ final class RedactSensitiveData implements ProcessorInterface
         'recipient_hash', // @pest-mutate-ignore: RemoveArrayItem
         'verify_token', // @pest-mutate-ignore: RemoveArrayItem
         'wa_id', // @pest-mutate-ignore: RemoveArrayItem
+        // Conversaciones: the phone a person of the staff hears of new messages on.
+        'whatsapp_phone', // @pest-mutate-ignore: RemoveArrayItem
         // NOM-037: a person's home, marital status, free-text notes and the address they answered from.
         'action_plan', // @pest-mutate-ignore: RemoveArrayItem
         'confirmed_ip', // @pest-mutate-ignore: RemoveArrayItem

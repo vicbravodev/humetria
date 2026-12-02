@@ -7,10 +7,13 @@ namespace App\Modules\Conversations\Support;
 use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Enums\SendKind;
 use App\Modules\Conversations\Enums\SendRefusal;
+use App\Modules\Conversations\Jobs\SendTeamNotices;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Demos\Contracts\DemoLeads;
 use App\Modules\Demos\Data\DemoLead;
+use App\Modules\Messaging\Contracts\WhatsAppChat;
 use Carbon\CarbonInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -40,7 +43,7 @@ final readonly class ConversationPages
 
     private const array FILES = [MessageType::Image, MessageType::Document, MessageType::Audio, MessageType::Video];
 
-    public function __construct(private SendRules $rules, private TemplateTexts $texts, private DemoLeads $leads) {}
+    public function __construct(private SendRules $rules, private TemplateTexts $texts, private DemoLeads $leads, private WhatsAppChat $chat) {}
 
     /** Whether the screen may tell to start a conversation: not while WhatsApp is off in this deployment. */
     public function offered(): bool
@@ -153,6 +156,26 @@ final readonly class ConversationPages
             'request_status' => $lead->statusLabel,
             'preview' => $this->texts->of(SendKind::Start->template(), $lead->contactName, $lead->company),
             'refusal' => $this->rules->refusalToStart($lead)?->label(),
+        ];
+    }
+
+    /**
+     * «Mis avisos» of a person: email and browser on, WhatsApp off, until they save otherwise; WhatsApp is offered while it exists
+     * in this deployment, and says so while Meta has not approved its template.
+     *
+     * @return array{email: bool, browser: bool, whatsapp: bool, whatsapp_phone: string|null, whatsapp_offered: bool, whatsapp_approved: bool}
+     */
+    public function notices(int $userId): array
+    {
+        $preference = StaffNotificationPreference::query()->where('user_id', $userId)->first();
+
+        return [
+            'email' => $preference === null || $preference->email,
+            'browser' => $preference === null || $preference->browser,
+            'whatsapp' => $preference !== null && $preference->whatsapp,
+            'whatsapp_phone' => $preference?->whatsapp_phone,
+            'whatsapp_offered' => $this->rules->offered(),
+            'whatsapp_approved' => $this->chat->templateEnabled(SendTeamNotices::TEMPLATE),
         ];
     }
 

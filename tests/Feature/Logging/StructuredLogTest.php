@@ -112,6 +112,8 @@ it('redacts each sensitive key', function (string $key): void {
     'client_secret', 'id_token', 'access_token', 'code_verifier',
     // WhatsApp: a phone number reaches a person, and what the provider sends or asks for is a credential or a person's data.
     'phone', 'mobile', 'wa_id', 'msisdn', 'recipient_hash', 'app_secret', 'verify_token', 'hub_verify_token', 'components',
+    // Conversaciones: the phone a person of the staff hears of new messages on.
+    'whatsapp_phone',
     // Llave del dispositivo (plan B de las marcas sin conexión): the possession challenge, the signature, the pass and the key's id.
     'challenge', 'signature', 'pass', 'device_key_id',
     // Registro de jornada, marks made without a connection: the screen's code, the note of the person and the position, in the

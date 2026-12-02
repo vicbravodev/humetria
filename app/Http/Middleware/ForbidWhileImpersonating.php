@@ -49,6 +49,8 @@ final class ForbidWhileImpersonating
             'tenant.channels.update',
             // Which notices go by WhatsApp, and so what the company pays: the owner's too, like the channels on the same page.
             'tenant.channels.notices.update',
+            // How a person of the staff hears of a new conversation message, and the phone it goes to: theirs alone.
+            'conversations.notices',
         ];
     }
 

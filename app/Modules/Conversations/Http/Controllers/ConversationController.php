@@ -9,9 +9,11 @@ use App\Modules\Conversations\Actions\ListConversations;
 use App\Modules\Conversations\Actions\OpenConversation;
 use App\Modules\Conversations\Actions\ReadConversation;
 use App\Modules\Conversations\Actions\ResumeConversation;
+use App\Modules\Conversations\Actions\SaveNotificationPreferences;
 use App\Modules\Conversations\Actions\StartConversation;
 use App\Modules\Conversations\Enums\InboxView;
 use App\Modules\Conversations\Exceptions\CannotSend;
+use App\Modules\Conversations\Http\Requests\SaveNoticesRequest;
 use App\Modules\Conversations\Http\Requests\StartConversationRequest;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Support\ConversationPages;
@@ -58,6 +60,8 @@ final class ConversationController extends Controller
             'conversation' => fn (): ?array => $conversation === null ? null : $pages->conversation($conversation),
             'messages' => fn () => $conversation === null ? null : $pages->messages($conversation, $request->integer('older')),
             'start' => fn (): ?array => $lead === null ? null : $pages->start($lead),
+            // «Mis avisos»: asked for when its card opens, never with the page.
+            'notices' => Inertia::optional(fn (): array => $pages->notices($this->userId($request))),
         ]);
     }
 
@@ -101,6 +105,15 @@ final class ConversationController extends Controller
         } catch (CannotSend $refused) {
             throw ValidationException::withMessages(['resume' => $refused->getMessage()]);
         }
+
+        return back();
+    }
+
+    /** «Mis avisos» of whoever saves them. */
+    public function notices(SaveNoticesRequest $request, SaveNotificationPreferences $save): RedirectResponse
+    {
+        $save->handle($this->userId($request), $request->boolean('email'), $request->boolean('browser'), $request->boolean('whatsapp'), $request->phone());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Avisos guardados.']);
 
         return back();
     }

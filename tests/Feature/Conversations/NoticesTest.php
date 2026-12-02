@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ForbidWhileImpersonating;
 use App\Models\User;
 use App\Modules\Billing\Contracts\MailBag;
 use App\Modules\Conversations\Actions\NotifyTeam;
 use App\Modules\Conversations\Actions\OpenConversation;
 use App\Modules\Conversations\Actions\ReceiveMessage;
+use App\Modules\Conversations\Actions\SaveNotificationPreferences;
 use App\Modules\Conversations\Jobs\SendTeamNotices;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\StaffNotificationPreference;
@@ -23,8 +25,9 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(NotifyTeam::class, SendTeamNotices::class);
+mutates(NotifyTeam::class, SendTeamNotices::class, SaveNotificationPreferences::class);
 
 function noticeChat(): FakeWhatsAppChat
 {
@@ -231,6 +234,82 @@ it('logs the notices by ids, never the phone', function (): void {
         ->toContain('"channel":"whatsapp"')
         ->not->toContain('8186875767')
         ->not->toContain('5512345678');
+});
+
+it('shows each person their own notices when the card asks, by default email and browser on and WhatsApp off', function (): void {
+    $admin = superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => superadmin()->id, 'email' => false, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+
+    $this->actingAs($admin)->get(route('conversations.index'))
+        ->assertInertia(fn (Assert $page) => $page->missing('notices')->reloadOnly('notices', fn (Assert $reload) => $reload->where('notices', [
+            'email' => true, 'browser' => true, 'whatsapp' => false, 'whatsapp_phone' => null, 'whatsapp_offered' => true, 'whatsapp_approved' => true,
+        ])));
+});
+
+it('says when WhatsApp is not offered, or its template not yet approved', function (): void {
+    $chat = noticeChat();
+    $chat->disabledTemplates = ['team_new_message_v1'];
+    $admin = superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => $admin->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+
+    $this->actingAs($admin)->get(route('conversations.index'))
+        ->assertInertia(fn (Assert $page) => $page->reloadOnly('notices', fn (Assert $reload) => $reload->where('notices.whatsapp', true)
+            ->where('notices.whatsapp_phone', '+525512345678')
+            ->where('notices.whatsapp_approved', false)));
+
+    $chat->enabled = false;
+    $this->actingAs($admin)->get(route('conversations.index'))
+        ->assertInertia(fn (Assert $page) => $page->reloadOnly('notices', fn (Assert $reload) => $reload->where('notices.whatsapp_offered', false)));
+});
+
+it('saves a person\'s notices, the phone in E.164, and changes the same row the next time', function (): void {
+    $user = support();
+
+    $this->actingAs($user)->from(route('conversations.index'))
+        ->put(route('conversations.notices'), ['email' => '0', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => '55 1234 5678'])
+        ->assertRedirect(route('conversations.index'))
+        ->assertSessionHasNoErrors();
+    $this->actingAs($user)->put(route('conversations.notices'), ['email' => '1', 'browser' => '0', 'whatsapp' => '0', 'whatsapp_phone' => ''])
+        ->assertSessionHasNoErrors();
+
+    $preference = StaffNotificationPreference::query()->sole();
+    expect($preference->user_id)->toBe($user->id)
+        ->and($preference->email)->toBeTrue()
+        ->and($preference->browser)->toBeFalse()
+        ->and($preference->whatsapp)->toBeFalse()
+        ->and($preference->whatsapp_phone)->toBeNull();
+
+    $this->actingAs($user)->put(route('conversations.notices'), ['email' => '0', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => '+52 55 1234 5678']);
+    expect($preference->refresh()->whatsapp_phone)->toBe('+525512345678')->and($preference->email)->toBeFalse();
+});
+
+it('refuses WhatsApp without a phone, or with what is no phone, and saves nothing', function (string $phone): void {
+    $this->actingAs(superadmin())->put(route('conversations.notices'), ['email' => '1', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => $phone])
+        ->assertSessionHasErrors('whatsapp_phone');
+
+    expect(StaffNotificationPreference::query()->count())->toBe(0);
+})->with(['empty' => [''], 'not a phone' => ['12']]);
+
+it('lets only whoever attends conversations save notices: anyone else gets a 404 before validation', function (): void {
+    $this->put(route('conversations.notices'), [])->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create())->put(route('conversations.notices'), [])
+        ->assertNotFound()
+        ->assertSessionHasNoErrors();
+});
+
+it('keeps a person\'s notices out of reach of whoever works as them', function (): void {
+    expect(ForbidWhileImpersonating::protectedRoutes())->toContain('conversations.notices');
+});
+
+it('logs the saved notices by their switches, never the phone', function (): void {
+    $lines = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $entry) use (&$lines): void {
+        $lines[] = $entry->message.' '.json_encode($entry->context);
+    });
+
+    $this->actingAs(superadmin())->put(route('conversations.notices'), ['email' => '1', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => '+525512345678']);
+
+    expect(implode("\n", $lines))->toContain('conversation.notices_saved')->not->toContain('5512345678');
 });
 
 function sendNotices(string $conversationId): void
