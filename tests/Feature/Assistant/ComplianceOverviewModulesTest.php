@@ -365,6 +365,12 @@ it('does not tell pulse nor climate to a company without them, and offers the ov
         ->and(array_map(fn ($tool): string => $tool::class, resolve(App\Modules\Assistant\Support\ToolRegistry::class)->for($this->scope)))->toContain(GetComplianceOverview::class);
 })->with(['pulse', 'climate']);
 
+/** A zone in a center of the company, so the center is ready to mark and Humi has nothing to say of it. */
+function attendanceZoneIn(Tenant $tenant, string $centerId): void
+{
+    App\Modules\Attendance\Models\AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $centerId]);
+}
+
 it('tells a company that has not started with attendance to review its policy', function (): void {
     expect(overviewLine($this, 'attendance'))->toBe([
         'key' => 'attendance',
@@ -379,6 +385,7 @@ it('tells a company that has not started with attendance to review its policy', 
 it('counts the people without a schedule and the corrections waiting for RH, never of another company nor whose they are', function (): void {
     App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
     $center = WorkCenter::factory()->for($this->a)->create();
+    attendanceZoneIn($this->a, $center->id);
     $zafiro = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'name' => 'Zafiro Luna']);
     App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id, 'reason' => 'Cita médica Zafiro']);
     App\Modules\Attendance\Models\CorrectionRequest::factory()->count(3)->create(['tenant_id' => $this->b->id]);
@@ -401,6 +408,7 @@ it('counts the people without a schedule and the corrections waiting for RH, nev
 it('counts the disputed weeks waiting for RH and sends to them, never whose they are nor why', function (): void {
     App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
     $zafiro = Employee::factory()->create(['tenant_id' => $this->a->id, 'name' => 'Zafiro Luna']);
+    attendanceZoneIn($this->a, $zafiro->work_center_id);
     App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
     App\Modules\Attendance\Models\WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
     workIn($this->a);
@@ -417,6 +425,7 @@ it('counts the disputed weeks waiting for RH and sends to them, never whose they
 it('sends to the setup while someone lacks a schedule, and puts attendance up to date once everyone has one and nothing waits', function (): void {
     App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
     $person = Employee::factory()->create(['tenant_id' => $this->a->id]);
+    attendanceZoneIn($this->a, $person->work_center_id);
     workIn($this->a);
 
     expect(overviewLine($this, 'attendance'))->toMatchArray(['state' => 'pending', 'summary' => '1 persona no tiene horario.', 'link' => "/admin/{$this->a->slug}/attendance/setup"]);
@@ -426,9 +435,99 @@ it('sends to the setup while someone lacks a schedule, and puts attendance up to
     expect(overviewLine($this, 'attendance'))->toMatchArray([
         'state' => 'up_to_date',
         'stateLabel' => 'Al día',
-        'summary' => 'Tu política está revisada, todas las personas tienen horario y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.',
         'link' => "/admin/{$this->a->slug}/attendance",
     ]);
+});
+
+describe('what Humi knew nothing of (M7)', function (): void {
+    beforeEach(function (): void {
+        // Wednesday 11 November 2026 in Mexico City: the last week that ended is the one of Monday 2 November.
+        $this->travelTo(CarbonImmutable::parse('2026-11-11 12:00', 'America/Mexico_City'));
+        App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+        $this->center = WorkCenter::factory()->for($this->a)->create();
+        attendanceZoneIn($this->a, $this->center->id);
+        $this->scheduled = function (string $name = 'Zafiro Luna'): Employee {
+            $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => $name]);
+            App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+
+            return $person;
+        };
+        $this->overLimit = function (Employee $person): void {
+            // 13 h on Tuesday the 3rd: over the 12 h a day of art. 68.
+            foreach ([[App\Modules\Attendance\Enums\MarkType::Start, '07:00'], [App\Modules\Attendance\Enums\MarkType::End, '20:00']] as [$type, $time]) {
+                App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $this->center->id,
+                    'type' => $type, 'marked_at' => CarbonImmutable::parse("2026-11-03 {$time}", 'America/Mexico_City')->utc()]);
+            }
+        };
+        $this->waiting = fn (Employee $person) => App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'week_start' => '2026-11-02']);
+    });
+
+    it('tells the centers in use with no zone to mark and sends to the setup', function (): void {
+        ($this->scheduled)();
+        WorkCenter::factory()->for($this->a)->create();
+        workIn($this->a);
+
+        expect(overviewLine($this, 'attendance'))->toMatchArray(['state' => 'pending', 'summary' => '1 centro no tiene zona para marcar.', 'link' => "/admin/{$this->a->slug}/attendance/setup"]);
+
+        WorkCenter::factory()->for($this->a)->create();
+
+        expect(overviewLine($this, 'attendance')['summary'])->toBe('2 centros no tienen zona para marcar.');
+    });
+
+    it('tells the people who broke a limit of arts. 66 or 68 last week and sends to the weeks at risk, never who', function (): void {
+        ($this->overLimit)(($this->scheduled)());
+        workIn($this->a);
+
+        $line = overviewLine($this, 'attendance');
+
+        expect($line)->toMatchArray([
+            'state' => 'pending',
+            'summary' => 'La semana pasada 1 persona rebasó un tope de los arts. 66 y 68.',
+            'link' => "/admin/{$this->a->slug}/attendance?status=at_risk",
+        ])->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro');
+
+        ($this->overLimit)(($this->scheduled)('Ámbar Sol'));
+
+        expect(overviewLine($this, 'attendance')['summary'])->toBe('La semana pasada 2 personas rebasaron un tope de los arts. 66 y 68.');
+    });
+
+    it('tells the people who have not confirmed last week and sends to the weeks waiting, never who', function (): void {
+        ($this->waiting)(($this->scheduled)());
+        workIn($this->a);
+
+        $line = overviewLine($this, 'attendance');
+
+        expect($line)->toMatchArray([
+            'state' => 'pending',
+            'summary' => '1 persona no ha confirmado su semana pasada.',
+            'link' => "/admin/{$this->a->slug}/attendance?status=pending",
+        ])->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro');
+
+        ($this->waiting)(($this->scheduled)('Ámbar Sol'));
+
+        expect(overviewLine($this, 'attendance')['summary'])->toBe('2 personas no han confirmado su semana pasada.');
+    });
+
+    it('sends to the marks to review before the limits, to the limits before the weeks waiting, and those before the setup', function (): void {
+        $zafiro = ($this->scheduled)();
+        ($this->waiting)($zafiro);
+        WorkCenter::factory()->for($this->a)->create();
+        workIn($this->a);
+
+        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance?status=pending");
+
+        ($this->overLimit)($zafiro);
+
+        expect(overviewLine($this, 'attendance'))->toMatchArray([
+            'link' => "/admin/{$this->a->slug}/attendance?status=at_risk",
+            'summary' => '1 centro no tiene zona para marcar. La semana pasada 1 persona rebasó un tope de los arts. 66 y 68. 1 persona no ha confirmado su semana pasada.',
+        ]);
+
+        Tests\Support\OfflineDeliveries::accepted($zafiro, '2026-11-04 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
+
+        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
+    });
 });
 
 describe('marks made without a connection', function (): void {
@@ -437,6 +536,7 @@ describe('marks made without a connection', function (): void {
     {
         App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $test->a->id]);
         $zafiro = Employee::factory()->create(['tenant_id' => $test->a->id, 'name' => 'Zafiro Luna']);
+        attendanceZoneIn($test->a, $zafiro->work_center_id);
         App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $test->a->id, 'employee_id' => $zafiro->id]);
 
         return $zafiro;
