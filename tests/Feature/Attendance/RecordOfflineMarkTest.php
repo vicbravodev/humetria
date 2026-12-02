@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\RecordOfflineMark;
+use App\Modules\Attendance\Actions\ReviewOfflineMark;
 use App\Modules\Attendance\Data\OfflineOutcome;
 use App\Modules\Attendance\Data\OfflineSubmission;
 use App\Modules\Attendance\Enums\EvidenceLevel;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\OfflineRejection;
+use App\Modules\Attendance\Enums\ReviewDecision;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\TimeBasis;
 use App\Modules\Attendance\Enums\WeekStatus;
@@ -18,12 +20,14 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
 use App\Modules\Organization\Actions\DeactivateEmployee;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
@@ -362,6 +366,44 @@ describe('the edges', function (): void {
 
         expect(AttendanceMark::query()->sole()->marked_at?->equalTo(romAt('2026-11-06 07:00:00')))->toBeTrue()
             ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['wide_interval', 'declared_adjusted']);
+    });
+
+    it('takes a Monday without a connection delivered past 72 hours of a ticket of Friday at the proven bound, in order, for RH to correct', function (): void {
+        // Friday's exit was online at 18:00 and the phone took its ticket then; Monday's start and exit are made with no
+        // signal and delivered at 18:00:01: 72 hours and a second after the ticket.
+        romOnline(MarkType::Start, '2026-11-06 09:00:00');
+        romOnline(MarkType::End, '2026-11-06 18:00:00');
+        $received = '2026-11-09 18:00:01';
+
+        $start = romDeliver(romMark(['issued' => '2026-11-06 18:00:00', 'declared' => '2026-11-09 08:00:00', 'seq' => 0]), $received);
+        $end = romDeliver(romMark(['type' => MarkType::End, 'issued' => '2026-11-06 18:00:00', 'declared' => '2026-11-09 17:00:00', 'seq' => 1]), $received);
+        $offline = AttendanceMark::query()->whereIn('method', [MarkMethod::OfflineDeclared->value])->orderBy('marked_at')->get();
+
+        expect([$start->status, $end->status])->toBe(['received', 'received'])
+            ->and($offline->map(fn (AttendanceMark $mark): string => $mark->type->value.' '.$mark->marked_at?->format('Y-m-d H:i:s'))->all())
+            ->toBe(['start 2026-11-06 18:00:00', 'end 2026-11-06 18:00:00'])
+            ->and(AttendanceOfflineMark::query()->get()->map(fn (AttendanceOfflineMark $row): array => $row->review_flags->map->value->all())->unique()->values()->all())
+            ->toBe([['wide_interval', 'declared_adjusted']]);
+
+        // On Tuesday RH brings both to the times declared (Mexico City, UTC-6): the exit first, then the start.
+        $this->travelTo(romAt('2026-11-10 15:00:00'));
+        $hr = memberOf($this->tenant, TenantRole::Hr);
+        resolve(ReviewOfflineMark::class)->handle($offline[1]->id, ReviewDecision::Incorrect, $hr->id, 'Salió a las 11:00, sin señal.', '2026-11-09 11:00');
+        resolve(ReviewOfflineMark::class)->handle($offline[0]->id, ReviewDecision::Incorrect, $hr->id, 'Entró a las 2:00, sin señal.', '2026-11-09 02:00');
+
+        expect(EffectiveMarks::of($this->ana['employee']->id)->orderBy('marked_at')->get()->map(fn (AttendanceMark $mark): string => $mark->type->value.' '.$mark->marked_at?->format('Y-m-d H:i'))->all())
+            ->toBe(['start 2026-11-06 09:00', 'end 2026-11-06 18:00', 'start 2026-11-09 08:00', 'end 2026-11-09 17:00']);
+    });
+
+    it('counts the declared times of a Monday delivered exactly 72 hours after a ticket of Friday', function (): void {
+        romOnline(MarkType::Start, '2026-11-06 09:00:00');
+        romOnline(MarkType::End, '2026-11-06 18:00:00');
+
+        romDeliver(romMark(['issued' => '2026-11-06 18:00:00', 'declared' => '2026-11-09 08:00:00', 'seq' => 0]), '2026-11-09 18:00:00');
+        romDeliver(romMark(['type' => MarkType::End, 'issued' => '2026-11-06 18:00:00', 'declared' => '2026-11-09 17:00:00', 'seq' => 1]), '2026-11-09 18:00:00');
+
+        expect(AttendanceMark::query()->where('method', MarkMethod::OfflineDeclared->value)->orderBy('marked_at')->get()->map(fn (AttendanceMark $mark): string => $mark->type->value.' '.$mark->marked_at?->format('Y-m-d H:i'))->all())
+            ->toBe(['start 2026-11-09 08:00', 'end 2026-11-09 17:00']);
     });
 
     it('answers the same delivery twice with a duplicate and writes nothing the second time', function (): void {

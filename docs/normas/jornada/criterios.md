@@ -163,7 +163,8 @@ acota: no puede ser **anterior** al último contacto del teléfono con el servid
 del centro si lo leyó (el QR prueba que el código existía: la marca es «no antes de» esa ventana, no «a esa hora»), ni a la
 marca anterior; y no puede ser **posterior** a la recepción ni a la marca siguiente. Cuenta la hora declarada llevada a ese
 intervalo, si entre el boleto y la recepción pasaron hasta 72 horas; si pasaron más, cuenta la cota probada (la más temprana
-posible) hasta que Recursos Humanos la verifique o la corrija. La hora declarada es **no probada**. Un QR leído más de 30
+posible) hasta que Recursos Humanos la verifique o la corrija. El orden del día se juzga a la hora contada: las marcas de esa
+entrega entran en orden en la cota y ninguna se rechaza por caer ahí. La hora declarada es **no probada**. Un QR leído más de 30
 minutos antes de la hora declarada no sube la evidencia (la marca queda como sin QR). Si el intervalo queda vacío, la marca no
 se acepta. Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo, sin posición,
 fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. El boleto vale hasta 35 días (el horizonte de la
@@ -380,3 +381,8 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
   - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
     Se resuelve el «pendiente» de v0.3 sobre «Sin horario».
+- 2026-12-01 · v0.8 · marcas sin conexión:
+  - **3.3.1**: el orden del día de una marca entregada a más de 72 h del boleto se juzga a la hora contada (la cota probada), no
+    a la declarada. Antes, la entrada de un lunes sin señal entregada a las 73 h contaba el viernes a la hora del boleto y su
+    salida, comparada con la entrada a su hora declarada, parecía una jornada de más de 16 h y se rechazaba: el día se perdía
+    y Recursos Humanos no tenía qué corregir. Ahora las dos entran en la cota, señaladas, y Recursos Humanos las lleva a su hora.

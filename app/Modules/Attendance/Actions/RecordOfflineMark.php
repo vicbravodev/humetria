@@ -187,7 +187,6 @@ final readonly class RecordOfflineMark
         $previous = EffectiveMarks::of($v->person->id)->where('marked_at', '<=', $reference)->orderByDesc('marked_at')->first();
         $next = EffectiveMarks::of($v->person->id)->where('marked_at', '>', $reference)->orderBy('marked_at')->first();
         $decision = OfflineTime::decide($s->declaredAt, $v->ticketIssuedAt, $v->receivedAt, $windowStart, $previous?->marked_at, $next?->marked_at, $reading['position']);
-        $at = CarbonImmutable::parse($reference);
         // The start of the day the mark falls in, when it is still open: a day open 16 hours lost its end (MarkSequence).
         $openedAt = $previous === null || $previous->type === MarkType::End ? null
             : EffectiveMarks::of($v->person->id)->where('type', MarkType::Start)->where('marked_at', '<=', $reference)->latest('marked_at')->first(['marked_at'])?->marked_at;
@@ -196,11 +195,17 @@ final readonly class RecordOfflineMark
             return $this->keep($v, OfflineRejection::PersonInactive);
         }
 
+        if ($decision === null) {
+            return $this->conflict($v, [$previous, $next]);
+        }
+
+        // The sequence is read where the mark is counted: past 72 hours that is the proven bound, not the time declared.
+        $at = $decision->countedAt;
         $follows = in_array($s->type, MarkSequence::allowed($previous?->type, $openedAt, $at), true)
             && ($next?->marked_at === null || in_array($next->type, MarkSequence::allowed($s->type, $s->type === MarkType::Start ? $at : $openedAt, $next->marked_at), true));
 
-        if ($decision === null || ! $follows) {
-            return $this->alreadyRecorded($v, [$previous, $next]) ? $this->recordedBefore($v) : $this->keep($v, OfflineRejection::SequenceConflict);
+        if (! $follows) {
+            return $this->conflict($v, [$previous, $next]);
         }
 
         $mark = AttendanceMark::query()->create([
@@ -362,6 +367,16 @@ final readonly class RecordOfflineMark
         }
 
         return false;
+    }
+
+    /**
+     * A mark that does not fit among its neighbours: the copy of one already recorded, or a conflict kept with its row.
+     *
+     * @param  list<AttendanceMark|null>  $neighbours
+     */
+    private function conflict(VerifiedOfflineMark $v, array $neighbours): AttendanceOfflineMark|OfflineOutcome
+    {
+        return $this->alreadyRecorded($v, $neighbours) ? $this->recordedBefore($v) : $this->keep($v, OfflineRejection::SequenceConflict);
     }
 
     /** The phone drops the copy: no row, only a log. */
