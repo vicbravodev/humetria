@@ -487,7 +487,7 @@ it('ignores, without keeping anything, the statuses of the notices to the team',
     $inbox = chatInbox(mine: false);
     Log::spy();
 
-    postMeta(chatStatusPayload('wamid.TEAM', 'delivered', 'team:'.Str::uuid()->toString()))->assertOk();
+    postMeta(chatStatusPayload('wamid.TEAM', 'delivered', ChatStatus::TEAM_CALLBACK_PREFIX.Str::uuid()->toString()))->assertOk();
     app(ReplayOrphanEvents::class)->handle();
 
     expect(WebhookEvent::query()->count())->toBe(0)->and($inbox->statuses)->toBe([]);
@@ -557,4 +557,37 @@ it('forgets the conversation of the phone too, and keeps the opt-out of the conv
         ->and($inbox->forgotten)->toBe([CHAT_PHONE])
         ->and(OptOut::query()->sole()->scope)->toBe('chat');
     Log::shouldHaveReceived('info')->with('messaging.recipient_forgotten', ['deleted' => 4])->once();
+});
+
+it('lifts the opt-out of a conversation that is gone with an ALTA, as well as the notices ones', function (): void {
+    chatInbox(ChatReceipt::NotMine);
+    Log::spy();
+    chatOptOut();
+    OptOutFactory::new()->createOne(['recipient_hash' => (new RecipientHash)->current(CHAT_PHONE)['hash']]);
+
+    postMeta(chatText('ALTA'))->assertOk();
+
+    expect(OptOut::query()->count())->toBe(0)
+        ->and(WebhookEvent::query()->pluck('event_id')->all())->toBe(['message:wamid.CHAT1']);
+    repliedOnce('opted_in');
+    Log::shouldHaveReceived('info')->with('whatsapp.chat_reopened')->once();
+});
+
+it('logs a reopening only when there was a conversation opt-out to lift', function (): void {
+    chatInbox(ChatReceipt::NotMine);
+    Log::spy();
+
+    postMeta(chatText('ALTA'));
+
+    Log::shouldNotHaveReceived('info', ['whatsapp.chat_reopened']);
+});
+
+it('logs the close of a conversation once, however many STOPs it gets', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    Log::spy();
+
+    postMeta(chatText('STOP'));
+    postMeta(chatText('STOP', 'wamid.CHAT2'));
+
+    Log::shouldHaveReceived('info')->with('whatsapp.chat_closed')->once();
 });

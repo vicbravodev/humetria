@@ -20,7 +20,10 @@ interface ChatInbox
     /** Stores the message in its conversation; Duplicate when that id was already stored. */
     public function receive(InboundChatMessage $message): ChatReceipt;
 
-    /** Applies the status to a message of a conversation: true when the message was one of its. */
+    /**
+     * Applies the status to a message of a conversation: true when the message was one of its. Idempotent: the reprocessing of
+     * orphans may offer the same status again.
+     */
     public function status(ChatStatus $status): bool;
 
     /** The WhatsApp messages of the conversations sent since, and how many of them came back blocked (the automatic pause). */

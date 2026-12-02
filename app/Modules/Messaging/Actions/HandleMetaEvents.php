@@ -40,9 +40,6 @@ final class HandleMetaEvents
 
     private const array START_WORDS = ['ALTA', 'START'];
 
-    /** The callback id of the WhatsApp notices to the team (`team:{uuid}`). */
-    private const string TEAM_CALLBACK_PREFIX = 'team:';
-
     private const array MEDIA_TYPES = ['image', 'document', 'audio', 'video', 'sticker'];
 
     public function __construct(
@@ -166,7 +163,7 @@ final class HandleMetaEvents
     private function status(MetaStatus $status): void
     {
         // A notice to the team is no message of anyone's history: its statuses are not kept, not even as orphans.
-        if (str_starts_with($status->callbackId ?? '', self::TEAM_CALLBACK_PREFIX)) {
+        if (str_starts_with($status->callbackId ?? '', ChatStatus::TEAM_CALLBACK_PREFIX)) {
             return;
         }
 
@@ -217,7 +214,14 @@ final class HandleMetaEvents
     private function notice(string $id, string $phone, bool $isStop, bool $isStart): void
     {
         if (($isStop || $isStart) && $this->inbox->firstTime('meta', "message:{$id}")) {
-            $isStop ? $this->optOut->handle($phone, 'stop') : $this->lift->handle($phone);
+            if ($isStop) {
+                $this->optOut->handle($phone, 'stop');
+            } else {
+                // A conversation purged or forgotten leaves its opt-out behind: with no conversation, the ALTA lifts it too.
+                $this->reopenChat($phone);
+                $this->lift->handle($phone);
+            }
+
             SendWhatsAppServiceReply::dispatch($phone, $isStop ? 'opted_out' : 'opted_in')->afterCommit();
         }
     }
@@ -231,18 +235,33 @@ final class HandleMetaEvents
     {
         if ($isStop) {
             ['hash' => $hash, 'version' => $version] = $this->hashes->current($phone);
-            OptOut::query()->firstOrCreate(['tenant_id' => null, 'recipient_hash' => $hash, 'scope' => 'chat'], ['key_version' => $version, 'source' => 'stop']);
-            Log::info('whatsapp.chat_closed');
+            $row = OptOut::query()->firstOrCreate(['tenant_id' => null, 'recipient_hash' => $hash, 'scope' => 'chat'], ['key_version' => $version, 'source' => 'stop']);
+
+            if ($row->wasRecentlyCreated) {
+                Log::info('whatsapp.chat_closed');
+            }
+
             $reply = $this->optOut->handle($phone, 'stop', allowGlobal: false) > 0 ? 'opted_out' : 'chat_closed';
         } elseif ($isStart) {
-            OptOut::query()->where('scope', 'chat')->whereIn('recipient_hash', $this->hashes->all($phone))->delete();
-            Log::info('whatsapp.chat_reopened');
+            $this->reopenChat($phone);
             $reply = $this->lift->handle($phone) > 0 ? 'opted_in' : 'chat_reopened';
         } else {
             return;
         }
 
         SendWhatsAppServiceReply::dispatch($phone, $reply)->afterCommit();
+    }
+
+    /** Deletes the opt-out of the conversations of the phone, under any key; how many rows went. */
+    private function reopenChat(string $phone): int
+    {
+        $reopened = OptOut::query()->toBase()->where('scope', 'chat')->whereIn('recipient_hash', $this->hashes->all($phone))->delete();
+
+        if ($reopened > 0) {
+            Log::info('whatsapp.chat_reopened');
+        }
+
+        return $reopened;
     }
 
     /** @param array<mixed> $message */
