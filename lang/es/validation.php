@@ -347,6 +347,7 @@ return [
         'reactivate.*' => 'persona a reactivar',
         'to' => 'paso',
         'signed_on' => 'fecha de firma',
+        'demo_request_id' => 'solicitud de demo',
         'deposited_on' => 'fecha de depósito',
         'deposit_folio' => 'folio del depósito',
         'distributed_on' => 'fecha de reparto',

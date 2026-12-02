@@ -167,6 +167,12 @@ final class RedactSensitiveData implements ProcessorInterface
         'curp_hash', // @pest-mutate-ignore: RemoveArrayItem
         'rfc_hash', // @pest-mutate-ignore: RemoveArrayItem
         'nss_hash', // @pest-mutate-ignore: RemoveArrayItem
+        // Conversaciones de WhatsApp: what the staff writes under a file, the file's name and where it lies, and Meta's id of a
+        // message (the text itself is `body`, above).
+        'caption', // @pest-mutate-ignore: RemoveArrayItem
+        'file_name', // @pest-mutate-ignore: RemoveArrayItem
+        'file_path', // @pest-mutate-ignore: RemoveArrayItem
+        'provider_message_id', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __invoke(LogRecord $record): LogRecord

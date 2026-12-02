@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Conversations\Models;
 
+use App\Concerns\SearchesText;
 use Carbon\CarbonInterface;
 use Database\Factories\Conversations\ConversationFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -37,7 +38,7 @@ use Illuminate\Support\Carbon;
 final class Conversation extends Model
 {
     /** @use HasFactory<ConversationFactory> */
-    use HasFactory, HasVersion4Uuids;
+    use HasFactory, HasVersion4Uuids, SearchesText;
 
     /** Meta lets free text out only this long after the person's last message. */
     public const int WINDOW_HOURS = 24;

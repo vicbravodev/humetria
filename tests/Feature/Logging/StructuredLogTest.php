@@ -125,6 +125,8 @@ it('redacts each sensitive key', function (string $key): void {
     'respondent_name',
     // Organización: identidad: a person's CURP and NSS (the RFC is above), and the hashes that find a person by them.
     'curp', 'nss', 'curp_hash', 'rfc_hash', 'nss_hash',
+    // Conversaciones de WhatsApp: what the staff writes under a file, the file's name and where it lies, and Meta's id of a message.
+    'caption', 'file_name', 'file_path', 'provider_message_id',
 ]);
 
 it('redacts every salary key at any depth', function (): void {

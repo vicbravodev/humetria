@@ -1,0 +1,83 @@
+import { router } from '@inertiajs/react';
+import { ArrowDown } from 'lucide-react';
+import { useRef } from 'react';
+import MessageBubble from '@/components/conversations/message-bubble';
+import { Button } from '@/components/ui/button';
+import { useStickToBottom } from '@/hooks/use-stick-to-bottom';
+import { byDay, olderBatches } from '@/lib/conversations';
+import type { MessageRow, Paginated } from '@/types';
+
+/**
+ * The messages, the oldest at the top under their day, held at the newest while they arrive unless the person scrolled up.
+ * The older ones come 50 at a time, with those already on screen, so the refresh keeps every one of them up to date.
+ */
+export default function MessageList({
+    conversationId,
+    messages,
+}: {
+    conversationId: string;
+    messages: Paginated<MessageRow>;
+}) {
+    const list = useRef<HTMLDivElement>(null);
+    const newest = messages.data[0];
+    const { atEnd, scrollToEnd, onScroll } = useStickToBottom(
+        list,
+        `${conversationId}:${messages.data.length}:${newest?.id ?? ''}:${newest?.status ?? ''}`,
+    );
+    const older = () =>
+        router.reload({
+            only: ['messages'],
+            data: { older: olderBatches(messages.data.length) },
+        });
+
+    return (
+        <div className="relative">
+            <div
+                ref={list}
+                onScroll={onScroll}
+                className="flex h-[min(60vh,560px)] flex-col gap-3 overflow-y-auto bg-muted px-4 py-5 md:px-6"
+            >
+                {messages.data.length < messages.total && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="self-center"
+                        onClick={older}
+                    >
+                        Ver mensajes anteriores
+                    </Button>
+                )}
+                {byDay(messages.data).map(({ day, messages: ofDay }) => (
+                    <section
+                        key={`${day}-${ofDay[0]?.id ?? ''}`}
+                        aria-label={day}
+                        className="flex flex-col gap-3"
+                    >
+                        <h3 className="self-center text-caption text-muted-foreground">
+                            {day}
+                        </h3>
+                        <ol className="flex flex-col gap-3">
+                            {ofDay.map((message) => (
+                                <MessageBubble
+                                    key={message.id}
+                                    message={message}
+                                />
+                            ))}
+                        </ol>
+                    </section>
+                ))}
+            </div>
+            {!atEnd && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="absolute right-4 bottom-4 shadow-raised"
+                    onClick={scrollToEnd}
+                >
+                    <ArrowDown aria-hidden />
+                    Ver lo más nuevo
+                </Button>
+            )}
+        </div>
+    );
+}
