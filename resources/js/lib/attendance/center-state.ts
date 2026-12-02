@@ -106,7 +106,7 @@ export function centerHow(
     if (own > 0) {
         return {
             label: 'Reglas propias',
-            note: `${asks} · ${own === 1 ? '1 regla propia' : `${own} reglas propias`}`,
+            note: `${asks} · ${own === 1 ? '1 propia' : `${own} propias`}`,
         };
     }
 

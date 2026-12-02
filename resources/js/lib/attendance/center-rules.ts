@@ -42,9 +42,16 @@ function lower(phrase: string): string {
     return phrase.charAt(0).toLowerCase() + phrase.slice(1);
 }
 
+/** « Guardada sin aplicar: no pedir el QR.» when the center keeps a value the company does not let apply; empty otherwise. */
+function unapplied(rule: CenterRule, context: RuleContext): string {
+    return context.allowed || rule.own === null
+        ? ''
+        : ` Guardada sin aplicar: ${lower(text(rule.own))}.`;
+}
+
 /**
- * The state of a rule on the center's page: locked in the field (none applies), while the company does not let its centers
- * (the company's in effect, saying what it keeps unapplied), or for the QR of a center without zones (asked on every mark);
+ * The state of a rule on the center's page: locked in the field (none applies), for the QR of a center without zones (asked
+ * on every mark), or while the company does not let its centers (the company's in effect), saying what it keeps unapplied;
  * otherwise its own, or the company's.
  */
 export function ruleState(rule: CenterRule, context: RuleContext): RuleReading {
@@ -56,22 +63,19 @@ export function ruleState(rule: CenterRule, context: RuleContext): RuleReading {
         };
     }
 
-    if (!context.allowed) {
-        return {
-            state: 'locked',
-            value: text(rule.company),
-            note:
-                rule.own === null
-                    ? NOT_ALLOWED
-                    : `Guardada sin aplicar: ${lower(text(rule.own))}. ${NOT_ALLOWED}`,
-        };
-    }
-
     if (rule.key !== 'out_of_zone' && context.zones === 0) {
         return {
             state: 'locked',
             value: 'Pedir el QR',
-            note: 'Sin zonas, el QR se pide en toda marca: nada más prueba dónde está la persona.',
+            note: `Sin zonas, el QR se pide en toda marca: nada más prueba dónde está la persona.${unapplied(rule, context)}`,
+        };
+    }
+
+    if (!context.allowed) {
+        return {
+            state: 'locked',
+            value: text(rule.company),
+            note: `${unapplied(rule, context).trimStart()}${rule.own === null ? '' : ' '}${NOT_ALLOWED}`,
         };
     }
 
@@ -90,7 +94,7 @@ export function ruleChoices(
 ): { value: RuleChoice; label: string }[] {
     const inherit: { value: RuleChoice; label: string } = {
         value: 'inherit',
-        label: `Como la empresa (${lower(text(rule.company))})`,
+        label: 'Como la empresa',
     };
 
     if (rule.key === 'out_of_zone') {

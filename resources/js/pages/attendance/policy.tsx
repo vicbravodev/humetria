@@ -55,8 +55,9 @@ export default function AttendancePolicyPage({
                     key={JSON.stringify(policy)}
                     policy={policy}
                     canManage={canManage}
-                />
-                <PolicyCenterRules centerRules={centerRules} />
+                >
+                    <PolicyCenterRules centerRules={centerRules} />
+                </PolicyForm>
             </div>
         </>
     );

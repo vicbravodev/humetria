@@ -82,6 +82,6 @@ it('says which centers mark by rules of their own, and what their rules ask for 
 
     visitPage('attendance/centers', "{$url}/attendance/centers")
         ->assertSee('Reglas propias')
-        ->assertSee('Solo ubicación · 1 regla propia')
+        ->assertSee('Solo ubicación · 1 propia')
         ->assertSee('Como la empresa');
 });

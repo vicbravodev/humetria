@@ -104,11 +104,11 @@ describe('centerHow', () => {
     it('says a center marks by rules of its own, how many, and what they ask (criterio 4.1)', () => {
         expect(centerHow({ mode: 'company', ownRules: 1 }, false)).toEqual({
             label: 'Reglas propias',
-            note: 'Solo ubicación · 1 regla propia',
+            note: 'Solo ubicación · 1 propia',
         });
         expect(centerHow({ mode: 'company', ownRules: 3 }, true)).toEqual({
             label: 'Reglas propias',
-            note: 'QR y ubicación · 3 reglas propias',
+            note: 'QR y ubicación · 3 propias',
         });
         expect(centerHow({ mode: 'company', ownRules: 0 }, true).label).toBe(
             'Como la empresa',

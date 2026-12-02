@@ -64,12 +64,25 @@ describe('ruleState', () => {
         });
         expect(ruleState(OUT, { ...READY, zones: 0 }).state).toBe('inherited');
     });
+
+    it('says the QR is asked in a center without zones even while the company does not let its centers, and what it keeps', () => {
+        expect(
+            ruleState(ONSITE, { ...READY, zones: 0, allowed: false }),
+        ).toEqual({
+            state: 'locked',
+            value: 'Pedir el QR',
+            note: 'Sin zonas, el QR se pide en toda marca: nada más prueba dónde está la persona. Guardada sin aplicar: no pedir el QR.',
+        });
+        expect(
+            ruleState(BREAKS, { ...READY, zones: 0, allowed: false }).value,
+        ).toBe('Pedir el QR');
+    });
 });
 
 describe('the choices', () => {
     it('offers the company’s value first, then each own value', () => {
         expect(ruleChoices(OUT)).toEqual([
-            { value: 'inherit', label: 'Como la empresa (bloquear la marca)' },
+            { value: 'inherit', label: 'Como la empresa' },
             { value: 'block', label: 'Bloquear la marca' },
             { value: 'allow_and_flag', label: 'Permitir y señalar' },
         ]);
