@@ -23,16 +23,12 @@ const FOLDED = 'hidden md:max-xl:block';
  * marks, its zones and active screens and whether its people can mark in it; beside it, the way to its week. Up to
  * 1280 px the zones and screens go under «Cómo marca» and the state under the name; on a phone the row is a card.
  */
-export default function CenterRow({
-    center,
-    requiresQr,
-}: {
-    center: ModedCenter;
-    requiresQr: boolean;
-}) {
+export default function CenterRow({ center }: { center: ModedCenter }) {
     const tenantSlug = useTenantSlug();
-    const state = centerState(center, requiresQr);
-    const how = centerHow(center, requiresQr);
+    // Whether its rules ask for the QR: its own over the company's (criterio 4.1).
+    const asks = center.requiresQr;
+    const state = centerState(center, asks);
+    const how = centerHow(center, asks);
     const badge = <Badge variant={state.variant}>{state.label}</Badge>;
 
     return (
@@ -62,7 +58,7 @@ export default function CenterRow({
                         {how.note}
                     </span>
                     <span className={`${FOLDED} text-sm`}>
-                        {`Zonas: ${centerZonesText(center)} · Pantallas: ${centerScreensText(center, requiresQr)}`}
+                        {`Zonas: ${centerZonesText(center)} · Pantallas: ${centerScreensText(center, asks)}`}
                     </span>
                 </span>
             </TableCell>
@@ -72,7 +68,7 @@ export default function CenterRow({
             </TableCell>
             <TableCell className="md:max-xl:hidden">
                 <span className="md:hidden">Pantallas: </span>
-                {centerScreensText(center, requiresQr)}
+                {centerScreensText(center, asks)}
             </TableCell>
             <TableCell className="md:max-xl:hidden">{badge}</TableCell>
             <TableCell className="max-md:w-full md:text-right">

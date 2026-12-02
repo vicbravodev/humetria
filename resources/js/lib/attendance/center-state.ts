@@ -88,19 +88,29 @@ export function fieldCentersLine(count: number): string {
         : `${count} centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica igual.`;
 }
 
-/** «Cómo marca» in the list of centers: like the company (with the QR when the policy asks for it) or in the field. */
+/**
+ * «Cómo marca» in the list of centers: like the company or by rules of its own (criterio 4.1), with the QR when its rules
+ * ask for it, or in the field.
+ */
 export function centerHow(
-    center: { mode: CenterMarkMode },
+    center: { mode: CenterMarkMode; ownRules?: number },
     requiresQr: boolean,
 ): { label: string; note: string } {
     if (center.mode === 'field') {
         return { label: 'En campo', note: 'Ubicación sin zona, QR opcional' };
     }
 
-    return {
-        label: 'Como la empresa',
-        note: requiresQr ? 'QR y ubicación' : 'Solo ubicación',
-    };
+    const asks = requiresQr ? 'QR y ubicación' : 'Solo ubicación';
+    const own = center.ownRules ?? 0;
+
+    if (own > 0) {
+        return {
+            label: 'Reglas propias',
+            note: `${asks} · ${own === 1 ? '1 regla propia' : `${own} reglas propias`}`,
+        };
+    }
+
+    return { label: 'Como la empresa', note: asks };
 }
 
 /** «2 zonas», «Sin zonas»; a center in the field without zones needs none. */

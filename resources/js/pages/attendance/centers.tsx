@@ -7,7 +7,6 @@ import type { AttendanceCentersPageProps } from '@/types';
 /** The centers in use of the registro, each with whether its people can mark in it, its zones and its QR screens. */
 export default function AttendanceCenters({
     centers,
-    requiresQr,
 }: AttendanceCentersPageProps) {
     setLayoutProps({
         breadcrumbs: attendanceTrail('Centros y zonas'),
@@ -22,7 +21,7 @@ export default function AttendanceCenters({
                     title="Centros y zonas"
                     description="Las personas marcan dentro de una zona de su centro o con el código de su pantalla; en un centro en campo, desde su celular donde estén."
                 />
-                <CentersZones centers={centers} requiresQr={requiresQr} />
+                <CentersZones centers={centers} />
             </div>
         </>
     );

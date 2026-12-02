@@ -100,3 +100,31 @@ it('takes RH from the sidebar to the schedules and, through «Ajustes», the pol
         ->assertAttribute('[data-sidebar="sidebar"] a[href$="/settings/tools/attendance"]', 'data-active', 'true')
         ->assertNoJavaScriptErrors();
 });
+
+it('lets the owner let the centers change their rules, at once (criterio 4.1)', function (bool $dark, bool $mobile): void {
+    $url = signInToPanel();
+
+    visitPage('attendance/policy', "{$url}/attendance/policy", $dark, $mobile)
+        ->assertSee('Los centros pueden cambiarla')
+        ->assertSee('Apagado')
+        ->assertSee('Ningún centro tiene reglas propias.')
+        ->click('[aria-label="Los centros pueden cambiarla"]')
+        ->waitForText('Tus centros ya pueden tener reglas propias')
+        ->assertSee('Encendido')
+        ->assertNoJavaScriptErrors();
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendancePolicy::query()->sole()->centers_may_override)->toBeTrue();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('shows RH whether the centers may change their rules, with no switch: the owner moves it', function (): void {
+    $this->actingAs(memberOf(Tenant::factory()->create(['slug' => 'acme']), TenantRole::Hr));
+
+    visitPage('attendance/policy', '/admin/acme/attendance/policy')
+        ->assertSee('Los centros pueden cambiarla')
+        ->assertSee('Solo el dueño lo cambia.')
+        ->assertNotPresent('[aria-label="Los centros pueden cambiarla"]');
+});

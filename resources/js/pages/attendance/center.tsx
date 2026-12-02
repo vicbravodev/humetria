@@ -7,6 +7,7 @@ import {
     Users,
 } from 'lucide-react';
 import CenterMode from '@/components/attendance/center-mode';
+import CenterRules from '@/components/attendance/center-rules';
 import CenterScreens from '@/components/attendance/center-screens';
 import CenterZones from '@/components/attendance/center-zones';
 import PageHeader from '@/components/humetria/page-header';
@@ -35,6 +36,7 @@ export default function AttendanceCenter({
     screens,
     tolerance,
     mode,
+    rules,
 }: AttendanceCenterPageProps) {
     const tenantSlug = useTenantSlug();
     const state = centerState(
@@ -97,7 +99,15 @@ export default function AttendanceCenter({
                     centerId={center.id}
                     mode={mode}
                     canManage={canManage}
-                />
+                >
+                    <CenterRules
+                        centerId={center.id}
+                        rules={rules}
+                        mode={mode}
+                        zones={zones.total}
+                        canManage={canManage}
+                    />
+                </CenterMode>
                 <CenterScreens
                     kiosks={kiosks}
                     centerId={center.id}

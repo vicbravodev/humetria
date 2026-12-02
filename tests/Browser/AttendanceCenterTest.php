@@ -438,3 +438,56 @@ it('lays out a center with its zones and map, its rules and its screens across t
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with(['1350 px' => 1350, '2000 px' => 2000]);
+
+/** The company of the panel lets its centers change their rules (criterio 4.1), or not. */
+function centersMayChangeRules(WorkCenter $center, bool $allowed = true): void
+{
+    App\Modules\Attendance\Models\AttendancePolicy::query()->updateOrCreate(['tenant_id' => $center->tenant_id], ['centers_may_override' => $allowed]);
+}
+
+it('shows RH the rules of a center, inherited, its own and locked (criterio 4.1)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel(withZone: false);
+    centersMayChangeRules($plant);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'out_of_zone' => 'allow_and_flag']);
+
+    visitPage('attendance/center', $url, $dark, $mobile)
+        ->assertSee('Reglas de este centro')
+        ->assertSee('Propia del centro')
+        ->assertSee('La empresa: bloquear la marca.')
+        ->assertSee('Bloqueada')
+        ->assertSee('Sin zonas, el QR se pide en toda marca');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('tells RH the company keeps the rules, and what the center keeps unapplied, while the owner does not let the centers', function (): void {
+    [$url, $plant] = centerPanel();
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
+
+    visitPage('attendance/center', $url)
+        ->assertSee('Solo el dueño deja que un centro tenga reglas propias.')
+        ->assertSee('Guardada sin aplicar: no pedir el QR.')
+        ->assertDontSee('Propia del centro');
+});
+
+it('asks RH why before loosening a rule, and keeps it once they say', function (bool $mobile): void {
+    [$url, $plant] = centerPanel();
+    centersMayChangeRules($plant);
+
+    visitPage('attendance/center', $url, mobile: $mobile)
+        ->click('[aria-labelledby="regla-out_of_zone"]')
+        ->click('[role="option"]:has-text("Permitir y señalar")')
+        ->waitForText('¿Por qué afloja esta regla?')
+        ->click('Aflojar la regla')
+        ->waitForText('Escribe por qué este centro afloja la regla')
+        ->fill('reason', 'El andén no tiene señal.')
+        ->click('Aflojar la regla')
+        ->waitForText('Reglas del centro guardadas.')
+        ->assertSee('Propia del centro')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendanceCenterMode::query()->sole()->out_of_zone?->value)->toBe('allow_and_flag');
+})->with(['desktop' => false, 'phone' => true]);

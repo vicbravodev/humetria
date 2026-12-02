@@ -12,10 +12,8 @@ import type { ModedCenter, Paginated } from '@/types';
 /** The centers in use, a page at a time: how each marks, its zones and screens, and whether its people can mark in it. */
 export default function CentersZones({
     centers,
-    requiresQr,
 }: {
     centers: Paginated<ModedCenter>;
-    requiresQr: boolean;
 }) {
     return (
         <div className="flex scroll-mt-4 flex-col gap-4">
@@ -36,11 +34,7 @@ export default function CentersZones({
                 </TableHeader>
                 <TableBody>
                     {centers.data.map((center) => (
-                        <CenterRow
-                            key={center.id}
-                            center={center}
-                            requiresQr={requiresQr}
-                        />
+                        <CenterRow key={center.id} center={center} />
                     ))}
                 </TableBody>
             </StackedTable>

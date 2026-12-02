@@ -1,4 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import PolicyCenterRules from '@/components/attendance/policy-center-rules';
 import PolicyForm from '@/components/attendance/policy-form';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
@@ -15,6 +16,7 @@ export default function AttendancePolicyPage({
     saved,
     canManage,
     fieldCenters,
+    centerRules,
 }: AttendancePolicyProps) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -54,6 +56,7 @@ export default function AttendancePolicyPage({
                     policy={policy}
                     canManage={canManage}
                 />
+                <PolicyCenterRules centerRules={centerRules} />
             </div>
         </>
     );

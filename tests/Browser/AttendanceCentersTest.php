@@ -72,3 +72,16 @@ it('takes RH from a row to the week of that center, not to the center', function
         ->assertQueryStringHas('center', WorkCenter::query()->where('name', 'Planta Norte')->firstOrFail()->id)
         ->assertNoJavaScriptErrors();
 });
+
+it('says which centers mark by rules of their own, and what their rules ask for (criterio 4.1)', function (): void {
+    $url = centersPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $tenant->id, 'centers_may_override' => true]);
+    $plant = WorkCenter::query()->where('name', 'Planta Norte')->sole();
+    AttendanceCenterMode::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
+
+    visitPage('attendance/centers', "{$url}/attendance/centers")
+        ->assertSee('Reglas propias')
+        ->assertSee('Solo ubicación · 1 regla propia')
+        ->assertSee('Como la empresa');
+});
