@@ -14,6 +14,8 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.location_viewed': 'Ubicación de una marca consultada por RH',
     'attendance.zone_saved': 'Zona de asistencia guardada',
     'attendance.center_mode_saved': 'Modo de marcaje del centro guardado',
+    'attendance.center_rules_saved': 'Reglas propias del centro guardadas',
+    'attendance.center_rules_allowed': 'Permiso de reglas por centro cambiado',
     'attendance.week_reopened': 'Semana de asistencia reabierta',
     'attendance.offline_mark_accepted': 'Marca sin conexión recibida',
     'attendance.offline_mark_reviewed': 'Marca sin conexión verificada',

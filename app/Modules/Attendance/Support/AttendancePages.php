@@ -238,7 +238,8 @@ final readonly class AttendancePages
     {
         $manage = Gate::allows('manage-attendance');
         $row = AttendanceCenterMode::query()->where('work_center_id', $center->id)->first();
-        $policy = CenterPolicy::merge(CompanyPolicy::current(), $row);
+        $company = CompanyPolicy::current();
+        $policy = CenterPolicy::merge($company, $row);
         $timezone = $this->timezones->forCenter($center->id);
 
         return [
@@ -262,6 +263,15 @@ final readonly class AttendancePages
                     ...($manage ? ['latitude' => $zone->latitude, 'longitude' => $zone->longitude] : []),
                 ]),
             'kiosks' => $this->kiosks($center->id, $timezone),
+            // «Cómo marcan aquí» (criterio 4.1): each rule its own (null inherits) beside the company's, and whether they apply.
+            'rules' => [
+                'allowed' => $company->centers_may_override,
+                'items' => [
+                    ['key' => 'out_of_zone', 'own' => $row?->out_of_zone?->value, 'company' => $company->out_of_zone->value],
+                    ['key' => 'require_qr_onsite', 'own' => $row?->require_qr_onsite, 'company' => $company->require_qr_onsite],
+                    ['key' => 'require_qr_breaks', 'own' => $row?->require_qr_breaks, 'company' => $company->require_qr_breaks],
+                ],
+            ],
             'canManage' => $manage,
         ];
     }

@@ -98,6 +98,25 @@ describe('the center', function (): void {
         $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('requiresQr', false));
     });
 
+    it('gives each of its three rules: its own, the company\'s, and whether the company lets it change them (criterio 4.1, v0.13)', function (): void {
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'company', 'out_of_zone' => 'allow_and_flag']);
+        $this->actingAs($this->hr);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('rules', [
+            'allowed' => false,
+            'items' => [
+                ['key' => 'out_of_zone', 'own' => 'allow_and_flag', 'company' => 'block'],
+                ['key' => 'require_qr_onsite', 'own' => null, 'company' => true],
+                ['key' => 'require_qr_breaks', 'own' => null, 'company' => false],
+            ],
+        ]));
+
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'require_qr_breaks' => true]);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('rules.allowed', true)->where('rules.items.2.company', true));
+    });
+
     it('shows RH its zones with where each is, and its active people', function (): void {
         $zone = zoneOf($this->plant);
         $this->actingAs($this->hr);

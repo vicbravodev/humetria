@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceCenterModeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +57,25 @@ final class AttendanceCenterMode extends Model
         }
 
         return $field;
+    }
+
+    /**
+     * The ids of the company's centers on the company's mode that keep a rule of their own, applied or not (criterio 4.1).
+     *
+     * @return array<string, true> by center id
+     */
+    public static function withOwnRules(): array
+    {
+        $own = [];
+        $rows = self::query()->where('mode', CenterMode::Company)
+            ->where(fn (Builder $query) => $query->whereNotNull('out_of_zone')->orWhereNotNull('require_qr_onsite')->orWhereNotNull('require_qr_breaks'))
+            ->get(['work_center_id']);
+
+        foreach ($rows as $mode) {
+            $own[$mode->work_center_id] = true;
+        }
+
+        return $own;
     }
 
     /**
