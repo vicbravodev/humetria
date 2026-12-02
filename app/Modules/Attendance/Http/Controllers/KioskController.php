@@ -124,12 +124,13 @@ final class KioskController
 
     public function show(Request $request, string $tenant): Response
     {
-        [, $center] = $this->screen($request->cookie(self::COOKIE));
+        [$kiosk, $center] = $this->screen($request->cookie(self::COOKIE));
         $timezone = $this->timezones->forCenter($center->id);
 
         return Inertia::render('attendance/kiosk', [
             'company' => $this->companies->current()->tradeName,
             'center' => $center->name,
+            'screen' => $kiosk->name,
             'qrUrl' => route('attendance.device.kiosk.qr', $tenant),
             'qrSeconds' => config()->integer('attendance.qr.window_seconds'),
             // The clock on the screen is the center's, whatever the tablet's zone.

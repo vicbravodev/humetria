@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import RenameScreenDialog from '@/components/attendance/rename-screen-dialog';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
+import RowMenu from '@/components/humetria/row-menu';
+import type { RowMenuItem } from '@/components/humetria/row-menu';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { shortMoment } from '@/lib/attendance/corrections';
@@ -12,7 +15,12 @@ import {
 import { destroy, reissue } from '@/routes/tenant/attendance/kiosks';
 import type { KioskScreen } from '@/types';
 
-/** A QR screen: its state, when it was issued and last seen; issued again while never seen, revoked while not yet. */
+type Asking = 'rename' | 'reissue' | 'revoke' | null;
+
+/**
+ * A QR screen: its name and state, when it was issued and last seen; its menu renames it, issues its link again while
+ * never seen, and revokes it while not yet, each in its own dialog.
+ */
 export default function KioskRow({
     screen,
     canManage,
@@ -24,45 +32,67 @@ export default function KioskRow({
     active: number;
 }) {
     const tenantSlug = useTenantSlug();
+    const [asking, setAsking] = useState<Asking>(null);
     const route = { tenant: tenantSlug, kiosk: screen.id };
     const badge = screenBadge(screen.state);
+    const dialog = (which: Exclude<Asking, null>) => ({
+        open: asking === which,
+        onOpenChange: (open: boolean) => setAsking(open ? which : null),
+    });
+    const items: RowMenuItem[] = [
+        { label: 'Renombrar', onSelect: () => setAsking('rename') },
+        ...(screen.state === 'issued'
+            ? [
+                  {
+                      label: 'Volver a emitir',
+                      onSelect: () => setAsking('reissue'),
+                  },
+              ]
+            : []),
+        {
+            label: 'Revocar',
+            destructive: true,
+            onSelect: () => setAsking('revoke'),
+        },
+    ];
 
     return (
         <TableRow>
             <TableCell className="whitespace-normal max-md:w-full">
                 <span className="flex flex-col items-start gap-1.5">
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{screen.name}</span>
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                    </span>
                     <span className="text-sm text-muted-foreground tabular-nums">
                         {`Emitida el ${shortMoment(screen.issuedAt)} · ${screenSeen(screen)}`}
                     </span>
                 </span>
             </TableCell>
             {canManage && (
-                <TableCell>
-                    <span className="flex flex-wrap justify-end gap-1">
-                        {screen.state === 'issued' && (
+                <TableCell className="text-right">
+                    {screen.state !== 'revoked' && (
+                        <>
+                            <RowMenu
+                                label={`Acciones de «${screen.name}»`}
+                                items={items}
+                            />
+                            <RenameScreenDialog
+                                screen={screen}
+                                {...dialog('rename')}
+                            />
                             <ConfirmDialog
-                                trigger={
-                                    <Button variant="ghost" size="sm">
-                                        Volver a emitir
-                                    </Button>
-                                }
-                                title="¿Emitir un enlace nuevo?"
-                                description="El enlace anterior deja de funcionar, aunque alguien ya lo haya abierto. El nuevo se muestra una sola vez."
+                                {...dialog('reissue')}
+                                title={`¿Emitir un enlace nuevo para «${screen.name}»?`}
+                                description="El enlace y el código anteriores dejan de funcionar, aunque alguien ya los haya abierto. Los nuevos se muestran una sola vez."
                                 confirmLabel="Emitir enlace"
                                 form={reissue.form(route)}
                                 preserveScroll
                                 destructive={false}
                             />
-                        )}
-                        {screen.state !== 'revoked' && (
                             <ConfirmDialog
-                                trigger={
-                                    <Button variant="ghost" size="sm">
-                                        Revocar
-                                    </Button>
-                                }
-                                title="¿Revocar esta pantalla?"
+                                {...dialog('revoke')}
+                                title={`¿Revocar «${screen.name}»?`}
                                 description={revokeScreenText(
                                     screen.state,
                                     active,
@@ -71,8 +101,8 @@ export default function KioskRow({
                                 form={destroy.form(route)}
                                 preserveScroll
                             />
-                        )}
-                    </span>
+                        </>
+                    )}
                 </TableCell>
             )}
         </TableRow>

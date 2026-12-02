@@ -179,6 +179,8 @@ describe('the screen', function (): void {
             ->assertInertia(fn (AssertableInertia $page) => $page->component('attendance/kiosk')
                 ->where('company', 'Acme')
                 ->where('center', 'Planta Norte')
+                // The screen's name beside its center, so whoever looks after the tablets tells them apart.
+                ->where('screen', 'Entrada')
                 ->where('qrUrl', route('attendance.device.kiosk.qr', $this->tenant->slug))
                 // The clock on the screen is read on the company's clock, whatever the tablet's zone.
                 ->where('timezone', 'America/Mexico_City')

@@ -1,18 +1,16 @@
-import { router, usePage } from '@inertiajs/react';
-import { MonitorSmartphone, Plus } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import { MonitorSmartphone } from 'lucide-react';
+import IssueScreenDialog from '@/components/attendance/issue-screen-dialog';
+import KioskHandoffDialog from '@/components/attendance/kiosk-handoff-dialog';
 import KiosksTable from '@/components/attendance/kiosks-table';
 import ScreenSteps from '@/components/attendance/screen-steps';
-import OneTimeLink from '@/components/humetria/one-time-link';
 import EmptyState from '@/components/humetria/empty-state';
 import Pagination from '@/components/humetria/pagination';
-import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { store } from '@/routes/tenant/attendance/kiosks';
 import type { KioskScreen, Paginated } from '@/types';
 
 /**
- * A center's QR screens: a fixed tablet shows a code that changes; whoever marks scans it. Issued, seen and revoked here;
- * «Emitir pantalla» is outlined, since the page's one primary is «Agregar zona».
+ * A center's QR screens: a fixed tablet shows a code that changes; whoever marks scans it. Issued with a name, taken to the
+ * tablet, renamed and revoked here; «Emitir pantalla» is outlined, since the page's one primary is «Agregar zona».
  */
 export default function CenterScreens({
     kiosks,
@@ -28,23 +26,9 @@ export default function CenterScreens({
     /** How many of the screens show the code. */
     active: number;
 }) {
-    const tenantSlug = useTenantSlug();
-    const newLink = usePage().flash.kioskLink;
+    const { kioskLink, kioskHandoff } = usePage().flash;
     const issue = canManage ? (
-        <Button
-            variant="outline"
-            data-tour="attendance-issue-kiosk"
-            onClick={() =>
-                router.post(
-                    store.url(tenantSlug),
-                    { work_center_id: centerId },
-                    { preserveScroll: true },
-                )
-            }
-        >
-            <Plus aria-hidden />
-            Emitir pantalla
-        </Button>
+        <IssueScreenDialog centerId={centerId} />
     ) : undefined;
 
     return (
@@ -63,16 +47,12 @@ export default function CenterScreens({
                 </div>
                 {kiosks.total > 0 && issue}
             </div>
-            {newLink !== undefined && (
-                <OneTimeLink
-                    id="kiosk-link"
-                    label="Enlace de la pantalla"
-                    link={newLink}
-                >
-                    Ábrelo en la tableta que mostrará el código: funciona una
-                    sola vez y no se vuelve a mostrar. Si un chat o un correo lo
-                    abre antes (al mostrar su vista previa), vuelve a emitirlo.
-                </OneTimeLink>
+            {kioskLink !== undefined && kioskHandoff !== undefined && (
+                <KioskHandoffDialog
+                    key={kioskLink}
+                    link={kioskLink}
+                    handoff={kioskHandoff}
+                />
             )}
             {kiosks.total === 0 ? (
                 <EmptyState

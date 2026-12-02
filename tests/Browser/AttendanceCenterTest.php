@@ -319,33 +319,53 @@ it('reads where RH stands on a center opened from the list of centers, whose own
         ->assertScript(cspViolations(), '[]');
 });
 
-it('lets RH issue a screen, showing its link once to copy, and revoke it', function (bool $dark): void {
+it('lets RH issue a screen with its name, take it to the tablet once, issue it again, rename it and revoke it', function (bool $dark): void {
     [$url, $plant] = centerPanel();
 
     $page = accessible(visitPage('attendance/center', $url, $dark)
         ->assertSee('Sin pantallas del QR')
         ->click('Emitir pantalla')
-        ->waitForText('Enlace de la pantalla')
-        ->assertSee('funciona una sola vez')
-        ->assertSee('Emitida, sin activar')
-        ->assertSee('Aún no muestra el código'), 1);
-    expect(KioskDevice::query()->sole()->work_center_id)->toBe($plant->id);
+        ->waitForText('Emitir una pantalla del QR')
+        ->type('#screen-name', 'Comedor')
+        ->click('[role="dialog"] button[type="submit"]')
+        // The same moment: how to take it to the tablet, once.
+        ->waitForText('Abre «Comedor» en la tableta')
+        ->assertSee('Con la cámara de la tableta')
+        ->assertSee('Sin cámara: escribe este código')
+        ->assertSee('Vence en 10 min o al usarse.')
+        ->assertSee('su vista previa lo abre y lo gasta')
+        ->assertPresent('[role="dialog"] img[alt="Código QR del enlace de «Comedor»"]')
+        ->assertScript('() => /^\\d{3} \\d{3}$/.test(document.querySelector(\'[data-slot="kiosk-activation-code"]\').textContent)', true)
+        ->assertScript('() => document.querySelector(\'[data-slot="kiosk-code-address"]\').textContent.endsWith("/a/acme/screen")', true)
+        ->assertScript(settled(), true), 1);
+    expect(KioskDevice::query()->sole())->work_center_id->toBe($plant->id)->name->toBe('Comedor');
 
+    $page->click('Listo')
+        ->assertSee('Emitida, sin activar')
+        ->assertSee('Aún no muestra el código');
     openPath($page, $url)
-        ->assertDontSee('Enlace de la pantalla')
-        ->waitForText('Volver a emitir')
+        ->assertDontSee('Abre «Comedor» en la tableta')
+        ->click('[aria-label="Acciones de «Comedor»"]')
         ->click('Volver a emitir')
-        ->click('[role="dialog"] button[type="submit"]')
-        ->waitForText('Enlace de la pantalla');
+        ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
+        ->waitForText('Abre «Comedor» en la tableta');
     openPath($page, $url)
-        ->waitForText('Revocar')
-        ->click('Revocar')
+        ->click('[aria-label="Acciones de «Comedor»"]')
+        ->click('Renombrar')
+        ->waitForText('Renombrar «Comedor»')
+        ->clear('#screen-name')
+        ->type('#screen-name', 'Andén de carga')
         ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('Pantalla renombrada')
+        ->click('[aria-label="Acciones de «Andén de carga»"]')
+        ->click('Revocar')
+        ->waitForText('¿Revocar «Andén de carga»?')
+        ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
         ->waitForText('Pantalla revocada')
         ->assertSee('Revocada el')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
-    expect(KioskDevice::query()->sole()->revoked_at)->not->toBeNull();
+    expect(KioskDevice::query()->sole())->revoked_at->not->toBeNull()->name->toBe('Andén de carga');
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('shows the screens of a center in use, with when each was last seen', function (bool $mobile): void {
@@ -353,25 +373,30 @@ it('shows the screens of a center in use, with when each was last seen', functio
     KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
 
     visitPage('attendance/center', $url, mobile: $mobile)
+        ->assertSee('Entrada principal')
         ->assertSee('Activa')
         ->assertSee('Vista el')
+        ->click('[aria-label="Acciones de «Entrada principal»"]')
+        ->assertSee('Renombrar')
         ->assertSee('Revocar')
         ->assertDontSee('Volver a emitir');
 })->with(['desktop' => [false], 'phone' => [true]]);
 
 it('warns before revoking the only screen that shows the code, and not when another does', function (): void {
     [$url, $plant] = centerPanel();
-    $screen = fn () => KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
-    $screen();
+    $screen = fn (string $name) => KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => $name, 'activated_at' => now(), 'last_seen_at' => now()]);
+    $screen('Entrada principal');
 
     visit($url)
+        ->click('[aria-label="Acciones de «Entrada principal»"]')
         ->click('Revocar')
         ->assertSee('Es la única pantalla activa de este centro')
         ->assertSee('nadie podrá marcar con el QR en el sitio hasta que active otra');
 
-    $screen();
+    $screen('Comedor');
 
     visit($url)
+        ->click('[aria-label="Acciones de «Entrada principal»"]')
         ->click('Revocar')
         ->assertSee('Dejará de mostrar el código de inmediato.')
         ->assertDontSee('Es la única pantalla activa de este centro');
@@ -386,7 +411,7 @@ it('lays out a center with its zones and map across the page and its rules besid
 
     visit($url)->resize($width, 900)
         ->assertSee('Menor que la precisión')
-        ->assertSee('Volver a emitir')
+        ->assertSee('Emitida, sin activar')
         ->assertScript(eventually("() => document.querySelectorAll('section[aria-labelledby=\"zonas\"] img.leaflet-tile').length > 0"), true)
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
         ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)

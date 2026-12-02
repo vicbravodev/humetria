@@ -14,6 +14,7 @@ import { clockOffset } from '@/lib/attendance/punch-view';
 export default function Kiosk({
     company,
     center,
+    screen,
     qrUrl,
     qrSeconds,
     timezone,
@@ -22,6 +23,8 @@ export default function Kiosk({
 }: {
     company: string;
     center: string;
+    /** The screen's name, beside its center: whoever looks after the tablets tells them apart. */
+    screen: string;
     qrUrl: string;
     qrSeconds: number;
     timezone: string;
@@ -41,7 +44,7 @@ export default function Kiosk({
             <Head title={`${center} · ${company}`} />
             <KioskScreen
                 company={company}
-                center={center}
+                center={`${center} · ${screen}`}
                 code={code}
                 receivedAt={receivedAt}
                 online={online}

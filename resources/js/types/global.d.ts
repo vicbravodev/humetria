@@ -1,3 +1,4 @@
+import type { KioskHandoff } from '@/types/attendance';
 import type { Auth } from '@/types/auth';
 import type { SalaryImportSummary } from '@/types/compensation';
 import type { DemoGuide } from '@/types/demo-guide';
@@ -78,6 +79,8 @@ declare module '@inertiajs/core' {
             reportLink?: ReportLink;
             /** The link of a QR screen just issued, shown once: only its hash is kept, and it opens once. */
             kioskLink?: string;
+            /** How to take that screen to the tablet: its link's QR, and the code to type without a camera. */
+            kioskHandoff?: KioskHandoff;
             /** The demo room's door, just opened: its address and QR, shown once (only its hash is kept). */
             doorLink?: DemoShareLink;
             /** The links of the demo's time-clock screens, one per center, just issued from the demo room, with their QR: shown once. */

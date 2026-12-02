@@ -20,7 +20,7 @@ function kioskLink(array $company = []): string
 
 it('shows the center\'s code, large, with the seconds it has left, the company\'s clock and that it reaches the server', function (bool $dark, bool $mobile): void {
     visitPage('attendance/kiosk', kioskLink(), $dark, $mobile)
-        ->assertSee('Planta Norte')
+        ->assertSee('Planta Norte · Entrada principal')
         ->assertSee('Acme')
         ->waitForText('Conectada')
         ->assertSee('Escanee para marcar')

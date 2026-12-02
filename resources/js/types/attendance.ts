@@ -158,8 +158,22 @@ export type AttendanceCenterProps = {
 };
 
 /** A QR screen of a center: issued until it shows the code, active once seen, revoked. Local times; never its token. */
+/** A QR screen just issued (or issued again), shown once: how to open it on the tablet. */
+export type KioskHandoff = {
+    name: string;
+    /** The QR of its link, for the tablet's camera. */
+    qr: string;
+    /** Six digits to type where there is no camera; null when none could be given. */
+    code: string | null;
+    /** Where the tablet types it. */
+    codeUrl: string;
+    codeMinutes: number;
+};
+
 export type KioskScreen = {
     id: string;
+    /** What RH calls it («Entrada principal»). */
+    name: string;
     state: 'issued' | 'active' | 'revoked';
     issuedAt: string;
     lastSeenAt: string | null;
