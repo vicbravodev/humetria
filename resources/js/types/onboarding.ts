@@ -64,6 +64,8 @@ export type OnboardingDocumentRow = {
     required: boolean;
     status: OnboardingDocumentStatus;
     fileName: string | null;
+    /** How it can be shown in the panel; null when it can only be downloaded. */
+    preview: 'image' | 'pdf' | null;
     uploadedAt: string | null;
     rejection: { reason: string; note: string | null } | null;
 };

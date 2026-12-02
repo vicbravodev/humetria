@@ -166,6 +166,17 @@ it('keeps everything else closed to frames: a photo of Ingreso, the file page, a
     }
 });
 
+it('says how each document can be shown, from the type it was kept with and never its name', function (?string $mime, ?string $preview): void {
+    $this->uploaded->forceFill(['mime' => $mime, 'original_name' => 'foto.jpg'])->save();
+
+    $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))->assertInertia(fn (Assert $page) => $page->where('documents.0.preview', $preview));
+})->with([
+    'a photo' => ['image/jpeg', 'image'],
+    'a PNG' => ['image/png', 'image'],
+    'a PDF' => ['application/pdf', 'pdf'],
+    'a DOCX CV' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', null],
+]);
+
 it('lets a viewer follow the files, never open a document nor review it', function (): void {
     $this->actingAs(memberOf($this->a, TenantRole::Viewer));
 
@@ -205,7 +216,7 @@ it('shows the file with its documents and progress, never what a document holds'
         ->where('file.progress', ['done' => 1, 'total' => 3, 'toReview' => 1])
         ->where('canReview', true)
         ->has('documents', 4)
-        ->where('documents.0', ['id' => $this->uploaded->id, 'name' => 'Comprobante de domicilio', 'required' => true, 'status' => 'uploaded', 'fileName' => 'recibo-luz.pdf', 'uploadedAt' => '2026-11-27T18:00:00+00:00', 'rejection' => null])
+        ->where('documents.0', ['id' => $this->uploaded->id, 'name' => 'Comprobante de domicilio', 'required' => true, 'status' => 'uploaded', 'fileName' => 'recibo-luz.pdf', 'preview' => 'pdf', 'uploadedAt' => '2026-11-27T18:00:00+00:00', 'rejection' => null])
         ->where('documents.2.rejection', ['reason' => 'No se lee', 'note' => 'Está cortada'])
         ->where('documents.3.fileName', null));
 
