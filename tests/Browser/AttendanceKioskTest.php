@@ -146,6 +146,13 @@ it('wears the brand of the company at its head: its mark and its accent, on the 
         ->assertScript('() => document.querySelectorAll("#brand-accent").length', 1);
 })->with([[false], [true]]);
 
+it('fits the six boxes apart inside the card on the narrowest phone', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+
+    resizeTo(visit(route('attendance.device.kiosk.code', $tenant->slug, absolute: false))->assertSee('Abrir la pantalla del QR'), 320, 700)
+        ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form").getBoundingClientRect(); return boxes.left >= card.left && boxes.right <= card.right && document.documentElement.scrollWidth <= window.innerWidth; }', true);
+});
+
 it('opens a new screen on a tablet without a camera by typing its six digits; a wrong code is told the same', function (bool $dark, bool $mobile): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
     workIn($tenant);

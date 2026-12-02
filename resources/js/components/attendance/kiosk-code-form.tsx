@@ -51,7 +51,8 @@ export default function KioskCodeForm({
                         autoFocus
                         aria-invalid={errors['activation_code'] !== undefined}
                     >
-                        <InputOTPGroup>
+                        {/* Under 360 px the boxes close to 4 px apart, the reach of the ring, so the six fit in the card. */}
+                        <InputOTPGroup className="max-[359px]:gap-1">
                             {Array.from({ length: DIGITS }, (_, index) => (
                                 <InputOTPSlot
                                     key={index}
