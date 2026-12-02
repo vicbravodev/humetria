@@ -28,7 +28,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * What RH's overview of the registro sends to the browser: one week (the last that ended unless another is asked for,
- * never one to come) of the people active in the company's centers in use, or in one of them. How many are al día,
+ * never one to come) of the people active in the company's centers in use, or in one of them, as they were that week
+ * (PanelScope: hired by its end, in the center where they marked). How many are al día,
  * objetadas, sin confirmar and near the year's limits, the correction requests waiting and the centers with no zone;
  * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke (the
  * centers have their own page). Which days a person was away with vacations or a leave, never which of the two; whoever was
@@ -55,7 +56,7 @@ final readonly class AttendancePages
     {
         // The week of the center asked for, in its zone; of the whole company, in the company's.
         $period = $this->week($week, $center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
-        $panel = PanelScope::of($this->workCenters, $this->roster, $center);
+        $panel = PanelScope::of($this->workCenters, $this->roster, $center, $period);
         $names = $panel->names;
         $scope = $center === null ? array_keys($names) : [$center->id];
         // Every answer of the week in the company: a person who left keeps their disputed week in view until RH resolves it.
@@ -113,7 +114,8 @@ final readonly class AttendancePages
                 'id' => $person->id,
                 'name' => $person->name,
                 'jobTitle' => $person->jobTitle,
-                'center' => $names[$person->workCenterId] ?? '—',
+                // The center of that week: where they marked, else today's.
+                'center' => $names[$panel->centerOf[$person->id] ?? $person->workCenterId] ?? '—',
                 'ordinaryMinutes' => $summaries[$person->id]->ordinaryMinutes ?? 0,
                 'overtimeMinutes' => $summaries[$person->id]->overtimeMinutes ?? 0,
                 // Apart: neither ordinary nor overtime (criterio 2.9), paid double (art. 73).

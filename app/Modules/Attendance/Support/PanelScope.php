@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
@@ -12,6 +13,11 @@ use Illuminate\Support\Str;
 /**
  * Whom a list of RH's panel is about: the people active in the company's centers in use, or in one of them, and the
  * name of each center. Two queries, whatever the number of people.
+ *
+ * Of a week (the overview's), two more: the people of that week and not only of today. Whoever was hired after it is not
+ * of it, and a person is of the center where they marked that week (each, if more than one), or of the one they have
+ * today when they marked nothing. ponytail: a person who moved and marked nothing that week counts in today's center; read
+ * Organization's Placements per person if RH needs it exact.
  */
 final readonly class PanelScope
 {
@@ -19,10 +25,11 @@ final readonly class PanelScope
      * @param  array<string, string>  $names  the name of each center in use, by id
      * @param  list<string>  $people  the ids of the people in scope
      * @param  array<string, list<string>>  $byCenter  the ids of the active people of each center in use, by center id
+     * @param  array<string, string>  $centerOf  the center of each person in scope, the week's when a week was asked
      */
-    private function __construct(public array $names, public array $people, public array $byCenter) {}
+    private function __construct(public array $names, public array $people, public array $byCenter, public array $centerOf = []) {}
 
-    public static function of(WorkCenters $workCenters, Roster $roster, ?WorkCenterSummary $center): self
+    public static function of(WorkCenters $workCenters, Roster $roster, ?WorkCenterSummary $center, ?WeekPeriod $week = null): self
     {
         $names = [];
         foreach ($workCenters->all() as $summary) {
@@ -33,7 +40,41 @@ final readonly class PanelScope
         $byCenter = $names === [] ? [] : $roster->activeIdsInMany(array_keys($names));
         $scope = $center === null ? array_keys($names) : [$center->id];
 
-        return new self($names, array_merge([], ...array_values(array_intersect_key($byCenter, array_flip($scope)))), $byCenter);
+        if ($week === null) {
+            return new self($names, array_merge([], ...array_values(array_intersect_key($byCenter, array_flip($scope)))), $byCenter);
+        }
+
+        $centerOf = self::during($roster, $week, $byCenter, array_flip($scope));
+
+        return new self($names, array_keys($centerOf), $byCenter, $centerOf);
+    }
+
+    /**
+     * The center of each active person in the week, among those in scope.
+     *
+     * @param  array<string, list<string>>  $byCenter
+     * @param  array<string, int>  $scope  the centers in view, as keys
+     * @return array<string, string> center id by employee id
+     */
+    private static function during(Roster $roster, WeekPeriod $week, array $byCenter, array $scope): array
+    {
+        $marked = [];
+        foreach (AttendanceMark::query()->where('marked_at', '>=', $week->startUtc())->where('marked_at', '<', $week->nextStartUtc())
+            ->distinct()->orderBy('work_center_id')->get(['employee_id', 'work_center_id']) as $mark) {
+            $marked[$mark->employee_id][] = $mark->work_center_id;
+        }
+        $last = $week->end()->toDateString();
+        $centerOf = [];
+
+        foreach ($roster->findMany(array_merge([], ...array_values($byCenter))) as $id => $person) {
+            $centers = array_values(array_filter($marked[$id] ?? [$person->workCenterId], fn (string $centerId): bool => isset($scope[$centerId])));
+
+            if ($centers !== [] && ($person->hiredOn === null || $person->hiredOn->toDateString() <= $last)) {
+                $centerOf[$id] = $centers[0];
+            }
+        }
+
+        return $centerOf;
     }
 
     /** The center a list is narrowed to: none when not asked; a 404 for one not in use of the company, or not an id. */
