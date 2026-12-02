@@ -72,6 +72,7 @@ final class AttendanceMarkFactory extends Factory
             'type' => $original->type,
             'timezone' => $original->timezone,
             'away_center_id' => $original->away_center_id,
+            'visit_center_id' => $original->visit_center_id,
             'marked_at' => $original->marked_at,
             'method' => MarkMethod::Correction,
             'corrects_mark_id' => $original->id,

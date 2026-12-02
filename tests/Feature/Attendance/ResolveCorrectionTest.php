@@ -136,6 +136,19 @@ describe('approving', function (): void {
         expect($mark)->work_center_id->toBe($this->plant->id)->timezone->toBe('America/Mexico_City');
     });
 
+    it('adds a forgotten end of a day that started on a visit as a visit to the same center (criterio 5.4)', function (): void {
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse('2026-11-03 09:00', 'America/Mexico_City')->utc(), 'visit_center_id' => $offices->id,
+        ]);
+        $request = anaRequest(null, MarkType::End, '2026-11-03 18:00', 'Olvidé marcar mi salida.');
+
+        $mark = AttendanceMark::query()->whereKey(resolveAs($request, true)->resulting_mark_id)->sole();
+
+        expect($mark)->visit_center_id->toBe($offices->id)->work_center_id->toBe($this->plant->id)->timezone->toBe('America/Mexico_City');
+    });
+
     it('adds a forgotten start of a day with nothing to close in the center of the marks around it', function (): void {
         // Between Monday's day at the plant and one more on Wednesday there: Tuesday's start, asked after she moved.
         resolveMark($this->ana, MarkType::Start, '2026-11-04 09:00');
