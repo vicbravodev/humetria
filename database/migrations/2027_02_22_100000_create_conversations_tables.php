@@ -51,6 +51,8 @@ return new class extends Migration
             $table->string('template')->nullable();
             $table->string('provider_message_id')->nullable()->unique();
             $table->string('status');
+            // Each send of the message, the first one and every retry: the callback id names it, so a late status of an earlier send is ignored.
+            $table->unsignedSmallInteger('attempt')->default(1);
             $table->string('failure_cause')->nullable();
             $table->boolean('automatic')->default(false);
             $table->foreignId('sent_by_user_id')->nullable()->constrained('users')->nullOnDelete();
@@ -73,7 +75,8 @@ return new class extends Migration
                 ADD CONSTRAINT conversation_messages_type_valid CHECK (type IN ('text', 'template', 'image', 'document', 'audio', 'video', 'button', 'unsupported')),
                 ADD CONSTRAINT conversation_messages_status_valid CHECK (status IN ('pending', 'sent', 'delivered', 'read', 'failed')),
                 ADD CONSTRAINT conversation_messages_download_status_valid CHECK (download_status IN ('pending', 'downloaded', 'failed')),
-                ADD CONSTRAINT conversation_messages_file_size_not_negative CHECK (file_size >= 0)
+                ADD CONSTRAINT conversation_messages_file_size_not_negative CHECK (file_size >= 0),
+                ADD CONSTRAINT conversation_messages_attempt_positive CHECK (attempt >= 1)
             SQL);
 
         Schema::create('staff_notification_preferences', function (Blueprint $table) {

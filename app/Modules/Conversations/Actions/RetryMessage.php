@@ -47,6 +47,8 @@ final readonly class RetryMessage
             }
 
             $locked->status = MessageStatus::Pending;
+            // A new send: its callback id changes, so a late status of the one before is ignored.
+            $locked->attempt++;
             $locked->failure_cause = null;
             $locked->provider_message_id = null;
             $locked->sent_by_user_id = $userId;

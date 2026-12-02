@@ -42,10 +42,10 @@ final class SendAutoReply implements ShouldQueue
         $outcome = match (true) {
             ! $chat->available() => SendOutcome::failed(FailureCause::Paused),
             $chat->optedOut($phone) => SendOutcome::failed(FailureCause::OptedOut),
-            default => $chat->text($phone, $message->body ?? '', $message->id),
+            default => $chat->text($phone, $message->body ?? '', $message->callbackId()),
         };
 
-        $outbox->keep($message->id, $outcome);
+        $outbox->keep($message, $outcome);
 
         Log::info($outcome->isAccepted() ? 'conversation.auto_reply_sent' : 'conversation.auto_reply_failed', [
             'conversation_id' => $message->conversation_id, 'message_id' => $message->id, 'cause' => $outcome->cause?->value,

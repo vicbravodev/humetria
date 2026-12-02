@@ -67,19 +67,19 @@ final readonly class Outbox
 
         try {
             $outcome = match ($message->type) {
-                MessageType::Template => $this->chat->template($conversation->phone, $message->template ?? '', [$conversation->contact_name, $conversation->company], $message->id),
-                MessageType::Text => $this->chat->text($conversation->phone, $message->body ?? '', $message->id),
+                MessageType::Template => $this->chat->template($conversation->phone, $message->template ?? '', [$conversation->contact_name, $conversation->company], $message->callbackId()),
+                MessageType::Text => $this->chat->text($conversation->phone, $message->body ?? '', $message->callbackId()),
                 default => $this->sendFile($conversation, $message),
             };
         } catch (Throwable $e) {
             // Whether it reached the person is unknown: failed, never pending (a pending one counts as sent), so only by hand.
-            $this->keep($message->id, SendOutcome::failed(FailureCause::UnknownError));
+            $this->keep($message, SendOutcome::failed(FailureCause::UnknownError));
             Log::warning($event.'failed', [...$context, 'cause' => FailureCause::UnknownError->value]);
 
             throw $e;
         }
 
-        $this->keep($message->id, $outcome);
+        $this->keep($message, $outcome);
 
         Log::info($event.($outcome->isAccepted() ? 'sent' : 'failed'), [...$context, 'cause' => $outcome->cause?->value]);
     }
@@ -95,7 +95,7 @@ final readonly class Outbox
                 throw new RuntimeException('The file of the message could not be read from its disk.');
             }
 
-            return $this->chat->media($conversation->phone, new ChatMediaFile($temporary, $message->file_mime ?? '', $message->file_name ?? '', $message->file_size ?? 0), $message->id, $message->body);
+            return $this->chat->media($conversation->phone, new ChatMediaFile($temporary, $message->file_mime ?? '', $message->file_name ?? '', $message->file_size ?? 0), $message->callbackId(), $message->body);
         } finally {
             if ($stream !== null) {
                 fclose($stream);
@@ -110,12 +110,20 @@ final readonly class Outbox
     /**
      * A status of Meta may have arrived (by our id) while the send was out: it is never taken back. How Meta reads the phone is
      * kept apart, after the message's lock, so this never holds a message and then waits for its conversation. A send of the
-     * staff that Meta took answers the person, unless the person wrote again meanwhile; an automatic one answers nobody.
+     * staff that Meta took answers the person, unless the person wrote again meanwhile or Meta already failed it; an automatic
+     * one answers nobody. An answer to a send that a retry already replaced is not kept.
+     *
+     * @param  ConversationMessage  $sent  the message as it was when sent: its attempt is the send this answer is for
      */
-    public function keep(string $messageId, SendOutcome $outcome): void
+    public function keep(ConversationMessage $sent, SendOutcome $outcome): void
     {
-        [$conversationId, $answeredAt] = DB::transaction(function () use ($messageId, $outcome): array {
-            $message = ConversationMessage::query()->lockForUpdate()->findOrFail($messageId);
+        [$conversationId, $answeredAt] = DB::transaction(function () use ($sent, $outcome): array {
+            $message = ConversationMessage::query()->lockForUpdate()->findOrFail($sent->id);
+
+            if ($message->attempt !== $sent->attempt) {
+                return [null, null];
+            }
+
             $message->provider_message_id ??= $outcome->providerMessageId;
 
             if ($message->status === MessageStatus::Pending) {
@@ -125,8 +133,14 @@ final readonly class Outbox
 
             $message->save();
 
-            return [$message->conversation_id, $outcome->isAccepted() && ! $message->automatic ? $message->occurred_at : null];
+            $answers = $outcome->isAccepted() && ! $message->automatic && $message->status !== MessageStatus::Failed;
+
+            return [$message->conversation_id, $answers ? $message->occurred_at : null];
         });
+
+        if ($conversationId === null) {
+            return;
+        }
 
         if ($outcome->recipientWaId !== null) {
             Conversation::query()->whereKey($conversationId)->update(['wa_id' => $outcome->recipientWaId]);

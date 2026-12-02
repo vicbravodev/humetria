@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Models\User;
+use App\Modules\Conversations\Actions\ApplyMessageStatus;
 use App\Modules\Conversations\Actions\OpenConversation;
 use App\Modules\Conversations\Actions\ReadConversation;
 use App\Modules\Conversations\Actions\RetryMessage;
@@ -23,15 +24,17 @@ use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Conversations\Support\SendRules;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatMediaFile;
+use App\Modules\Messaging\Data\ChatStatus;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
-mutates(ReadConversation::class, OpenConversation::class, SendReply::class, SendAttachment::class, AttachmentRules::class, RetryMessage::class, Outbox::class, SendRules::class);
+mutates(ApplyMessageStatus::class, ReadConversation::class, OpenConversation::class, SendReply::class, SendAttachment::class, AttachmentRules::class, RetryMessage::class, Outbox::class, SendRules::class);
 
 function replyChat(): FakeWhatsAppChat
 {
@@ -455,7 +458,7 @@ function failedMessage(Conversation $conversation, FailureCause $cause, array $a
 {
     $message = ConversationMessage::factory()->for($conversation)->create([
         'direction' => MessageDirection::Outbound, 'type' => MessageType::Text, 'body' => 'Hola', 'status' => MessageStatus::Failed,
-        'sent_by_user_id' => User::factory()->create()->id, 'occurred_at' => now()->subMinutes(5), ...$attributes,
+        'sent_by_user_id' => User::factory()->create()->id, 'provider_message_id' => null, 'occurred_at' => now()->subMinutes(5), ...$attributes,
     ]);
     $message->failure_cause = $cause;
     $message->save();
@@ -477,7 +480,7 @@ it('retries a failed reply as the same message: no second bubble, its cause gone
             'status' => MessageStatus::Sent, 'failure_cause' => null, 'provider_message_id' => 'wamid.RETRY', 'sent_by_user_id' => $user->id,
         ])
         ->and(ConversationMessage::query()->count())->toBe(1)
-        ->and($chat->sent())->toBe([['kind' => 'text', 'to' => '+528186875767', 'content' => 'Hola', 'callbackId' => $failed->id]])
+        ->and($chat->sent())->toBe([['kind' => 'text', 'to' => '+528186875767', 'content' => 'Hola', 'callbackId' => $failed->id.':2']])
         ->and($conversation->refresh()->awaiting_reply)->toBeFalse();
 });
 
@@ -546,7 +549,7 @@ it('retries a failed resume minutes later: the same send, not another resume, so
     $failed = failedMessage($conversation, FailureCause::RateLimited, ['type' => MessageType::Template, 'template' => 'demo_resume_v1', 'body' => null]);
 
     expect(app(RetryMessage::class)->handle($failed, User::factory()->create()->id)->status)->toBe(MessageStatus::Sent)
-        ->and($chat->sent())->toBe([['kind' => 'template', 'to' => '+528186875767', 'content' => 'demo_resume_v1', 'callbackId' => $failed->id, 'parameters' => ['Laura Pérez', 'Acme']]])
+        ->and($chat->sent())->toBe([['kind' => 'template', 'to' => '+528186875767', 'content' => 'demo_resume_v1', 'callbackId' => $failed->id.':2', 'parameters' => ['Laura Pérez', 'Acme']]])
         ->and($conversation->refresh()->unanswered_templates)->toBe(2)
         ->and($conversation->last_template_at?->equalTo($lastTemplate))->toBeTrue();
 });
@@ -592,7 +595,7 @@ it('retries a failed file from the disk, the same file', function (): void {
     $message = app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
 
     expect($message->status)->toBe(MessageStatus::Sent)
-        ->and($chat->sent()[1])->toBe(['kind' => 'media', 'to' => '+528186875767', 'content' => 'cotizacion.pdf', 'callbackId' => $failed->id, 'caption' => 'La cotización']);
+        ->and($chat->sent()[1])->toBe(['kind' => 'media', 'to' => '+528186875767', 'content' => 'cotizacion.pdf', 'callbackId' => $failed->id.':2', 'caption' => 'La cotización']);
 });
 
 it('leaves a file whose copy is gone from the disk failed, never pending', function (): void {
@@ -723,3 +726,106 @@ it('moves a retried message to when it went out, so it answers whatever the pers
         ->and($conversation->last_message_at->equalTo(now()))->toBeTrue()
         ->and($conversation->awaiting_reply)->toBeFalse();
 });
+
+/** A status of Meta for a message of a conversation, as Messaging offers it. */
+function metaStatus(string $status, string $wamid, ?string $callback, ?FailureCause $cause = null): bool
+{
+    return app(ApplyMessageStatus::class)->handle(new ChatStatus($wamid, $callback, $status, 1_795_000_100, $cause?->value));
+}
+
+it('ignores a late status of the attempt before a retry: the retried message stays sent with its new id', function (): void {
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.ONE'), SendOutcome::accepted('wamid.TWO'));
+    $message = app(SendReply::class)->handle(answerable(), 'Hola', User::factory()->create()->id);
+    $firstCallback = $message->callbackId();
+
+    metaStatus('failed', 'wamid.ONE', $firstCallback, FailureCause::RateLimited);
+    $retried = app(RetryMessage::class)->handle($message, User::factory()->create()->id);
+
+    expect(metaStatus('failed', 'wamid.ONE', $firstCallback, FailureCause::RateLimited))->toBeTrue()
+        ->and(metaStatus('delivered', 'wamid.ONE', $firstCallback))->toBeTrue()
+        ->and($retried->refresh()->only(['status', 'provider_message_id', 'failure_cause', 'attempt']))->toBe(['status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.TWO', 'failure_cause' => null, 'attempt' => 2])
+        ->and(array_column($chat->sent(), 'callbackId'))->toBe([$message->id, $message->id.':2'])
+        ->and($retried->callbackId())->toBe($message->id.':2');
+});
+
+it('never takes the id of an earlier attempt that arrives while the retry is on its way, even one that never had an id', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $inner->script(SendOutcome::accepted('wamid.NEW'));
+    $failed = failedMessage(answerable(), FailureCause::RateLimited);
+    $answered = null;
+    replyProbe($inner, function () use (&$answered, $failed): void {
+        $answered = metaStatus('delivered', 'wamid.OLD', $failed->id);
+    });
+
+    $message = app(RetryMessage::class)->handle($failed, User::factory()->create()->id);
+
+    expect($answered)->toBeTrue()
+        ->and($message->only(['status', 'provider_message_id']))->toBe(['status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.NEW']);
+});
+
+it('keeps no answer of Meta to an attempt that a retry already replaced', function (): void {
+    replyChat();
+    $failed = failedMessage(answerable(), FailureCause::RateLimited);
+    $first = $failed->replicate();
+    $first->id = $failed->id;
+    $failed->forceFill(['status' => MessageStatus::Pending, 'attempt' => 2])->save();
+    $failed->failure_cause = null;
+    $failed->save();
+
+    app(Outbox::class)->keep($first, SendOutcome::accepted('wamid.LATE'));
+
+    expect($failed->refresh()->only(['status', 'provider_message_id']))->toBe(['status' => MessageStatus::Pending, 'provider_message_id' => null]);
+});
+
+it('does not leave the conversation answered by a send Meta failed before it answered the request', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $inner->script(SendOutcome::accepted('wamid.X'));
+    replyProbe($inner, function (string $callbackId): void {
+        metaStatus('failed', 'wamid.X', $callbackId, FailureCause::RateLimited);
+    });
+    $conversation = answerable();
+
+    $message = app(SendReply::class)->handle($conversation, 'Hola', User::factory()->create()->id);
+
+    expect($message->status)->toBe(MessageStatus::Failed)
+        ->and($conversation->refresh()->awaiting_reply)->toBeTrue();
+});
+
+it('measures a file itself, never trusting the size it was handed', function (): void {
+    replyChat();
+    $big = chatUpload(fileHeader('jpeg'), 'foto.jpg', 5 * 1024 * 1024 + 1);
+    $small = chatUpload(fileHeader('pdf'), 'cotizacion.pdf');
+
+    expect(fn () => app(SendAttachment::class)->handle(answerable(), new ChatMediaFile($big->path, 'image/jpeg', 'foto.jpg', 10), null, User::factory()->create()->id))
+        ->toThrow(AttachmentRefused::class, 'La imagen pesa más de 5 MB, el máximo de WhatsApp para imágenes.');
+
+    $message = app(SendAttachment::class)->handle(Conversation::query()->sole(), new ChatMediaFile($small->path, 'application/pdf', 'cotizacion.pdf', 999_999_999), null, User::factory()->create()->id);
+
+    expect($message->file_size)->toBe($small->size);
+});
+
+it('leaves no message and no piece of the file when the disk fails to keep it', function (Closure $write): void {
+    $chat = replyChat();
+    $conversation = answerable();
+    $deleted = [];
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('writeStream')->andReturnUsing($write);
+    $disk->shouldReceive('delete')->andReturnUsing(function (string $path) use (&$deleted): bool {
+        $deleted[] = $path;
+
+        return true;
+    });
+    Storage::shouldReceive('disk')->andReturn($disk);
+
+    expect(fn () => app(SendAttachment::class)->handle($conversation, chatUpload(fileHeader('pdf'), 'cotizacion.pdf'), null, User::factory()->create()->id))
+        ->toThrow(RuntimeException::class);
+
+    expect($deleted)->toHaveCount(1)
+        ->and($deleted[0])->toStartWith($conversation->id.'/')
+        ->and(ConversationMessage::query()->count())->toBe(0)
+        ->and($chat->sent())->toBe([]);
+})->with([
+    'refused' => [fn (): bool => false],
+    'broken mid-write' => [fn () => throw new RuntimeException('R2 down.')],
+]);

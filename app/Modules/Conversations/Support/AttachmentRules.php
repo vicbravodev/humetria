@@ -58,12 +58,14 @@ final readonly class AttachmentRules
     {
         $mime = $this->mime($file) ?? throw new AttachmentRefused('No se puede enviar ese tipo de archivo. Envía una imagen JPG o PNG; un PDF, Word, Excel, PowerPoint o TXT; un video MP4 o 3GP; o un audio AAC, AMR, MP3, M4A u OGG.');
         $image = str_starts_with($mime, 'image/');
+        // Measured here: the size it was handed proves nothing.
+        $size = filesize($file->path);
 
-        if ($file->size > config()->integer($image ? 'conversations.upload_max_bytes.image' : 'conversations.upload_max_bytes.file')) {
+        if ($size === false || $size > config()->integer($image ? 'conversations.upload_max_bytes.image' : 'conversations.upload_max_bytes.file')) {
             throw new AttachmentRefused($image ? 'La imagen pesa más de 5 MB, el máximo de WhatsApp para imágenes.' : 'El archivo pesa más de 16 MB, el máximo que se envía desde la consola.');
         }
 
-        return new ChatMediaFile($file->path, $mime, mb_substr($file->name, 0, self::NAME_LENGTH), $file->size);
+        return new ChatMediaFile($file->path, $mime, mb_substr($file->name, 0, self::NAME_LENGTH), $size);
     }
 
     private function mime(ChatMediaFile $file): ?string

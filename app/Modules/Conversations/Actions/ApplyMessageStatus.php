@@ -22,10 +22,16 @@ final class ApplyMessageStatus
 
     public function handle(ChatStatus $status): bool
     {
-        $message = $this->find($status);
+        [$callbackId, $attempt] = $this->attemptOf($status->callbackId);
+        $message = $this->find($status, $callbackId);
 
         if ($message === null) {
             return false;
+        }
+
+        // A status of an earlier send of a retried message: ours, so not an orphan, and nothing to change.
+        if ($callbackId === $message->id && $attempt < $message->attempt) {
+            return true;
         }
 
         $message->provider_message_id ??= $status->providerMessageId;
@@ -42,15 +48,28 @@ final class ApplyMessageStatus
         return true;
     }
 
-    private function find(ChatStatus $status): ?ConversationMessage
+    private function find(ChatStatus $status, ?string $callbackId): ?ConversationMessage
     {
         $byId = ConversationMessage::query()->where('provider_message_id', $status->providerMessageId)->lockForUpdate()->first();
 
-        if ($byId !== null || $status->callbackId === null || ! Str::isUuid($status->callbackId)) {
+        if ($byId !== null || $callbackId === null) {
             return $byId;
         }
 
-        return ConversationMessage::query()->whereKey($status->callbackId)->lockForUpdate()->first();
+        return ConversationMessage::query()->whereKey($callbackId)->lockForUpdate()->first();
+    }
+
+    /**
+     * The message and the send a callback id names (ConversationMessage::callbackId): `{id}` is the first send, `{id}:{n}` the n-th.
+     *
+     * @return array{string|null, int}
+     */
+    private function attemptOf(?string $callbackId): array
+    {
+        $parts = explode(':', $callbackId ?? '');
+        $attempt = count($parts) === 2 && ctype_digit($parts[1]) ? (int) $parts[1] : (count($parts) === 1 ? 1 : 0);
+
+        return Str::isUuid($parts[0]) && $attempt > 0 ? [$parts[0], $attempt] : [null, 0];
     }
 
     private function advances(MessageStatus $current, MessageStatus $new): bool

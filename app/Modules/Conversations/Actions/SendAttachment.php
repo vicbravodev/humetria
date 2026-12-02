@@ -86,8 +86,12 @@ final readonly class SendAttachment
         $stream = fopen($from, 'rb');
 
         try {
-            // The disks do not throw: a write they refuse (R2 down) must not become a message without its file.
+            // A write the disk refuses (R2 down) or that breaks must not become a message without its file, nor leave a piece of it.
             $stored = $stream !== false && Storage::disk($disk)->writeStream($path, $stream);
+        } catch (Throwable $e) {
+            Storage::disk($disk)->delete($path);
+
+            throw $e;
         } finally {
             if ($stream !== false) {
                 fclose($stream);
@@ -95,6 +99,8 @@ final readonly class SendAttachment
         }
 
         if (! $stored) {
+            Storage::disk($disk)->delete($path);
+
             throw new RuntimeException('The file could not be kept on the disk of the conversations.');
         }
     }

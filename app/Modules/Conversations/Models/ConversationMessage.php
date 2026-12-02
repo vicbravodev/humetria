@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $template
  * @property string|null $provider_message_id Meta's id (wamid); unique, so a repeated webhook is one message.
  * @property MessageStatus $status
+ * @property int $attempt Which send of it this is: 1, and one more with each retry.
  * @property FailureCause|null $failure_cause
  * @property bool $automatic Sent by the platform, not by a person of the staff.
  * @property int|null $sent_by_user_id
@@ -57,6 +58,9 @@ final class ConversationMessage extends Model
      */
     public const array UNCERTAIN_CAUSES = [FailureCause::TimedOut, FailureCause::ServerError, FailureCause::UnknownError];
 
+    /** The first send, as the column's default: a message just created must name it before it is read back. */
+    protected $attributes = ['attempt' => 1];
+
     /**
      * @return array<string, string>
      */
@@ -66,6 +70,7 @@ final class ConversationMessage extends Model
             'direction' => MessageDirection::class,
             'type' => MessageType::class,
             'status' => MessageStatus::class,
+            'attempt' => 'integer',
             'failure_cause' => FailureCause::class,
             'automatic' => 'boolean',
             'file_size' => 'integer',
@@ -78,6 +83,15 @@ final class ConversationMessage extends Model
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    /**
+     * What travels to Meta with its current send and comes back with each status: the id alone for the first send, then the id
+     * and the attempt, so a status of an earlier send is told apart.
+     */
+    public function callbackId(): string
+    {
+        return $this->attempt === 1 ? $this->id : $this->id.':'.$this->attempt;
     }
 
     /** A message of the staff that failed, and that a person may send again: never one that timed out (it may well have arrived). */
