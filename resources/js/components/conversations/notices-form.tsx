@@ -10,8 +10,9 @@ import { notices as noticesRoute } from '@/routes/conversations';
 import type { NoticePreferences } from '@/types';
 
 /**
- * «Mis avisos»: email, the browser and WhatsApp, each on or off, and the phone WhatsApp goes to. Turning the browser on asks
- * for its permission right then; a browser that blocked it says so.
+ * «Mis avisos»: email, the browser and WhatsApp, each on or off, and the phone WhatsApp goes to. The browser's permission is
+ * asked when it is turned on, or on saving with it on (it starts on); a browser that blocked it says so. Saving refreshes only
+ * the notices: the conversation open is not opened again.
  */
 export default function NoticesForm({
     notices,
@@ -20,10 +21,12 @@ export default function NoticesForm({
     notices: NoticePreferences;
     onSaved: () => void;
 }) {
+    const [browser, setBrowser] = useState(notices.browser);
     const [blocked, setBlocked] = useState(
         notices.browser && browserNoticesBlocked(),
     );
-    const browserChanged = (on: boolean) => {
+    const ask = (on: boolean) => {
+        setBrowser(on);
         setBlocked(false);
 
         if (on) {
@@ -34,7 +37,11 @@ export default function NoticesForm({
     return (
         <Form
             {...noticesRoute.form()}
-            options={{ preserveScroll: true, preserveState: true }}
+            options={{
+                only: ['notices'],
+                preserveScroll: true,
+                preserveState: true,
+            }}
             onSuccess={onSaved}
             className="flex flex-col gap-4"
         >
@@ -53,7 +60,7 @@ export default function NoticesForm({
                         label="Navegador"
                         hint="Mientras tengas la consola abierta."
                         defaultChecked={notices.browser}
-                        onCheckedChange={browserChanged}
+                        onCheckedChange={ask}
                     />
                     {blocked && (
                         <p className="text-caption text-muted-foreground">
@@ -96,6 +103,11 @@ export default function NoticesForm({
                         type="submit"
                         loading={processing}
                         className="self-end"
+                        onClick={() => {
+                            if (browser) {
+                                ask(true);
+                            }
+                        }}
                     >
                         Guardar avisos
                     </Button>
