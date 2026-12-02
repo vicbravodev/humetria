@@ -471,7 +471,34 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Resultados | `LevelBar`, `LevelLegend`, `ShareMeter`, `BarMeter`, `ProtectedCell` | Ver «Resultados» abajo. |
 | Gráficas de cifras | `BarMeter`, `ColumnChart`, `WaterfallChart`, `WeekRibbon` | En el jade de las gráficas, con su valor escrito. |
 | Ícono de una herramienta | `ToolIcon` | El mismo dibujo dondequiera que se nombre la herramienta. |
-| Imprimir | `PrintButton`, `PosterPage`, `PrintLetterhead` (`components/`) | |
+| Imprimir | `PrintButton` (con `href`), `PosterPage`, `PosterCompany`, `PrintLetterhead` (`components/`); en el servidor `x-print.document`, `x-print.certificate`, `x-print.poster` | Ver «Documentos impresos». |
+
+### Documentos impresos
+
+Lo que sale a papel (expedientes, constancias, reglamento, informe 7.7, reporte y comparación de compensación, contrato,
+constancia de vacaciones, expediente de una queja, evidencia del canal y carteles) no se imprime desde la pantalla: tiene su
+página impresa propia, una vista Blade en `GET …/print` del mismo permiso que la pantalla, que se abre en otra pestaña y
+siempre lleva todo (lo que en pantalla se pliega va abierto, las gráficas en SVG). Marca blanca: la de la empresa, y Humetría
+solo como «Hecho con Humetría».
+
+- **`PrintButton`**: con `href` es un enlace a la página impresa (`target="_blank"`), con el ícono y el mismo texto; sin
+  `href` llama a `window.print()` (solo lo usa el reporte de asistencia, que se imprime desde su pantalla). Se oculta al imprimir.
+- **`x-print.document`** (`resources/views/components/print/document.blade.php`): la hoja de todo documento impreso. Carta
+  vertical (`landscape` la pone horizontal), encabezado con el logo de la empresa, empresa y asunto, título y subtítulo; a la
+  derecha el folio, cuándo se generó y quién (`generatedBy`, nulo si no hay cuenta). En los márgenes, la línea corrida (empresa ·
+  asunto · folio) desde la segunda hoja, «Hecho con Humetría» y «Página n de m». Recibe `sheet` de `App\Support\PrintedDocument`:
+  la marca, y un folio `PREFIJO-AÑO-XXXXXXXX` que sale de la entrada de bitácora de esa impresión (no hay tabla de folios).
+  Ranuras: `styles` (lo propio del documento, antes del acento de la empresa), el cuerpo y `close`, que con `signed` lleva las
+  líneas de firma y nunca queda sola en una hoja.
+- **`x-print.certificate`**: la constancia de que una norma no aplica a un centro (NOM-037, Ley Silla), sobre `x-print.document`:
+  la norma, la empresa con su RFC, el centro, lo declarado, cuándo y por quién, y la línea de firma.
+- **`x-print.poster`**: el cartel para colgar (difusión y canal de quejas), una hoja carta sin folio ni firmas: el logo de la
+  empresa (o sus iniciales y nombre), el texto grande, el QR con la dirección que se parte solo después de una diagonal, y lo que
+  promete. La vista previa en pantalla (`PosterPage` con `PosterCompany`) pone la misma cabecera, con el logo para fondo claro
+  aunque la app esté en oscuro: el papel es claro.
+- **Reglas:** sin `style=""` (CSP: todo `<style>` y `<script>` lleva el nonce), sin «tú» (el papel habla en impersonal; la
+  encuesta y el portal, de usted), montos con «Importes en pesos mexicanos (MXN).», e imprimir va a la bitácora
+  (`*_printed`) cuando el documento es un registro; un cartel no lleva folio.
 
 Patrones de pantalla que ya existen y se copian:
 
