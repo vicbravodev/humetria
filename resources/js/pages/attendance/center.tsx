@@ -17,7 +17,10 @@ import { centerState } from '@/lib/attendance/center-state';
 import { centers, index } from '@/routes/tenant/attendance';
 import type { AttendanceCenterPageProps } from '@/types';
 
-/** A center of the registro (pantalla Eval-Activa: header with its facts, then its parts): its zones and its QR screens. */
+/**
+ * A center of the registro (header with its facts, then its parts): its zones and their map across the page, and below
+ * them how its people mark beside its QR screens (one over the other when narrow).
+ */
 export default function AttendanceCenter({
     center,
     centerAddress,
@@ -82,11 +85,6 @@ export default function AttendanceCenter({
                     ]}
                 />
                 {!canManage && <ReadOnlyNotice />}
-                <CenterMode
-                    centerId={center.id}
-                    mode={mode}
-                    canManage={canManage}
-                />
                 <CenterZones
                     zones={zones}
                     centerId={center.id}
@@ -94,13 +92,22 @@ export default function AttendanceCenter({
                     canManage={canManage}
                     tolerance={tolerance}
                 />
-                <CenterScreens
-                    kiosks={kiosks}
-                    centerId={center.id}
-                    canManage={canManage}
-                    qrSeconds={qrSeconds}
-                    active={screens}
-                />
+                <div className="@container">
+                    <div className="grid items-start gap-6 @4xl:grid-cols-2">
+                        <CenterMode
+                            centerId={center.id}
+                            mode={mode}
+                            canManage={canManage}
+                        />
+                        <CenterScreens
+                            kiosks={kiosks}
+                            centerId={center.id}
+                            canManage={canManage}
+                            qrSeconds={qrSeconds}
+                            active={screens}
+                        />
+                    </div>
+                </div>
             </div>
         </>
     );

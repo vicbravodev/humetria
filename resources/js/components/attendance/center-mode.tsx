@@ -42,7 +42,7 @@ export default function CenterMode({
         <section
             aria-labelledby="como-marcan"
             data-tour="attendance-center-mode"
-            className="flex flex-col gap-4 card p-6"
+            className="flex min-w-0 flex-col gap-4 card p-6"
         >
             <div className="flex items-start gap-4">
                 <IconTile icon={Route} />

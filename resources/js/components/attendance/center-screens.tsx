@@ -10,7 +10,10 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { store } from '@/routes/tenant/attendance/kiosks';
 import type { KioskScreen, Paginated } from '@/types';
 
-/** A center's QR screens: a fixed tablet shows a code that changes; whoever marks scans it. Issued, seen and revoked here. */
+/**
+ * A center's QR screens: a fixed tablet shows a code that changes; whoever marks scans it. Issued, seen and revoked here;
+ * «Emitir pantalla» is outlined, since the page's one primary is «Agregar zona».
+ */
 export default function CenterScreens({
     kiosks,
     centerId,
@@ -29,6 +32,7 @@ export default function CenterScreens({
     const newLink = usePage().flash.kioskLink;
     const issue = canManage ? (
         <Button
+            variant="outline"
             data-tour="attendance-issue-kiosk"
             onClick={() =>
                 router.post(
@@ -44,10 +48,13 @@ export default function CenterScreens({
     ) : undefined;
 
     return (
-        <section aria-labelledby="pantallas" className="flex flex-col gap-4">
+        <section
+            aria-labelledby="pantallas"
+            className="flex min-w-0 flex-col gap-4 card p-6"
+        >
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 id="pantallas" className="text-h3">
+                    <h2 id="pantallas" className="text-card-title">
                         Pantallas del QR
                     </h2>
                     <p className="text-sm text-muted-foreground">

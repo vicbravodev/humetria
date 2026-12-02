@@ -376,3 +376,24 @@ it('warns before revoking the only screen that shows the code, and not when anot
         ->assertSee('Dejará de mostrar el código de inmediato.')
         ->assertDontSee('Es la única pantalla activa de este centro');
 });
+
+it('lays out a center with its zones and map across the page and its rules beside its screens, without a side scroll, at 1350 and 2000 px', function (int $width): void {
+    [$url, $plant] = centerPanel();
+    AttendanceZone::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Caseta de vigilancia del acceso poniente', 'latitude' => 19.4331, 'longitude' => -99.1339, 'radius_m' => 10]);
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id]);
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
+    $box = fn (string $section): string => "document.querySelector('section[aria-labelledby=\"{$section}\"]').getBoundingClientRect()";
+
+    visit($url)->resize($width, 900)
+        ->assertSee('Menor que la precisión')
+        ->assertSee('Volver a emitir')
+        ->assertScript(eventually("() => document.querySelectorAll('section[aria-labelledby=\"zonas\"] img.leaflet-tile').length > 0"), true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)
+        // The zones take the width of the page; the rules and the screens share a row below them, as tall as each other.
+        ->assertScript("() => Math.abs({$box('zonas')}.width - document.querySelector('h1').closest('header').getBoundingClientRect().width) < 2", true)
+        ->assertScript("() => Math.abs({$box('como-marcan')}.top - {$box('pantallas')}.top) < 1 && {$box('como-marcan')}.right < {$box('pantallas')}.left", true)
+        ->assertScript('() => document.querySelectorAll(\'[data-slot="sidebar-inset"] [data-slot="button"].bg-primary\').length', 1)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['1350 px' => 1350, '2000 px' => 2000]);

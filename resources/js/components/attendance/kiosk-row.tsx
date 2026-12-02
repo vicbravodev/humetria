@@ -29,46 +29,50 @@ export default function KioskRow({
 
     return (
         <TableRow>
-            <TableCell>
-                <Badge variant={badge.variant}>{badge.label}</Badge>
-            </TableCell>
-            <TableCell className="tabular-nums">
-                {shortMoment(screen.issuedAt)}
-            </TableCell>
-            <TableCell className="text-muted-foreground">
-                {screenSeen(screen)}
+            <TableCell className="whitespace-normal max-md:w-full">
+                <span className="flex flex-col items-start gap-1.5">
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                        {`Emitida el ${shortMoment(screen.issuedAt)} · ${screenSeen(screen)}`}
+                    </span>
+                </span>
             </TableCell>
             {canManage && (
-                <TableCell className="text-right whitespace-nowrap">
-                    {screen.state === 'issued' && (
-                        <ConfirmDialog
-                            trigger={
-                                <Button variant="ghost" size="sm">
-                                    Volver a emitir
-                                </Button>
-                            }
-                            title="¿Emitir un enlace nuevo?"
-                            description="El enlace anterior deja de funcionar, aunque alguien ya lo haya abierto. El nuevo se muestra una sola vez."
-                            confirmLabel="Emitir enlace"
-                            form={reissue.form(route)}
-                            preserveScroll
-                            destructive={false}
-                        />
-                    )}
-                    {screen.state !== 'revoked' && (
-                        <ConfirmDialog
-                            trigger={
-                                <Button variant="ghost" size="sm">
-                                    Revocar
-                                </Button>
-                            }
-                            title="¿Revocar esta pantalla?"
-                            description={revokeScreenText(screen.state, active)}
-                            confirmLabel="Revocar pantalla"
-                            form={destroy.form(route)}
-                            preserveScroll
-                        />
-                    )}
+                <TableCell>
+                    <span className="flex flex-wrap justify-end gap-1">
+                        {screen.state === 'issued' && (
+                            <ConfirmDialog
+                                trigger={
+                                    <Button variant="ghost" size="sm">
+                                        Volver a emitir
+                                    </Button>
+                                }
+                                title="¿Emitir un enlace nuevo?"
+                                description="El enlace anterior deja de funcionar, aunque alguien ya lo haya abierto. El nuevo se muestra una sola vez."
+                                confirmLabel="Emitir enlace"
+                                form={reissue.form(route)}
+                                preserveScroll
+                                destructive={false}
+                            />
+                        )}
+                        {screen.state !== 'revoked' && (
+                            <ConfirmDialog
+                                trigger={
+                                    <Button variant="ghost" size="sm">
+                                        Revocar
+                                    </Button>
+                                }
+                                title="¿Revocar esta pantalla?"
+                                description={revokeScreenText(
+                                    screen.state,
+                                    active,
+                                )}
+                                confirmLabel="Revocar pantalla"
+                                form={destroy.form(route)}
+                                preserveScroll
+                            />
+                        )}
+                    </span>
                 </TableCell>
             )}
         </TableRow>

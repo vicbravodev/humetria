@@ -12,7 +12,10 @@ import { mapZones } from '@/lib/attendance/zone-map';
 import { show as policy } from '@/routes/tenant/attendance/policy';
 import type { AttendanceZone, Paginated } from '@/types';
 
-/** A center's zones, where its people may mark with their location; none yet is the first thing to fix. */
+/**
+ * A center's zones, where its people may mark with their location, across the page: in a wide card the map and the table
+ * side by side, otherwise one over the other (the viewer sees no map, only the table). None yet is the first thing to fix.
+ */
 export default function CenterZones({
     zones,
     centerId,
@@ -38,10 +41,13 @@ export default function CenterZones({
     ) : undefined;
 
     return (
-        <section aria-labelledby="zonas" className="flex flex-col gap-4">
+        <section
+            aria-labelledby="zonas"
+            className="@container flex flex-col gap-4 card p-6"
+        >
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h2 id="zonas" className="text-h3">
+                    <h2 id="zonas" className="text-card-title">
                         Zonas
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -73,20 +79,22 @@ export default function CenterZones({
                         : 'Sin una zona nadie puede marcar aquí con su ubicación. Pide a Recursos Humanos que agregue la primera.'}
                 </EmptyState>
             ) : (
-                <>
+                <div className="grid items-start gap-6 @5xl:has-[[role=application]]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                     {canManage && <ZoneMap zones={mapped} />}
-                    <ZonesTable
-                        zones={zones.data}
-                        centerId={centerId}
-                        canManage={canManage}
-                        tolerance={tolerance}
-                    />
-                    <Pagination
-                        page={zones}
-                        label="Páginas de zonas"
-                        pinned={false}
-                    />
-                </>
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <ZonesTable
+                            zones={zones.data}
+                            centerId={centerId}
+                            canManage={canManage}
+                            tolerance={tolerance}
+                        />
+                        <Pagination
+                            page={zones}
+                            label="Páginas de zonas"
+                            pinned={false}
+                        />
+                    </div>
+                </div>
             )}
             {adding && (
                 <ZoneDialog
