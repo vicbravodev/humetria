@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Conversations\Enums\DownloadStatus;
+use App\Modules\Conversations\Enums\MessageDirection;
+use App\Modules\Conversations\Enums\MessageStatus;
+use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Conversations\Models\StaffNotificationPreference;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,4 +46,33 @@ it('lets only the superadmin and support attend conversations, and hides them fr
 
     expect($denied->allowed())->toBeFalse()
         ->and($denied->status())->toBe(404);
+});
+
+it('keeps a message with its enums and lets it go with its conversation', function (): void {
+    $message = ConversationMessage::factory()->create(['type' => MessageType::Image, 'download_status' => DownloadStatus::Pending])->refresh();
+
+    expect($message->type)->toBe(MessageType::Image)
+        ->and($message->direction)->toBe(MessageDirection::Inbound)
+        ->and($message->status)->toBe(MessageStatus::Delivered)
+        ->and($message->download_status)->toBe(DownloadStatus::Pending)
+        ->and($message->automatic)->toBeFalse();
+
+    $message->conversation->delete();
+
+    expect(ConversationMessage::query()->count())->toBe(0);
+});
+
+it('lets the database refuse the same Meta message id twice', function (): void {
+    ConversationMessage::factory()->create(['provider_message_id' => 'wamid.same']);
+
+    expect(fn () => ConversationMessage::factory()->create(['provider_message_id' => 'wamid.same']))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('starts the staff with email and browser notices on and WhatsApp off', function (): void {
+    $preference = StaffNotificationPreference::factory()->create()->refresh();
+
+    expect($preference->email)->toBeTrue()
+        ->and($preference->browser)->toBeTrue()
+        ->and($preference->whatsapp)->toBeFalse()
+        ->and($preference->whatsapp_phone)->toBeNull();
 });
