@@ -140,11 +140,13 @@ it('closes the conversation on a STOP and reopens it on an ALTA', function (): v
     $conversation = prospect();
 
     postMeta(inboxText('STOP'))->assertOk();
-    $closedAt = $conversation->refresh()->closed_at;
+    $closed = $conversation->refresh()->replicate();
     postMeta(inboxText('ALTA', 'wamid.IN2'))->assertOk();
 
-    expect($closedAt)->not->toBeNull()
+    expect($closed->closed_at)->not->toBeNull()
+        ->and($closed->awaiting_reply)->toBeFalse()
         ->and($conversation->refresh()->closed_at)->toBeNull()
+        ->and($conversation->awaiting_reply)->toBeTrue()
         ->and(ConversationMessage::query()->count())->toBe(2);
 });
 
