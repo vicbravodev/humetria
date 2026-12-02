@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { ArrowDown } from 'lucide-react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import MessageBubble from '@/components/conversations/message-bubble';
 import { Button } from '@/components/ui/button';
 import { useStickToBottom } from '@/hooks/use-stick-to-bottom';
@@ -9,7 +9,8 @@ import type { MessageRow, Paginated } from '@/types';
 
 /**
  * The messages, the oldest at the top under their day, held at the newest while they arrive unless the person scrolled up.
- * The older ones come 50 at a time, with those already on screen, so the refresh keeps every one of them up to date.
+ * The older ones come 50 at a time, with those already on screen, so the refresh keeps every one of them up to date; they
+ * appear above without moving what was being read.
  */
 export default function MessageList({
     conversationId,
@@ -24,11 +25,25 @@ export default function MessageList({
         list,
         `${conversationId}:${messages.data.length}:${newest?.id ?? ''}:${newest?.status ?? ''}`,
     );
-    const older = () =>
+    // How far from the end the list was when the older ones were asked: once they are on top, the same messages stay in view.
+    const fromEnd = useRef<number | null>(null);
+    const older = () => {
+        const element = list.current;
+        fromEnd.current =
+            element === null ? null : element.scrollHeight - element.scrollTop;
         router.reload({
             only: ['messages'],
             data: { older: olderBatches(messages.data.length) },
         });
+    };
+    useLayoutEffect(() => {
+        const element = list.current;
+
+        if (element !== null && fromEnd.current !== null) {
+            element.scrollTop = element.scrollHeight - fromEnd.current;
+            fromEnd.current = null;
+        }
+    }, [messages.data.length]);
 
     return (
         <div className="relative">

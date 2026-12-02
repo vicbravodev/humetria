@@ -243,6 +243,30 @@ it('loads an audio and a video the person sent, from the console itself, ready t
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps in view the message that was at the top when the older ones come', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    foreach (range(1, 60) as $number) {
+        ConversationMessage::factory()->for($conversation)->create(['body' => "Mensaje número {$number}", 'occurred_at' => now()->subMinutes(120 - $number)]);
+    }
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        ->assertDontSee('Mensaje número 10')
+        ->assertScript("() => { const list = document.querySelector('article .overflow-y-auto'); list.scrollTop = 0; return new Promise((resolve) => requestAnimationFrame(() => resolve(true))); }", true)
+        ->click('Ver mensajes anteriores')
+        ->waitForText('Mensaje número 10')
+        ->assertScript(<<<'JS'
+            () => {
+                const list = document.querySelector('article .overflow-y-auto').getBoundingClientRect();
+                const first = Array.from(document.querySelectorAll('article li p')).find((text) => text.textContent === 'Mensaje número 11').getBoundingClientRect();
+
+                return first.top >= list.top && first.bottom <= list.bottom;
+            }
+            JS, true);
+});
+
 it('fits the inbox at every width, the list beside the conversation from 1024 px', function (int $width): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
