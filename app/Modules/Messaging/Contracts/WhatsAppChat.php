@@ -39,4 +39,7 @@ interface WhatsAppChat
 
     /** Best effort: a failure only leaves the double check grey in the person's phone. */
     public function markRead(string $providerMessageId): void;
+
+    /** Streams a received file to the local `toPath`; null, and no file left, when it fails or is over `maxBytes`. */
+    public function download(string $mediaId, string $toPath, int $maxBytes): ?ChatMediaFile;
 }

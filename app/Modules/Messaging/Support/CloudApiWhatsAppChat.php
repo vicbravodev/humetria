@@ -90,6 +90,37 @@ final class CloudApiWhatsAppChat implements WhatsAppChat
         }
     }
 
+    public function download(string $mediaId, string $toPath, int $maxBytes): ?ChatMediaFile
+    {
+        try {
+            $media = $this->api->request()->get($this->api->url($mediaId));
+            $url = $media->json('url');
+            $mime = $media->json('mime_type');
+            $declared = $media->json('file_size');
+
+            if (! is_string($url) || ! is_string($mime) || (is_int($declared) && $declared > $maxBytes)) {
+                return null;
+            }
+
+            // ponytail: the size Meta declares and the size written are checked; a stream longer than declared is cut only after.
+            $saved = $this->api->request()->sink($toPath)->get($url)->successful();
+        } catch (ConnectionException) {
+            $saved = false;
+        }
+
+        $size = $saved ? filesize($toPath) : false;
+
+        if ($size === false || $size > $maxBytes) {
+            if (is_file($toPath)) {
+                unlink($toPath);
+            }
+
+            return null;
+        }
+
+        return new ChatMediaFile($toPath, $mime, basename($toPath), $size);
+    }
+
     /** The media id Meta gives the uploaded file, or why it did not take it. The file is streamed, not read into memory. */
     private function upload(ChatMediaFile $file): string|FailureCause
     {

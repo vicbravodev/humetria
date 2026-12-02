@@ -45,4 +45,9 @@ final class NullWhatsAppChat implements WhatsAppChat
     }
 
     public function markRead(string $providerMessageId): void {}
+
+    public function download(string $mediaId, string $toPath, int $maxBytes): ?ChatMediaFile
+    {
+        return null;
+    }
 }

@@ -22,6 +22,9 @@ final class FakeWhatsAppChat implements WhatsAppChat
     /** @var list<string> */
     public array $disabledTemplates = [];
 
+    /** @var array<string, ChatMediaFile> what download() answers, by media id */
+    public array $downloads = [];
+
     /** @var list<SendOutcome> */
     private array $outcomes = [];
 
@@ -69,6 +72,11 @@ final class FakeWhatsAppChat implements WhatsAppChat
     public function markRead(string $providerMessageId): void
     {
         $this->read[] = $providerMessageId;
+    }
+
+    public function download(string $mediaId, string $toPath, int $maxBytes): ?ChatMediaFile
+    {
+        return $this->downloads[$mediaId] ?? null;
     }
 
     /** @return list<array<string, mixed>> each send: its kind, phone, content (text, template key or file name) and callback id */

@@ -219,6 +219,79 @@ it('uploads nothing for a phone that is not a number', function (): void {
     Http::assertNothingSent();
 });
 
+function downloadTarget(): string
+{
+    $path = sys_get_temp_dir().'/chat-download-'.bin2hex(random_bytes(6));
+    register_shutdown_function(static fn (): bool => is_file($path) && unlink($path));
+
+    return $path;
+}
+
+/** @param array<mixed> $media the JSON body Meta answers for the media id */
+function mediaOnMeta(array $media, mixed $file = null): void
+{
+    Http::preventStrayRequests();
+    Http::fake([
+        'graph.example.test/v99.0/media-9' => Http::response($media, 200),
+        'lookaside.example.test/*' => $file ?? Http::response('the-bytes', 200),
+    ]);
+}
+
+it('downloads a received file by its id: asks Meta for its address and streams it to disk with the token', function (): void {
+    mediaOnMeta(['url' => 'https://lookaside.example.test/whatsapp_business/attachments/?mid=9', 'mime_type' => 'image/jpeg', 'file_size' => 9, 'id' => 'media-9']);
+    $path = downloadTarget();
+
+    $file = cloudChat()->download('media-9', $path, 9);
+
+    expect($file)->toEqual(new ChatMediaFile($path, 'image/jpeg', basename($path), 9))
+        ->and(file_get_contents($path))->toBe('the-bytes');
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+        && $request->url() === 'https://graph.example.test/v99.0/media-9'
+        && $request->hasHeader('Authorization', 'Bearer the-access-token'));
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://lookaside.example.test/whatsapp_business/attachments/?mid=9'
+        && $request->hasHeader('Authorization', 'Bearer the-access-token'));
+});
+
+it('does not download a file Meta says is over the limit', function (): void {
+    mediaOnMeta(['url' => 'https://lookaside.example.test/f', 'mime_type' => 'video/mp4', 'file_size' => 10, 'id' => 'media-9']);
+    $path = downloadTarget();
+
+    expect(cloudChat()->download('media-9', $path, 9))->toBeNull()
+        ->and(is_file($path))->toBeFalse();
+    Http::assertSentCount(1);
+});
+
+it('throws away a download that turns out over the limit', function (): void {
+    mediaOnMeta(['url' => 'https://lookaside.example.test/f', 'mime_type' => 'video/mp4', 'id' => 'media-9'], Http::response('ten bytes!', 200));
+    $path = downloadTarget();
+
+    expect(cloudChat()->download('media-9', $path, 9))->toBeNull()
+        ->and(is_file($path))->toBeFalse();
+});
+
+it('answers null and leaves no file when the download fails', function (array $media, mixed $file): void {
+    mediaOnMeta($media, $file);
+    $path = downloadTarget();
+
+    expect(cloudChat()->download('media-9', $path, 100))->toBeNull()
+        ->and(is_file($path))->toBeFalse();
+})->with([
+    'the file answers an error' => [['url' => 'https://lookaside.example.test/f', 'mime_type' => 'image/png'], fn () => Http::response('gone', 404)],
+    'the file connection fails' => [['url' => 'https://lookaside.example.test/f', 'mime_type' => 'image/png'], fn () => fn (): never => throw new ConnectionException('timeout')],
+    'no address' => [['mime_type' => 'image/png'], null],
+    'no mime type' => [['url' => 'https://lookaside.example.test/f'], null],
+]);
+
+it('answers null when Meta does not know the id or cannot be reached', function (mixed $lookup): void {
+    Http::preventStrayRequests();
+    Http::fake(['graph.example.test/*' => $lookup]);
+
+    expect(cloudChat()->download('media-9', downloadTarget(), 100))->toBeNull();
+})->with([
+    'unknown id' => [fn () => Http::response(['error' => ['code' => 100]], 404)],
+    'connection' => [fn () => fn (): never => throw new ConnectionException('timeout')],
+]);
+
 it('marks a message as read in WhatsApp', function (): void {
     acceptedByMeta();
 
@@ -304,7 +377,8 @@ it('offers nothing and sends nothing while the function is off', function (): vo
         ->and($chat->templateEnabled('demo_followup_v1'))->toBeFalse()
         ->and($chat->template('+528112345678', 'demo_followup_v1', ['Ana', 'Acme'], 'id')->cause)->toBe(FailureCause::Disabled)
         ->and($chat->text('+528112345678', 'Hola', 'id')->cause)->toBe(FailureCause::Disabled)
-        ->and($chat->media('+528112345678', chatFile('image/png', 'foto.png'), 'id', null)->cause)->toBe(FailureCause::Disabled);
+        ->and($chat->media('+528112345678', chatFile('image/png', 'foto.png'), 'id', null)->cause)->toBe(FailureCause::Disabled)
+        ->and($chat->download('media-9', downloadTarget(), 100))->toBeNull();
     Http::assertNothingSent();
 });
 
@@ -328,6 +402,18 @@ it('fakes the chat for the tests: scripted outcomes in order, then accepted, and
             ['kind' => 'media', 'to' => '+528111111111', 'content' => 'foto.png', 'callbackId' => 'id-4', 'caption' => 'Mira'],
         ])
         ->and($chat->read())->toBe(['wamid.IN']);
+});
+
+it('fakes downloads: the scripted file, or null', function (): void {
+    $chat = new FakeWhatsAppChat;
+    $file = new ChatMediaFile('/tmp/x', 'image/png', 'x', 3);
+
+    expect($chat->download('media-1', '/tmp/x', 100))->toBeNull();
+
+    $chat->downloads = ['media-1' => $file];
+
+    expect($chat->download('media-1', '/tmp/x', 100))->toBe($file)
+        ->and($chat->download('media-2', '/tmp/x', 100))->toBeNull();
 });
 
 it('fakes the switches the tests turn', function (): void {
