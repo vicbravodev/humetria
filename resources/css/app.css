@@ -1070,6 +1070,46 @@ html:has([data-smooth-scroll]) {
     }
 }
 
+/* The attendance report (seven columns) prints on A4 landscape with its page number at the foot of each sheet. */
+@page attendance-report {
+    size: A4 landscape;
+    margin: 1.2cm;
+
+    @bottom-right {
+        content: 'Página ' counter(page) ' de ' counter(pages);
+        font-size: 9pt;
+        color: var(--muted-foreground);
+    }
+}
+
+/* On paper the report's table fits the sheet: cells wrap instead of running off the edge, people and days never split. */
+@media print {
+    .attendance-report-print table {
+        width: 100%;
+        font-size: 9pt;
+    }
+
+    .attendance-report-print th,
+    .attendance-report-print td {
+        white-space: normal !important;
+        min-width: 0 !important;
+        padding: 4px 6px !important;
+        height: auto !important;
+    }
+
+    .attendance-report-print tr {
+        break-inside: avoid;
+    }
+
+    .attendance-report-print thead {
+        display: table-header-group;
+    }
+
+    .attendance-report-print [data-slot='table-container'] {
+        overflow: visible !important;
+    }
+}
+
 @media print {
     *,
     ::before,
