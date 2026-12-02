@@ -9,3 +9,11 @@ it('tells the owner a person without schedule rests on Sunday, as criterion 2.9 
         ->not->toContain('sin día de descanso')
         ->toContain('8 h al día y domingo de descanso');
 });
+
+it('does not claim the law asks to keep the record twelve months, criterion 7.1 being unverified', function (): void {
+    $source = file_get_contents(dirname(__DIR__, 3).'/resources/js/components/attendance/policy-numbers.tsx');
+
+    expect($source)
+        ->not->toContain('La ley pide')
+        ->toContain('El mínimo del registro');
+});
