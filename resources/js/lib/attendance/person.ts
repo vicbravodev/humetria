@@ -144,7 +144,9 @@ export function markEvidence(mark: PersonMark): {
  */
 export function markMeters(mark: PersonMark): string | null {
     const parts = [
-        typeof mark.meters === 'number' ? `a ${mark.meters} m del centro de la zona` : '',
+        typeof mark.meters === 'number'
+            ? `a ${mark.meters} m del centro de la zona`
+            : '',
         typeof mark.accuracy === 'number'
             ? `precisión de ${mark.accuracy} m`
             : '',
