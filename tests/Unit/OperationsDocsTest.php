@@ -249,7 +249,7 @@ it('documents in the storage manual every variable of R2 and every disk it moves
 
     $variables = array_unique($variables[1]);
 
-    expect($variables)->toHaveCount(16); // the default disk, the nine of the modules and the six of R2
+    expect($variables)->toHaveCount(17); // the default disk, the ten of the modules and the six of R2
 
     foreach ($variables as $variable) {
         expect(str_contains($manual, $variable))->toBeTrue("The storage manual does not mention {$variable}");
