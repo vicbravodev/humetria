@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Actions;
 
+use App\Modules\Messaging\Contracts\ChatInbox;
+use App\Modules\Messaging\Data\ChatReceipt;
 use App\Modules\Messaging\Data\FailureCause;
+use App\Modules\Messaging\Data\InboundChatMessage;
 use App\Modules\Messaging\Enums\DeliveryStatus;
 use App\Modules\Messaging\Events\WhatsAppMessageAccepted;
 use App\Modules\Messaging\Jobs\SendWhatsAppServiceReply;
@@ -24,7 +27,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * What a signed webhook of Meta says. Statuses go to the history of their message (in its company, whoever is current); a STOP, typed or tapped on
+ * What a signed webhook of Meta says. Every message is offered first to the conversations (ChatInbox); one of a phone without a
+ * conversation goes the way it always did. Statuses go to the history of their message (in its company, whoever is current); a STOP, typed or tapped on
  * the «Dejar de recibir» button, becomes an opt-out, and an ALTA or START from the person lifts it; the quality of the number is logged. Anything else is ignored, and the payload itself is never logged.
  */
 final class HandleMetaEvents
@@ -32,6 +36,8 @@ final class HandleMetaEvents
     private const array STOP_WORDS = ['STOP', 'BAJA', 'ALTO', 'CANCELAR'];
 
     private const array START_WORDS = ['ALTA', 'START'];
+
+    private const array MEDIA_TYPES = ['image', 'document', 'audio', 'video', 'sticker'];
 
     public function __construct(
         private readonly WebhookInbox $inbox,
@@ -43,6 +49,7 @@ final class HandleMetaEvents
         private readonly LiftOptOut $lift,
         private readonly PhoneForMeta $phones,
         private readonly TemplateRegistry $registry,
+        private readonly ChatInbox $chats,
     ) {}
 
     /** @param array<mixed> $payload */
@@ -153,25 +160,61 @@ final class HandleMetaEvents
     {
         $id = $message['id'] ?? null;
         $from = $message['from'] ?? null;
+        $type = $message['type'] ?? null;
+        $phone = is_string($from) ? $this->phones->fromWaId($from) : null;
 
-        $isStop = $this->isStopRequest($message);
-
-        if (! is_string($id) || ! is_string($from) || (! $isStop && ! $this->isStartRequest($message))) {
+        // A reaction is no message to answer: it is not offered to the conversations, and it is never a STOP.
+        if (! is_string($id) || $phone === null || ! is_string($type) || $type === 'reaction') {
             return;
         }
 
-        $phone = $this->phones->fromWaId($from);
+        $isStop = $this->isStopRequest($message);
+        $isStart = ! $isStop && $this->isStartRequest($message);
+        $chat = $this->chatMessage($id, $phone, $type, $message, $isStop, $isStart);
 
-        // Only a STOP or an ALTA is remembered, and only by its id: any other message leaves no trace. The id and its effect are one
-        // transaction: a message that fails halfway is not taken for a repeat when Meta sends it again.
-        if ($phone !== null) {
-            DB::transaction(function () use ($id, $phone, $isStop): void {
-                if ($this->inbox->firstTime('meta', "message:{$id}")) {
-                    $isStop ? $this->optOut->handle($phone, 'stop') : $this->lift->handle($phone);
-                    SendWhatsAppServiceReply::dispatch($phone, $isStop ? 'opted_out' : 'opted_in')->afterCommit();
-                }
-            });
+        // What the conversations keep and what it changes here are one transaction: a message that fails halfway is not taken for
+        // a repeat when Meta sends it again.
+        DB::transaction(function () use ($chat, $id, $phone, $isStop, $isStart): void {
+            if ($this->chats->receive($chat) === ChatReceipt::NotMine) {
+                $this->notice($id, $phone, $isStop, $isStart);
+            }
+        });
+    }
+
+    /** A phone without a conversation: only a STOP or an ALTA is remembered, and only by its id; any other message leaves no trace. */
+    private function notice(string $id, string $phone, bool $isStop, bool $isStart): void
+    {
+        if (($isStop || $isStart) && $this->inbox->firstTime('meta', "message:{$id}")) {
+            $isStop ? $this->optOut->handle($phone, 'stop') : $this->lift->handle($phone);
+            SendWhatsAppServiceReply::dispatch($phone, $isStop ? 'opted_out' : 'opted_in')->afterCommit();
         }
+    }
+
+    /** @param array<mixed> $message */
+    private function chatMessage(string $id, string $phone, string $type, array $message, bool $isStop, bool $isStart): InboundChatMessage
+    {
+        $body = is_array($message[$type] ?? null) ? $message[$type] : [];
+        $isMedia = in_array($type, self::MEDIA_TYPES, true);
+        $text = match (true) {
+            $type === 'text' => $body['body'] ?? null,
+            $type === 'button' => $body['text'] ?? null,
+            $isMedia => $body['caption'] ?? null,
+            default => null,
+        };
+        $timestamp = $message['timestamp'] ?? null;
+
+        return new InboundChatMessage(
+            $id,
+            $phone,
+            $type,
+            is_string($text) ? $text : null,
+            $isMedia && is_string($body['id'] ?? null) ? $body['id'] : null,
+            $isMedia && is_string($body['mime_type'] ?? null) ? $body['mime_type'] : null,
+            $isMedia && is_string($body['filename'] ?? null) ? $body['filename'] : null,
+            is_numeric($timestamp) ? (int) $timestamp : CarbonImmutable::now()->getTimestamp(),
+            $isStop,
+            $isStart,
+        );
     }
 
     /**

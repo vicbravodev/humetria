@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Messaging\Actions\HandleMetaEvents;
+use App\Modules\Messaging\Contracts\ChatInbox;
+use App\Modules\Messaging\Data\ChatReceipt;
+use App\Modules\Messaging\Data\ChatStatus;
+use App\Modules\Messaging\Data\ChatTraffic;
+use App\Modules\Messaging\Data\InboundChatMessage;
+use App\Modules\Messaging\Jobs\SendWhatsAppServiceReply;
+use App\Modules\Messaging\Models\OptOut;
+use App\Modules\Messaging\Models\WebhookEvent;
+use App\Modules\Messaging\Providers\MessagingServiceProvider;
+use App\Modules\Messaging\Support\NullChatInbox;
+use App\Modules\Messaging\Support\RecipientHash;
+use App\Modules\Messaging\Support\TemplateButton;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+
+mutates(HandleMetaEvents::class, NullChatInbox::class, MessagingServiceProvider::class);
+
+/** A ChatInbox that answers what it is told and remembers what it was offered, and at which transaction level. */
+final class RecordingChatInbox implements ChatInbox
+{
+    /** @var list<InboundChatMessage> */
+    public array $received = [];
+
+    /** @var list<ChatStatus> */
+    public array $statuses = [];
+
+    public int $level = 0;
+
+    /** @var list<string> */
+    public array $forgotten = [];
+
+    public function __construct(
+        public ChatReceipt $receipt = ChatReceipt::Stored,
+        public bool $mine = false,
+        public ChatTraffic $traffic = new ChatTraffic(0, 0),
+    ) {}
+
+    public function receive(InboundChatMessage $message): ChatReceipt
+    {
+        $this->received[] = $message;
+        $this->level = DB::transactionLevel();
+
+        return $this->receipt;
+    }
+
+    public function status(ChatStatus $status): bool
+    {
+        $this->statuses[] = $status;
+
+        return $this->mine;
+    }
+
+    public function trafficSince(DateTimeInterface $since): ChatTraffic
+    {
+        return $this->traffic;
+    }
+
+    public function forget(string $e164): int
+    {
+        $this->forgotten[] = $e164;
+
+        return 3;
+    }
+}
+
+beforeEach(function (): void {
+    config(['whatsapp.app_secrets' => [META_SECRET], 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    Http::preventStrayRequests();
+    Http::fake();
+    Queue::fake();
+});
+
+function chatInbox(ChatReceipt $receipt = ChatReceipt::Stored, bool $mine = false): RecordingChatInbox
+{
+    $inbox = new RecordingChatInbox($receipt, $mine);
+    app()->instance(ChatInbox::class, $inbox);
+
+    return $inbox;
+}
+
+/**
+ * @param  array<string, mixed>  $message  what Meta sends in one `messages[]` element, besides from, id and timestamp
+ * @return array<string, mixed>
+ */
+function chatMessage(array $message, string $id = 'wamid.CHAT1', string $from = '5218186875767'): array
+{
+    return ['entry' => [['changes' => [['field' => 'messages', 'value' => ['messages' => [['from' => $from, 'id' => $id, 'timestamp' => '1795000000', ...$message]]]]]]]];
+}
+
+/** @return array<string, mixed> */
+function chatText(string $text, string $id = 'wamid.CHAT1'): array
+{
+    return chatMessage(['type' => 'text', 'text' => ['body' => $text]], $id);
+}
+
+it('binds a null inbox that owns no phone, no status, no traffic and forgets nothing', function (): void {
+    $inbox = app(ChatInbox::class);
+    $message = new InboundChatMessage('wamid.X', '+528186875767', 'text', 'hola', null, null, null, 1_795_000_000, false, false);
+
+    expect($inbox)->toBeInstanceOf(NullChatInbox::class)
+        ->and($inbox->receive($message))->toBe(ChatReceipt::NotMine)
+        ->and($inbox->status(new ChatStatus('wamid.X', null, 'sent', 1_795_000_000, null)))->toBeFalse()
+        ->and($inbox->trafficSince(now()))->toEqual(new ChatTraffic(0, 0))
+        ->and($inbox->forget('+528186875767'))->toBe(0);
+});
+
+it('does not replace the inbox of a module that bound it, whichever provider registers first', function (): void {
+    $inbox = chatInbox();
+
+    (new MessagingServiceProvider(app()))->register();
+
+    expect(app(ChatInbox::class))->toBe($inbox);
+});
+
+it('offers a text to the conversations, with the phone in E.164, inside the transaction of the webhook', function (): void {
+    $inbox = chatInbox();
+    $outer = DB::transactionLevel();
+
+    postMeta(chatText('Hola, ¿qué días tienen?'))->assertOk();
+
+    expect($inbox->received)->toEqual([new InboundChatMessage('wamid.CHAT1', '+528186875767', 'text', 'Hola, ¿qué días tienen?', null, null, null, 1_795_000_000, false, false)])
+        ->and($inbox->level)->toBe($outer + 1);
+});
+
+it('offers a phone of another country as it is', function (): void {
+    $inbox = chatInbox();
+
+    postMeta(chatMessage(['type' => 'text', 'text' => ['body' => 'Hi']], from: '14155550123'));
+
+    expect($inbox->received[0]->phone ?? null)->toBe('+14155550123');
+});
+
+it('offers a file by its media id, mime, name and caption', function (): void {
+    $inbox = chatInbox();
+
+    postMeta(chatMessage(['type' => 'document', 'document' => ['id' => 'media-1', 'mime_type' => 'application/pdf', 'filename' => 'cotizacion.pdf', 'caption' => 'La cotización']]));
+    postMeta(chatMessage(['type' => 'image', 'image' => ['id' => 'media-2', 'mime_type' => 'image/jpeg']], 'wamid.CHAT2'));
+
+    expect($inbox->received)->toEqual([
+        new InboundChatMessage('wamid.CHAT1', '+528186875767', 'document', 'La cotización', 'media-1', 'application/pdf', 'cotizacion.pdf', 1_795_000_000, false, false),
+        new InboundChatMessage('wamid.CHAT2', '+528186875767', 'image', null, 'media-2', 'image/jpeg', null, 1_795_000_000, false, false),
+    ]);
+});
+
+it('offers a tapped button by its label, and a message of a type it does not read with neither text nor file', function (): void {
+    $inbox = chatInbox();
+
+    postMeta(chatMessage(['type' => 'button', 'button' => ['payload' => 'Elegir horario', 'text' => 'Elegir horario']]));
+    postMeta(chatMessage(['type' => 'location', 'location' => ['latitude' => 25.6, 'longitude' => -100.3]], 'wamid.CHAT2'));
+
+    expect($inbox->received)->toEqual([
+        new InboundChatMessage('wamid.CHAT1', '+528186875767', 'button', 'Elegir horario', null, null, null, 1_795_000_000, false, false),
+        new InboundChatMessage('wamid.CHAT2', '+528186875767', 'location', null, null, null, null, 1_795_000_000, false, false),
+    ]);
+});
+
+it('says whether the message is a STOP, a tap on «Dejar de recibir» or an ALTA', function (): void {
+    $inbox = chatInbox(ChatReceipt::Duplicate);
+
+    postMeta(chatText('Baja.'));
+    postMeta(chatMessage(['type' => 'button', 'button' => ['text' => TemplateButton::OPT_OUT_LABEL]], 'wamid.CHAT2'));
+    postMeta(chatText('alta', 'wamid.CHAT3'));
+
+    expect(array_map(fn (InboundChatMessage $m): array => [$m->isStop, $m->isStart], $inbox->received))->toBe([[true, false], [true, false], [false, true]]);
+});
+
+it('does not offer a reaction, a message without an id, or one without a phone', function (): void {
+    $inbox = chatInbox();
+
+    postMeta(chatMessage(['type' => 'reaction', 'reaction' => ['message_id' => 'wamid.OUT', 'emoji' => '👍']]));
+    postMeta(['entry' => [['changes' => [['field' => 'messages', 'value' => ['messages' => [['from' => '5218186875767', 'type' => 'text', 'text' => ['body' => 'hola']]]]]]]]]);
+    postMeta(chatMessage(['type' => 'text', 'text' => ['body' => 'hola']], 'wamid.CHAT2', 'garbage'));
+
+    expect($inbox->received)->toBe([]);
+});
+
+it('writes nothing for a message of a phone without a conversation', function (): void {
+    chatInbox(ChatReceipt::NotMine);
+
+    postMeta(chatText('Hola'));
+
+    expect(WebhookEvent::query()->count())->toBe(0)->and(OptOut::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('keeps today\'s STOP for a phone without a conversation: a global opt-out, its id and the notices confirmation', function (): void {
+    chatInbox(ChatReceipt::NotMine);
+
+    postMeta(chatText('STOP'));
+
+    expect(OptOut::query()->sole()->tenant_id)->toBeNull()
+        ->and(WebhookEvent::query()->pluck('event_id')->all())->toBe(['message:wamid.CHAT1']);
+    Queue::assertPushed(SendWhatsAppServiceReply::class, fn (SendWhatsAppServiceReply $job): bool => $job->kind === 'opted_out');
+});
+
+it('keeps no trace in Messaging of a message the conversations stored', function (): void {
+    chatInbox(ChatReceipt::Stored);
+
+    postMeta(chatText('Hola'));
+
+    expect(WebhookEvent::query()->count())->toBe(0)->and(OptOut::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('does nothing with a STOP or an ALTA the conversations had already stored', function (): void {
+    chatInbox(ChatReceipt::Duplicate);
+    OptOut::factory()->global()->create(['recipient_hash' => (new RecipientHash)->current('+528186875767')['hash']]);
+
+    postMeta(chatText('STOP'));
+    postMeta(chatText('ALTA', 'wamid.CHAT2'));
+
+    expect(OptOut::query()->count())->toBe(1)->and(WebhookEvent::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
