@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Models\User;
+use App\Modules\Conversations\Actions\ResumeConversation;
 use App\Modules\Conversations\Actions\StartConversation;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
@@ -27,7 +28,7 @@ use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
-mutates(DemoLeadRegistry::class, SendRules::class, StartConversation::class, Outbox::class);
+mutates(DemoLeadRegistry::class, SendRules::class, StartConversation::class, ResumeConversation::class, Outbox::class);
 
 it('reads the phone, the owner and the status of a demo request, for a conversation to start from it', function (): void {
     $owner = User::factory()->create();
@@ -344,3 +345,82 @@ it('starts nothing from a demo request that does not exist', function (string $i
     expect(Conversation::query()->count())->toBe(0)
         ->and($chat->sent())->toBe([]);
 })->with(['2b0f1c9e-4c8d-4a5e-9f3a-1d2e3f4a5b6c', 'not-a-uuid']);
+
+it('resumes a quiet conversation with its template, counting the resume and restarting the 72 hours', function (): void {
+    $this->freezeSecond();
+    $chat = startChat();
+    $chat->script(SendOutcome::accepted('wamid.RESUME', '528186875767'));
+    $user = User::factory()->create();
+    $conversation = quietConversation(['contact_name' => 'Laura Pérez', 'company' => 'Acme']);
+
+    $message = app(ResumeConversation::class)->handle($conversation, $user->id);
+    $conversation->refresh();
+
+    expect($message->only(['direction', 'type', 'template', 'status', 'provider_message_id', 'sent_by_user_id']))->toBe([
+        'direction' => MessageDirection::Outbound, 'type' => MessageType::Template, 'template' => 'demo_resume_v1',
+        'status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.RESUME', 'sent_by_user_id' => $user->id,
+    ])
+        ->and($conversation->unanswered_templates)->toBe(1)
+        ->and($conversation->last_template_at?->equalTo(now()))->toBeTrue()
+        ->and($conversation->last_message_at->equalTo(now()))->toBeTrue()
+        ->and($conversation->wa_id)->toBe('528186875767')
+        ->and($chat->sent())->toBe([['kind' => 'template', 'to' => '+528186875767', 'content' => 'demo_resume_v1', 'callbackId' => $message->id, 'parameters' => ['Laura Pérez', 'Acme']]]);
+});
+
+it('resumes twice at most, 72 hours apart', function (): void {
+    $this->freezeSecond();
+    $chat = startChat();
+    $conversation = quietConversation();
+    $resume = fn () => app(ResumeConversation::class)->handle($conversation, User::factory()->create()->id);
+
+    $resume();
+    $this->travel(71)->hours();
+    $this->travel(59)->minutes();
+    expect($resume)->toThrow(CannotSend::class, SendRefusal::ResumeTooSoon->label());
+
+    $this->travel(1)->minute();
+    $resume();
+    $this->travel(4)->days();
+    expect($resume)->toThrow(CannotSend::class, SendRefusal::ResumeExhausted->label())
+        ->and($chat->sent())->toHaveCount(2)
+        ->and($conversation->messages()->count())->toBe(2);
+});
+
+it('keeps the resume pending in the database before asking Meta, and asks outside any transaction', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $seen = [];
+    $level = DB::transactionLevel();
+    probingChat($inner, function (string $callbackId) use (&$seen): void {
+        $seen = [DB::transactionLevel(), ConversationMessage::query()->find($callbackId)?->status, Conversation::query()->sole()->unanswered_templates];
+    });
+
+    app(ResumeConversation::class)->handle(quietConversation(), User::factory()->create()->id);
+
+    expect($seen)->toBe([$level, MessageStatus::Pending, 1]);
+});
+
+it('resumes once when two people resume at once', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $conversation = quietConversation();
+    $refused = 0;
+    probingChat($inner, function () use (&$refused, $conversation): void {
+        $refused++;
+        expect(fn () => app(ResumeConversation::class)->handle($conversation, User::factory()->create()->id))->toThrow(CannotSend::class, SendRefusal::ResumeTooSoon->label());
+    });
+
+    app(ResumeConversation::class)->handle($conversation, User::factory()->create()->id);
+
+    expect($refused)->toBe(1)
+        ->and($inner->sent())->toHaveCount(1);
+});
+
+it('resumes nothing the rules refuse, and writes nothing', function (): void {
+    $chat = startChat();
+    $chat->disabledTemplates = ['demo_resume_v1'];
+    $conversation = quietConversation();
+
+    expect(fn () => app(ResumeConversation::class)->handle($conversation, User::factory()->create()->id))->toThrow(CannotSend::class, SendRefusal::TemplatePending->label());
+    expect($conversation->messages()->count())->toBe(0)
+        ->and($conversation->refresh()->unanswered_templates)->toBe(0)
+        ->and($chat->sent())->toBe([]);
+});
