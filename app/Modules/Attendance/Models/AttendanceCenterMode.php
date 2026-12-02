@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
 use App\Modules\Attendance\Enums\CenterMode;
+use App\Modules\Attendance\Enums\OutOfZoneRule;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceCenterModeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,17 +16,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * How the people of one work center mark (criterio 4.5). At most one per center; a center without one goes by the
- * company's policy.
+ * How the people of one work center mark (criterio 4.5) and the rules it keeps of its own (criterio 4.1): out of zone, the
+ * QR on the start and end, the QR on the breaks; null inherits the company's. At most one per center; a center without one
+ * goes by the company's policy. Its own rules apply only while the company lets its centers change them (CenterPolicy).
  *
  * @property string $id
  * @property string $tenant_id
  * @property string $work_center_id
  * @property CenterMode $mode
+ * @property OutOfZoneRule|null $out_of_zone
+ * @property bool|null $require_qr_onsite
+ * @property bool|null $require_qr_breaks
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'work_center_id', 'mode'])]
+#[Fillable(['tenant_id', 'work_center_id', 'mode', 'out_of_zone', 'require_qr_onsite', 'require_qr_breaks'])]
 #[UseFactory(AttendanceCenterModeFactory::class)]
 final class AttendanceCenterMode extends Model
 {
@@ -58,6 +63,6 @@ final class AttendanceCenterMode extends Model
      */
     protected function casts(): array
     {
-        return ['mode' => CenterMode::class];
+        return ['mode' => CenterMode::class, 'out_of_zone' => OutOfZoneRule::class, 'require_qr_onsite' => 'boolean', 'require_qr_breaks' => 'boolean'];
     }
 }

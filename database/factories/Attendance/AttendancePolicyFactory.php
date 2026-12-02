@@ -31,6 +31,7 @@ final class AttendancePolicyFactory extends Factory
             'require_qr_breaks' => false,
             'trusted_may_use_browser' => true,
             'retention_months' => 12,
+            'centers_may_override' => false,
         ];
     }
 }

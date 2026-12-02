@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
@@ -44,7 +45,7 @@ final readonly class SetupProgress
         $policy = CompanyPolicy::current();
         $zones = $this->smallestZones();
         $screens = $this->activeScreens();
-        $field = AttendanceCenterMode::fieldCenters();
+        $modes = AttendanceCenterMode::query()->get()->keyBy('work_center_id')->all();
         $people = array_merge([], ...array_values($byCenter));
         $scheduled = array_flip(AttendanceSchedule::query()->among('employee_id', $people)->startedBy(CarbonImmutable::now($this->timezones->forTenant())->toDateString())->get(['employee_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id)->all());
         $linked = array_filter($this->credentials->countsByEmployee($people), fn (CredentialCounts $keys): bool => $keys->active > 0);
@@ -52,10 +53,12 @@ final readonly class SetupProgress
         $pending = [];
         $findings = [];
         foreach ($names as $id => $name) {
-            // A center in the field needs neither: its people mark from their phone wherever they are.
-            $needs = isset($field[$id]) ? [] : array_values(array_filter([
+            // A center in the field needs neither: its people mark from their phone wherever they are. The screen, by the
+            // center's rules (criterio 4.1).
+            $rules = CenterPolicy::merge($policy, $modes[$id] ?? null);
+            $needs = ($modes[$id] ?? null)?->mode === CenterMode::Field ? [] : array_values(array_filter([
                 isset($zones[$id]) ? null : 'zone',
-                ($policy->require_qr_onsite || $policy->require_qr_breaks) && ! isset($screens[$id]) ? 'screen' : null,
+                ($rules->require_qr_onsite || $rules->require_qr_breaks) && ! isset($screens[$id]) ? 'screen' : null,
             ]));
 
             if ($needs !== []) {

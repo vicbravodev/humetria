@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Data\WeekSummary;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\OverLimit;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -194,7 +196,7 @@ final readonly class AttendancePages
         $policy = CompanyPolicy::current();
 
         return [
-            'centers' => $this->centers($panel->byCenter, $zones, AttendanceCenterMode::fieldCenters()),
+            'centers' => $this->centers($panel->byCenter, $zones, $policy, AttendanceCenterMode::query()->get()->keyBy('work_center_id')->all()),
             'requiresQr' => $policy->require_qr_onsite || $policy->require_qr_breaks,
         ];
     }
@@ -235,14 +237,15 @@ final readonly class AttendancePages
     public function center(WorkCenterSummary $center): array
     {
         $manage = Gate::allows('manage-attendance');
-        $policy = CompanyPolicy::current();
+        $row = AttendanceCenterMode::query()->where('work_center_id', $center->id)->first();
+        $policy = CenterPolicy::merge(CompanyPolicy::current(), $row);
         $timezone = $this->timezones->forCenter($center->id);
 
         return [
             'center' => ['id' => $center->id, 'name' => $center->name, 'mainActivity' => $center->mainActivity],
             // The zone its days, shifts and lateness are measured in, always in view (design of time zones, §3.2).
             'timezone' => ['value' => $timezone, 'label' => $this->timezones->label($timezone)],
-            'mode' => AttendanceCenterMode::isField($center->id) ? 'field' : 'company',
+            'mode' => $row?->mode === CenterMode::Field ? 'field' : 'company',
             // Where the map of a new zone opens; only whoever may add one needs it.
             'centerAddress' => $manage ? $this->workCenters->profile($center->id)?->address : null,
             'qrSeconds' => config()->integer('attendance.qr.window_seconds'),
@@ -295,23 +298,31 @@ final readonly class AttendancePages
      *
      * @param  array<string, list<string>>  $byCenter
      * @param  array<array-key, mixed>  $zones
-     * @param  array<string, true>  $field  the centers that mark in the field
-     * @return LengthAwarePaginator<int, array{id: string, name: string, people: int, zones: int, screens: int, mode: string}>
+     * @param  array<array-key, AttendanceCenterMode>  $modes  how each center marks and the rules it keeps, by center id
+     * @return LengthAwarePaginator<int, array{id: string, name: string, people: int, zones: int, screens: int, mode: string, requiresQr: bool, ownRules: int}>
      */
-    private function centers(array $byCenter, array $zones, array $field): LengthAwarePaginator
+    private function centers(array $byCenter, array $zones, AttendancePolicy $company, array $modes): LengthAwarePaginator
     {
         $page = $this->workCenters->activePage(self::PER_PAGE, 'centers');
         $ids = array_map(fn (WorkCenterSummary $summary): string => $summary->id, $page->items());
         $screens = KioskDevice::query()->toBase()->whereIn('work_center_id', $ids)->whereNotNull('last_seen_at')->whereNull('revoked_at')
             ->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
 
-        return $page->through(fn (WorkCenterSummary $summary): array => [
-            'id' => $summary->id,
-            'name' => $summary->name,
-            'people' => count($byCenter[$summary->id] ?? []),
-            'zones' => is_int($zones[$summary->id] ?? null) ? $zones[$summary->id] : 0,
-            'screens' => is_int($screens[$summary->id] ?? null) ? $screens[$summary->id] : 0,
-            'mode' => isset($field[$summary->id]) ? 'field' : 'company',
-        ]);
+        return $page->through(function (WorkCenterSummary $summary) use ($byCenter, $zones, $screens, $company, $modes): array {
+            $row = $modes[$summary->id] ?? null;
+            $policy = CenterPolicy::merge($company, $row);
+
+            return [
+                'id' => $summary->id,
+                'name' => $summary->name,
+                'people' => count($byCenter[$summary->id] ?? []),
+                'zones' => is_int($zones[$summary->id] ?? null) ? $zones[$summary->id] : 0,
+                'screens' => is_int($screens[$summary->id] ?? null) ? $screens[$summary->id] : 0,
+                'mode' => $row?->mode === CenterMode::Field ? 'field' : 'company',
+                // By its rules (criterio 4.1): its own over the company's, while the company lets them apply.
+                'requiresQr' => $policy->require_qr_onsite || $policy->require_qr_breaks,
+                'ownRules' => CenterPolicy::ownCount($company, $row),
+            ];
+        });
     }
 }

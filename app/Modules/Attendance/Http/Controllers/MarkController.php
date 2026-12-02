@@ -21,6 +21,7 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\AgreementStatus;
+use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CompanyPolicy;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\MarkPolicyCheck;
@@ -123,8 +124,8 @@ final readonly class MarkController
             // How they mark: a remote person is asked for no code nor zone (their position is dropped); null for nobody known.
             'mode' => $known === null ? null : ($this->schedule($known->id, $timezone)?->work_mode === WorkMode::Remote ? 'remote' : 'onsite'),
             // The marks that ask for the code: tapping one reads the screen's code first, and the key comes after. Nobody known: what the
-            // company's policy says, the rest the server tells when marking.
-            'qrTypes' => array_map(fn (MarkType $type): string => $type->value, $known === null ? MarkPolicyCheck::policyTypes(CompanyPolicy::current()) : MarkPolicyCheck::qrTypesOf($known, $timezone)),
+            // rules of the center scanned say (criterio 4.1), or the company's policy without a code; the rest the server tells when marking.
+            'qrTypes' => array_map(fn (MarkType $type): string => $type->value, $known === null ? MarkPolicyCheck::policyTypes($scanned === null ? CompanyPolicy::current() : CenterPolicy::for($scanned->id)) : MarkPolicyCheck::qrTypesOf($known, $timezone)),
             // The server's clock, in milliseconds: the page's clock follows it, not the phone's.
             'now' => CarbonImmutable::now()->getTimestampMs(),
         ]);
@@ -182,7 +183,7 @@ final readonly class MarkController
             }
 
             $context = $away !== null
-                ? MarkPolicyCheck::away($schedule, CompanyPolicy::current(), $away->id, $request->position(), $signed->credentialId)
+                ? MarkPolicyCheck::away($schedule, CenterPolicy::for($person->workCenterId), $away->id, $request->position(), $signed->credentialId)
                 : $this->decide($person, $schedule, $qrValid, $qr !== null && $qrValid === false && QrToken::expired($qr, $this->tenant->id(), $person->workCenterId, $now), $zones, $request->position(), $signed->credentialId, $request->type());
             $record->handle($person->id, $request->type(), $context);
         } catch (MarkRejected|InvalidMarkSequence $rejected) {
@@ -284,7 +285,7 @@ final readonly class MarkController
         try {
             return MarkPolicyCheck::decide(
                 $schedule,
-                CompanyPolicy::current(),
+                CenterPolicy::for($person->workCenterId),
                 $person->trusted,
                 $qrValid,
                 $zones,

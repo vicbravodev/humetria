@@ -296,6 +296,16 @@ describe('what is accepted', function (): void {
         expect(AttendanceMark::query()->sole())->zone_id->toBeNull()
             ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['outside_zone']);
     });
+
+    it('flags it and still takes it where the center keeps its own rule to block and its own QR (criterio 4.1, v0.13)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'out_of_zone' => 'allow_and_flag', 'require_qr_onsite' => false]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'out_of_zone' => 'block', 'require_qr_onsite' => true]);
+
+        romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
+
+        expect(AttendanceMark::query()->sole())->zone_id->toBeNull()
+            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['outside_zone']);
+    });
 });
 
 describe('the position, by how the person marks (criterios 4.3 to 4.5)', function (): void {

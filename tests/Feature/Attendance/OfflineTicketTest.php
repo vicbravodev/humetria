@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\WorkMode;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Organization\Contracts\Roster;
@@ -134,3 +138,16 @@ it('tells the phone whether the person works remotely today, at their center\'s 
 
     expect($this->tickets->context($person)['remote'])->toBe($remote);
 })->with(['remote since Monday' => ['2026-11-09', true], 'remote from Tuesday' => ['2026-11-10', false]]);
+
+it('tells the phone the marks that ask for the code by the rules of the person\'s center, to ask them without a connection too (criterio 4.1, v0.13)', function (): void {
+    AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false, 'require_qr_breaks' => true]);
+    $person = resolve(Roster::class)->find($this->ana->id) ?? throw new LogicException('The person is missing.');
+
+    expect($this->tickets->context($person)['qrTypes'])->toBe(['break_start', 'break_end']);
+
+    AttendancePolicy::query()->update(['centers_may_override' => false]);
+
+    expect($this->tickets->context($person)['qrTypes'])->toBe(['start', 'end']);
+});

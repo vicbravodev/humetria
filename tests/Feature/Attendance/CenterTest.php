@@ -90,6 +90,14 @@ describe('the center', function (): void {
             ->where('requiresQr', false)->where('screens', 1)->where('tolerance', 60));
     });
 
+    it('tells RH whether this center\'s rules ask for the QR, its own over the company\'s (criterio 4.1, v0.13)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'company', 'require_qr_onsite' => false]);
+        $this->actingAs($this->hr);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('requiresQr', false));
+    });
+
     it('shows RH its zones with where each is, and its active people', function (): void {
         $zone = zoneOf($this->plant);
         $this->actingAs($this->hr);
