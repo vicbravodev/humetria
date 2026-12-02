@@ -290,9 +290,9 @@ describe('the screens of the QR', function (): void {
     }
 
     it('lists the center\'s screens, the ones in use first, with their state and when they were last seen, never their token', function (): void {
-        $revoked = screenOf($this->plant, ['activated_at' => now()->subDays(9), 'revoked_at' => now()->subDays(2), 'created_at' => now()->subDays(10)]);
-        $active = screenOf($this->plant, ['activated_at' => now()->subDays(5), 'last_seen_at' => now()->subMinutes(3), 'created_at' => now()->subDays(5)]);
-        $issued = screenOf($this->plant, ['created_at' => now()->subHour()]);
+        $revoked = screenOf($this->plant, ['name' => 'Comedor', 'activated_at' => now()->subDays(9), 'revoked_at' => now()->subDays(2), 'created_at' => now()->subDays(10)]);
+        $active = screenOf($this->plant, ['name' => 'Entrada principal', 'activated_at' => now()->subDays(5), 'last_seen_at' => now()->subMinutes(3), 'created_at' => now()->subDays(5)]);
+        $issued = screenOf($this->plant, ['name' => 'Andén de carga', 'created_at' => now()->subHour()]);
         screenOf(WorkCenter::factory()->for($this->tenant)->create());
         $this->actingAs($this->hr);
 
@@ -300,26 +300,26 @@ describe('the screens of the QR', function (): void {
             ->where('kiosks.total', 3)
             ->where('kiosks.per_page', 25)
             ->where('kiosks.data', [
-                ['id' => $issued->id, 'state' => 'issued', 'issuedAt' => '2026-11-11 11:00', 'lastSeenAt' => null, 'revokedAt' => null],
-                ['id' => $active->id, 'state' => 'active', 'issuedAt' => '2026-11-06 12:00', 'lastSeenAt' => '2026-11-11 11:57', 'revokedAt' => null],
-                ['id' => $revoked->id, 'state' => 'revoked', 'issuedAt' => '2026-11-01 12:00', 'lastSeenAt' => null, 'revokedAt' => '2026-11-09 12:00'],
+                ['id' => $issued->id, 'name' => 'Andén de carga', 'state' => 'issued', 'issuedAt' => '2026-11-11 11:00', 'lastSeenAt' => null, 'revokedAt' => null],
+                ['id' => $active->id, 'name' => 'Entrada principal', 'state' => 'active', 'issuedAt' => '2026-11-06 12:00', 'lastSeenAt' => '2026-11-11 11:57', 'revokedAt' => null],
+                ['id' => $revoked->id, 'name' => 'Comedor', 'state' => 'revoked', 'issuedAt' => '2026-11-01 12:00', 'lastSeenAt' => null, 'revokedAt' => '2026-11-09 12:00'],
             ]));
 
         expect($response->getContent())->not->toContain($active->token_hash)->not->toContain('token');
     });
 
     it('counts a screen opened but never seen as issued: a link preview may have opened it', function (): void {
-        $opened = screenOf($this->plant, ['activated_at' => now()]);
+        $opened = screenOf($this->plant, ['name' => 'Entrada', 'activated_at' => now()]);
         $this->actingAs($this->hr);
 
-        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('kiosks.data.0', ['id' => $opened->id, 'state' => 'issued', 'issuedAt' => '2026-11-11 12:00', 'lastSeenAt' => null, 'revokedAt' => null]));
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('kiosks.data.0', ['id' => $opened->id, 'name' => 'Entrada', 'state' => 'issued', 'issuedAt' => '2026-11-11 12:00', 'lastSeenAt' => null, 'revokedAt' => null]));
     });
 
     it('shows RH the link of a screen just issued once, gone on the next visit', function (): void {
         $this->actingAs($this->hr);
         $within = [...inertiaVisit(), 'Referer' => attendanceCenterUrl($this->plant)];
 
-        $this->from(attendanceCenterUrl($this->plant))->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $this->plant->id])->assertRedirect(attendanceCenterUrl($this->plant));
+        $this->from(attendanceCenterUrl($this->plant))->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $this->plant->id, 'name' => 'Entrada'])->assertRedirect(attendanceCenterUrl($this->plant));
         $link = $this->get(attendanceCenterUrl($this->plant), $within)->assertOk()->json('flash.kioskLink');
 
         expect($link)->toStartWith(url('a/acme/kiosk/'));

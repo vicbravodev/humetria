@@ -12,7 +12,7 @@ function kioskLink(array $company = []): string
 {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme', ...$company]);
     workIn($tenant);
-    $token = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id);
+    $token = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id, 'Entrada principal');
 
     return route('attendance.device.kiosk.activate', [$tenant->slug, $token], absolute: false);
 }

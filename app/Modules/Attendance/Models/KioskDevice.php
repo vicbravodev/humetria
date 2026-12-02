@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $tenant_id
  * @property string $work_center_id
+ * @property string $name What RH calls it («Entrada principal»), to tell it apart in the list.
  * @property string $token_hash
  * @property CarbonImmutable|null $activated_at
  * @property CarbonImmutable|null $last_seen_at
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'work_center_id', 'token_hash', 'activated_at', 'last_seen_at', 'revoked_at'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['tenant_id', 'work_center_id', 'name', 'token_hash', 'activated_at', 'last_seen_at', 'revoked_at'])] // @pest-mutate-ignore: RemoveArrayItem
 #[Table('attendance_kiosk_devices')]
 #[UseFactory(KioskDeviceFactory::class)]
 final class KioskDevice extends Model

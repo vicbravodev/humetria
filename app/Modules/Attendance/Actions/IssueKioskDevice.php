@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * A new QR screen for a work center in use. Returns its token, the only time it exists in clear: only its hash is kept. To
+ * A new QR screen for a work center in use, with the name RH gives it. Returns its token, the only time it exists in clear: only its hash is kept. To
  * the audit trail and the log with ids only.
  */
 final readonly class IssueKioskDevice
@@ -22,11 +22,11 @@ final readonly class IssueKioskDevice
     public function __construct(private CurrentTenant $tenant, private WorkCenters $workCenters, private RecordAudit $audit) {}
 
     /** @throws WorkCenterNotAvailable when the work center is archived or not the company's */
-    public function handle(string $workCenterId): string
+    public function handle(string $workCenterId, string $name): string
     {
         $token = Str::random(48);
 
-        $kiosk = DB::transaction(function () use ($workCenterId, $token): KioskDevice {
+        $kiosk = DB::transaction(function () use ($workCenterId, $name, $token): KioskDevice {
             if ($this->workCenters->lockActive($workCenterId) === null) {
                 throw new WorkCenterNotAvailable;
             }
@@ -34,6 +34,7 @@ final readonly class IssueKioskDevice
             $kiosk = KioskDevice::query()->create([
                 'tenant_id' => $this->tenant->id(),
                 'work_center_id' => $workCenterId,
+                'name' => trim($name),
                 'token_hash' => KioskDevice::hashToken($token),
             ]);
             $this->audit->handle('attendance.kiosk_issued', $kiosk, ['work_center_id' => $workCenterId]);

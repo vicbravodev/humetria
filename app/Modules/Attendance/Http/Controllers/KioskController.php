@@ -7,8 +7,10 @@ namespace App\Modules\Attendance\Http\Controllers;
 use App\Modules\Attendance\Actions\ActivateKioskDevice;
 use App\Modules\Attendance\Actions\IssueKioskDevice;
 use App\Modules\Attendance\Actions\ReissueKioskDevice;
+use App\Modules\Attendance\Actions\RenameKioskDevice;
 use App\Modules\Attendance\Actions\RevokeKioskDevice;
 use App\Modules\Attendance\Exceptions\WorkCenterNotAvailable;
+use App\Modules\Attendance\Http\Requests\KioskNameRequest;
 use App\Modules\Attendance\Http\Requests\KioskRequest;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\QrImage;
@@ -43,7 +45,7 @@ final class KioskController
     public function store(KioskRequest $request, mixed $tenant, IssueKioskDevice $issue): RedirectResponse
     {
         try {
-            $token = $issue->handle($request->string('work_center_id')->toString());
+            $token = $issue->handle($request->string('work_center_id')->toString(), $request->string('name')->toString());
         } catch (WorkCenterNotAvailable) {
             abort(404);
         }
@@ -64,6 +66,14 @@ final class KioskController
         } else {
             Inertia::flash('kioskLink', route('attendance.device.kiosk.activate', [$tenant, $token]));
         }
+
+        return back();
+    }
+
+    public function update(KioskNameRequest $request, mixed $tenant, string $kiosk, RenameKioskDevice $rename): RedirectResponse
+    {
+        $rename->handle($kiosk, $request->string('name')->toString());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pantalla renombrada.']);
 
         return back();
     }

@@ -71,7 +71,7 @@ it('logs no position, credential, screen code, access link or kiosk token along 
     $phone = new SoftAuthenticator;
 
     // RH puts a screen at the plant and invites Ana.
-    $this->actingAs($hr)->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $plant->id])->assertRedirect();
+    $this->actingAs($hr)->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $plant->id, 'name' => 'Entrada'])->assertRedirect();
     $kioskLink = (string) session('inertia.flash_data.kioskLink');
     $this->from(route('tenant.worker-access.index', 'acme'))->post(route('tenant.worker-access.invite', 'acme'), ['employee_id' => $ana->id])->assertRedirect();
     $accessUrl = '';

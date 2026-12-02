@@ -251,10 +251,10 @@ final readonly class AttendancePages
     }
 
     /**
-     * A center's QR screens, the ones not revoked first, newest first: «issued» until one shows the code (a screen opened but
+     * A center's QR screens, with their names, the ones not revoked first, newest first: «issued» until one shows the code (a screen opened but
      * never seen may have been opened by a link preview), «active» once seen, «revoked». Local times; never a token.
      *
-     * @return LengthAwarePaginator<int, array{id: string, state: string, issuedAt: string, lastSeenAt: string|null, revokedAt: string|null}>
+     * @return LengthAwarePaginator<int, array{id: string, name: string, state: string, issuedAt: string, lastSeenAt: string|null, revokedAt: string|null}>
      */
     private function kiosks(string $centerId, string $zone): LengthAwarePaginator
     {
@@ -262,9 +262,10 @@ final readonly class AttendancePages
 
         return KioskDevice::query()->where('work_center_id', $centerId)
             ->orderByRaw('revoked_at is not null')->orderByDesc('created_at')->orderBy('id')
-            ->paginate(self::PER_PAGE, ['id', 'created_at', 'last_seen_at', 'revoked_at'], 'kiosks')->withQueryString()
+            ->paginate(self::PER_PAGE, ['id', 'name', 'created_at', 'last_seen_at', 'revoked_at'], 'kiosks')->withQueryString()
             ->through(fn (KioskDevice $kiosk): array => [
                 'id' => $kiosk->id,
+                'name' => $kiosk->name,
                 'state' => match (true) { // @pest-mutate-ignore: TrueToFalse
                     $kiosk->revoked_at !== null => 'revoked',
                     $kiosk->last_seen_at !== null => 'active',

@@ -6,16 +6,18 @@ use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\ActivateKioskDevice;
 use App\Modules\Attendance\Actions\IssueKioskDevice;
 use App\Modules\Attendance\Actions\ReissueKioskDevice;
+use App\Modules\Attendance\Actions\RenameKioskDevice;
 use App\Modules\Attendance\Actions\RevokeKioskDevice;
 use App\Modules\Attendance\Exceptions\WorkCenterNotAvailable;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Tenancy\WorkCenterFactory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-mutates(IssueKioskDevice::class, ActivateKioskDevice::class, RevokeKioskDevice::class, ReissueKioskDevice::class, KioskDevice::class);
+mutates(IssueKioskDevice::class, ActivateKioskDevice::class, RevokeKioskDevice::class, ReissueKioskDevice::class, RenameKioskDevice::class, KioskDevice::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();
@@ -26,7 +28,7 @@ beforeEach(function (): void {
 it('issues a screen for a work center, giving its token once and keeping only its hash, logging ids only', function (): void {
     Log::spy();
 
-    $token = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $token = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
 
     $kiosk = KioskDevice::query()->sole();
     $row = json_encode(DB::table('attendance_kiosk_devices')->first(), JSON_THROW_ON_ERROR);
@@ -34,7 +36,7 @@ it('issues a screen for a work center, giving its token once and keeping only it
         ->and($kiosk)->work_center_id->toBe($this->center->id)->tenant_id->toBe($this->tenant->id)->revoked_at->toBeNull()->last_seen_at->toBeNull()->activated_at->toBeNull()
         ->and($kiosk->token_hash)->toBe(hash('sha256', $token))
         ->and($row)->not->toContain($token)
-        ->and(resolve(IssueKioskDevice::class)->handle($this->center->id))->not->toBe($token);
+        ->and(resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada'))->not->toBe($token);
     Log::shouldHaveReceived('info')->with('attendance.kiosk_issued', ['kiosk_id' => $kiosk->id, 'work_center_id' => $this->center->id]);
 });
 
@@ -42,13 +44,13 @@ it('does not issue a screen for an archived or foreign work center', function ()
     $archived = WorkCenterFactory::new()->archived()->createOne(['tenant_id' => $this->tenant->id]);
     $foreign = WorkCenterFactory::new()->createOne(['tenant_id' => Tenant::factory()->create()->id]);
 
-    expect(fn () => resolve(IssueKioskDevice::class)->handle($archived->id))->toThrow(WorkCenterNotAvailable::class)
-        ->and(fn () => resolve(IssueKioskDevice::class)->handle($foreign->id))->toThrow(WorkCenterNotAvailable::class)
+    expect(fn () => resolve(IssueKioskDevice::class)->handle($archived->id, 'Entrada'))->toThrow(WorkCenterNotAvailable::class)
+        ->and(fn () => resolve(IssueKioskDevice::class)->handle($foreign->id, 'Entrada'))->toThrow(WorkCenterNotAvailable::class)
         ->and(KioskDevice::query()->count())->toBe(0);
 });
 
 it('activates a screen once, swapping the link\'s token for a secret only its cookie keeps, logging ids only', function (): void {
-    $link = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $link = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $kiosk = KioskDevice::query()->sole();
     Log::spy();
 
@@ -63,7 +65,7 @@ it('activates a screen once, swapping the link\'s token for a secret only its co
 });
 
 it('gives no secret to the second of two requests opening the link at once', function (): void {
-    $link = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $link = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $kiosk = KioskDevice::query()->sole();
     $raced = false;
     // The other request opens the link right after this one read it as still pending.
@@ -79,9 +81,9 @@ it('gives no secret to the second of two requests opening the link at once', fun
 });
 
 it('does not activate the link of a revoked screen or of an archived center, nor an unknown one', function (): void {
-    $revoked = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $revoked = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     resolve(RevokeKioskDevice::class)->handle(KioskDevice::query()->sole()->id);
-    $archived = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $archived = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $this->center->update(['archived_at' => now()]);
 
     expect(resolve(ActivateKioskDevice::class)->handle($revoked))->toBeNull()
@@ -91,7 +93,7 @@ it('does not activate the link of a revoked screen or of an archived center, nor
 });
 
 it('finds an activated screen by its secret while it is not revoked, never by its link', function (): void {
-    $link = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $link = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $kiosk = KioskDevice::query()->sole();
 
     expect(KioskDevice::findActive($link))->toBeNull();
@@ -108,8 +110,8 @@ it('finds an activated screen by its secret while it is not revoked, never by it
 });
 
 it('does not find or activate a screen of another company', function (): void {
-    $link = resolve(IssueKioskDevice::class)->handle($this->center->id);
-    $other = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $link = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
+    $other = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $token = (string) resolve(ActivateKioskDevice::class)->handle($link);
 
     workIn(Tenant::factory()->create());
@@ -120,7 +122,7 @@ it('does not find or activate a screen of another company', function (): void {
 });
 
 it('revokes a screen once, keeping when it was revoked, logging ids only', function (): void {
-    resolve(IssueKioskDevice::class)->handle($this->center->id);
+    resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $kiosk = KioskDevice::query()->sole();
     Log::spy();
 
@@ -143,7 +145,7 @@ it('does not revoke a screen of another company', function (): void {
 });
 
 it('writes issuing and revoking a screen to the audit trail with ids only, never its token', function (): void {
-    $token = resolve(IssueKioskDevice::class)->handle($this->center->id);
+    $token = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
     $kiosk = KioskDevice::query()->sole();
     resolve(RevokeKioskDevice::class)->handle($kiosk->id);
     resolve(RevokeKioskDevice::class)->handle($kiosk->id);
@@ -157,7 +159,7 @@ it('writes issuing and revoking a screen to the audit trail with ids only, never
 
 describe('issuing a screen\'s link again', function (): void {
     it('gives a new link, killing the one before, and the cookie of whoever opened it', function (): void {
-        $first = resolve(IssueKioskDevice::class)->handle($this->center->id);
+        $first = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
         $kiosk = KioskDevice::query()->sole();
         // A chat's link preview opened it before the tablet did.
         $bot = (string) resolve(ActivateKioskDevice::class)->handle($first);
@@ -190,4 +192,44 @@ describe('issuing a screen\'s link again', function (): void {
 
         expect(fn () => resolve(ReissueKioskDevice::class)->handle($other->id))->toThrow(ModelNotFoundException::class);
     });
+});
+
+describe('the name of a screen', function (): void {
+    it('issues a screen with the name RH gives it, without the spaces around it', function (): void {
+        resolve(IssueKioskDevice::class)->handle($this->center->id, '  Entrada principal ');
+
+        expect(KioskDevice::query()->sole()->name)->toBe('Entrada principal');
+    });
+
+    it('renames a screen of the company, to the audit trail and the log with ids only', function (): void {
+        $token = resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
+        $kiosk = KioskDevice::query()->sole();
+        Log::spy();
+
+        resolve(RenameKioskDevice::class)->handle($kiosk->id, ' Andén de carga ');
+
+        expect($kiosk->fresh()?->name)->toBe('Andén de carga');
+        Log::shouldHaveReceived('info')->once()->with('attendance.kiosk_renamed', ['kiosk_id' => $kiosk->id]);
+        expect(AuditEntry::query()->where('event', 'attendance.kiosk_renamed')->sole())->subject_id->toBe($kiosk->id)->metadata->toBe(['work_center_id' => $this->center->id])
+            ->and(AuditEntry::query()->get()->toJson())->not->toContain($token)->not->toContain($kiosk->token_hash);
+    });
+
+    it('does not rename a screen of another company', function (): void {
+        $other = KioskDevice::factory()->create(['tenant_id' => Tenant::factory()->create()->id, 'name' => 'Suya']);
+
+        expect(fn () => resolve(RenameKioskDevice::class)->handle($other->id, 'Mía'))->toThrow(ModelNotFoundException::class)
+            ->and($other->fresh()?->name)->toBe('Suya');
+    });
+
+    it('keeps a name of 1 to 60 characters in the database', function (string $name, bool $kept): void {
+        $insert = fn () => KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'name' => $name]);
+
+        $kept ? expect($insert()->name)->toBe($name) : expect($insert)->toThrow(QueryException::class);
+    })->with([
+        'empty' => ['', false],
+        'only spaces' => ['   ', false],
+        'one character' => ['A', true],
+        'sixty' => [str_repeat('a', 60), true],
+        'sixty-one' => [str_repeat('a', 61), false],
+    ]);
 });
