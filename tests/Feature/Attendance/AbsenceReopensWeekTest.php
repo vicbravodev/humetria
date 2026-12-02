@@ -10,6 +10,7 @@ use App\Modules\Attendance\Actions\ReopenWeeks;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Exceptions\WeekRejected;
+use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Attendance\Listeners\ReopenOnAbsence;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
@@ -27,6 +28,7 @@ use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 
 mutates(ReopenWeeks::class, ReopenOnAbsence::class, WeekDigest::class);
 
@@ -85,6 +87,26 @@ it('reopens the confirmed week a leave approved afterwards falls in, to the log 
         ->metadata->toEqual(['employee_id' => $this->ana->id, 'week_start' => '2026-11-02', 'leave_request_id' => $request->id]);
     Log::shouldHaveReceived('info')->with('attendance.week_reopened', ['confirmation_id' => $week->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
     expect(json_encode(AuditEntry::query()->get()->toArray(), JSON_THROW_ON_ERROR))->not->toContain('Maternidad');
+});
+
+it('tells the person each week it reopened is ready to confirm again, and no other', function (): void {
+    $week = anaConfirms('2026-11-02');
+    anaConfirms('2026-11-09');
+    $request = anasLeave('2026-11-05', '2026-11-05');
+    Queue::fake();
+
+    resolve(DecideRequest::class)->handle($request->id, true, Decider::hr($this->hr->id));
+
+    Queue::assertPushedTimes(SendWeekToConfirm::class, 1);
+    Queue::assertPushed(SendWeekToConfirm::class, fn (SendWeekToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->confirmationId === $week->id);
+});
+
+it('tells nothing when the absence falls in no answered week', function (): void {
+    Queue::fake();
+
+    resolve(DecideRequest::class)->handle(anasLeave('2026-11-05', '2026-11-05')->id, true, Decider::hr($this->hr->id));
+
+    Queue::assertNotPushed(SendWeekToConfirm::class);
 });
 
 it('reopens every answered week an absence spans, disputed ones too', function (): void {

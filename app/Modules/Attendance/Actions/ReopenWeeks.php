@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Actions;
 
 use App\Actions\RecordAudit;
 use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PersonTimezone;
@@ -49,7 +50,8 @@ final readonly class ReopenWeeks
 
     /**
      * An absence approved or cancelled reopens the answered weeks of its days (local dates, Y-m-d, both included): the
-     * absences are part of what the person agreed to (criterio 1.3).
+     * absences are part of what the person agreed to (criterio 1.3). Nothing else tells the person their week changed, so
+     * each week reopened is ready to confirm again: they are told so, once the change is committed.
      */
     public function forAbsence(string $requestId, string $employeeId, string $from, string $to): void
     {
@@ -58,15 +60,18 @@ final readonly class ReopenWeeks
             $weeks[] = $monday->toDateString();
         }
 
-        $this->reopen($employeeId, $weeks, ['leave_request_id' => $requestId]);
+        foreach ($this->reopen($employeeId, $weeks, ['leave_request_id' => $requestId]) as $week) {
+            SendWeekToConfirm::dispatch($week->tenant_id, $week->id);
+        }
     }
 
     /**
      * @param  list<string>  $weeks  their Mondays, Y-m-d
      * @param  array<string, string>  $cause  what reopened them, for the audit trail: ids only
      * @param  list<WeekStatus>  $answered  the answers that go back to pending: a confirmed and a disputed week unless said otherwise
+     * @return list<WeeklyConfirmation> the weeks reopened
      */
-    private function reopen(string $employeeId, array $weeks, array $cause, array $answered = [WeekStatus::Confirmed, WeekStatus::Disputed]): void // @pest-mutate-ignore: RemoveArrayItem
+    private function reopen(string $employeeId, array $weeks, array $cause, array $answered = [WeekStatus::Confirmed, WeekStatus::Disputed]): array // @pest-mutate-ignore: RemoveArrayItem
     {
         // Locked whatever their state: a confirmation holding its row (it checks the digest under that lock) is waited for and
         // then seen confirmed; one that comes after waits for this change and counts it. A week with no row yet is
@@ -75,11 +80,15 @@ final readonly class ReopenWeeks
         $rows = WeeklyConfirmation::query()->where('employee_id', $employeeId)
             ->whereIn('week_start', $weeks)->lockForUpdate()->get();
 
-        foreach ($rows->whereIn('status', $answered) as $week) {
+        $reopened = array_values($rows->whereIn('status', $answered)->all());
+
+        foreach ($reopened as $week) {
             $week->update(['status' => WeekStatus::Pending, 'confirmed_at' => null, 'disputed_at' => null, 'reason' => null, 'credential_id' => null, 'digest' => null]);
             $ids = ['employee_id' => $week->employee_id, 'week_start' => $week->week_start->toDateString()];
             $this->audit->handle('attendance.week_reopened', $week, [...$ids, ...$cause]);
             Log::info('attendance.week_reopened', ['confirmation_id' => $week->id, ...$ids]);
         }
+
+        return $reopened;
     }
 }
