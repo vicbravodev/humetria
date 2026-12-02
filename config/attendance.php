@@ -22,6 +22,16 @@ return [
     ],
 
     /*
+    | A tablet without a camera opens its QR screen by typing a code of six digits (one use) instead of opening the link.
+    | It lasts `minutes` and takes `attempts` tries in its company, right or wrong, every code waiting counted at once: a
+    | guess hits one of them with a chance of at most `attempts` in a million. Constants, not settings.
+    */
+    'kiosk_code' => [
+        'minutes' => 10,
+        'attempts' => 5,
+    ],
+
+    /*
     | Marking without a connection (criterio 3.3.1). `enabled` is the only switch: it turns the phone's queue and screens off
     | (the phone reads it from the context it receives) and never the delivery. The rest are constants, not settings: the
     | tickets that bound the time of such a mark are signed with the app key (and APP_PREVIOUS_KEYS).

@@ -33,8 +33,16 @@ Route::middleware(['throttle:attendance-device', ResolveDeviceTenant::class])->g
     // The QR screen of a center: its link (shown once to RH) opens once, swapping its token for a secret kept only in an
     // httpOnly cookie; the link dies.
     Route::get('a/{tenant:slug}/kiosk/{token}', [KioskController::class, 'activate'])->name('attendance.device.kiosk.activate');
+    // A tablet without a camera opens its new screen by typing a code of six digits instead: here it types it.
+    Route::get('a/{tenant:slug}/screen', [KioskController::class, 'code'])->name('attendance.device.kiosk.code');
     Route::get('a/{tenant:slug}/kiosk', [KioskController::class, 'show'])->name('attendance.device.kiosk.show');
     Route::get('a/{tenant:slug}/qr', [KioskController::class, 'qr'])->name('attendance.device.kiosk.qr');
+});
+
+// The code typed: one use, 10 minutes and 5 tries in its company (ActivateKioskByCode); on top of that, its own strict
+// limiter, per address and per company, read before anything else. Whatever fails gets the same answer.
+Route::middleware(['throttle:attendance-kiosk-code', ResolveDeviceTenant::class])->group(function (): void {
+    Route::post('a/{tenant:slug}/screen', [KioskController::class, 'redeem'])->name('attendance.device.kiosk.redeem');
 });
 
 // A person marks with their key (no account): the key it signs with names the person, inside the company of the

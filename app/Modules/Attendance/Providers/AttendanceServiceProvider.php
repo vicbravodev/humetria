@@ -67,6 +67,19 @@ final class AttendanceServiceProvider extends ServiceProvider
         // and guessing a token is slowed down before any is read.
         RateLimiter::for('attendance-device', fn (Request $request): Limit => Limit::perMinute(120)->by('attendance-device:'.$request->ip()));
 
+        // Typing the code of a new screen: six digits, so guessing is what to slow. Each code dies after 5 tries in its company
+        // whatever the address (ActivateKioskByCode); these only slow whoever keeps trying: 5 a minute and 20 an hour per
+        // address, and 10 every 10 minutes per company, which a tablet that mistypes a couple of times never reaches.
+        RateLimiter::for('attendance-kiosk-code', function (Request $request): array {
+            $company = $request->route('tenant');
+
+            return [
+                Limit::perMinute(5)->by('attendance-kiosk-code-ip:'.$request->ip()),
+                Limit::perHour(20)->by('attendance-kiosk-code-ip-hour:'.$request->ip()),
+                Limit::perMinutes(10, 10)->by('attendance-kiosk-code-company:'.(is_string($company) ? $company : '')),
+            ];
+        });
+
         // The phone asks for tickets on opening, on coming back to the front and on reconnecting: per address 300 a minute, a
         // shift behind one NAT. Its own counter, not the screens'.
         RateLimiter::for('attendance-tickets', fn (Request $request): Limit => Limit::perMinute(300)->by('attendance-tickets:'.$request->ip()));

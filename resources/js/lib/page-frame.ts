@@ -33,6 +33,8 @@ const STANDALONE_NAMES = new Set([
     'results/shared-report',
     // The QR screen of a work center: a fixed tablet, no account, the whole screen for the code.
     'attendance/kiosk',
+    // Where a tablet without a camera types the code of its new QR screen: no account, the same frame.
+    'attendance/kiosk-code',
     // A person marks from their linked device: no account, their own frame.
     'attendance/punch',
     // A person sees and answers their week from their linked device: no account, the same frame.

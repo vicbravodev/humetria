@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Actions\IssueKioskCode;
 use App\Modules\Attendance\Actions\IssueKioskDevice;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
@@ -144,3 +145,28 @@ it('wears the brand of the company at its head: its mark and its accent, on the 
         ->assertScript('() => [...document.querySelectorAll("header span[aria-hidden]")].some((mark) => mark.textContent.trim() === "AI")', true)
         ->assertScript('() => document.querySelectorAll("#brand-accent").length', 1);
 })->with([[false], [true]]);
+
+it('opens a new screen on a tablet without a camera by typing its six digits; a wrong code is told the same', function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+    workIn($tenant);
+    $link = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id, 'Entrada principal');
+    $code = resolve(IssueKioskCode::class)->handle($link) ?? throw new LogicException('No code.');
+    $wrong = sprintf('%06d', ((int) $code + 1) % 1_000_000);
+
+    $page = visitPage('attendance/kiosk-code', route('attendance.device.kiosk.code', $tenant->slug, absolute: false), $dark, $mobile)
+        ->assertSee('Abrir la pantalla del QR')
+        ->assertSee('Sirve una sola vez y vence a los 10 minutos.')
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->type('[name="activation_code"]', $wrong)
+        ->click('Abrir la pantalla')
+        ->waitForText('Ese código no abrió la pantalla.');
+
+    $page->type('[name="activation_code"]', $code)
+        ->click('Abrir la pantalla')
+        ->waitForText('Conectada')
+        ->assertSee('Planta Norte')
+        ->assertScript('() => window.location.pathname.endsWith("/kiosk")', true);
+})->with([
+    'light desktop' => [false, false],
+    'dark mobile' => [true, true],
+]);

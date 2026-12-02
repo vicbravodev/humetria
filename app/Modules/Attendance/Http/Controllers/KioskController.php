@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Http\Controllers;
 
+use App\Modules\Attendance\Actions\ActivateKioskByCode;
 use App\Modules\Attendance\Actions\ActivateKioskDevice;
+use App\Modules\Attendance\Actions\IssueKioskCode;
 use App\Modules\Attendance\Actions\IssueKioskDevice;
 use App\Modules\Attendance\Actions\ReissueKioskDevice;
 use App\Modules\Attendance\Actions\RenameKioskDevice;
@@ -24,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,7 +43,7 @@ final class KioskController
     /** A screen stays on for years; RH ends it by revoking it, not by letting the cookie lapse. */
     private const int COOKIE_MINUTES = 60 * 24 * 365 * 5;
 
-    public function __construct(private readonly Companies $companies, private readonly WorkCenters $workCenters, private readonly Timezones $timezones) {}
+    public function __construct(private readonly Companies $companies, private readonly WorkCenters $workCenters, private readonly Timezones $timezones, private readonly IssueKioskCode $issueCode) {}
 
     public function store(KioskRequest $request, mixed $tenant, IssueKioskDevice $issue): RedirectResponse
     {
@@ -50,7 +53,7 @@ final class KioskController
             abort(404);
         }
 
-        Inertia::flash('kioskLink', route('attendance.device.kiosk.activate', [$tenant, $token]));
+        $this->handOff($tenant, $token, $request->string('name')->trim()->toString());
 
         return back();
     }
@@ -64,7 +67,7 @@ final class KioskController
         if ($token === null) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Esa pantalla ya muestra el código o está revocada. Para cambiarla, revócala y emite otra.']);
         } else {
-            Inertia::flash('kioskLink', route('attendance.device.kiosk.activate', [$tenant, $token]));
+            $this->handOff($tenant, $token, KioskDevice::query()->findOrFail($kiosk)->name);
         }
 
         return back();
@@ -92,10 +95,31 @@ final class KioskController
         $secret = $activate->handle($token);
         abort_if($secret === null, 404);
 
-        // Lax, not Strict: the link is tapped in an email or a chat, a cross-site navigation whose redirect would go without a
-        // Strict cookie. The cookie only lets the screen read its code.
-        return redirect()->route('attendance.device.kiosk.show', $tenant)
-            ->withCookie(cookie(self::COOKIE, $secret, self::COOKIE_MINUTES, "/a/{$tenant}", httpOnly: true, sameSite: 'lax'));
+        return $this->opened($tenant, $secret);
+    }
+
+    /** Where a tablet without a camera types the code of its new screen. Nothing of any screen until a code opens one. */
+    public function code(string $tenant): Response
+    {
+        return Inertia::render('attendance/kiosk-code', [
+            'slug' => $tenant,
+            'company' => $this->companies->current()->tradeName,
+            'codeMinutes' => config()->integer('attendance.kiosk_code.minutes'),
+        ]);
+    }
+
+    /** The code typed: the screen opens as with its link; anything that fails gets the same answer. */
+    public function redeem(Request $request, string $tenant, ActivateKioskByCode $activate): RedirectResponse
+    {
+        $typed = $request->input('activation_code');
+        // The tablet may type it as it is shown, «482 913».
+        $secret = $activate->handle(is_string($typed) ? Str::of($typed)->replace(' ', '')->limit(12, '')->toString() : '');
+
+        if ($secret === null) {
+            return back()->withErrors(['activation_code' => 'Ese código no abrió la pantalla. Revise los seis números o pida uno nuevo a Recursos Humanos.']);
+        }
+
+        return $this->opened($tenant, $secret);
     }
 
     public function show(Request $request, string $tenant): Response
@@ -142,6 +166,35 @@ final class KioskController
             // The server's time again with each code, so a screen on for months keeps to it.
             'now' => $now->getTimestampMs(),
         ])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Shows a just issued screen's way to the tablet, once: its link (and the link's QR, for the tablet's camera), and the code
+     * to type where there is no camera, with where to type it.
+     */
+    private function handOff(mixed $tenant, string $token, string $name): void
+    {
+        $link = route('attendance.device.kiosk.activate', [$tenant, $token]);
+
+        Inertia::flash('kioskLink', $link);
+        Inertia::flash('kioskHandoff', [
+            'name' => $name,
+            'qr' => QrImage::dataUri($link),
+            'code' => $this->issueCode->handle($token),
+            'codeUrl' => route('attendance.device.kiosk.code', $tenant),
+            'codeMinutes' => config()->integer('attendance.kiosk_code.minutes'),
+        ]);
+    }
+
+    /**
+     * The screen just opened, by its link or its code: its secret to an httpOnly cookie of the company's device paths. Lax,
+     * not Strict: the link is tapped in an email or a chat, a cross-site navigation whose redirect would go without a Strict
+     * cookie. The cookie only lets the screen read its code.
+     */
+    private function opened(string $tenant, string $secret): RedirectResponse
+    {
+        return redirect()->route('attendance.device.kiosk.show', $tenant)
+            ->withCookie(cookie(self::COOKIE, $secret, self::COOKIE_MINUTES, "/a/{$tenant}", httpOnly: true, sameSite: 'lax'));
     }
 
     /**

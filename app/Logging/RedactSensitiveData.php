@@ -132,6 +132,9 @@ final class RedactSensitiveData implements ProcessorInterface
         'lng', // @pest-mutate-ignore: RemoveArrayItem
         'q', // @pest-mutate-ignore: RemoveArrayItem
         'token_hash', // @pest-mutate-ignore: RemoveArrayItem
+        // ...and the six digits a tablet without a camera types to open its new QR screen, and their stored hash.
+        'activation_code', // @pest-mutate-ignore: RemoveArrayItem
+        'code_hash', // @pest-mutate-ignore: RemoveArrayItem
         // Humi: what a person asks the assistant, and what it answers, is never a log's business.
         'assistant_message', // @pest-mutate-ignore: RemoveArrayItem
         'prompt', // @pest-mutate-ignore: RemoveArrayItem

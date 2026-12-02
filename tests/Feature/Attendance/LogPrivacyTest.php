@@ -7,6 +7,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
@@ -135,6 +136,28 @@ it('logs no position, credential, screen code, access link or kiosk token along 
         ->not->toContain($qr)->not->toContain($qrLater)->not->toContain($badQr)
         ->not->toContain($accessToken)
         ->not->toContain(basename($kioskLink))->not->toContain($kioskSecret);
+});
+
+it('logs no code of a new screen nor its hash, typed right or wrong, from issuing it to opening the screen', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $plant->id, 'name' => 'Entrada'])->assertRedirect();
+    $code = (string) session('inertia.flash_data.kioskHandoff.code');
+    $hash = (string) KioskDevice::query()->sole()->code_hash;
+    $wrong = sprintf('%06d', ((int) $code + 1) % 1_000_000);
+    auth()->logout();
+    $this->post(route('attendance.device.kiosk.redeem', 'acme'), ['activation_code' => $wrong])->assertRedirect();
+    $this->post(route('attendance.device.kiosk.redeem', 'acme'), ['activation_code' => $code])->assertRedirect(route('attendance.device.kiosk.show', 'acme'));
+
+    $log = File::get($this->logPath);
+    foreach (['attendance.kiosk_code_issued', 'attendance.kiosk_code_refused', 'attendance.kiosk_activated'] as $event) {
+        expect($log)->toContain("\"{$event}\"");
+    }
+    expect($code)->toMatch('/^\d{6}$/')
+        ->and($log)->not->toContain($code)->not->toContain($wrong)->not->toContain($hash)
+        ->and(AuditEntry::query()->get()->toJson())->not->toContain($code)->not->toContain($hash);
 });
 
 it('logs no ticket, screen code, position, note, pass, signature or credential along a delivery of offline marks, refusals included', function (): void {
