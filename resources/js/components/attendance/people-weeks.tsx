@@ -44,13 +44,7 @@ export default function PeopleWeeks({
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <CountTabs
                     label="Estado de la semana"
-                    tabs={TABS.filter(
-                        // Nobody away: no tab of nobody.
-                        (tab) =>
-                            tab.status !== 'away' ||
-                            counts.away > 0 ||
-                            filters.status === 'away',
-                    ).map((tab) => ({
+                    tabs={TABS.map((tab) => ({
                         label: tab.label,
                         count: counts[tab.status],
                         href: index(tenantSlug, {

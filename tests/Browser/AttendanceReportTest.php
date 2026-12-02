@@ -290,3 +290,15 @@ it('fits the days in the window without scrolling sideways, whatever the sidebar
         ->assertScript('() => [...document.querySelectorAll("tbody tr td:first-child")].filter((cell) => / de /.test(cell.innerText) && !cell.querySelector("div")).every((cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size <= 2; })', true)
         ->assertNoJavaScriptErrors();
 })->with([375, 768, 1024, 1280, 1350, 2000]);
+
+it('lets no date nor time of a day break when the table has room to spare, however long its notes', function (): void {
+    visit(crowdedReportPanel())->resize(2000, 900)
+        ->assertSee('Carla Domínguez')
+        ->assertScript('() => [...document.querySelectorAll("tbody tr td:first-child:not(:has(div)), tbody tr td:nth-child(2):not([colspan]):not(:has(div)), tbody tr td:nth-child(4):not([colspan]):not(:has(div))")].every((cell) => getComputedStyle(cell).whiteSpace === "nowrap")', true);
+});
+
+it('shows a long warning of a person whole, not cut by its chip', function (int $width): void {
+    visit(crowdedReportPanel())->resize($width, 900)
+        ->assertSee('Trabajó en domingo')
+        ->assertScript('() => [...document.querySelectorAll(\'tbody [data-slot="badge"]\')].every((badge) => badge.scrollHeight <= badge.clientHeight + 1 && badge.scrollWidth <= badge.clientWidth + 1)', true);
+})->with([375, 1350]);

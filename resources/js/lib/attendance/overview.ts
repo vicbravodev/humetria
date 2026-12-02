@@ -93,13 +93,7 @@ export function weekHoursParts(hours: {
         part('Extra', hours.overtimeMinutes, 'bg-risk-medio'),
         ...(hours.restDayMinutes === 0
             ? []
-            : [
-                  part(
-                      'En descanso',
-                      hours.restDayMinutes,
-                      'bg-muted-foreground',
-                  ),
-              ]),
+            : [part('En descanso', hours.restDayMinutes, 'bg-chart-4')]),
     ];
 }
 

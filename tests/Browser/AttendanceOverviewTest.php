@@ -6,6 +6,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -58,7 +59,7 @@ it('shows RH the week by state and its people', function (bool $dark, bool $mobi
 
 it('asks RH to verify the marks made without a connection that have flags, with a number and the way to them', function (bool $dark, bool $mobile): void {
     $url = overviewPanel();
-    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Ana López')->sole();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
     OfflineDeliveries::accepted($ana, CarbonImmutable::now('America/Mexico_City')->subDays(2)->setTime(9, 0)->format('Y-m-d H:i'), flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
 
     visitPage('attendance/index', "{$url}/attendance", $dark, $mobile)
@@ -186,3 +187,12 @@ it('tells a viewer a week was disputed, never in the person\'s words, and offers
         ->assertDontSee('Resolver'))
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the name of a person on one line in the overview, up to two on a narrower table', function (int $width, int $lines): void {
+    $url = overviewPanel();
+    Employee::query()->where('name', 'Carla Ruiz')->update(['name' => 'Carla Domínguez Hernández']);
+
+    visit("{$url}/attendance")->resize($width, 900)
+        ->assertSee('Carla Domínguez')
+        ->assertScript("() => [...document.querySelectorAll('tbody td:first-child span.font-medium')].every((name) => name.getBoundingClientRect().height <= {$lines} * parseFloat(getComputedStyle(name).lineHeight) + 1)", true);
+})->with([[2000, 1], [1350, 2]]);

@@ -42,7 +42,7 @@ export default function PersonWeekRow({
 
     return (
         <TableRow>
-            <TableCell className="whitespace-normal @max-4xl:w-full">
+            <TableCell className="min-w-48 whitespace-normal @max-4xl:w-full @4xl:w-1/3 @6xl:whitespace-nowrap">
                 <div className="flex items-center gap-3">
                     <Initials name={person.name} />
                     <div className="flex min-w-0 flex-col">
@@ -66,7 +66,7 @@ export default function PersonWeekRow({
                         >
                             {hours.total}
                         </span>
-                        <span className="text-caption text-muted-foreground">
+                        <span className="text-caption whitespace-normal text-muted-foreground @6xl:whitespace-nowrap">
                             {hours.extra ?? ' '}
                         </span>
                     </div>

@@ -22,7 +22,7 @@ export default function ReportDayRow({
     const late = lateLabel(day.lateMinutes);
     const away = absenceLabel(day.absence ?? null);
     const title = (
-        <TableCell className="min-w-38 pl-5 font-medium whitespace-normal @max-4xl:w-full">
+        <TableCell className="min-w-38 pl-5 font-medium whitespace-normal @max-4xl:w-full @6xl:whitespace-nowrap">
             {dayTitle(day.date)}
         </TableCell>
     );
@@ -46,7 +46,7 @@ export default function ReportDayRow({
             {title}
             <TableCell
                 // A day that ends the day it starts reads on one line; only a night, with its words, may break.
-                className={`tabular-nums ${day.endDate === day.date ? 'whitespace-nowrap' : 'whitespace-normal'}`}
+                className={`tabular-nums @6xl:whitespace-nowrap ${day.endDate === day.date ? 'whitespace-nowrap' : 'whitespace-normal'}`}
             >
                 {dayTimes(day)}
             </TableCell>
@@ -56,7 +56,7 @@ export default function ReportDayRow({
                 </span>
                 {day.breakMinutes === 0 ? '—' : duration(day.breakMinutes)}
             </TableCell>
-            <TableCell className="whitespace-normal tabular-nums">
+            <TableCell className="whitespace-normal tabular-nums @6xl:whitespace-nowrap">
                 {dayHours(day)}
             </TableCell>
             <TableCell className="whitespace-nowrap">

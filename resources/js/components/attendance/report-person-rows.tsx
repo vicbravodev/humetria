@@ -48,8 +48,16 @@ export default function ReportPersonRows({ person }: { person: ReportPerson }) {
                     <div className="flex items-center gap-3">
                         {ribbon !== null && <WeekRibbon days={ribbon} />}
                         <div className="flex flex-col whitespace-nowrap tabular-nums">
-                            <span className="font-semibold">{hours.total}</span>
-                            <span className="text-caption text-muted-foreground">
+                            <span
+                                className={
+                                    hours.total === 'Sin horas'
+                                        ? 'text-muted-foreground'
+                                        : 'font-semibold'
+                                }
+                            >
+                                {hours.total}
+                            </span>
+                            <span className="text-caption whitespace-normal text-muted-foreground @6xl:whitespace-nowrap">
                                 {hours.extra ?? ' '}
                             </span>
                         </div>
