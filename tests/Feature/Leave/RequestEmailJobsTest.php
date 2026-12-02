@@ -294,7 +294,7 @@ describe('to the person whose request RH cancelled', function (): void {
         RequestWithdrawn::dispatchSync($this->tenant->id, $request->id, true);
 
         Notification::assertSentOnDemand(WithdrawnMail::class, fn (WithdrawnMail $notification, array $channels, Illuminate\Notifications\AnonymousNotifiable $notifiable): bool => $notification->toMail($notifiable)->introLines[0]
-            === 'Su solicitud de vacaciones del 9 de noviembre de 2026 al 20 de noviembre de 2026: 9 días laborables se canceló: sus fechas pasaron sin que nadie la respondiera.');
+            === 'Se canceló su solicitud de vacaciones del 9 de noviembre de 2026 al 20 de noviembre de 2026: 9 días laborables. Sus fechas pasaron sin que nadie la respondiera.');
     });
 
     it('tells nobody when it is not cancelled, is gone, or the person has no email', function (): void {
