@@ -7,6 +7,7 @@ use App\Modules\Attendance\Actions\RecordOfflineMark;
 use App\Modules\Attendance\Actions\ReviewOfflineMark;
 use App\Modules\Attendance\Data\OfflineOutcome;
 use App\Modules\Attendance\Data\OfflineSubmission;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\EvidenceLevel;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
@@ -15,9 +16,13 @@ use App\Modules\Attendance\Enums\ReviewDecision;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\TimeBasis;
 use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\EffectiveMarks;
@@ -26,6 +31,7 @@ use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
 use App\Modules\Organization\Actions\DeactivateEmployee;
+use App\Modules\Organization\Enums\StaffGroup;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -294,6 +300,81 @@ describe('what is accepted', function (): void {
         expect(AttendanceMark::query()->sole())->zone_id->toBeNull()
             ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['outside_zone']);
     });
+});
+
+describe('the position, by how the person marks (criterios 4.3 to 4.5)', function (): void {
+    /** The mark counted and the flags of its delivery. */
+    function romPlace(): array
+    {
+        $mark = AttendanceMark::query()->sole();
+
+        return [
+            'kept' => [$mark->latitude, $mark->longitude, $mark->accuracy_m, $mark->zone_id, $mark->distance_m],
+            'flags' => AttendanceOfflineMark::query()->sole()->review_flags->map->value->all(),
+        ];
+    }
+
+    it('keeps no position nor flag of a person who works remotely, with or without a QR, in a field center too', function (?string $qr, bool $field, ?array $position): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana['employee']->id, 'work_mode' => WorkMode::Remote]);
+
+        if ($field) {
+            AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
+        }
+
+        romDeliver(romMark(['qr' => $qr === null ? null : QrToken::issue($this->tenant->id, $this->plant->id, romAt($qr)), 'position' => $position]));
+
+        expect(romPlace())->toBe(['kept' => [null, null, null, null, null], 'flags' => []]);
+    })->with([
+        'outside the zone, no QR' => [null, false, [1943360, -9913320, 10]],
+        'with a QR' => ['13:50:00', false, [1943271, -9913320, 10]],
+        'with no position' => [null, false, null],
+        'in a field center' => [null, true, [1943360, -9913320, 10]],
+    ]);
+
+    it('reads how the person works on the day declared, at their center\'s clock', function (string $declared, array $kept): void {
+        // Remote from Monday the 9th; 05:00 UTC is still Sunday 23:00 in Mexico City.
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana['employee']->id, 'work_mode' => WorkMode::Remote, 'valid_from' => '2026-11-09']);
+
+        romDeliver(romMark(['issued' => '04:00:00', 'declared' => $declared, 'position' => [1943360, -9913320, 10]]));
+
+        expect(romPlace()['kept'][0])->toBe($kept[0]);
+    })->with([
+        'Sunday at the center' => ['05:00:00', ['19.433600']],
+        'Monday at the center' => ['06:00:00', [null]],
+    ]);
+
+    it('keeps no position nor flag of trusted staff with no QR where the policy lets them use the browser', function (): void {
+        $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
+
+        romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
+
+        expect(romPlace())->toBe(['kept' => [null, null, null, null, null], 'flags' => []]);
+    });
+
+    it('reads the zone of trusted staff with a QR, or where the policy does not let them use the browser', function (bool $qr, bool $browser): void {
+        $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'trusted_may_use_browser' => $browser]);
+
+        romDeliver(romMark(['qr' => $qr ? QrToken::issue($this->tenant->id, $this->plant->id, romAt('13:50:00')) : null, 'position' => [1943360, -9913320, 10]]));
+
+        expect(romPlace()['kept'][0])->toBe('19.433600')
+            ->and(romPlace()['flags'])->toBe(['outside_zone']);
+    })->with(['a QR' => [true, true], 'the browser not allowed' => [false, false]]);
+
+    it('keeps the position in a field center, with no zone, and flags only a missing one', function (bool $zones, ?array $position, array $kept, array $flags): void {
+        $this->zone->delete();
+        $zones && AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'latitude' => 19.432712, 'longitude' => -99.133298, 'radius_m' => 50]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
+
+        romDeliver(romMark(['position' => $position]));
+
+        expect(romPlace())->toBe(['kept' => $kept, 'flags' => $flags]);
+    })->with([
+        'outside a zone of the center' => [true, [1943360, -9913320, 10], ['19.433600', '-99.133200', 10.0, null, null], []],
+        'inside a zone of the center' => [true, [1943271, -9913320, 10], ['19.432710', '-99.133200', 10.0, null, null], []],
+        'a center with no zones' => [false, [1943360, -9913320, 10], ['19.433600', '-99.133200', 10.0, null, null], []],
+        'no position' => [false, null, [null, null, null, null, null], ['no_position']],
+    ]);
 });
 
 describe('the edges', function (): void {

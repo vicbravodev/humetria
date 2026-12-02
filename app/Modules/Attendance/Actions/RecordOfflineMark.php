@@ -7,13 +7,16 @@ namespace App\Modules\Attendance\Actions;
 use App\Actions\RecordAudit;
 use App\Modules\Attendance\Data\OfflineOutcome;
 use App\Modules\Attendance\Data\OfflineSubmission;
+use App\Modules\Attendance\Data\Position;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\OfflinePosition;
 use App\Modules\Attendance\Enums\OfflineRejection;
 use App\Modules\Attendance\Enums\ReviewFlag;
 use App\Modules\Attendance\Enums\SignerType;
+use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
 use App\Modules\Attendance\Models\AttendanceZone;
@@ -27,6 +30,7 @@ use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\OfflineTime;
 use App\Modules\Attendance\Support\QrToken;
+use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -182,7 +186,7 @@ final readonly class RecordOfflineMark
     {
         $s = $v->submission;
         [$windowStart, $awayCenterId] = $this->window($v);
-        $reading = $this->reading($v, $awayCenterId ?? $v->person->workCenterId);
+        $reading = $this->reading($v, $awayCenterId ?? $v->person->workCenterId, $windowStart);
         $reference = OfflineTime::reference($s->declaredAt, $v->ticketIssuedAt, $v->receivedAt)->utc()->format('Y-m-d H:i:s.uP');
         $previous = EffectiveMarks::of($v->person->id)->where('marked_at', '<=', $reference)->orderByDesc('marked_at')->first();
         $next = EffectiveMarks::of($v->person->id)->where('marked_at', '>', $reference)->orderBy('marked_at')->first();
@@ -216,9 +220,9 @@ final readonly class RecordOfflineMark
             'marked_at' => $decision->countedAt,
             'method' => $decision->basis->method(),
             'zone_id' => $reading['zoneId'],
-            'latitude' => $s->position()?->latitude,
-            'longitude' => $s->position()?->longitude,
-            'accuracy_m' => $s->position()?->accuracyM,
+            'latitude' => $reading['kept']?->latitude,
+            'longitude' => $reading['kept']?->longitude,
+            'accuracy_m' => $reading['kept']?->accuracyM,
             'distance_m' => $reading['distance'],
             'credential_id' => $v->credentialId(),
             'timezone' => $this->timezones->forCenter($awayCenterId ?? $v->person->workCenterId),
@@ -321,28 +325,41 @@ final readonly class RecordOfflineMark
     }
 
     /**
-     * Where the position falls against the zones of the center the mark was made at, only to flag it: never to block. A center
-     * with no zone has nothing to be inside or outside of: `zones_not_configured`, not `outside_zone`.
+     * The position kept and where it falls against the zones of the center the mark was made at, only to flag it: never to
+     * block. As with a connection (MarkPolicyCheck): remote work, by the schedule of the day declared, and trusted staff with
+     * no QR where the policy lets them use the browser keep none; a field center keeps it with no zone. A center with no zone
+     * has nothing to be inside or outside of: `zones_not_configured`, not `outside_zone`.
      *
-     * @return array{position: OfflinePosition, zoneId: string|null, distance: float|null}
+     * @return array{position: OfflinePosition, kept: Position|null, zoneId: string|null, distance: float|null}
      */
-    private function reading(VerifiedOfflineMark $v, string $centerId): array
+    private function reading(VerifiedOfflineMark $v, string $centerId, ?CarbonImmutable $windowStart): array
     {
         $position = $v->submission->position();
+        $day = $v->submission->declaredAt->setTimezone($this->timezones->forCenter($v->person->workCenterId));
+        $none = ['position' => OfflinePosition::NotRead, 'kept' => null, 'zoneId' => null, 'distance' => null];
+
+        if (ScheduleTimeline::of([$v->person->id])->on($v->person->id, $day)?->work_mode === WorkMode::Remote
+            || ($v->person->trusted && $windowStart === null && CompanyPolicy::current()->trusted_may_use_browser)) {
+            return $none;
+        }
 
         if ($position === null) {
-            return ['position' => OfflinePosition::Unknown, 'zoneId' => null, 'distance' => null];
+            return [...$none, 'position' => OfflinePosition::Unknown];
+        }
+
+        if (AttendanceCenterMode::isField($centerId)) {
+            return [...$none, 'kept' => $position];
         }
 
         $zones = AttendanceZone::query()->where('work_center_id', $centerId)->get()->all();
 
         if ($zones === []) {
-            return ['position' => OfflinePosition::NoZones, 'zoneId' => null, 'distance' => null];
+            return [...$none, 'position' => OfflinePosition::NoZones, 'kept' => $position];
         }
 
         $reading = Geofence::evaluate($zones, $position->latitude, $position->longitude, $position->accuracyM, CompanyPolicy::current()->max_accuracy_m);
 
-        return ['position' => OfflinePosition::fromReading($reading), 'zoneId' => $reading->inside ? $reading->zoneId : null, 'distance' => $reading->distanceM];
+        return ['position' => OfflinePosition::fromReading($reading), 'kept' => $position, 'zoneId' => $reading->inside ? $reading->zoneId : null, 'distance' => $reading->distanceM];
     }
 
     /**

@@ -167,7 +167,7 @@ posible) hasta que Recursos Humanos la verifique o la corrija. El orden del día
 entrega entran en orden en la cota y ninguna se rechaza por caer ahí. La hora declarada es **no probada**. Un QR leído más de 30
 minutos antes de la hora declarada no sube la evidencia (la marca queda como sin QR). Si el intervalo queda vacío, la marca no
 se acepta. Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo, sin posición,
-fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. El boleto vale hasta 35 días (el horizonte de la
+fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. La posición y la zona se leen como en línea: en teletrabajo (por el horario del día declarado) y para el personal de confianza sin QR donde la política le deja usar el navegador no se guarda posición ni se señala nada de ella (4.3 y 4.4); en un centro en campo se guarda la posición sin zona y solo se señala si falta (4.5). El boleto vale hasta 35 días (el horizonte de la
 corrección); más viejo, no se acepta. Una marca declarada después de que se revocó la llave que la firmó no se acepta. Toda
 marca no aceptada queda en el teléfono como «No aceptada» con su motivo; si traía boleto y firma válidos, también queda
 registrada para Recursos Humanos. Nada aceptable se pierde en silencio (salvo que se borren los datos del teléfono antes de
@@ -177,7 +177,7 @@ entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 3
 poder demostrar dónde se hizo dentro de un centro grande. En un centro que marca **en campo** (4.5) se guardan las
 coordenadas y su precisión aunque la marca caiga fuera de toda zona. Es un dato personal; por eso se informa en la aceptación
 (criterio 5.1), solo se captura **al marcar** (nunca en segundo plano ni entre marcas; sin conexión se toma en el teléfono al marcar, viaja con
-la marca y se guarda igual), solo lo ven los roles
+la marca y se guarda igual, salvo en teletrabajo y para el personal de confianza desde el navegador, donde no se guarda: 3.3.1), solo lo ven los roles
 autorizados, y se conserva por el plazo del criterio 7. Base: LFPDPPP (copia en
 `../nom-037/fuentes/lfpdppp-extracto.txt`: arts. 3-VI, 7, 8 y 9).
 
@@ -386,3 +386,6 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     a la declarada. Antes, la entrada de un lunes sin señal entregada a las 73 h contaba el viernes a la hora del boleto y su
     salida, comparada con la entrada a su hora declarada, parecía una jornada de más de 16 h y se rechazaba: el día se perdía
     y Recursos Humanos no tenía qué corregir. Ahora las dos entran en la cota, señaladas, y Recursos Humanos las lleva a su hora.
+  - **3.3.1 y 3.4**: sin conexión la posición se trata como en línea. Antes se guardaba la de quien teletrabaja o marca como
+    personal de confianza desde el navegador (4.3 y 4.4 dicen que no hay geocerca) y en un centro en campo toda marca salía
+    «fuera de zona» o «sin zonas configuradas», aunque en campo no se pide zona (4.5). Es un dato personal que no se necesita.
