@@ -68,6 +68,7 @@ export default function PeopleWeeks({
                 searching={filters.q !== ''}
                 over={week.over}
                 canManage={canManage}
+                weekStart={week.start}
             />
         </section>
     );

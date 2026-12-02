@@ -13,11 +13,12 @@ import {
     overviewRibbon,
     weekBadge,
 } from '@/lib/attendance/overview';
+import { show } from '@/routes/tenant/attendance/people';
 import { index as schedules } from '@/routes/tenant/attendance/schedules';
 import type { OverviewPerson } from '@/types';
 
 /**
- * One person's week (board A1): who and where, the ribbon of their days with the hours and the overtime, what warns RH
+ * One person's week (board A1): who and where (the name opens their page, on this week), the ribbon of their days with the hours and the overtime, what warns RH
  * (the limits broken, the week near the cap, no agreed schedule), the days away with vacations or a leave, their answer with, under it, the next step: fixing the schedule
  * when they have none, since without it they are held to 8 h a day with no rest day, or resolving the week they disputed.
  */
@@ -25,10 +26,13 @@ export default function PersonWeekRow({
     person,
     over,
     canManage,
+    weekStart,
 }: {
     person: OverviewPerson;
     over: boolean;
     canManage: boolean;
+    /** The week in view: the person's page opens on it. */
+    weekStart: string;
 }) {
     const tenantSlug = useTenantSlug();
     const badge = weekBadge(person.status, over);
@@ -43,7 +47,15 @@ export default function PersonWeekRow({
                 <div className="flex items-center gap-3">
                     <Initials name={person.name} />
                     <div className="flex min-w-0 flex-col">
-                        <span className="font-medium">{person.name}</span>
+                        <Link
+                            href={show(
+                                { tenant: tenantSlug, employee: person.id },
+                                { query: { week: weekStart } },
+                            )}
+                            className="inline-flex min-h-11 items-center self-start font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-0"
+                        >
+                            {person.name}
+                        </Link>
                         <span className="text-caption text-muted-foreground">
                             {`${person.jobTitle} · ${person.center}${person.active ? '' : ' · Dada de baja'}`}
                         </span>

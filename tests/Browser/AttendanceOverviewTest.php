@@ -112,6 +112,20 @@ it('takes RH from «Sin horario» to that person on the schedules page', functio
         ->assertScript(cspViolations(), '[]');
 });
 
+it('takes RH from a person\'s name to their page, on the same week', function (): void {
+    $url = overviewPanel();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
+
+    visit("{$url}/attendance")
+        ->click('Carla Ruiz')
+        ->waitForText('Últimas 8 semanas')
+        ->assertPathBeginsWith("{$url}/attendance/people/")
+        ->assertQueryStringHas('week', $monday)
+        ->assertSee('Carla Ruiz')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('takes RH to the weeks at risk from what asks for their attention, and to the week before', function (): void {
     $url = overviewPanel();
 

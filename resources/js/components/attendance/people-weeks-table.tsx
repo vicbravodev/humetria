@@ -43,12 +43,14 @@ export default function PeopleWeeksTable({
     searching,
     over,
     canManage,
+    weekStart,
 }: {
     people: Paginated<OverviewPerson>;
     status: OverviewView;
     searching: boolean;
     over: boolean;
     canManage: boolean;
+    weekStart: string;
 }) {
     if (people.total === 0) {
         return (
@@ -82,6 +84,7 @@ export default function PeopleWeeksTable({
                             person={person}
                             over={over}
                             canManage={canManage}
+                            weekStart={weekStart}
                         />
                     ))}
                 </TableBody>
