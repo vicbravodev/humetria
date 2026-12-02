@@ -156,6 +156,8 @@ en el libro (con su nota; no se borra nada). Una vacación aprobada o ya disfrut
 cancela y devuelve sus días; la que empieza antes o ese día y la cruza se acorta hasta la fecha efectiva y devuelve con
 ajustes los días laborables posteriores (primero al periodo más reciente, y los extra antes que los legales). Al liquidar,
 si el saldo de hoy no es el que la baja registró, se liquida igual y se avisa.
+Una vez liquidada, una vacación de esa relación (que empezó a más tardar el día de la baja) ya no se puede cancelar: sus
+días se pagaron y, devueltos, quedarían en un saldo que nadie puede usar. Si hay que corregirla, se corrige el finiquito.
 
 Si la persona regresa: con la baja aún sin liquidar, se toma como una baja deshecha y todo vuelve a valer, también los
 aniversarios del tiempo fuera. Con la baja ya liquidada es un reingreso: los aniversarios que cayeron después de la baja y
@@ -394,6 +396,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-07.** Tras liquidar una baja, RH ya no puede cancelar una vacación de esa relación: devolvía días a
+  periodos ya liquidados y dejaba un saldo huérfano (auditoría).
 
 - **2026-12-01 · C-18.** El plazo de 3 días hábiles se cuenta desde que la solicitud llegó al jefe que la tiene, no desde
   que se pidió: al pasar a otro jefe, ese jefe recibía una solicitud que podía subir a RH al día siguiente (auditoría).
