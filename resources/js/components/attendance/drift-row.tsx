@@ -42,17 +42,21 @@ export default function DriftRow({
                 <span className="text-muted-foreground md:hidden">
                     Pactado{' '}
                 </span>
-                {drift === null ? '—' : duration(drift.planned)}
+                <span className="ph-mask">
+                    {drift === null ? '—' : duration(drift.planned)}
+                </span>
             </TableCell>
             <TableCell className="tabular-nums">
                 <span className="text-muted-foreground md:hidden">
                     Trabaja{' '}
                 </span>
-                {drift === null ? '—' : duration(drift.worked)}
+                <span className="ph-mask">
+                    {drift === null ? '—' : duration(drift.worked)}
+                </span>
             </TableCell>
             <TableCell className="whitespace-normal">
                 {drift !== null && (
-                    <span className="flex flex-col">
+                    <span className="ph-mask flex flex-col">
                         <span className="font-semibold tabular-nums">
                             {differenceText(drift.difference)}
                         </span>

@@ -42,7 +42,7 @@ export default function ScheduleCoverage({
                                     <span className="text-caption text-muted-foreground">
                                         {day.short}
                                     </span>
-                                    <span className="text-lg font-semibold tabular-nums">
+                                    <span className="ph-mask text-lg font-semibold tabular-nums">
                                         {day.count}
                                     </span>
                                 </span>
@@ -52,7 +52,7 @@ export default function ScheduleCoverage({
                     </li>
                 ))}
             </ul>
-            <p className="min-w-52 flex-1 text-sm text-muted-foreground">
+            <p className="ph-mask min-w-52 flex-1 text-sm text-muted-foreground">
                 {tomorrowText(coverage, today)}
             </p>
         </section>

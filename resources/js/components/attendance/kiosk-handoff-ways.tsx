@@ -18,7 +18,8 @@ export default function KioskHandoffWays({
     const address = handoff.codeUrl.replace(/^https?:\/\//u, '');
 
     return (
-        <div className="grid gap-4 sm:grid-cols-2">
+        // The QR and the code are a credential while they live: never in a recording.
+        <div className="ph-mask grid gap-4 sm:grid-cols-2">
             <section className="flex flex-col items-start gap-3 rounded-lg border bg-card p-4">
                 <h3 className="flex items-center gap-2 font-medium">
                     <Camera aria-hidden className="size-4" />

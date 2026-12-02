@@ -50,7 +50,9 @@ export default function CorrectionSupport({
                                 aria-hidden
                                 className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                             />
-                            <span className="text-pretty">{fact.text}</span>
+                            <span className="ph-mask text-pretty">
+                                {fact.text}
+                            </span>
                         </li>
                     );
                 })}

@@ -169,6 +169,15 @@ describe('the page of schedules', function (): void {
                 ->where('people.data.1.drift.difference', -45));
     });
 
+    it('lists nobody on «Desfasados» while nobody drifted', function (): void {
+        scheduled('Ana López');
+        EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $this->actingAs($this->hr);
+
+        $this->get(route('tenant.attendance.schedules.index', ['acme', 'status' => 'drifted']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counts.drifted', 0)->where('people.total', 0)->where('people.data', []));
+    });
+
     it('says how many people with a schedule each weekday expects, Monday first', function (): void {
         scheduled('Ana López');
         scheduled('Bruno Salas', saturday: true);
