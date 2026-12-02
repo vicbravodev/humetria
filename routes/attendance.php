@@ -6,6 +6,7 @@ declare(strict_types=1);
 // Every name starts with tenant.attendance.
 
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
+use App\Modules\Attendance\Http\Controllers\BadgeController;
 use App\Modules\Attendance\Http\Controllers\CenterModeController;
 use App\Modules\Attendance\Http\Controllers\CenterRulesController;
 use App\Modules\Attendance\Http\Controllers\CorrectionController;
@@ -71,6 +72,11 @@ Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [Offli
 Route::get('admin/{tenant:slug}/attendance/people/{employee}', [PersonController::class, 'show'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.people.show');
 // «También marca en»: the centers a person may also mark in besides their base one, up to 3 (criterio 4.2); who manages it only.
 Route::put('admin/{tenant:slug}/attendance/people/{employee}/centers', PersonCentersController::class)->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.people.centers');
+// The badge of a person without a phone, for the center's tablet (criterio 5.5): issue or reissue it (its code flashed once, to
+// be printed), revoke it, clear its PIN. Who manages attendance only, never on one's own record (criterio 5.4).
+Route::post('admin/{tenant:slug}/attendance/people/{employee}/badge', [BadgeController::class, 'issue'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.people.badge.issue');
+Route::delete('admin/{tenant:slug}/attendance/people/{employee}/badge', [BadgeController::class, 'revoke'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.people.badge.revoke');
+Route::delete('admin/{tenant:slug}/attendance/people/{employee}/badge/pin', [BadgeController::class, 'clearPin'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.attendance.people.badge.pin');
 
 // Where one mark was taken, for its map: owner and hr only; each look goes to the audit trail, never the point (criterio 3.4).
 Route::get('admin/{tenant:slug}/attendance/marks/{mark}/location', MarkLocationController::class)->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.marks.location');
