@@ -25,6 +25,7 @@ const context = {
     rpId: 'humetria.test',
     offline: true,
     qrTypes: ['start', 'end'],
+    remote: false,
 };
 
 describe('ticketsIn', () => {
@@ -72,6 +73,20 @@ describe('contextIn', () => {
         );
 
         expect(contextIn({ context: old })?.qrTypes).toEqual([]);
+    });
+
+    it('reads whether the person works remotely, and a context kept before it was known as on site', () => {
+        const old = Object.fromEntries(
+            Object.entries(context).filter(([key]) => key !== 'remote'),
+        );
+
+        expect(
+            contextIn({ context: { ...context, remote: true } })?.remote,
+        ).toBe(true);
+        expect(contextIn({ context: old })?.remote).toBe(false);
+        expect(
+            contextIn({ context: { ...context, remote: 'yes' } })?.remote,
+        ).toBe(false);
     });
 
     it('keeps only the names of marks in the list that asks for the QR', () => {

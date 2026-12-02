@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -68,12 +69,15 @@ final readonly class OfflineTicket
     /**
      * What the phone needs to mark without a connection, besides the tickets: who it is, where it works, which version of
      * the agreement they accepted (null if not the current one), the relying party its passkey signs for, and the only
-     * switch the phone reads (`attendance.offline.enabled`), and the marks that ask this person for the QR (as the page of Marcar says).
+     * switch the phone reads (`attendance.offline.enabled`), the marks that ask this person for the QR (as the page of Marcar says),
+     * and whether they work remotely today, when the phone takes no position (criterio 4.3), as Marcar with a connection.
      *
-     * @return array{tenantId: string, employeeId: string, centerId: string, agreementVersion: int|null, rpId: string, offline: bool, qrTypes: list<string>}
+     * @return array{tenantId: string, employeeId: string, centerId: string, agreementVersion: int|null, rpId: string, offline: bool, qrTypes: list<string>, remote: bool}
      */
     public function context(RosterEntry $person): array
     {
+        $timezone = $this->timezones->forCenter($person->workCenterId);
+
         return [
             'tenantId' => $this->tenant->id(),
             'employeeId' => $person->id,
@@ -82,7 +86,8 @@ final readonly class OfflineTicket
             // The same source as the ceremony that makes the passkeys.
             'rpId' => config()->string('fortify.passkeys.relying_party_id'),
             'offline' => config()->boolean('attendance.offline.enabled'),
-            'qrTypes' => array_map(fn (MarkType $type): string => $type->value, MarkPolicyCheck::qrTypesOf($person, $this->timezones->forCenter($person->workCenterId))),
+            'qrTypes' => array_map(fn (MarkType $type): string => $type->value, MarkPolicyCheck::qrTypesOf($person, $timezone)),
+            'remote' => ScheduleTimeline::of([$person->id])->on($person->id, CarbonImmutable::now($timezone))?->work_mode === WorkMode::Remote,
         ];
     }
 
