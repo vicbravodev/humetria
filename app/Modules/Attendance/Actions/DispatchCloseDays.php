@@ -19,7 +19,8 @@ use Throwable;
 /**
  * Every 15 minutes (routes/console.php): for each work center of each company with a registro whose own clock passed
  * 00:15, claims its close of that local day (LocalRuns) and queues it (CloseCenterDays). A tick missed is made up by the
- * next one that day; one that runs twice queues nothing twice. The server's zone does not matter.
+ * next one that day; one that runs twice queues nothing twice. A close the queue refused, or that failed all its tries, gives
+ * its claim back, so the next tick that day queues it again. The server's zone does not matter.
  */
 final readonly class DispatchCloseDays
 {
@@ -50,7 +51,14 @@ final readonly class DispatchCloseDays
                         $now = CarbonImmutable::now($zone);
 
                         if ($now->hour * 60 + $now->minute >= self::AFTER_MIDNIGHT && LocalRuns::claim(self::TASK, $centerId, $now->toDateString())) {
-                            CloseCenterDays::dispatch($tenantId, $centerId, $now->toDateString());
+                            try {
+                                CloseCenterDays::dispatch($tenantId, $centerId, $now->toDateString());
+                            } catch (Throwable $failure) {
+                                // Not queued: the claim goes back, so the next tick queues it.
+                                LocalRuns::release(self::TASK, $centerId, $now->toDateString());
+
+                                throw $failure;
+                            }
                             $queued++;
                         }
                     }

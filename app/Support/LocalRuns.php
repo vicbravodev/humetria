@@ -19,4 +19,10 @@ final class LocalRuns
         // ponytail: one row per center and day, never pruned; a few thousand a year per company. Prune past a year if it grows.
         return DB::table('local_runs')->insertOrIgnore(['task' => $task, 'scope_id' => $scopeId, 'local_date' => $localDate]) === 1;
     }
+
+    /** Gives a claimed run back, for one that never ran or failed for good: the next tick of that local day claims it again. */
+    public static function release(string $task, string $scopeId, string $localDate): void
+    {
+        DB::table('local_runs')->where(['task' => $task, 'scope_id' => $scopeId, 'local_date' => $localDate])->delete();
+    }
 }
