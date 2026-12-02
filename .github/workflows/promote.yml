@@ -1,0 +1,166 @@
+name: promote
+
+# Pasa a producción la versión que corre en staging, cada noche a las 22:00 de CDMX (04:00 UTC; CDMX no tiene horario de
+# verano). No construye nada: le pone la etiqueta `production` a las mismas imágenes `sha-<commit>` que corrieron en staging
+# y avisa a Dokploy. Si la promoción o la revisión de después fallan, regresa `production` a la versión anterior, marca la
+# rechazada con la etiqueta `rejected` (las noches siguientes no la vuelven a intentar) y termina en rojo (GitHub manda
+# correo). Con PROMOTE_PAUSED=true (variable del repositorio) la corrida nocturna no hace nada.
+# A mano (workflow_dispatch) corre aunque esté en pausa o la versión esté rechazada: sin `sha`, promueve lo de staging; con
+# `sha`, pone esa versión (para regresar a mano a una anterior). Solo promueve commits que ya están en main.
+# Diseño: docs/superpowers/specs/2026-12-01-staging-design.md; manual: docs/operations/despliegue.md.
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit completo a poner en producción (vacío = el que corre en staging)
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+
+# Un grupo propio: GitHub deja una sola corrida pendiente por grupo y cancela la que esperaba, así que compartirlo con
+# deploy.yml podía tirar la promoción de la noche sin aviso. En su lugar, el primer paso espera a que deploy.yml termine.
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.event_name == 'workflow_dispatch' || vars.PROMOTE_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      STAGING_URL: https://staging.humetria.com.mx/
+      PRODUCTION_URL: https://humetria.com.mx/
+      IMAGE: ghcr.io/${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Solo lo que leen los scripts: no tienen dependencias.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/deploy
+            scripts/ssr
+            scripts/synthetic
+            tests/Ssr/fixtures
+
+      # Un deploy a staging a medias cambiaría lo que staging dice que corre. Hasta 30 minutos.
+      - name: Esperar a que termine el deploy a staging
+        run: |
+          for _ in $(seq 60); do
+            pending=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            [ "$pending" = 0 ] && exit 0
+            echo "Hay $pending deploy(s) a staging en curso; espero."
+            sleep 30
+          done
+          echo "El deploy a staging no terminó en 30 minutos: no se promueve." >&2
+          exit 1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Cada sitio dice qué commit corre en <meta name="app-revision"> (resources/views/app.blade.php).
+      - name: Qué corre en cada sitio
+        id: versions
+        env:
+          REQUESTED: ${{ inputs.sha }}
+          NIGHTLY: ${{ github.event_name == 'schedule' }}
+        run: |
+          revision() { curl -fsS "$1" | sed -n 's/.*<meta name="app-revision" content="\([0-9a-f]\{40\}\)".*/\1/p' | head -n 1; }
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest.Digest}}' 2>/dev/null || true; }
+          staging=$(revision "$STAGING_URL" || true)
+          production=$(revision "$PRODUCTION_URL" || true)
+          target=${REQUESTED:-$staging}
+          echo "staging «$staging», producción «$production», a promover «$target»"
+          if ! [[ $target =~ ^[0-9a-f]{40}$ ]]; then
+            echo "No hay una versión válida que promover (¿staging no responde?)." >&2
+            exit 1
+          fi
+          # Sin la versión de producción no hay a dónde regresar: la noche no promueve. A mano con `sha` sí (producción caída o
+          # detenida para restaurar), sin regreso automático.
+          if [ -z "$production" ] && [ -z "$REQUESTED" ]; then
+            echo "No se pudo leer la versión de producción: sin ella no hay a dónde regresar. No se promueve." >&2
+            exit 1
+          fi
+          if [ -z "$production" ]; then
+            echo "::warning::Producción no responde: se pone $target sin regreso automático."
+          fi
+          # Solo lo que ya está en main: un deploy a mano de otra rama a staging no llega a producción.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$target...main" --jq .status || true)
+          if [ "$status" != identical ] && [ "$status" != ahead ]; then
+            echo "El commit $target no está en main («$status»): no se promueve." >&2
+            exit 1
+          fi
+          changed=$([ "$target" != "$production" ] && echo true || echo false)
+          # La noche no vuelve a intentar una versión que ya se regresó; a mano sí se puede.
+          rejected=$(digest "$IMAGE:rejected")
+          if [ "$NIGHTLY" = true ] && [ "$changed" = true ] && [ -n "$rejected" ] && [ "$rejected" = "$(digest "$IMAGE:sha-$target")" ]; then
+            echo "::warning::$target ya se regresó una vez: no se vuelve a promover hasta que staging corra otra versión."
+            changed=false
+          fi
+          {
+            echo "target=$target"
+            echo "previous=$production"
+            echo "from_staging=$([ "$target" = "$staging" ] && echo true || echo false)"
+            echo "changed=$changed"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Revisar staging antes de promover
+        if: steps.versions.outputs.changed == 'true' && steps.versions.outputs.from_staging == 'true'
+        run: node scripts/synthetic/check-landing.mjs --url "$STAGING_URL" --staging --expect-revision ${{ steps.versions.outputs.target }}
+
+      # Sin build: la etiqueta `production` apunta a las mismas imágenes que corrieron en staging. Si algo aquí falla (una
+      # migración que no deja arrancar a `web`, una etiqueta a medias), el regreso de abajo también corre.
+      - name: Promover
+        id: promote
+        if: steps.versions.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          TARGET: ${{ steps.versions.outputs.target }}
+        run: |
+          docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$TARGET"
+          docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$TARGET"
+          scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$TARGET" production
+
+      - name: Comprobar producción
+        id: check
+        if: steps.promote.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision ${{ steps.versions.outputs.target }} --wait 600
+
+      # Regresa a la versión que corría antes, marca la rechazada y termina en rojo, aunque el regreso salga bien: alguien
+      # tiene que verlo. El regreso cambia las imágenes, no deshace migraciones (docs/operations/despliegue.md, «Migraciones»).
+      - name: Regresar a la versión anterior
+        if: always() && steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous != '' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          PREVIOUS: ${{ steps.versions.outputs.previous }}
+          TARGET: ${{ steps.versions.outputs.target }}
+        run: |
+          now=$(curl -fsS "$PRODUCTION_URL" | sed -n 's/.*<meta name="app-revision" content="\([0-9a-f]\{40\}\)".*/\1/p' | head -n 1 || true)
+          if [ "$now" = "$PREVIOUS" ]; then
+            echo "Producción sigue en $PREVIOUS: o HUMETRIA_TAG está fijo en el Environment de Dokploy (bórralo), o los contenedores nuevos no arrancaron." >&2
+          fi
+          docker buildx imagetools create -t "$IMAGE:rejected" "$IMAGE:sha-$TARGET"
+          docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$PREVIOUS"
+          docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$PREVIOUS"
+          scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS" production
+          node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision "$PREVIOUS" --wait 600
+          echo "Producción regresó a $PREVIOUS: la versión $TARGET no pasó. Las noches siguientes no la vuelven a intentar." >&2
+          exit 1
+
+      - name: Fallar sin versión anterior
+        if: always() && steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous == '' && (steps.promote.outcome == 'failure' || steps.check.outcome == 'failure')
+        run: |
+          echo "Producción no respondía antes y ${{ steps.versions.outputs.target }} tampoco pasó: no hay a dónde regresar solo." >&2
+          exit 1

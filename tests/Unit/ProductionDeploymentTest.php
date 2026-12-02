@@ -110,16 +110,17 @@ describe('Dockerfile', function (): void {
 });
 
 describe('compose.production.yaml', function (): void {
-    it('keeps web, horizon and scheduler on the same image tag, the one HUMETRIA_TAG says', function (): void {
+    // Production runs the tag promote.yml moves; staging sets HUMETRIA_TAG=staging, the one deploy.yml moves.
+    it('keeps web, horizon and scheduler on the same image tag, the one HUMETRIA_TAG says, production by default', function (): void {
         foreach (['web', 'horizon', 'scheduler'] as $service) {
             expect(productionService($service)['image'] ?? null)
-                ->toBe('${HUMETRIA_IMAGE:-ghcr.io/vicbravodev/humetria}:${HUMETRIA_TAG:-latest}');
+                ->toBe('${HUMETRIA_IMAGE:-ghcr.io/vicbravodev/humetria}:${HUMETRIA_TAG:-production}');
         }
     });
 
     it('runs the ssr service from its own image, paired by the same tag', function (): void {
         expect(productionService('ssr')['image'] ?? null)
-            ->toBe('${HUMETRIA_SSR_IMAGE:-ghcr.io/vicbravodev/humetria-ssr}:${HUMETRIA_TAG:-latest}');
+            ->toBe('${HUMETRIA_SSR_IMAGE:-ghcr.io/vicbravodev/humetria-ssr}:${HUMETRIA_TAG:-production}');
     });
 
     it('gives ssr no secrets, no ports, no routes, no dependencies and no volumes', function (): void {
@@ -205,7 +206,8 @@ describe('workflows', function (): void {
             expect($with['target'])->toBe($target)
                 ->and($with['push'])->toBeTrue()
                 ->and($with['build-args'])->toBe("GIT_SHA={$sha}")
-                ->and($with['tags'])->toContain("ghcr.io/\${{ github.repository }}{$suffix}:latest")
+                ->and($with['tags'])->toContain("ghcr.io/\${{ github.repository }}{$suffix}:staging")
+                ->and($with['tags'])->not->toContain('latest')
                 ->and($with['tags'])->toContain("ghcr.io/\${{ github.repository }}{$suffix}:sha-{$sha}")
                 ->and($with['cache-from'])->toBe("type=gha,scope={$target}")
                 ->and($with['cache-to'])->toBe("type=gha,mode=min,scope={$target}");
@@ -217,23 +219,40 @@ describe('workflows', function (): void {
     });
 
     it('calls the Dokploy webhook as a push to main and fails when Dokploy does not deploy', function (): void {
-        $redeploy = collect(deploySteps())->firstWhere('name', 'Redeploy en Dokploy');
-
         // An empty POST gets «Branch Not Match» with a 301, which curl -f lets pass: nothing was deployed and the step was green.
-        expect($redeploy['run'])->toContain('X-GitHub-Event: push')
+        expect(deploymentFile('scripts/deploy/redeploy.sh'))->toContain('X-GitHub-Event: push')
             ->toContain('refs/heads/main')
             ->toContain('Compose deployed successfully')
-            ->and($redeploy['env']['DEPLOY_SHA'])->toBe('${{ github.event.workflow_run.head_sha || github.sha }}');
+            ->toContain('set -euo pipefail');
     });
 
-    it('checks the site from outside after the webhook, against the commit just published', function (): void {
+    // Each Dokploy service watches a path no commit touches (.deploy/<environment>), so a push to main deploys nothing by
+    // itself: only the webhook call that says it changed that path does.
+    it('tells Dokploy which environment to deploy through the one path its service watches', function (): void {
+        expect(deploymentFile('scripts/deploy/redeploy.sh'))->toContain('environment=$3')
+            ->toContain('[[ $environment =~ ^(staging|production)$ ]]')
+            ->toContain('\"commits\":[{\"modified\":[\".deploy/$environment\"]}]')
+            ->and(file_exists(dirname(__DIR__, 2).'/.deploy'))->toBeFalse();
+    });
+
+    it('deploys every merge to staging, never to production', function (): void {
+        $redeploy = collect(deploySteps())->firstWhere('name', 'Redeploy en Dokploy');
+        $workflow = deploymentFile('.github/workflows/deploy.yml');
+
+        expect($redeploy['run'])->toBe('scripts/deploy/redeploy.sh "$DOKPLOY_STAGING_WEBHOOK_URL" "$DEPLOY_SHA" staging')
+            ->and($redeploy['env']['DEPLOY_SHA'])->toBe('${{ github.event.workflow_run.head_sha || github.sha }}')
+            ->and($workflow)->not->toContain('secrets.DOKPLOY_WEBHOOK_URL')
+            ->and($workflow)->not->toContain('https://humetria.com.mx/');
+    });
+
+    it('checks staging from outside after the webhook, against the commit just published', function (): void {
         $steps = deploySteps();
         $check = end($steps);
 
-        expect($check['run'])->toContain('node scripts/synthetic/check-landing.mjs')
+        expect($check['run'])->toContain('node scripts/synthetic/check-landing.mjs --url https://staging.humetria.com.mx/ --staging')
             ->toContain('--expect-revision ${{ github.event.workflow_run.head_sha || github.sha }}')
             ->toContain('--wait 600')
-            ->and($check['if'])->toBe("env.DOKPLOY_WEBHOOK_URL != ''");
+            ->and($check['if'])->toBe("env.DOKPLOY_STAGING_WEBHOOK_URL != ''");
     });
 
     it('checks the live site every 15 minutes, and on demand', function (): void {

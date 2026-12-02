@@ -36,6 +36,9 @@ El detalle que no hace falta en cada sesión vive en `docs/` y se lee cuando toc
 - Un cambio que solo trae documentación que nadie lee (`docs/`, `.md` de la raíz) se salta el CI y el deploy
   (`scripts/ci-code-changed.sh`). Un documento que un test o la app leen es código (`docs/normas`, `docs/operations`,
   `CLAUDE.md`…) y va en ese script (`tests/Unit/CiCodeChangedTest.php`); todo job nuevo de `tests.yml` espera a `changes`.
+- **Merge a `main` = staging; producción, cada noche** (22:00 CDMX, `promote.yml`, con regreso automático si falla;
+  `docs/operations/despliegue.md`). El regreso no deshace migraciones: toda migración es compatible hacia atrás, y borrar o
+  renombrar una columna va en dos PRs (dejar de usarla, luego quitarla).
 - **Humi está al corriente.** Un módulo o una función que cambia lo que la empresa tiene, debe o puede consultar no está
   terminado hasta que Humi lo sabe; es parte del entregable, en el mismo PR. Se conecta por los contratos públicos del
   módulo: un lector en `Assistant/Support/Readers` (lo cuenta `GetComplianceOverview`), una herramienta si hace falta
@@ -267,7 +270,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 ## Base de datos y listas
 
-- `Model::shouldBeStrict()` fuera de producción: un N+1 rompe el test; se corrige con `with()`/`load()`.
+- `Model::shouldBeStrict()` fuera de producción y staging: un N+1 rompe el test; se corrige con `with()`/`load()`.
 - Pantallas críticas (avance de campaña, resultados) afirman `$this->expectsDatabaseQueryCount(n)`.
 - Postgres en tests, nunca SQLite. Integridad en la base (FK, `unique`, `check`, `not null`). Varios pasos: `DB::transaction()`.
 - Toda lista de registros se pagina y busca en el servidor (`->paginate()->withQueryString()`, `Paginated<T>`,
@@ -313,7 +316,7 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - "Pídele al usuario que corra la suite" → tests acotados mientras se trabaja; la suite completa la corre el CI.
 - `npm run dev` / `composer run dev` → Vite ya corre en Sail; si falta el manifiesto, `npm run build`.
 - `php artisan …` → los comandos de la app van por `sail artisan …`; los tests corren en local.
-- Laravel Cloud y la skill `deploying-to-cloud` → producción es Dokploy (`docs/operations/ssr.md`).
+- Laravel Cloud y la skill `deploying-to-cloud` → producción y staging son Dokploy (`docs/operations/despliegue.md`).
 - Factories en `database/factories/{Module}/` con `#[UseFactory]`; la configuración de Vite es `vite.config.ts`.
 
 ## Sesiones y agentes

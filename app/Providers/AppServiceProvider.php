@@ -109,15 +109,16 @@ final class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
-        Model::shouldBeStrict(! app()->isProduction());
+        // Staging tries what production will run, so it behaves the same; only indexing stays production-only.
+        $deployed = app()->environment('production', 'staging');
 
-        URL::forceHttps(app()->isProduction());
+        Model::shouldBeStrict(! $deployed);
 
-        DB::prohibitDestructiveCommands(
-            app()->isProduction(),
-        );
+        URL::forceHttps($deployed);
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
+        DB::prohibitDestructiveCommands($deployed);
+
+        Password::defaults(fn (): ?Password => $deployed
             ? Password::min(12)
                 ->mixedCase()
                 ->letters()
