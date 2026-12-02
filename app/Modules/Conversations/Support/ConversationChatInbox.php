@@ -17,6 +17,7 @@ use App\Modules\Messaging\Data\ChatTraffic;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InboundChatMessage;
 use DateTimeInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -50,22 +51,26 @@ final readonly class ConversationChatInbox implements ChatInbox
     /** The files go with the folder of the conversation; the messages, with it (cascade). Throws when the disk keeps them. */
     public function forget(string $e164): int
     {
-        $conversation = Conversation::query()->where('phone', $e164)->first();
+        // Locked, as a file download keeps its file only under the same lock: none lands after the folder went.
+        return DB::transaction(function () use ($e164): int {
+            $conversation = Conversation::query()->where('phone', $e164)->lockForUpdate()->first();
 
-        if ($conversation === null) {
-            return 0;
-        }
+            if ($conversation === null) {
+                return 0;
+            }
 
-        $messages = $conversation->messages()->count();
-        // The disks do not throw: files left behind would outlive the request, so nothing goes and it can be run again.
-        if (! Storage::disk(config()->string('filesystems.conversation_files'))->deleteDirectory($conversation->id)) {
-            throw new RuntimeException('conversation.forget_files_failed');
-        }
+            $messages = $conversation->messages()->count();
 
-        $conversation->delete();
+            // The disks do not throw: files left behind would outlive the request, so nothing goes and it can be run again.
+            if (! Storage::disk(config()->string('filesystems.conversation_files'))->deleteDirectory($conversation->id)) {
+                throw new RuntimeException('conversation.forget_files_failed');
+            }
 
-        Log::info('conversation.forgotten', ['conversation_id' => $conversation->id, 'messages' => $messages]);
+            $conversation->delete();
 
-        return $messages;
+            Log::info('conversation.forgotten', ['conversation_id' => $conversation->id, 'messages' => $messages]);
+
+            return $messages;
+        });
     }
 }

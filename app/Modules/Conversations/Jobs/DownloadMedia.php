@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Conversations\Jobs;
 
 use App\Modules\Conversations\Enums\DownloadStatus;
+use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -23,6 +25,9 @@ final class DownloadMedia implements ShouldQueue
     use Queueable;
 
     public int $tries = 3; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
+    /** Seconds: past the download's own timeout, below its supervisor's 300, so the job ends and cleans up before it is killed. */
+    public int $timeout = 240;
 
     /** @var list<int> seconds before the second and the third attempt */
     public array $backoff = [60, 300];
@@ -85,7 +90,21 @@ final class DownloadMedia implements ShouldQueue
             return;
         }
 
-        $message->update(['file_disk' => $disk, 'file_path' => $path, 'file_size' => $size, 'download_status' => DownloadStatus::Downloaded]);
+        // Under the lock forget() takes too: a conversation forgotten while the file was on its way takes the file with it.
+        $kept = DB::transaction(function () use ($message, $disk, $path, $size): bool {
+            if (Conversation::query()->lockForUpdate()->find($message->conversation_id) === null) {
+                return false;
+            }
+
+            return $message->update(['file_disk' => $disk, 'file_path' => $path, 'file_size' => $size, 'download_status' => DownloadStatus::Downloaded]);
+        });
+
+        if (! $kept) {
+            Storage::disk($disk)->delete($path);
+
+            return;
+        }
+
         Log::info('conversation.file_downloaded', ['conversation_id' => $message->conversation_id, 'message_id' => $message->id]);
     }
 

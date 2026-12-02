@@ -7,6 +7,8 @@ use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Jobs\DownloadMedia;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Support\ConversationChatInbox;
+use App\Modules\Messaging\Contracts\ChatInbox;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
@@ -15,7 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-mutates(DownloadMedia::class);
+mutates(DownloadMedia::class, ConversationChatInbox::class);
 
 beforeEach(function (): void {
     config(['whatsapp.app_secrets' => [META_SECRET], 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
@@ -186,4 +188,29 @@ it('tries again when the disk does not take the file, and never says it was kept
     expect($message->refresh()->download_status)->toBe(DownloadStatus::Pending)
         ->and($message->file_path)->toBeNull()
         ->and(file_exists($file->path))->toBeFalse();
+});
+
+it('leaves no file behind when the conversation is forgotten while its file downloads', function (): void {
+    $message = pendingFile();
+    $file = downloaded();
+    $chat = Mockery::mock(WhatsAppChat::class);
+    $chat->shouldReceive('download')->once()->andReturnUsing(function () use ($message, $file): ChatMediaFile {
+        app(ChatInbox::class)->forget('+528186875767');
+
+        return $file;
+    });
+    app()->instance(WhatsAppChat::class, $chat);
+
+    app()->call([new DownloadMedia($message->id), 'handle']);
+
+    expect(Storage::disk(config()->string('filesystems.conversation_files'))->allFiles())->toBe([])
+        ->and(ConversationMessage::query()->count())->toBe(0)
+        ->and(file_exists($file->path))->toBeFalse();
+});
+
+it('ends a download before its supervisor kills it, and after the download itself times out', function (): void {
+    $timeout = (new DownloadMedia('2b0f1c9e-4c8d-4a5e-9f3a-1d2e3f4a5b6c'))->timeout;
+
+    expect($timeout)->toBeLessThan(config()->integer('horizon.defaults.supervisor-conversations.timeout'))
+        ->and($timeout)->toBeGreaterThan(config()->integer('whatsapp.download_timeout_seconds') + config()->integer('whatsapp.timeout_seconds'));
 });
