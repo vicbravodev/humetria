@@ -12,6 +12,7 @@ const TABS: { status: OverviewView; label: string }[] = [
     { status: 'pending', label: 'Sin confirmar' },
     { status: 'disputed', label: 'Objetadas' },
     { status: 'confirmed', label: 'Confirmadas' },
+    { status: 'away', label: 'Ausentes' },
     { status: 'at_risk', label: 'Topes en riesgo' },
 ];
 
@@ -43,7 +44,13 @@ export default function PeopleWeeks({
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <CountTabs
                     label="Estado de la semana"
-                    tabs={TABS.map((tab) => ({
+                    tabs={TABS.filter(
+                        // Nobody away: no tab of nobody.
+                        (tab) =>
+                            tab.status !== 'away' ||
+                            counts.away > 0 ||
+                            filters.status === 'away',
+                    ).map((tab) => ({
                         label: tab.label,
                         count: counts[tab.status],
                         href: index(tenantSlug, {

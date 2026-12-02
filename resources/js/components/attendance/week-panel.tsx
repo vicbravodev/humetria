@@ -1,4 +1,5 @@
 import WeekPanelBar from '@/components/attendance/week-panel-bar';
+import { weekAnswerParts, weekHoursParts } from '@/lib/attendance/overview';
 import { duration } from '@/lib/attendance/week-text';
 import type { AttendanceOverviewProps } from '@/types';
 
@@ -7,8 +8,11 @@ export default function WeekPanel({
     counts,
     hours,
 }: Pick<AttendanceOverviewProps, 'counts' | 'hours'>) {
-    const { confirmed, disputed, pending, all } = counts;
-    const { ordinaryMinutes, overtimeMinutes } = hours;
+    const answers = weekAnswerParts(counts);
+    const worked = weekHoursParts(hours);
+    const total = worked.reduce((sum, part) => sum + part.value, 0);
+    const read = (parts: { shown: string; name: string }[]) =>
+        parts.map((part) => `${part.shown} ${part.name.toLowerCase()}`);
 
     return (
         <aside
@@ -16,33 +20,11 @@ export default function WeekPanel({
             className="flex min-w-0 flex-col gap-5 card p-6"
         >
             <h2 id="semanas" className="text-card-title">
-                {all === 1
+                {counts.all === 1
                     ? 'Cómo va la semana de 1 persona'
-                    : `Cómo van las ${all} semanas`}
+                    : `Cómo van las ${counts.all} semanas`}
             </h2>
-            <WeekPanelBar
-                label={`${confirmed} confirmadas, ${disputed} objetadas, ${pending} sin confirmar`}
-                parts={[
-                    {
-                        value: confirmed,
-                        tone: 'bg-primary',
-                        name: 'Confirmadas',
-                        shown: `${confirmed}`,
-                    },
-                    {
-                        value: disputed,
-                        tone: 'bg-risk-alto',
-                        name: 'Objetadas',
-                        shown: `${disputed}`,
-                    },
-                    {
-                        value: pending,
-                        tone: 'bg-risk-medio',
-                        name: 'Sin confirmar',
-                        shown: `${pending}`,
-                    },
-                ]}
-            />
+            <WeekPanelBar label={read(answers).join(', ')} parts={answers} />
             <hr />
             <div className="flex flex-col gap-2.5">
                 <span className="text-caption text-muted-foreground">
@@ -50,7 +32,7 @@ export default function WeekPanel({
                 </span>
                 <p className="flex items-baseline gap-2.5">
                     <span className="text-kpi tabular-nums">
-                        {duration(ordinaryMinutes + overtimeMinutes)}
+                        {duration(total)}
                     </span>
                     <span className="text-sm text-muted-foreground">
                         trabajadas
@@ -58,21 +40,8 @@ export default function WeekPanel({
                 </p>
                 <WeekPanelBar
                     inline
-                    label={`${duration(ordinaryMinutes)} ordinarias y ${duration(overtimeMinutes)} extra`}
-                    parts={[
-                        {
-                            value: ordinaryMinutes,
-                            tone: 'bg-primary',
-                            name: 'Ordinarias',
-                            shown: duration(ordinaryMinutes),
-                        },
-                        {
-                            value: overtimeMinutes,
-                            tone: 'bg-risk-medio',
-                            name: 'Extra',
-                            shown: duration(overtimeMinutes),
-                        },
-                    ]}
+                    label={read(worked).join(', ')}
+                    parts={worked}
                 />
             </div>
         </aside>

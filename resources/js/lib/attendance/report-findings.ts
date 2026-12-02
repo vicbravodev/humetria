@@ -73,12 +73,18 @@ export function inspectionFindings(summary: ReportSummary): Finding[] {
 }
 
 /** «96 h ordinarias · 23 h extra»: what the hours worked are made of. */
-export function hoursHint(ordinary: number, overtime: number): string {
-    if (ordinary === 0 && overtime === 0) {
+export function hoursHint(
+    ordinary: number,
+    overtime: number,
+    restDay = 0,
+): string {
+    if (ordinary === 0 && overtime === 0 && restDay === 0) {
         return 'Sin horas trabajadas';
     }
 
-    return `${duration(ordinary)} ordinarias · ${overtime === 0 ? 'sin extra' : `${duration(overtime)} extra`}`;
+    const rest = restDay === 0 ? '' : ` · ${duration(restDay)} en descanso`;
+
+    return `${duration(ordinary)} ordinarias · ${overtime === 0 ? 'sin extra' : `${duration(overtime)} extra`}${rest}`;
 }
 
 /** «5 de 13 días». */

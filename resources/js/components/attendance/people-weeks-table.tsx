@@ -30,6 +30,10 @@ const EMPTY: Record<OverviewView, { title: string; text: string }> = {
         title: 'Aún nadie confirma',
         text: 'Las personas confirman su semana desde «Mi semana» cuando termina el domingo.',
     },
+    away: {
+        title: 'Nadie ausente toda la semana',
+        text: 'Aquí aparece quien estuvo de vacaciones o con permiso y no marcó: no tiene semana que confirmar.',
+    },
     at_risk: {
         title: 'Ninguna semana en riesgo',
         text: 'Nadie rebasó un límite ni se acercó al tope de horas extra esta semana.',

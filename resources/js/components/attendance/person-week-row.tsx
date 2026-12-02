@@ -31,7 +31,11 @@ export default function PersonWeekRow({
 }) {
     const tenantSlug = useTenantSlug();
     const badge = weekBadge(person.status, over);
-    const hours = hoursSplit(person.ordinaryMinutes, person.overtimeMinutes);
+    const hours = hoursSplit(
+        person.ordinaryMinutes,
+        person.overtimeMinutes,
+        person.restDayMinutes,
+    );
     const toSchedule = schedules(tenantSlug, {
         query: { status: 'unscheduled', q: person.name },
     });
@@ -55,9 +59,7 @@ export default function PersonWeekRow({
                     <div className="flex flex-col whitespace-nowrap tabular-nums">
                         <span
                             className={
-                                person.ordinaryMinutes +
-                                    person.overtimeMinutes ===
-                                0
+                                hours.total === 'Sin horas'
                                     ? 'text-muted-foreground'
                                     : 'font-semibold'
                             }
