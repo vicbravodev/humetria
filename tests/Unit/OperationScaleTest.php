@@ -103,10 +103,13 @@ it('marks the proposal of the scenario table with a bar on paper only', function
 it('gives RH example notes in «tú» and with no fixed hour', function (string $path): void {
     preg_match_all('/placeholder="(Por ejemplo:[^"]*)"/', operationSource($path), $found);
 
-    expect($found[1])->not->toBeEmpty()
-        ->each->not->toMatch('/\b\d{1,2}:\d{2}\b/')
-        ->each->not->toMatch('/\b(avise|confirme|llegó|salió|olvidó)\b/iu')
-        ->each->toMatch('/\b(tu|te|tú|avisa|confirma|entraste|olvidaste)\b/iu');
+    expect($found[1])->not->toBeEmpty();
+
+    foreach ($found[1] as $example) {
+        expect($example)->not->toMatch('/\b\d{1,2}:\d{2}\b/')
+            ->not->toMatch('/\b(avise|confirme|llegó|salió|olvidó)\b/iu')
+            ->toMatch('/\b(tu|te|tú|avisa|confirma|entraste|olvidaste)\b/iu');
+    }
 })->with([
     'attendance/correction-reject-dialog.tsx',
     'attendance/offline-incorrect-dialog.tsx',
