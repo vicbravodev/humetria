@@ -189,3 +189,12 @@ export async function askBrowserNotices(): Promise<boolean> {
 
     return Notification.permission === 'granted';
 }
+
+/** Whether the browser tells the person: the unread conversations went up since the console last read them, and they want it. */
+export function noticeRaised(
+    previous: number | null,
+    next: number,
+    wanted: boolean,
+): boolean {
+    return wanted && previous !== null && next > previous;
+}

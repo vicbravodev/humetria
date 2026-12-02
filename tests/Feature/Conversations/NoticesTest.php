@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\ForbidWhileImpersonating;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\Billing\Contracts\MailBag;
 use App\Modules\Conversations\Actions\NotifyTeam;
@@ -13,6 +15,7 @@ use App\Modules\Conversations\Jobs\SendTeamNotices;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Conversations\Notifications\NewConversationMessage;
+use App\Modules\Conversations\Support\ConversationBadgeReader;
 use App\Modules\Demos\Models\DemoRequest;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatStatus;
@@ -25,9 +28,10 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(NotifyTeam::class, SendTeamNotices::class, SaveNotificationPreferences::class);
+mutates(NotifyTeam::class, SendTeamNotices::class, SaveNotificationPreferences::class, ConversationBadgeReader::class);
 
 function noticeChat(): FakeWhatsAppChat
 {
@@ -310,6 +314,41 @@ it('logs the saved notices by their switches, never the phone', function (): voi
     $this->actingAs(superadmin())->put(route('conversations.notices'), ['email' => '1', 'browser' => '1', 'whatsapp' => '1', 'whatsapp_phone' => '+525512345678']);
 
     expect(implode("\n", $lines))->toContain('conversation.notices_saved')->not->toContain('5512345678');
+});
+
+/** The console's poll of the menu's count and whether to tell it in the browser, from any page of the console. */
+function noticePoll(string $only = 'conversations,conversationNotices'): array
+{
+    return ['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()), Header::PARTIAL_COMPONENT => 'demos/index', Header::PARTIAL_ONLY => $only];
+}
+
+it('tells the console\'s poll, from the shared props alone, the count and whether this person wants it told in the browser', function (): void {
+    $admin = superadmin();
+    $quiet = support();
+    StaffNotificationPreference::factory()->create(['user_id' => $quiet->id, 'browser' => false]);
+    $conversation = noticed(attributes: ['unread_count' => 2]);
+
+    $this->actingAs($admin)->get(route('demo-requests.index'), noticePoll())
+        ->assertOk()
+        ->assertJsonPath('props.conversations', ['unread' => 1])
+        ->assertJsonPath('props.conversationNotices', ['browser' => true])
+        ->assertJsonMissingPath('props.requests');
+    $this->actingAs($quiet)->get(route('conversations.index', ['c' => $conversation->id]), [...noticePoll('conversationNotices,conversations'), Header::PARTIAL_COMPONENT => 'conversations/index'])
+        ->assertJsonPath('props.conversationNotices', ['browser' => false]);
+
+    expect(AuditEntry::query()->where('event', 'conversation.opened')->count())->toBe(0);
+});
+
+it('asks nothing of the notices with a page: only the poll does', function (): void {
+    $page = $this->actingAs(superadmin())->get(route('demo-requests.index'))->viewData('page');
+
+    expect($page['props'])->not->toHaveKey('conversationNotices');
+});
+
+it('answers the poll with the page itself when it asks for anything beyond the conversations', function (): void {
+    $this->actingAs(superadmin())->get(route('conversations.index'), [...noticePoll('conversationNotices,inbox'), Header::PARTIAL_COMPONENT => 'conversations/index'])
+        ->assertJsonPath('component', 'conversations/index')
+        ->assertJsonPath('props.inbox.total', 0);
 });
 
 function sendNotices(string $conversationId): void

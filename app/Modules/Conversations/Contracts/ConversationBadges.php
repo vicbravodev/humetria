@@ -27,4 +27,7 @@ interface ConversationBadges
 
     /** How many conversations have messages nobody of the staff has read: the count of the menu. */
     public function unreadTotal(): int;
+
+    /** Whether this person wants the console, while open, to tell them in the browser when the count goes up: yes by default. */
+    public function browserNotices(int $userId): bool;
 }

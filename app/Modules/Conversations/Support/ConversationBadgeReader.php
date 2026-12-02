@@ -7,6 +7,7 @@ namespace App\Modules\Conversations\Support;
 use App\Modules\Conversations\Contracts\ConversationBadges;
 use App\Modules\Conversations\Data\ConversationBadge;
 use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\StaffNotificationPreference;
 
 final readonly class ConversationBadgeReader implements ConversationBadges
 {
@@ -54,5 +55,11 @@ final readonly class ConversationBadgeReader implements ConversationBadges
     public function unreadTotal(): int
     {
         return Conversation::query()->where('unread_count', '>', 0)->count();
+    }
+
+    public function browserNotices(int $userId): bool
+    {
+        // Without a row, the default: on.
+        return ! StaffNotificationPreference::query()->where('user_id', $userId)->where('browser', false)->exists();
     }
 }

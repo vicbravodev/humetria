@@ -36,6 +36,9 @@ final class HandleInertiaRequests extends Middleware
     /** The shared prop, and its deferred group, of the unread conversations. */
     public const string CONVERSATIONS = 'conversations';
 
+    /** Whether the console tells the person in the browser when that count goes up: only its poll asks for it, beside the count. */
+    public const string CONVERSATION_NOTICES = 'conversationNotices';
+
     /** Its group while WhatsApp is off: the entry is not promised before the count says some conversation is there to read. */
     public const string CONVERSATIONS_HISTORY = 'conversations-history';
 
@@ -63,11 +66,28 @@ final class HandleInertiaRequests extends Middleware
     {
         return $request->isMethod('GET')
             && $request->inertia()
-            && $request->header(Header::PARTIAL_ONLY) === self::CONVERSATIONS
+            && $this->asksOnlyConversations($request)
             && is_string($request->header(Header::PARTIAL_COMPONENT))
             // It runs before the route's middleware: it asks the verified email the console's routes ask.
             && $request->user()?->hasVerifiedEmail() === true
             && $this->attendsConversations($request);
+    }
+
+    /** @return array<string, mixed> the menu's count, after the page, and whether to tell it in the browser, only when asked */
+    private function conversations(?User $user): array
+    {
+        return [
+            self::CONVERSATIONS => $this->unreadConversations(),
+            self::CONVERSATION_NOTICES => Inertia::optional(fn (): array => ['browser' => $user !== null && app(ConversationBadges::class)->browserNotices($user->id)]),
+        ];
+    }
+
+    /** The count, alone or with the browser's notices (the console's poll): never anything of the page itself. */
+    private function asksOnlyConversations(Request $request): bool
+    {
+        $only = explode(',', (string) $request->header(Header::PARTIAL_ONLY, ''));
+
+        return in_array(self::CONVERSATIONS, $only, true) && array_diff($only, [self::CONVERSATIONS, self::CONVERSATION_NOTICES]) === [];
     }
 
     private function unreadConversations(): DeferProp
@@ -145,7 +165,7 @@ final class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // How many conversations of WhatsApp wait unread, for the console's menu: only to whoever attends them, after the page.
             // While WhatsApp is off, the entry stays only for conversations already held: null, and no entry, without them.
-            ...($this->attendsConversations($request) ? [self::CONVERSATIONS => $this->unreadConversations()] : []),
+            ...($this->attendsConversations($request) ? $this->conversations($request->user()) : []),
         ];
     }
 
