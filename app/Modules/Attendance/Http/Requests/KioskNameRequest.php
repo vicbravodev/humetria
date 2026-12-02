@@ -6,7 +6,7 @@ namespace App\Modules\Attendance\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Another name for a QR screen. */
+/** Another name for a QR screen and, when sent, whether it takes marks with a badge and a PIN. */
 final class KioskNameRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,6 +19,6 @@ final class KioskNameRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['name' => ['required', 'string', 'max:60']];
+        return ['name' => ['required', 'string', 'max:60'], 'may_punch' => ['sometimes', 'boolean']];
     }
 }

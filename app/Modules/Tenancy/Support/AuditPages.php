@@ -214,6 +214,8 @@ final class AuditPages
         'with_link' => 'Con enlace', // @pest-mutate-ignore: RemoveArrayItem
         'keys_revoked' => 'Llaves revocadas', // @pest-mutate-ignore: RemoveArrayItem
         'device_keys_revoked' => 'Llaves del teléfono revocadas', // @pest-mutate-ignore: RemoveArrayItem
+        'badges_revoked' => 'Gafetes revocados', // @pest-mutate-ignore: RemoveArrayItem
+        'may_punch' => 'Marca con gafete y PIN', // @pest-mutate-ignore: RemoveArrayItem
         'replaced_id' => 'Llave reemplazada', // @pest-mutate-ignore: RemoveArrayItem
         'with_key' => 'Con llave', // @pest-mutate-ignore: RemoveArrayItem
         'from_manager_id' => 'Jefe anterior', // @pest-mutate-ignore: RemoveArrayItem

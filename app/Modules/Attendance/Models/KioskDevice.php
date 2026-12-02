@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The QR screen of a work center: a fixed tablet whose token (shown once to RH, only its hash kept) authorizes it to show
- * the center's rotating code. Not a person's device: a person marks with their key (WorkerAccess).
+ * the center's rotating code. Not a person's device: a person marks with their key (WorkerAccess), or, on a screen RH allowed
+ * (`may_punch`), with their badge and PIN at it (criterio 4.2).
  *
  * @property string $id
  * @property string $tenant_id
@@ -29,10 +30,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $code_hash The HMAC of the six digits a tablet without a camera may type instead of opening the link.
  * @property CarbonImmutable|null $code_expires_at
  * @property int $code_tries The tries its company spent while the code waits, right or wrong.
+ * @property bool $may_punch Whether RH lets it take marks with a badge and a PIN (criterio 4.2); off by default.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'work_center_id', 'name', 'token_hash', 'activated_at', 'last_seen_at', 'revoked_at', 'code_hash', 'code_expires_at', 'code_tries'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['tenant_id', 'work_center_id', 'name', 'token_hash', 'activated_at', 'last_seen_at', 'revoked_at', 'code_hash', 'code_expires_at', 'code_tries', 'may_punch'])] // @pest-mutate-ignore: RemoveArrayItem
 #[Table('attendance_kiosk_devices')]
 #[UseFactory(KioskDeviceFactory::class)]
 final class KioskDevice extends Model
@@ -68,6 +70,6 @@ final class KioskDevice extends Model
      */
     protected function casts(): array
     {
-        return ['activated_at' => 'immutable_datetime', 'last_seen_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'code_expires_at' => 'immutable_datetime', 'code_tries' => 'integer'];
+        return ['activated_at' => 'immutable_datetime', 'last_seen_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'code_expires_at' => 'immutable_datetime', 'code_tries' => 'integer', 'may_punch' => 'boolean'];
     }
 }

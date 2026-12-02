@@ -45,6 +45,33 @@ describe('the panel', function (): void {
             ->and(KioskDevice::query()->sole())->work_center_id->toBe($this->center->id)->token_hash->toBe(hash('sha256', $token))->name->toBe('Entrada principal');
     });
 
+    it('lets RH allow a new screen to take marks with a badge and a PIN, off unless asked (criterio 4.2)', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->post(route('tenant.attendance.kiosks.store', $this->tenant->slug), ['work_center_id' => $this->center->id, 'name' => 'Entrada', 'may_punch' => true])->assertSessionHasNoErrors();
+        $this->post(route('tenant.attendance.kiosks.store', $this->tenant->slug), ['work_center_id' => $this->center->id, 'name' => 'Comedor'])->assertSessionHasNoErrors();
+        $this->post(route('tenant.attendance.kiosks.store', $this->tenant->slug), ['work_center_id' => $this->center->id, 'name' => 'Andén', 'may_punch' => 'quizá'])->assertSessionHasErrors('may_punch');
+
+        expect(KioskDevice::query()->where('name', 'Entrada')->sole()->may_punch)->toBeTrue()
+            ->and(KioskDevice::query()->where('name', 'Comedor')->sole()->may_punch)->toBeFalse()
+            ->and(KioskDevice::query()->count())->toBe(2);
+    });
+
+    it('lets RH turn marking with a badge and a PIN on and off for a screen when editing it', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+        kioskToken();
+        $kiosk = KioskDevice::query()->sole();
+
+        $this->patch(route('tenant.attendance.kiosks.update', [$this->tenant->slug, $kiosk->id]), ['name' => 'Entrada', 'may_punch' => true])->assertSessionHasNoErrors();
+        expect($kiosk->fresh()?->may_punch)->toBeTrue();
+
+        $this->patch(route('tenant.attendance.kiosks.update', [$this->tenant->slug, $kiosk->id]), ['name' => 'Entrada'])->assertSessionHasNoErrors();
+        expect($kiosk->fresh()?->may_punch)->toBeTrue();
+
+        $this->patch(route('tenant.attendance.kiosks.update', [$this->tenant->slug, $kiosk->id]), ['name' => 'Entrada', 'may_punch' => false])->assertSessionHasNoErrors();
+        expect($kiosk->fresh()?->may_punch)->toBeFalse();
+    });
+
     it('answers 404 for an archived center and asks for a center', function (): void {
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
         $archived = WorkCenterFactory::new()->archived()->createOne(['tenant_id' => $this->tenant->id]);

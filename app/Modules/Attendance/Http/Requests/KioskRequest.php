@@ -6,7 +6,7 @@ namespace App\Modules\Attendance\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** A new QR screen: the work center it shows the code of, and its name. */
+/** A new QR screen: the work center it shows the code of, its name, and whether it takes marks with a badge and a PIN. */
 final class KioskRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,6 +19,6 @@ final class KioskRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['work_center_id' => ['required', 'uuid'], 'name' => ['required', 'string', 'max:60']];
+        return ['work_center_id' => ['required', 'uuid'], 'name' => ['required', 'string', 'max:60'], 'may_punch' => ['sometimes', 'boolean']];
     }
 }

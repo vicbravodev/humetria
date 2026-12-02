@@ -214,6 +214,37 @@ describe('the name of a screen', function (): void {
             ->and(AuditEntry::query()->get()->toJson())->not->toContain($token)->not->toContain($kiosk->token_hash);
     });
 
+    it('issues a screen that takes no marks unless RH allows it, and says so to the audit trail', function (): void {
+        resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
+        resolve(IssueKioskDevice::class)->handle($this->center->id, 'Comedor', mayPunch: true);
+
+        expect(KioskDevice::query()->where('name', 'Entrada')->sole()->may_punch)->toBeFalse()
+            ->and(KioskDevice::query()->where('name', 'Comedor')->sole()->may_punch)->toBeTrue()
+            ->and(AuditEntry::query()->where('event', 'attendance.kiosk_issued')->pluck('metadata')->all())->toEqualCanonicalizing([
+                ['work_center_id' => $this->center->id],
+                ['work_center_id' => $this->center->id, 'may_punch' => true],
+            ]);
+    });
+
+    it('turns marking with a badge and a PIN on and off for a screen, to the audit trail only when it changes', function (): void {
+        resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
+        $kiosk = KioskDevice::query()->sole();
+        Log::spy();
+
+        resolve(RenameKioskDevice::class)->handle($kiosk->id, 'Entrada', true);
+        resolve(RenameKioskDevice::class)->handle($kiosk->id, 'Entrada', true);
+        resolve(RenameKioskDevice::class)->handle($kiosk->id, 'Entrada', null);
+        resolve(RenameKioskDevice::class)->handle($kiosk->id, 'Entrada', false);
+
+        expect($kiosk->fresh()?->may_punch)->toBeFalse()
+            ->and(AuditEntry::query()->where('event', 'attendance.kiosk_punch_changed')->orderBy('id')->pluck('metadata')->all())->toEqual([
+                ['work_center_id' => $this->center->id, 'may_punch' => true],
+                ['work_center_id' => $this->center->id, 'may_punch' => false],
+            ]);
+        Log::shouldHaveReceived('info')->with('attendance.kiosk_punch_changed', ['kiosk_id' => $kiosk->id, 'may_punch' => true])->once();
+        Log::shouldHaveReceived('info')->with('attendance.kiosk_punch_changed', ['kiosk_id' => $kiosk->id, 'may_punch' => false])->once();
+    });
+
     it('does not rename a screen of another company', function (): void {
         $other = KioskDevice::factory()->create(['tenant_id' => Tenant::factory()->create()->id, 'name' => 'Suya']);
 

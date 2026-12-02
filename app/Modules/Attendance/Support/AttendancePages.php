@@ -312,10 +312,10 @@ final readonly class AttendancePages
     }
 
     /**
-     * A center's QR screens, with their names, the ones not revoked first, newest first: «issued» until one shows the code (a screen opened but
+     * A center's QR screens, with their names and whether they take marks with a badge and a PIN, the ones not revoked first, newest first: «issued» until one shows the code (a screen opened but
      * never seen may have been opened by a link preview), «active» once seen, «revoked». Local times; never a token.
      *
-     * @return LengthAwarePaginator<int, array{id: string, name: string, state: string, issuedAt: string, lastSeenAt: string|null, revokedAt: string|null}>
+     * @return LengthAwarePaginator<int, array{id: string, name: string, state: string, issuedAt: string, lastSeenAt: string|null, revokedAt: string|null, mayPunch: bool}>
      */
     private function kiosks(string $centerId, string $zone): LengthAwarePaginator
     {
@@ -323,7 +323,7 @@ final readonly class AttendancePages
 
         return KioskDevice::query()->where('work_center_id', $centerId)
             ->orderByRaw('revoked_at is not null')->orderByDesc('created_at')->orderBy('id')
-            ->paginate(self::PER_PAGE, ['id', 'name', 'created_at', 'last_seen_at', 'revoked_at'], 'kiosks')->withQueryString()
+            ->paginate(self::PER_PAGE, ['id', 'name', 'created_at', 'last_seen_at', 'revoked_at', 'may_punch'], 'kiosks')->withQueryString()
             ->through(fn (KioskDevice $kiosk): array => [
                 'id' => $kiosk->id,
                 'name' => $kiosk->name,
@@ -335,6 +335,8 @@ final readonly class AttendancePages
                 'issuedAt' => $kiosk->created_at->setTimezone($zone)->format('Y-m-d H:i'),
                 'lastSeenAt' => $local($kiosk->last_seen_at),
                 'revokedAt' => $local($kiosk->revoked_at),
+                // «Permitir marcar aquí con gafete y PIN» (criterio 4.2).
+                'mayPunch' => $kiosk->may_punch,
             ]);
     }
 

@@ -7,6 +7,8 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.week_confirmed': 'Semana de asistencia confirmada',
     'attendance.kiosk_renamed': 'Quiosco de asistencia renombrado',
     'attendance.kiosk_issued': 'Quiosco de asistencia emitido',
+    'attendance.kiosk_punch_changed':
+        'Marcar con gafete y PIN en una pantalla, cambiado',
     'attendance.policy_saved': 'Política de asistencia guardada',
     'attendance.correction_resolved': 'Corrección de asistencia resuelta',
     'attendance.mark_corrected': 'Marca de asistencia corregida',

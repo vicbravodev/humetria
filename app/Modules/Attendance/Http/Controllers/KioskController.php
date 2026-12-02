@@ -48,7 +48,7 @@ final class KioskController
     public function store(KioskRequest $request, mixed $tenant, IssueKioskDevice $issue): RedirectResponse
     {
         try {
-            $token = $issue->handle($request->string('work_center_id')->toString(), $request->string('name')->toString());
+            $token = $issue->handle($request->string('work_center_id')->toString(), $request->string('name')->toString(), $request->boolean('may_punch'));
         } catch (WorkCenterNotAvailable) {
             abort(404);
         }
@@ -75,7 +75,7 @@ final class KioskController
 
     public function update(KioskNameRequest $request, mixed $tenant, string $kiosk, RenameKioskDevice $rename): RedirectResponse
     {
-        $rename->handle($kiosk, $request->string('name')->toString());
+        $rename->handle($kiosk, $request->string('name')->toString(), $request->has('may_punch') ? $request->boolean('may_punch') : null);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pantalla renombrada.']);
 
         return back();
