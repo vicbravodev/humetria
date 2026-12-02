@@ -144,16 +144,48 @@ it('keeps the audit entry of a download cut off halfway', function (): void {
     expect(AuditEntry::query()->where('event', 'attendance.report_exported')->sole()->metadata)->toEqual(['action' => 'export', 'work_center_id' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31', 'format' => 'csv']);
 });
 
-it('writes a view of a center\'s report on its first page with no search, never on the next ones, a search, a filter or before a center', function (): void {
-    $this->get(route('tenant.attendance.report', ['acme', ...$this->period]))->assertOk();
+// Changed by decision (hallazgo M5, 2026-12-01): before, only the first page with no search or filter was a view, so a report
+// opened on page 2, with a search or with a filter left no trail. Now any of them is the view, once per person, center and
+// period every 30 minutes, so turning its pages or filtering it does not write it again.
+it('writes one view per person, center and period, whatever page, search or filter opens it, and none before a center', function (): void {
+    $view = ['action' => 'view', 'work_center_id' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31', 'rows' => 2, 'format' => 'page'];
+
     $this->get(route('tenant.attendance.report', ['acme', ...$this->period, 'q' => 'ana']))->assertOk();
+    $this->get(route('tenant.attendance.report', ['acme', ...$this->period]))->assertOk();
     $this->get(route('tenant.attendance.report', ['acme', ...$this->period, 'show' => 'flagged']))->assertOk();
     $this->get(route('tenant.attendance.report', ['acme', ...$this->period, 'page' => 2]))->assertOk();
     $this->get(route('tenant.attendance.report', ['acme']))->assertOk();
+    // Another period of the same center is another report.
+    $this->get(route('tenant.attendance.report', ['acme', ...$this->period, 'from' => '2027-01-26']))->assertOk();
+    // Someone else who opens the same report is another view.
+    $this->actingAs(memberOf($this->tenant, TenantRole::Owner))->get(route('tenant.attendance.report', ['acme', ...$this->period, 'page' => 2]))->assertOk();
 
     expect(AuditEntry::query()->where('event', 'attendance.report_exported')->orderBy('id')->pluck('metadata')->all())->toEqual([
-        ['action' => 'view', 'work_center_id' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31', 'rows' => 2, 'format' => 'page'],
-    ]);
+        $view, [...$view, 'from' => '2027-01-26'], $view,
+    ])->and(AuditEntry::query()->where('event', 'attendance.report_exported')->get()->toJson())->not->toContain('ana');
+});
+
+it('writes the view of a report opened cold on its second page or with a filter', function (string $key, string|int $value): void {
+    $this->get(route('tenant.attendance.report', ['acme', ...$this->period, $key => $value]))->assertOk();
+
+    expect(AuditEntry::query()->where('event', 'attendance.report_exported')->sole()->metadata)
+        ->toEqual(['action' => 'view', 'work_center_id' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31', 'rows' => 2, 'format' => 'page']);
+})->with([
+    'page 2' => ['page', 2],
+    'a search' => ['q', 'López'],
+    'flagged' => ['show', 'flagged'],
+    'unconfirmed' => ['show', 'unconfirmed'],
+]);
+
+it('writes the same report again once 30 minutes went by since its last view, not a minute earlier', function (): void {
+    $this->get(route('tenant.attendance.report', ['acme', ...$this->period]))->assertOk();
+    $this->travel(29)->minutes();
+    $this->get(route('tenant.attendance.report', ['acme', ...$this->period, 'page' => 2]))->assertOk();
+    expect(AuditEntry::query()->where('event', 'attendance.report_exported')->count())->toBe(1);
+
+    $this->travel(2)->minutes();
+    $this->get(route('tenant.attendance.report', ['acme', ...$this->period, 'page' => 2]))->assertOk();
+    expect(AuditEntry::query()->where('event', 'attendance.report_exported')->count())->toBe(2);
 });
 
 it('writes nothing for a request it refuses', function (): void {
