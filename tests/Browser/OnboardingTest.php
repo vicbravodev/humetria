@@ -163,6 +163,25 @@ it('says in the window why a document was rejected', function () use ($painted):
         ->assertSeeIn('[role="dialog"]', RejectionReason::Illegible->label().': Está cortada');
 });
 
+it('enlarges the photo inside the window with a click, and fits it again', function (bool $mobile) use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png');
+    $wider = '() => { const photo = document.querySelector("[role=dialog] img"); return photo.offsetWidth > photo.closest("[data-photo]").clientWidth * 2; }';
+
+    $page = visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}", mobile: $mobile)
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertScript($painted, true)
+        ->assertScript($wider, false)
+        ->click('[aria-label="Ampliar la foto"]')
+        ->assertScript($wider, true)
+        ->assertSee('Ajustar');
+    pageIsHealthy($page, $mobile);
+    $page->click('[aria-label="Ajustar la foto"]')->assertScript($wider, false);
+
+    // Looking closer is the same view: nothing is loaded again.
+    expect(AuditEntry::query()->where('event', 'onboarding.document_viewed')->count())->toBe(1);
+})->with(['desktop' => false, 'phone' => true]);
+
 it('keeps the actions of a dialog flush with its bottom edge on a phone', function (): void {
     $page = visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}", mobile: true)
         ->press('Rechazar')

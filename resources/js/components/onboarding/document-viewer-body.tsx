@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import DocumentViewerFallback from '@/components/onboarding/document-viewer-fallback';
+import DocumentViewerPhoto from '@/components/onboarding/document-viewer-photo';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { viewerBody } from '@/lib/hiring/onboarding-files';
 import type { OnboardingDocumentRow } from '@/types';
@@ -27,10 +28,9 @@ export default function DocumentViewerBody({
                 <iframe src={url} title={name} className="size-full" />
             )}
             {body === 'image' && !failed && (
-                <img
-                    src={url}
-                    alt={name}
-                    className="size-full object-contain"
+                <DocumentViewerPhoto
+                    name={name}
+                    url={url}
                     onError={() => setFailed(true)}
                 />
             )}
