@@ -50,6 +50,8 @@ export type ReportMark = {
     /** Whether it read the center's code and where it fell against the zones; null for a mark RH made. Never the point. */
     qr?: MarkQr | null;
     location?: MarkPlace | null;
+    /** The center enabled for the person where it was taken, only on a visit (criterio 6.1). */
+    visit?: string;
 };
 
 /** A person with days in the report's period, each of them. */

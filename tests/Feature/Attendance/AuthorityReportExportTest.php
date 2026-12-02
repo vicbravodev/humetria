@@ -129,6 +129,18 @@ describe('the file', function (): void {
             ->and($lines[2])->toContain(',Básica,')->toEndWith(',Marcó sin conexión (firmó con su llave de acceso); Marca sin conexión verificada por RH,,Verificada (08:00),Miembro hr,2027-01-06 10:30');
     });
 
+    it('says in the «Avisos» column which center a day was visited, in the base center\'s file (criterio 6.1)', function (): void {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start,
+            'visit_center_id' => WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana'])->id,
+            'marked_at' => CarbonImmutable::parse('2027-01-05 08:00', 'America/Mexico_City')->utc(),
+        ]);
+        csvMark($this->ana, MarkType::End, '2027-01-05 16:00');
+        $this->actingAs($this->hr);
+
+        expect(explode("\n", $this->get(exportUrl(plantWeek($this)))->streamedContent())[1])->toContain(',De visita en Oficinas Tijuana,');
+    });
+
     // Decisión del dueño, 2026-11-24: who reviewed each mark made without a connection, and when, goes in the file too.
     it('says who reviewed each mark made without a connection, what they decided and when, in three columns of their own', function (): void {
         $first = OfflineDeliveries::accepted($this->ana, '2027-01-05 08:00', qr: true);

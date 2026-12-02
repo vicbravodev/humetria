@@ -25,3 +25,10 @@ it('says opening the report goes to the audit trail with any page, search or fil
     expect($text)->not->toContain('primera página')
         ->toContain('con cualquier página, búsqueda o filtro, una vez cada 30 minutos');
 });
+
+it('says a visit to a center enabled for the person informs, and that the whole week goes in the base center (criterio 6.1, v0.13)', function (): void {
+    $text = preg_replace('/\s+/', ' ', legendSources());
+
+    expect(substr_count($text, '«De visita en …» es una marca hecha en otro centro habilitado para la persona'))->toBe(2)
+        ->and(substr_count($text, 'su semana completa va en el reporte de su centro base'))->toBe(2);
+});

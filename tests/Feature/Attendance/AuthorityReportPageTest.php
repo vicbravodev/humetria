@@ -208,6 +208,23 @@ describe('the page', function (): void {
             ->where('people.data.0.days.0.evidence', 'Fuerte'));
     });
 
+    it('does not count a person who only visited another center as one with warnings, and names the center on each mark of the visit', function (): void {
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+        foreach ([[MarkType::Start, '2027-01-26 08:00', $tijuana->id], [MarkType::End, '2027-01-26 16:00', null]] as [$type, $local, $visit]) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+                'visit_center_id' => $visit, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+            ]);
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.flaggedPeople', 0)
+            ->where('people.data.0.days.0.flags', ['De visita en Oficinas Tijuana'])
+            ->where('people.data.0.days.0.marks.0.visit', 'Oficinas Tijuana')
+            ->missing('people.data.0.days.0.marks.1.visit'));
+    });
+
     it('shows the center\'s period: its figures, the people page by page with their days, and the link to the CSV', function (): void {
         $first = pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 18:00');
         $corrected = pageDay($this->ana, '2027-01-27 08:20', '2027-01-27 16:00');

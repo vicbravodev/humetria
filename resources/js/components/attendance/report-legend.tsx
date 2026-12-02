@@ -23,6 +23,9 @@ const EVIDENCE = [
 const OFFLINE_NOTE =
     'Una marca sin conexión se hizo sin conexión y llegó después. Cuenta a la hora que declaró la persona, acotada por lo que el servidor comprueba (su boleto, sus otras marcas y la hora en que llegó); si pasaron más de 4 h entre su boleto y su llegada queda señalada para que RH la revise primero. Con el QR del centro, reciente, se sabe además que no fue antes de ese código (evidencia media); sin QR, la evidencia es básica. RH la verifica.';
 
+const VISIT_NOTE =
+    '«De visita en …» es una marca hecha en otro centro habilitado para la persona. Informa; no es un aviso. De quien marca en varios centros, su semana completa va en el reporte de su centro base, a la hora de ese centro, y no aparece en el del centro que visitó.';
+
 /** How to read the report: what it holds, how its hours are split and what is left out. */
 export default function ReportLegend({
     generatedAt,
@@ -88,6 +91,7 @@ export default function ReportLegend({
                     ahí no se pide zona ni QR y se guarda la ubicación de cada
                     marca. Informa; no es un aviso.
                 </li>
+                <li>{VISIT_NOTE}</li>
                 <li>{OFFLINE_NOTE}</li>
                 <li>
                     Las horas se reparten con el horario vigente de cada persona
@@ -113,7 +117,7 @@ export default function ReportLegend({
                 <p className="text-caption">
                     Generado el {generatedAt.local} ({timezone.label}),{' '}
                     {generatedAt.utc} UTC. Cada hora va en la zona del lugar
-                    donde se marcó.
+                    donde se marcó; la de una visita, en la de su centro base.
                 </p>
             )}
         </section>

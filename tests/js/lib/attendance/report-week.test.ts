@@ -144,6 +144,22 @@ describe('reportTrack', () => {
         expect(track.scheduledStart).toBeNull();
     });
 
+    it('names the center of a mark taken on a visit', () => {
+        const track = reportTrack(
+            day({
+                marks: [
+                    { ...mark('start', '08:00'), visit: 'Oficinas Tijuana' },
+                    mark('end', '16:00'),
+                ],
+            }),
+        );
+
+        expect(track.marks.map((each) => each.label)).toEqual([
+            'Entrada de visita en Oficinas Tijuana',
+            'Salida',
+        ]);
+    });
+
     it('is serious past twelve hours and running only while the day is «En curso»', () => {
         expect(reportTrack(day({ workedMinutes: 721 })).overTwelve).toBe(true);
         expect(reportTrack(day({ flags: ['En curso'] })).open).toBe('running');

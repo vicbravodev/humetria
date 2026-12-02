@@ -104,6 +104,20 @@ describe('personNotices', () => {
         expect(notices).toEqual(['Sin marca de fin', 'Más de 12 h']);
     });
 
+    it('leaves out «De visita en …»: marking in a center enabled for the person informs, whatever the center', () => {
+        expect(isWarning('De visita en Oficinas Tijuana')).toBe(false);
+        expect(
+            personNotices([
+                day({
+                    flags: [
+                        'De visita en Planta Sur y Oficinas',
+                        'Sin marca de fin',
+                    ],
+                }),
+            ]),
+        ).toEqual(['Sin marca de fin']);
+    });
+
     it('has none for a person without flags', () => {
         expect(personNotices([day()])).toEqual([]);
     });

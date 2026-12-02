@@ -66,6 +66,18 @@ it('prints every person of the center, not only the first page of the screen', f
         ->assertSee('31 personas');
 });
 
+it('says on the sheet which center a day was visited (criterio 6.1)', function (): void {
+    $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana']);
+    foreach ([[MarkType::Start, '2027-01-26 08:00'], [MarkType::End, '2027-01-26 16:00']] as [$type, $local]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+            'visit_center_id' => $offices->id, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+        ]);
+    }
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertOk()->assertSee('De visita en Oficinas Tijuana');
+});
+
 it('writes who took the sheet to the audit trail', function (): void {
     $this->actingAs($this->hr)->get(printUrl($this))->assertOk();
 

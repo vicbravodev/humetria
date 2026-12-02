@@ -14,6 +14,7 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Tenancy\Contracts\Timezones;
+use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
 
@@ -33,8 +34,9 @@ final readonly class ReportPages
         BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED,
         BuildAuthorityReport::SUNDAY_WORKED, BuildAuthorityReport::HOLIDAY_WORKED,
     ];
+    // «De visita en <centro>» (BuildAuthorityReport::VISIT) only informs too, whatever the center: told by its start below.
 
-    public function __construct(private BuildAuthorityReport $report, private Roster $roster, private Timezones $timezones) {}
+    public function __construct(private BuildAuthorityReport $report, private Roster $roster, private Timezones $timezones, private WorkCenters $workCenters) {}
 
     /**
      * The period of the page when none was asked for: the last week that ended in the zone given (the center's).
@@ -148,7 +150,7 @@ final readonly class ReportPages
 
             // A day still going, one marked in the field, one marked without a connection (it carries the key that signed it), one
             // RH verified and a Sunday or a holiday worked (for RH to pay) only inform: what waits for RH's review does mark the person.
-            if (array_filter($row->flags, fn (string $flag): bool => ! in_array($flag, self::INFORMATIVE, true) && ! str_starts_with($flag, BuildAuthorityReport::OFFLINE)) !== []) {
+            if (array_filter($row->flags, fn (string $flag): bool => ! in_array($flag, self::INFORMATIVE, true) && ! str_starts_with($flag, BuildAuthorityReport::OFFLINE) && ! str_starts_with($flag, BuildAuthorityReport::VISIT)) !== []) {
                 $flagged[$row->employeeId] = true;
             }
             if ($row->confirmation === 'sin confirmar') {
@@ -214,7 +216,7 @@ final readonly class ReportPages
     private function daysOf(array $ids, string $centerId, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $rows = $ids === [] ? [] : $this->report->rowsOf($ids, $centerId, $from, $to)->all();
-        $evidence = self::evidence(array_merge([], ...array_map(fn (AuthorityRow $row): array => array_column($row->marks, 'id'), $rows)));
+        $evidence = $this->evidence(array_merge([], ...array_map(fn (AuthorityRow $row): array => array_column($row->marks, 'id'), $rows)));
         $days = [];
 
         foreach ($rows as $row) {
@@ -227,25 +229,31 @@ final readonly class ReportPages
     /**
      * How each of these marks was taken, by its id, for la línea del día and the day's evidence: online, without a connection
      * or corrected (as the printed sheet draws it), whether it read the code and where it fell against the zones, as
-     * MarkEvidence says them (a position never taken or already erased is neither missing nor out of a zone). Never its point, its meters nor its zone. One query, none without marks.
+     * MarkEvidence says them (a position never taken or already erased is neither missing nor out of a zone), and the center it
+     * visited, only on a visit (criterio 6.1). Never its point, its meters nor its zone. One query, none without marks; the centers only with a visit.
      *
      * @param  list<string>  $markIds
-     * @return array<string, array{kind: string, qr: string|null, location: string|null}>
+     * @return array<string, array{kind: string, qr: string|null, location: string|null, visit?: string}>
      */
-    private static function evidence(array $markIds): array
+    private function evidence(array $markIds): array
     {
         $evidence = [];
         $marks = $markIds === [] ? [] : AttendanceMark::query()->whereIn('id', $markIds)
-            ->select(['id', 'method', 'zone_id', 'distance_m', 'latitude', 'away_center_id', 'created_at'])
+            ->select(['id', 'method', 'zone_id', 'distance_m', 'latitude', 'away_center_id', 'visit_center_id', 'created_at'])
             // Whether its delivery without a connection was flagged with no position (criterio 3.3.1), in the same query.
             ->selectSub(AttendanceOfflineMark::query()->selectRaw('1')->whereColumn('mark_id', 'attendance_marks.id')->whereJsonContains('review_flags', ReviewFlag::NoPosition->value)->limit(1), 'position_missing')
             ->get()->all();
         $forgottenBy = MarkEvidence::forgottenBy($marks);
+        $names = array_any($marks, fn (AttendanceMark $mark): bool => $mark->visit_center_id !== null)
+            ? array_column(array_map(fn (WorkCenterSummary $center): array => [$center->id, $center->name], $this->workCenters->all()), 1, 0)
+            : [];
 
         foreach ($marks as $mark) {
             $corrected = $mark->method === MarkMethod::Correction;
             $offline = in_array($mark->method, [MarkMethod::OfflineQr, MarkMethod::OfflineDeclared], true);
+            $visit = $names[$mark->visit_center_id ?? ''] ?? null;
             $evidence[$mark->id] = [
+                ...$visit === null ? [] : ['visit' => $visit],
                 'kind' => match ($mark->method) {
                     MarkMethod::Correction => 'correction',
                     MarkMethod::OfflineQr, MarkMethod::OfflineDeclared => 'offline',
@@ -270,7 +278,7 @@ final readonly class ReportPages
     }
 
     /**
-     * @param  array<string, array{kind: string, qr: string|null, location: string|null}>  $evidence  by mark id: see evidence()
+     * @param  array<string, array{kind: string, qr: string|null, location: string|null, visit?: string}>  $evidence  by mark id: see evidence()
      * @return array<string, mixed>
      */
     private static function day(AuthorityRow $row, array $evidence): array

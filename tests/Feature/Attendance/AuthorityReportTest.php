@@ -652,6 +652,30 @@ it('names the days marked in the field: strong with a good position, medium with
     );
 });
 
+it('keeps the whole week of a person who marks in several centers in the base center\'s report, naming the center of each visit, and leaves them out of the visited one (criterio 6.1)', function (): void {
+    $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+    $visit = fn (MarkType $type, string $local, WorkCenter $center) => AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $center->id,
+        'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+    ]);
+    // Tuesday all day at Tijuana, Wednesday from the plant to the offices, Thursday at home.
+    $visit(MarkType::Start, '2027-01-05 10:00', $tijuana);
+    $visit(MarkType::End, '2027-01-05 18:00', $tijuana);
+    reportMark($this->ana, MarkType::Start, '2027-01-06 08:00');
+    $visit(MarkType::End, '2027-01-06 16:00', $this->office);
+    $visit(MarkType::Start, '2027-01-06 17:00', $tijuana);
+    $visit(MarkType::End, '2027-01-06 18:00', $tijuana);
+    reportDay($this->ana, '2027-01-07 08:00', '2027-01-07 16:00');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        // Read at the base center's hour (criterio 2.6): 10:00 of Mexico City, not 09:00 of Tijuana.
+        fn ($row) => $row->start->toBe('10:00')->timezone->toEndWith('America/Mexico_City')->flags->toBe(['De visita en Oficinas Tijuana']),
+        fn ($row) => $row->flags->toBe(['De visita en Oficinas y Oficinas Tijuana']),
+        fn ($row) => $row->flags->toBe([]),
+    )->and(authorityRows($tijuana, '2027-01-04', '2027-01-10'))->toBe([])
+        ->and(authorityRows($this->office, '2027-01-04', '2027-01-10'))->toBe([]);
+});
+
 describe('what was corrected', function (): void {
     it('says the time a correction replaced, in local times', function (): void {
         $start = reportMark($this->ana, MarkType::Start, '2027-01-05 08:12');
