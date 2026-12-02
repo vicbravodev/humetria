@@ -31,7 +31,8 @@ use Illuminate\Support\Facades\Gate;
  * never one to come) of the people active in the company's centers in use, or in one of them. How many are al día,
  * objetadas, sin confirmar and near the year's limits, the correction requests waiting and the centers with no zone;
  * then the people of one state, 25 at a time, searched by name, with their hours and the limits they broke (the
- * centers have their own page). Which days a person was away with vacations or a leave, never which of the two. What a
+ * centers have their own page). Which days a person was away with vacations or a leave, never which of the two; whoever was
+ * away and worked nothing, with no week opened, is «away», not waiting for an answer. What a
  * person disputed and RH's note once resolved; a person who left stays in view while their week is disputed. Never a
  * position, a coordinate or a device.
  */
@@ -41,6 +42,9 @@ final readonly class AttendancePages
 
     /** The tabs of the list: every person, each answer, and the weeks at risk. */
     private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
+
+    /** The state of whoever was away with nothing marked and no week opened: nothing to answer. */
+    private const string AWAY = 'away';
 
     public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones) {}
 
@@ -59,9 +63,13 @@ final readonly class AttendancePages
             ->get(['id', 'employee_id', 'status', 'reason', 'resolution_note'])->keyBy('employee_id');
         $people = [...$panel->people, ...$this->leftWithDispute($answers, $panel->people, $scope)];
         [$summaries, $worked] = TeamWeek::withDays($people, $period);
+        // The days each person was away with vacations or a leave: not days they missed. One query.
+        $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), $people), $period);
         $states = [];
         foreach ($people as $id) {
-            $states[$id] = $answers->get($id)->status->value ?? WeekStatus::Pending->value;
+            // Whoever was away and worked nothing has no week to answer (none opens without marks): not waiting for them.
+            $idle = ! isset($answers[$id]) && isset($away[$id]) && array_sum($worked[$id] ?? []) === 0;
+            $states[$id] = $idle ? self::AWAY : ($answers->get($id)->status->value ?? WeekStatus::Pending->value);
         }
         $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, LegalLimits::yearOfWeek($period->start()))));
         $zones = AttendanceZone::query()->toBase()->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
@@ -78,8 +86,6 @@ final readonly class AttendancePages
             ->among('employee_id', array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())))
             ->startedBy($period->end()->toDateString())
             ->get(['employee_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id)->all());
-        // The days each person of the page was away with vacations or a leave: not days they missed. One query.
-        $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items()))), $period);
 
         return [
             'week' => [

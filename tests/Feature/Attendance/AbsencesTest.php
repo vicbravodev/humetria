@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AbsentDays;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\WeekPeriod;
@@ -132,4 +133,57 @@ it('leaves everything as it was in a company that does not use Vacaciones', func
 
     expect(array_column(weekDaysOf($this->ana), 'absence'))->toBe([null, null, null, null, null, null, null])
         ->and(overviewAbsentDays())->toBe(['Ana López' => [], 'Bob Díaz' => []]);
+});
+
+/** A day of `$person` at the plant, local times of Mexico City. */
+function absenceTestDay(Employee $person, string $start, string $end): void
+{
+    foreach ([[MarkType::Start, $start], [MarkType::End, $end]] as [$type, $local]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => $type,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+        ]);
+    }
+}
+
+/**
+ * The counts and each person's state in RH's overview of the week of 2 to 8 November.
+ *
+ * @return array{array<string, int>, array<string, string>}
+ */
+function overviewStates(): array
+{
+    test()->actingAs(memberOf(test()->tenant, TenantRole::Hr));
+    $props = test()->get(route('tenant.attendance.index', 'acme'))->assertOk()->inertiaProps();
+
+    return [$props['counts'], array_column($props['people']['data'], 'status', 'name')];
+}
+
+describe('in the counts of RH\'s overview', function (): void {
+    it('does not count as waiting for an answer whoever was away with nothing marked: no week opened for them', function (): void {
+        awayFrom($this->ana, '2026-11-02', '2026-11-06');
+        // Bob worked Tuesday and nobody closed his week yet: he does wait.
+        absenceTestDay($this->bob, '2026-11-03 08:00', '2026-11-03 16:00');
+
+        [$counts, $states] = overviewStates();
+
+        expect($counts['all'])->toBe(2)->and($counts['pending'])->toBe(1)
+            ->and($states)->toBe(['Ana López' => 'away', 'Bob Díaz' => 'pending']);
+    });
+
+    it('still counts whoever was away part of the week and marked the rest', function (): void {
+        awayFrom($this->ana, '2026-11-02', '2026-11-02');
+        absenceTestDay($this->ana, '2026-11-03 08:00', '2026-11-03 16:00');
+
+        [$counts, $states] = overviewStates();
+
+        expect($counts['pending'])->toBe(2)->and($states['Ana López'])->toBe('pending');
+    });
+
+    it('keeps the answer of whoever was away and still has their week', function (): void {
+        awayFrom($this->ana, '2026-11-02', '2026-11-06');
+        WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+
+        expect(overviewStates()[1]['Ana López'])->toBe('confirmed');
+    });
 });

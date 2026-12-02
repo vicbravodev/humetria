@@ -26,7 +26,8 @@ export type OverviewPerson = {
     ordinaryMinutes: number;
     overtimeMinutes: number;
     flags: string[];
-    status: 'pending' | 'confirmed' | 'disputed';
+    /** `away`: away with vacations or a leave, nothing marked and no week opened, so nothing to answer. */
+    status: 'pending' | 'confirmed' | 'disputed' | 'away';
     atRisk: boolean;
     /** Without an agreed schedule they are held to 8 h a day with no rest day, until RH sets one. */
     hasSchedule: boolean;
