@@ -238,6 +238,19 @@ return [
             'timeout' => 630,
             'nice' => 0,
         ],
+        // The conversations with whoever asked for a demo: files of up to 100 MB to download, and the replies sent by themselves.
+        'supervisor-conversations' => [
+            'connection' => 'redis-long',
+            'queue' => ['conversations'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 300,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -249,6 +262,7 @@ return [
             ],
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
+            'supervisor-conversations' => [],
         ],
 
         // The same supervisors as production, smaller: staging shares the server with it.
@@ -258,6 +272,7 @@ return [
             ],
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
+            'supervisor-conversations' => [],
         ],
 
         'local' => [
@@ -266,6 +281,7 @@ return [
             ],
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
+            'supervisor-conversations' => [],
         ],
     ],
 

@@ -7,6 +7,7 @@ namespace App\Modules\Conversations\Actions;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
 use App\Modules\Conversations\Enums\MessageType;
+use App\Modules\Conversations\Jobs\SendAutoReply;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Messaging\Data\ChatReceipt;
@@ -23,6 +24,12 @@ final class ReceiveMessage
 {
     /** Meta's types kept as they come; anything else (sticker, location, contacts…) is kept as unsupported. */
     private const array TYPES = ['text', 'button', 'image', 'document', 'audio', 'video'];
+
+    /** The buttons of the first template that get an answer by themselves, and that answer. */
+    private const array AUTO_REPLIES = [
+        'Elegir horario' => 'Dinos qué día y hora te acomodan.',
+        'Prefiero una llamada' => '¿A qué hora te llamamos?',
+    ];
 
     public function handle(InboundChatMessage $message): ChatReceipt
     {
@@ -54,9 +61,34 @@ final class ReceiveMessage
 
         $this->touch($conversation, $message, $occurredAt);
 
+        if ($type === MessageType::Button && ! $message->isStop) {
+            $this->autoReply($conversation, $message->text);
+        }
+
         Log::info('conversation.message_received', ['conversation_id' => $conversation->id, 'message_id' => $stored->id, 'type' => $type->value]);
 
         return ChatReceipt::Stored;
+    }
+
+    /** Pending until its job sends it; it leaves the conversation awaiting the staff's reply. */
+    private function autoReply(Conversation $conversation, ?string $label): void
+    {
+        $reply = self::AUTO_REPLIES[$label ?? ''] ?? null;
+
+        if ($reply === null) {
+            return;
+        }
+
+        $automatic = $conversation->messages()->create([
+            'direction' => MessageDirection::Outbound,
+            'type' => MessageType::Text,
+            'body' => $reply,
+            'status' => MessageStatus::Pending,
+            'automatic' => true,
+            'occurred_at' => Carbon::now(),
+        ]);
+
+        SendAutoReply::dispatch($automatic->id)->afterCommit();
     }
 
     private function touch(Conversation $conversation, InboundChatMessage $message, Carbon $occurredAt): void

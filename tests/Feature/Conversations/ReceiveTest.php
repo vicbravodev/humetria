@@ -6,21 +6,25 @@ use App\Modules\Conversations\Actions\ReceiveMessage;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
 use App\Modules\Conversations\Enums\MessageType;
+use App\Modules\Conversations\Jobs\SendAutoReply;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Conversations\Providers\ConversationsServiceProvider;
 use App\Modules\Conversations\Support\ConversationChatInbox;
 use App\Modules\Messaging\Contracts\ChatInbox;
+use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\ChatReceipt;
 use App\Modules\Messaging\Data\ChatTraffic;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\InboundChatMessage;
+use App\Modules\Messaging\Data\SendOutcome;
+use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-mutates(ReceiveMessage::class, ConversationChatInbox::class, ConversationsServiceProvider::class);
+mutates(ReceiveMessage::class, ConversationChatInbox::class, ConversationsServiceProvider::class, SendAutoReply::class);
 
 beforeEach(function (): void {
     config(['whatsapp.app_secrets' => [META_SECRET], 'messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
@@ -186,4 +190,128 @@ it('forgets the conversation of a phone, its messages and files, and says how ma
         ->and($disk->exists("{$conversation->id}/a"))->toBeFalse()
         ->and($disk->exists("{$other->id}/b"))->toBeTrue()
         ->and(app(ChatInbox::class)->forget('+529999999999'))->toBe(0);
+});
+
+it('answers a tap on a button of the first template by itself, once even if Meta delivers it twice', function (string $label, string $reply): void {
+    $conversation = prospect();
+
+    postMeta(inboxWebhook(['type' => 'button', 'button' => ['payload' => $label, 'text' => $label]]))->assertOk();
+    postMeta(inboxWebhook(['type' => 'button', 'button' => ['payload' => $label, 'text' => $label]]))->assertOk();
+
+    $automatic = ConversationMessage::query()->where('direction', MessageDirection::Outbound)->sole();
+    $conversation->refresh();
+
+    expect($automatic->automatic)->toBeTrue()
+        ->and($automatic->type)->toBe(MessageType::Text)
+        ->and($automatic->body)->toBe($reply)
+        ->and($automatic->status)->toBe(MessageStatus::Pending)
+        ->and($automatic->provider_message_id)->toBeNull()
+        ->and($automatic->sent_by_user_id)->toBeNull()
+        ->and(ConversationMessage::query()->where('direction', MessageDirection::Inbound)->sole()->body)->toBe($label)
+        ->and($conversation->unread_count)->toBe(1)
+        ->and($conversation->awaiting_reply)->toBeTrue();
+    Queue::assertPushed(SendAutoReply::class, 1);
+    Queue::assertPushed(SendAutoReply::class, fn (SendAutoReply $job): bool => $job->messageId === $automatic->id
+        && $job->afterCommit === true && $job->connection === 'redis-long' && $job->queue === 'conversations');
+})->with([
+    'Elegir horario' => ['Elegir horario', 'Dinos qué día y hora te acomodan.'],
+    'Prefiero una llamada' => ['Prefiero una llamada', '¿A qué hora te llamamos?'],
+]);
+
+it('does not answer by itself any other button nor a text that says the same', function (): void {
+    prospect();
+
+    postMeta(inboxWebhook(['type' => 'button', 'button' => ['text' => 'Dejar de recibir']]))->assertOk();
+    postMeta(inboxText('Elegir horario', 'wamid.IN2'))->assertOk();
+
+    expect(ConversationMessage::query()->where('direction', MessageDirection::Outbound)->count())->toBe(0);
+    Queue::assertNotPushed(SendAutoReply::class);
+});
+
+/** The automatic reply of a tapped button, waiting for its job. */
+function autoReply(array $conversation = []): ConversationMessage
+{
+    return ConversationMessage::factory()->for(prospect($conversation))->create([
+        'direction' => MessageDirection::Outbound, 'automatic' => true, 'body' => 'Dinos qué día y hora te acomodan.',
+        'status' => MessageStatus::Pending, 'provider_message_id' => null,
+    ]);
+}
+
+function fakeChat(): FakeWhatsAppChat
+{
+    $chat = new FakeWhatsAppChat;
+    app()->instance(WhatsAppChat::class, $chat);
+
+    return $chat;
+}
+
+it('sends the automatic reply as free text with its own id, and keeps the id Meta gives it', function (): void {
+    $chat = fakeChat();
+    $reply = autoReply(['awaiting_reply' => true]);
+
+    app()->call([new SendAutoReply($reply->id), 'handle']);
+
+    expect($chat->sent())->toBe([['kind' => 'text', 'to' => '+528186875767', 'content' => 'Dinos qué día y hora te acomodan.', 'callbackId' => $reply->id]])
+        ->and($reply->refresh()->status)->toBe(MessageStatus::Sent)
+        ->and($reply->provider_message_id)->toBe('wamid.fake-chat-1')
+        ->and($reply->conversation->awaiting_reply)->toBeTrue();
+});
+
+it('keeps why the automatic reply failed', function (): void {
+    $chat = fakeChat();
+    $chat->script(SendOutcome::failed(FailureCause::OutsideWindow));
+    $reply = autoReply();
+
+    app()->call([new SendAutoReply($reply->id), 'handle']);
+
+    expect($reply->refresh()->status)->toBe(MessageStatus::Failed)
+        ->and($reply->failure_cause)->toBe(FailureCause::OutsideWindow)
+        ->and($reply->provider_message_id)->toBeNull();
+});
+
+it('sends no automatic reply while WhatsApp is paused or the person opted out', function (bool $available, array $optedOut, FailureCause $cause): void {
+    $chat = fakeChat();
+    $chat->available = $available;
+    $chat->optedOut = $optedOut;
+    $reply = autoReply();
+
+    app()->call([new SendAutoReply($reply->id), 'handle']);
+
+    expect($chat->sent())->toBe([])
+        ->and($reply->refresh()->status)->toBe(MessageStatus::Failed)
+        ->and($reply->failure_cause)->toBe($cause);
+})->with([
+    'paused' => [false, [], FailureCause::Paused],
+    'opted out' => [true, ['+528186875767'], FailureCause::OptedOut],
+]);
+
+it('sends an automatic reply only once, and never one that is gone', function (): void {
+    $chat = fakeChat();
+    $reply = autoReply();
+    $reply->update(['status' => MessageStatus::Sent]);
+
+    app()->call([new SendAutoReply($reply->id), 'handle']);
+    app()->call([new SendAutoReply('2b0f1c9e-4c8d-4a5e-9f3a-1d2e3f4a5b6c'), 'handle']);
+
+    expect($chat->sent())->toBe([]);
+});
+
+it('does not take back a status Meta gave the automatic reply before the job kept its id', function (): void {
+    $chat = fakeChat();
+    $reply = autoReply();
+    $chat->script(SendOutcome::accepted('wamid.OUT'));
+    ConversationMessage::query()->whereKey($reply->id)->update(['status' => MessageStatus::Delivered->value, 'provider_message_id' => 'wamid.OUT']);
+
+    app()->call([new SendAutoReply($reply->id), 'handle']);
+
+    expect($reply->refresh()->status)->toBe(MessageStatus::Delivered)
+        ->and($reply->provider_message_id)->toBe('wamid.OUT');
+});
+
+it('works the queue of the conversations on the long connection, in every environment', function (): void {
+    expect(config('horizon.defaults.supervisor-conversations'))->toMatchArray(['connection' => 'redis-long', 'queue' => ['conversations'], 'timeout' => 300, 'memory' => 128]);
+
+    foreach (['production', 'staging', 'local'] as $environment) {
+        expect(config("horizon.environments.{$environment}"))->toHaveKey('supervisor-conversations');
+    }
 });
