@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Modules\Onboarding\Enums\DocumentStatus;
 use App\Modules\Onboarding\Enums\FileStatus;
+use App\Modules\Onboarding\Enums\RejectionReason;
 use App\Modules\Onboarding\Models\OnboardingDocument;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Organization\Models\Employee;
@@ -145,8 +146,21 @@ it('opens again what was already reviewed, with only its download', function () 
         ->click('[aria-label="Ver Comprobante de domicilio"]')
         ->assertScript($painted, true)
         ->assertSeeIn('[role="dialog"]', 'Descargar')
+        ->assertSeeIn('[role="dialog"]', 'Aceptado')
         ->assertDontSeeIn('[role="dialog"]', 'Aceptar')
         ->assertDontSeeIn('[role="dialog"]', 'Rechazar');
+});
+
+it('says in the window why a document was rejected', function () use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png');
+    $this->document->forceFill(['status' => DocumentStatus::Rejected, 'reviewed_at' => now(), 'rejection_reason' => RejectionReason::Illegible, 'rejection_note' => 'Está cortada'])->save();
+
+    visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertScript($painted, true)
+        ->assertSeeIn('[role="dialog"]', 'Rechazado')
+        ->assertSeeIn('[role="dialog"]', RejectionReason::Illegible->label().': Está cortada');
 });
 
 it('keeps the actions of a dialog flush with its bottom edge on a phone', function (): void {

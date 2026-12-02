@@ -6,16 +6,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { DOCUMENT_STATUS, uploadedText } from '@/lib/hiring/onboarding-files';
+import {
+    DOCUMENT_STATUS,
+    rejectionText,
+    uploadedText,
+} from '@/lib/hiring/onboarding-files';
 import { accept } from '@/routes/tenant/onboarding/documents';
 import type { OnboardingDocumentRow } from '@/types';
 
 /** What is said under a document's name: the file handed in and when, RH's reason, or what is still owed. */
 function detail(document: OnboardingDocumentRow): string {
     if (document.rejection !== null) {
-        return [document.rejection.reason, document.rejection.note]
-            .filter((part) => part !== null)
-            .join(': ');
+        return rejectionText(document.rejection);
     }
 
     if (document.fileName === null) {

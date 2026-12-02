@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import DocumentViewerBody from '@/components/onboarding/document-viewer-body';
+import DocumentViewerVerdict from '@/components/onboarding/document-viewer-verdict';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -53,6 +54,9 @@ export default function DocumentViewer({
                 <DialogHeader>
                     <DialogTitle>{document.name}</DialogTitle>
                     <DialogDescription>{handed}</DialogDescription>
+                    {document.status !== 'uploaded' && (
+                        <DocumentViewerVerdict document={document} />
+                    )}
                 </DialogHeader>
                 <DocumentViewerBody
                     name={document.name}

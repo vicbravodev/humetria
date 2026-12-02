@@ -5,6 +5,7 @@ import {
     onboardingQuery,
     progressText,
     requirementQuery,
+    rejectionText,
     viewerBody,
     uploadedText,
 } from '@/lib/hiring/onboarding-files';
@@ -116,5 +117,16 @@ describe('viewerBody', () => {
 
     it('offers only the download of what a browser cannot show', () => {
         expect(viewerBody(null, true)).toBe('download-only');
+    });
+});
+
+describe('rejectionText', () => {
+    it('gives the reason, with the note when RH wrote one', () => {
+        expect(rejectionText({ reason: 'No se lee', note: null })).toBe(
+            'No se lee',
+        );
+        expect(
+            rejectionText({ reason: 'No se lee', note: 'Está cortada' }),
+        ).toBe('No se lee: Está cortada');
     });
 });

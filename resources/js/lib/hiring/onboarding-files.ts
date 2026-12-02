@@ -120,6 +120,15 @@ const uploadedAt = new Intl.DateTimeFormat('es-MX', {
     timeZone: 'America/Mexico_City',
 });
 
+/** Why a document went back: RH's reason, and the note when there is one. */
+export function rejectionText(
+    rejection: NonNullable<OnboardingDocumentRow['rejection']>,
+): string {
+    return [rejection.reason, rejection.note]
+        .filter((part) => part !== null)
+        .join(': ');
+}
+
 /** When a document was handed in, on the clock of the panel: «27 nov, 12:00». */
 export function uploadedText(instant: string): string {
     return uploadedAt.format(new Date(instant));
