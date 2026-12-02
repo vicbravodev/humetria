@@ -6,7 +6,7 @@
 @endphp
 <section id="anios">
     <div class="head"><h2>{{ $titles['anios'] }}</h2></div>
-    <p class="describe">Lo que esta propuesta suma cada año, con tus supuestos de plantilla y revisiones futuras.</p>
+    <p class="describe">Lo que esta propuesta suma cada año, con los supuestos de plantilla y revisiones futuras.</p>
     <div class="split">
         <div class="box">
             <svg class="columns" viewBox="0 0 600 170" role="img" aria-label="Costo adicional por año en MXN">

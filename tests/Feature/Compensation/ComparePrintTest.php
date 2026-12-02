@@ -47,6 +47,10 @@ it('prints every scenario from the cheapest, the distance to negotiate, how it m
         ->assertDontSee('style="', false);
 });
 
+it('speaks to nobody in particular on paper', function (): void {
+    expect(informalWords((string) $this->actingAs($this->owner)->get($this->url)->assertOk()->getContent()))->toBe([]);
+});
+
 it('records the printing with the scenarios compared, with a folio taken from that record', function (): void {
     Log::spy();
 

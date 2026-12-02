@@ -50,10 +50,11 @@ it('prints the report from the link with no account, its small groups folded and
         ->assertDontSee('Dirección')->assertDontSee('Almacén')
         ->assertDontSee('E-SECRET')->assertDontSee('Producción-1')->assertDontSee('912.34')
         ->assertDontSee('OTRA-PROPUESTA')
-        ->assertDontSee('Tus otras propuestas')
+        ->assertDontSee('Otras propuestas')
         ->assertDontSee('<dt>Por</dt>', false)
         ->assertDontSee('Valor para la persona');
 
+    expect(informalWords((string) $response->getContent()))->toBe([]);
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(AuditEntry::query()->where('event', 'compensation.share_printed')->sole())
         ->tenant_id->toBe($this->tenant->id)->actor_id->toBeNull()

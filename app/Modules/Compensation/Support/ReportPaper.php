@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Compensation\Support;
 
+use App\Modules\Compensation\Enums\AssumptionKey;
 use App\Support\Mxn;
 use Carbon\CarbonImmutable;
 
 /**
  * What the printed report of a scenario reads from the report the screen gets (ReportBuilder), in the same words as
- * lib/compensation/report*.ts: the verdict, the anchors, the cascade, the steps, who receives the raise, the scenarios it is
- * weighed against, the years, the caveats and the notes. It never reads anything else, so a link's report keeps its groups
- * folded and names nobody, as on screen.
+ * lib/compensation/report*.ts, save that paper speaks to nobody in particular where the screen tutea: the verdict, the anchors,
+ * the cascade, the steps, who receives the raise, the scenarios it is weighed against, the years, the caveats and the notes. It
+ * never reads anything else, so a link's report keeps its groups folded and names nobody, as on screen.
  *
  * @phpstan-type Concept array{type: string, key: string, label: string, first_year_cents: int, recurring_cents: int, after_text: string}
  * @phpstan-type Raise array{label: string, group: string, people: int, monthly_raise_cents: int}
@@ -42,12 +43,19 @@ final class ReportPaper
 
     /** What a raise has to be weighed against besides its cost: guidance to decide with, no figure of ours. */
     public const array EVALUATION_POINTS = [
-        ['Compresión salarial', 'Un mismo porcentaje separa más a quien gana más y un monto fijo acerca a las categorías. Mira cuánto queda entre un nivel y el siguiente después del aumento.'],
-        ['Competitividad de mercado', 'Compara los salarios nuevos con lo que paga tu sector y tu región por los mismos puestos. Un aumento puede ser alto en costo y aun así quedar debajo del mercado.'],
-        ['Horas extra y días festivos', 'Este reporte no calcula horas extra ni días festivos: si el salario sube, también sube lo que pagas por cada hora y cada día trabajado en descanso.'],
-        ['Prestaciones superiores a la ley', 'Vales, bonos y fondo de ahorro suman al costo si el contrato los liga al salario. Revisa cuáles se pagan sobre el sueldo y cuáles son un monto fijo.'],
-        ['Capacidad financiera', 'Pon el costo del primer año y el de los siguientes frente a tu flujo y tus márgenes, y decide si lo absorbes, lo trasladas o lo escalonas.'],
-        ['Productividad', 'Un aumento puede ir de la mano de metas de asistencia, calidad o rotación. Defínelas antes de negociar, no después.'],
+        ['Compresión salarial', 'Un mismo porcentaje separa más a quien gana más y un monto fijo acerca a las categorías. Conviene ver cuánto queda entre un nivel y el siguiente después del aumento.'],
+        ['Competitividad de mercado', 'Los salarios nuevos se comparan con lo que paga el sector y la región de la empresa por los mismos puestos. Un aumento puede ser alto en costo y aun así quedar debajo del mercado.'],
+        ['Horas extra y días festivos', 'Este reporte no calcula horas extra ni días festivos: si el salario sube, también sube lo que se paga por cada hora y cada día trabajado en descanso.'],
+        ['Prestaciones superiores a la ley', 'Vales, bonos y fondo de ahorro suman al costo si el contrato los liga al salario. Conviene revisar cuáles se pagan sobre el sueldo y cuáles son un monto fijo.'],
+        ['Capacidad financiera', 'El costo del primer año y el de los siguientes se ponen frente al flujo y los márgenes de la empresa, para decidir si se absorbe, se traslada o se escalona.'],
+        ['Productividad', 'Un aumento puede ir de la mano de metas de asistencia, calidad o rotación. Conviene definirlas antes de negociar, no después.'],
+    ];
+
+    /** What the platform's sources of the assumptions say to the reader («tú» on screen), as paper says it. */
+    private const array NEUTRAL_SOURCES = [
+        'Captura la de tu empresa.' => 'Conviene capturar la de la empresa.',
+        'captura el de tu empresa.' => 'conviene capturar el de la empresa.',
+        'Si lo capturas,' => 'Si se captura,',
     ];
 
     /** What this report does not calculate, always said. */
@@ -104,7 +112,7 @@ final class ReportPaper
         $impact = $report['impact'];
 
         if ($headline['people'] === 0) {
-            return ['Aún no hay personas costeadas: completa los datos del padrón.'];
+            return ['Aún no hay personas costeadas: faltan los datos del padrón.'];
         }
 
         $real = $impact['real_raise_bp'];
@@ -131,7 +139,7 @@ final class ReportPaper
         return [
             ['caption' => 'Cuesta el primer año', 'value' => Mxn::withCode($headline['first_year_cents']),
                 'note' => $months > 0 ? 'Incluye '.Mxn::withCode($headline['retroactive_cents']).' de '.self::retroText($months) : Mxn::withCode($headline['recurring_cents']).' al año sin retroactivo'],
-            ['caption' => 'Sube tu nómina', 'value' => self::signedPercent($impact['payroll_growth_bp']),
+            ['caption' => 'Sube la nómina', 'value' => self::signedPercent($impact['payroll_growth_bp']),
                 'note' => $impact['payroll_growth_bp'] < $impact['salary_growth_bp'] ? "El salario sube {$salary}; la cuota fija del IMSS no sube con él" : "El salario sube {$salary}; las cuotas y prestaciones suben con él"],
             ['caption' => 'Por persona al mes', 'value' => Mxn::withCode($impact['per_person_month_cents']),
                 'note' => 'Costo extra para la empresa, '.self::people($headline['people'], $union)],
@@ -306,7 +314,7 @@ final class ReportPaper
     }
 
     /**
-     * «El mismo aumento a otros niveles» and «Tus otras propuestas»: each with its cost, the growth of the payroll, a person a month
+     * «El mismo aumento a otros niveles» and «Otras propuestas»: each with its cost, the growth of the payroll, a person a month
      * and its bar against the dearest.
      *
      * @param  list<array{name: string, raise: string, cents: int, growth_bp: int, per_person_cents: int, current: bool}>  $rows
@@ -352,7 +360,7 @@ final class ReportPaper
 
         return [
             ...($accuracy === null ? [] : [['title' => $accuracy['title'], 'detail' => $accuracy['detail'], 'open' => true]]),
-            ...($report['warnings']['class_one_premium'] ? [['title' => 'Riesgo de trabajo con la prima media de clase I.', 'detail' => 'Tu empresa aún no captura la suya: la real puede ser mayor y subir el costo.', 'open' => true]] : []),
+            ...($report['warnings']['class_one_premium'] ? [['title' => 'Riesgo de trabajo con la prima media de clase I.', 'detail' => 'La empresa aún no captura la suya: la real puede ser mayor y subir el costo.', 'open' => true]] : []),
             ...($stale === [] ? [] : [['title' => 'Valores fiscales sin publicar.', 'detail' => 'Aún no se publican '.self::listed($stale).'; se usa el último que se conoce.', 'open' => false]]),
             ...array_map(fn (array $caveat): array => ['title' => $caveat[0], 'detail' => $caveat[1], 'open' => false], self::ALWAYS),
         ];
@@ -374,7 +382,7 @@ final class ReportPaper
             ...($left > 0 ? [self::countOf($left, 'persona sin datos completos en el padrón', 'personas sin datos completos en el padrón')] : []),
             ...($uncosted > 0 ? [self::countOf($uncosted, 'categoría sin salario en el tabulador', 'categorías sin salario en el tabulador')] : []),
             ...array_map(fn (string $line): string => match ($line) {
-                'IMSS: riesgo de trabajo' => 'tu prima de riesgo de trabajo',
+                'IMSS: riesgo de trabajo' => 'la prima de riesgo de trabajo de la empresa',
                 'Impuesto sobre nómina' => 'el estado '.($average ? 'donde trabajan' : 'de las personas').', para el impuesto sobre nómina',
                 default => mb_strtolower(mb_substr($line, 0, 1)).mb_substr($line, 1),
             }, $uncalculated),
@@ -489,6 +497,14 @@ final class ReportPaper
         }
 
         return $minimum <= 1 ? $head : "{$head} Por privacidad, los grupos con menos de {$minimum} personas se muestran juntos como «Otros».";
+    }
+
+    /** Where an assumption comes from: the platform's own source without «tú»; what the company wrote, as it wrote it. */
+    public static function assumptionSource(string $source): string
+    {
+        $platform = in_array($source, array_map(fn (AssumptionKey $key): string => $key->defaultSource(), AssumptionKey::cases()), true);
+
+        return $platform ? strtr($source, self::NEUTRAL_SOURCES) : $source;
     }
 
     /** "1 de enero de 2027", or nothing when the text is not a calendar date. */

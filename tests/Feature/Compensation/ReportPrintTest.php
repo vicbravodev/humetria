@@ -43,11 +43,11 @@ it('prints every part of the report in its order, with the detail that folds on 
         ->assertViewIs('compensation.report-print')
         ->assertSeeInOrder([
             'Revisión 2027', 'Reporte de impacto · Compensación', 'Acme Industrial · desde el 1 de enero de 2027 · 5 % sindicalizados y confianza · 2 meses de retroactivo',
-            'Lo que cuesta este aumento', 'Este aumento cuesta', 'Cuesta el primer año', 'Sube tu nómina', 'Por persona al mes', 'de aumento cuesta', 'El número tiene 1 salvedad que lo puede mover',
+            'Lo que cuesta este aumento', 'Este aumento cuesta', 'Cuesta el primer año', 'Sube la nómina', 'Por persona al mes', 'de aumento cuesta', 'El número tiene 1 salvedad que lo puede mover',
             '1. De dónde sale el costo', 'Salario', 'Primer año', 'Las cuotas del IMSS incluyen',
             '2. El cálculo paso a paso', 'Aumento salarial', 'Prestaciones vinculadas', 'Cuotas patronales adicionales', 'Costo integral', 'Total de la plantilla', 'Costo del primer año',
             '3. Quién recibe el aumento', 'Sindicalizados · 5 %', 'Supervisor · A', 'Operador · A', 'Escala común de', 'Para la negociación', 'Un monto fijo reparte distinto',
-            '4. Frente a otros niveles y otras propuestas', 'Si el aumento fuera distinto', '(esta)', 'Cada punto de aumento al salario cuesta', 'Tus otras propuestas', 'Revisión 2027 · 6 %',
+            '4. Frente a otros niveles y otras propuestas', 'Si el aumento fuera distinto', '(esta)', 'Cada punto de aumento al salario cuesta', 'Otras propuestas', 'Revisión 2027 · 6 %',
             '5. Los próximos años', 'En 3 años', '% al año',
             '6. Qué más evaluar', 'Compresión salarial', 'Productividad',
             '7. Supuestos y salvedades', 'para que el número sea exacto', 'Tasas y valores del año.', 'Redondeo.', 'Lo que no se calcula.', 'Fijado el',
@@ -67,6 +67,21 @@ it('prints every part of the report in its order, with the detail that folds on 
         ->assertDontSee('Persona Secreta')
         ->assertDontSee('E-001')
         ->assertDontSee('style="', false);
+});
+
+it('speaks to nobody in particular on paper, the sources of the platform\'s assumptions included, while the screen keeps its words', function (): void {
+    $average = Scenario::factory()->average()->create(['tenant_id' => $this->tenant->id, 'name' => 'Plantilla promedio']);
+    $roster = $this->actingAs($this->owner)->get($this->url)->assertOk();
+    $quick = $this->actingAs($this->owner)->get(route('tenant.compensation.quick.report.print', [$this->tenant, $average->id]))->assertOk()
+        ->assertSee('Riesgo de trabajo con la prima media de clase I.')
+        ->assertSee('Así se puede comprobar cada cifra.');
+
+    expect(informalWords((string) $roster->getContent()))->toBe([])
+        ->and(informalWords((string) $quick->getContent()))->toBe([]);
+    $roster->assertSee('Conviene capturar la de la empresa.')->assertSee('conviene capturar el de la empresa.')->assertSee('Si se captura, es un aumento más');
+
+    $this->actingAs($this->owner)->get(route('tenant.compensation.scenarios.report', [$this->tenant, $this->scenario->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('assumptions', fn ($rows): bool => collect($rows)->contains('source', App\Modules\Compensation\Enums\AssumptionKey::Turnover->defaultSource())));
 });
 
 it('prints the worker gross against the company cost in a union\'s account, as its screen does', function (): void {

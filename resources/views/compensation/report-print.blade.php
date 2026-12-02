@@ -31,7 +31,7 @@
     @include('compensation.report-print.years')
     <section>
         <div class="head"><h2>{{ $titles['evaluar'] }}</h2></div>
-        <p class="describe">El costo no es lo único que decide. Antes de cerrar, revisa estos puntos.</p>
+        <p class="describe">El costo no es lo único que decide. Antes de cerrar, conviene revisar estos puntos.</p>
         <div class="box grid2 points">
             @foreach (ReportPaper::EVALUATION_POINTS as [$title, $detail])
                 <div><b>{{ $title }}</b><p class="small">{{ $detail }}</p></div>

@@ -73,13 +73,13 @@ it('says the cost, the real growth of the payroll and the raise against inflatio
         ->and(ReportPaper::verdict($report, true)[0])->toContain('a 90 agremiados.');
 
     $report['headline']['people'] = 0;
-    expect(ReportPaper::verdict($report, false))->toBe(['Aún no hay personas costeadas: completa los datos del padrón.']);
+    expect(ReportPaper::verdict($report, false))->toBe(['Aún no hay personas costeadas: faltan los datos del padrón.']);
 });
 
 it('gives the four anchors of the summary', function (): void {
     expect(ReportPaper::figures(boardPaper(), false))->toBe([
         ['caption' => 'Cuesta el primer año', 'value' => "\$1,023,675.92\u{A0}MXN", 'note' => "Incluye \$146,207.06\u{A0}MXN de 2 meses de retroactivo"],
-        ['caption' => 'Sube tu nómina', 'value' => '+4.57 %', 'note' => 'El salario sube 5 %; la cuota fija del IMSS no sube con él'],
+        ['caption' => 'Sube la nómina', 'value' => '+4.57 %', 'note' => 'El salario sube 5 %; la cuota fija del IMSS no sube con él'],
         ['caption' => 'Por persona al mes', 'value' => "\$812.00\u{A0}MXN", 'note' => 'Costo extra para la empresa, 90 personas'],
         ['caption' => "Cada \$1.00\u{A0}MXN de aumento cuesta", 'value' => "\$1.19\u{A0}MXN", 'note' => 'Ya con aguinaldo, prima, IMSS e Infonavit'],
     ]);
@@ -211,7 +211,7 @@ it('draws the scenarios and the years against the dearest, and adds the years up
 });
 
 it('counts what keeps the number from being exact, and lists the caveats, what moves the number first', function (): void {
-    expect(ReportPaper::accuracy(boardPaper()))->toBe(['missing' => 2, 'title' => 'Faltan 2 datos para que el número sea exacto:', 'detail' => '1 persona sin datos completos en el padrón y tu prima de riesgo de trabajo.']);
+    expect(ReportPaper::accuracy(boardPaper()))->toBe(['missing' => 2, 'title' => 'Faltan 2 datos para que el número sea exacto:', 'detail' => '1 persona sin datos completos en el padrón y la prima de riesgo de trabajo de la empresa.']);
 
     $report = boardPaper();
     $report['coverage']['costed'] = 91;
@@ -231,8 +231,21 @@ it('counts what keeps the number from being exact, and lists the caveats, what m
     $caveats = ReportPaper::caveats($report);
     expect(array_column($caveats, 'open'))->toBe([true, true, false, false, false, false])
         ->and($caveats[1]['title'])->toBe('Riesgo de trabajo con la prima media de clase I.')
+        ->and($caveats[1]['detail'])->toBe('La empresa aún no captura la suya: la real puede ser mayor y subir el costo.')
         ->and($caveats[2]['detail'])->toBe('Aún no se publican UMA y Salario mínimo; se usa el último que se conoce.')
         ->and($caveats[4]['detail'])->toStartWith('Cada monto se calcula al centavo por persona y por mes');
+});
+
+it('weighs the raise with points that speak to nobody in particular', function (): void {
+    expect(array_map(fn (array $point): array => informalWords($point[0].' '.$point[1]), ReportPaper::EVALUATION_POINTS))->each->toBe([])
+        ->and(ReportPaper::EVALUATION_POINTS[4][1])->toBe('El costo del primer año y el de los siguientes se ponen frente al flujo y los márgenes de la empresa, para decidir si se absorbe, se traslada o se escalona.');
+});
+
+it('prints the platform\'s sources of the assumptions without «tú», and what the company wrote as it is', function (): void {
+    expect(ReportPaper::assumptionSource(App\Modules\Compensation\Enums\AssumptionKey::Turnover->defaultSource()))->toEndWith('mezclan empleo eventual. Conviene capturar la de la empresa. Quien se va se reemplaza con una persona de nuevo ingreso.')
+        ->and(ReportPaper::assumptionSource(App\Modules\Compensation\Enums\AssumptionKey::HeadcountGrowth->defaultSource()))->toEndWith('Es un dato nacional: conviene capturar el de la empresa.')
+        ->and(ReportPaper::assumptionSource(App\Modules\Compensation\Enums\AssumptionKey::FollowingYearsRate->defaultSource()))->toBe('Supuesto de la plataforma: la propuesta no se repite. Si se captura, es un aumento más cada año solo con la propuesta.')
+        ->and(ReportPaper::assumptionSource('Captura la de tu empresa.'))->toBe('Captura la de tu empresa.');
 });
 
 it('says under the annex who is costed, the values not yet published and the individual salaries', function (): void {

@@ -2,7 +2,7 @@
 @php($base = ReportPaper::baseFacts($report))
 <section id="calculo">
     <div class="head"><h2>{{ $titles['calculo'] }}</h2></div>
-    <p class="describe">{{ $report['example'] !== null ? 'Una persona de la plantilla promedio, con el mismo cálculo que usa el total. Así puedes comprobar cada cifra.' : 'Lo que suma cada concepto a la nómina, con el mismo cálculo que usa el total. La plantilla no tiene una persona típica, así que los pasos son sumas.' }}</p>
+    <p class="describe">{{ $report['example'] !== null ? 'Una persona de la plantilla promedio, con el mismo cálculo que usa el total. Así se puede comprobar cada cifra.' : 'Lo que suma cada concepto a la nómina, con el mismo cálculo que usa el total. La plantilla no tiene una persona típica, así que los pasos son sumas.' }}</p>
     @if ($base !== null)
         <dl class="box base">
             @foreach ($base as $fact)<div><dt>{{ $fact['label'] }}</dt><dd>{{ $fact['value'] }}</dd></div>@endforeach

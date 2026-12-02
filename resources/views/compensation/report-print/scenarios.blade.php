@@ -14,8 +14,8 @@
 @endphp
 <section id="frente">
     <div class="head"><h2>{{ $titles['frente'] }}</h2></div>
-    <p class="describe">Costo del primer año, cuánto sube de verdad la nómina y cuánto cuesta por persona. Tu propuesta está resaltada.</p>
-    @foreach (array_filter([['Si el aumento fuera distinto', $ladderRows, true], ['Tus otras propuestas', $otherRows, false]], fn (array $table): bool => $table[1] !== []) as [$caption, $rows, $withPoint])
+    <p class="describe">Costo del primer año, cuánto sube de verdad la nómina y cuánto cuesta por persona. Esta propuesta está resaltada.</p>
+    @foreach (array_filter([['Si el aumento fuera distinto', $ladderRows, true], ['Otras propuestas', $otherRows, false]], fn (array $table): bool => $table[1] !== []) as [$caption, $rows, $withPoint])
         <h3 class="sub">{{ $caption }}</h3>
         <table>
             <thead><tr><th>Escenario</th><th>Primer año (MXN)</th><th class="num">Nómina sube</th><th class="num">Por persona al mes (MXN)</th></tr></thead>
