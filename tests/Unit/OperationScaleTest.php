@@ -101,7 +101,7 @@ it('marks the proposal of the scenario table with a bar on paper only', function
 });
 
 it('gives RH an example answer to a correction that treats the person as usted', function (): void {
-    expect(operationSource('attendance/correction-decision.tsx'))
+    expect(operationSource('attendance/correction-reject-dialog.tsx'))
         ->toContain('avise a su supervisor')
         ->not->toContain('avisa a tu supervisor');
 });

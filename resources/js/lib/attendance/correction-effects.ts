@@ -76,7 +76,7 @@ export function approveLines(
     if (canResolve) {
         lines.push({
             tone: 'done',
-            text: 'Queda en la bitácora a tu nombre, con tu nota.',
+            text: 'Queda en la bitácora a tu nombre.',
         });
     }
 

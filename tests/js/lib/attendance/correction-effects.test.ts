@@ -57,7 +57,7 @@ describe('approveLines', () => {
         const lines = approveLines(detail(), false);
 
         expect(lines.map(({ text }) => text)).not.toContain(
-            'Queda en la bitácora a tu nombre, con tu nota.',
+            'Queda en la bitácora a tu nombre.',
         );
         expect(lines).toHaveLength(2);
     });
@@ -74,7 +74,7 @@ describe('approveLines', () => {
             },
             {
                 tone: 'done',
-                text: 'Queda en la bitácora a tu nombre, con tu nota.',
+                text: 'Queda en la bitácora a tu nombre.',
             },
         ]);
     });

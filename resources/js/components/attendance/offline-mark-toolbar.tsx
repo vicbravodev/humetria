@@ -32,7 +32,7 @@ export default function OfflineMarkToolbar({
                         onCheckedChange={(value) => onToggleAll(value === true)}
                     />
                     <Label htmlFor="offline-select-page">
-                        Seleccionar la página
+                        Elegir las que no traen banderas
                     </Label>
                 </div>
             ) : (

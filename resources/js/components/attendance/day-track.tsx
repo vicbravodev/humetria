@@ -45,7 +45,11 @@ export default function DayTrack({
                 {trackTicks(window).map((tick) => (
                     <span
                         key={tick.label}
-                        className="absolute inset-y-0 border-l border-input first:border-l-0"
+                        className={cn(
+                            'absolute border-l border-input first:border-l-0',
+                            // Tall, the hours of the marks sit above and below the bar: the lines stay out of their way.
+                            tall ? 'inset-y-9' : 'inset-y-0',
+                        )}
                         style={{ left: `${tick.percent}%` }}
                     />
                 ))}
