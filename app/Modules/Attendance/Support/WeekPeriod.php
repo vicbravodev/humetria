@@ -26,6 +26,25 @@ final readonly class WeekPeriod
         return self::containing(CarbonImmutable::parse($date->toDateString(), $timezone), $timezone);
     }
 
+    /**
+     * The week a page asks for by any date in it (Y-m-d, local): the last one that ended when it asks none or not a real
+     * date, and the one under way instead of one still to come.
+     */
+    public static function asked(string $day, string $timezone): self
+    {
+        $current = self::containing(CarbonImmutable::now(), $timezone);
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) === 1 ? CarbonImmutable::createFromFormat('!Y-m-d', $day, $timezone) : null;
+
+        // createFromFormat rolls 2026-02-30 over to March: only a date that reads back the same is one.
+        if (! $date instanceof CarbonImmutable || $date->format('Y-m-d') !== $day) {
+            return self::ofDate($current->start()->subWeek(), $timezone);
+        }
+
+        $asked = self::ofDate($date, $timezone);
+
+        return $asked->start()->greaterThan($current->start()) ? $current : $asked;
+    }
+
     /** The IANA zone it is read in. */
     public function timezone(): string
     {

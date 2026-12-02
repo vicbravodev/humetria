@@ -50,7 +50,7 @@ final readonly class AttendancePages
     public function index(?WorkCenterSummary $center, string $week, string $view, string $search): array
     {
         // The week of the center asked for, in its zone; of the whole company, in the company's.
-        $period = $this->week($week, $center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
+        $period = WeekPeriod::asked($week, $center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
         $panel = PanelScope::of($this->workCenters, $this->roster, $center);
         $names = $panel->names;
         $scope = $center === null ? array_keys($names) : [$center->id];
@@ -295,21 +295,5 @@ final readonly class AttendancePages
             'screens' => is_int($screens[$summary->id] ?? null) ? $screens[$summary->id] : 0,
             'mode' => isset($field[$summary->id]) ? 'field' : 'company',
         ]);
-    }
-
-    /** The week asked for by any of its days, the last one that ended by default; one to come is the week in course. */
-    private function week(string $day, string $timezone): WeekPeriod
-    {
-        $current = WeekPeriod::containing(CarbonImmutable::now(), $timezone);
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) === 1 ? CarbonImmutable::createFromFormat('!Y-m-d', $day, $timezone) : null;
-
-        // createFromFormat rolls 2026-02-30 over to March: only a date that reads back the same is one.
-        if (! $date instanceof CarbonImmutable || $date->format('Y-m-d') !== $day) {
-            return WeekPeriod::ofDate($current->start()->subWeek(), $timezone);
-        }
-
-        $asked = WeekPeriod::ofDate($date, $timezone);
-
-        return $asked->start()->greaterThan($current->start()) ? $current : $asked;
     }
 }
