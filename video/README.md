@@ -22,12 +22,27 @@ npx remotion studio
 cd video
 npm run types:check
 node scripts/qa-layout.mjs <Composición> <id> dark                  # obligatorio antes de renderizar
-node scripts/render-film.mjs <Composición> <nombre> <fotograma>     # mp4, webm y póster, oscuro y claro, en ../public/video/
+node scripts/render-film.mjs <Composición> <nombre> <fotograma>     # mp4, webm y póster, oscuro y claro, en out/films/
 ```
 
-`<nombre>` es el archivo en `public/video` (`humetria-nom-035`); el tema claro sale como `humetria-nom-035-light.*` y el
-landing elige según el tema. Las películas se sirven por `/media/films/{archivo}` (`ToolFilmController`) y no como archivos
-estáticos: el navegador solo puede saltar a un capítulo si el servidor responde rangos de bytes.
+`<nombre>` es el nombre del archivo (`humetria-nom-035`); el tema claro sale como `humetria-nom-035-light.*` y el landing
+elige según el tema. Las películas **no van al repositorio**: viven en el bucket público de R2, bajo `films/<n>/`, y la app
+las pide a `FILMS_URL` (`config/app.php`). R2 responde rangos de bytes, así que los capítulos saltan sin ayuda de la app.
+
+### Subirla a R2
+
+Cada render va a una carpeta nueva (`films/<n+1>/`): así cada archivo se guarda en caché un año (`immutable`) y nunca hay
+que purgar nada. Con [rclone](https://rclone.org) en un contenedor y el remoto `r2` de `docs/operations/storage.md` §4:
+
+```bash
+N=2   # la carpeta nueva: la de FILMS_URL más uno
+R="docker run --rm -v $PWD/out/films:/films:ro -v $HOME/.config/rclone:/config/rclone rclone/rclone"
+$R copy r2:humetria-public/films/$((N-1)) r2:humetria-public/films/$N     # copia, dentro de R2, lo que no cambió
+$R copy /films r2:humetria-public/films/$N --header-upload "Cache-Control: public, max-age=31536000, immutable" --progress
+```
+
+Luego sube el número en el default de `films_url` (`config/app.php`) en un PR. La carpeta anterior se queda: la versión
+desplegada la sigue usando hasta que entra el PR.
 
 ## Voz
 

@@ -298,3 +298,14 @@ it('traces again only the browser tests that failed, so the ones that pass run w
         ->and((string) $again['run'])->toContain('junit-browser-${{ matrix.shard }}.xml')
         ->and($upload['if'] ?? null)->toBe('failure()');
 });
+
+it('repeats the browser tests that failed up to three times, keeps the trace of the first repetition that fails and says so when they all pass', function (): void {
+    $steps = (array) (workflowJobs('tests.yml')['browser']['steps'] ?? []);
+    $again = collect($steps)->first(fn (array $step): bool => str_contains((string) ($step['run'] ?? ''), 'scripts/browser-failures.php'));
+
+    expect((string) $again['run'])->toContain('for attempt in 1 2 3')
+        ->toContain('--names')
+        ->toContain('Pasó en la repetición: inestable')
+        ->toContain('GITHUB_STEP_SUMMARY')
+        ->and($again['timeout-minutes'] ?? null)->toBe(10);
+});

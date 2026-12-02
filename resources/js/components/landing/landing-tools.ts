@@ -12,7 +12,7 @@ export type ToolKey =
     | 'org_chart'
     | 'engagement';
 
-/** A tool's narrated film in public/video (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
+/** A tool's narrated film under the shared `filmsUrl` (R2) (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
 export type ToolFilm = {
     name: string;
     /** When each chapter starts (the voice sets it) and how long the film runs; from video/voice/chapters.<id>.json. */

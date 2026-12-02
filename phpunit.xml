@@ -49,6 +49,8 @@
         <env name="HUMI_MODEL" value="claude-sonnet-5-5" force="true"/>
         <!-- No test talks to a Node server: the ones about SSR turn it on themselves, with Http::fake(). -->
         <env name="INERTIA_SSR_ENABLED" value="false" force="true"/>
+        <!-- The films come from the app itself in tests: the browser tests serve a tiny fixture there (tests/Browser/fixtures/films). -->
+        <env name="FILMS_URL" value="/video" force="true"/>
         <env name="FIRST_STEPS_ENABLED" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
