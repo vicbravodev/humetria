@@ -146,6 +146,26 @@ it('opens a document for whoever reviews them, and leaves it in the audit trail'
     $this->get(route('tenant.onboarding.documents.file', [$this->a, $pending->id]))->assertNotFound();
 });
 
+it('lets the app, and only the app, show a PDF of Ingreso inside a frame', function (): void {
+    $response = $this->get(route('tenant.onboarding.documents.file', [$this->a, $this->uploaded->id]))->assertOk();
+
+    expect($response->headers->get('X-Frame-Options'))->toBe('SAMEORIGIN')
+        ->and($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'")->not->toContain("frame-ancestors 'none'");
+});
+
+it('keeps everything else closed to frames: a photo of Ingreso, the file page, a document that is not there', function (): void {
+    $this->uploaded->forceFill(['mime' => 'image/jpeg'])->save();
+
+    foreach ([
+        $this->get(route('tenant.onboarding.documents.file', [$this->a, $this->uploaded->id]))->assertOk(),
+        $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))->assertOk(),
+        $this->get(route('tenant.onboarding.documents.file', [$this->a, (string) Illuminate\Support\Str::uuid()]))->assertNotFound(),
+    ] as $response) {
+        expect($response->headers->get('X-Frame-Options'))->toBe('DENY')
+            ->and($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'none'");
+    }
+});
+
 it('lets a viewer follow the files, never open a document nor review it', function (): void {
     $this->actingAs(memberOf($this->a, TenantRole::Viewer));
 
