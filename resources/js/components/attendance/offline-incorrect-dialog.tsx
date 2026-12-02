@@ -83,7 +83,7 @@ export default function OfflineIncorrectDialog({
                             aria-invalid={
                                 errors['note'] === undefined ? undefined : true
                             }
-                            placeholder="Por ejemplo: Entraste a las 9:20; así lo muestra la cámara de la puerta."
+                            placeholder="Por ejemplo: La cámara de la puerta te muestra entrando a otra hora."
                         />
                         <InputError message={errors['note']} />
                     </div>

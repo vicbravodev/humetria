@@ -39,7 +39,7 @@ export default function CorrectionRejectDialog({
                         aria-invalid={
                             errors['note'] === undefined ? undefined : true
                         }
-                        placeholder="Por ejemplo: La cámara de la entrada lo muestra llegando a las 9:20. La próxima vez avise a su supervisor el mismo día."
+                        placeholder="Por ejemplo: La cámara de la entrada te muestra llegando a otra hora. La próxima vez avisa a tu supervisor el mismo día."
                     />
                     <InputError message={errors['note']} />
                 </div>

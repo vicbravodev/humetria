@@ -90,8 +90,6 @@ it('shows the hint of a part of the compensation report as meta text on every wi
     expect(operationSource('compensation/report-part.tsx'))->not->toContain('rounded-full')->not->toContain('sm:inline-flex');
 });
 
-// The answer of RH to a correction is read by the person in the portal, which treats them as «usted»
-// (design-system.md: el panel tutea y la encuesta trata de «usted»); its example says it so.
 // On screen the accent marks the proposal of the scenario table; only on paper, without color, a bar at its side does
 // (CompensationTest: the table of raise levels on paper).
 it('marks the proposal of the scenario table with a bar on paper only', function (): void {
@@ -100,11 +98,22 @@ it('marks the proposal of the scenario table with a bar on paper only', function
         ->not->toMatch('/(?<!print:)border-l-4/');
 });
 
-it('gives RH an example answer to a correction that treats the person as usted', function (): void {
-    expect(operationSource('attendance/correction-reject-dialog.tsx'))
-        ->toContain('avise a su supervisor')
-        ->not->toContain('avisa a tu supervisor');
-});
+// The notes RH writes to a person, from the panel, which tutea (design-system.md): their examples speak of «tú», with no
+// fixed hour that would read wrong on a case of another one (the owner's call, 2026-12-02).
+it('gives RH example notes in «tú» and with no fixed hour', function (string $path): void {
+    preg_match_all('/placeholder="(Por ejemplo:[^"]*)"/', operationSource($path), $found);
+
+    expect($found[1])->not->toBeEmpty()
+        ->each->not->toMatch('/\b\d{1,2}:\d{2}\b/')
+        ->each->not->toMatch('/\b(avise|confirme|llegó|salió|olvidó)\b/iu')
+        ->each->toMatch('/\b(tu|te|tú|avisa|confirma|entraste|olvidaste)\b/iu');
+})->with([
+    'attendance/correction-reject-dialog.tsx',
+    'attendance/offline-incorrect-dialog.tsx',
+    'attendance/report-correct-sheet.tsx',
+    'attendance/report-end-note-field.tsx',
+    'attendance/resolve-dispute-sheet.tsx',
+]);
 
 // The chosen row of a list beside its detail is marked by the accent and aria-current, without a stripe of its own
 // (design-system.md, «Espacio, forma y profundidad»: tarjetas y filas sin franja de acento).
@@ -115,14 +124,6 @@ it('marks the chosen correction or offline mark with the accent, without a strip
 // A setting is a SettingRow (design-system.md, «Piezas»: «Un ajuste»): the start of the periods and the working week of the law.
 it('shows the working week and the start of Vacaciones as SettingRow', function (): void {
     expect(operationSource('leave/week-card.tsx'))->toContain('<SettingRow')->not->toContain('p-[22px]');
-});
-
-// The answer of RH to a disputed week is read by the person in «Mi semana», in the portal, which treats them as «usted»
-// (design-system.md, «Voz y texto»); its example says it so.
-it('gives RH an example answer to a disputed week that treats the person as usted', function (): void {
-    expect(operationSource('attendance/resolve-dispute-sheet.tsx'))
-        ->toContain('corregimos su salida del martes. Confirme su semana otra vez.')
-        ->not->toContain('tu salida');
 });
 
 // The five operation tools; the walk below reads their components and their pages.
