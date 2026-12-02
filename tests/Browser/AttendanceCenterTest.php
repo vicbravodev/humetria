@@ -386,6 +386,15 @@ it('shows the screens of a center in use, with when each was last seen', functio
         ->assertDontSee('Volver a emitir');
 })->with(['desktop' => [false], 'phone' => [true]]);
 
+it('gives the list of screens the card\'s whole width when no screen waits for its tablet, at 1350 px', function (): void {
+    [$url, $plant] = centerPanel();
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Entrada principal', 'activated_at' => now(), 'last_seen_at' => now()]);
+
+    // No steps beside it: the table starts at the card's left, not halfway with a hole before it.
+    resizeTo(visitPage('attendance/center', $url)->assertSee('Entrada principal'), 1350)
+        ->assertScript('() => { const card = document.querySelector("section[aria-labelledby=pantallas]").getBoundingClientRect(); const table = document.querySelector("section[aria-labelledby=pantallas] table").getBoundingClientRect(); return table.left - card.left < 40 && card.right - table.right < 40; }', true);
+});
+
 it('keeps the menu of each screen on its row, beside its name, on a phone', function (bool $dark): void {
     [$url, $plant] = centerPanel();
     KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Acceso principal', 'activated_at' => now(), 'last_seen_at' => now()]);
