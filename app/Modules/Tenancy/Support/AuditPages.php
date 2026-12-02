@@ -39,6 +39,7 @@ final class AuditPages
         'impersonation' => 'Impersonación', // @pest-mutate-ignore: RemoveArrayItem
         'billing' => 'Cobranza', // @pest-mutate-ignore: RemoveArrayItem
         'demo' => 'Solicitudes de demo', // @pest-mutate-ignore: RemoveArrayItem
+        'conversation' => 'Conversaciones', // @pest-mutate-ignore: RemoveArrayItem
         'campaign' => 'Campañas', // @pest-mutate-ignore: RemoveArrayItem
         'results' => 'Resultados', // @pest-mutate-ignore: RemoveArrayItem
         'complaint' => 'Quejas', // @pest-mutate-ignore: RemoveArrayItem
@@ -156,6 +157,7 @@ final class AuditPages
      * @var array<string, string>
      */
     public const array KEYS = [
+        'demo_request_id' => 'Solicitud de demo', // @pest-mutate-ignore: RemoveArrayItem
         'vacancy_id' => 'Vacante creada', // @pest-mutate-ignore: RemoveArrayItem
         'opt_outs' => 'Bajas retiradas', // @pest-mutate-ignore: RemoveArrayItem
         'channel' => 'Canal', // @pest-mutate-ignore: RemoveArrayItem

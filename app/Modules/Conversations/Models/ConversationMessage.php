@@ -44,7 +44,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $updated_at
  * @property-read Conversation $conversation
  */
-#[Fillable(['direction', 'type', 'body', 'provider_message_id', 'status', 'automatic', 'occurred_at', 'media_id', 'file_mime', 'file_name', 'download_status', 'file_disk', 'file_path', 'file_size'])]
+#[Fillable(['direction', 'type', 'body', 'template', 'sent_by_user_id', 'provider_message_id', 'status', 'automatic', 'occurred_at', 'media_id', 'file_mime', 'file_name', 'download_status', 'file_disk', 'file_path', 'file_size'])]
 #[UseFactory(ConversationMessageFactory::class)]
 final class ConversationMessage extends Model
 {

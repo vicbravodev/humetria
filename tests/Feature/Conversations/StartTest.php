@@ -2,19 +2,32 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Models\User;
+use App\Modules\Conversations\Actions\StartConversation;
+use App\Modules\Conversations\Enums\MessageDirection;
+use App\Modules\Conversations\Enums\MessageStatus;
+use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Enums\SendKind;
 use App\Modules\Conversations\Enums\SendRefusal;
+use App\Modules\Conversations\Exceptions\CannotSend;
 use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Conversations\Support\SendRules;
 use App\Modules\Demos\Contracts\DemoLeads;
 use App\Modules\Demos\Enums\DemoStatus;
 use App\Modules\Demos\Models\DemoRequest;
 use App\Modules\Demos\Support\DemoLeadRegistry;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\ChatMediaFile;
+use App\Modules\Messaging\Data\FailureCause;
+use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 
-mutates(DemoLeadRegistry::class, SendRules::class);
+mutates(DemoLeadRegistry::class, SendRules::class, StartConversation::class, Outbox::class);
 
 it('reads the phone, the owner and the status of a demo request, for a conversation to start from it', function (): void {
     $owner = User::factory()->create();
@@ -131,3 +144,203 @@ it('explains every refusal in Spanish', function (): void {
     expect(array_map(fn (SendRefusal $refusal): string => $refusal->label(), SendRefusal::cases()))->each->toMatch('/^[A-ZÁÉÍÓÚ¿].+\.$/u')
         ->and(array_unique(array_map(fn (SendRefusal $refusal): string => $refusal->label(), SendRefusal::cases())))->toHaveCount(7);
 });
+
+/**
+ * A chat that runs `$during` inside each template send, after the action asked Meta and before Meta answered.
+ *
+ * @param  Closure(string): void  $during  gets the callback id: our message's id
+ */
+function probingChat(FakeWhatsAppChat $inner, Closure $during): WhatsAppChat
+{
+    $chat = new readonly class($inner, $during) implements WhatsAppChat
+    {
+        /** @param Closure(string): void $during */
+        public function __construct(private FakeWhatsAppChat $inner, private Closure $during) {}
+
+        public function available(): bool
+        {
+            return $this->inner->available();
+        }
+
+        public function optedOut(string $e164): bool
+        {
+            return $this->inner->optedOut($e164);
+        }
+
+        public function templateEnabled(string $key): bool
+        {
+            return $this->inner->templateEnabled($key);
+        }
+
+        public function template(string $to, string $key, array $parameters, string $callbackId): SendOutcome
+        {
+            ($this->during)($callbackId);
+
+            return $this->inner->template($to, $key, $parameters, $callbackId);
+        }
+
+        public function text(string $to, string $body, string $callbackId): SendOutcome
+        {
+            return $this->inner->text($to, $body, $callbackId);
+        }
+
+        public function media(string $to, ChatMediaFile $file, string $callbackId, ?string $caption): SendOutcome
+        {
+            return $this->inner->media($to, $file, $callbackId, $caption);
+        }
+
+        public function markRead(string $providerMessageId): void
+        {
+            $this->inner->markRead($providerMessageId);
+        }
+
+        public function download(string $mediaId, string $toPath, int $maxBytes): ?ChatMediaFile
+        {
+            return $this->inner->download($mediaId, $toPath, $maxBytes);
+        }
+    };
+    app()->instance(WhatsAppChat::class, $chat);
+
+    return $chat;
+}
+
+function demoLead(string $phone = '+14155550123', string $name = 'Laura Pérez', string $company = 'Acme'): DemoRequest
+{
+    return DemoRequest::factory()->create(['whatsapp' => $phone, 'name' => $name, 'company' => $company]);
+}
+
+it('opens a conversation from a demo request with the first template, and keeps how Meta reads the phone', function (): void {
+    $this->freezeSecond();
+    $chat = startChat();
+    $chat->script(SendOutcome::accepted('wamid.START', '14155550123'));
+    $user = User::factory()->create();
+    $request = demoLead();
+
+    $conversation = app(StartConversation::class)->handle($request->id, $user->id);
+    $message = $conversation->messages()->sole();
+
+    expect($conversation->only(['demo_request_id', 'contact_name', 'company', 'phone', 'wa_id', 'unanswered_templates', 'awaiting_reply']))->toBe([
+        'demo_request_id' => $request->id, 'contact_name' => 'Laura Pérez', 'company' => 'Acme', 'phone' => '+14155550123',
+        'wa_id' => '14155550123', 'unanswered_templates' => 0, 'awaiting_reply' => false,
+    ])
+        ->and($conversation->last_template_at?->equalTo(now()))->toBeTrue()
+        ->and($conversation->last_message_at->equalTo(now()))->toBeTrue()
+        ->and($message->only(['direction', 'type', 'template', 'status', 'provider_message_id', 'sent_by_user_id', 'automatic']))->toBe([
+            'direction' => MessageDirection::Outbound, 'type' => MessageType::Template, 'template' => 'demo_followup_v1',
+            'status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.START', 'sent_by_user_id' => $user->id, 'automatic' => false,
+        ])
+        ->and($chat->sent())->toBe([['kind' => 'template', 'to' => '+14155550123', 'content' => 'demo_followup_v1', 'callbackId' => $message->id, 'parameters' => ['Laura Pérez', 'Acme']]]);
+
+    $entry = AuditEntry::query()->where('event', 'conversation.started')->sole();
+
+    expect($entry->subject_id)->toBe($conversation->id)
+        ->and($entry->metadata)->toBe(['demo_request_id' => $request->id]);
+});
+
+it('keeps the conversation and its pending template in the database before asking Meta, and asks outside any transaction', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $seen = [];
+    $level = DB::transactionLevel();
+    probingChat($inner, function (string $callbackId) use (&$seen): void {
+        $seen = [DB::transactionLevel(), ConversationMessage::query()->find($callbackId)?->status];
+    });
+
+    app(StartConversation::class)->handle(demoLead()->id, User::factory()->create()->id);
+
+    expect($seen)->toBe([$level, MessageStatus::Pending]);
+});
+
+it('sends one first template when two people start the same conversation at once', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $request = demoLead();
+    $other = User::factory()->create();
+    $second = null;
+    probingChat($inner, function () use (&$second, $request, $other): void {
+        $second ??= app(StartConversation::class)->handle($request->id, $other->id);
+    });
+
+    $first = app(StartConversation::class)->handle($request->id, User::factory()->create()->id);
+
+    expect(Conversation::query()->count())->toBe(1)
+        ->and($second?->id)->toBe($first->id)
+        ->and($inner->sent())->toHaveCount(1)
+        ->and(ConversationMessage::query()->count())->toBe(1)
+        ->and(AuditEntry::query()->where('event', 'conversation.started')->count())->toBe(1);
+});
+
+it('opens the same conversation from another request with the same phone, showing that request, without a second first template', function (MessageStatus $status): void {
+    $chat = startChat();
+    $conversation = Conversation::factory()->create(['phone' => '+14155550123', 'last_message_at' => now()->subDay()]);
+    ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => MessageStatus::Failed]);
+    ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => $status]);
+    $request = demoLead(name: 'Ana Ruiz', company: 'Globex');
+
+    $opened = app(StartConversation::class)->handle($request->id, User::factory()->create()->id);
+
+    expect($opened->id)->toBe($conversation->id)
+        ->and($opened->only(['demo_request_id', 'contact_name', 'company']))->toBe(['demo_request_id' => $request->id, 'contact_name' => 'Ana Ruiz', 'company' => 'Globex'])
+        ->and($chat->sent())->toBe([])
+        ->and($opened->messages()->count())->toBe(2);
+})->with([MessageStatus::Pending, MessageStatus::Sent, MessageStatus::Read]);
+
+it('sends the first template again when every send before failed', function (): void {
+    $this->freezeSecond();
+    $chat = startChat();
+    $conversation = Conversation::factory()->create(['phone' => '+14155550123', 'wa_id' => '14155550123', 'last_message_at' => now()->subDay()]);
+    ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => MessageStatus::Failed]);
+    ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Inbound, 'status' => MessageStatus::Delivered]);
+
+    $opened = app(StartConversation::class)->handle(demoLead()->id, User::factory()->create()->id);
+
+    expect($chat->sent())->toHaveCount(1)
+        ->and($opened->last_template_at?->equalTo(now()))->toBeTrue()
+        ->and($opened->wa_id)->toBe('14155550123');
+});
+
+it('keeps why the first template failed, and the conversation, to retry it', function (): void {
+    $chat = startChat();
+    $chat->script(SendOutcome::failed(FailureCause::NoWhatsappAccount));
+
+    $conversation = app(StartConversation::class)->handle(demoLead()->id, User::factory()->create()->id);
+    $message = $conversation->messages()->sole();
+
+    expect($message->status)->toBe(MessageStatus::Failed)
+        ->and($message->failure_cause)->toBe(FailureCause::NoWhatsappAccount)
+        ->and($conversation->wa_id)->toBeNull();
+});
+
+it('starts nothing the rules refuse: no conversation, no message, nothing sent', function (Closure $refuse, SendRefusal $refusal): void {
+    $chat = startChat();
+    $refuse($chat);
+    $request = demoLead();
+
+    expect(fn () => app(StartConversation::class)->handle($request->id, User::factory()->create()->id))
+        ->toThrow(CannotSend::class, $refusal->label());
+
+    expect(Conversation::query()->count())->toBe(0)
+        ->and(ConversationMessage::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('event', 'conversation.started')->count())->toBe(0)
+        ->and($chat->sent())->toBe([]);
+})->with([
+    'paused' => [fn (FakeWhatsAppChat $chat) => $chat->available = false, SendRefusal::Unavailable],
+    'opted out' => [fn (FakeWhatsAppChat $chat) => $chat->optedOut = ['+14155550123'], SendRefusal::OptedOut],
+    'template in review' => [fn (FakeWhatsAppChat $chat) => $chat->disabledTemplates = ['demo_followup_v1'], SendRefusal::TemplatePending],
+]);
+
+it('opens a conversation whose first template is out even while nothing may go out', function (): void {
+    $chat = startChat();
+    $chat->available = false;
+    $conversation = Conversation::factory()->create(['phone' => '+14155550123', 'closed_at' => now()]);
+    ConversationMessage::factory()->for($conversation)->create(['direction' => MessageDirection::Outbound, 'status' => MessageStatus::Delivered]);
+    $request = demoLead();
+
+    expect(app(StartConversation::class)->handle($request->id, User::factory()->create()->id)->demo_request_id)->toBe($request->id);
+});
+
+it('starts nothing from a demo request that does not exist', function (string $id): void {
+    $chat = startChat();
+
+    expect(fn () => app(StartConversation::class)->handle($id, User::factory()->create()->id))->toThrow(ModelNotFoundException::class);
+    expect(Conversation::query()->count())->toBe(0)
+        ->and($chat->sent())->toBe([]);
+})->with(['2b0f1c9e-4c8d-4a5e-9f3a-1d2e3f4a5b6c', 'not-a-uuid']);

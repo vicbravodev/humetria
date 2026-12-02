@@ -6,12 +6,12 @@ namespace App\Modules\Conversations\Jobs;
 
 use App\Modules\Conversations\Enums\MessageStatus;
 use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -30,7 +30,7 @@ final class SendAutoReply implements ShouldQueue
         $this->onQueue('whatsapp');
     }
 
-    public function handle(WhatsAppChat $chat): void
+    public function handle(WhatsAppChat $chat, Outbox $outbox): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
 
@@ -45,7 +45,7 @@ final class SendAutoReply implements ShouldQueue
             default => $chat->text($phone, $message->body ?? '', $message->id),
         };
 
-        $this->keep($outcome);
+        $outbox->keep($message->id, $outcome);
 
         Log::info($outcome->isAccepted() ? 'conversation.auto_reply_sent' : 'conversation.auto_reply_failed', [
             'conversation_id' => $message->conversation_id, 'message_id' => $message->id, 'cause' => $outcome->cause?->value,
@@ -61,21 +61,5 @@ final class SendAutoReply implements ShouldQueue
         if ($failed > 0) {
             Log::warning('conversation.auto_reply_failed', ['message_id' => $this->messageId, 'cause' => FailureCause::UnknownError->value]);
         }
-    }
-
-    /** A status of Meta may have arrived (by our id) while the send was out: it is never taken back. */
-    private function keep(SendOutcome $outcome): void
-    {
-        DB::transaction(function () use ($outcome): void {
-            $message = ConversationMessage::query()->lockForUpdate()->findOrFail($this->messageId);
-            $message->provider_message_id ??= $outcome->providerMessageId;
-
-            if ($message->status === MessageStatus::Pending) {
-                $message->status = $outcome->isAccepted() ? MessageStatus::Sent : MessageStatus::Failed;
-                $message->failure_cause = $outcome->cause;
-            }
-
-            $message->save();
-        });
     }
 }
