@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\CorrectionHistory;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\HoursCalculator;
 use App\Modules\Attendance\Support\LegalLimits;
+use App\Modules\Attendance\Support\OfflineOrigins;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Attendance\Support\WorkedDay;
@@ -29,13 +30,11 @@ use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
-use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\Timezones;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 use LogicException;
 
@@ -472,42 +471,15 @@ final readonly class BuildAuthorityReport
             }
         }
 
-        if ($ids === []) {
-            return [];
-        }
-
-        $tenant = resolve(CurrentTenant::class)->id();
-        $rows = DB::select(
-            'with recursive chain (mark_id, current_id, corrects_id) as (
-                select id, id, corrects_mark_id from attendance_marks where tenant_id = ? and id = any(?::uuid[])
-                union all
-                select chain.mark_id, marks.id, marks.corrects_mark_id from chain
-                    join attendance_marks marks on marks.tenant_id = ? and marks.id = chain.corrects_id
-            )
-            select chain.mark_id, deliveries.signer_type, (chain.mark_id = chain.current_id)::int as untouched,
-                roots.marked_at, roots.timezone, review.decision, review.reviewer_id, review.created_at
-            from chain
-                join attendance_offline_marks deliveries on deliveries.tenant_id = ? and deliveries.mark_id = chain.current_id
-                join attendance_marks roots on roots.tenant_id = ? and roots.id = chain.current_id
-                left join lateral (
-                    select reviews.decision, reviews.reviewer_id, reviews.created_at from attendance_mark_reviews reviews
-                    where reviews.tenant_id = ? and reviews.mark_id = chain.current_id order by reviews.seq desc limit 1
-                ) review on true
-            where chain.corrects_id is null',
-            [$tenant, '{'.implode(',', $ids).'}', $tenant, $tenant, $tenant, $tenant],
-        );
         $marks = [];
 
-        foreach ($rows as $row) {
-            if (is_object($row) && property_exists($row, 'mark_id') && is_string($row->mark_id) && property_exists($row, 'signer_type') && is_string($row->signer_type)) {
-                $decision = property_exists($row, 'decision') && is_string($row->decision) ? $row->decision : null;
-                $untouched = property_exists($row, 'untouched') && $row->untouched === 1;
-                $marks[$row->mark_id] = [
-                    'signer' => $row->signer_type,
-                    'decision' => $untouched ? $decision : null,
-                    'review' => $decision !== null && ($untouched || $decision === ReviewDecision::Incorrect->value) ? $this->review($row, $decision) : null,
-                ];
-            }
+        foreach (OfflineOrigins::of($ids) as $id => $origin) {
+            $decision = $origin['decision'];
+            $marks[$id] = [
+                'signer' => $origin['signer'],
+                'decision' => $origin['untouched'] ? $decision : null,
+                'review' => $decision !== null && ($origin['untouched'] || $decision === ReviewDecision::Incorrect->value) ? $this->review($origin, $decision) : null,
+            ];
         }
 
         return $marks;
@@ -529,21 +501,23 @@ final readonly class BuildAuthorityReport
     }
 
     /**
+     * @param  array{markedAt: string|null, timezone: string|null, reviewerId: int|null, reviewedAt: string|null}  $origin
      * @return array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null
      */
-    private function review(object $row, string $decision): ?array
+    private function review(array $origin, string $decision): ?array
     {
-        if (! (property_exists($row, 'marked_at') && is_string($row->marked_at) && property_exists($row, 'timezone') && is_string($row->timezone)
-            && property_exists($row, 'created_at') && is_string($row->created_at) && property_exists($row, 'reviewer_id') && is_int($row->reviewer_id))) {
+        ['markedAt' => $markedAt, 'timezone' => $timezone, 'reviewerId' => $reviewerId, 'reviewedAt' => $reviewedAt] = $origin;
+
+        if ($markedAt === null || $timezone === null || $reviewerId === null || $reviewedAt === null) {
             return null;
         }
 
         return [
-            'at' => CarbonImmutable::parse($row->marked_at)->getTimestamp(),
-            'time' => CarbonImmutable::parse($row->marked_at)->setTimezone($row->timezone)->format('H:i'),
+            'at' => CarbonImmutable::parse($markedAt)->getTimestamp(),
+            'time' => CarbonImmutable::parse($markedAt)->setTimezone($timezone)->format('H:i'),
             'decision' => $decision,
-            'reviewer' => $this->members->find($row->reviewer_id)->name ?? self::REVIEWER_GONE,
-            'reviewedAt' => CarbonImmutable::parse($row->created_at)->setTimezone($row->timezone)->format('Y-m-d H:i'),
+            'reviewer' => $this->members->find($reviewerId)->name ?? self::REVIEWER_GONE,
+            'reviewedAt' => CarbonImmutable::parse($reviewedAt)->setTimezone($timezone)->format('Y-m-d H:i'),
         ];
     }
 
