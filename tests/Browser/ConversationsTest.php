@@ -9,6 +9,7 @@ use App\Modules\Conversations\Enums\MessageType;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
+use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
 use Illuminate\Support\Facades\Storage;
 
@@ -56,3 +57,168 @@ it('shows a conversation open, its messages, a photo the person sent and the box
         ->assertSee('Ventana abierta')
         ->assertSee('Enviar mensaje');
 })->with($looks);
+
+/**
+ * A conversation with Ana, of Industrias Ejemplo, that wrote an hour ago: still inside the 24 h.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function inboxConversation(array $attributes = []): Conversation
+{
+    return Conversation::factory()->create([
+        'contact_name' => 'Ana López', 'company' => 'Industrias Ejemplo', 'phone' => '+528112345678',
+        'last_inbound_at' => now()->subHour(), 'last_message_at' => now()->subHour(), 'awaiting_reply' => true,
+        ...$attributes,
+    ]);
+}
+
+/** A message of the staff that the rate limit stopped: «Reintentar» is offered under it. */
+function failedReply(Conversation $conversation): ConversationMessage
+{
+    $failed = ConversationMessage::factory()->for($conversation)->create([
+        'direction' => MessageDirection::Outbound, 'body' => 'Le comparto la propuesta.', 'status' => MessageStatus::Failed,
+        'provider_message_id' => null, 'occurred_at' => now()->subMinutes(30),
+    ]);
+    $failed->forceFill(['failure_cause' => FailureCause::RateLimited])->save();
+
+    return $failed;
+}
+
+/** Waits, up to 5 s, until the failed message shows this text under it (the error of its «Reintentar»). */
+function failedMessageSays(string $text): string
+{
+    return "() => new Promise((resolve) => { const start = performance.now(); const check = () => { const item = Array.from(document.querySelectorAll('article li')).find((li) => li.textContent.includes('Le comparto la propuesta.')); if (item?.textContent.includes(".json_encode($text, JSON_UNESCAPED_UNICODE).")) { resolve(true); } else if (performance.now() - start > 5000) { resolve(item?.textContent ?? 'no message'); } else { setTimeout(check, 50); } }; check(); })";
+}
+
+it('says why a refused «Reintentar» did not go, under its message, while WhatsApp is paused', function (): void {
+    $chat = new FakeWhatsAppChat;
+    $chat->available = false;
+    app()->instance(WhatsAppChat::class, $chat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    failedReply($conversation);
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        ->assertSee('WhatsApp está en pausa')
+        ->click('Reintentar')
+        ->assertScript(failedMessageSays('WhatsApp está en pausa: por ahora no sale ningún mensaje.'), true)
+        ->assertNoJavaScriptErrors();
+
+    expect($chat->sent())->toBe([]);
+});
+
+it('says why a refused «Reintentar» did not go, under its message, when the 24 h ran out meanwhile', function (): void {
+    $chat = new FakeWhatsAppChat;
+    app()->instance(WhatsAppChat::class, $chat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    failedReply($conversation);
+
+    $page = visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")->assertSee('Enviar mensaje');
+    $conversation->forceFill(['last_inbound_at' => now()->subDays(2)])->save();
+
+    $page->click('Reintentar')
+        ->assertScript(failedMessageSays('Pasaron 24 h desde su último mensaje: solo puedes retomar con una plantilla.'), true)
+        ->assertNoJavaScriptErrors();
+
+    expect($chat->sent())->toBe([]);
+});
+
+it('lets a phone go from the list to a conversation and answer it', function (): void {
+    $chat = new FakeWhatsAppChat;
+    app()->instance(WhatsAppChat::class, $chat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    ConversationMessage::factory()->for($conversation)->create(['body' => '¿Me pueden llamar mañana?', 'occurred_at' => now()->subHour()]);
+
+    resizeTo(visitPage('conversations/index', '/admin/conversations', mobile: true), 375)
+        ->assertSee('¿Me pueden llamar mañana?')
+        ->click('Industrias Ejemplo')
+        ->waitForText('Enviar mensaje')
+        ->assertScript(spilledOut(), '')
+        ->type('[aria-label="Escribe un mensaje"]', 'Claro, ¿a qué hora le acomoda?')
+        ->click('Enviar mensaje')
+        ->waitForText('Claro, ¿a qué hora le acomoda?')
+        ->assertValue('[aria-label="Escribe un mensaje"]', '')
+        ->click('Volver a conversaciones')
+        ->assertScript(eventually("() => document.querySelector('article') === null && document.querySelector('[aria-label=\"Lista de conversaciones\"]').checkVisibility()"), true)
+        ->assertNoJavaScriptErrors();
+
+    expect($chat->sent())->toHaveCount(1)
+        ->and($chat->sent()[0]['content'])->toBe('Claro, ¿a qué hora le acomoda?');
+});
+
+it('keeps what was written on a phone when the 24 h ran out before sending it', function (): void {
+    $chat = new FakeWhatsAppChat;
+    app()->instance(WhatsAppChat::class, $chat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    $page = resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375)
+        ->type('[aria-label="Escribe un mensaje"]', 'Le mando la cotización hoy.');
+    $conversation->forceFill(['last_inbound_at' => now()->subDays(2)])->save();
+
+    // The refresh every 4 s may swap the box for «Retomar» before the click: then there is nothing left to send, and what
+    // was written must stay all the same.
+    $page->assertScript("() => { Array.from(document.querySelectorAll('article button')).find((button) => button.textContent.includes('Enviar mensaje'))?.click(); return true; }", true)
+        ->waitForText('solo puedes retomar con una plantilla')
+        ->assertValue('[aria-label="Lo que escribiste, sin enviar"]', 'Le mando la cotización hoy.')
+        ->assertSee('Retomar conversación')
+        ->assertScript(spilledOut(), '')
+        ->assertNoJavaScriptErrors();
+
+    expect($chat->sent())->toBe([]);
+});
+
+it('shows a conversation whose 24 h ran out, with the template that resumes it', function (bool $dark, bool $mobile): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation(['last_inbound_at' => now()->subDays(4), 'last_message_at' => now()->subDays(4)]);
+    ConversationMessage::factory()->for($conversation)->create(['body' => 'Gracias, lo reviso con mi equipo.', 'occurred_at' => now()->subDays(4)]);
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", $dark, $mobile)
+        ->assertSee('Ventana cerrada')
+        ->assertSee('Se enviará esta plantilla:')
+        ->assertSee('Retomar conversación');
+})->with($looks);
+
+it('loads an audio and a video the person sent, from the console itself, ready to play', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    Storage::fake('local');
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    // The WebM fixture: the test server trims the leading NUL bytes of a streamed MP4 (mb_trim in its HTTP driver), which
+    // a real server never does; the browser reads the container, whatever type the console declares.
+    $film = (string) file_get_contents(base_path('tests/Browser/fixtures/films/film.webm'));
+
+    foreach (['audio' => [MessageType::Audio, 'audio/mp4', 'nota.m4a'], 'video' => [MessageType::Video, 'video/mp4', 'recorrido.mp4']] as $path => [$type, $mime, $name]) {
+        Storage::disk('local')->put("{$conversation->id}/{$path}", $film);
+        ConversationMessage::factory()->for($conversation)->create([
+            'type' => $type, 'body' => null, 'file_disk' => 'local', 'file_path' => "{$conversation->id}/{$path}", 'file_name' => $name,
+            'file_mime' => $mime, 'file_size' => strlen($film), 'download_status' => DownloadStatus::Downloaded, 'occurred_at' => now()->subHour(),
+        ]);
+    }
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        ->assertScript(<<<'JS'
+            () => Promise.all(Array.from(document.querySelectorAll('article audio, article video')).map((media) => new Promise((resolve) => {
+                media.muted = true;
+                media.addEventListener('loadedmetadata', () => resolve(media.tagName + ' ' + Math.round(media.duration)), { once: true });
+                media.addEventListener('error', () => resolve(media.tagName + ' error ' + media.error?.code), { once: true });
+                media.load();
+            }))).then((loaded) => loaded.sort().join())
+            JS, 'AUDIO 27,VIDEO 27')
+        ->assertScript(cspViolations(), '[]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('fits the inbox at every width, the list beside the conversation from 1024 px', function (int $width): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    ConversationMessage::factory()->for($conversation)->create(['body' => '¿Me pueden llamar mañana?', 'occurred_at' => now()->subHour()]);
+
+    resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}"), $width)
+        ->assertScript(spilledOut(), '')
+        ->assertScript("() => getComputedStyle(document.querySelector('[aria-label=\"Conversación con Industrias Ejemplo\"]')).display !== 'none'", true);
+})->with([768, 1024, 1350, 2000]);
