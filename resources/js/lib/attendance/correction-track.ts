@@ -14,6 +14,7 @@ const markOf = (mark: CorrectionMark, kind: TrackMark['kind']): TrackMark => {
         at: hours * 60 + minutes + (mark.nextDay ? 24 * 60 : 0),
         kind,
         label: markName(mark.type),
+        type: mark.type,
     };
 };
 

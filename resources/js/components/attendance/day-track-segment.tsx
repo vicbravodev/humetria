@@ -14,7 +14,7 @@ const STYLE: Record<TrackSegment['kind'], string> = {
     asked: 'border-2 border-dashed border-primary',
 };
 
-/** The open stretch has no end: it is drawn this wide, never reaching an hour. */
+/** The open stretch has no end (or no start): it is drawn this wide, never reaching an hour. */
 const OPEN_WIDTH = 48;
 
 /** One stretch of a DayTrack row: worked, overtime, pause, open or requested, with what it is on hover and on focus. */
@@ -36,7 +36,10 @@ export default function DayTrackSegment({
                         segment.serious && 'bg-risk-muy-alto',
                     )}
                     style={{
-                        left: `${segment.left}%`,
+                        // An open stretch with no start ends at its mark: it is drawn before it.
+                        left: segment.before
+                            ? `calc(${segment.left}% - ${OPEN_WIDTH}px)`
+                            : `${segment.left}%`,
                         width:
                             segment.to === null
                                 ? OPEN_WIDTH

@@ -129,6 +129,7 @@ export function reportTrack(day: ReportDay): TrackDay {
                 (mark.date === day.date ? 0 : DAY_MINUTES),
             kind: mark.kind ?? 'online',
             label: markName(mark.type),
+            type: mark.type,
         })),
         scheduledStart: null,
         tolerance: 0,

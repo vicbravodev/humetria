@@ -135,8 +135,8 @@ describe('reportTrack', () => {
         );
 
         expect(track.marks).toEqual([
-            { at: 1320, kind: 'online', label: 'Entrada' },
-            { at: 1830, kind: 'online', label: 'Salida' },
+            { at: 1320, kind: 'online', label: 'Entrada', type: 'start' },
+            { at: 1830, kind: 'online', label: 'Salida', type: 'end' },
         ]);
         expect(track.overtimeMinutes).toBe(45);
         expect(track.overTwelve).toBe(false);

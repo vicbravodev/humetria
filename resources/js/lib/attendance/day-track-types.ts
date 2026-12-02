@@ -8,6 +8,8 @@ export type TrackMark = {
     kind: TrackMarkKind;
     /** «Entrada», «Salida». */
     label: string;
+    /** What the mark is (`start`, `break_start`, `break_end`, `end`): the stretches pair by it. */
+    type: string;
 };
 
 export type TrackDay = {
@@ -39,6 +41,8 @@ export type TrackSegment = {
     left: number;
     width: number;
     serious: boolean;
+    /** An open stretch drawn before its mark (the start is missing), not after it (the end is). */
+    before: boolean;
     tip: string;
 };
 

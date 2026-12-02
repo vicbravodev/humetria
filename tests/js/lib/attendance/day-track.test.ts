@@ -13,10 +13,10 @@ const at = (hours: number, minutes = 0): number => hours * 60 + minutes;
 
 const day = (patch: Partial<TrackDay> = {}): TrackDay => ({
     marks: [
-        { at: at(8), kind: 'online', label: 'Entrada' },
-        { at: at(12), kind: 'online', label: 'Salida' },
-        { at: at(13), kind: 'online', label: 'Entrada' },
-        { at: at(17), kind: 'offline', label: 'Salida' },
+        { at: at(8), kind: 'online', label: 'Entrada', type: 'start' },
+        { at: at(12), kind: 'online', label: 'Salida', type: 'end' },
+        { at: at(13), kind: 'online', label: 'Entrada', type: 'start' },
+        { at: at(17), kind: 'offline', label: 'Salida', type: 'end' },
     ],
     scheduledStart: null,
     tolerance: 0,
@@ -46,7 +46,14 @@ describe('trackWindow', () => {
         expect(
             trackWindow([
                 day({
-                    marks: [{ at: at(9), kind: 'online', label: 'Entrada' }],
+                    marks: [
+                        {
+                            at: at(9),
+                            kind: 'online',
+                            label: 'Entrada',
+                            type: 'start',
+                        },
+                    ],
                 }),
             ]),
         ).toEqual({ from: at(8), to: at(18) });
@@ -56,8 +63,8 @@ describe('trackWindow', () => {
         const early = day({ scheduledStart: at(5, 30) });
         const night = day({
             marks: [
-                { at: at(22), kind: 'online', label: 'Entrada' },
-                { at: at(30), kind: 'online', label: 'Salida' },
+                { at: at(22), kind: 'online', label: 'Entrada', type: 'start' },
+                { at: at(30), kind: 'online', label: 'Salida', type: 'end' },
             ],
         });
 
@@ -116,8 +123,13 @@ describe('trackDay', () => {
         const { segments } = trackDay(
             day({
                 marks: [
-                    { at: at(8), kind: 'online', label: 'Entrada' },
-                    { at: at(9), kind: 'online', label: 'Salida' },
+                    {
+                        at: at(8),
+                        kind: 'online',
+                        label: 'Entrada',
+                        type: 'start',
+                    },
+                    { at: at(9), kind: 'online', label: 'Salida', type: 'end' },
                 ],
                 overtimeMinutes: 500,
             }),
@@ -139,7 +151,14 @@ describe('trackDay', () => {
     it('leaves a stretch without an end open, and says it does not count', () => {
         const { segments } = trackDay(
             day({
-                marks: [{ at: at(8), kind: 'online', label: 'Entrada' }],
+                marks: [
+                    {
+                        at: at(8),
+                        kind: 'online',
+                        label: 'Entrada',
+                        type: 'start',
+                    },
+                ],
                 open: 'stale',
             }),
             window,
@@ -150,10 +169,98 @@ describe('trackDay', () => {
         expect(segments[0]?.tip).toContain('no cuenta');
     });
 
+    it('leaves the stretch before an end without its start open, and says the start is missing', () => {
+        const { segments, said } = trackDay(
+            day({
+                marks: [
+                    {
+                        at: at(15),
+                        kind: 'online',
+                        label: 'Salida',
+                        type: 'end',
+                    },
+                ],
+            }),
+            window,
+        );
+
+        expect(segments).toHaveLength(1);
+        expect(segments[0]?.kind).toBe('open');
+        expect(segments[0]?.before).toBe(true);
+        expect(segments[0]?.from).toBe(at(15));
+        expect(segments[0]?.tip).toBe(
+            'Sin marca de entrada: este tramo no cuenta hasta que se corrija o se agregue',
+        );
+        expect(said).toBe('Salida 15:00, sin marca de entrada');
+    });
+
+    it('pairs the marks by what they are when the start is missing: a break is a pause, never worked', () => {
+        const { segments } = trackDay(
+            day({
+                marks: [
+                    {
+                        at: at(12),
+                        kind: 'online',
+                        label: 'Salida a comer',
+                        type: 'break_start',
+                    },
+                    {
+                        at: at(13),
+                        kind: 'online',
+                        label: 'Regreso de comer',
+                        type: 'break_end',
+                    },
+                    {
+                        at: at(17),
+                        kind: 'online',
+                        label: 'Salida',
+                        type: 'end',
+                    },
+                ],
+            }),
+            window,
+        );
+
+        expect(
+            segments.map((segment) => [segment.kind, segment.before]),
+        ).toEqual([
+            ['open', true],
+            ['pause', false],
+            ['worked', false],
+        ]);
+    });
+
+    it('leaves the stretch after a start without its end open, after it', () => {
+        const { segments, said } = trackDay(
+            day({
+                marks: [
+                    {
+                        at: at(8),
+                        kind: 'online',
+                        label: 'Entrada',
+                        type: 'start',
+                    },
+                ],
+            }),
+            window,
+        );
+
+        expect(segments[0]?.before).toBe(false);
+        expect(segments[0]?.tip).toContain('Sin marca de salida');
+        expect(said).toBe('Entrada 08:00, sin marca de salida');
+    });
+
     it('draws no open stretch while the day is still running', () => {
         const { segments } = trackDay(
             day({
-                marks: [{ at: at(8), kind: 'online', label: 'Entrada' }],
+                marks: [
+                    {
+                        at: at(8),
+                        kind: 'online',
+                        label: 'Entrada',
+                        type: 'start',
+                    },
+                ],
                 open: 'running',
             }),
             window,
@@ -166,8 +273,13 @@ describe('trackDay', () => {
         const { segments } = trackDay(
             day({
                 marks: [
-                    { at: at(8), kind: 'online', label: 'Entrada' },
-                    { at: at(17), kind: 'asked', label: 'Salida' },
+                    {
+                        at: at(8),
+                        kind: 'online',
+                        label: 'Entrada',
+                        type: 'start',
+                    },
+                    { at: at(17), kind: 'asked', label: 'Salida', type: 'end' },
                 ],
             }),
             window,
@@ -198,8 +310,18 @@ describe('trackDay marks and words', () => {
         const { segments } = trackDay(
             day({
                 marks: [
-                    { at: at(22), kind: 'online', label: 'Entrada' },
-                    { at: at(30), kind: 'online', label: 'Salida' },
+                    {
+                        at: at(22),
+                        kind: 'online',
+                        label: 'Entrada',
+                        type: 'start',
+                    },
+                    {
+                        at: at(30),
+                        kind: 'online',
+                        label: 'Salida',
+                        type: 'end',
+                    },
                 ],
             }),
             { from: at(21), to: at(31) },

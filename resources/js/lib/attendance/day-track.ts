@@ -47,6 +47,7 @@ type Part = {
     to: number | null;
     tip: string;
     serious?: boolean;
+    before?: boolean;
 };
 
 const span = (part: Part, window: TrackWindow): TrackSegment => ({
@@ -59,6 +60,7 @@ const span = (part: Part, window: TrackWindow): TrackSegment => ({
             ? 0
             : percentIn(part.to, window) - percentIn(part.from, window),
     serious: part.serious ?? false,
+    before: part.before ?? false,
     tip: part.tip,
 });
 
@@ -66,7 +68,12 @@ const OPEN_TIP = {
     stale: 'Sin marca de fin por más de 16 h: este tramo no cuenta hasta que se corrija',
     missing:
         'Sin marca de salida: este tramo no cuenta hasta que se corrija o se agregue',
+    noStart:
+        'Sin marca de entrada: este tramo no cuenta hasta que se corrija o se agregue',
 };
+
+/** After these a stretch is a pause: the person was out until the next mark. */
+const PAUSED_AFTER = new Set(['break_start', 'end']);
 
 type Stretch = { start: TrackMark; end: TrackMark; isLast: boolean };
 
@@ -115,54 +122,74 @@ function stretch(
     return parts.map((part) => span(part, window));
 }
 
+/**
+ * The stretches between the marks, paired by what each mark is (as the printed sheet does): after a start or the end of a
+ * break the person worked, after a break or an end they were out. A day whose first mark is not a start lacks its start:
+ * the stretch before that mark is open; one whose last mark is not an end lacks its end, and the stretch after it is.
+ */
 function segmentsOf(
     day: TrackDay,
     marks: readonly TrackMark[],
     window: TrackWindow,
 ): TrackSegment[] {
     const segments: TrackSegment[] = [];
-    const pairs = Math.floor(marks.length / 2);
+    const first = marks[0];
+    const last = marks.at(-1);
 
-    for (let index = 0; index < pairs; index++) {
-        const start = marks[index * 2];
-        const end = marks[index * 2 + 1];
-        const before = marks[index * 2 - 1];
-
-        if (start === undefined || end === undefined) {
-            continue;
-        }
-
-        if (before !== undefined) {
-            segments.push(
-                span(
-                    {
-                        kind: 'pause',
-                        from: before.at,
-                        to: start.at,
-                        tip: `Pausa de ${clock(before.at)} a ${clock(start.at)} · ${duration(start.at - before.at)}`,
-                    },
-                    window,
-                ),
-            );
-        }
-
-        segments.push(
-            ...stretch(day, window, {
-                start,
-                end,
-                isLast: index === pairs - 1,
-            }),
-        );
-    }
-
-    const dangling = marks.length % 2 === 1 ? marks.at(-1) : undefined;
-
-    if (dangling !== undefined && day.open !== 'running') {
+    if (first !== undefined && first.type !== 'start') {
         segments.push(
             span(
                 {
                     kind: 'open',
-                    from: dangling.at,
+                    from: first.at,
+                    to: null,
+                    tip: OPEN_TIP.noStart,
+                    before: true,
+                },
+                window,
+            ),
+        );
+    }
+
+    const lastWorked = marks.findLastIndex(
+        (mark, index) =>
+            index < marks.length - 1 && !PAUSED_AFTER.has(mark.type),
+    );
+
+    marks.slice(0, -1).forEach((start, index) => {
+        const end = marks[index + 1];
+
+        if (end === undefined) {
+            return;
+        }
+
+        segments.push(
+            ...(PAUSED_AFTER.has(start.type)
+                ? [
+                      span(
+                          {
+                              kind: 'pause',
+                              from: start.at,
+                              to: end.at,
+                              tip: `Pausa de ${clock(start.at)} a ${clock(end.at)} · ${duration(end.at - start.at)}`,
+                          },
+                          window,
+                      ),
+                  ]
+                : stretch(day, window, {
+                      start,
+                      end,
+                      isLast: index === lastWorked,
+                  })),
+        );
+    });
+
+    if (last !== undefined && last.type !== 'end' && day.open !== 'running') {
+        segments.push(
+            span(
+                {
+                    kind: 'open',
+                    from: last.at,
                     to: null,
                     tip:
                         day.open === 'stale'
@@ -217,13 +244,20 @@ export function trackDay(day: TrackDay, window: TrackWindow): TrackLayout {
     const marks = [...day.marks].sort((a, b) => a.at - b.at);
     const points = marks.map((mark) => pointOf(mark, window));
 
+    const segments = segmentsOf(day, marks, window);
+    const missing = segments
+        .filter((segment) => segment.kind === 'open')
+        .map((segment) =>
+            segment.before ? 'sin marca de entrada' : 'sin marca de salida',
+        );
+
     return {
-        segments: segmentsOf(day, marks, window),
+        segments,
         marks: points,
         schedule: scheduleOf(day, window),
         said:
             points.length === 0
                 ? 'sin marcas'
-                : points.map((point) => point.tip).join(', '),
+                : [...points.map((point) => point.tip), ...missing].join(', '),
     };
 }

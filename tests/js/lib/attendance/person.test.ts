@@ -63,9 +63,14 @@ describe('personTrack', () => {
         );
 
         expect(track.marks).toEqual([
-            { at: 480, kind: 'correction', label: 'Entrada' },
-            { at: 720, kind: 'offline', label: 'Salida a comer' },
-            { at: 1530, kind: 'online', label: 'Salida' },
+            { at: 480, kind: 'correction', label: 'Entrada', type: 'start' },
+            {
+                at: 720,
+                kind: 'offline',
+                label: 'Salida a comer',
+                type: 'break_start',
+            },
+            { at: 1530, kind: 'online', label: 'Salida', type: 'end' },
         ]);
         expect(track).toMatchObject({
             scheduledStart: 480,

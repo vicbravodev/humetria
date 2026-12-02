@@ -28,8 +28,8 @@ const ITEMS: Record<
     },
     open: {
         swatch: 'h-3 rounded-mark bg-[repeating-linear-gradient(135deg,var(--muted-foreground)_0,var(--muted-foreground)_2px,var(--muted)_2px,var(--muted)_6px)]',
-        title: 'Rayado: sin marca de salida',
-        text: 'Entró y no marcó la salida. Lo rayado no cuenta hasta que se corrija o se agregue.',
+        title: 'Rayado: falta una marca',
+        text: 'Después de una entrada sin salida, o antes de una salida sin entrada. Lo rayado no cuenta hasta que se corrija o se agregue.',
     },
     mark: {
         swatch: 'size-3 rounded-full border-2 border-card bg-foreground',

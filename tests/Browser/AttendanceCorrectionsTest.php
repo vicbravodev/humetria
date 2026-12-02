@@ -70,6 +70,22 @@ it('labels the hours of the day before and after a request without two labels to
         ->assertScript(axisLabelsApart(), true);
 })->with([1280, 1350, 2000]);
 
+it('draws what a request to add a start fills: the stretch before the end, open, not one after it', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    forgottenStart($ana, $yesterday);
+
+    resizeTo(visit("{$url}/attendance/corrections")->assertSee('Qué la respalda'), 1350)
+        ->assertSee('antes y después en la misma escala')
+        ->assertScript(<<<'JS'
+            () => {
+                const today = [...document.querySelectorAll('[role="group"]')].find((row) => row.getAttribute('aria-label').includes('sin marca de entrada'));
+                const end = [...today.querySelectorAll('span[tabindex="0"]')].find((part) => part.className.includes('size-3')).getBoundingClientRect();
+                const open = [...today.querySelectorAll('span[tabindex="0"]')].find((part) => part.className.includes('repeating-linear-gradient')).getBoundingClientRect();
+                return open.right <= end.left + end.width / 2 + 1 && open.left < end.left;
+            }
+            JS, true);
+});
+
 it('shows RH the queue of corrections with its states and each request', function (bool $dark, bool $mobile): void {
     [$url, $ana, $yesterday] = correctionsPanel();
     forgottenStart($ana, $yesterday);

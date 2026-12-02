@@ -37,6 +37,7 @@ export function personTrack(day: PersonDay): TrackDay {
             at: minutesOf(mark.time) + (mark.nextDay ? DAY_MINUTES : 0),
             kind: kindOf(mark),
             label: markName(mark.type),
+            type: mark.type,
         })),
         scheduledStart: day.scheduledStart,
         tolerance: day.tolerance,

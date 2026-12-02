@@ -32,7 +32,9 @@ describe('axisLabels', () => {
 
         expect(labels[0]?.align).toBe('start');
         expect(labels.at(-1)?.align).toBe('end');
-        expect(labels.slice(1, -1).every((label) => label.align === 'center')).toBe(true);
+        expect(
+            labels.slice(1, -1).every((label) => label.align === 'center'),
+        ).toBe(true);
     });
 
     it('skips hours until no two labels touch, however narrow the axis or long the window', () => {
