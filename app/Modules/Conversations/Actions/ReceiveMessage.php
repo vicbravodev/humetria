@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Conversations\Actions;
 
+use App\Modules\Conversations\Enums\DownloadStatus;
 use App\Modules\Conversations\Enums\MessageDirection;
 use App\Modules\Conversations\Enums\MessageStatus;
 use App\Modules\Conversations\Enums\MessageType;
+use App\Modules\Conversations\Jobs\DownloadMedia;
 use App\Modules\Conversations\Jobs\SendAutoReply;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
@@ -24,6 +26,12 @@ final class ReceiveMessage
 {
     /** Meta's types kept as they come; anything else (sticker, location, contacts…) is kept as unsupported. */
     private const array TYPES = ['text', 'button', 'image', 'document', 'audio', 'video'];
+
+    /** The types whose file is downloaded to our disk. */
+    private const array FILES = [MessageType::Image, MessageType::Document, MessageType::Audio, MessageType::Video];
+
+    /** The length of the file_name column. */
+    private const int NAME_LENGTH = 255;
 
     /** The buttons of the first template that get an answer by themselves, and that answer. */
     private const array AUTO_REPLIES = [
@@ -57,7 +65,12 @@ final class ReceiveMessage
             'provider_message_id' => $message->providerMessageId,
             'status' => MessageStatus::Delivered,
             'occurred_at' => $occurredAt,
+            ...$this->file($type, $message),
         ]);
+
+        if ($stored->download_status === DownloadStatus::Pending) {
+            DownloadMedia::dispatch($stored->id)->afterCommit();
+        }
 
         $this->touch($conversation, $message, $occurredAt);
 
@@ -68,6 +81,21 @@ final class ReceiveMessage
         Log::info('conversation.message_received', ['conversation_id' => $conversation->id, 'message_id' => $stored->id, 'type' => $type->value]);
 
         return ChatReceipt::Stored;
+    }
+
+    /** @return array<model-property<ConversationMessage>, mixed> the file columns of a message that brings one, waiting for its download */
+    private function file(MessageType $type, InboundChatMessage $message): array
+    {
+        if (! in_array($type, self::FILES, true) || $message->mediaId === null) {
+            return [];
+        }
+
+        return [
+            'media_id' => $message->mediaId,
+            'file_mime' => $message->mime,
+            'file_name' => $message->fileName === null ? null : mb_substr($message->fileName, 0, self::NAME_LENGTH),
+            'download_status' => DownloadStatus::Pending,
+        ];
     }
 
     /** Pending until its job sends it; it leaves the conversation awaiting the staff's reply. */
