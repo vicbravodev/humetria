@@ -9,6 +9,7 @@ import {
 import CenterMode from '@/components/attendance/center-mode';
 import CenterRules from '@/components/attendance/center-rules';
 import CenterScreens from '@/components/attendance/center-screens';
+import CenterVisitors from '@/components/attendance/center-visitors';
 import CenterZones from '@/components/attendance/center-zones';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
@@ -30,6 +31,7 @@ export default function AttendanceCenter({
     people,
     zones,
     kiosks,
+    visitors,
     canManage,
     qrSeconds,
     requiresQr,
@@ -87,6 +89,7 @@ export default function AttendanceCenter({
                     ]}
                 />
                 {!canManage && <ReadOnlyNotice />}
+                <CenterVisitors visitors={visitors} />
                 <CenterZones
                     zones={zones}
                     centerId={center.id}

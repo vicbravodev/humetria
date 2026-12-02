@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditEntry;
+use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Http\Controllers\ZoneController;
 use App\Modules\Attendance\Http\Requests\ZoneRequest;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\AttendancePages;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -220,6 +224,52 @@ describe('the center', function (): void {
         $this->actingAs(memberOf($union, TenantRole::Owner));
         $this->get(route('tenant.attendance.center', [$union->slug, $this->plant->id]))->assertNotFound();
     });
+});
+
+describe('today\'s visitors (criterio 4.2)', function (): void {
+    beforeEach(function (): void {
+        $this->plant->update(['timezone' => 'America/Tijuana']);
+        $this->offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Centro', 'timezone' => 'America/Mexico_City']);
+        // Tuesday 1 December 2026, 12:00 in Tijuana (14:00 in Mexico City).
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 20:00', 'UTC'));
+    });
+
+    /** Someone based at the offices who may mark at the plant, and their marks there (UTC). */
+    function visitorOf(WorkCenter $plant, WorkCenter $base, string $name, array $at = [], bool $active = true): Employee
+    {
+        $person = ($active ? EmployeeFactory::new() : EmployeeFactory::new()->deactivated())->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $base->id, 'name' => $name]);
+        AttendancePersonCenter::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $plant->id]);
+        foreach ($at as $utc) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $plant->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $base->id, 'type' => MarkType::Start,
+                'marked_at' => CarbonImmutable::parse($utc, 'UTC'), 'timezone' => 'America/Mexico_City', 'visit_center_id' => $plant->id,
+            ]);
+        }
+
+        return $person;
+    }
+
+    it('tells whoever reads who may also mark here and who marked here today on a visit, since when at this center\'s hour, with their own center', function (TenantRole $role): void {
+        // Tijuana's today starts at 08:00 UTC. Luis visited at 09:15 and 10:00 Tijuana; Eva at 07:30 Tijuana; Ivo yesterday.
+        $luis = visitorOf($this->plant, $this->offices, 'Luis Mena', ['2026-12-01 17:15', '2026-12-01 18:00']);
+        $eva = visitorOf($this->plant, $this->offices, 'Eva Cruz', ['2026-12-01 15:30']);
+        visitorOf($this->plant, $this->offices, 'Ivo Paz', ['2026-12-01 07:59']);
+        visitorOf($this->plant, $this->offices, 'Ex Visitante', [], active: false);
+        // Someone of the offices who marked at the plant without it being enabled is away, not visiting.
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->offices->id])->id, 'work_center_id' => $this->offices->id, 'away_center_id' => $this->plant->id, 'marked_at' => now()]);
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(attendanceCenterUrl($this->plant))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('visitors.enabled', 3)
+            ->where('visitors.today.total', 2)
+            ->where('visitors.today.per_page', 25)
+            ->where('visitors.today.data', [
+                ['id' => $eva->id, 'name' => 'Eva Cruz', 'center' => 'Oficinas Centro', 'since' => '07:30'],
+                ['id' => $luis->id, 'name' => 'Luis Mena', 'center' => 'Oficinas Centro', 'since' => '09:15'],
+            ]));
+        $this->get(attendanceCenterUrl($this->offices))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('visitors.enabled', 0)->where('visitors.today.total', 0));
+    })->with([TenantRole::Hr, TenantRole::Viewer]);
 });
 
 describe('a zone', function (): void {

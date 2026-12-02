@@ -3,6 +3,7 @@ import {
     MAX_EXTRA_CENTERS,
     addExtraCenter,
     extraCentersCaption,
+    visitorsCaption,
     notBase,
 } from '@/lib/attendance/person-centers';
 
@@ -47,6 +48,20 @@ describe('extraCentersCaption', () => {
         );
         expect(extraCentersCaption([south, offices], 'Planta Norte')).toBe(
             'Además de Planta Norte, puede marcar en 2 centros.',
+        );
+    });
+});
+
+describe('visitorsCaption', () => {
+    it('says how many of other centers may mark here, and where their week goes', () => {
+        expect(visitorsCaption(1)).toBe(
+            '1 persona de otro centro puede marcar aquí con las reglas de este centro; su semana va en el reporte de su centro.',
+        );
+        expect(visitorsCaption(4)).toBe(
+            '4 personas de otros centros pueden marcar aquí con las reglas de este centro; su semana va en el reporte de su centro.',
+        );
+        expect(visitorsCaption(0)).toBe(
+            'Ya nadie de otro centro puede marcar aquí; quien marcó hoy sigue en la lista.',
         );
     });
 });

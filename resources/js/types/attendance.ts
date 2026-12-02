@@ -156,6 +156,16 @@ export type AttendanceCenterProps = {
     people: number;
     zones: Paginated<AttendanceZone>;
     kiosks: Paginated<KioskScreen>;
+    /** «Hoy de visita» (criterio 4.2): the active people of other centers who may mark here, and who did today. */
+    visitors: {
+        enabled: number;
+        today: Paginated<{
+            id: string;
+            name: string;
+            center: string;
+            since: string;
+        }>;
+    };
     canManage: boolean;
     /** Seconds each code of its screens lasts (config/attendance.php). */
     qrSeconds: number;

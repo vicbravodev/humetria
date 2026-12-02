@@ -10,6 +10,8 @@ use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\OverLimit;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
@@ -265,6 +267,7 @@ final readonly class AttendancePages
                     ...($manage ? ['latitude' => $zone->latitude, 'longitude' => $zone->longitude] : []),
                 ]),
             'kiosks' => $this->kiosks($center->id, $timezone),
+            'visitors' => $this->visitors($center->id, $timezone),
             // «Cómo marcan aquí» (criterio 4.1): each rule its own (null inherits) beside the company's, and whether they apply.
             'rules' => [
                 'allowed' => $company->centers_may_override,
@@ -275,6 +278,36 @@ final readonly class AttendancePages
                 ],
             ],
             'canManage' => $manage,
+        ];
+    }
+
+    /**
+     * «Hoy de visita» of a center (criterio 4.2): how many active people of other centers may also mark here, and who marked
+     * here today on a visit, 25 at a time, the first in first: their own center and since when, at this center's hour.
+     *
+     * @return array{enabled: int, today: LengthAwarePaginator<int, array{id: string, name: string, center: string, since: string}>}
+     */
+    private function visitors(string $centerId, string $zone): array
+    {
+        $enabled = array_values(array_map(fn (AttendancePersonCenter $row): string => $row->employee_id, AttendancePersonCenter::query()->where('work_center_id', $centerId)->get(['employee_id'])->all()));
+        $page = AttendanceMark::query()->where('visit_center_id', $centerId)
+            ->where('marked_at', '>=', CarbonImmutable::now($zone)->startOfDay()->utc())
+            // Its first mark of today, read as a mark's time.
+            ->selectRaw('employee_id, min(marked_at) as marked_at')->groupBy('employee_id')
+            ->orderByRaw('min(marked_at)')->orderBy('employee_id')
+            ->paginate(self::PER_PAGE, pageName: 'visitors')->withQueryString();
+        $ids = array_values(array_map(fn (AttendanceMark $row): string => $row->employee_id, $page->items()));
+        $people = $ids === [] ? [] : $this->roster->findMany($ids);
+        $centers = $ids === [] ? [] : array_column(array_map(fn (WorkCenterSummary $center): array => [$center->id, $center->name], $this->workCenters->all()), 1, 0);
+
+        return [
+            'enabled' => $enabled === [] ? 0 : count($this->roster->activeAmong($enabled)),
+            'today' => $page->through(fn (AttendanceMark $row): array => [
+                'id' => $row->employee_id,
+                'name' => $people[$row->employee_id]->name ?? '—',
+                'center' => $centers[$people[$row->employee_id]->workCenterId ?? ''] ?? '—',
+                'since' => $row->marked_at?->setTimezone($zone)->format('H:i') ?? '—',
+            ]),
         ];
     }
 
