@@ -44,7 +44,7 @@ export default function CenterRow({
                 <span className="md:hidden">Personas: </span>
                 {center.people}
             </TableCell>
-            <TableCell className="whitespace-normal">
+            <TableCell className="whitespace-normal md:min-w-40">
                 <span className="flex flex-col">
                     <span className="font-medium">{how.label}</span>
                     <span className="text-sm text-muted-foreground">
@@ -52,7 +52,10 @@ export default function CenterRow({
                     </span>
                 </span>
             </TableCell>
-            <TableCell>{centerZonesText(center)}</TableCell>
+            <TableCell>
+                <span className="md:hidden">Zonas: </span>
+                {centerZonesText(center)}
+            </TableCell>
             <TableCell>
                 <span className="md:hidden">Pantallas: </span>
                 {centerScreensText(center, requiresQr)}
