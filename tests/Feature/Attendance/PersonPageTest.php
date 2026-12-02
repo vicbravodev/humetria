@@ -73,7 +73,7 @@ function anasWeek(): void
     $ana = test()->ana;
     personMark($ana, MarkType::Start, '2026-11-02 07:58');
     personMark($ana, MarkType::End, '2026-11-02 16:40');
-    personMark($ana, MarkType::Start, '2026-11-03 08:12', ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 230.4]);
+    personMark($ana, MarkType::Start, '2026-11-03 08:12', ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 7230230.4]);
     $delivery = AttendanceOfflineMarkFactory::new()->accepted()->deviceKey()->createOne([
         'tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'mark_type' => MarkType::Start,
         'declared_at' => CarbonImmutable::parse('2026-11-04 07:50', 'America/Mexico_City')->utc(),
@@ -122,7 +122,7 @@ describe('the page', function (): void {
             ->where('canManage', false));
 
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('-99.133')->not->toContain('latitude')->not->toContain('longitude')
-            ->not->toContain('Zona almacén A')->not->toContain('11.25')->not->toContain('230')->not->toContain('accuracy')->not->toContain('distance')
+            ->not->toContain('Zona almacén A')->not->toContain('11.25')->not->toContain('7230230')->not->toContain('accuracy')->not->toContain('distance')
             ->not->toContain($this->credential->id)->not->toContain($this->credential->credential_id)->not->toContain('credential')->not->toContain('/me/');
     });
 
@@ -137,7 +137,7 @@ describe('the page', function (): void {
             ->where('week.days.0.marks.0.accuracy', 8)
             ->where('week.days.0.marks.0.located', true)
             ->where('week.days.1.marks.0.zone', null)
-            ->where('week.days.1.marks.0.meters', 230));
+            ->where('week.days.1.marks.0.meters', 7230230));
 
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('-99.133')->not->toContain('latitude')->not->toContain('longitude')
             ->not->toContain($this->credential->id);
