@@ -1,6 +1,7 @@
 import { describeDate } from '@/lib/calendar-date';
 import type {
     BadgeVariant,
+    OnboardingDocumentRow,
     OnboardingDocumentStatus,
     OnboardingFileStatus,
     OnboardingFirstDay,
@@ -39,6 +40,21 @@ export const DOCUMENT_STATUS: Record<
     accepted: { label: 'Aceptado', variant: 'success' },
     rejected: { label: 'Rechazado', variant: 'destructive' },
 };
+
+/**
+ * What the review window puts in its middle: a photo is painted; a PDF is framed where the browser reads one inside a
+ * page, and opened apart where it does not (phones); anything else (a DOCX CV) can only be downloaded.
+ */
+export function viewerBody(
+    preview: OnboardingDocumentRow['preview'],
+    inlinesPdf: boolean,
+): 'image' | 'frame' | 'open-apart' | 'download-only' {
+    if (preview === 'pdf') {
+        return inlinesPdf ? 'frame' : 'open-apart';
+    }
+
+    return preview === 'image' ? 'image' : 'download-only';
+}
 
 /** The reasons RH picks to send a document back, as the person reads them. */
 export const REJECTION_REASONS = [

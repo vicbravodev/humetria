@@ -5,6 +5,7 @@ import {
     onboardingQuery,
     progressText,
     requirementQuery,
+    viewerBody,
     uploadedText,
 } from '@/lib/hiring/onboarding-files';
 
@@ -99,5 +100,21 @@ describe('firstDayText', () => {
 
     it('says nothing without a first day', () => {
         expect(firstDayText({ ...day, startsOn: null }, 'rh')).toBeNull();
+    });
+});
+
+describe('viewerBody', () => {
+    it('paints a photo wherever it is seen', () => {
+        expect(viewerBody('image', true)).toBe('image');
+        expect(viewerBody('image', false)).toBe('image');
+    });
+
+    it('frames a PDF only where the browser reads one inside a page', () => {
+        expect(viewerBody('pdf', true)).toBe('frame');
+        expect(viewerBody('pdf', false)).toBe('open-apart');
+    });
+
+    it('offers only the download of what a browser cannot show', () => {
+        expect(viewerBody(null, true)).toBe('download-only');
     });
 });

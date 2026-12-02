@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Onboarding\Enums\DocumentStatus;
 use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\OnboardingDocument;
@@ -76,6 +77,112 @@ it('accepts a document', function (): void {
 
     expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Accepted)
         ->and(OnboardingFile::query()->whereKey($this->file->id)->sole()->status)->toBe(FileStatus::Collecting);
+});
+
+/** What was handed in, really on the disk: the review window loads it. A 600×380 picture stands for the photo of an INE. */
+function handedIn(OnboardingDocument $document, string $mime, ?string $contents = null): void
+{
+    if ($contents === null) {
+        $image = imagecreatetruecolor(600, 380);
+        ob_start();
+        imagepng($image);
+        $contents = (string) ob_get_clean();
+    }
+
+    $document->forceFill(['mime' => $mime, 'original_name' => 'ine.png'])->save();
+    Storage::disk(config()->string('filesystems.onboarding_files'))->put((string) $document->path, $contents);
+}
+
+$painted = '() => new Promise((resolve) => { const look = () => document.querySelector("[role=dialog] img")?.naturalWidth === 600 ? resolve(true) : requestAnimationFrame(look); look(); })';
+
+it('shows a photo in a window over the file, and accepts it there', function (bool $dark, bool $mobile) use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png');
+    $page = visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}", $dark, $mobile);
+
+    // Nothing is loaded, nor audited, until somebody asks to see it.
+    $page->assertNotPresent('img[alt="Comprobante de domicilio"]');
+    expect(AuditEntry::query()->where('event', 'onboarding.document_viewed')->count())->toBe(0);
+
+    $page->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertSee('Gerardo Treviño Flores · ine.png')
+        ->assertScript($painted, true);
+    pageIsHealthy($page, $mobile);
+    expect(AuditEntry::query()->where('event', 'onboarding.document_viewed')->count())->toBe(1);
+
+    $page->click('[role="dialog"] button[type="submit"]')
+        ->assertSee('Documento aceptado')
+        ->assertNotPresent('[role="dialog"]');
+
+    expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Accepted)
+        ->and(AuditEntry::query()->where('event', 'onboarding.document_viewed')->count())->toBe(1);
+})->with($looks);
+
+it('rejects from the window, with the reason it always asks for', function () use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png');
+
+    visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertScript($painted, true)
+        ->click('[role="dialog"] [data-reject]')
+        ->assertSee('¿Por qué rechazas «Comprobante de domicilio»?')
+        ->assertScript('() => document.querySelectorAll("[role=dialog]").length', 1)
+        ->click('No se lee')
+        ->press('Rechazar documento')
+        ->assertSee('Documento rechazado')
+        ->assertNoJavaScriptErrors();
+
+    expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Rejected);
+});
+
+it('opens again what was already reviewed, with only its download', function () use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png');
+    $this->document->forceFill(['status' => DocumentStatus::Accepted, 'reviewed_at' => now()])->save();
+
+    visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertScript($painted, true)
+        ->assertSeeIn('[role="dialog"]', 'Descargar')
+        ->assertDontSeeIn('[role="dialog"]', 'Aceptar')
+        ->assertDontSeeIn('[role="dialog"]', 'Rechazar');
+});
+
+it('says so when the photo cannot be shown, and tries again', function () use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png', 'not a picture');
+
+    $page = visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertSee('No se pudo mostrar el documento');
+
+    handedIn($this->document, 'image/png');
+    $page->press('Reintentar')->assertScript($painted, true);
+});
+
+it('frames a PDF where the browser reads it inside the page, and opens it apart on a phone', function (bool $mobile): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'application/pdf', '%PDF-1.7 recibo de luz');
+
+    $page = visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}", mobile: $mobile)
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertSee('Gerardo Treviño Flores');
+    $framed = ! $mobile && $page->script('() => navigator.pdfViewerEnabled') === true;
+
+    $framed
+        ? $page->assertPresent('[role="dialog"] iframe[title="Comprobante de domicilio"]')
+        : $page->assertSeeIn('[role="dialog"]', 'Abrir PDF')->assertNotPresent('[role="dialog"] iframe');
+    $page->assertScript(cspViolations(), '[]');
+})->with(['desktop' => false, 'phone' => true]);
+
+it('offers only the download of a DOCX', function (): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'PK');
+
+    visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertSee('Este archivo no se puede mostrar aquí');
 });
 
 it('shows the catalog of documents and adds one', function (bool $dark, bool $mobile): void {

@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import DocumentViewerFallback from '@/components/onboarding/document-viewer-fallback';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { viewerBody } from '@/lib/hiring/onboarding-files';
+import type { OnboardingDocumentRow } from '@/types';
+
+/** What was handed in, painted in the review window: the photo, the PDF in the browser's reader, or why it is not there. */
+export default function DocumentViewerBody({
+    name,
+    preview,
+    url,
+}: {
+    name: string;
+    preview: OnboardingDocumentRow['preview'];
+    url: string;
+}) {
+    const mobile = useIsMobile();
+    const [failed, setFailed] = useState(false);
+    const body = viewerBody(preview, !mobile && navigator.pdfViewerEnabled);
+
+    return (
+        <div className="flex h-[min(44dvh,480px)] flex-col items-center justify-center gap-3 overflow-hidden rounded-lg border bg-muted text-center sm:h-[min(56dvh,480px)]">
+            {body === 'frame' && (
+                <iframe src={url} title={name} className="size-full" />
+            )}
+            {body === 'image' && !failed && (
+                <img
+                    src={url}
+                    alt={name}
+                    className="size-full object-contain"
+                    onError={() => setFailed(true)}
+                />
+            )}
+            {body !== 'frame' && (body !== 'image' || failed) && (
+                <DocumentViewerFallback
+                    reason={body}
+                    url={url}
+                    onRetry={() => setFailed(false)}
+                />
+            )}
+        </div>
+    );
+}
