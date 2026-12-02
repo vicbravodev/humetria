@@ -48,7 +48,7 @@ final readonly class StartConversation
         }
 
         if ($message !== null) {
-            $this->outbox->sendTemplate($conversation, $message);
+            $this->outbox->send($conversation, $message);
         }
 
         return $conversation->refresh();

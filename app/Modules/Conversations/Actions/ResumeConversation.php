@@ -39,7 +39,7 @@ final readonly class ResumeConversation
         });
 
         Log::info('conversation.resumed', ['conversation_id' => $locked->id, 'message_id' => $message->id, 'resumes' => $locked->unanswered_templates]);
-        $this->outbox->sendTemplate($locked, $message);
+        $this->outbox->send($locked, $message);
 
         return $message->refresh();
     }
