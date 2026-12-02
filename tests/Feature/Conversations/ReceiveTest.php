@@ -258,6 +258,17 @@ it('does not answer by itself a button tapped in a closed conversation', functio
     Queue::assertNotPushed(SendAutoReply::class);
 });
 
+it('keeps a text the person writes to a closed conversation as unread, but not awaiting a reply: it cannot be answered', function (): void {
+    $conversation = prospect(['closed_at' => now()]);
+
+    postMeta(inboxText('Hola de nuevo'))->assertOk();
+    $conversation->refresh();
+
+    expect($conversation->awaiting_reply)->toBeFalse()
+        ->and($conversation->unread_count)->toBe(1)
+        ->and($conversation->closed_at)->not->toBeNull();
+});
+
 it('does not answer by itself any other button nor a text that says the same', function (): void {
     prospect();
 

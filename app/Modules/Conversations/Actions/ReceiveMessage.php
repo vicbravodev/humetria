@@ -124,8 +124,6 @@ final class ReceiveMessage
     private function touch(Conversation $conversation, InboundChatMessage $message, Carbon $occurredAt): void
     {
         $conversation->unread_count++;
-        // A closed conversation cannot be answered: a STOP awaits no reply.
-        $conversation->awaiting_reply = ! $message->isStop;
         $conversation->unanswered_templates = 0;
 
         // Webhooks may arrive out of order: the window counts from the person's latest message, never from an older one.
@@ -145,6 +143,8 @@ final class ReceiveMessage
             Log::info('conversation.reopened', ['conversation_id' => $conversation->id]);
         }
 
+        // A closed conversation cannot be answered: a STOP, or anything written after it, awaits no reply.
+        $conversation->awaiting_reply = $conversation->closed_at === null;
         $conversation->save();
     }
 }
