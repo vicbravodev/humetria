@@ -387,3 +387,26 @@ describe('who may open it', function (): void {
         $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('person.active', false));
     });
 });
+
+describe('a week away (#240)', function (): void {
+    it('says Ausente, not Sin confirmar, of a week that ended with the person away and nothing marked, in the week and in the eight', function (): void {
+        App\Modules\Leave\Models\LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-06', 'working_days' => 5]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.status', 'away')
+            ->where('weeks.0.start', '2026-11-02')
+            ->where('weeks.0.status', 'away')
+            ->where('weeks.1.status', 'pending'));
+    });
+
+    it('keeps the week in course open and a week worked while away waiting for its answer', function (): void {
+        App\Modules\Leave\Models\LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-10', 'working_days' => 7]);
+        personMark($this->ana, MarkType::Start, '2026-11-04 08:00');
+        personMark($this->ana, MarkType::End, '2026-11-04 12:00');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('week.status', 'pending')->where('weeks.0.status', 'pending'));
+        $this->get(personUrl(['week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('week.status', 'open')->where('weeks.0.status', 'open'));
+    });
+});

@@ -54,3 +54,20 @@ export function requestWords(
             request.note === null ? null : `RH respondió: «${request.note}»`,
     };
 }
+
+/** What a week with no marks says: a week away is no week to answer (#240); another may be days the person had to work. */
+export function emptyWeek(
+    status: string,
+    name: string,
+    title: string,
+): { title: string; text: string } {
+    return status === 'away'
+        ? {
+              title: 'Ausente esta semana',
+              text: `${name} estuvo de vacaciones o con permiso y no marcó: no tiene semana que responder.`,
+          }
+        : {
+              title: 'Sin marcas esta semana',
+              text: `${name} no marcó ${title.toLowerCase()}. Revisa si esos días le tocaba trabajar.`,
+          };
+}

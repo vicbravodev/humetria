@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { disputeWords, requestWords } from '@/lib/attendance/person-words';
+import {
+    disputeWords,
+    emptyWeek,
+    requestWords,
+} from '@/lib/attendance/person-words';
 
 describe('disputeWords', () => {
     const week = {
@@ -68,6 +72,26 @@ describe('requestWords', () => {
         expect(requestWords({ reason: null, note: null })).toEqual({
             said: null,
             answered: null,
+        });
+    });
+});
+
+describe('emptyWeek', () => {
+    it('says a week with no marks may be a day to work', () => {
+        expect(
+            emptyWeek('pending', 'Ana López', 'Semana del 2 al 8 de noviembre'),
+        ).toEqual({
+            title: 'Sin marcas esta semana',
+            text: 'Ana López no marcó semana del 2 al 8 de noviembre. Revisa si esos días le tocaba trabajar.',
+        });
+    });
+
+    it('says a week away is no week to answer (#240)', () => {
+        expect(
+            emptyWeek('away', 'Ana López', 'Semana del 2 al 8 de noviembre'),
+        ).toEqual({
+            title: 'Ausente esta semana',
+            text: 'Ana López estuvo de vacaciones o con permiso y no marcó: no tiene semana que responder.',
         });
     });
 });

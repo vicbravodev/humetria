@@ -56,6 +56,8 @@ final readonly class PersonPages
                 'previous' => $period->start()->subWeek()->toDateString(),
                 'next' => $period->isOver() ? $period->start()->addWeek()->toDateString() : null,
                 ...array_diff_key($view, array_flip(['name', 'week', 'digest'])),
+                // Away all week with nothing marked: nothing to answer, as its line of the eight weeks says (#240).
+                'status' => $recent['weeks'][0]['status'] === 'away' ? 'away' : $view['status'],
                 'days' => array_map(fn (array $day, int $offset): array => [
                     ...$day,
                     // The start agreed for the day and the minutes of grace after it: la línea del día marks them.

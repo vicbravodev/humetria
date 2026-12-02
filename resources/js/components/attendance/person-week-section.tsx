@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { weekBadge } from '@/lib/attendance/overview';
-import { disputeWords } from '@/lib/attendance/person-words';
+import { disputeWords, emptyWeek } from '@/lib/attendance/person-words';
 import { personTrack } from '@/lib/attendance/person';
 import { weekToResolve } from '@/lib/attendance/person-summary';
 import { legendItems } from '@/lib/attendance/report-week';
@@ -20,7 +20,7 @@ import type { AttendancePersonProps } from '@/types';
 /**
  * «Semana» of a person (board Persona): the week and the person's answer to it, said once for the week (a day is not
  * confirmed); the table of its days first, then its three figures and the guide to la línea del día. A week with no marks
- * says so, with the way to the schedule.
+ * says so, with the way to the schedule; a week away says the person had nothing to answer.
  */
 export default function PersonWeekSection({
     props,
@@ -35,6 +35,11 @@ export default function PersonWeekSection({
     const resolve = weekToResolve(week.days, week.requests);
     const marked = week.days.filter((day) => day.marks.length > 0);
     const dispute = disputeWords(week);
+    const empty = emptyWeek(
+        week.status,
+        person.name,
+        weekTitle(week.start, week.end),
+    );
 
     return (
         <div className="flex flex-col gap-6">
@@ -71,14 +76,14 @@ export default function PersonWeekSection({
             {marked.length === 0 ? (
                 <EmptyState
                     icon={CalendarX}
-                    title="Sin marcas esta semana"
+                    title={empty.title}
                     action={
                         <Button variant="outline" onClick={onSchedule}>
                             Ver su horario
                         </Button>
                     }
                 >
-                    {`${person.name} no marcó ${weekTitle(week.start, week.end).toLowerCase()}. Revisa si esos días le tocaba trabajar.`}
+                    {empty.text}
                 </EmptyState>
             ) : (
                 <PersonDays

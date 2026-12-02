@@ -19,9 +19,10 @@ use LogicException;
 /**
  * A person's last eight weeks, up to the one in view, the newest first: each split as criterio 2.9 splits it, its days for
  * the week ribbon (with the days away), the days left with no end (not the one still open now), the marks made without
- * a connection that wait for RH and the person's answer. And what the person did on average each weekday of the last
- * four (the first start and the last end of the days with both), to set beside the agreed schedule. Read in six queries
- * whatever their marks: the marks in two, the last mark, the reviews, the answers and the absences.
+ * a connection that wait for RH and the person's answer (`away` for a week they were away and worked nothing in). And what
+ * the person did on average each weekday of the last four (the first start and the last end of the days with both), to set
+ * beside the agreed schedule. Read in six queries whatever their marks: the marks in two, the last mark, the reviews, the
+ * answers and the absences.
  */
 final class PersonWeeks
 {
@@ -81,11 +82,29 @@ final class PersonWeeks
                 'restDayMinutes' => $summary->restDayMinutes,
                 'missingEnds' => $missing,
                 'toVerify' => count(array_filter($weekMarks, fn (AttendanceMark $mark): bool => in_array($mark->id, $offline, true) && ! isset($reviews[$mark->id]))),
-                'status' => $answers[$start] ?? ($period->isOver() ? WeekStatus::Pending->value : 'open'),
+                'status' => $answers[$start] ?? self::unanswered($period, $days, $hours),
             ];
         }
 
         return ['weeks' => $weeks, 'real' => self::real($byDay, array_slice($periods, 0, self::AVERAGED))];
+    }
+
+    /**
+     * A week with no answer: open while in course; once over, `away` when the person was away and worked nothing in it (no
+     * week opens without marks, so there is nothing to answer, #240), else waiting for their answer.
+     *
+     * @param  list<bool>  $away  each day, whether they were away
+     * @param  list<DayHours>  $hours
+     */
+    private static function unanswered(WeekPeriod $period, array $away, array $hours): string
+    {
+        if (! $period->isOver()) {
+            return 'open';
+        }
+
+        $worked = array_sum(array_map(fn (DayHours $day): int => $day->workedMinutes, $hours));
+
+        return in_array(true, $away, true) && $worked === 0 ? 'away' : WeekStatus::Pending->value;
     }
 
     /**
