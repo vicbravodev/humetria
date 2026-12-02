@@ -268,7 +268,10 @@ final readonly class BuildAuthorityReport
         $away = [];
 
         foreach ($this->absences->between($from, $to, $employeeIds) as $absence) {
-            for ($date = $absence->from->max($from); $date->lessThanOrEqualTo($absence->to->min($to)); $date = $date->addDay()) {
+            // By local date: an absence is a date (midnight UTC), the weeks are local instants, so comparing instants loses its last day.
+            $last = min($absence->to->toDateString(), $to->toDateString());
+
+            for ($date = CarbonImmutable::parse(max($absence->from->toDateString(), $from->toDateString())); $date->toDateString() <= $last; $date = $date->addDay()) {
                 $away[$absence->employeeId][$date->toDateString()] = $absence->kind;
             }
         }

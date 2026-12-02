@@ -167,6 +167,27 @@ describe('with the absences of Vacaciones (criterio 2.6)', function (): void {
             ->and(serialize($rows))->not->toContain('Maternidad');
     });
 
+    it('reads an absence on every local day it covers, the first and the last of the week and of the absence included', function (string $zone, string $from, string $to, array $marked, array $away): void {
+        $this->plant->update(['timezone' => $zone]);
+        LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => $from, 'ends_on' => $to, 'working_days' => 1]);
+
+        foreach ($marked as $date) {
+            reportDay($this->ana, "{$date} 09:20", "{$date} 17:20");
+        }
+
+        $rows = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+
+        expect(array_map(fn (AuthorityRow $row): string => $row->localDate, $rows))->toBe($marked)
+            ->and(array_map(fn (AuthorityRow $row): ?string => $row->absence, $rows))->toBe($away)
+            ->and(array_map(fn (AuthorityRow $row): ?int => $row->lateMinutes, $rows))->each->toBeNull()
+            ->and(array_map(fn (AuthorityRow $row): array => $row->flags, $rows))->each->toBe([BuildAuthorityReport::MARKED_WHILE_AWAY]);
+    })->with([
+        'one day, the Monday that opens the week' => ['America/Mexico_City', '2027-01-04', '2027-01-04', ['2027-01-04'], ['vacation']],
+        'begun before the period, ends midweek' => ['America/Mexico_City', '2026-12-28', '2027-01-06', ['2027-01-06'], ['vacation']],
+        'Monday to Friday of the same week' => ['America/Mexico_City', '2027-01-04', '2027-01-08', ['2027-01-04', '2027-01-08'], ['vacation', 'vacation']],
+        'a center in Tijuana' => ['America/Tijuana', '2027-01-04', '2027-01-08', ['2027-01-04', '2027-01-08'], ['vacation', 'vacation']],
+    ]);
+
     it('reads no absence in a company that does not use Vacaciones', function (): void {
         LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'working_days' => 1]);
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
