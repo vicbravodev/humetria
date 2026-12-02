@@ -459,3 +459,43 @@ it('leaves a template whose send broke failed, never pending, so it can be retri
     expect($message->status)->toBe(MessageStatus::Failed)
         ->and($message->failure_cause)->toBe(FailureCause::UnknownError);
 });
+
+it('never sends the first template again after a send whose outcome is uncertain: a person retries it', function (FailureCause $cause): void {
+    $chat = startChat();
+    $chat->script(SendOutcome::failed($cause));
+    $first = demoLead();
+
+    app(StartConversation::class)->handle($first->id, User::factory()->create()->id);
+    app(StartConversation::class)->handle($first->id, User::factory()->create()->id);
+
+    expect($chat->sent())->toHaveCount(1)
+        ->and(ConversationMessage::query()->sole()->outcomeUncertain())->toBeTrue();
+})->with([FailureCause::TimedOut, FailureCause::ServerError, FailureCause::UnknownError]);
+
+it('never sends the first template again after a send that broke', function (): void {
+    $inner = new FakeWhatsAppChat;
+    $broken = false;
+    probingChat($inner, function () use (&$broken): void {
+        if (! $broken) {
+            $broken = true;
+
+            throw new RuntimeException('Connection reset.');
+        }
+    });
+    $request = demoLead();
+
+    expect(fn () => app(StartConversation::class)->handle($request->id, User::factory()->create()->id))->toThrow(RuntimeException::class);
+    app(StartConversation::class)->handle($request->id, User::factory()->create()->id);
+
+    expect($inner->sent())->toBe([])
+        ->and(ConversationMessage::query()->count())->toBe(1);
+});
+
+it('knows a definite failure from an uncertain one', function (): void {
+    $failed = fn (?FailureCause $cause): ConversationMessage => ConversationMessage::factory()->make(['status' => MessageStatus::Failed, 'failure_cause' => $cause]);
+
+    expect($failed(FailureCause::NoWhatsappAccount)->outcomeUncertain())->toBeFalse()
+        ->and($failed(null)->outcomeUncertain())->toBeFalse()
+        ->and($failed(FailureCause::TimedOut)->outcomeUncertain())->toBeTrue()
+        ->and(ConversationMessage::factory()->make(['status' => MessageStatus::Sent])->outcomeUncertain())->toBeFalse();
+});

@@ -15,6 +15,7 @@ use App\Modules\Conversations\Support\Outbox;
 use App\Modules\Conversations\Support\SendRules;
 use App\Modules\Demos\Contracts\DemoLeads;
 use App\Modules\Demos\Data\DemoLead;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ use Illuminate\Support\Str;
 
 /**
  * «Escribir por WhatsApp» on a demo request: one conversation per phone, now showing this request. The first template goes out
- * only when nothing went out before but failures (a pending one counts as sent), so two people starting at once send one. The
+ * only when nothing went out before but definite failures (a pending one, or one whose outcome is uncertain, counts as sent), so two people starting at once send one. The
  * conversation and its pending template commit before Meta is asked, and Meta is asked outside the lock.
  */
 final readonly class StartConversation
@@ -77,7 +78,7 @@ final readonly class StartConversation
 
         $conversation->save();
 
-        if ($conversation->messages()->where('direction', MessageDirection::Outbound)->where('status', '!=', MessageStatus::Failed)->exists()) {
+        if ($this->sentBefore($conversation)) {
             return [$conversation, null];
         }
 
@@ -93,5 +94,14 @@ final readonly class StartConversation
         $this->recordAudit->handle('conversation.started', $conversation, ['demo_request_id' => $lead->id]);
 
         return [$conversation, $message];
+    }
+
+    /** Something went out, or may have: anything but a definite failure (a pending send, or an uncertain failure, counts). */
+    private function sentBefore(Conversation $conversation): bool
+    {
+        return $conversation->messages()
+            ->where('direction', MessageDirection::Outbound)
+            ->where(fn (Builder $query) => $query->where('status', '!=', MessageStatus::Failed)->orWhereIn('failure_cause', ConversationMessage::UNCERTAIN_CAUSES))
+            ->exists();
     }
 }

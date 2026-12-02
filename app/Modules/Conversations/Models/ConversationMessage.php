@@ -52,6 +52,12 @@ final class ConversationMessage extends Model
     use HasFactory, HasVersion4Uuids;
 
     /**
+     * The failures after which Meta may still have delivered it (no answer, or an error of Meta's or ours mid-send): they count as
+     * sent, so nothing sends them again by itself; only a person retries them.
+     */
+    public const array UNCERTAIN_CAUSES = [FailureCause::TimedOut, FailureCause::ServerError, FailureCause::UnknownError];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -72,5 +78,11 @@ final class ConversationMessage extends Model
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    /** It failed, but it may have reached the person all the same. */
+    public function outcomeUncertain(): bool
+    {
+        return $this->status === MessageStatus::Failed && in_array($this->failure_cause, self::UNCERTAIN_CAUSES, true);
     }
 }
