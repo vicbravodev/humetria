@@ -132,9 +132,34 @@ it('rejects from the window, with the reason it always asks for', function () us
         ->click('No se lee')
         ->press('Rechazar documento')
         ->assertSee('Documento rechazado')
+        // Rejected is done: the window does not come back, nor is the document opened a second time.
+        ->wait(1)
+        ->assertNotPresent('[role="dialog"]')
         ->assertNoJavaScriptErrors();
 
-    expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Rejected);
+    expect(OnboardingDocument::query()->whereKey($this->document->id)->sole()->status)->toBe(DocumentStatus::Rejected)
+        ->and(AuditEntry::query()->where('event', 'onboarding.document_viewed')->count())->toBe(1);
+});
+
+it('goes back to the window when a rejection asked for there is cancelled, and only then', function () use ($painted): void {
+    $url = onboardingBrowserSetup($this);
+    handedIn($this->document, 'image/png');
+
+    visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver Comprobante de domicilio"]')
+        ->assertScript($painted, true)
+        ->click('[role="dialog"] [data-reject]')
+        ->assertSee('¿Por qué rechazas')
+        ->press('Cancelar')
+        ->assertScript($painted, true)
+        ->assertDontSee('¿Por qué rechazas')
+        ->keys('[role="dialog"]', 'Escape')
+        ->assertNotPresent('[role="dialog"]')
+        // Asked for from the row, cancelling lands on the row.
+        ->press('Rechazar')
+        ->press('Cancelar')
+        ->wait(1)
+        ->assertNotPresent('[role="dialog"]');
 });
 
 it('opens again what was already reviewed, with only its download', function () use ($painted): void {

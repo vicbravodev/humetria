@@ -18,7 +18,8 @@ compartir el informe de NOM-035 o el reporte de compensación y cambiar la polí
 (`FormDialogArchitectureTest`); elegir en el campo no guarda: lo hace la acción del pie. Cuando lo abre su propio botón, ese botón va en `trigger` (como en
 `ConfirmDialog`): al cerrar, el foco vuelve a él y no se pierde en la página. Un `ConfirmDialog` que se abre con `open`
 («¿Descartar los cambios?») devuelve el foco a lo que lo tenía, el campo donde se pulsó Escape. Con `onError` devuelve el foco al campo
-que el servidor rechazó, como la contraseña que pide «Eliminar cuenta» (`tone="destructive"`).
+que el servidor rechazó, como la contraseña que pide «Eliminar cuenta» (`tone="destructive"`). Con `onAccepted` avisa que el
+servidor lo aceptó, antes de cerrarse: así quien lo abrió desde otra ventana vuelve a ella solo si se desistió.
 
 - El título pregunta lo que va a pasar (“¿Cerrar la campaña Planta Apodaca?”) y la descripción dice la consecuencia con datos.
 - La acción segura va primero y en `outline`; la destructiva, a la derecha.
