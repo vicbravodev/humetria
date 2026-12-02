@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Messaging\Actions\ForgetRecipient;
 use App\Modules\Messaging\Actions\HandleMetaEvents;
 use App\Modules\Messaging\Actions\LiftOptOut;
 use App\Modules\Messaging\Actions\RecordOptOut;
@@ -39,7 +40,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-mutates(HandleMetaEvents::class, ReplayOrphanEvents::class, WatchFailures::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
+mutates(HandleMetaEvents::class, ReplayOrphanEvents::class, WatchFailures::class, ForgetRecipient::class, NullChatInbox::class, MessagingServiceProvider::class, RecordOptOut::class, LiftOptOut::class, ChannelRules::class, PlatformTraffic::class, CloudApiWhatsAppChat::class);
 
 /** A ChatInbox that answers what it is told and remembers what it was offered, and at which transaction level. */
 final class RecordingChatInbox implements ChatInbox
@@ -519,3 +520,15 @@ it('counts the messages of the conversations towards the automatic pause: the nu
     '50 conversation messages, 3 blocked (6 %)' => [new ChatTraffic(50, 3), 0, true],
     '50 conversation messages, 2 blocked (4 %)' => [new ChatTraffic(50, 2), 0, false],
 ]);
+
+it('forgets the conversation of the phone too, and keeps the opt-out of the conversation', function (): void {
+    $inbox = chatInbox();
+    chatOptOut();
+    wroteToChatPhone(Tenant::factory()->create());
+    Log::spy();
+
+    expect(app(ForgetRecipient::class)->handle(CHAT_PHONE))->toBe(4)
+        ->and($inbox->forgotten)->toBe([CHAT_PHONE])
+        ->and(OptOut::query()->sole()->scope)->toBe('chat');
+    Log::shouldHaveReceived('info')->with('messaging.recipient_forgotten', ['deleted' => 4])->once();
+});
