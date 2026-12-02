@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Models\User;
+use App\Modules\Conversations\Actions\OpenConversation;
+use App\Modules\Conversations\Actions\ReadConversation;
 use App\Modules\Conversations\Actions\RetryMessage;
 use App\Modules\Conversations\Actions\SendAttachment;
 use App\Modules\Conversations\Actions\SendReply;
@@ -23,10 +26,12 @@ use App\Modules\Messaging\Data\ChatMediaFile;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Data\SendOutcome;
 use App\Modules\Messaging\Support\FakeWhatsAppChat;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
-mutates(SendReply::class, SendAttachment::class, AttachmentRules::class, RetryMessage::class, Outbox::class, SendRules::class);
+mutates(ReadConversation::class, OpenConversation::class, SendReply::class, SendAttachment::class, AttachmentRules::class, RetryMessage::class, Outbox::class, SendRules::class);
 
 function replyChat(): FakeWhatsAppChat
 {
@@ -603,4 +608,83 @@ it('retries an automatic answer that failed without leaving the conversation ans
     expect($message->status)->toBe(MessageStatus::Sent)
         ->and($message->automatic)->toBeTrue()
         ->and($conversation->refresh()->awaiting_reply)->toBeTrue();
+});
+
+/** A conversation with three messages of the person nobody read, the newest last, and the team already told. */
+function unreadConversation(): Conversation
+{
+    $conversation = answerable(['unread_count' => 3, 'team_notified_at' => now()->subMinutes(10)]);
+
+    foreach (['wamid.IN1' => 30, 'wamid.IN3' => 10, 'wamid.IN2' => 20] as $id => $minutes) {
+        ConversationMessage::factory()->for($conversation)->create([
+            'direction' => MessageDirection::Inbound, 'type' => MessageType::Text, 'status' => MessageStatus::Delivered,
+            'provider_message_id' => $id, 'occurred_at' => now()->subMinutes($minutes),
+        ]);
+    }
+
+    ConversationMessage::factory()->for($conversation)->create([
+        'direction' => MessageDirection::Outbound, 'type' => MessageType::Text, 'status' => MessageStatus::Sent, 'provider_message_id' => 'wamid.OUT', 'occurred_at' => now()->subMinutes(5),
+    ]);
+
+    return $conversation;
+}
+
+it('reads a conversation: nothing unread, and the person sees the blue checks on the newest message', function (): void {
+    $chat = replyChat();
+    $conversation = unreadConversation();
+
+    app(ReadConversation::class)->handle($conversation);
+    $conversation->refresh();
+
+    expect($conversation->unread_count)->toBe(0)
+        ->and($conversation->team_notified_at)->not->toBeNull()
+        ->and($chat->read())->toBe(['wamid.IN3'])
+        ->and(AuditEntry::query()->count())->toBe(0);
+});
+
+it('asks Meta for nothing when there was nothing unread', function (): void {
+    $chat = replyChat();
+    $conversation = unreadConversation();
+    $conversation->forceFill(['unread_count' => 0])->save();
+
+    app(ReadConversation::class)->handle($conversation);
+
+    expect($chat->read())->toBe([]);
+});
+
+it('opens a conversation: read, the team may be told again of the next message, and the audit keeps every opening', function (): void {
+    $chat = replyChat();
+    $conversation = unreadConversation();
+    $user = User::factory()->create();
+
+    app(OpenConversation::class)->handle($conversation, $user->id);
+    app(OpenConversation::class)->handle($conversation, $user->id);
+    $conversation->refresh();
+
+    expect($conversation->unread_count)->toBe(0)
+        ->and($conversation->team_notified_at)->toBeNull()
+        ->and($chat->read())->toBe(['wamid.IN3'])
+        ->and(AuditEntry::query()->where('event', 'conversation.opened')->where('subject_id', $conversation->id)->count())->toBe(2);
+});
+
+it('logs replies, files, retries and openings by their ids, never the phone, the text, the file name nor the ids of Meta', function (): void {
+    $lines = [];
+    Log::listen(function (MessageLogged $entry) use (&$lines): void {
+        $lines[] = $entry->message.' '.json_encode($entry->context, JSON_UNESCAPED_UNICODE);
+    });
+    $chat = replyChat();
+    $chat->script(SendOutcome::accepted('wamid.REPLY', '528186875767'), SendOutcome::failed(FailureCause::RateLimited), SendOutcome::accepted('wamid.RETRY'));
+    $conversation = unreadConversation();
+    $user = User::factory()->create()->id;
+
+    app(SendReply::class)->handle($conversation, 'Mi texto secreto', $user);
+    $file = app(SendAttachment::class)->handle($conversation, chatUpload(fileHeader('pdf'), 'cotizacion-secreta.pdf'), 'Pie secreto', $user);
+    app(RetryMessage::class)->handle($file, $user);
+    app(OpenConversation::class)->handle($conversation, $user);
+    $logged = implode("\n", $lines);
+
+    expect($logged)->toContain('conversation.message_sent', 'conversation.message_failed', 'conversation.message_retried', 'conversation.read', 'conversation.opened')
+        ->and($logged)->not->toContain('8186875767')
+        ->and($logged)->not->toContain('secret')
+        ->and($logged)->not->toContain('wamid');
 });
