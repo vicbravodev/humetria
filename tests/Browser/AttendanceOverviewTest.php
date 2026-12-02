@@ -127,6 +127,38 @@ it('fits the people of the week in the page at the widths RH uses, with no colum
         ->assertScript('() => { const box = document.querySelector(\'[data-slot="table-container"]\'); return box.scrollWidth <= box.clientWidth; }', true);
 })->with([1350, 2000]);
 
+it('keeps the answer column and its actions inside the table with long notices and a dispute, at every width', function (int $width): void {
+    $url = overviewPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $plant = WorkCenter::query()->where('name', 'Planta Norte')->firstOrFail();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    $juan = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Juan Carlos Garza Villarreal', 'job_title' => 'Supervisor de producción']);
+    AttendanceSchedule::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $juan->id]);
+
+    foreach (range(0, 4) as $day) {
+        foreach ([[MarkType::Start, 7], [MarkType::End, 19]] as [$type, $hour]) {
+            AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $juan->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $monday->addDays($day)->setTime($hour, 0)->utc()]);
+        }
+    }
+
+    $daniela = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Daniela Guerrero Lozano', 'job_title' => 'Recepcionista']);
+    AttendanceSchedule::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $daniela->id]);
+    WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $daniela->id, 'week_start' => $monday->toDateString(), 'reason' => 'El jueves me quedé hasta las 19:10 por la junta de ventas; el registro dice que salí antes.']);
+
+    $page = resizeTo(visit("{$url}/attendance")->assertSee("Persona por persona"), $width)->assertSee('Rebasó el tope semanal de horas extra')->assertSee('Resolver')->assertSee('Fijar horario');
+
+    // Every action of a row is whole inside the frame of the table, and the frame has nothing to scroll sideways.
+    $page->assertScript(<<<'JS'
+        () => {
+            const box = document.querySelector('[data-slot="table-container"]');
+            const frame = box.getBoundingClientRect();
+            const actions = [...box.querySelectorAll('tbody a, tbody button')].filter((action) => /Resolver|Fijar horario/.test(action.textContent));
+            const inside = actions.every((action) => { const rect = action.getBoundingClientRect(); return rect.left >= frame.left - 0.5 && rect.right <= frame.right + 0.5; });
+            return actions.length >= 2 && inside && box.scrollWidth <= box.clientWidth && document.documentElement.scrollWidth <= window.innerWidth;
+        }
+        JS, true);
+})->with([375, 1024, 1350, 2000]);
+
 /** A script that says whether the row of a person in the people list reads a text. */
 function overviewRowHas(string $name, string $text): string
 {

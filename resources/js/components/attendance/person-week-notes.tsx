@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
 import DisputeNote from '@/components/attendance/dispute-note';
 import { Badge } from '@/components/ui/badge';
 import { absentNote, weekNotes } from '@/lib/attendance/overview';
@@ -34,16 +35,22 @@ export default function PersonWeekNotes({
                     </Link>
                 </Badge>
             )}
-            {notes.map((note) => (
-                <Badge
-                    key={note}
-                    variant={
-                        person.flags.length > 0 ? 'destructive' : 'warning'
-                    }
+            {/* A notice is a sentence, not a state: it wraps as a line with its sign (ReportDayNotes), never a pill that widens the table. */}
+            {notes.length > 0 && (
+                <ul
+                    className={`flex basis-full flex-col gap-1 text-sm ${person.flags.length > 0 ? 'text-destructive' : 'text-warning-foreground'}`}
                 >
-                    {note}
-                </Badge>
-            ))}
+                    {notes.map((note) => (
+                        <li key={note} className="flex items-start gap-1.5">
+                            <TriangleAlert
+                                aria-hidden
+                                className="mt-0.5 size-4 shrink-0"
+                            />
+                            {note}
+                        </li>
+                    ))}
+                </ul>
+            )}
             {away !== null && (
                 <Badge
                     variant="secondary"
