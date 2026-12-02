@@ -59,7 +59,7 @@ export default function DayTrack({
                     <TooltipTrigger asChild>
                         <span
                             tabIndex={0}
-                            className="absolute top-1/2 w-3 -translate-x-1/2 -translate-y-1/2 focus-visible:outline-2 focus-visible:outline-ring"
+                            className="absolute top-1/2 w-3 -translate-x-1/2 -translate-y-1/2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             style={{
                                 left: `${layout.schedule.percent}%`,
                                 height: barHeight + 16,

@@ -22,7 +22,7 @@ export default function DayTrackMark({ mark }: { mark: TrackPoint }) {
                 <span
                     tabIndex={0}
                     className={cn(
-                        'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 focus-visible:outline-2 focus-visible:outline-ring',
+                        'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         STYLE[mark.kind],
                     )}
                     style={{ left: `${mark.percent}%` }}

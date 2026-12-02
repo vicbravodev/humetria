@@ -37,7 +37,7 @@ export default function ScheduleCoverage({
                                 <span
                                     tabIndex={0}
                                     aria-label={day.tip}
-                                    className="flex min-w-14 flex-col items-center rounded-md bg-muted px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ring"
+                                    className="flex min-w-14 flex-col items-center rounded-md bg-muted px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 >
                                     <span className="text-caption text-muted-foreground">
                                         {day.short}
