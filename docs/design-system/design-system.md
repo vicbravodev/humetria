@@ -472,6 +472,7 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Gráficas de cifras | `BarMeter`, `ColumnChart`, `WaterfallChart`, `WeekRibbon` | En el jade de las gráficas, con su valor escrito. |
 | Ícono de una herramienta | `ToolIcon` | El mismo dibujo dondequiera que se nombre la herramienta. |
 | Imprimir | `PrintButton`, `PosterPage`, `PrintLetterhead` (`components/`) | |
+| Una dirección para escribir a mano | `SlashAddress` | Sin el esquema y en mono; solo se parte después de una diagonal, nunca a media palabra (el cartel y la tableta del QR). |
 
 Patrones de pantalla que ya existen y se copian:
 

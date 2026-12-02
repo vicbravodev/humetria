@@ -14,6 +14,8 @@ use App\Modules\Tenancy\Models\WorkCenter;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Http;
 
+require_once __DIR__.'/poster-helpers.php';
+
 /** RH's panel with Planta Norte, two people working there and, when asked, its Nave 1 zone. */
 function centerPanel(bool $withZone = true, TenantRole $role = TenantRole::Owner): array
 {
@@ -337,6 +339,8 @@ it('lets RH issue a screen with its name, take it to the tablet once, issue it a
         ->assertPresent('[role="dialog"] img[alt="Código QR del enlace de «Comedor»"]')
         ->assertScript('() => /^\\d{3} \\d{3}$/.test(document.querySelector(\'[data-slot="kiosk-activation-code"]\').textContent)', true)
         ->assertScript('() => document.querySelector(\'[data-slot="kiosk-code-address"]\').textContent.endsWith("/a/acme/screen")', true)
+        // The address to type breaks only after a slash, never in the middle of a word, as on the poster.
+        ->assertScript(posterAddressIsWhole('kiosk-code-address'), true)
         ->assertScript(settled(), true), 1);
     expect(KioskDevice::query()->sole())->work_center_id->toBe($plant->id)->name->toBe('Comedor');
 

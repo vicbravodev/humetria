@@ -1,4 +1,5 @@
 import { Camera, Keyboard } from 'lucide-react';
+import SlashAddress from '@/components/humetria/slash-address';
 import type { KioskHandoff } from '@/types';
 
 /** «482 913»: the six digits in two groups, to read aloud and type. */
@@ -15,8 +16,6 @@ export default function KioskHandoffWays({
 }: {
     handoff: KioskHandoff;
 }) {
-    const address = handoff.codeUrl.replace(/^https?:\/\//u, '');
-
     return (
         // The QR and the code are a credential while they live: never in a recording.
         <div className="ph-mask grid gap-4 sm:grid-cols-2">
@@ -43,12 +42,11 @@ export default function KioskHandoffWays({
                 <p className="text-sm text-muted-foreground">
                     En el navegador de la tableta abre
                 </p>
-                <p
-                    data-slot="kiosk-code-address"
-                    className="font-mono text-sm break-all"
-                >
-                    {address}
-                </p>
+                <SlashAddress
+                    url={handoff.codeUrl}
+                    slot="kiosk-code-address"
+                    className="font-mono text-sm"
+                />
                 {handoff.code === null ? (
                     <p className="text-sm text-muted-foreground">
                         No se pudo dar un código: usa el QR o el enlace.
