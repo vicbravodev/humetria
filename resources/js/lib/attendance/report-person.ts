@@ -88,14 +88,17 @@ const WORST: ReportDay['confirmation'][] = [
     'confirmado',
 ];
 
-/** The answer that weighs most across the person's weeks: an objection, then silence (it is no conformity), then a yes. */
+/**
+ * The answer that weighs most across the person's weeks: an objection, then silence (it is no conformity), then a yes; none
+ * for whoever was only away, in weeks nobody had to answer.
+ */
 export function answerOf(
     days: readonly ReportDay[],
 ): ReportDay['confirmation'] {
     return (
         WORST.find((answer) =>
             days.some((day) => day.confirmation === answer),
-        ) ?? 'sin confirmar'
+        ) ?? (days.length === 0 ? 'sin confirmar' : '')
     );
 }
 

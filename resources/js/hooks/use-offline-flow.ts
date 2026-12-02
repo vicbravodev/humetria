@@ -30,8 +30,15 @@ type Attempt = {
     justification: string | null;
 };
 
-/** The phone's position as the integers that are signed, or none: it never blocks a mark made without a connection. */
-async function whereAmI() {
+/**
+ * The phone's position as the integers that are signed, or none: it never blocks a mark made without a connection. None is
+ * asked of a remote person, as Marcar with a connection does not ask it.
+ */
+async function whereAmI(remote: boolean) {
+    if (remote) {
+        return null;
+    }
+
     const located = await currentPosition(
         'geolocation' in navigator ? navigator.geolocation : undefined,
         10_000,
@@ -117,7 +124,7 @@ export function useOfflineFlow({
         location,
         practice: tickets.practice?.result === 'failed' ? 'failed' : 'passkey',
         passValid: tickets.passValid,
-        remote: false,
+        remote: tickets.context?.remote === true,
     });
 
     // A second tap while a mark is under way (reading the position, signing) does nothing: it would read the same ticket and
@@ -135,7 +142,7 @@ export function useOfflineFlow({
         try {
             const prepared = await marking.mark({
                 ...attempt,
-                position: await whereAmI(),
+                position: await whereAmI(tickets.context?.remote === true),
                 useDeviceKey,
             });
 

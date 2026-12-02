@@ -426,6 +426,17 @@ describe('verifying', function (): void {
         'a time that leaves the day out of order' => ['order', 'Con esa hora el día queda en desorden. Escribe otra hora o deja la marca anulada.'],
     ]);
 
+    it('says why it does not void an exit that the next day follows', function (): void {
+        foreach (['2026-11-08 09:00', '2026-11-09 09:00'] as $start) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse($start, 'America/Mexico_City')->utc()]);
+        }
+        $end = OfflineDeliveries::accepted($this->ana, '2026-11-08 18:00', MarkType::End);
+        $this->actingAs($this->hr);
+
+        $this->post(route('tenant.attendance.offline.reject', ['acme', $end->mark_id]), ['note' => 'No salió a esa hora.'])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'No se anuló: el día quedaría abierto o en desorden y ya hay marcas después. Escribe la hora correcta o, si el día completo no va, anula primero la entrada.']);
+    });
+
     it('refuses a time that has not come yet', function (): void {
         $delivery = OfflineDeliveries::accepted($this->ana, '2026-11-09 09:00');
         $this->actingAs($this->hr);

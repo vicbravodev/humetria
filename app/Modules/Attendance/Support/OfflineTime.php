@@ -14,8 +14,8 @@ use Carbon\CarbonImmutable;
  * The one rule of time of a mark made without a connection (criterio 3.3.1): the person declares the time and the server
  * clamps it between what it can prove. The lower bound is the latest of the ticket's issue, the start of the window of a
  * valid QR and a microsecond after the mark before; the upper one is the earliest of the receipt and a microsecond before the
- * mark after. A ticket older than 72 hours proves too little of the declared time: the lower bound counts instead. The
- * neighbours are read by whoever calls, inside the transaction that holds the person's lock.
+ * mark after. However old the ticket, the declared time held between both counts; an interval wider than 240 minutes is
+ * flagged for RH. The neighbours are read by whoever calls, inside the transaction that holds the person's lock.
  */
 final class OfflineTime
 {
@@ -52,8 +52,7 @@ final class OfflineTime
             return null;
         }
 
-        $trusted = $receivedAt->lessThanOrEqualTo($ticketIssuedAt->addHours(config()->integer('attendance.offline.count_declared_max_hours')));
-        $countedAt = $trusted ? $declaredAt->max($lower)->min($upper) : $lower;
+        $countedAt = $declaredAt->max($lower)->min($upper);
         $oldWindow = $windowStart !== null && $declaredAt->greaterThan($windowStart->addMinutes(config()->integer('attendance.offline.qr_old_window_minutes')));
 
         return new OfflineDecision(

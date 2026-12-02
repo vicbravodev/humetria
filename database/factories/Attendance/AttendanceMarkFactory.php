@@ -38,6 +38,18 @@ final class AttendanceMarkFactory extends Factory
         ];
     }
 
+    /** Taken inside a zone of its center, with its position (criterio 3.4). */
+    public function located(): self
+    {
+        return $this->state([
+            'zone_id' => fn (array $attributes) => AttendanceZoneFactory::new()->createOne(['tenant_id' => $attributes['tenant_id'], 'work_center_id' => $attributes['work_center_id']])->id,
+            'latitude' => '19.432600',
+            'longitude' => '-99.133200',
+            'accuracy_m' => 12.5,
+            'distance_m' => 8.0,
+        ]);
+    }
+
     /** Made without a connection, with a QR that bounded its time (no credential: nothing here signs). */
     public function offlineQr(): self
     {

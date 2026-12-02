@@ -6,6 +6,7 @@ use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\RecordOfflineMark;
 use App\Modules\Attendance\Data\OfflineOutcome;
 use App\Modules\Attendance\Data\OfflineSubmission;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\EvidenceLevel;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
@@ -13,9 +14,13 @@ use App\Modules\Attendance\Enums\OfflineRejection;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\TimeBasis;
 use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\OfflineChallenge;
@@ -23,6 +28,7 @@ use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
 use App\Modules\Organization\Actions\DeactivateEmployee;
+use App\Modules\Organization\Enums\StaffGroup;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -292,6 +298,81 @@ describe('what is accepted', function (): void {
     });
 });
 
+describe('the position, by how the person marks (criterios 4.3 to 4.5)', function (): void {
+    /** The mark counted and the flags of its delivery. */
+    function romPlace(): array
+    {
+        $mark = AttendanceMark::query()->sole();
+
+        return [
+            'kept' => [$mark->latitude, $mark->longitude, $mark->accuracy_m, $mark->zone_id, $mark->distance_m],
+            'flags' => AttendanceOfflineMark::query()->sole()->review_flags->map->value->all(),
+        ];
+    }
+
+    it('keeps no position nor flag of a person who works remotely, with or without a QR, in a field center too', function (?string $qr, bool $field, ?array $position): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana['employee']->id, 'work_mode' => WorkMode::Remote]);
+
+        if ($field) {
+            AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
+        }
+
+        romDeliver(romMark(['qr' => $qr === null ? null : QrToken::issue($this->tenant->id, $this->plant->id, romAt($qr)), 'position' => $position]));
+
+        expect(romPlace())->toBe(['kept' => [null, null, null, null, null], 'flags' => []]);
+    })->with([
+        'outside the zone, no QR' => [null, false, [1943360, -9913320, 10]],
+        'with a QR' => ['13:50:00', false, [1943271, -9913320, 10]],
+        'with no position' => [null, false, null],
+        'in a field center' => [null, true, [1943360, -9913320, 10]],
+    ]);
+
+    it('reads how the person works on the day declared, at their center\'s clock', function (string $declared, array $kept): void {
+        // Remote from Monday the 9th; 05:00 UTC is still Sunday 23:00 in Mexico City.
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana['employee']->id, 'work_mode' => WorkMode::Remote, 'valid_from' => '2026-11-09']);
+
+        romDeliver(romMark(['issued' => '04:00:00', 'declared' => $declared, 'position' => [1943360, -9913320, 10]]));
+
+        expect(romPlace()['kept'][0])->toBe($kept[0]);
+    })->with([
+        'Sunday at the center' => ['05:00:00', ['19.433600']],
+        'Monday at the center' => ['06:00:00', [null]],
+    ]);
+
+    it('keeps no position nor flag of trusted staff with no QR where the policy lets them use the browser', function (): void {
+        $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
+
+        romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
+
+        expect(romPlace())->toBe(['kept' => [null, null, null, null, null], 'flags' => []]);
+    });
+
+    it('reads the zone of trusted staff with a QR, or where the policy does not let them use the browser', function (bool $qr, bool $browser): void {
+        $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'trusted_may_use_browser' => $browser]);
+
+        romDeliver(romMark(['qr' => $qr ? QrToken::issue($this->tenant->id, $this->plant->id, romAt('13:50:00')) : null, 'position' => [1943360, -9913320, 10]]));
+
+        expect(romPlace()['kept'][0])->toBe('19.433600')
+            ->and(romPlace()['flags'])->toBe(['outside_zone']);
+    })->with(['a QR' => [true, true], 'the browser not allowed' => [false, false]]);
+
+    it('keeps the position in a field center, with no zone, and flags only a missing one', function (bool $zones, ?array $position, array $kept, array $flags): void {
+        $this->zone->delete();
+        $zones && AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'latitude' => 19.432712, 'longitude' => -99.133298, 'radius_m' => 50]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
+
+        romDeliver(romMark(['position' => $position]));
+
+        expect(romPlace())->toBe(['kept' => $kept, 'flags' => $flags]);
+    })->with([
+        'outside a zone of the center' => [true, [1943360, -9913320, 10], ['19.433600', '-99.133200', 10.0, null, null], []],
+        'inside a zone of the center' => [true, [1943271, -9913320, 10], ['19.432710', '-99.133200', 10.0, null, null], []],
+        'a center with no zones' => [false, [1943360, -9913320, 10], ['19.433600', '-99.133200', 10.0, null, null], []],
+        'no position' => [false, null, [null, null, null, null, null], ['no_position']],
+    ]);
+});
+
 describe('the edges', function (): void {
     it('treats a QR whose HMAC does not verify as no QR, without rejecting', function (): void {
         $outcome = romDeliver(romMark(['qr' => '12345.'.str_repeat('f', 64)]));
@@ -357,12 +438,32 @@ describe('the edges', function (): void {
             ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['wide_interval']);
     });
 
-    it('counts the lower bound for a ticket of 80 hours, flagged wide and adjusted', function (): void {
+    it('counts the declared time bounded for a ticket of 80 hours, with the wide interval flag', function (): void {
         romDeliver(romMark(['issued' => '2026-11-06 07:00:00', 'declared' => '14:00:00']), '15:00:00');
 
-        expect(AttendanceMark::query()->sole()->marked_at?->equalTo(romAt('2026-11-06 07:00:00')))->toBeTrue()
-            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['wide_interval', 'declared_adjusted']);
+        expect(AttendanceMark::query()->sole()->marked_at?->equalTo(romAt('14:00:00')))->toBeTrue()
+            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['wide_interval']);
     });
+
+    it('counts a Monday without a connection at its declared times, flagged for RH, however long after a ticket of Friday it arrives', function (string $received): void {
+        // Friday's exit was online at 18:00 and the phone took its ticket then; Monday's start and exit are made with no
+        // signal and delivered that evening: 72 hours after the ticket, a second past them, or at 19:10.
+        romOnline(MarkType::Start, '2026-11-06 09:00:00');
+        romOnline(MarkType::End, '2026-11-06 18:00:00');
+
+        $start = romDeliver(romMark(['issued' => '2026-11-06 18:00:00', 'declared' => '2026-11-09 08:00:00', 'seq' => 0]), $received);
+        $end = romDeliver(romMark(['type' => MarkType::End, 'issued' => '2026-11-06 18:00:00', 'declared' => '2026-11-09 17:00:00', 'seq' => 1]), $received);
+
+        expect([$start->status, $end->status])->toBe(['received', 'received'])
+            ->and(AttendanceMark::query()->where('method', MarkMethod::OfflineDeclared->value)->orderBy('marked_at')->get()->map(fn (AttendanceMark $mark): string => $mark->type->value.' '.$mark->marked_at?->format('Y-m-d H:i:s'))->all())
+            ->toBe(['start 2026-11-09 08:00:00', 'end 2026-11-09 17:00:00'])
+            ->and(AttendanceOfflineMark::query()->get()->map(fn (AttendanceOfflineMark $row): array => $row->review_flags->map->value->all())->unique()->values()->all())
+            ->toBe([['wide_interval']]);
+    })->with([
+        'exactly 72 hours' => ['2026-11-09 18:00:00'],
+        '72 hours and a second' => ['2026-11-09 18:00:01'],
+        'at 19:10' => ['2026-11-09 19:10:00'],
+    ]);
 
     it('answers the same delivery twice with a duplicate and writes nothing the second time', function (): void {
         $mark = romMark();

@@ -18,6 +18,7 @@ final class PortalLeaveRequest extends FormRequest
     /** Why the request cannot be made, as "usted": the field it is said on and the words. */
     private const array REFUSALS = [
         'in_the_past' => ['starts_on', 'La fecha de inicio ya pasó. Elija una fecha de hoy en adelante.'],
+        'before_hire' => ['starts_on', 'Esas fechas son anteriores a su ingreso. Elija una fecha desde el día en que empezó.'],
         'overlaps' => ['starts_on', 'Ya tiene una solicitud en esas fechas. Cancélela o elija otras fechas.'],
         'no_working_days' => ['ends_on', 'Esas fechas no incluyen ningún día laborable.'],
         'too_long' => ['ends_on', 'Una solicitud no puede durar más de un año. Divídala en varias.'],

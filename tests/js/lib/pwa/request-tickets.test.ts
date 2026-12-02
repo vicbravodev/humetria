@@ -13,6 +13,7 @@ const context = {
     rpId: 'humetria.test',
     offline: true,
     qrTypes: ['start', 'end'],
+    remote: false,
 };
 
 const NOW = 1_794_050_400_000;

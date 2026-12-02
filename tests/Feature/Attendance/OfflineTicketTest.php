@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\WorkMode;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Organization\Contracts\Roster;
@@ -118,7 +120,17 @@ it('tells the phone who it is, where it works, which version of the agreement it
     config(['attendance.offline.enabled' => false]);
     $off = $this->tickets->context($person);
 
-    expect($without)->toBe(['tenantId' => $this->tenant->id, 'employeeId' => $this->ana->id, 'centerId' => $this->plant->id, 'agreementVersion' => null, 'rpId' => 'localhost', 'offline' => true, 'qrTypes' => ['start', 'break_start', 'break_end', 'end']])
+    expect($without)->toBe(['tenantId' => $this->tenant->id, 'employeeId' => $this->ana->id, 'centerId' => $this->plant->id, 'agreementVersion' => null, 'rpId' => 'localhost', 'offline' => true, 'qrTypes' => ['start', 'break_start', 'break_end', 'end'], 'remote' => false])
         ->and($accepted['agreementVersion'])->toBe(resolve(CurrentAgreement::class)->get()->version)
         ->and($off['offline'])->toBeFalse();
 });
+
+it('tells the phone whether the person works remotely today, at their center\'s clock, so it takes no position', function (string $from, bool $remote): void {
+    // 03:00 UTC on Tuesday the 10th is still Monday 21:00 in Mexico City.
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 03:00:00', 'UTC'));
+    $this->plant->update(['timezone' => 'America/Mexico_City']);
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_mode' => WorkMode::Remote, 'valid_from' => $from]);
+    $person = resolve(Roster::class)->find($this->ana->id) ?? throw new LogicException('The person is missing.');
+
+    expect($this->tickets->context($person)['remote'])->toBe($remote);
+})->with(['remote since Monday' => ['2026-11-09', true], 'remote from Tuesday' => ['2026-11-10', false]]);

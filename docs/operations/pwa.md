@@ -53,7 +53,6 @@ Fuente única: la configuración. Esta tabla es lo que hoy tiene el código.
 | Boletos guardados en el teléfono | cliente (`MAX_TICKETS`) | — | 16 boletos |
 | Horizonte del boleto | `attendance.offline.ticket_horizon_days` | — | 35 días |
 | Corte de intervalo ancho | `attendance.offline.wide_interval_minutes` | — | 240 min |
-| Hora declarada cuenta hasta | `attendance.offline.count_declared_max_hours` | — | 72 h |
 | Ventana vieja del QR | `attendance.offline.qr_old_window_minutes` | — | 30 min |
 | Marca ya registrada en línea | `attendance.offline.already_recorded_window_minutes` | — | 10 min |
 | Marca vieja sin verificar | `attendance.offline.review_age_days` | — | 7 días |
@@ -162,7 +161,7 @@ en su edad al entregar.
 ## 8. Riesgos aceptados
 
 - Con conexión, alguien puede usar un boleto viejo y declarar una hora anterior: sin bandera gana a lo más 240 minutos; con
-  `wide_interval`, hasta 72 horas contadas hasta que Recursos Humanos verifique; más allá cuenta solo la cota probada.
+  `wide_interval`, lo que el boleto permita (hasta 35 días), contado hasta que Recursos Humanos verifique o corrija.
 - Quien usa el plan B (llave del dispositivo) debe entrar a `/me` con sesión a diario: el pase vale 24 h.
 - Las marcas sin conexión no se podan.
 

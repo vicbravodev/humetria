@@ -56,7 +56,8 @@ final readonly class TrimRequestsAfter
             $employeeId = LeaveRequest::query()->findOrFail($requestId, ['id', 'employee_id'])->employee_id;
             EmployeeLock::of($employeeId);
             $request = LeaveRequest::query()->lockForUpdate()->findOrFail($requestId);
-            $kept = $this->workingDays($request->starts_on, $effectiveOn, $week);
+            $keptDates = $this->keptDates($request, $effectiveOn, $week);
+            $kept = count($keptDates);
 
             if ($kept === 0) {
                 $this->cancel->handle($request->id, Decider::system());
@@ -67,7 +68,7 @@ final readonly class TrimRequestsAfter
             $returned = $request->working_days - $kept;
             $this->giveBack($request, $returned);
             $endedOn = $request->ends_on->toDateString();
-            $request->update(['ends_on' => $effectiveOn->toDateString(), 'working_days' => $kept]);
+            $request->update(['ends_on' => $effectiveOn->toDateString(), 'working_days' => $kept, 'working_dates' => $keptDates]);
             // The days after the departure are no longer an absence.
             event(new AbsenceChanged($request->id, $request->employee_id, $effectiveOn->addDay()->toDateString(), $endedOn));
             $this->audit->handle('leave.request_trimmed', $request, ['employee_id' => $request->employee_id, 'was' => $request->status->value, 'days_returned' => $returned]);
@@ -79,9 +80,21 @@ final readonly class TrimRequestsAfter
         DB::afterCommit(fn () => Log::info('leave.request_trimmed', ['request_id' => $request->id, 'employee_id' => $request->employee_id, 'days_returned' => $returned]));
     }
 
-    private function workingDays(CarbonImmutable $from, CarbonImmutable $to, WorkWeek $week): int
+    /**
+     * The working days it charged up to the day they left: those it counted when it was made (criterio C-04), whatever the
+     * holidays or the week became since. One made before they were kept counts them with today's calendar, up to what it
+     * charged.
+     *
+     * @return list<string> Y-m-d
+     */
+    private function keptDates(LeaveRequest $request, CarbonImmutable $effectiveOn, WorkWeek $week): array
     {
-        return WorkingDays::count($from, $to, $week, Holidays::between($from, $to));
+        $cutoff = $effectiveOn->toDateString();
+
+        return $request->working_dates === null
+            // Never more than it charged: a holiday removed since must not make the departure take days back.
+            ? array_slice(WorkingDays::dates($request->starts_on, $effectiveOn, $week, Holidays::between($request->starts_on, $effectiveOn)), 0, $request->working_days)
+            : array_values(array_filter($request->working_dates, fn (string $day): bool => $day <= $cutoff));
     }
 
     /**
@@ -104,10 +117,10 @@ final readonly class TrimRequestsAfter
             $back = min($days, $holds);
 
             if ($back > 0) {
-                LeaveEntry::query()->create([
+                ExpireExtraDays::ifLapsed(LeaveEntry::query()->create([
                     'tenant_id' => $charge->tenant_id, 'employee_id' => $charge->employee_id, 'leave_entitlement_id' => $charge->leave_entitlement_id, 'kind' => EntryKind::Adjustment,
                     'tranche' => $charge->tranche, 'days' => $back, 'leave_request_id' => $request->id,
-                ]);
+                ]));
                 $days -= $back;
             }
         }

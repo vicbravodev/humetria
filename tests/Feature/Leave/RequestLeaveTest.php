@@ -226,6 +226,15 @@ it('refuses a person who left or who is not of the company', function (): void {
         ->and(LeaveRequest::query()->withoutGlobalScopes()->count())->toBe(0);
 });
 
+it('refuses days before the person was hired, and takes the day they started', function (): void {
+    $rh = User::factory()->create();
+    $this->ana->update(['hired_on' => '2026-10-27']);
+
+    expect(refusedFor(fn () => askLeave($this->ana, '2026-10-26', '2026-10-28', recordedBy: $rh->id)))->toBe('before_hire')
+        ->and(LeaveRequest::query()->count())->toBe(0)
+        ->and(askLeave($this->ana, '2026-10-27', '2026-10-28', recordedBy: $rh->id)->working_days)->toBe(2);
+});
+
 it('refuses a leave type that is archived or of another company', function (): void {
     $archived = LeaveType::factory()->archived()->create(['tenant_id' => $this->tenant->id]);
     $ofOther = LeaveType::factory()->create();

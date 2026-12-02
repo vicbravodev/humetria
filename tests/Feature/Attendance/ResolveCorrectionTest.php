@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 
-mutates(ResolveCorrection::class, CorrectedSequence::class);
+mutates(ResolveCorrection::class, CorrectedSequence::class, App\Modules\Attendance\Support\DayPlace::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
@@ -122,6 +122,31 @@ describe('approving', function (): void {
         $mark = AttendanceMark::query()->whereKey(resolveAs($request, true)->resulting_mark_id)->sole();
 
         expect($mark->marked_at?->toIso8601String())->toBe('2026-11-04T05:50:00+00:00');
+    });
+
+    it('adds a forgotten end in the center and zone where its day started, not in the one the person moved to since', function (): void {
+        // Tuesday 3 November Ana started at the plant (Mexico City) and forgot her end; on the 10th she moved to Tijuana.
+        resolveMark($this->ana, MarkType::Start, '2026-11-03 09:00');
+        $request = anaRequest(null, MarkType::End, '2026-11-03 18:00', 'Olvidé marcar mi salida.');
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        DB::table('employees')->where('id', $this->ana->id)->update(['work_center_id' => $tijuana->id]);
+
+        $mark = AttendanceMark::query()->whereKey(resolveAs($request, true)->resulting_mark_id)->sole();
+
+        expect($mark)->work_center_id->toBe($this->plant->id)->timezone->toBe('America/Mexico_City');
+    });
+
+    it('adds a forgotten start of a day with nothing to close in the center of the marks around it', function (): void {
+        // Between Monday's day at the plant and one more on Wednesday there: Tuesday's start, asked after she moved.
+        resolveMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+        $request = anaRequest(null, MarkType::Start, '2026-11-03 09:00', 'Olvidé marcar mi entrada.');
+        resolveMark($this->ana, MarkType::End, '2026-11-03 18:00');
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        DB::table('employees')->where('id', $this->ana->id)->update(['work_center_id' => $tijuana->id]);
+
+        $mark = AttendanceMark::query()->whereKey(resolveAs($request, true)->resulting_mark_id)->sole();
+
+        expect($mark)->work_center_id->toBe($this->plant->id)->timezone->toBe('America/Mexico_City');
     });
 
     it('reopens a confirmed week, for a correction and for a mark added', function (?string $which): void {

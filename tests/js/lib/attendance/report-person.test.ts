@@ -169,6 +169,15 @@ describe('answerOf', () => {
     it('has the silence of no days: not confirmed', () => {
         expect(answerOf([])).toBe('sin confirmar');
     });
+
+    it('has no answer for whoever was only away, in weeks nobody had to answer', () => {
+        const away = day({ confirmation: '' });
+
+        expect(answerOf([away, away])).toBe('');
+        expect(answerOf([away, day({ confirmation: 'confirmado' })])).toBe(
+            'confirmado',
+        );
+    });
 });
 
 describe('matchPreset', () => {

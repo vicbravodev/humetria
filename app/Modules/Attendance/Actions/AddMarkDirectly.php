@@ -9,11 +9,13 @@ use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Support\CorrectedSequence;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\Organization\Contracts\Placements;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
@@ -29,16 +31,17 @@ use InvalidArgumentException;
  * RH adds a mark a person forgot, with no request first (criterio 5.4; ASI-M6): the end of a day left open, above all the last
  * one of a person who left and can no longer ask. As an approved request that adds a mark does (ResolveCorrection): a new mark
  * by RH with its note, at a local time of the zone where the day it closes started (else that of the center they had that day), the weeks it touches reopen and the audit trail keeps who.
- * Never one to come (`future_time`) nor one that leaves the day out of order (`sequence_invalid`).
+ * Never one to come (`future_time`) nor one that leaves the day out of order (`sequence_invalid`), nor one of one's own (OwnRecord).
  */
 final readonly class AddMarkDirectly
 {
-    public function __construct(private CurrentTenant $tenant, private Members $members, private Roster $roster, private Timezones $timezones, private Placements $placements, private RecordAudit $audit) {}
+    public function __construct(private CurrentTenant $tenant, private Members $members, private Roster $roster, private Timezones $timezones, private Placements $placements, private RecordAudit $audit, private OwnRecord $own) {}
 
     /**
      * @param  string  $local  the local time, Y-m-d H:i, in the zone of the center the person had that day
      *
      * @throws CorrectionRejected
+     * @throws OwnRecordRefused
      */
     public function handle(string $employeeId, MarkType $type, string $local, string $note, int $userId): AttendanceMark
     {
@@ -62,6 +65,7 @@ final readonly class AddMarkDirectly
         $mark = DB::transaction(function () use ($person, $center, $type, $at, $timezone, $note, $userId): AttendanceMark {
             // The person's marks hold still while the day is checked and changed.
             MarkLock::of($person->id);
+            $this->own->check($userId, $person->id, 'add_mark');
 
             if (! CorrectedSequence::follows($person->id, null, $type, $at)) {
                 throw new CorrectionRejected('sequence_invalid');
