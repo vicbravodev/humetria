@@ -206,6 +206,27 @@ it('follows a change of manager: the next run gives the request to the new one a
     Notification::assertSentOnDemandTimes(RequestToDecide::class, 1);
 });
 
+it('gives the new manager their own 3 business days from the day the request reached them', function (string $how): void {
+    // Asked on Friday 13; on Thursday 19 Ana reports to the director, who has Friday 20, Monday 23 and Tuesday 24.
+    $request = pendingRequest();
+    $this->ana->update(['manager_id' => $this->director->id]);
+    $how === 'the change of manager' ? (function (): void {
+        workIn($this->tenant);
+        resolve(RouteRequests::class)->reassign($this->ana->id, $this->boss->id);
+    })() : routeRequests();
+
+    expect(reloadedRequest($request)->only(['approver_employee_id', 'escalated_at']))->toBe(['approver_employee_id' => $this->director->id, 'escalated_at' => null]);
+
+    foreach (['2026-11-20', '2026-11-24'] as $day) {
+        $this->travelTo("{$day} 06:40:00");
+        expect(routeRequests()['escalated'])->toBe(0);
+    }
+
+    $this->travelTo('2026-11-25 06:40:00');
+    expect(routeRequests()['escalated'])->toBe(1)
+        ->and(reloadedRequest($request)->escalation_reason)->toBe(EscalationReason::Timeout);
+})->with(['the change of manager', 'the daily routine']);
+
 it('goes up to the first active manager when the one it waited for left, and to RH when nobody is', function (): void {
     $request = pendingRequest(['requested_on' => '2026-11-18']);
     $this->boss->update(['deactivated_at' => now()]);

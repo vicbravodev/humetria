@@ -87,6 +87,7 @@ final readonly class RequestLeave
                 'escalation_reason' => $approver === null ? EscalationReason::NoManager : null,
                 'recorded_by' => $recordedBy,
                 'requested_on' => $today,
+                'assigned_on' => $today,
             ]);
         });
 

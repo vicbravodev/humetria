@@ -301,7 +301,8 @@ de 12, puede pedir 7 sin adelanto; una solicitud de 12 adelanta 5 más, con su a
 
 **Qué hacemos.** La solicitud le llega al jefe directo. Si está inactivo, al primer jefe activo hacia arriba. Le llega
 a RH cuando no hay ningún jefe activo, o cuando el jefe no responde en 3 días hábiles (lunes a viernes, sin los
-descansos obligatorios ni los festivos que la empresa agregue; configurable). RH puede ver y corregir cualquier
+descansos obligatorios ni los festivos que la empresa agregue; configurable), contados desde el día en que la solicitud
+le llegó a él: si pasa a otro jefe, el nuevo tiene sus propios 3 días. RH puede ver y corregir cualquier
 solicitud en todo momento, y queda en la bitácora. Lo que RH registra sin aprobar sigue el mismo camino, y el jefe recibe
 el aviso como si la persona lo hubiera pedido. Si el jefe cambia, lo que esperaba al anterior (también lo que ya llegó a
 RH) pasa al nuevo en ese momento y se le avisa; el anterior ya no puede responderlo. Los correos salen en cola, se
@@ -393,6 +394,9 @@ están cubiertos.
 ---
 
 ## Historial
+
+- **2026-12-01 · C-18.** El plazo de 3 días hábiles se cuenta desde que la solicitud llegó al jefe que la tiene, no desde
+  que se pidió: al pasar a otro jefe, ese jefe recibía una solicitud que podía subir a RH al día siguiente (auditoría).
 
 - **2026-12-01 · C-18.** Cuando RH cancela una solicitud, la persona recibe un correo: antes se enteraba solo si entraba
   a su portal (auditoría). Solo por correo: un aviso por WhatsApp necesita una plantilla nueva registrada en Messaging.

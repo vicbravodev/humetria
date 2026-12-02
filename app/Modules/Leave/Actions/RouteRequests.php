@@ -23,7 +23,7 @@ use Throwable;
 /**
  * The daily routine of the requests, for every company that uses Vacaciones: the approved ones that ended become taken;
  * the ones waiting follow the person's line of managers as it is today; and the ones a manager did not answer in the
- * business days the company gives reach RH (criterio C-18). The manager keeps the request after it reaches RH: whoever
+ * business days the company gives, counted from the day it reached them, reach RH (criterio C-18). The manager keeps the request after it reaches RH: whoever
  * answers first, answers. Running it again changes nothing and emails nobody twice.
  */
 final readonly class RouteRequests
@@ -81,7 +81,7 @@ final readonly class RouteRequests
 
             if ($approver === null) {
                 $done['escalated'] += $this->escalate($request, EscalationReason::NoManager, ['approver_employee_id' => null]) ? 1 : 0;
-            } elseif (self::change($request, ['approver_employee_id' => $approver])) {
+            } elseif (self::change($request, ['approver_employee_id' => $approver, 'assigned_on' => PeriodWindow::today()->toDateString()])) {
                 Log::info('leave.request_reassigned', ['request_id' => $request->id, 'approver_employee_id' => $approver]);
                 $this->notifier->toDecide($request);
                 $done['reassigned']++;
@@ -108,9 +108,9 @@ final readonly class RouteRequests
         foreach (LeaveRequest::query()->where('status', RequestStatus::Requested)->where('employee_id', $employeeId)->where('approver_employee_id', $from)->get() as $request) {
             if ($approver === null && $request->escalated_at === null) {
                 $this->escalate($request, EscalationReason::NoManager, ['approver_employee_id' => null]);
-            } elseif (LeaveRequest::query()->whereKey($request->id)->where('status', RequestStatus::Requested)->where('approver_employee_id', $from)->update(['approver_employee_id' => $approver]) === 1) {
+            } elseif (LeaveRequest::query()->whereKey($request->id)->where('status', RequestStatus::Requested)->where('approver_employee_id', $from)->update($changes = ['approver_employee_id' => $approver, 'assigned_on' => PeriodWindow::today()->toDateString()]) === 1) {
                 Log::info('leave.request_reassigned', ['request_id' => $request->id, 'approver_employee_id' => $approver]);
-                $this->notifier->toDecide($request->fill(['approver_employee_id' => $approver])->syncOriginal());
+                $this->notifier->toDecide($request->fill($changes)->syncOriginal());
             }
         }
     }
@@ -140,12 +140,12 @@ final readonly class RouteRequests
         }
 
         $today = PeriodWindow::today();
-        $holidays = Holidays::between($oldest->requested_on, $today);
+        $holidays = Holidays::between($oldest->assigned_on, $today);
         $days = config()->integer('leave.escalation_business_days');
         $escalated = 0;
 
         foreach ($waiting as $request) {
-            if (WorkingDays::add($request->requested_on, $days, WorkWeek::MonFri, $holidays)->toDateString() < $today->toDateString()) {
+            if (WorkingDays::add($request->assigned_on, $days, WorkWeek::MonFri, $holidays)->toDateString() < $today->toDateString()) {
                 $escalated += $this->escalate($request, EscalationReason::Timeout) ? 1 : 0;
             }
         }
@@ -169,7 +169,7 @@ final readonly class RouteRequests
     }
 
     /**
-     * The requests of the current company that wait for a manager and have not reached RH, the oldest first.
+     * The requests of the current company that wait for a manager and have not reached RH, the longest waiting first.
      *
      * @return Collection<int, LeaveRequest>
      */
@@ -177,7 +177,7 @@ final readonly class RouteRequests
     {
         return LeaveRequest::query()->where('status', RequestStatus::Requested)->whereNull('escalated_at')
             ->when($waitingFor !== null, fn ($query) => $query->where('approver_employee_id', $waitingFor))
-            ->orderBy('requested_on')->orderBy('id')->get();
+            ->orderBy('assigned_on')->orderBy('id')->get();
     }
 
     /**
