@@ -393,15 +393,41 @@ it('answers nothing to a message of a conversation that is neither a STOP nor an
     Queue::assertNothingPushed();
 });
 
-it('leaves no opt-out and no reply when the STOP of a conversation fails halfway, so the retry of Meta is processed', function (): void {
+it('undoes the whole STOP of a conversation when it fails halfway, so the retry of Meta is processed', function (): void {
     chatInbox(ChatReceipt::Stored);
-    OptOut::creating(fn () => throw new RuntimeException('boom'));
+    $tenant = Tenant::factory()->create();
+    wroteToChatPhone($tenant);
+    $failed = false;
+    // The chat row goes first; the opt-out of the company, after it, fails once.
+    OptOut::creating(function (OptOut $row) use (&$failed): void {
+        if ($row->tenant_id !== null && ! $failed) {
+            $failed = true;
 
-    $this->withoutExceptionHandling();
+            throw new RuntimeException('boom');
+        }
+    });
 
-    expect(fn () => postMeta(chatText('STOP')))->toThrow(RuntimeException::class)
+    expect(postMeta(chatText('STOP'))->getStatusCode())->toBe(500)
         ->and(OptOut::query()->count())->toBe(0);
     Queue::assertNothingPushed();
+
+    postMeta(chatText('STOP'))->assertOk();
+
+    expect(OptOut::query()->orderBy('scope')->get()->map->only(['tenant_id', 'scope'])->all())->toBe([['tenant_id' => null, 'scope' => 'chat'], ['tenant_id' => $tenant->id, 'scope' => 'notices']]);
+    repliedOnce('opted_out');
+});
+
+it('logs the close and the reopening of a conversation with neither the phone, the text nor the id', function (): void {
+    chatInbox(ChatReceipt::Stored);
+    Log::spy();
+
+    postMeta(chatText('STOP', 'wamid.SECRET1'));
+    postMeta(chatText('ALTA', 'wamid.SECRET2'));
+
+    Log::shouldHaveReceived('info')->with('whatsapp.chat_closed')->once();
+    Log::shouldHaveReceived('info')->with('whatsapp.chat_reopened')->once();
+    Log::shouldNotHaveReceived('info', fn (mixed ...$args): bool => str_contains(json_encode($args, JSON_THROW_ON_ERROR), '8186875767')
+        || str_contains(json_encode($args, JSON_THROW_ON_ERROR), 'SECRET') || str_contains(json_encode($args, JSON_THROW_ON_ERROR), 'STOP'));
 });
 
 it('never opts out of every company when told not to, and says so', function (): void {
