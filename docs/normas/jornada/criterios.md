@@ -162,21 +162,21 @@ etiqueta «Sin conexión · por verificar» hasta que Recursos Humanos la revisa
 acota: no puede ser **anterior** al último contacto del teléfono con el servidor (el boleto), al inicio de la ventana del QR
 del centro si lo leyó (el QR prueba que el código existía: la marca es «no antes de» esa ventana, no «a esa hora»), ni a la
 marca anterior; y no puede ser **posterior** a la recepción ni a la marca siguiente. Cuenta la hora declarada llevada a ese
-intervalo, si entre el boleto y la recepción pasaron hasta 72 horas; si pasaron más, cuenta la cota probada (la más temprana
-posible) hasta que Recursos Humanos la verifique o la corrija. La hora declarada es **no probada**. Un QR leído más de 30
+intervalo, pase el tiempo que pase entre el boleto y la recepción (dentro del horizonte del boleto), y se señala para revisión
+si ese intervalo pasa de 240 minutos. El orden del día se juzga a la hora contada. La hora declarada es **no probada**. Un QR leído más de 30
 minutos antes de la hora declarada no sube la evidencia (la marca queda como sin QR). Si el intervalo queda vacío, la marca no
 se acepta. Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo, sin posición,
-fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. El boleto vale hasta 35 días (el horizonte de la
+fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. La posición y la zona se leen como en línea: en teletrabajo (por el horario del día declarado) y para el personal de confianza sin QR donde la política le deja usar el navegador no se guarda posición ni se señala nada de ella (4.3 y 4.4); en un centro en campo se guarda la posición sin zona y solo se señala si falta (4.5). El boleto vale hasta 35 días (el horizonte de la
 corrección); más viejo, no se acepta. Una marca declarada después de que se revocó la llave que la firmó no se acepta. Toda
 marca no aceptada queda en el teléfono como «No aceptada» con su motivo; si traía boleto y firma válidos, también queda
 registrada para Recursos Humanos. Nada aceptable se pierde en silencio (salvo que se borren los datos del teléfono antes de
-entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos, 72 horas y 35 días.*
+entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos y 35 días.*
 
 **3.4 Ubicación** · Humetría · se guardan **las coordenadas, su precisión y la zona de la geocerca** donde se marcó, para
 poder demostrar dónde se hizo dentro de un centro grande. En un centro que marca **en campo** (4.5) se guardan las
 coordenadas y su precisión aunque la marca caiga fuera de toda zona. Es un dato personal; por eso se informa en la aceptación
 (criterio 5.1), solo se captura **al marcar** (nunca en segundo plano ni entre marcas; sin conexión se toma en el teléfono al marcar, viaja con
-la marca y se guarda igual), solo lo ven los roles
+la marca y se guarda igual, salvo en teletrabajo y para el personal de confianza desde el navegador, donde no se guarda: 3.3.1), solo lo ven los roles
 autorizados, y se conserva por el plazo del criterio 7. Base: LFPDPPP (copia en
 `../nom-037/fuentes/lfpdppp-extracto.txt`: arts. 3-VI, 7, 8 y 9).
 
@@ -265,10 +265,21 @@ alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
 vigente es la última. «Correcta» solo agrega esa revisión y no cambia la hora. «Incorrecta» siempre va con su corrección
-(anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación.
+(anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación. Como en toda corrección,
+no se anula una marca si el día quedaría abierto o en desorden y ya hay marcas después: se corrige su hora.
 Mientras no se revisa, la marca cuenta. Recursos Humanos se entera de las que tienen banderas o llevan más de 7 días sin
 verificar (`attendance.offline.review_age_days`) en «Necesita tu atención» del panel y por Humi, que solo da el conteo;
 no hay correo.
+
+*Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
+también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
+corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
+objeción de la semana ni cambia su propio horario: lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
+registro no puede ser la persona registrada: si no, el control que da valor probatorio a la corrección (quién la hizo y por
+qué) no controla nada. Al intentarlo, el panel le dice por qué y no se escribe nada; al verificar varias marcas sin conexión
+a la vez, las propias se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
+la asistencia, sí decide sobre lo suyo (si no, la empresa se quedaría sin salida), y la bitácora lo marca como autoaprobado
+(`attendance.self_approved`, solo con la acción y la persona). Un horario que guarda el sistema (la empresa demo) no es de nadie.
 
 ## 6. Reporte para la autoridad
 
@@ -398,3 +409,23 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   reporte, sin bloquear ni avisar (decisión del dueño). Una semana que se reabre porque se aprobó o canceló una ausencia le
   avisa a la persona que está lista para confirmar otra vez (el mismo aviso de semana por confirmar): nada más le decía que
   su semana cambió.
+- 2026-12-01 · v0.9 · marcas sin conexión:
+  - **3.3.1** (decisión del dueño, 2026-12-01): se quita el tope de 72 h. Pasado el tope contaba la cota probada (la hora del
+    boleto): un lunes sin señal tras un boleto del viernes a las 18:00, entregado el lunes a las 19:10, contaba la entrada el
+    viernes a las 18:00 y su salida se rechazaba (el día parecía abierto más de 16 h): el lunes quedaba en 0 minutos. Un fin de
+    semana normal rebasa las 72 h, así que la regla castigaba al caso honesto más común. Ahora cuenta siempre la hora declarada
+    acotada (nunca antes del boleto ni de la marca anterior, nunca después de la recepción ni de la marca siguiente) con la
+    bandera `wide_interval` para Recursos Humanos, y el orden del día se juzga a la hora contada. Lo que una hora falsa puede
+    ganar con un boleto viejo queda acotado por las marcas vecinas, el horizonte de 35 días y la bandera. Se quita
+    `attendance.offline.count_declared_max_hours`.
+  - **3.3.1 y 3.4**: sin conexión la posición se trata como en línea. Antes se guardaba la de quien teletrabaja o marca como
+    personal de confianza desde el navegador (4.3 y 4.4 dicen que no hay geocerca) y en un centro en campo toda marca salía
+    «fuera de zona» o «sin zonas configuradas», aunque en campo no se pide zona (4.5). Es un dato personal que no se necesita.
+  - **5.4**: la revisión «Incorrecta» sin hora ya no anula una marca que dejaría el día abierto o en desorden con marcas
+    después, igual que la corrección directa; antes la anulaba y el día quedaba roto.
+- 2026-12-01 · v0.10 · **5.4** (decisión del dueño, 2026-12-01): separación de funciones, «Nadie decide sobre su propio
+  registro». Antes, una persona de Recursos Humanos que también es trabajadora podía aprobar su propia corrección, agregarse
+  la salida que olvidó, verificar su propia marca sin conexión, resolver su propia objeción o cambiarse el horario: el registro
+  decía que lo corrigió «Recursos Humanos», pero el control no existía. Se bloquea lo propio; la excepción del dueño solo
+  cuando nadie más puede decidir, con la marca de autoaprobado en la bitácora, es la opción más segura que no deja a la
+  empresa sin salida.

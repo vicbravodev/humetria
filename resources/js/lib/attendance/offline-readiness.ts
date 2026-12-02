@@ -29,7 +29,7 @@ export type ReadinessInput = {
     practice: 'passkey' | 'failed' | null;
     /** The phone's own key has a pass that is still good. */
     passValid: boolean;
-    /** A remote person reads no code, so the camera does not matter to them. */
+    /** A remote person reads no code and gives no position, so neither the camera nor the location matters to them. */
     remote: boolean;
 };
 
@@ -126,8 +126,12 @@ export function offlineReadiness(input: ReadinessInput): {
         companyRow(context),
         agreementRow(context),
         ticketsRow(tickets),
-        ...(input.remote ? [] : [permissionRow('camera', input.camera)]),
-        permissionRow('location', input.location),
+        ...(input.remote
+            ? []
+            : [
+                  permissionRow('camera', input.camera),
+                  permissionRow('location', input.location),
+              ]),
         signerRow(input),
     ];
 

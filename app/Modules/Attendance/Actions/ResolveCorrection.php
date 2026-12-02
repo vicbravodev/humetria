@@ -10,11 +10,13 @@ use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Events\CorrectionResolved;
 use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Support\CorrectedSequence;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
+use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -28,16 +30,17 @@ use InvalidArgumentException;
  * the mark to the time asked (CorrectMark) or adds the mark the person forgot as a new `correction` mark, with the
  * person's reason and who approved; either way the confirmed weeks it touches reopen (MarkCorrected). An approval that
  * would leave the day out of order (CorrectedSequence) is refused and the request stays pending: RH rejects it or asks the
- * person for another time. Rejecting needs a note. To the audit trail with ids only: never the reason or the note.
+ * person for another time. Rejecting needs a note. Never one's own request (OwnRecord). To the audit trail with ids only: never the reason or the note.
  */
 final readonly class ResolveCorrection
 {
     public const int MIN_NOTE = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private Members $members, private Roster $roster, private CorrectMark $correct, private RecordAudit $audit, private Timezones $timezones) {}
+    public function __construct(private Members $members, private Roster $roster, private CorrectMark $correct, private RecordAudit $audit, private Timezones $timezones, private OwnRecord $own) {}
 
     /**
      * @throws CorrectionRejected
+     * @throws OwnRecordRefused
      */
     public function handle(string $requestId, bool $approve, int $userId, ?string $note): CorrectionRequest
     {
@@ -57,6 +60,8 @@ final readonly class ResolveCorrection
             if ($request->status !== CorrectionStatus::Pending) {
                 throw new CorrectionRejected('already_resolved');
             }
+
+            $this->own->check($userId, $request->employee_id, 'resolve_correction');
 
             $request->update([
                 'status' => $approve ? CorrectionStatus::Approved : CorrectionStatus::Rejected,
