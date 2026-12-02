@@ -68,8 +68,8 @@ final readonly class AttendancePages
         $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), $people), $period);
         $states = [];
         foreach ($people as $id) {
-            // Whoever was away and worked nothing has no week to answer (none opens without marks): not waiting for them.
-            $idle = ! isset($answers[$id]) && isset($away[$id]) && array_sum($worked[$id] ?? []) === 0;
+            // Whoever was away and worked nothing in a week that ended has no week to answer (none opens without marks).
+            $idle = $period->isOver() && ! isset($answers[$id]) && isset($away[$id]) && array_sum($worked[$id] ?? []) === 0;
             $states[$id] = $idle ? self::AWAY : ($answers->get($id)->status->value ?? WeekStatus::Pending->value);
         }
         $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, LegalLimits::yearOfWeek($period->start()))));

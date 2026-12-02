@@ -180,6 +180,21 @@ describe('in the counts of RH\'s overview', function (): void {
         expect($counts['pending'])->toBe(2)->and($states['Ana López'])->toBe('pending');
     });
 
+    it('leaves the week in course as it is: nobody answers it yet, away or not', function (): void {
+        awayFrom($this->ana, '2026-11-13', '2026-11-13');
+        test()->actingAs(memberOf(test()->tenant, TenantRole::Hr));
+
+        $props = test()->get(route('tenant.attendance.index', ['acme', 'week' => '2026-11-09']))->assertOk()->inertiaProps();
+
+        expect(array_column($props['people']['data'], 'status', 'name'))->toBe(['Ana López' => 'pending', 'Bob Díaz' => 'pending']);
+    });
+
+    it('counts as away whoever had one day away and marked nothing the rest of a week that ended: no week opened for them either', function (): void {
+        awayFrom($this->ana, '2026-11-04', '2026-11-04');
+
+        expect(overviewStates()[1]['Ana López'])->toBe('away');
+    });
+
     it('keeps the answer of whoever was away and still has their week', function (): void {
         awayFrom($this->ana, '2026-11-02', '2026-11-06');
         WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
