@@ -177,7 +177,7 @@ poder demostrar dónde se hizo dentro de un centro grande. En un centro que marc
 coordenadas y su precisión aunque la marca caiga fuera de toda zona. Es un dato personal; por eso se informa en la aceptación
 (criterio 5.1), solo se captura **al marcar** (nunca en segundo plano ni entre marcas; sin conexión se toma en el teléfono al marcar, viaja con
 la marca y se guarda igual), solo lo ven los roles
-autorizados, y se conserva por el plazo del criterio 7. Base: LFPDPPP (copia en
+autorizados, y se conserva por el plazo de la empresa (criterio 7.1): al cumplirlo se borra (7.2). Base: LFPDPPP (copia en
 `../nom-037/fuentes/lfpdppp-extracto.txt`: arts. 3-VI, 7, 8 y 9).
 
 ## 4. A quién le toca registrar, y cómo
@@ -293,6 +293,17 @@ empresa pueda ampliarlo; el plazo se dice en la aceptación. *Por decidir con el
 caracteres) se conserva con el registro, solo la ve Recursos Humanos y nunca va a logs; las marcas sin conexión se conservan
 como las marcas, sin poda en esta versión.
 
+**7.2 La ubicación se borra al cumplir el plazo** · Humetría · cada noche, la ubicación de cada marca (coordenadas,
+precisión, distancia a la zona y zona de la geocerca, 3.4) se borra cuando han pasado los meses del plazo de conservación de
+**su** empresa (`retention_months`, 12 mientras no guarde su política) desde que se recibió la marca (`created_at`): una
+marca recibida hace exactamente el plazo ya lo cumplió; un día antes, no. La hora, el tipo, el método (la fuerza de la
+evidencia, 5.3), el centro, la marca «fuera de su centro» y las correcciones se conservan: son la prueba del registro (5.4).
+Es un dato personal que, pasado el plazo, deja de hacer falta para el fin que se informó (LFPDPPP; el extracto de `../nom-037/fuentes/` no trae el artículo de conservación: **falta cotejarlo**). Las marcas siguen
+siendo de solo inserción: la base de datos solo deja pasar el cambio que **vacía** las cinco columnas de la ubicación de una
+marca que ya cumplió el plazo de su empresa, sin tocar ninguna otra; cualquier otro cambio, uno antes del plazo o el borrado
+de una marca se rechaza. El acuerdo (5.1) lo dice; por ser texto nuevo, cada persona acepta la versión nueva en su siguiente
+marca. Humi no necesita saber más: nunca lee ubicaciones. *Decisión del dueño, 2026-12-01.*
+
 ## 8. Acceso de la persona a su registro
 
 **8.1** · Humetría · la persona ve siempre su propio registro, el detalle de cada marca y sus correcciones. La ley no lo
@@ -380,3 +391,5 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
     deja el día en desorden ni cae en el futuro; reabre las semanas que toca y queda en la bitácora a nombre de quien la agregó.
   - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
     Se resuelve el «pendiente» de v0.3 sobre «Sin horario».
+- 2026-12-01 · v0.8 · **7.2** la ubicación de cada marca se borra al cumplir el plazo de conservación de su empresa; la base
+  de datos solo permite ese cambio (decisión del dueño). **3.4** y el texto del acuerdo (5.1) lo dicen.
