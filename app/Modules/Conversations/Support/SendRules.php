@@ -55,6 +55,12 @@ final readonly class SendRules
         };
     }
 
+    /** For the list of demo requests: only what holds for every phone (the pause, the first template's approval). */
+    public function refusalToOffer(): ?SendRefusal
+    {
+        return $this->chat->available() ? $this->template(SendKind::Start->template()) : SendRefusal::Unavailable;
+    }
+
     private function silenced(Conversation $conversation): ?SendRefusal
     {
         return match (true) {

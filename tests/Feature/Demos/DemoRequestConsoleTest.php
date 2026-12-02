@@ -153,13 +153,13 @@ it('renders the empty console when nobody has asked for a demo yet', function ()
             ->where('demoRequests.total', 0));
 });
 
-it('reads the page in six queries: the superadmin role, the permission cache (permissions and their roles), the count of each status, the count and the page', function (): void {
+it('reads the page in seven queries: the superadmin role, the permission cache (permissions and their roles), the count of each status, the count, the page and its conversations', function (): void {
     DemoRequest::factory()->count(30)->create();
     // A fresh instance, as a real request gets: its roles are not loaded yet. Spatie keeps the permissions
     // in the cache store, so production skips that query between requests; tests use the array store.
     $superadmin = superadmin()->fresh();
 
-    $this->expectsDatabaseQueryCount(6);
+    $this->expectsDatabaseQueryCount(7);
     $this->actingAs($superadmin)->get(route('demo-requests.index'))->assertOk();
 });
 

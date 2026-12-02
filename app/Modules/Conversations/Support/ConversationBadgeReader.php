@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Conversations\Support;
+
+use App\Modules\Conversations\Contracts\ConversationBadges;
+use App\Modules\Conversations\Data\ConversationBadge;
+use App\Modules\Conversations\Models\Conversation;
+
+final readonly class ConversationBadgeReader implements ConversationBadges
+{
+    public function __construct(private SendRules $rules) {}
+
+    public function forDemoRequests(array $demoRequestIds): array
+    {
+        if ($demoRequestIds === []) {
+            return [];
+        }
+
+        $conversations = Conversation::query()->whereIn('demo_request_id', $demoRequestIds)->get(['id', 'demo_request_id', 'unread_count'])->keyBy('demo_request_id');
+        // Asked once, and only when some request has no conversation to open.
+        $refusal = count($conversations) < count($demoRequestIds) ? $this->rules->refusalToOffer()?->label() : null;
+        $badges = [];
+
+        foreach ($demoRequestIds as $id) {
+            $conversation = $conversations->get($id);
+            $badges[$id] = $conversation === null
+                ? new ConversationBadge(null, 0, $refusal)
+                : new ConversationBadge($conversation->id, $conversation->unread_count, null);
+        }
+
+        return $badges;
+    }
+
+    public function unreadTotal(): int
+    {
+        return Conversation::query()->where('unread_count', '>', 0)->count();
+    }
+}
