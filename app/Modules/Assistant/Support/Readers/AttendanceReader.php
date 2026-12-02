@@ -16,8 +16,9 @@ use App\Modules\Attendance\Data\AttendanceSetup;
  * person, the corrections and the disputed weeks that wait, the marks made without a connection that need review (flags,
  * or over a week old) and, of the week that last ended, the people who broke a limit of arts. 66 or 68 and those who
  * have not confirmed it. Pending while any is missing, up to date otherwise. Then, only to inform, today (who has not
- * arrived, who came late and yesterday's days with no end), this week's overtime against the year's cap and whose schedule
- * no longer says how they work («Desfasados»). Counts only: never whose mark, hours or reason.
+ * arrived, who came late and yesterday's days with no end), this week's overtime against the year's cap, whose schedule
+ * no longer says how they work («Desfasados») and how many centers mark by rules of their own (criterio 4.1). Counts only:
+ * never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
 {
@@ -39,7 +40,7 @@ final readonly class AttendanceReader implements ComplianceReader
 
         // What only informs: it never makes attendance wait on RH nor changes where it sends.
         $told = $summary === '' ? 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
-        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup)]));
+        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup)]));
 
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceCorrections()),
@@ -70,6 +71,12 @@ final readonly class AttendanceReader implements ComplianceReader
     {
         return $setup->driftedSchedules === 0 ? null : trans_choice('{1} :count persona trabaja|[2,*] :count personas trabajan', $setup->driftedSchedules)
             .' en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.';
+    }
+
+    /** How many centers mark by rules of their own out of zone or of the QR (criterio 4.1); null with none. */
+    private static function ownRules(AttendanceSetup $setup): ?string
+    {
+        return $setup->centersWithOwnRules === 0 ? null : trans_choice('{1} :count centro marca|[2,*] :count centros marcan', $setup->centersWithOwnRules).' con reglas propias de zona o de QR.';
     }
 
     /** Who this week is near the year's weekly cap of overtime, and who went over it; null with nobody. */

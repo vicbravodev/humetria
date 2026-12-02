@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Data\AttendanceSetup;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
 use App\Modules\Organization\Models\Employee;
@@ -131,8 +134,8 @@ it('tells Humi how many people work far from their schedule, as «Desfasados» c
 it('counts the centers in use where nobody can mark by zone: neither an archived one, one in the field, one with a zone, nor another company\'s', function (): void {
     [$bare, $alsoBare, $zoned, $field] = WorkCenter::factory()->for($this->a)->count(4)->create()->all();
     WorkCenter::factory()->for($this->a)->create(['archived_at' => now()]);
-    App\Modules\Attendance\Models\AttendanceZone::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $zoned->id]);
-    App\Modules\Attendance\Models\AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $field->id]);
+    AttendanceZone::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $zoned->id]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $field->id]);
     WorkCenter::factory()->for($this->b)->create();
     workIn($this->a);
 
@@ -185,3 +188,26 @@ function offlinePerson(Tenant $tenant): Employee
 
     return Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id]);
 }
+
+it('counts the centers in use whose own rules apply: the company lets them, not in the field, not archived (criterio 4.1, v0.13)', function (): void {
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    $office = WorkCenter::factory()->for($this->a)->create();
+    $field = WorkCenter::factory()->for($this->a)->create();
+    $closed = WorkCenter::factory()->for($this->a)->create(['archived_at' => now()]);
+    foreach ([$plant, $office, $field, $closed] as $center) {
+        AttendanceZone::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    }
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
+    // Nothing of its own, in the field, archived: none counts.
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $office->id, 'mode' => CenterMode::Company]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $field->id, 'mode' => CenterMode::Field, 'require_qr_onsite' => false]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $closed->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
+    AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => false]);
+    workIn($this->a);
+
+    expect($this->standing->current()->centersWithOwnRules)->toBe(0);
+
+    AttendancePolicy::query()->update(['centers_may_override' => true]);
+
+    expect($this->standing->current()->centersWithOwnRules)->toBe(1);
+});

@@ -505,6 +505,22 @@ it('tells how many people work far from their schedule, without making attendanc
     ]);
 });
 
+it('tells how many centers mark by rules of their own, without making attendance wait on it (criterio 4.1, v0.13)', function (): void {
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => true]);
+    foreach (['Planta', 'Bodega'] as $name) {
+        $center = WorkCenter::factory()->for($this->a)->create(['name' => $name]);
+        attendanceZoneIn($this->a, $center->id);
+        App\Modules\Attendance\Models\AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'mode' => 'company', 'out_of_zone' => 'allow_and_flag']);
+    }
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'2 centros marcan con reglas propias de zona o de QR.',
+    ]);
+});
+
 describe('what Humi knew nothing of (M7)', function (): void {
     beforeEach(function (): void {
         // Wednesday 11 November 2026 in Mexico City: the last week that ended is the one of Monday 2 November.
