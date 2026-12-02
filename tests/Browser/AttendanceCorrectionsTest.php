@@ -53,7 +53,10 @@ it('shows RH the queue of corrections with its states and each request', functio
 
     // Below 1240 px the list is the page and the row opens the request in its own; from there on they sit side by side.
     if ($mobile) {
-        $page->click('Ana López')->waitForText('Ana pide agregar su entrada')->assertSee('Todas las solicitudes');
+        $page->assertDontSee('Aprobar solicitud')
+            ->click('Ana López')->waitForText('Ana pide agregar su entrada')->assertSee('Todas las solicitudes')
+            ->assertDontSee('Sin entrada → 09:00');
+        pageIsHealthy($page, true);
     }
 
     $page->assertSee('Ana pide agregar su entrada')
@@ -190,7 +193,9 @@ it('shows RH the marks made without a connection with their badge, flags and eve
         ->assertSee('La hora contada no es la declarada');
 
     if ($mobile) {
-        $page->click('Ana López')->waitForText('Ana López marcó su entrada sin conexión');
+        $page->assertDontSee('Verificar no cambia la marca')
+            ->click('Ana López')->waitForText('Ana López marcó su entrada sin conexión')->assertSee('Todas las marcas sin conexión');
+        pageIsHealthy($page, true);
     }
 
     $page->assertSee('Ana López marcó su entrada sin conexión')
@@ -315,17 +320,35 @@ it('lets RH choose only the marks with no flags: one with a flag is opened one b
         ->assertNoJavaScriptErrors();
 });
 
-it('waits more than three days at the top, said in words', function (): void {
+it('does not show the whole page chosen when every mark on it has a flag', function (): void {
     [$url, $ana, $yesterday] = correctionsPanel();
+    anaOffline($ana, $yesterday, flags: [ReviewFlag::WideInterval]);
+
+    visit("{$url}/attendance/corrections?status=offline")
+        ->assertSee('Más de 4 h sin conexión')
+        ->assertScript('() => document.querySelector("#offline-select-page").getAttribute("aria-checked")', 'false')
+        ->assertNoJavaScriptErrors();
+});
+
+it('puts what waits more than three days at the top, said in words', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $ana->tenant_id, 'work_center_id' => $ana->work_center_id, 'name' => 'Bob Díaz', 'job_title' => 'Almacenista']);
+    CorrectionRequest::factory()->create([
+        'tenant_id' => $ana->tenant_id, 'employee_id' => $bob->id, 'type' => MarkType::Start,
+        'proposed_at' => $yesterday->setTime(10, 0)->utc(), 'created_at' => now()->subDay(),
+    ]);
     forgottenStart($ana, $yesterday)->forceFill(['created_at' => now()->subDays(5)])->save();
 
     visit("{$url}/attendance/corrections")
         ->assertSee('5 días')
         ->assertSee('Más de 3 días')
+        ->assertSee('1 día')
+        ->assertSee('En espera')
+        ->assertScript('() => [...document.querySelectorAll(\'ul[aria-label="Solicitudes"] > li strong\')].map((name) => name.textContent).join()', 'Ana López,Bob Díaz')
         ->assertNoJavaScriptErrors();
 });
 
-it('fits the queue and the request in view at 1350 and 2000 px: no row cut, no page scrolled sideways', function (string $status, int $width): void {
+it('fits the queue and the request in view at 1024, 1350 and 2000 px: no row cut, no page scrolled sideways', function (string $status, int $width): void {
     [$url, $ana, $yesterday] = correctionsPanel();
     $bob = EmployeeFactory::new()->create(['tenant_id' => $ana->tenant_id, 'work_center_id' => $ana->work_center_id, 'name' => 'Bob Díaz Hernández de la Garza', 'job_title' => 'Almacenista de turno nocturno']);
     forgottenStart($ana, $yesterday);
@@ -335,11 +358,18 @@ it('fits the queue and the request in view at 1350 and 2000 px: no row cut, no p
     ]);
     anaOffline($ana, $yesterday, flags: [ReviewFlag::NoPosition, ReviewFlag::DeclaredAdjusted]);
     anaOffline($bob, $yesterday);
+    OfflineDeliveries::rejected($bob, $yesterday->setTime(10, 0)->format('Y-m-d H:i'), OfflineRejection::WrongCenter);
 
     $page = resizeTo(visit("{$url}/attendance/corrections?status={$status}")->assertSee('Bob Díaz Hernández de la Garza'), $width);
 
     $page->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
         ->assertScript('() => [...document.querySelectorAll("main ul[aria-label] > li, main ul[aria-label] > li *, #correction-detail, #offline-mark-detail")].filter((box) => box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).overflowX !== "visible").length', 0)
-        ->assertScript('() => { const list = document.querySelector("main ul[aria-label]").getBoundingClientRect(); const detail = document.querySelector("#correction-detail, #offline-mark-detail").getBoundingClientRect(); return list.right <= detail.left && detail.right <= document.querySelector("main").getBoundingClientRect().right; }', true)
         ->assertNoJavaScriptErrors();
-})->with(['pending', 'offline'])->with([1350, 2000]);
+
+    // From 1240 px the list and the one in view sit side by side; narrower, the list alone takes the width, in columns.
+    if ($status !== 'not_accepted') {
+        $page->assertScript($width >= 1240
+            ? '() => { const list = document.querySelector("main ul[aria-label]").getBoundingClientRect(); const detail = document.querySelector("#correction-detail, #offline-mark-detail").getBoundingClientRect(); return list.right <= detail.left && detail.right <= document.querySelector("main").getBoundingClientRect().right; }'
+            : '() => document.querySelector("#correction-detail, #offline-mark-detail").getClientRects().length === 0 && [...document.querySelectorAll("main [aria-hidden=true]")].some((head) => head.textContent.startsWith("Persona") && head.getClientRects().length > 0)', true);
+    }
+})->with(['pending', 'offline', 'not_accepted'])->with([1024, 1350, 2000]);
