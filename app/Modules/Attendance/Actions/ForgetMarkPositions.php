@@ -21,8 +21,6 @@ use Throwable;
  */
 final readonly class ForgetMarkPositions
 {
-    private const array POSITION = ['latitude', 'longitude', 'accuracy_m', 'distance_m', 'zone_id'];
-
     public function __construct(private Companies $companies) {}
 
     /**
@@ -58,11 +56,17 @@ final readonly class ForgetMarkPositions
 
         do {
             $ids = self::located(AttendanceMark::query())->where('created_at', '<=', $limit)->limit($batch)->pluck('id');
-            $cleared = AttendanceMark::query()->whereIn('id', $ids)->update(array_fill_keys(self::POSITION, null));
+            $cleared = AttendanceMark::query()->whereIn('id', $ids)->update(array_fill_keys(self::position(), null));
             $forgotten += $cleared;
         } while ($cleared === $batch);
 
         return $forgotten;
+    }
+
+    /** @return list<string> the columns of a mark's position (criterio 3.4). */
+    private static function position(): array
+    {
+        return ['latitude', 'longitude', 'accuracy_m', 'distance_m', 'zone_id'];
     }
 
     /**
@@ -74,7 +78,7 @@ final readonly class ForgetMarkPositions
     private static function located(Builder $query): Builder
     {
         return $query->where(function (Builder $located): void {
-            foreach (self::POSITION as $column) {
+            foreach (self::position() as $column) {
                 $located->orWhereNotNull($column);
             }
         });
