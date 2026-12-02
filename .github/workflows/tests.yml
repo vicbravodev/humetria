@@ -297,15 +297,26 @@ jobs:
           retention-days: 7
 
       # Only the tests that failed run again, now with a Playwright trace (tests/Pest.php, BROWSER_TRACE): a trace on every
-      # test slowed the shards to their timeout. A test that passes this time leaves no trace, which also tells it is flaky.
+      # test slowed the shards to their timeout. A flaky test usually passes the second time, so they run up to three times
+      # and the trace of the first repetition that fails stays. If all pass, the log says which tests are flaky.
       - name: Browser tests that failed, again with a trace
         if: failure()
         timeout-minutes: 10
         env:
           BROWSER_TRACE: '1'
         run: |
-          mapfile -t again < <(php scripts/browser-failures.php junit-browser-${{ matrix.shard }}.xml)
-          if [ "${#again[@]}" -gt 0 ]; then php artisan test "${again[@]}"; fi
+          report=junit-browser-${{ matrix.shard }}.xml
+          mapfile -t again < <(php scripts/browser-failures.php "$report")
+          if [ "${#again[@]}" -eq 0 ]; then exit 0; fi
+          for attempt in 1 2 3; do
+            if ! php artisan test "${again[@]}"; then
+              echo "::error::Falló también en la repetición $attempt de 3: su trace queda en el artefacto browser-traces-${{ matrix.shard }}."
+              exit 0
+            fi
+          done
+          flaky=$(php scripts/browser-failures.php "$report" --names | paste -sd ';' - | sed 's/;/; /g')
+          echo "::warning::Pasó en la repetición: inestable. $flaky"
+          echo "Pasó en la repetición: inestable (shard ${{ matrix.shard }}): $flaky" >> "$GITHUB_STEP_SUMMARY"
 
       # What the browser did up to the failure, step by step: `npx playwright show-trace <file>.zip`.
       - name: Traces of the failures
