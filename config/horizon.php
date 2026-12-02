@@ -238,7 +238,7 @@ return [
             'timeout' => 630,
             'nice' => 0,
         ],
-        // The conversations with whoever asked for a demo: files of up to 100 MB to download, and the replies sent by themselves.
+        // The files of up to 100 MB the people of the conversations send, downloaded one at a time (their replies go on whatsapp).
         'supervisor-conversations' => [
             'connection' => 'redis-long',
             'queue' => ['conversations'],

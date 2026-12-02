@@ -242,7 +242,7 @@ it('answers a tap on a button of the first template by itself, once even if Meta
         ->and($conversation->awaiting_reply)->toBeTrue();
     Queue::assertPushed(SendAutoReply::class, 1);
     Queue::assertPushed(SendAutoReply::class, fn (SendAutoReply $job): bool => $job->messageId === $automatic->id
-        && $job->afterCommit === true && $job->connection === 'redis-long' && $job->queue === 'conversations');
+        && $job->afterCommit === true && $job->connection === null && $job->queue === 'whatsapp');
 })->with([
     'Elegir horario' => ['Elegir horario', 'Dinos qué día y hora te acomodan.'],
     'Prefiero una llamada' => ['Prefiero una llamada', '¿A qué hora te llamamos?'],

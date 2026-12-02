@@ -26,7 +26,8 @@ final class SendAutoReply implements ShouldQueue
 
     public function __construct(public readonly string $messageId)
     {
-        $this->onConnection('redis-long')->onQueue('conversations');
+        // With the service replies of the number, never behind a file download of the conversations.
+        $this->onQueue('whatsapp');
     }
 
     public function handle(WhatsAppChat $chat): void
