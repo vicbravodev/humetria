@@ -22,6 +22,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
@@ -33,9 +34,9 @@ mutates(PersonController::class, PersonRequest::class, PersonPages::class, Perso
 /**
  * The queries of a person's page, whatever the number of their marks, weeks or requests: the panel's own (session, company,
  * roles), the person, their week as «Mi semana» reads it, their eight weeks, how their marks were taken, their requests in a
- * page, their keys, the agreement and the centers they also mark in (criterio 4.2).
+ * page, their keys, their badge (criterio 5.5), the agreement and the centers they also mark in (criterio 4.2).
  */
-const PERSON_QUERIES = 47;
+const PERSON_QUERIES = 48;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -441,6 +442,26 @@ describe('the requests and the schedule', function (): void {
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 
         $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('schedule.days', null)->where('schedule.validFrom', null));
+    });
+});
+
+describe('the badge (criterio 5.5)', function (): void {
+    it('says since when the person has a badge, whether they chose their PIN and until when it is locked, never its code', function (TenantRole $role): void {
+        $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'locked_until' => now()->addMinutes(10)]);
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $response = $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('badge', ['issuedAt' => $badge->created_at?->toIso8601String(), 'pinChosen' => true, 'lockedUntil' => '2026-11-11T18:10:00+00:00']));
+        expect($response->getContent())->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->code_hash)->not->toContain((string) $badge->pin_hash);
+    })->with([TenantRole::Viewer, TenantRole::Hr]);
+
+    it('says the person has no badge when theirs was revoked, and no lock once it passed', function (): void {
+        WorkerBadge::factory()->withPin()->revoked()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('badge', null));
+
+        WorkerBadge::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'locked_until' => now()->subMinute()]);
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('badge.pinChosen', false)->where('badge.lockedUntil', null));
     });
 });
 

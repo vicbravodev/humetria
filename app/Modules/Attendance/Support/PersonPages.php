@@ -10,7 +10,9 @@ use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
+use App\Modules\WorkerAccess\Data\BadgeSummary;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -25,7 +27,7 @@ final readonly class PersonPages
 {
     private const int PER_PAGE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones, private WorkerCredentials $credentials, private AgreementStatus $agreements) {}
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones, private WorkerCredentials $credentials, private AgreementStatus $agreements, private WorkerBadges $badges) {}
 
     /**
      * @return array<string, mixed>
@@ -81,8 +83,20 @@ final readonly class PersonPages
                 'real' => $recent['real'],
             ],
             'device' => ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) > 0,
+            // The badge in use for the center's tablet (criterio 5.5): since when, its PIN chosen or not, its lock; never its code.
+            'badge' => self::badge($this->badges->summaries([$person->id])[$person->id] ?? null),
             'agreementVersion' => $this->agreements->acceptedVersion($person->id),
             'canManage' => $canManage,
+        ];
+    }
+
+    /** @return array{issuedAt: string, pinChosen: bool, lockedUntil: ?string}|null */
+    private static function badge(?BadgeSummary $badge): ?array
+    {
+        return $badge === null ? null : [
+            'issuedAt' => $badge->issuedAt->toIso8601String(),
+            'pinChosen' => $badge->pinChosen,
+            'lockedUntil' => $badge->lockedUntil?->toIso8601String(),
         ];
     }
 
