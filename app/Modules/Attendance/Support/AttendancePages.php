@@ -77,6 +77,8 @@ final readonly class AttendancePages
         // A center in the field needs no zone.
         $field = AttendanceCenterMode::fieldCenters();
         $view = in_array($view, self::VIEWS, true) ? $view : 'all';
+        // What a person wrote and what RH answered is free text, and may be medical: only whoever manages it reads it.
+        $manage = Gate::allows('manage-attendance');
         $page = $this->roster->page(new RosterQuery(employeeIds: match ($view) {
             'all' => $people,
             'at_risk' => $atRisk,
@@ -127,7 +129,7 @@ final readonly class AttendancePages
                 'days' => $this->ribbon($worked[$person->id] ?? [], $summaries[$person->id]->overtimeByDay ?? [], $period),
                 'absentDays' => array_keys($away[$person->id] ?? []),
                 'active' => $person->active,
-                'dispute' => self::dispute($answers->get($person->id)),
+                'dispute' => self::dispute($answers->get($person->id), $manage),
             ]),
             'hasCenters' => $names !== [],
             'setup' => $this->setup->of($names, $panel->byCenter),
@@ -136,7 +138,7 @@ final readonly class AttendancePages
                 'overtimeMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->overtimeMinutes, $summaries)),
                 'restDayMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->restDayMinutes, $summaries)),
             ],
-            'canManage' => Gate::allows('manage-attendance'),
+            'canManage' => $manage,
         ];
     }
 
@@ -163,13 +165,14 @@ final readonly class AttendancePages
     }
 
     /**
-     * What the person disputed and, once RH resolved it, RH's note; null for a week never disputed.
+     * What the person disputed and, once RH resolved it, RH's note, both only for whoever manages attendance (a viewer
+     * reads that the week was disputed); null for a week never disputed.
      *
-     * @return array{id: string, reason: string, resolution: string|null}|null
+     * @return array{id: string, reason: string|null, resolution: string|null}|null
      */
-    private static function dispute(?WeeklyConfirmation $answer): ?array
+    private static function dispute(?WeeklyConfirmation $answer, bool $manage): ?array
     {
-        return $answer?->reason === null ? null : ['id' => $answer->id, 'reason' => $answer->reason, 'resolution' => $answer->resolution_note];
+        return $answer?->reason === null ? null : ['id' => $answer->id, 'reason' => $manage ? $answer->reason : null, 'resolution' => $manage ? $answer->resolution_note : null];
     }
 
     /**

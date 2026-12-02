@@ -270,6 +270,15 @@ describe('a disputed week', function (): void {
             ->where('people.data.0.dispute', ['id' => $answer->id, 'reason' => 'El martes salí a las 18:00, no a las 16:00.', 'resolution' => 'Revisamos el lector: salió a las 16:00.']));
     });
 
+    it('tells a viewer that a week was disputed, never the reason nor RH\'s note: free text that may be medical', function (): void {
+        $answer = WeeklyConfirmation::query()->where('employee_id', $this->bob->id)->sole();
+        resolve(ResolveDispute::class)->handle($answer->id, $this->hr->id, 'Revisamos el lector: salió a las 16:00.');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(overviewUrl(['q' => 'Bob']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.dispute', ['id' => $answer->id, 'reason' => null, 'resolution' => null]));
+    });
+
     it('keeps in view the disputed week of a person who left, in their center, until RH resolves it', function (): void {
         $gone = EmployeeFactory::new()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Eva Ríos']);
         WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $gone->id, 'week_start' => '2026-11-02']);

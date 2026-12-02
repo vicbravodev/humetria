@@ -41,11 +41,14 @@ export type OverviewPerson = {
     dispute: OverviewDispute | null;
 };
 
-/** A person's dispute of their week: their reason in their words and, once resolved, RH's note to them. */
+/**
+ * A person's dispute of their week: their reason in their words and, once resolved, RH's note to them. Both null for a
+ * viewer, who only reads that the week was disputed (free text that may be medical).
+ */
 export type OverviewDispute = {
     /** The week's answer, to resolve it. */
     id: string;
-    reason: string;
+    reason: string | null;
     resolution: string | null;
 };
 
