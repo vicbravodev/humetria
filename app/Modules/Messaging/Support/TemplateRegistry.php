@@ -32,6 +32,7 @@ final class TemplateRegistry implements TemplateCatalog
         'cuantos' => '3',
         'vacante' => 'Operador de montacargas',
         'hora' => '10:30',
+        'nombre' => 'Laura',
     ];
 
     /** The example of the code in the short address of a notice (`/m/{code}`), as submitted. */
@@ -89,7 +90,7 @@ final class TemplateRegistry implements TemplateCatalog
     /** @return array<string, TemplateDefinition|AuthenticationTemplate> */
     public function all(): array
     {
-        return $this->templates ??= $this->indexed([...$this->surveys(), ...$this->portalNotices(), ...$this->expenses(), ...$this->onboarding(), ...$this->candidates(), ...$this->access()]);
+        return $this->templates ??= $this->indexed([...$this->surveys(), ...$this->portalNotices(), ...$this->expenses(), ...$this->onboarding(), ...$this->candidates(), ...$this->access(), ...$this->demos()]);
     }
 
     /** @return list<TemplateDefinition> */
@@ -245,6 +246,25 @@ final class TemplateRegistry implements TemplateCatalog
             $this->portalButton('access_link_v1', 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', 'Entrar al portal', []),
             $this->portalButton('key_registered_v1', 'Hola, buen día. Se registró una llave de acceso nueva en su portal de {{empresa}}. Si no fue usted, avísenos.', 'No fui yo', []),
             new AuthenticationTemplate('proof_code_v1', $language),
+        ];
+    }
+
+    /**
+     * The demo conversations (submitted to Meta on 2026-12-02): to whoever asked for a demo, and to the team when they write back.
+     * Registered, not enabled: they go out only once Meta approves them and they are in `whatsapp.templates.enabled`.
+     *
+     * @return list<TemplateDefinition>
+     */
+    private function demos(): array
+    {
+        $language = config()->string('whatsapp.language');
+        $schedule = TemplateButton::quickReply('Elegir horario');
+        $stop = TemplateButton::quickReply(TemplateButton::OPT_OUT_LABEL);
+
+        return [
+            $this->template('demo_followup_v1', $language, 'Hola {{nombre}}, recibimos tu solicitud de demo de Humetría para {{empresa}}. ¿Cuándo te gustaría agendarla? Elige una opción o escríbenos aquí.', null, [$schedule, TemplateButton::quickReply('Prefiero una llamada'), $stop], self::ACCENTED_FOOTER),
+            $this->template('demo_resume_v1', $language, 'Hola {{nombre}}, queremos retomar tu solicitud de demo de Humetría para {{empresa}}. ¿Todavía te interesa agendarla?', null, [$schedule, $stop], self::ACCENTED_FOOTER, TemplateCategory::Marketing),
+            $this->template('team_new_message_v1', $language, 'Tienes un mensaje nuevo de {{empresa}} en la consola de Humetría. Entra para contestarlo.', null, [], self::ACCENTED_FOOTER),
         ];
     }
 
