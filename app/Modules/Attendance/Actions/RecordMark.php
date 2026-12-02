@@ -60,9 +60,11 @@ final readonly class RecordMark
                 'accuracy_m' => $context->accuracy,
                 'distance_m' => $context->distance,
                 'credential_id' => $context->credentialId,
-                // The zone of where it was taken: the other center's on a trip, the person's own otherwise.
+                // The zone of where it was taken: the other center's on a trip, the person's own otherwise; a visit to a center
+                // enabled for them is read in their own, as all their days (criterio 2.6).
                 'timezone' => $this->timezones->forCenter($context->awayCenterId ?? $person->workCenterId),
                 'away_center_id' => $context->awayCenterId,
+                'visit_center_id' => $context->visitCenterId,
             ]);
         });
 

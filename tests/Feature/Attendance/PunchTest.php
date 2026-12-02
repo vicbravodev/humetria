@@ -11,6 +11,7 @@ use App\Modules\Attendance\Http\Controllers\MarkController;
 use App\Modules\Attendance\Models\AgreementAcceptance;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
@@ -45,6 +46,9 @@ mutates(MarkController::class, PunchDay::class);
 /** Inside the plant's 50 m zone (about 11 m north of its center), and about 111 m north of it, outside. */
 const PUNCH_INSIDE = ['lat' => 19.4327, 'lng' => -99.1332, 'accuracy' => 12];
 const PUNCH_OUTSIDE = ['lat' => 19.4336, 'lng' => -99.1332, 'accuracy' => 12];
+
+/** Inside the 50 m zone of the offices in Tijuana that a person may also mark in. */
+const VISIT_INSIDE = ['lat' => 32.5150, 'lng' => -117.0382, 'accuracy' => 12];
 
 beforeEach(function (): void {
     config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
@@ -1174,5 +1178,84 @@ describe('the code of another center (hallazgo 26; design of time zones §3.9)',
         anaPunches(['q' => $theirs])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid')->assertJsonMissingPath('center');
         anaPunches(['q' => $elsewhere])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid');
         anaPunches(['q' => punchQr($this->tenant->id, $archived->id)])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid');
+    });
+});
+
+describe('a center enabled for the person (criterio 4.2, enmienda B; 2.6)', function (): void {
+    beforeEach(function (): void {
+        $this->offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+        $this->officesZone = AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->offices->id, 'name' => 'Recepción', 'latitude' => 32.5149, 'longitude' => -117.0382, 'radius_m' => 50]);
+        AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->offices->id]);
+    });
+
+    it('takes its code and its zone as there, «De visita», read at the base center\'s hour, though the base blocks out of zone', function (): void {
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...VISIT_INSIDE])->assertOk()
+            ->assertJsonPath('flag', 'visit')
+            ->assertJsonPath('evidence', 'strong')
+            // 15:00 UTC is 09:00 in Mexico City, where Ana's days are counted: not 07:00 of Tijuana.
+            ->assertJsonPath('marks', [['type' => 'start', 'time' => '09:00', 'date' => '2026-11-09', 'clock' => null]]);
+
+        expect(AttendanceMark::query()->sole())
+            ->visit_center_id->toBe($this->offices->id)
+            ->away_center_id->toBeNull()
+            ->work_center_id->toBe($this->plant->id)
+            ->timezone->toBe('America/Mexico_City')
+            ->zone_id->toBe($this->officesZone->id)
+            ->method->toBe(MarkMethod::QrAndGeofence);
+    });
+
+    it('takes its zone alone where that center does not ask the QR, and asks it where it does', function (): void {
+        centerOwnRules($this->offices, ['require_qr_onsite' => false]);
+
+        punchWith($this->phone, $this->ana->id, VISIT_INSIDE)->assertOk()->assertJsonPath('flag', 'visit');
+        expect(AttendanceMark::query()->sole())->visit_center_id->toBe($this->offices->id)->method->toBe(MarkMethod::Geofence);
+
+        // Where that center asks the QR, its zone alone is not enough.
+        AttendanceCenterMode::query()->where('work_center_id', $this->offices->id)->update(['require_qr_onsite' => true]);
+        $this->travel(1)->minutes();
+        punchWith($this->phone, $this->ana->id, ['mark_type' => 'end', ...VISIT_INSIDE])->assertUnprocessable()->assertJsonPath('reason', 'qr_required');
+    });
+
+    it('marks by that center\'s own rules: outside its zones, refused where it blocks and flagged where it allows', function (): void {
+        $outside = ['lat' => 32.5170, 'lng' => -117.0382, 'accuracy' => 12];
+        centerOwnRules($this->plant, ['out_of_zone' => OutOfZoneRule::AllowAndFlag]);
+        centerOwnRules($this->offices, ['out_of_zone' => OutOfZoneRule::Block]);
+
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...$outside])->assertUnprocessable()->assertJsonPath('reason', 'outside_zone');
+
+        AttendanceCenterMode::query()->where('work_center_id', $this->offices->id)->update(['out_of_zone' => OutOfZoneRule::AllowAndFlag]);
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...$outside])->assertOk()->assertJsonPath('flag', 'visit');
+        expect(AttendanceMark::query()->sole())->visit_center_id->toBe($this->offices->id)->method->toBe(MarkMethod::Qr)->zone_id->toBeNull();
+    });
+
+    it('marks in the field where that center marks in the field, still «De visita»', function (): void {
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->offices->id, 'mode' => CenterMode::Field]);
+
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...PUNCH_OUTSIDE])->assertOk()->assertJsonPath('flag', 'visit');
+        expect(AttendanceMark::query()->sole())->visit_center_id->toBe($this->offices->id)->method->toBe(MarkMethod::Field);
+    });
+
+    it('keeps the base center first: its own code and its own zone are never a visit', function (): void {
+        centerOwnRules($this->offices, ['require_qr_onsite' => false]);
+        centerOwnRules($this->plant, ['require_qr_onsite' => false]);
+
+        punchWith($this->phone, $this->ana->id, PUNCH_INSIDE)->assertOk()->assertJsonPath('flag', null);
+        expect(AttendanceMark::query()->sole())->visit_center_id->toBeNull()->zone_id->toBe($this->zone->id);
+    });
+
+    it('is no visit for someone working remotely, nor where the center is no longer enabled or was archived', function (): void {
+        AttendancePersonCenter::query()->delete();
+
+        // Not enabled: as before, a center of the company whose code is refused while the base blocks out of zone.
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...VISIT_INSIDE])->assertUnprocessable()->assertJsonPath('reason', 'qr_other_center');
+
+        AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->offices->id]);
+        $this->offices->update(['archived_at' => now()]);
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...VISIT_INSIDE])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid');
+
+        $this->offices->update(['archived_at' => null]);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_mode' => WorkMode::Remote]);
+        anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...VISIT_INSIDE])->assertOk()->assertJsonPath('flag', null);
+        expect(AttendanceMark::query()->sole())->visit_center_id->toBeNull()->method->toBe(MarkMethod::Remote);
     });
 });
