@@ -111,3 +111,43 @@ it('shows whoever manages the registro where a mark was taken, on a map, and wri
 
     expect(App\Models\AuditEntry::query()->where('event', 'attendance.location_viewed')->count())->toBe(1);
 });
+
+it('lets RH choose where else a person marks, in a sheet beside the schedule, and leaves their own center out of the search (criterio 4.2)', function (bool $dark, bool $mobile): void {
+    $url = personPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    WorkCenter::factory()->for($tenant)->create(['name' => 'Oficinas Tijuana']);
+
+    visitPage('attendance/person', $url, $dark, $mobile)
+        ->click('#person-tab-schedule')
+        ->assertSee('También marca en')
+        ->assertSee('Solo marca en Centro de distribución, su centro.')
+        ->click('Elegir centros')
+        ->click('#person-centers-search')
+        ->waitForText('Oficinas Tijuana')
+        ->assertMissing('[role="option"]:has-text("Centro de distribución")')
+        ->click('[role="option"]:has-text("Oficinas Tijuana")')
+        ->assertSee('Centros donde también marca (1 de 3)')
+        ->click('Guardar centros')
+        ->waitForText('Abigail Ramos Vargas ya puede marcar en 1 centro además de Centro de distribución.')
+        ->assertSee('Además de Centro de distribución, puede marcar en 1 centro.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
+
+it('says on which center a mark was taken on a visit, in the day under its row (criterio 6.1)', function (): void {
+    $url = personPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $offices = WorkCenter::factory()->for($tenant)->create(['name' => 'Oficinas Tijuana']);
+    $first = AttendanceMark::query()->orderBy('marked_at')->firstOrFail();
+    $wednesday = CarbonImmutable::parse($first->marked_at)->setTimezone('America/Mexico_City')->addDays(2)->setTime(9, 5);
+    AttendanceMark::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $first->employee_id, 'work_center_id' => $first->work_center_id, 'type' => MarkType::Start,
+        'marked_at' => $wednesday->utc(), 'method' => MarkMethod::QrAndGeofence, 'visit_center_id' => $offices->id, 'zone_id' => null,
+    ]);
+
+    visitPage('attendance/person', $url)
+        ->click('[aria-label^="Abrir el miércoles"]')
+        ->assertSee('De visita en Oficinas Tijuana')
+        ->assertNoJavaScriptErrors();
+});

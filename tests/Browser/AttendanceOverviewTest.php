@@ -101,6 +101,22 @@ it('opens on today while the week is going, in three figures, with the week one 
     'dark, phone' => [true, true],
 ]);
 
+it('says under today\'s figures how many marked today on a visit at another center (criterio 4.2)', function (): void {
+    $url = overviewPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Ana López')->sole();
+    AttendanceMark::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => MarkType::Start,
+        'marked_at' => now()->subMinute(), 'visit_center_id' => WorkCenter::factory()->for($tenant)->create(['name' => 'Oficinas Tijuana'])->id,
+    ]);
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->toDateString();
+
+    visitPage('attendance/index', "{$url}/attendance?week={$monday}")
+        ->assertSee('Hoy de visita: 1 persona marcó en otro centro habilitado para ella; su semana sigue en su centro.')
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens a week that ended on its figures, with today one choice away', function (): void {
     visitPage('attendance/index', overviewPanel().'/attendance')
         ->assertSee('Semanas confirmadas')

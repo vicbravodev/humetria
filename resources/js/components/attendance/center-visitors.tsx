@@ -65,7 +65,7 @@ export default function CenterVisitors({
                                                 tenant: tenantSlug,
                                                 employee: visitor.id,
                                             })}
-                                            className="underline-offset-4 hover:underline"
+                                            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-0"
                                         >
                                             {visitor.name}
                                         </Link>

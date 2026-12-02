@@ -54,6 +54,25 @@ it('shows RH a center with its zones and where each is', function (bool $dark, b
     'dark, phone' => [true, true],
 ]);
 
+it('shows who marked at a center today on a visit, with their own center and since when, and takes RH to their page (criterio 4.2)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel();
+    $offices = WorkCenter::factory()->create(['tenant_id' => $plant->tenant_id, 'name' => 'Oficinas Tijuana']);
+    $luis = EmployeeFactory::new()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $offices->id, 'name' => 'Luis Mena']);
+    App\Modules\Attendance\Models\AttendancePersonCenter::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $luis->id, 'work_center_id' => $plant->id]);
+    App\Modules\Attendance\Models\AttendanceMark::factory()->create([
+        'tenant_id' => $plant->tenant_id, 'employee_id' => $luis->id, 'work_center_id' => $offices->id, 'type' => App\Modules\Attendance\Enums\MarkType::Start,
+        'marked_at' => now()->subMinute(), 'visit_center_id' => $plant->id,
+    ]);
+
+    visitPage('attendance/center', $url, $dark, $mobile)
+        ->assertSee('Hoy de visita')
+        ->assertSee('1 persona de otro centro puede marcar aquí con las reglas de este centro; su semana va en el reporte de su centro.')
+        ->assertSee('Oficinas Tijuana')
+        ->click('Luis Mena')
+        ->waitForText('Últimas 8 semanas')
+        ->assertNoJavaScriptErrors();
+})->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
+
 it('lets RH put a center without zones nor screens in the field, on the phone', function (bool $dark): void {
     [$url, $plant] = centerPanel(withZone: false);
 
