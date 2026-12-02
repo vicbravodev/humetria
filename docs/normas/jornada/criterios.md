@@ -162,16 +162,15 @@ etiqueta «Sin conexión · por verificar» hasta que Recursos Humanos la revisa
 acota: no puede ser **anterior** al último contacto del teléfono con el servidor (el boleto), al inicio de la ventana del QR
 del centro si lo leyó (el QR prueba que el código existía: la marca es «no antes de» esa ventana, no «a esa hora»), ni a la
 marca anterior; y no puede ser **posterior** a la recepción ni a la marca siguiente. Cuenta la hora declarada llevada a ese
-intervalo, si entre el boleto y la recepción pasaron hasta 72 horas; si pasaron más, cuenta la cota probada (la más temprana
-posible) hasta que Recursos Humanos la verifique o la corrija. El orden del día se juzga a la hora contada: las marcas de esa
-entrega entran en orden en la cota y ninguna se rechaza por caer ahí. La hora declarada es **no probada**. Un QR leído más de 30
+intervalo, pase el tiempo que pase entre el boleto y la recepción (dentro del horizonte del boleto), y se señala para revisión
+si ese intervalo pasa de 240 minutos. El orden del día se juzga a la hora contada. La hora declarada es **no probada**. Un QR leído más de 30
 minutos antes de la hora declarada no sube la evidencia (la marca queda como sin QR). Si el intervalo queda vacío, la marca no
 se acepta. Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo, sin posición,
 fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. La posición y la zona se leen como en línea: en teletrabajo (por el horario del día declarado) y para el personal de confianza sin QR donde la política le deja usar el navegador no se guarda posición ni se señala nada de ella (4.3 y 4.4); en un centro en campo se guarda la posición sin zona y solo se señala si falta (4.5). El boleto vale hasta 35 días (el horizonte de la
 corrección); más viejo, no se acepta. Una marca declarada después de que se revocó la llave que la firmó no se acepta. Toda
 marca no aceptada queda en el teléfono como «No aceptada» con su motivo; si traía boleto y firma válidos, también queda
 registrada para Recursos Humanos. Nada aceptable se pierde en silencio (salvo que se borren los datos del teléfono antes de
-entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos, 72 horas y 35 días.*
+entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos y 35 días.*
 
 **3.4 Ubicación** · Humetría · se guardan **las coordenadas, su precisión y la zona de la geocerca** donde se marcó, para
 poder demostrar dónde se hizo dentro de un centro grande. En un centro que marca **en campo** (4.5) se guardan las
@@ -383,10 +382,14 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **2.6 y 2.9**: quien no tiene horario descansa el domingo (art. 69), y un domingo trabajado es descanso trabajado (art. 73).
     Se resuelve el «pendiente» de v0.3 sobre «Sin horario».
 - 2026-12-01 · v0.8 · marcas sin conexión:
-  - **3.3.1**: el orden del día de una marca entregada a más de 72 h del boleto se juzga a la hora contada (la cota probada), no
-    a la declarada. Antes, la entrada de un lunes sin señal entregada a las 73 h contaba el viernes a la hora del boleto y su
-    salida, comparada con la entrada a su hora declarada, parecía una jornada de más de 16 h y se rechazaba: el día se perdía
-    y Recursos Humanos no tenía qué corregir. Ahora las dos entran en la cota, señaladas, y Recursos Humanos las lleva a su hora.
+  - **3.3.1** (decisión del dueño, 2026-12-01): se quita el tope de 72 h. Pasado el tope contaba la cota probada (la hora del
+    boleto): un lunes sin señal tras un boleto del viernes a las 18:00, entregado el lunes a las 19:10, contaba la entrada el
+    viernes a las 18:00 y su salida se rechazaba (el día parecía abierto más de 16 h): el lunes quedaba en 0 minutos. Un fin de
+    semana normal rebasa las 72 h, así que la regla castigaba al caso honesto más común. Ahora cuenta siempre la hora declarada
+    acotada (nunca antes del boleto ni de la marca anterior, nunca después de la recepción ni de la marca siguiente) con la
+    bandera `wide_interval` para Recursos Humanos, y el orden del día se juzga a la hora contada. Lo que una hora falsa puede
+    ganar con un boleto viejo queda acotado por las marcas vecinas, el horizonte de 35 días y la bandera. Se quita
+    `attendance.offline.count_declared_max_hours`.
   - **3.3.1 y 3.4**: sin conexión la posición se trata como en línea. Antes se guardaba la de quien teletrabaja o marca como
     personal de confianza desde el navegador (4.3 y 4.4 dicen que no hay geocerca) y en un centro en campo toda marca salía
     «fuera de zona» o «sin zonas configuradas», aunque en campo no se pide zona (4.5). Es un dato personal que no se necesita.

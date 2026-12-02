@@ -205,7 +205,6 @@ it('gives in the PWA manual the figures the code has', function (): void {
         "{$offline['ticket_batch']} boletos",
         "{$offline['ticket_horizon_days']} días",
         "{$offline['wide_interval_minutes']} min",
-        "{$offline['count_declared_max_hours']} h",
         "{$offline['qr_old_window_minutes']} min",
         "{$offline['already_recorded_window_minutes']} min",
         "{$offline['review_age_days']} días",
