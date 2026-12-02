@@ -306,6 +306,35 @@ describe('the people of a week gone by', function (): void {
         $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 5));
     });
 
+    it('keeps whoever left in the middle of the week and marked in it, and not in the weeks after', function (): void {
+        $eva = overviewPerson($this->plant, 'Eva Ríos', 'Operadora');
+        overviewDay($eva, '2026-11-03 08:00', '2026-11-03 16:00');
+        $eva->update(['deactivated_at' => '2026-11-04 18:00:00', 'terminated_on' => '2026-11-04']);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl(['center' => $this->plant->id]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counts.all', 3)->where('people.data.2.name', 'Eva Ríos')->where('people.data.2.active', false)->where('people.data.2.ordinaryMinutes', 480));
+        $this->get(overviewUrl(['center' => $this->plant->id, 'week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 2));
+    });
+
+    it('names the center a person has when they also marked in it, whatever else they marked in', function (): void {
+        // The last of every id: the center they have would come after any other in their order.
+        $store = WorkCenter::factory()->for($this->tenant)->create(['id' => 'ffffffff-ffff-4fff-bfff-ffffffffffff', 'name' => 'Bodega']);
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $store->id]);
+        $gil = overviewPerson($store, 'Gil Mora', 'Operador');
+        foreach ([[$this->office, '2026-11-04'], [$store, '2026-11-05']] as [$center, $date]) {
+            foreach ([[MarkType::Start, "{$date} 08:00"], [MarkType::End, "{$date} 16:00"]] as [$type, $local]) {
+                AttendanceMark::factory()->create([
+                    'tenant_id' => $this->tenant->id, 'employee_id' => $gil->id, 'work_center_id' => $center->id, 'type' => $type,
+                    'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+                ]);
+            }
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl(['q' => 'Gil']))->assertInertia(fn (AssertableInertia $page) => $page->where('people.data.0.center', 'Bodega'));
+    });
+
     it('counts a person who moved in the center where they marked that week, not in the one they have today', function (): void {
         $gil = overviewPerson($this->office, 'Gil Mora', 'Operador');
         foreach ([[MarkType::Start, '2026-11-04 08:00'], [MarkType::End, '2026-11-04 16:00']] as [$type, $local]) {

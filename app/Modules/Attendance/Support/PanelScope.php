@@ -14,9 +14,9 @@ use Illuminate\Support\Str;
  * Whom a list of RH's panel is about: the people active in the company's centers in use, or in one of them, and the
  * name of each center. Two queries, whatever the number of people.
  *
- * Of a week (the overview's), two more: the people of that week and not only of today. Whoever was hired after it is not
- * of it, and a person is of the center where they marked that week (each, if more than one), or of the one they have
- * today when they marked nothing. ponytail: a person who moved and marked nothing that week counts in today's center; read
+ * Of a week (the overview's), three more: the people of that week and not only of today. Whoever was hired after it is not
+ * of it, whoever left and marked in it is, and a person is of the center where they marked that week (the one they have
+ * when they marked there too), or of the one they have today when they marked nothing. ponytail: a person who moved and marked nothing that week counts in today's center; read
  * Organization's Placements per person if RH needs it exact.
  */
 final readonly class PanelScope
@@ -66,11 +66,14 @@ final readonly class PanelScope
         $last = $week->end()->toDateString();
         $centerOf = [];
 
-        foreach ($roster->findMany(array_merge([], ...array_values($byCenter))) as $id => $person) {
+        // Whoever left is of the week only when they marked in it.
+        foreach ($roster->findMany(array_values(array_unique([...array_merge([], ...array_values($byCenter)), ...array_keys($marked)]))) as $id => $person) {
             $centers = array_values(array_filter($marked[$id] ?? [$person->workCenterId], fn (string $centerId): bool => isset($scope[$centerId])));
+            $hired = $person->hiredOn === null || $person->hiredOn->toDateString() <= $last;
 
-            if ($centers !== [] && ($person->hiredOn === null || $person->hiredOn->toDateString() <= $last)) {
-                $centerOf[$id] = $centers[0];
+            if ($centers !== [] && $hired && ($person->active || isset($marked[$id]))) {
+                // The center they have, when they also marked there.
+                $centerOf[$id] = in_array($person->workCenterId, $centers, true) ? $person->workCenterId : $centers[0];
             }
         }
 
