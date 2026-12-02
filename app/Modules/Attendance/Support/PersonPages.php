@@ -19,7 +19,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * (MarkEvidence), the start agreed for each day and the tolerance; their last eight weeks (PersonWeeks); their requests to
  * correct the record, ten at a time, the newest first, with how many wait; their agreed schedule beside what they did on
  * average; whether they linked a device and accepted the agreement. Never a coordinate: the zone and the meters only for
- * whoever manages the registro. A person who is not of the company is a 404.
+ * whoever manages the registro, and so what the person and RH wrote (M4). A person who is not of the company is a 404.
  */
 final readonly class PersonPages
 {
@@ -36,7 +36,9 @@ final readonly class PersonPages
         $period = WeekPeriod::asked($week, $this->timezones->forCenter($person->workCenterId));
         $schedules = ScheduleTimeline::of([$person->id]);
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
-        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage));
+        // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
+        // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
+        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage);
         $recent = PersonWeeks::of($person->id, $period, $schedules);
         $agreed = $schedules->on($person->id, $period->end());
 
@@ -62,7 +64,7 @@ final readonly class PersonPages
                 ], array_values($view['days']), range(0, 6)),
             ],
             'weeks' => $recent['weeks'],
-            'corrections' => $this->corrections($person->id, $period->timezone()),
+            'corrections' => $this->corrections($person->id, $period->timezone(), $canManage),
             'pendingCorrections' => CorrectionRequest::query()->where('employee_id', $person->id)->where('status', CorrectionStatus::Pending)->count(),
             'schedule' => [
                 'days' => $agreed === null ? null : array_map(fn (int $weekday): array => [
@@ -86,9 +88,9 @@ final readonly class PersonPages
     }
 
     /**
-     * @return LengthAwarePaginator<int, array{id: string, type: string, date: string, time: string, status: string, reason: string, note: string|null, askedAt: string}>
+     * @return LengthAwarePaginator<int, array{id: string, type: string, date: string, time: string, status: string, reason: string|null, note: string|null, askedAt: string}>
      */
-    private function corrections(string $employeeId, string $timezone): LengthAwarePaginator
+    private function corrections(string $employeeId, string $timezone, bool $canManage): LengthAwarePaginator
     {
         return CorrectionRequest::query()->where('employee_id', $employeeId)->latest()->orderByDesc('id')
             ->paginate(self::PER_PAGE, ['id', 'type', 'proposed_at', 'status', 'reason', 'note', 'created_at'], 'corrections')
@@ -99,8 +101,9 @@ final readonly class PersonPages
                 'date' => $request->proposed_at->setTimezone($timezone)->toDateString(),
                 'time' => $request->proposed_at->setTimezone($timezone)->format('H:i'),
                 'status' => $request->status->value,
-                'reason' => $request->reason,
-                'note' => $request->note,
+                // What the person asked and RH answered: only for whoever manages the registro (M4).
+                'reason' => $canManage ? $request->reason : null,
+                'note' => $canManage ? $request->note : null,
                 'askedAt' => $request->created_at->setTimezone($timezone)->toDateString(),
             ]);
     }

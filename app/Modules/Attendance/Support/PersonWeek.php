@@ -45,7 +45,8 @@ final class PersonWeek
         $blocked = $view['status'] === 'pending' && $view['blocked'] === null;
 
         return [
-            ...$view,
+            // The person reads their own words: whether they disputed is said by them.
+            ...array_diff_key($view, ['disputed' => true]),
             'confirmUrl' => $blocked ? route('attendance.device.week.confirm', [$slug, $start]) : null,
             'disputeUrl' => in_array($view['status'], ['pending', 'confirmed'], true) ? route('attendance.device.week.dispute', [$slug, $start]) : null,
             'previousUrl' => route('attendance.device.week.show', [$slug, $week->start()->subWeek()->toDateString()]),
@@ -57,10 +58,13 @@ final class PersonWeek
      * The same week with no address of the person's device: what RH's panel reads of it. `$extra` adds to each mark what
      * the caller reads of all the week's marks at once (by mark id).
      *
+     * `$words` false leaves out what the person and RH wrote (their reason to dispute, RH's notes, the reason of a correction):
+     * whoever only reads the registro on RH's panel learns that it was written, never the words (criterio v0.12, M4).
+     *
      * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
-     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
+     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
      */
-    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null): array
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true): array
     {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
@@ -88,7 +92,7 @@ final class PersonWeek
 
             $days[] = [
                 'date' => $date->toDateString(),
-                'marks' => array_map(fn (AttendanceMark $mark): array => [...self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null), ...$added[$mark->id] ?? []], $marks),
+                'marks' => array_map(fn (AttendanceMark $mark): array => [...self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null, $words), ...$added[$mark->id] ?? []], $marks),
                 'workedMinutes' => $day->workedMinutes,
                 'scheduledMinutes' => $day->scheduledMinutes,
                 'restDay' => $day->restDay,
@@ -115,15 +119,16 @@ final class PersonWeek
             'week' => ['start' => $start, 'end' => $week->end()->toDateString()],
             'status' => $status,
             'answeredAt' => $answer === null ? null : ($answer->confirmed_at ?? $answer->disputed_at)?->setTimezone($timezone)->format('Y-m-d H:i'),
-            'disputeReason' => $answer?->reason,
+            'disputed' => $answer?->reason !== null,
+            'disputeReason' => $words ? $answer?->reason : null,
             // RH's answer to their dispute, with the week back to them (criterio 5.2).
-            'resolution' => $answer?->resolution_note,
+            'resolution' => $words ? $answer?->resolution_note : null,
             'digest' => WeekDigest::ofMarks($marks, $absences),
             'blocked' => $blocked,
             // The days to cover, also with the block off: the person sees what is missing even if they can confirm.
             'uncoveredDays' => $completeness->uncoveredDays(),
             'days' => $days,
-            'requests' => self::requests($employeeId, $week, $marks, $timezone),
+            'requests' => self::requests($employeeId, $week, $marks, $timezone, $words),
             'summary' => [
                 'ordinaryMinutes' => $summary->ordinaryMinutes,
                 'overtimeMinutes' => $summary->overtimeMinutes,
@@ -157,7 +162,7 @@ final class PersonWeek
     /**
      * @return array{id: string, type: string, time: string, clock: string|null, away: bool, nextDay: bool, corrected: bool, reason: string|null, evidence: string, offline: bool, review: string|null, reviewNote: string|null}
      */
-    private static function mark(AttendanceMark $mark, CarbonImmutable $date, string $timezone, ?MarkReview $review): array
+    private static function mark(AttendanceMark $mark, CarbonImmutable $date, string $timezone, ?MarkReview $review, bool $words): array
     {
         $at = ($mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time."))->setTimezone($mark->timezone);
         $corrected = $mark->method === MarkMethod::Correction;
@@ -172,14 +177,14 @@ final class PersonWeek
             'nextDay' => $at->toDateString() !== $date->toDateString(),
             'corrected' => $corrected,
             // Why it was corrected (criterio 8.1): the person sees the reason of every correction of their record.
-            'reason' => $corrected ? $mark->reason : null,
+            'reason' => $corrected && $words ? $mark->reason : null,
             // How much the mark proves, to say it in words (criterio 5.3).
             'evidence' => $mark->method->evidence()->value,
             // Made without a connection, and where RH's review of it stands (criterio 5.4): every one waits for it, with a QR or
             // without; the note is shown with `incorrect`, the way RH told the person what was wrong.
             'offline' => self::offline($mark),
             'review' => self::offline($mark) ? ($review?->decision->value ?? 'pending') : null,
-            'reviewNote' => $review?->decision === ReviewDecision::Incorrect ? $review->note : null,
+            'reviewNote' => $words && $review?->decision === ReviewDecision::Incorrect ? $review->note : null,
         ];
     }
 
@@ -189,7 +194,7 @@ final class PersonWeek
      * @param  list<AttendanceMark>  $marks
      * @return list<array{id: string, markId: string|null, type: string, date: string, time: string, status: string, note: string|null}>
      */
-    private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone): array
+    private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone, bool $words): array
     {
         $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $marks);
         // A request of a mark is shown at the hour where the mark was taken, as it was asked; one of a mark added, the week's.
@@ -209,7 +214,7 @@ final class PersonWeek
                 'date' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->toDateString(),
                 'time' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->format('H:i'),
                 'status' => $request->status->value,
-                'note' => $request->note,
+                'note' => $words ? $request->note : null,
             ])->all());
     }
 }

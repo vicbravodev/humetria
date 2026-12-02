@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { markName } from '@/lib/attendance/next-step';
+import { requestWords } from '@/lib/attendance/person-words';
 import { dayTitle } from '@/lib/attendance/week-text';
 import { index } from '@/routes/tenant/attendance/corrections';
 import type { AttendancePersonProps } from '@/types';
@@ -21,7 +22,8 @@ const STATUS: Record<
 
 /**
  * «Correcciones» of a person (board Persona): what they asked to change in their record, the newest first, ten at a time,
- * each with what they said and, once resolved, RH's note. A request that waits opens in the queue of Correcciones.
+ * each with what they said and, once resolved, RH's note (both only for whoever manages the registro, M4). A request that
+ * waits opens in the queue of Correcciones.
  */
 export default function PersonCorrections({
     corrections,
@@ -50,6 +52,7 @@ export default function PersonCorrections({
             <ul className="divide-y overflow-hidden card">
                 {corrections.data.map((request) => {
                     const status = STATUS[request.status] ?? STATUS['pending'];
+                    const words = requestWords(request);
 
                     return (
                         <li
@@ -60,9 +63,15 @@ export default function PersonCorrections({
                                 <span className="font-medium">
                                     {`${markName(request.type)} del ${dayTitle(request.date).toLowerCase()} a las ${request.time}`}
                                 </span>
-                                <span className="text-sm text-muted-foreground">{`Dice: «${request.reason}»`}</span>
-                                {request.note !== null && (
-                                    <span className="text-sm">{`RH respondió: «${request.note}»`}</span>
+                                {words.said !== null && (
+                                    <span className="text-sm text-muted-foreground">
+                                        {words.said}
+                                    </span>
+                                )}
+                                {words.answered !== null && (
+                                    <span className="text-sm">
+                                        {words.answered}
+                                    </span>
                                 )}
                             </div>
                             {/* On a phone the state and its date go above the request, in a row, and the text takes the whole width. */}

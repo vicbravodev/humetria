@@ -57,7 +57,8 @@ export type PersonCorrection = {
     date: string;
     time: string;
     status: string;
-    reason: string;
+    /** What the person asked; null for whoever only reads the registro (M4). */
+    reason: string | null;
     note: string | null;
     askedAt: string;
 };
@@ -85,6 +86,8 @@ export type AttendancePersonProps = {
         next: string | null;
         status: string;
         answeredAt: string | null;
+        /** Whether the person disputed the week: also for whoever may not read their words. */
+        disputed: boolean;
         disputeReason: string | null;
         resolution: string | null;
         blocked: string | null;

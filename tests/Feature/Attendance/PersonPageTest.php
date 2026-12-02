@@ -126,6 +126,58 @@ describe('the page', function (): void {
             ->not->toContain($this->credential->id)->not->toContain($this->credential->credential_id)->not->toContain('credential')->not->toContain('/me/');
     });
 
+    it('tells whoever only reads that the week was disputed and what was asked, never what the person or RH wrote (criterio v0.12, M4)', function (): void {
+        anasWeek();
+        $monday = AttendanceMark::query()->where('employee_id', $this->ana->id)->orderBy('marked_at')->firstOrFail();
+        AttendanceMark::factory()->correcting($monday)->create(['reason' => 'Fue a consulta médica por su tratamiento.']);
+        // Disputed, and resolved by RH: the week is back with the person, with RH's note.
+        WeeklyConfirmation::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02', 'disputed_at' => now()->subDay(),
+            'reason' => 'El martes salí a las 18:00, no a las 16:00.', 'resolution_note' => 'Revisamos tu martes con tu jefe.', 'resolved_by' => User::factory(), 'resolved_at' => now(),
+        ]);
+        App\Modules\Attendance\Models\MarkReview::factory()->incorrect('Tu salida real fue a las 15:00.')->create(['tenant_id' => $this->tenant->id, 'mark_id' => $this->offline]);
+        CorrectionRequest::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'status' => CorrectionStatus::Rejected, 'resolved_by' => User::factory(), 'resolved_at' => now(),
+            'proposed_at' => CarbonImmutable::parse('2026-11-03 16:30', 'America/Mexico_City')->utc(), 'reason' => 'Fui al médico por mi tratamiento.', 'note' => 'Trae el comprobante.',
+        ]);
+        $read = fn (TenantRole $role) => $this->actingAs(memberOf($this->tenant, $role))->get(personUrl())->assertOk();
+
+        $response = $read(TenantRole::Viewer)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.status', 'pending')
+            ->where('week.disputed', true)
+            ->where('week.disputeReason', null)
+            ->where('week.resolution', null)
+            ->where('week.days.0.marks.0.corrected', true)
+            ->where('week.days.0.marks.0.reason', null)
+            ->where('week.days.2.marks.0.review', 'incorrect')
+            ->where('week.days.2.marks.0.reviewNote', null)
+            ->where('week.requests.0.status', 'rejected')
+            ->where('week.requests.0.note', null)
+            ->where('corrections.data.0.status', 'rejected')
+            ->where('corrections.data.0.reason', null)
+            ->where('corrections.data.0.note', null));
+
+        expect($response->getContent())->not->toContain('El martes salí')->not->toContain('Revisamos tu martes')->not->toContain('Tu salida real')
+            ->not->toContain('tratamiento')->not->toContain('comprobante');
+
+        $read(TenantRole::Hr)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.disputed', true)
+            ->where('week.disputeReason', 'El martes salí a las 18:00, no a las 16:00.')
+            ->where('week.resolution', 'Revisamos tu martes con tu jefe.')
+            ->where('week.days.0.marks.0.reason', 'Fue a consulta médica por su tratamiento.')
+            ->where('week.days.2.marks.0.reviewNote', 'Tu salida real fue a las 15:00.')
+            ->where('week.requests.0.note', 'Trae el comprobante.')
+            ->where('corrections.data.0.reason', 'Fui al médico por mi tratamiento.')
+            ->where('corrections.data.0.note', 'Trae el comprobante.'));
+    });
+
+    it('says a week was never disputed', function (): void {
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('week.disputed', false));
+    });
+
     it('gives whoever manages the registro the zone and the meters of each mark, never its coordinates', function (): void {
         anasWeek();
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
@@ -263,7 +315,8 @@ describe('the requests and the schedule', function (): void {
         ]);
         CorrectionRequest::factory()->count(10)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'created_at' => now()->subDay()]);
         CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id]);
-        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+        // Whoever manages the registro: only they read what the person asked and RH answered (criterio v0.12, M4).
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
 
         $this->get(personUrl(['corrections' => 2]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('pendingCorrections', 10)

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { weekBadge } from '@/lib/attendance/overview';
+import { disputeWords } from '@/lib/attendance/person-words';
 import { personTrack } from '@/lib/attendance/person';
 import { weekToResolve } from '@/lib/attendance/person-summary';
 import { legendItems } from '@/lib/attendance/report-week';
@@ -33,6 +34,7 @@ export default function PersonWeekSection({
     const answer = weekBadge(week.status, week.status !== 'open');
     const resolve = weekToResolve(week.days, week.requests);
     const marked = week.days.filter((day) => day.marks.length > 0);
+    const dispute = disputeWords(week);
 
     return (
         <div className="flex flex-col gap-6">
@@ -63,12 +65,8 @@ export default function PersonWeekSection({
                     }
                 />
             </div>
-            {week.disputeReason !== null && (
-                <Notice tone={week.resolution === null ? 'warning' : 'info'}>
-                    {`Objetó la semana: «${week.disputeReason}».`}
-                    {week.resolution !== null &&
-                        ` RH le respondió: «${week.resolution}».`}
-                </Notice>
+            {dispute !== null && (
+                <Notice tone={dispute.tone}>{dispute.text}</Notice>
             )}
             {marked.length === 0 ? (
                 <EmptyState
