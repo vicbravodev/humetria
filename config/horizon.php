@@ -251,6 +251,15 @@ return [
             'supervisor-whatsapp' => [],
         ],
 
+        // The same supervisors as production, smaller: staging shares the server with it.
+        'staging' => [
+            'supervisor-1' => [
+                'maxProcesses' => 3,
+            ],
+            'supervisor-demo' => [],
+            'supervisor-whatsapp' => [],
+        ],
+
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,

@@ -18,8 +18,8 @@ S3 desde su UI. Este documento dice cómo debe estar configurado, cómo se resta
 
 1. Dokploy → *Settings* → *S3 Destinations*: un destino **fuera del VPS** (Cloudflare R2, Backblaze o AWS), con una llave que solo
    escriba en ese bucket. Anota el bucket: `________`.
-2. Dokploy → el servicio Postgres → *Backups* → *Create*: destino de arriba, base `<DB_DATABASE>`, programación `0 9 * * *` (03:00 en
-   Ciudad de México; Dokploy usa UTC), prefijo `postgres/`, retener 14. Verifica qué opciones muestra tu versión de Dokploy
+2. Dokploy → el servicio Postgres → *Backups* → *Create*: destino de arriba, base `<DB_DATABASE>`, programación `30 3 * * *` (21:30 en
+   Ciudad de México, media hora antes de la promoción nocturna de `despliegue.md`; Dokploy usa UTC), prefijo `postgres/`, retener 14. Verifica qué opciones muestra tu versión de Dokploy
    (frecuencia, retención) y anota lo que quedó: `________`.
 3. Pulsa *Test* / *Run now* y confirma que aparece un archivo nuevo en el bucket, con tamaño razonable (no 0 bytes).
 4. Activa la caducidad del bucket (*lifecycle*) a 30 días como red de seguridad si Dokploy no borra los viejos.
@@ -48,8 +48,9 @@ copiar solo lo que se borró? Si solo se perdió una tabla o unas filas, restaur
      `pg_restore -U <usuario> -d <DB_DATABASE> --clean --if-exists --no-owner --no-acl --single-transaction <archivo>.dump`.
      Si el archivo es texto SQL en vez de *custom*: `psql -U <usuario> -d <DB_DATABASE> -v ON_ERROR_STOP=1 -f <archivo>.sql`.
 5. **Revisa** que el esquema corresponda a la imagen que vas a arrancar: si el respaldo es anterior a una migración, `web` la
-   correrá al arrancar (`AUTORUN_ENABLED`, `migrate --force`). Si el respaldo es *posterior* a la versión que corre, fija primero
-   `HUMETRIA_TAG` a una imagen que ya conozca ese esquema (`docs/operations/despliegue.md`).
+   correrá al arrancar (`AUTORUN_ENABLED`, `migrate --force`). Si el respaldo es *posterior* a la versión que corre, pon primero
+   `production` en una imagen que ya conozca ese esquema: *promote* a mano con su `sha` (`docs/operations/despliegue.md`,
+   sección 4). Nunca fijes `HUMETRIA_TAG` en producción.
 6. **Arranca** `web`, espera a que esté sano, luego `horizon` y `scheduler`. Comprueba `https://humetria.com.mx/health` (`200`),
    entra al panel con una cuenta de prueba y abre «Salud del sistema» en la consola.
 7. **Anota** en la bitácora de operación: qué pasó, qué respaldo se usó, cuántas horas de datos se perdieron.

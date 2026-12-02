@@ -1,8 +1,10 @@
 name: deploy
 
-# Cuando el CI de main pasa y el cambio no fue solo documentación: construye las dos imágenes de producción del mismo commit (Dockerfile: `app` y `ssr`), las
-# publica en GHCR y avisa a Dokploy, que descarga `latest` y reinicia compose.production.yaml. Después comprueba desde
-# fuera que el sitio sirve la landing renderizada y que corre ese commit. A mano (workflow_dispatch) redespliega la rama elegida.
+# Cuando el CI de main pasa y el cambio no fue solo documentación: construye las dos imágenes del mismo commit (Dockerfile:
+# `app` y `ssr`), las publica en GHCR como `sha-<commit>` y `staging`, y avisa al Dokploy de STAGING, que descarga `staging`
+# y reinicia compose.production.yaml. Después comprueba desde fuera que staging sirve la landing renderizada y que corre ese
+# commit. Producción no se toca aquí: la promueve promote.yml cada noche, con estas mismas imágenes.
+# A mano (workflow_dispatch) redespliega a staging la rama elegida.
 on:
   workflow_run:
     workflows: [tests]
@@ -64,7 +66,7 @@ jobs:
           push: true
           build-args: GIT_SHA=${{ github.event.workflow_run.head_sha || github.sha }}
           tags: |
-            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:staging
             ghcr.io/${{ github.repository }}:sha-${{ github.event.workflow_run.head_sha || github.sha }}
           cache-from: type=gha,scope=app
           cache-to: type=gha,mode=min,scope=app
@@ -76,29 +78,24 @@ jobs:
           push: true
           build-args: GIT_SHA=${{ github.event.workflow_run.head_sha || github.sha }}
           tags: |
-            ghcr.io/${{ github.repository }}-ssr:latest
+            ghcr.io/${{ github.repository }}-ssr:staging
             ghcr.io/${{ github.repository }}-ssr:sha-${{ github.event.workflow_run.head_sha || github.sha }}
           cache-from: type=gha,scope=ssr
           cache-to: type=gha,mode=min,scope=ssr
 
-      # Webhook de "Deploy" del servicio en Dokploy (pestaña Deployments). Sin el secreto, sólo se publica la imagen.
+      # Webhook de "Deploy" del servicio de staging en Dokploy (pestaña Deployments). Sin el secreto, sólo se publica la imagen.
       - name: Redeploy en Dokploy
         env:
-          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          DOKPLOY_STAGING_WEBHOOK_URL: ${{ secrets.DOKPLOY_STAGING_WEBHOOK_URL }}
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        if: env.DOKPLOY_WEBHOOK_URL != ''
-        # Dokploy ignores an empty POST («Branch Not Match», 301, which curl -f lets pass): it wants a GitHub push to its branch.
-        run: |
-          response=$(curl -sS -X POST "$DOKPLOY_WEBHOOK_URL" -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' \
-            -d "{\"ref\":\"refs/heads/main\",\"head_commit\":{\"id\":\"$DEPLOY_SHA\",\"message\":\"deploy\"},\"repository\":{\"full_name\":\"$GITHUB_REPOSITORY\"}}")
-          echo "$response"
-          echo "$response" | grep -q 'Compose deployed successfully'
+        if: env.DOKPLOY_STAGING_WEBHOOK_URL != ''
+        run: scripts/deploy/redeploy.sh "$DOKPLOY_STAGING_WEBHOOK_URL" "$DEPLOY_SHA" staging
 
-      # Espera a que Dokploy termine de reemplazar los contenedores (hasta 10 min) y falla si el sitio no sirve la landing
-      # renderizada por Node con el commit recién publicado. Mismo criterio que synthetic.yml. Sin setup-node: el script no tiene
-      # dependencias y el runner trae Node 20 o más.
+      # Espera a que Dokploy termine de reemplazar los contenedores (hasta 10 min) y falla si staging no sirve la landing
+      # renderizada por Node con el commit recién publicado. Mismo criterio que synthetic.yml, salvo el noindex que staging
+      # siempre lleva (--staging). Sin setup-node: el script no tiene dependencias y el runner trae Node 20 o más.
       - name: Comprobar la landing desde fuera
         env:
-          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
-        if: env.DOKPLOY_WEBHOOK_URL != ''
-        run: node scripts/synthetic/check-landing.mjs --url https://humetria.com.mx/ --expect-revision ${{ github.event.workflow_run.head_sha || github.sha }} --wait 600
+          DOKPLOY_STAGING_WEBHOOK_URL: ${{ secrets.DOKPLOY_STAGING_WEBHOOK_URL }}
+        if: env.DOKPLOY_STAGING_WEBHOOK_URL != ''
+        run: node scripts/synthetic/check-landing.mjs --url https://staging.humetria.com.mx/ --staging --expect-revision ${{ github.event.workflow_run.head_sha || github.sha }} --wait 600
