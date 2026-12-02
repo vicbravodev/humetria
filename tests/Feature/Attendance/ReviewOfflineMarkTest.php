@@ -205,6 +205,38 @@ describe('marking it incorrect', function (): void {
             ->and(AuditEntry::query()->where('event', 'attendance.offline_mark_reviewed')->count())->toBe(0);
     });
 
+    it('refuses to void an exit when the day after already began, and leaves nothing behind, but takes its correct time', function (): void {
+        // Monday's start online, its exit without a connection, Tuesday's start online: voiding the exit leaves two starts in a row.
+        foreach (['2026-11-02 09:00', '2026-11-03 09:00'] as $start) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id,
+                'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse($start, 'America/Mexico_City')->utc(),
+            ]);
+        }
+        $end = OfflineDeliveries::accepted($this->ana, '2026-11-02 18:00', MarkType::End);
+
+        expect(reviewRefusedFor(fn () => review($end->mark_id ?? '', ReviewDecision::Incorrect, 'No salió a esa hora.')))->toBe('void_breaks_day')
+            ->and(MarkReview::query()->count())->toBe(0)
+            ->and(AttendanceMark::query()->where('corrects_mark_id', $end->mark_id)->count())->toBe(0)
+            ->and(AuditEntry::query()->where('event', 'attendance.offline_mark_reviewed')->count())->toBe(0);
+
+        review($end->mark_id ?? '', ReviewDecision::Incorrect, 'Salió a las 17:30.', '2026-11-02 17:30');
+
+        expect(AttendanceMark::query()->where('corrects_mark_id', $end->mark_id)->sole()->marked_at?->toIso8601String())->toBe('2026-11-02T23:30:00+00:00');
+    });
+
+    it('voids an exit that nothing follows', function (): void {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id,
+            'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-11-02 09:00', 'America/Mexico_City')->utc(),
+        ]);
+        $end = OfflineDeliveries::accepted($this->ana, '2026-11-02 18:00', MarkType::End);
+
+        review($end->mark_id ?? '', ReviewDecision::Incorrect, 'No salió a esa hora.');
+
+        expect(AttendanceMark::query()->where('corrects_mark_id', $end->mark_id)->sole()->marked_at)->toBeNull();
+    });
+
     it('refuses a time that has not come yet', function (): void {
         $delivery = OfflineDeliveries::accepted($this->ana, '2026-11-02 09:00');
 

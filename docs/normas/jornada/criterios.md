@@ -266,7 +266,8 @@ alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
 vigente es la última. «Correcta» solo agrega esa revisión y no cambia la hora. «Incorrecta» siempre va con su corrección
-(anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación.
+(anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación. Como en toda corrección,
+no se anula una marca si el día quedaría abierto o en desorden y ya hay marcas después: se corrige su hora.
 Mientras no se revisa, la marca cuenta. Recursos Humanos se entera de las que tienen banderas o llevan más de 7 días sin
 verificar (`attendance.offline.review_age_days`) en «Necesita tu atención» del panel y por Humi, que solo da el conteo;
 no hay correo.
@@ -389,3 +390,5 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **3.3.1 y 3.4**: sin conexión la posición se trata como en línea. Antes se guardaba la de quien teletrabaja o marca como
     personal de confianza desde el navegador (4.3 y 4.4 dicen que no hay geocerca) y en un centro en campo toda marca salía
     «fuera de zona» o «sin zonas configuradas», aunque en campo no se pide zona (4.5). Es un dato personal que no se necesita.
+  - **5.4**: la revisión «Incorrecta» sin hora ya no anula una marca que dejaría el día abierto o en desorden con marcas
+    después, igual que la corrección directa; antes la anulaba y el día quedaba roto.

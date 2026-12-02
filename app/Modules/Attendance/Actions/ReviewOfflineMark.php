@@ -27,7 +27,7 @@ use InvalidArgumentException;
  * incorrect. Either way it is an insertion in `attendance_mark_reviews`; the decision in force is the last. Verifying
  * changes nothing in the mark: its time is the one the rule of the delivery counted. An incorrect one only exists with its
  * correction, in the same transaction (CorrectMark: to the local time RH writes, or voided without one), so a day left out
- * of order (`sequence_invalid`) leaves no review behind. To the audit trail, the log and the event with ids only: never the
+ * of order (`sequence_invalid`, or `void_breaks_day` for a void) leaves no review behind. To the audit trail, the log and the event with ids only: never the
  * note nor a time.
  */
 final readonly class ReviewOfflineMark
@@ -137,6 +137,11 @@ final readonly class ReviewOfflineMark
 
         if ($at?->isFuture() === true) {
             throw new CorrectionRejected('future_time');
+        }
+
+        // As a direct correction: a void that leaves the day open or out of order before its next marks is not taken.
+        if ($at === null && CorrectedSequence::breaksWithout($mark)) {
+            throw new CorrectionRejected('void_breaks_day');
         }
 
         if ($at !== null && ! CorrectedSequence::follows($mark->employee_id, $mark, $mark->type, $at)) {
