@@ -7,6 +7,7 @@ namespace App\Modules\Attendance\Actions;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Exceptions\EmployeeNotAvailable;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Exceptions\ScheduleStartLocked;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
@@ -28,12 +29,14 @@ final readonly class SaveSchedules
      * @param  array<int, int>  $minutesByWeekday  minutes agreed by ISO weekday, 1 Monday to 7 Sunday
      * @param  array<int, int|null>|null  $startsByWeekday  the minute of the day each ISO weekday starts; null for none
      * @param  CarbonImmutable|null  $validFrom  the first day it applies; null for today in the company's zone
+     * @param  int|null  $userId  who sets it; null for the system (the demo)
      * @return list<RosterEntry> the people saved, in the order given
      *
      * @throws EmployeeNotAvailable when any of them is not of the company
      * @throws ScheduleStartLocked when the date falls in a week one of them already confirmed or disputed: nobody is changed
+     * @throws OwnRecordRefused when one of them is the one who sets it: nobody is changed
      */
-    public function handle(array $employeeIds, ShiftType $shiftType, WorkMode $workMode, array $minutesByWeekday, ?array $startsByWeekday = null, ?CarbonImmutable $validFrom = null): array
+    public function handle(array $employeeIds, ShiftType $shiftType, WorkMode $workMode, array $minutesByWeekday, ?array $startsByWeekday = null, ?CarbonImmutable $validFrom = null, ?int $userId = null): array
     {
         $found = $this->roster->findMany($employeeIds);
         $people = array_map(fn (string $id): RosterEntry => $found[$id] ?? throw new EmployeeNotAvailable, $employeeIds);
@@ -42,9 +45,9 @@ final readonly class SaveSchedules
         $validFrom ??= CarbonImmutable::now($this->timezones->forTenant());
 
         // ponytail: one save per person, at most 100 of them; a single upsert if batches ever grow.
-        DB::transaction(function () use ($people, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $validFrom): void {
+        DB::transaction(function () use ($people, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $validFrom, $userId): void {
             foreach ($people as $person) {
-                $this->save->handle($person->id, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $validFrom);
+                $this->save->handle($person->id, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $validFrom, $userId);
             }
         });
 

@@ -18,6 +18,7 @@ final class RecordLeaveRequest extends FormRequest
     /** Why it cannot be recorded, as "tú": the field it is said on and the words. */
     private const array REFUSALS = [
         'inactive_employee' => ['employee_id', 'La persona ya no está activa en la empresa.'],
+        'before_hire' => ['starts_on', 'Esas fechas son anteriores al ingreso de la persona.'],
         'overlaps' => ['starts_on', 'La persona ya tiene una solicitud en esas fechas.'],
         'no_working_days' => ['ends_on', 'Esas fechas no incluyen ningún día laborable.'],
         'too_long' => ['ends_on', 'Una solicitud no puede durar más de un año. Divídela en varias.'],

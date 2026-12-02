@@ -28,7 +28,7 @@ export function reportQuery(
 }
 
 const BADGES: Record<
-    ReportDay['confirmation'],
+    Exclude<ReportDay['confirmation'], ''>,
     { label: string; variant: 'success' | 'destructive' | 'warning' }
 > = {
     confirmado: { label: 'Confirmada', variant: 'success' },
@@ -36,9 +36,33 @@ const BADGES: Record<
     'sin confirmar': { label: 'Sin confirmar', variant: 'warning' },
 };
 
-/** Where the week of a day stands, in a chip: silence is not conformity. */
+/** Where the week of a day stands, in a chip: silence is not conformity. None for a day away in a week nobody had to answer. */
 export function confirmationBadge(confirmation: ReportDay['confirmation']) {
-    return BADGES[confirmation];
+    return confirmation === '' ? null : BADGES[confirmation];
+}
+
+/** «08:00 – 16:00», with a dash for a missing start; only a dash for a day away with nothing marked nor corrected in it. */
+export function dayTimes(
+    day: Pick<
+        ReportDay,
+        | 'date'
+        | 'start'
+        | 'end'
+        | 'endDate'
+        | 'marks'
+        | 'corrections'
+        | 'absence'
+    >,
+) {
+    if (
+        (day.absence ?? null) !== null &&
+        (day.marks ?? []).length === 0 &&
+        day.corrections.length === 0
+    ) {
+        return '—';
+    }
+
+    return `${day.start ?? '—'} – ${endText(day)}`;
 }
 
 /** The end of a day: its time, «(día siguiente)» for a night, and «sin fin» when it has none. */

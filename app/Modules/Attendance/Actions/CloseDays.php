@@ -33,6 +33,9 @@ use Throwable;
  */
 final readonly class CloseDays
 {
+    /** How far back a night looks for marks: past the start of the week that last ended, in any zone. */
+    private const int RECENT_DAYS = 15;
+
     public function __construct(private Companies $companies, private Roster $roster, private CloseDay $closeDay, private WorkCenters $centers, private Timezones $timezones) {}
 
     /**
@@ -43,10 +46,7 @@ final readonly class CloseDays
      */
     public function handle(?string $tenantId = null): int
     {
-        $tenantIds = $tenantId !== null ? [$tenantId] : array_unique([
-            ...AttendanceMark::query()->withoutGlobalScopes()->distinct()->get(['tenant_id'])->map(fn (AttendanceMark $mark): string => $mark->tenant_id),
-            ...AttendanceSchedule::query()->withoutGlobalScopes()->distinct()->get(['tenant_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->tenant_id),
-        ]);
+        $tenantIds = $tenantId !== null ? [$tenantId] : self::companies();
         $closed = 0;
 
         foreach ($tenantIds as $id) {
@@ -67,6 +67,22 @@ final readonly class CloseDays
         Log::info('attendance.days_closed', ['closed' => $closed]);
 
         return $closed;
+    }
+
+    /**
+     * The companies a night may close something for: those with a schedule, and those that marked in the last 15 days (what
+     * a night reads goes back to the start of the week that last ended, at most 13 days and a zone's offset). Read by
+     * time, never the whole table of marks.
+     *
+     * @return list<string>
+     */
+    public static function companies(): array
+    {
+        return array_values(array_unique([
+            ...AttendanceMark::query()->withoutGlobalScopes()->where('marked_at', '>=', CarbonImmutable::now()->subDays(self::RECENT_DAYS)->utc())
+                ->distinct()->get(['tenant_id'])->map(fn (AttendanceMark $mark): string => $mark->tenant_id),
+            ...AttendanceSchedule::query()->withoutGlobalScopes()->distinct()->get(['tenant_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->tenant_id),
+        ]));
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Modules\Attendance\Actions\CorrectMarkDirectly;
 use App\Modules\Attendance\Exceptions\CorrectionRejected;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Requests\CorrectMarkRequest;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -27,6 +28,8 @@ final readonly class MarkCorrectionController
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Marca corregida. Queda en la bitácora a tu nombre, con tu nota.']);
         } catch (CorrectionRejected $refused) {
             Inertia::flash('toast', ['type' => 'error', 'message' => self::REFUSED[$refused->reason] ?? 'No se pudo corregir la marca.']);
+        } catch (OwnRecordRefused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => OwnRecordRefused::MESSAGE]);
         }
 
         return back();

@@ -37,6 +37,7 @@ final class LeaveRequestFactory extends Factory
             'had_balance' => true,
             'allocation' => [],
             'requested_on' => '2026-11-02',
+            'assigned_on' => fn (array $attributes) => $attributes['requested_on'],
         ];
     }
 

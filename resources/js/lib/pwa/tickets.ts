@@ -22,6 +22,8 @@ export type OfflineContext = {
     offline: boolean;
     /** The marks that ask this person for the QR of the center's screen; none for a context kept before they were known. */
     qrTypes: string[];
+    /** Whether the person works remotely today: the phone takes no position of them (criterio 4.3). */
+    remote: boolean;
 };
 
 /** The pass of a device key: the server's text, its id, the key's id and when it expires (an ISO 8601 date). */
@@ -87,6 +89,7 @@ export function contextIn(json: unknown): OfflineContext | null {
               rpId: context['rpId'],
               offline: context['offline'],
               qrTypes: namesIn(context['qrTypes']),
+              remote: context['remote'] === true,
           }
         : null;
 }

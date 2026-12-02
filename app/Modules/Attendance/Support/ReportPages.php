@@ -15,7 +15,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * What the report's page sends to the browser: the center and the period asked for (the last week that ended by default),
- * its figures over every person-day, and the people with days in it, 25 at a time, searched by name, each with their days.
+ * its figures over every person-day (the days away with vacations or leave apart, and one with no mark only there), and the
+ * people with days in it, 25 at a time, searched by name, each with their days.
  * A period too long for the screen gets only the link to its CSV and how long it is. Never a position, a coordinate or a
  * device.
  */
@@ -109,7 +110,7 @@ final readonly class ReportPages
     private function report(string $slug, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to, string $search, string $show): array
     {
         $ids = $this->report->people($center->id, $from, $to);
-        $totals = ['days' => 0, 'workedMinutes' => 0, 'confirmed' => 0, 'withCorrections' => 0, 'unconfirmed' => 0, 'ordinary' => 0, 'overtime' => 0, 'overTwelve' => 0, 'withoutEnd' => 0, 'toVerify' => 0];
+        $totals = ['days' => 0, 'workedMinutes' => 0, 'confirmed' => 0, 'withCorrections' => 0, 'unconfirmed' => 0, 'ordinary' => 0, 'overtime' => 0, 'overTwelve' => 0, 'withoutEnd' => 0, 'toVerify' => 0, 'vacation' => 0, 'leave' => 0];
         $flagged = [];
         $unconfirmed = [];
         $present = [];
@@ -119,6 +120,15 @@ final readonly class ReportPages
         // computed again below. Keep daily totals if RH opens such reports often.
         foreach ($this->report->rowsOf($ids, $center->id, $from, $to) as $row) {
             $present[$row->employeeId] = true;
+            // Every day away counts as such, worked or not; one with nothing marked nor corrected is only that.
+            if ($row->absence !== null) {
+                $totals[$row->absence]++;
+            }
+
+            if ($row->marks === [] && $row->corrections === []) {
+                continue;
+            }
+
             $totals['days']++;
             $totals['workedMinutes'] += $row->workedMinutes;
             $totals['ordinary'] += $row->ordinaryMinutes;
@@ -169,6 +179,8 @@ final readonly class ReportPages
                 'flaggedPeople' => count($flagged),
                 'unconfirmedPeople' => count($unconfirmed),
                 'toVerify' => $totals['toVerify'],
+                'vacationDays' => $totals['vacation'],
+                'leaveDays' => $totals['leave'],
             ],
             'people' => $people->through(fn (RosterEntry $person): array => [
                 'id' => $person->id,

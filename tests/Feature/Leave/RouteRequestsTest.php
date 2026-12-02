@@ -11,6 +11,7 @@ use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Notifications\RequestEscalated;
 use App\Modules\Leave\Notifications\RequestToDecide;
+use App\Modules\Leave\Notifications\RequestWithdrawn;
 use App\Modules\Organization\Contracts\ReportingLines;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -177,7 +178,8 @@ it('does not escalate nor email twice, however many times it runs', function ():
 it('marks as taken the approved requests that ended before today, and leaves the ledger as it is', function (): void {
     $yesterday = pendingRequest(['status' => 'approved', 'decided_at' => now(), 'starts_on' => '2026-11-17', 'ends_on' => '2026-11-18', 'working_days' => 2]);
     $today = pendingRequest(['status' => 'approved', 'decided_at' => now(), 'starts_on' => '2026-11-19', 'ends_on' => '2026-11-19', 'working_days' => 1]);
-    $waiting = pendingRequest(['starts_on' => '2026-11-10', 'ends_on' => '2026-11-11', 'working_days' => 2, 'requested_on' => '2026-11-18']);
+    // Recorded by RH for days already gone: it waits for the manager whatever its dates.
+    $waiting = pendingRequest(['starts_on' => '2026-11-10', 'ends_on' => '2026-11-11', 'working_days' => 2, 'requested_on' => '2026-11-18', 'recorded_by' => $this->owner->id]);
     $rejected = pendingRequest(['status' => 'rejected', 'decided_at' => now(), 'rejection_reason' => 'Cierre de mes', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-03', 'working_days' => 2]);
     $cancelled = pendingRequest(['status' => 'cancelled', 'cancelled_at' => now(), 'starts_on' => '2026-11-04', 'ends_on' => '2026-11-05', 'working_days' => 2]);
     $entries = LeaveEntry::query()->withoutGlobalScopes()->count();
@@ -190,6 +192,27 @@ it('marks as taken the approved requests that ended before today, and leaves the
     $this->travelTo('2026-11-20 06:40:00');
     expect(routeRequests()['taken'])->toBe(1)
         ->and(reloadedRequest($today)->status)->toBe(RequestStatus::Taken);
+});
+
+it('cancels what the person asked for and nobody answered once all its days went by, and tells them', function (): void {
+    $gone = pendingRequest(['starts_on' => '2026-11-16', 'ends_on' => '2026-11-18', 'working_days' => 2]);
+    $withRh = pendingRequest(['starts_on' => '2026-11-09', 'ends_on' => '2026-11-10', 'working_days' => 2, 'escalated_at' => '2026-11-12 06:40:00', 'escalation_reason' => 'timeout']);
+    $endsToday = pendingRequest(['starts_on' => '2026-11-18', 'ends_on' => '2026-11-19', 'working_days' => 2]);
+    $recorded = pendingRequest(['starts_on' => '2026-11-02', 'ends_on' => '2026-11-03', 'working_days' => 2, 'recorded_by' => $this->owner->id]);
+
+    routeRequests();
+
+    expect(array_map(fn (LeaveRequest $request): string => reloadedRequest($request)->status->value, [$gone, $withRh, $endsToday, $recorded]))->toBe(['cancelled', 'cancelled', 'requested', 'requested'])
+        ->and(reloadedRequest($gone)->cancelled_at?->toDateTimeString())->toBe('2026-11-19 06:40:00');
+    Notification::assertSentOnDemandTimes(RequestWithdrawn::class, 2);
+    Notification::assertSentOnDemand(RequestWithdrawn::class, function (RequestWithdrawn $notification, array $channels, AnonymousNotifiable $notifiable): bool {
+        $text = implode("\n", $notification->toMail($notifiable)->introLines);
+
+        return $notifiable->routes['mail'] === $this->ana->email
+            && str_contains($text, 'Su solicitud de vacaciones del 16 de noviembre de 2026 al 18 de noviembre de 2026: 2 días laborables se canceló: sus fechas pasaron sin que nadie la respondiera.');
+    });
+    Notification::assertSentOnDemandTimes(RequestToDecide::class, 0);
+    Notification::assertSentOnDemandTimes(RequestEscalated::class, 0);
 });
 
 it('follows a change of manager: the next run gives the request to the new one and emails them', function (): void {
@@ -205,6 +228,27 @@ it('follows a change of manager: the next run gives the request to the new one a
     expect(routeRequests())->toBe(['taken' => 0, 'reassigned' => 0, 'escalated' => 0]);
     Notification::assertSentOnDemandTimes(RequestToDecide::class, 1);
 });
+
+it('gives the new manager their own 3 business days from the day the request reached them', function (string $how): void {
+    // Asked on Friday 13; on Thursday 19 Ana reports to the director, who has Friday 20, Monday 23 and Tuesday 24.
+    $request = pendingRequest();
+    $this->ana->update(['manager_id' => $this->director->id]);
+    $how === 'the change of manager' ? (function (): void {
+        workIn($this->tenant);
+        resolve(RouteRequests::class)->reassign($this->ana->id, $this->boss->id);
+    })() : routeRequests();
+
+    expect(reloadedRequest($request)->only(['approver_employee_id', 'escalated_at']))->toBe(['approver_employee_id' => $this->director->id, 'escalated_at' => null]);
+
+    foreach (['2026-11-20', '2026-11-24'] as $day) {
+        $this->travelTo("{$day} 06:40:00");
+        expect(routeRequests()['escalated'])->toBe(0);
+    }
+
+    $this->travelTo('2026-11-25 06:40:00');
+    expect(routeRequests()['escalated'])->toBe(1)
+        ->and(reloadedRequest($request)->escalation_reason)->toBe(EscalationReason::Timeout);
+})->with(['the change of manager', 'the daily routine']);
 
 it('goes up to the first active manager when the one it waited for left, and to RH when nobody is', function (): void {
     $request = pendingRequest(['requested_on' => '2026-11-18']);

@@ -98,6 +98,18 @@ final readonly class PanelLinks
         return $this->path('tenant.attendance.index', ['status' => 'disputed']);
     }
 
+    /** The weeks at risk of RH's overview: those that broke a limit of arts. 66 or 68, or are near it. */
+    public function attendanceAtRisk(): string
+    {
+        return $this->path('tenant.attendance.index', ['status' => 'at_risk']);
+    }
+
+    /** The weeks of RH's overview still waiting for their person's answer. */
+    public function attendanceUnconfirmed(): string
+    {
+        return $this->path('tenant.attendance.index', ['status' => 'pending']);
+    }
+
     public function attendanceCorrections(): string
     {
         return $this->path('tenant.attendance.corrections.index');

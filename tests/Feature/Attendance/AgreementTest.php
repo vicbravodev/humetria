@@ -45,6 +45,13 @@ it('tells that in a center in the field the location is kept even outside every 
         ->toContain('Nunca se toma su ubicación en otro momento ni en segundo plano');
 });
 
+it('tells that the location of each mark is erased when the retention ends, and the rest of the mark stays (criterios 3.4 and 7.1)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 18]);
+
+    expect(resolve(CurrentAgreement::class)->get()->body)
+        ->toContain('Cuánto tiempo se guarda. Durante su relación de trabajo y 18 meses después. La ubicación de cada marca se borra 18 meses después de la marca; la hora, el tipo y la forma en que marcó se conservan.');
+});
+
 it('tells that a mark made with a connection takes the server\'s time and one made without takes the time the person gives, bounded and reviewed (criterio 5.1)', function (): void {
     expect(resolve(CurrentAgreement::class)->get()->body)
         ->not->toContain('La hora la pone el servidor, no su teléfono.')
