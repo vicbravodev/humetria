@@ -27,8 +27,8 @@ use Tests\Support\OfflineDeliveries;
 mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
 
 /** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH; three more: the people of the week, by their hire date
- * and the centers where they marked in it; six more: «Hoy», see TodayAtWork). */
-const OVERVIEW_QUERIES = 45;
+ * and the centers where they marked in it; six more: «Hoy», see TodayAtWork; one more: who marked on a visit today). */
+const OVERVIEW_QUERIES = 46;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -206,6 +206,23 @@ describe('the summary', function (): void {
             ->where('today', ['expected' => 3, 'arrived' => 1, 'notArrived' => 2, 'late' => 1, 'withoutStart' => 1, 'openYesterday' => 1, 'tolerance' => 10]));
         $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('today', ['expected' => 1, 'arrived' => 0, 'notArrived' => 1, 'late' => 0, 'withoutStart' => 1, 'openYesterday' => 1, 'tolerance' => 10]));
+    });
+
+    it('tells RH how many of their people marked today on a visit at a center enabled for them, by where they are based, counts only (criterio 4.2)', function (): void {
+        $visit = fn (Employee $person, string $local, ?string $center) => AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'visit_center_id' => $center,
+        ]);
+        // Wednesday 11 November: Ana (Planta Norte) and Carla (Oficinas) started on a visit; Bob at his own center; Dan
+        // visited yesterday, not today.
+        $visit($this->ana, '2026-11-11 08:00', $this->office->id);
+        $visit($this->carla, '2026-11-11 09:00', $this->plant->id);
+        $visit($this->bob, '2026-11-11 08:30', null);
+        $visit($this->dan, '2026-11-10 08:00', $this->plant->id);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('visitingToday', 2));
+        $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page->where('visitingToday', 1));
     });
 
     it('does not count a center that marks in the field as missing its zones', function (): void {

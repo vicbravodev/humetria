@@ -34,7 +34,10 @@ export default function OverviewPeriod(props: AttendanceOverviewProps) {
                 />
             </div>
             {period === 'today' ? (
-                <OverviewToday today={props.today} />
+                <OverviewToday
+                    today={props.today}
+                    visiting={props.visitingToday}
+                />
             ) : (
                 <OverviewKpis {...props} />
             )}

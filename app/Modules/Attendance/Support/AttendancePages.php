@@ -146,6 +146,8 @@ final readonly class AttendancePages
             'overtimeCap' => TeamWeek::capCounts($summaries, LegalLimits::yearOfWeek($period->start())),
             // «Hoy», whatever week is shown: today's people of each center of the scope (not the week's), each in its own zone. Counts only.
             'today' => $this->today->of(array_intersect_key($panel->byCenter, array_flip($scope))),
+            // Of them, who marked today on a visit at a center enabled for them (criterio 4.2): a count.
+            'visitingToday' => $this->today->visiting(array_intersect_key($panel->byCenter, array_flip($scope))),
             'canManage' => $manage,
         ];
     }

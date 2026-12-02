@@ -115,6 +115,8 @@ export type AttendanceOverviewProps = {
     overtimeCap: { near: number; over: number };
     /** «Hoy», whatever week is shown: each center in its own zone. */
     today: OverviewToday;
+    /** Of them, how many marked today on a visit at a center enabled for them (criterio 4.2). */
+    visitingToday: number;
     /** Whether the company has a center in use: without one the next step is to add it. */
     hasCenters: boolean;
     canManage: boolean;

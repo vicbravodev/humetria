@@ -59,6 +59,36 @@ final readonly class TodayAtWork
     }
 
     /**
+     * How many people of these centers marked today, in their own center's zone, on a visit at a center enabled for them
+     * (criterio 4.2). A count, never whom; one query, none for nobody.
+     *
+     * @param  array<string, list<string>>  $byCenter  the ids of the active people of each center in view, by center id
+     */
+    public function visiting(array $byCenter): int
+    {
+        $todays = array_map(fn (string $zone): CarbonImmutable => CarbonImmutable::now()->setTimezone($zone)->startOfDay(), $this->timezones->forCenters(array_keys($byCenter)));
+
+        if (array_merge([], ...array_values($byCenter)) === [] || $todays === []) {
+            return 0;
+        }
+
+        $visitors = [];
+        $marks = AttendanceMark::query()->whereIn('work_center_id', array_keys($byCenter))->whereNotNull('visit_center_id')
+            ->where('marked_at', '>=', min($todays)->utc())->get(['employee_id', 'work_center_id', 'marked_at']);
+
+        foreach ($marks as $mark) {
+            $active = in_array($mark->employee_id, $byCenter[$mark->work_center_id] ?? [], true);
+            $today = $todays[$mark->work_center_id] ?? null;
+
+            if ($active && $today !== null && $mark->marked_at?->greaterThanOrEqualTo($today) === true) {
+                $visitors[$mark->employee_id] = true;
+            }
+        }
+
+        return count($visitors);
+    }
+
+    /**
      * Where one person of today adds to the counts: nothing on a rest day.
      *
      * @param  array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int}  $counts

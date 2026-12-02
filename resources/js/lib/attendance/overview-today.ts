@@ -50,3 +50,14 @@ export function todayKpis(today: OverviewToday): TodayKpis {
         },
     };
 }
+
+/** «Hoy de visita» (criterio 4.2): how many marked today at a center enabled for them; nothing when nobody did. */
+export function visitingNote(visiting: number): string | null {
+    if (visiting === 0) {
+        return null;
+    }
+
+    return visiting === 1
+        ? 'Hoy de visita: 1 persona marcó en otro centro habilitado para ella; su semana sigue en su centro.'
+        : `Hoy de visita: ${visiting} personas marcaron en otro centro habilitado para ellas; su semana sigue en su centro.`;
+}

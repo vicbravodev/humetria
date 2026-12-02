@@ -166,3 +166,42 @@ it('reads nothing for nobody', function (): void {
 
     expect(resolve(TodayAtWork::class)->of([]))->toBe(['expected' => 0, 'arrived' => 0, 'notArrived' => 0, 'late' => 0, 'withoutStart' => 0, 'openYesterday' => 0, 'tolerance' => 0]);
 });
+
+describe('who marked today on a visit (criterio 4.2)', function (): void {
+    /** The people of the company who marked on a visit today, at a local time of Mexico City. */
+    function visitingAt(string $local): int
+    {
+        test()->travelTo(CarbonImmutable::parse($local, 'America/Mexico_City'));
+
+        return resolve(TodayAtWork::class)->visiting(PanelScope::of(resolve(WorkCenters::class), resolve(Roster::class), null)->byCenter);
+    }
+
+    /** A mark of `$person` on a visit at `$center`, at a local time of their own center. */
+    function visitMark(Employee $person, WorkCenter $center, string $local): void
+    {
+        $zone = WorkCenter::query()->findOrFail($person->work_center_id)->timezone;
+        AttendanceMark::factory()->create([
+            'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse($local, $zone)->utc(), 'timezone' => $zone, 'visit_center_id' => $center->id,
+        ]);
+    }
+
+    it('counts each person once from midnight of their own center, never yesterday, nor whoever left', function (): void {
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        $twice = todayPerson($this->plant);
+        visitMark($twice, $tijuana, '2026-12-01 00:00');
+        visitMark($twice, $tijuana, '2026-12-01 09:00');
+        visitMark(todayPerson($this->plant), $tijuana, '2026-11-30 23:59');
+        // Based in Tijuana: their today starts at Tijuana's midnight, two hours after Mexico City's.
+        visitMark(todayPerson($tijuana), $this->plant, '2026-11-30 23:30');
+        visitMark(todayPerson($tijuana), $this->plant, '2026-12-01 00:10');
+        visitMark(todayPerson($this->plant, employee: EmployeeFactory::new()->deactivated()), $tijuana, '2026-12-01 09:00');
+
+        expect(visitingAt('2026-12-01 12:00'))->toBe(2);
+    });
+
+    it('reads nothing for nobody', function (): void {
+        $this->expectsDatabaseQueryCount(0);
+        expect(resolve(TodayAtWork::class)->visiting([]))->toBe(0);
+    });
+});

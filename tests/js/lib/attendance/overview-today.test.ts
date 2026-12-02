@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todayKpis } from '@/lib/attendance/overview-today';
+import { todayKpis, visitingNote } from '@/lib/attendance/overview-today';
 import type { OverviewToday } from '@/types';
 
 const today: OverviewToday = {
@@ -59,6 +59,18 @@ describe('todayKpis', () => {
         });
         expect(todayKpis({ ...today, openYesterday: 0 }).open.note).toBe(
             'Todas las jornadas de ayer tienen salida.',
+        );
+    });
+});
+
+describe('visitingNote', () => {
+    it('says how many marked today on a visit, and nothing when nobody did (criterio 4.2)', () => {
+        expect(visitingNote(0)).toBeNull();
+        expect(visitingNote(1)).toBe(
+            'Hoy de visita: 1 persona marcó en otro centro habilitado para ella; su semana sigue en su centro.',
+        );
+        expect(visitingNote(3)).toBe(
+            'Hoy de visita: 3 personas marcaron en otro centro habilitado para ellas; su semana sigue en su centro.',
         );
     });
 });
