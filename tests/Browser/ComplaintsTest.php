@@ -737,6 +737,15 @@ it('shows the poster with a QR that draws, ready to print', function (bool $dark
         ->assertScript(posterSheetIsPaper(), true);
 })->with($looks);
 
+it('heads the poster with the company\'s logo for paper, in the dark theme too, as its printed sheet does', function (bool $dark): void {
+    [$url, $tenant] = complaintsPanel();
+    ComplaintChannel::factory()->forTenant($tenant->id)->active()->create();
+    $logo = withPosterLogos($tenant);
+
+    visitPage('complaints/poster', "{$url}/complaints/poster", $dark)
+        ->assertScript(posterHeadedByLogo($logo), true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('prints the poster of the channel alone, at the full size of the sheet', function (): void {
     [$url, $tenant] = complaintsPanel();
     ComplaintChannel::factory()->forTenant($tenant->id)->active()->create();

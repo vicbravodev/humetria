@@ -81,3 +81,35 @@ function printedPosterIsOneSheet(): string
         }
         JS;
 }
+
+/** Gives `$tenant` a logo for light pages and another for dark ones (fake storage); the address of the one for light. */
+function withPosterLogos(App\Modules\Tenancy\Models\Tenant $tenant): string
+{
+    Illuminate\Support\Facades\Storage::fake('public');
+    $logo = function (): string {
+        $canvas = imagecreatetruecolor(300, 120);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 31, 58, 138));
+        $path = tempnam(sys_get_temp_dir(), 'logo').'.png';
+        imagepng($canvas, $path);
+
+        return $path;
+    };
+    resolve(App\Modules\Tenancy\Actions\SetTenantLogo::class)->handle($tenant, $logo());
+    resolve(App\Modules\Tenancy\Actions\SetTenantLogo::class)->handle($tenant, $logo(), dark: true);
+
+    return (string) $tenant->refresh()->logo_path;
+}
+
+/** The sheet is headed by the company's logo for light pages, alone and visible, whatever the theme: paper is light. */
+function posterHeadedByLogo(string $path): string
+{
+    $path = json_encode($path, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+    return <<<JS
+        () => {
+            const shown = [...document.querySelectorAll('[data-slot="poster-sheet"] header img')].filter((image) => image.checkVisibility());
+
+            return shown.length === 1 && shown[0].getAttribute('src').endsWith({$path});
+        }
+        JS;
+}

@@ -575,6 +575,17 @@ it('changes the center of the poster without reloading the whole page', function
         ->assertScript('() => window.posterKept === true', true);
 });
 
+it('heads the poster with the company\'s logo for paper, in the dark theme too, as its printed sheet does', function (bool $dark): void {
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    resolve(App\Modules\Disclosure\Actions\IssuePageLink::class)->handle(App\Models\User::query()->firstOrFail()->id);
+    $logo = withPosterLogos($tenant);
+
+    visitPage('disclosure/poster', "{$url}/disclosure/page/poster", $dark)
+        ->assertScript(posterHeadedByLogo($logo), true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('prints the poster alone, at the full size of the sheet', function (): void {
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
