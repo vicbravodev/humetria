@@ -30,7 +30,7 @@ final readonly class SendRules
 
     public function refusal(Conversation $conversation, SendKind $kind): ?SendRefusal
     {
-        return $this->blocked($conversation) ?? $this->template($kind->template()) ?? $this->timing($conversation, $kind);
+        return $this->silenced($conversation) ?? $this->template($kind->template()) ?? $this->timing($conversation, $kind);
     }
 
     /**
@@ -39,7 +39,7 @@ final readonly class SendRules
      */
     public function refusalToRetry(Conversation $conversation, ConversationMessage $message): ?SendRefusal
     {
-        return $this->blocked($conversation) ?? match ($message->type) {
+        return $this->silenced($conversation) ?? match ($message->type) {
             MessageType::Template => $this->template($message->template ?? ''),
             default => $this->timing($conversation, SendKind::Text),
         };
@@ -55,7 +55,7 @@ final readonly class SendRules
         };
     }
 
-    private function blocked(Conversation $conversation): ?SendRefusal
+    private function silenced(Conversation $conversation): ?SendRefusal
     {
         return match (true) {
             ! $this->chat->available() => SendRefusal::Unavailable,
