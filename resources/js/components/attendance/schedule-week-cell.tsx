@@ -1,3 +1,4 @@
+import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -37,7 +38,11 @@ export default function ScheduleWeekCell({
 
     return (
         <div className="flex items-center gap-3">
-            <WeekRibbon days={scheduleRibbon(schedule.minutes)} />
+            <WeekRibbon
+                days={scheduleRibbon(schedule.minutes)}
+                tips={ribbonTips(scheduleRibbon(schedule.minutes), 'pactadas')}
+                labeled
+            />
             <div className="flex flex-col">
                 <span className="tabular-nums">
                     {scheduleDays(schedule.minutes)}

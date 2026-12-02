@@ -5,6 +5,7 @@ import {
     ribbonAway,
     ribbonBars,
     ribbonLabel,
+    ribbonTips,
 } from '@/lib/attendance/week-ribbon';
 
 const hours = (h: number): number => h * 60;
@@ -104,5 +105,48 @@ describe('days away', () => {
 describe('RIBBON_INITIALS', () => {
     it('names the seven bars by the initial of their day, Monday first, to go under them', () => {
         expect(RIBBON_INITIALS).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
+    });
+});
+
+describe('ribbonTips', () => {
+    it('says each day with its ordinary and overtime hours', () => {
+        const tips = ribbonTips([
+            { worked: hours(8) + 23, overtime: 23 },
+            { worked: hours(8), overtime: 0 },
+        ]);
+
+        expect(tips).toHaveLength(7);
+        expect(tips[0]).toBe(
+            'Lunes · 8 h 23 min trabajadas (8 h ordinarias + 23 min extra)',
+        );
+        expect(tips[1]).toBe('Martes · 8 h trabajadas');
+        expect(tips[6]).toBe('Domingo · sin horas');
+    });
+
+    it('warns past twelve hours and names an approved absence', () => {
+        const tips = ribbonTips([
+            { worked: hours(13), overtime: hours(5) },
+            { worked: 0, overtime: 0, absent: true },
+        ]);
+
+        expect(tips[0]).toBe(
+            'Lunes · 13 h trabajadas (8 h ordinarias + 5 h extra, más de 12 h)',
+        );
+        expect(tips[1]).toBe(
+            'Martes · ausencia aprobada (vacaciones o permiso)',
+        );
+    });
+
+    it('speaks of a schedule when the hours are agreed, not worked', () => {
+        const tips = ribbonTips(
+            [{ worked: hours(8), overtime: 0 }],
+            'pactadas',
+        );
+
+        expect(tips[0]).toBe('Lunes · 8 h pactadas');
+        expect(tips[5]).toBe('Sábado · día de descanso');
+        expect(ribbonTips([], 'pactadas')[0]).toBe(
+            'Lunes · sin horario pactado',
+        );
     });
 });

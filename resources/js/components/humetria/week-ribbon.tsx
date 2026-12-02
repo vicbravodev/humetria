@@ -1,3 +1,4 @@
+import WeekRibbonBar from '@/components/humetria/week-ribbon-bar';
 import {
     RIBBON_INITIALS,
     ribbonAway,
@@ -18,54 +19,34 @@ export default function WeekRibbon({
     days,
     size = 'sm',
     labeled = false,
+    tips,
     className,
 }: {
     days: readonly RibbonDay[];
     size?: 'sm' | 'md';
     /** The initial of each day under its bar (board P2 and P4, where the ribbon is read on its own). */
     labeled?: boolean;
+    /** What each bar says on hover and on focus (`ribbonTips`); with them the ribbon is a group of bars. */
+    tips?: readonly string[] | undefined;
     className?: string;
 }) {
     const away = ribbonAway(days);
 
     return (
         <div
-            role="img"
+            role={tips === undefined ? 'img' : 'group'}
             aria-label={ribbonLabel(days)}
             className={cn('flex items-end gap-1', className)}
         >
             {ribbonBars(days).map((bar, index) => (
-                <div key={index} className="flex flex-col items-center gap-1">
-                    <div
-                        className={cn(
-                            'flex flex-col justify-end overflow-hidden rounded-mark',
-                            away[index] === true
-                                ? 'border border-dashed border-muted-foreground'
-                                : 'bg-track',
-                            size === 'sm' ? 'h-[34px] w-[11px]' : 'h-14 w-4',
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                'block w-full',
-                                bar.over ? 'bg-risk-muy-alto' : 'bg-risk-medio',
-                            )}
-                            style={{ height: `${bar.overtime}%` }}
-                        />
-                        <span
-                            className="block w-full bg-primary"
-                            style={{ height: `${bar.ordinary}%` }}
-                        />
-                    </div>
-                    {labeled && (
-                        <span
-                            aria-hidden
-                            className="w-4 text-center text-caption text-muted-foreground"
-                        >
-                            {RIBBON_INITIALS[index]}
-                        </span>
-                    )}
-                </div>
+                <WeekRibbonBar
+                    key={index}
+                    bar={bar}
+                    away={away[index] === true}
+                    size={size}
+                    initial={labeled ? RIBBON_INITIALS[index] : undefined}
+                    tip={tips?.[index]}
+                />
             ))}
         </div>
     );

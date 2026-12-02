@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import PersonWeekNotes from '@/components/attendance/person-week-notes';
 import ResolveDisputeSheet from '@/components/attendance/resolve-dispute-sheet';
 import Initials from '@/components/humetria/initials';
+import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,11 @@ export default function PersonWeekRow({
             </TableCell>
             <TableCell>
                 <div className="flex items-center gap-3">
-                    <WeekRibbon days={overviewRibbon(person)} />
+                    <WeekRibbon
+                        days={overviewRibbon(person)}
+                        tips={ribbonTips(overviewRibbon(person))}
+                        labeled
+                    />
                     <div className="flex flex-col whitespace-nowrap tabular-nums">
                         <span
                             className={
