@@ -10,7 +10,7 @@ import type { AttendanceOverviewProps, OverviewView } from '@/types';
 
 /**
  * «La semana» (board Resumen): three figures of the whole scope, never of one page of people. What waits for a decision of
- * RH, the weeks confirmed and the overtime, each with its bar and, where a tab of the list holds it, the way to whom.
+ * RH (to whoever only reads, RH's and not theirs), the weeks confirmed and the overtime, each with its bar and, where a tab of the list holds it, the way to whom.
  */
 export default function OverviewKpis({
     week,
@@ -20,6 +20,7 @@ export default function OverviewKpis({
     offlineNeedsReview,
     hours,
     overtimeCap,
+    canManage,
 }: Pick<
     AttendanceOverviewProps,
     | 'week'
@@ -29,6 +30,7 @@ export default function OverviewKpis({
     | 'offlineNeedsReview'
     | 'hours'
     | 'overtimeCap'
+    | 'canManage'
 >) {
     const tenantSlug = useTenantSlug();
     const { resolve, confirmed, overtime } = overviewKpis({
@@ -38,6 +40,7 @@ export default function OverviewKpis({
         offlineNeedsReview,
         hours,
         overtimeCap,
+        canManage,
     });
     const tab = (status: OverviewView): string =>
         index(tenantSlug, {
@@ -52,7 +55,7 @@ export default function OverviewKpis({
     return (
         <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
             <KpiCard
-                label="Por resolver"
+                label={resolve.label}
                 value={<span className="ph-mask">{resolve.total}</span>}
                 note={<span className="ph-mask">{resolve.note}</span>}
             >

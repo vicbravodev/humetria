@@ -9,7 +9,11 @@ export type OverviewKpiInput = Pick<
     | 'offlineNeedsReview'
     | 'hours'
     | 'overtimeCap'
-> & { over: boolean };
+> & {
+    over: boolean;
+    /** Whether the one reading may decide: whoever only reads is told what waits is RH's. */
+    canManage: boolean;
+};
 
 /** A part of a bar: what it says, its share of the whole in whole percent and the token of its fill. */
 export type KpiPart = {
@@ -20,7 +24,7 @@ export type KpiPart = {
 };
 
 export type OverviewKpis = {
-    resolve: { total: number; note: string; parts: KpiPart[] };
+    resolve: { label: string; total: number; note: string; parts: KpiPart[] };
     confirmed: { value: string; done: number; all: number; note: string };
     overtime: { value: string; note: string; parts: KpiPart[] };
 };
@@ -75,12 +79,15 @@ function resolveKpi(input: OverviewKpiInput): OverviewKpis['resolve'] {
     ];
     const total = items.reduce((sum, item) => sum + item.value, 0);
 
+    const whose = input.canManage ? 'tuya' : 'de RH';
+
     return {
+        label: input.canManage ? 'Por resolver' : 'Pendientes de RH',
         total,
         note:
             total === 0
-                ? 'Nada espera una decisión tuya.'
-                : 'Esperan una decisión tuya.',
+                ? `Nada espera una decisión ${whose}.`
+                : `Esperan una decisión ${whose}.`,
         parts: parts(items),
     };
 }

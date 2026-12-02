@@ -4,7 +4,14 @@ import type { OverviewKpiInput } from '@/lib/attendance/overview-kpis';
 
 const input: OverviewKpiInput = {
     over: true,
-    counts: { all: 180, pending: 105, disputed: 1, confirmed: 74, at_risk: 6 },
+    counts: {
+        all: 180,
+        pending: 105,
+        disputed: 1,
+        confirmed: 74,
+        at_risk: 6,
+    },
+    canManage: true,
     pendingCorrections: 3,
     offlineNeedsReview: 8,
     hours: { ordinaryMinutes: 7200, overtimeMinutes: 9240 },
@@ -84,6 +91,29 @@ describe('overviewKpis: the weeks confirmed', () => {
         expect(overviewKpis({ ...input, over: false }).confirmed.note).toBe(
             'Cada persona confirma su semana cuando termina el domingo.',
         );
+    });
+});
+
+describe('overviewKpis: who decides', () => {
+    it('tells whoever manages that the decisions are theirs', () => {
+        expect(overviewKpis(input).resolve.label).toBe('Por resolver');
+    });
+
+    it("tells whoever only reads that what waits is RH's to decide, offering them nothing to resolve", () => {
+        const viewer = { ...input, canManage: false };
+
+        expect(overviewKpis(viewer).resolve).toMatchObject({
+            label: 'Pendientes de RH',
+            note: 'Esperan una decisión de RH.',
+        });
+        expect(
+            overviewKpis({
+                ...viewer,
+                counts: { ...input.counts, disputed: 0 },
+                pendingCorrections: 0,
+                offlineNeedsReview: 0,
+            }).resolve.note,
+        ).toBe('Nada espera una decisión de RH.');
     });
 });
 
