@@ -82,7 +82,7 @@ describe('personTrack', () => {
         });
     });
 
-    it('draws the start agreed of a day begun on a visit where it falls at the base\'s clock, and says it at the visited one (criterio 2.6)', () => {
+    it("draws the start agreed of a day begun on a visit where it falls at the base's clock, and says it at the visited one (criterio 2.6)", () => {
         const track = personTrack(
             day({
                 scheduledStart: 540,
