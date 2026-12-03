@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Conversations\Actions\PurgeConversations;
+use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Messaging\Models\OptOut;
+use Database\Factories\Messaging\OptOutFactory;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+mutates(PurgeConversations::class);
+
+beforeEach(function (): void {
+    $this->travelTo('2027-03-15 12:00:00');
+    config(['conversations.retention_months' => 12]);
+    Storage::fake(config()->string('filesystems.conversation_files'));
+});
+
+/** A conversation whose last message was at `$at`, with two messages and a file in its folder. */
+function conversationLastAt(string $at): Conversation
+{
+    $conversation = Conversation::factory()->create(['last_message_at' => $at]);
+    ConversationMessage::factory()->count(2)->for($conversation)->create();
+    Storage::disk(config()->string('filesystems.conversation_files'))->put("{$conversation->id}/file.pdf", 'x');
+
+    return $conversation;
+}
+
+it('deletes the conversations whose last message is 12 months old or more, with their messages and files, and keeps the newer ones', function (): void {
+    $older = conversationLastAt('2026-03-15 11:59:59');
+    $exact = conversationLastAt('2026-03-15 12:00:00');
+    $newer = conversationLastAt('2026-03-15 12:00:01');
+    $chatOptOut = OptOutFactory::new()->chat()->createOne();
+    $disk = Storage::disk(config()->string('filesystems.conversation_files'));
+    Log::spy();
+
+    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 2, 'messages' => 4, 'kept' => 0])
+        ->and(Conversation::query()->pluck('id')->all())->toBe([$newer->id])
+        ->and(ConversationMessage::query()->where('conversation_id', $newer->id)->count())->toBe(2)
+        ->and(ConversationMessage::query()->count())->toBe(2)
+        ->and($disk->exists("{$older->id}/file.pdf"))->toBeFalse()
+        ->and($disk->exists("{$exact->id}/file.pdf"))->toBeFalse()
+        ->and($disk->exists("{$newer->id}/file.pdf"))->toBeTrue()
+        // The STOP of a conversation is what keeps us from writing again: it outlives the conversation.
+        ->and(OptOut::query()->whereKey($chatOptOut->id)->exists())->toBeTrue();
+    Log::shouldHaveReceived('info')->with('conversations.purged', ['conversations' => 2, 'messages' => 4, 'kept' => 0])->once();
+});
+
+it('reads the retention from the configuration', function (): void {
+    config(['conversations.retention_months' => 6]);
+    conversationLastAt('2026-09-15 12:00:00');
+    $newer = conversationLastAt('2026-09-15 12:00:01');
+
+    expect(resolve(PurgeConversations::class)->handle()['conversations'])->toBe(1)
+        ->and(Conversation::query()->pluck('id')->all())->toBe([$newer->id]);
+});
+
+it('keeps a conversation whose files the disk did not delete, purges the others and fails the run so it is seen and runs again', function (): void {
+    $stuck = conversationLastAt('2026-01-01 00:00:00');
+    $other = conversationLastAt('2026-01-02 00:00:00');
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('deleteDirectory')->with($stuck->id)->andReturnFalse();
+    $disk->shouldReceive('deleteDirectory')->with($other->id)->andReturnTrue();
+    Storage::shouldReceive('disk')->with(config()->string('filesystems.conversation_files'))->andReturn($disk);
+
+    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 1, 'messages' => 2, 'kept' => 1])
+        ->and(Conversation::query()->pluck('id')->all())->toBe([$stuck->id])
+        ->and(ConversationMessage::query()->where('conversation_id', $stuck->id)->count())->toBe(2);
+
+    $this->artisan('conversations:purge')->assertFailed();
+});
+
+it('says from the console how many conversations went, and succeeds when every file went', function (): void {
+    conversationLastAt('2026-01-01 00:00:00');
+
+    $this->artisan('conversations:purge')->expectsOutputToContain('Conversaciones borradas: 1; mensajes: 2')->assertSuccessful();
+});
+
+it('purges at 03:35 display time, once and without overlapping', function (): void {
+    $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'conversations:purge'));
+
+    expect($event->expression)->toBe('35 3 * * *')
+        ->and($event->timezone)->toBe('America/Mexico_City')
+        ->and($event->onOneServer)->toBeTrue()
+        ->and($event->withoutOverlapping)->toBeTrue();
+});
