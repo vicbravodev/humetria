@@ -7,11 +7,12 @@ const STATE = {
     field: 'En campo',
     remote: 'A distancia',
     erased: 'Ubicación borrada',
+    kiosk: 'Tableta del centro',
 };
 
 /**
  * One question of evidence for a set of marks, in words with its icon (design system, EvidenceTally): «Código 3 de 4»,
- * «En zona 4 de 4», «No se pide», «En campo». The tone warns only when a mark it was asked of did not meet it.
+ * «En zona 4 de 4», «No se pide», «En campo», «Tableta del centro». The tone warns only when a mark it was asked of did not meet it.
  */
 export default function EvidenceTally({
     kind,

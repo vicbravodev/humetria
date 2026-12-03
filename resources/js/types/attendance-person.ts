@@ -18,7 +18,12 @@ export type MarkPlace =
     | 'erased'
     | 'field'
     | 'remote'
-    | 'away';
+    | 'away'
+    /** At the center's tablet, with a badge and a PIN: the screen is the place, no position is taken (criterio 3.4). */
+    | 'kiosk';
+
+/** What signed a mark: the person's passkey, the phone's key (plan B without a connection) or the badge and PIN at the tablet. */
+export type MarkKey = 'passkey' | 'device_key' | 'badge';
 
 /**
  * A mark as RH's page of a person shows it: «Mi semana»'s, with how it was taken; a mark RH made says none of the three.
@@ -27,7 +32,7 @@ export type MarkPlace =
 export type PersonMark = WeekMark & {
     qr: MarkQr | null;
     location: MarkPlace | null;
-    key: 'passkey' | 'device_key' | null;
+    key: MarkKey | null;
     zone?: string | null;
     meters?: number | null;
     accuracy?: number | null;

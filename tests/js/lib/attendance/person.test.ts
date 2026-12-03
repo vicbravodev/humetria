@@ -151,6 +151,18 @@ describe('the tallies of a day', () => {
             state: 'not_required',
         });
     });
+
+    it("says the marks at the center's tablet are there, not out of a zone nor not asked", () => {
+        expect(zoneTally([mark({ location: 'kiosk' })])).toEqual({
+            met: 0,
+            of: 0,
+            state: 'kiosk',
+        });
+        expect(zoneTally([mark({ location: 'kiosk' }), mark()])).toEqual({
+            met: 1,
+            of: 1,
+        });
+    });
 });
 
 describe('a mark in words', () => {
@@ -180,6 +192,18 @@ describe('a mark in words', () => {
         expect(
             markEvidence(mark({ qr: null, location: null, key: null })),
         ).toEqual({ qr: '—', place: '—', key: '—' });
+    });
+
+    it("says a mark at the center's tablet was signed with the badge and the PIN, its place the screen (criterio 6.1)", () => {
+        expect(
+            markEvidence(
+                mark({ qr: 'not_asked', location: 'kiosk', key: 'badge' }),
+            ),
+        ).toEqual({
+            qr: 'No se pide',
+            place: 'Tableta del centro',
+            key: 'Su gafete y su PIN',
+        });
     });
 
     it('says a mark was taken on a visit and where, and nothing of the rest (criterio 6.1)', () => {

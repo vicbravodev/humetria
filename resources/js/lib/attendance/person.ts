@@ -9,7 +9,14 @@ import { clock } from '@/lib/attendance/day-track';
 import { markName } from '@/lib/attendance/next-step';
 import { nextDate } from '@/lib/attendance/report-add-end';
 import { absenceLabel, dayTitle } from '@/lib/attendance/week-text';
-import type { PersonDay, PersonMark, ReportMark } from '@/types';
+import type {
+    MarkKey,
+    MarkPlace,
+    MarkQr,
+    PersonDay,
+    PersonMark,
+    ReportMark,
+} from '@/types';
 
 const DAY_MINUTES = 24 * 60;
 const TWELVE_HOURS = 12 * 60;
@@ -55,8 +62,8 @@ export function personTrack(day: PersonDay): TrackDay {
 export type Tally = {
     met: number;
     of: number;
-    /** Nothing to count: no mark was asked for it, the place is not a zone (field, remote), or it was erased (7.2). */
-    state?: 'not_required' | 'field' | 'remote' | 'erased';
+    /** Nothing to count: no mark was asked for it, the place is not a zone (field, remote, the center's tablet), or it was erased (7.2). */
+    state?: 'not_required' | 'field' | 'remote' | 'erased' | 'kiosk';
 };
 
 const ZONED = new Set([
@@ -99,19 +106,23 @@ export function zoneTally(marks: readonly Evidenced[]): Tally {
         return { met, of: 0, state: 'remote' };
     }
 
+    if (marks.some((mark) => mark.location === 'kiosk')) {
+        return { met, of: 0, state: 'kiosk' };
+    }
+
     // A position never taken (`not_asked`) or erased at the end of the retention is never one out of a zone.
     return marks.some((mark) => mark.location === 'erased')
         ? { met, of: 0, state: 'erased' }
         : { met, of: 0, state: 'not_required' };
 }
 
-const QR: Record<string, string> = {
+const QR: Record<MarkQr, string> = {
     read: 'Leyó el código',
     without: 'Sin código',
     not_asked: 'No se pide',
 };
 
-const PLACE: Record<string, string> = {
+const PLACE: Record<MarkPlace, string> = {
     in_zone: 'Dentro de la zona',
     out_of_zone: 'Fuera de la zona',
     no_zones: 'Sin zonas con qué comparar',
@@ -121,11 +132,13 @@ const PLACE: Record<string, string> = {
     field: 'En campo',
     remote: 'Trabajo a distancia',
     away: 'En otro centro',
+    kiosk: 'Tableta del centro',
 };
 
-const KEY: Record<string, string> = {
+const KEY: Record<MarkKey, string> = {
     passkey: 'Su llave de acceso',
     device_key: 'La llave del teléfono (plan B)',
+    badge: 'Su gafete y su PIN',
 };
 
 /** The code, the place and the key of a mark in words; a mark RH made says «—» for the three. */
@@ -134,15 +147,15 @@ export function markEvidence(mark: PersonMark): {
     place: string;
     key: string;
 } {
-    const place = PLACE[mark.location ?? ''] ?? '—';
+    const place = mark.location === null ? '—' : PLACE[mark.location];
 
     return {
-        qr: QR[mark.qr ?? ''] ?? '—',
+        qr: mark.qr === null ? '—' : QR[mark.qr],
         place:
             mark.location === 'in_zone' && typeof mark.zone === 'string'
                 ? `Dentro de ${mark.zone}`
                 : place,
-        key: KEY[mark.key ?? ''] ?? '—',
+        key: mark.key === null ? '—' : KEY[mark.key],
     };
 }
 
