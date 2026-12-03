@@ -30,7 +30,8 @@ use LogicException;
  * last day still open, or days without cover; those days are also listed in `uncoveredDays`, and each day says whether a
  * mark is `required` of it and `uncovered`: WeekCompleteness). Never where a mark was taken, nor the device. Counted from the marks every time. The week is
  * read in the zone of the person's center (the week's own); each mark shows the time of the place it was taken, with
- * that zone when it is another, and whether it was taken at another center (a trip: no lateness that day). Each day is
+ * that zone when it is another, and whether it was taken at another center (a trip: no lateness that day; on a visit to a
+ * center enabled for the person, the lateness reads that center's clock, criterio 2.6). Each day is
  * read with the schedule in effect that day (ScheduleTimeline), so a change in the middle of the week splits it.
  */
 final class PersonWeek
@@ -80,6 +81,8 @@ final class PersonWeek
         $completeness = resolve(Companies::class)->current()->allows('vacations') ? $completeness : $completeness->withoutUncovered();
         // The tolerance is read only when a schedule has start times: a week without them costs no query more.
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // A start on a visit is measured at the visited center's clock (criterio 2.6): its zone, none read without visits.
+        $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_values($byDay))) : [];
         $reviews = self::reviews($byDay);
         $added = $extra === null ? [] : $extra(array_merge([], ...array_values($byDay)));
         $days = [];
@@ -88,7 +91,7 @@ final class PersonWeek
         foreach (range(0, 6) as $offset) {
             $date = $week->start()->addDays($offset);
             $marks = $byDay[$date->toDateString()] ?? [];
-            $hours[] = $day = WorkedDay::hours($date, $marks, $schedules->on($employeeId, $date), $tolerance, isset($away[$offset]));
+            $hours[] = $day = WorkedDay::hours($date, $marks, $schedules->on($employeeId, $date), $tolerance, isset($away[$offset]), $visitZones);
 
             $days[] = [
                 'date' => $date->toDateString(),

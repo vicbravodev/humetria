@@ -169,6 +169,78 @@ describe('in the zone of each work center (design of time zones, §5)', function
         expect($day->lateMinutes)->toBeNull()->and($day->workedMinutes)->toBe(480);
     });
 
+    describe('on a visit to a center enabled for the person (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {
+        /**
+         * A day of someone based in Mexico City whose marks are `[type, local time of Tijuana, visited?]`: a visit keeps the base's
+         * zone (its days are the base's) and names the center it was taken at.
+         *
+         * @param  list<array{MarkType, string, bool}>  $marks
+         * @return list<AttendanceMark>
+         */
+        function visitDay(array $marks, MarkMethod $method = MarkMethod::QrAndGeofence): array
+        {
+            return array_map(fn (array $mark): AttendanceMark => new AttendanceMark([
+                'type' => $mark[0], 'marked_at' => CarbonImmutable::parse($mark[1], 'America/Tijuana')->utc(), 'timezone' => 'America/Mexico_City',
+                'visit_center_id' => $mark[2] ? 'tijuana' : null, 'method' => $method,
+            ]), $marks);
+        }
+
+        /**
+         * The lateness of that day against 09:00 and a 10-minute tolerance, knowing the visited center is in `$zone`.
+         *
+         * @param  list<AttendanceMark>  $marks
+         */
+        function visitLateness(array $marks, string $date = '2027-01-05', string $zone = 'America/Tijuana', ?AttendanceSchedule $schedule = null): ?int
+        {
+            return WorkedDay::hours(CarbonImmutable::parse($date), $marks, $schedule ?? lateSchedule(), 10, false, ['tijuana' => $zone])->lateMinutes;
+        }
+
+        it('measures the start with the clock of the visited center, in winter and in summer, and with the base\'s when the start was there', function (string $date, int $baseLate): void {
+            // Punctual by Tijuana's clock: 09:00 there is 11:00 in Mexico City in winter and 10:00 in summer.
+            expect(visitLateness(visitDay([[MarkType::Start, "{$date} 09:00", true], [MarkType::End, "{$date} 17:00", true]]), $date))->toBe(0)
+                ->and(visitLateness(visitDay([[MarkType::Start, "{$date} 09:25", true]]), $date))->toBe(25)
+                // Started at the base and ended at the visit: the start is the base's, at the base's clock.
+                ->and(visitLateness(visitDay([[MarkType::Start, "{$date} 09:00", false], [MarkType::End, "{$date} 17:00", true]]), $date))->toBe($baseLate);
+        })->with([
+            'winter, two hours apart' => ['2027-01-05', 120],
+            // Tijuana moved its clock on Sunday 14 March 2027 and Mexico City did not: one hour apart from that Monday.
+            'the day after the change of time on the border' => ['2027-03-15', 60],
+            'summer, one hour apart' => ['2027-07-06', 60],
+        ]);
+
+        it('reads the first start of the day: a later start at the visit does not move it', function (): void {
+            $marks = visitDay([[MarkType::Start, '2027-01-05 07:00', false], [MarkType::End, '2027-01-05 08:00', false], [MarkType::Start, '2027-01-05 12:00', true]]);
+
+            expect(visitLateness($marks))->toBe(0);
+        });
+
+        it('is the same as at the base when the visited center shares its zone', function (): void {
+            expect(visitLateness(visitDay([[MarkType::Start, '2027-01-05 09:00', true]]), zone: 'America/Mexico_City'))->toBe(120)
+                ->and(visitLateness(visitDay([[MarkType::Start, '2027-01-05 07:00', true]]), zone: 'America/Mexico_City'))->toBe(0);
+        });
+
+        it('counts a start made without a connection at a visit as any other, at its counted hour', function (MarkMethod $method): void {
+            expect(visitLateness(visitDay([[MarkType::Start, '2027-01-05 09:30', true]], $method)))->toBe(30);
+        })->with([MarkMethod::OfflineQr, MarkMethod::OfflineDeclared]);
+
+        it('reads a night shift on a visit on the night it began, by the visited clock', function (): void {
+            // 22:00 of Tijuana on Tuesday the 5th is 00:00 of Wednesday in Mexico City: still Tuesday's shift, on time.
+            expect(visitLateness(visitDay([[MarkType::Start, '2027-01-05 22:00', true]]), schedule: lateSchedule(22 * 60)))->toBe(0)
+                ->and(visitLateness(visitDay([[MarkType::Start, '2027-01-05 22:40', true]]), schedule: lateSchedule(22 * 60)))->toBe(40);
+        });
+
+        it('leaves a start at a center not enabled for the person with no lateness, and the hours as they were', function (): void {
+            $marks = dayOfMarks([[MarkType::Start, '2027-01-05 17:00'], [MarkType::End, '2027-01-05 23:00']], 'America/Tijuana', 'tijuana');
+            $day = WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), $marks, lateSchedule(), 10, false, ['tijuana' => 'America/Tijuana']);
+
+            expect($day->lateMinutes)->toBeNull()->and($day->workedMinutes)->toBe(360);
+        });
+
+        it('falls back to the zone of the mark when the visited center\'s is not known', function (): void {
+            expect(WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), visitDay([[MarkType::Start, '2027-01-05 09:00', true]]), lateSchedule(), 10)->lateMinutes)->toBe(120);
+        });
+    });
+
     it('counts the hours of a night across a change of time from the instants', function (string $start, string $end, int $minutes): void {
         $marks = dayOfMarks([
             [MarkType::Start, CarbonImmutable::parse($start, 'America/Tijuana')->utc()->format('Y-m-d H:i')],

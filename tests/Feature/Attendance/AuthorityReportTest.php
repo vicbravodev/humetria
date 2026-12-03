@@ -702,6 +702,27 @@ it('keeps the whole week of a person who marks in several centers in the base ce
         ->and(authorityRows($this->office, '2027-01-04', '2027-01-10'))->toBe([]);
 });
 
+it('measures the lateness of a day started on a visit with the visited center\'s clock, and keeps its hours at the base center\'s (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {
+    AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]);
+    $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+    $visit = fn (MarkType $type, string $local) => AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $tijuana->id,
+        'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Tijuana')->utc(),
+    ]);
+    // Tuesday: 09:00 at Tijuana is 11:00 at the base, on time. Wednesday: 09:30 there, 30 minutes late. Thursday at the base.
+    $visit(MarkType::Start, '2027-01-05 09:00');
+    $visit(MarkType::End, '2027-01-05 17:00');
+    $visit(MarkType::Start, '2027-01-06 09:30');
+    $visit(MarkType::End, '2027-01-06 17:30');
+    reportDay($this->ana, '2027-01-07 09:30', '2027-01-07 17:30');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        fn ($row) => $row->start->toBe('11:00')->lateMinutes->toBe(0)->timezone->toEndWith('America/Mexico_City'),
+        fn ($row) => $row->start->toBe('11:30')->lateMinutes->toBe(30),
+        fn ($row) => $row->start->toBe('09:30')->lateMinutes->toBe(30),
+    );
+});
+
 describe('what was corrected', function (): void {
     it('says the time a correction replaced, in local times', function (): void {
         $start = reportMark($this->ana, MarkType::Start, '2027-01-05 08:12');

@@ -205,3 +205,37 @@ describe('who marked today on a visit (criterio 4.2)', function (): void {
         expect(resolve(TodayAtWork::class)->visiting([]))->toBe(0);
     });
 });
+
+describe('who came late on a visit (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {
+    /** A start of `$person` at a local time of Tijuana, on a visit there: the mark keeps their own center's zone. */
+    function visitStartIn(Employee $person, WorkCenter $visited, string $local): void
+    {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse($local, $visited->timezone)->utc(), 'timezone' => 'America/Mexico_City', 'visit_center_id' => $visited->id,
+        ]);
+    }
+
+    it('measures the start with the visited center\'s clock, and waits for whoever has not marked with their own', function (): void {
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        // 08:00 of Tijuana is 10:00 in Mexico City: on time where they are.
+        visitStartIn(todayPerson($this->plant), $tijuana, '2026-12-01 08:00');
+        visitStartIn(todayPerson($this->plant), $tijuana, '2026-12-01 08:30');
+        // Nobody knows where they will go: waited for by their own center's clock.
+        todayPerson($this->plant);
+
+        expect(todayAt('2026-12-01 10:40'))->toMatchArray(['expected' => 3, 'arrived' => 2, 'late' => 1, 'notArrived' => 1]);
+    });
+
+    it('reads «Hoy» in the same queries with visits to a center in view', function (): void {
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        foreach (range(1, 5) as $index) {
+            visitStartIn(todayPerson($this->plant), $tijuana, '2026-12-01 08:00');
+        }
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+        $byCenter = PanelScope::of(resolve(WorkCenters::class), resolve(Roster::class), null)->byCenter;
+
+        $this->expectsDatabaseQueryCount(6);
+        expect(resolve(TodayAtWork::class)->of($byCenter)['late'])->toBe(0);
+    });
+});

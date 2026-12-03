@@ -234,6 +234,19 @@ describe('the page', function (): void {
             ->missing('week.days.1.marks.0.visit'));
     })->with([TenantRole::Viewer, TenantRole::Hr]);
 
+    it('measures the lateness of a day started on a visit with the visited center\'s clock (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+        // 08:00 of Tijuana is 10:00 in Mexico City: on time there, two hours late by the base's clock.
+        personMark($this->ana, MarkType::Start, '2026-11-02 10:00', ['visit_center_id' => $offices->id, 'zone_id' => null]);
+        personMark($this->ana, MarkType::Start, '2026-11-03 10:00');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.time', '10:00')
+            ->where('week.days.0.lateMinutes', 0)
+            ->where('week.days.1.lateMinutes', 120));
+    });
+
     it('says what each method proves of the QR and of the place, and a correction says neither', function (MarkMethod $method, array $with, ?string $qr, ?string $location): void {
         $mark = personMark($this->ana, MarkType::Start, '2026-11-02 08:00', $method === MarkMethod::Correction ? [] : ['method' => $method, ...$with]);
 

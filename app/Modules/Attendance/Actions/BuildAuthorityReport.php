@@ -241,6 +241,8 @@ final readonly class BuildAuthorityReport
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // A start on a visit is measured at the visited center's clock (criterio 2.6): their zones, only when there was a visit.
+        $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_merge([], ...array_map(array_values(...), array_values($byPerson))))) : [];
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
             ->whereBetween('week_start', [$weeks[0]->start()->toDateString(), $weeks[1]->start()->toDateString()])
             ->get(['employee_id', 'week_start', 'status', 'digest', 'badge_id'])
@@ -267,7 +269,7 @@ final readonly class BuildAuthorityReport
 
             foreach (self::byWeek($days) as $monday => $days) {
                 $hours = array_map(
-                    fn (int $offset): DayHours => WorkedDay::hours($date = CarbonImmutable::parse($monday)->addDays($offset), $days[$date->toDateString()] ?? [], $schedules->on($id, $date), $tolerance, isset($away[$id][$date->toDateString()])),
+                    fn (int $offset): DayHours => WorkedDay::hours($date = CarbonImmutable::parse($monday)->addDays($offset), $days[$date->toDateString()] ?? [], $schedules->on($id, $date), $tolerance, isset($away[$id][$date->toDateString()]), $visitZones),
                     range(0, 6),
                 );
                 $year = LegalLimits::yearOfWeek(CarbonImmutable::parse($monday));

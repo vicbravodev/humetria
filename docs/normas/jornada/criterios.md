@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.13 · 2 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.14 · 2 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -114,6 +114,20 @@ entrada** del día, cuando pasa de la tolerancia (con la tolerancia exacta no ha
 descuenta minutos, no genera faltas y no cambia lo trabajado ni lo programado. Una marca de entrada sin conexión cuenta para
 el retardo con su hora contada (3.3.1), también mientras está por verificar. Un día de descanso, con una ausencia
 aprobada, sin marca o sin hora de entrada no tiene retardo. La tolerancia es de la empresa porque la ley no la fija.
+
+*Retardo de un día de visita* · Humetría · decisión del dueño, 2026-12-02 · cuando la **primera marca de entrada** del día se
+hizo de visita en un centro habilitado (4.2), el retardo compara la hora local **del centro visitado** contra la hora de
+entrada de su horario: quien vive en la Ciudad de México y entra a las 09:00 de Tijuana en un horario de las 09:00 llega
+puntual, aunque en su centro base fueran las 11:00. Lo decide solo la marca de entrada: si entró en su centro base y salió de
+visita, se mide con el reloj de su base; si el centro visitado tiene la misma zona, no cambia nada; una entrada en un centro
+no habilitado («fuera de su centro», 4.2) sigue sin retardo. Una entrada sin conexión de visita se mide igual, con su hora
+contada (3.3.1). Cada fecha toma la diferencia de horario de ese día, así que el cambio de horario de verano en la frontera
+(Tijuana lo sigue, la Ciudad de México no) mueve la diferencia de dos horas a una. Una entrada que Recursos Humanos agrega
+(5.4) no es de visita y se mide con el reloj de su base. Lo demás no cambia: el día, la semana, las horas y la hora que
+muestran el reporte y Mi semana siguen en la zona del centro base (arriba), así que el día puede decir «11:00» sin retardo,
+y su «De visita en <centro>» lo explica. «Sin llegar» en «Hoy», antes de que haya una marca, se sigue midiendo con el reloj
+del centro base: todavía no se sabe a qué centro irá. *Justificación:* la persona cumple el horario donde está; medirla con
+el reloj de un centro donde no está le cargaría un retardo que no existe.
 
 **2.7 Sin merma salarial** · Norma · transitorio séptimo: la reducción no baja sueldos, salarios ni prestaciones. Para
 el costo en vivo de horas extra, la base del cálculo no cambia por la reducción.
@@ -602,3 +616,7 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
     junto con la tableta.
   - **1.3** (redacción, sin regla nueva): la aceptación se da antes de la primera marca, con la llave o con gafete y PIN, como
     ya dicen 5.1 y la enmienda C. Decía «al vincular su dispositivo», que no era así desde que se acepta al marcar.
+- 2026-12-02 · v0.14 · **2.6** (decisión del dueño, 2026-12-02): el retardo de un día cuya entrada fue de visita en un centro
+  habilitado se mide con el reloj del centro visitado. Antes se medía con el del centro base, y quien vive en la Ciudad de
+  México y llegaba puntual a Tijuana aparecía con dos horas de retardo. Los días, las semanas y las horas siguen en la zona
+  del centro base; «Sin llegar» en «Hoy» sigue con el reloj del centro base.
