@@ -63,6 +63,31 @@ final class WorkedDay
     }
 
     /**
+     * The start agreed for a day begun on a visit to a center on another clock, as lateness reads it there (criterio 2.6), told
+     * at the base's clock in minutes from the day's midnight, past 1440 on the next day: where la línea del día, drawn at the
+     * base's clock, puts it. 09:00 of Tijuana is 660 in Mexico City in winter. Null when nothing moves: the day did not start on
+     * a visit, has no start agreed, or the visited center keeps the base's clock (or its zone is not known).
+     *
+     * @param  list<AttendanceMark>  $marks
+     * @param  array<string, string>  $visitZones  the zone of each visited center, by its id (visitZones())
+     */
+    public static function visitStart(CarbonImmutable $date, array $marks, ?int $start, array $visitZones): ?int
+    {
+        $first = array_find($marks, fn (AttendanceMark $mark): bool => $mark->type === MarkType::Start);
+        $zone = $visitZones[$first->visit_center_id ?? ''] ?? null;
+
+        if ($start === null || $first === null || $zone === null) {
+            return null;
+        }
+
+        $day = $date->toDateString();
+        $due = CarbonImmutable::parse($day, $zone)->setTime(intdiv($start, 60), $start % 60)->setTimezone($first->timezone);
+        $at = $due->hour * 60 + $due->minute + ($due->toDateString() <=> $day) * 1440;
+
+        return $at === $start ? null : $at;
+    }
+
+    /**
      * @param  list<AttendanceMark>  $marks
      * @param  array<string, string>  $visitZones
      */

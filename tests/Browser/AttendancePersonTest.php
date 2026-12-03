@@ -160,6 +160,26 @@ it('says on which center a mark was taken on a visit, in the day under its row (
         ->assertNoJavaScriptErrors();
 });
 
+it('draws the start agreed of a day begun on a visit where it falls at the base\'s clock, and says it at the visited center (criterio 2.6)', function (bool $dark): void {
+    $url = personPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $offices = WorkCenter::factory()->for($tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+    $first = AttendanceMark::query()->orderBy('marked_at')->firstOrFail();
+    // 08:00 of Tijuana is 10:00 (or 09:00 in its summer) in Mexico City: the person started on time there.
+    $wednesday = CarbonImmutable::parse($first->marked_at)->setTimezone('America/Mexico_City')->addDays(2)->startOfDay();
+    $due = CarbonImmutable::parse($wednesday->toDateString(), 'America/Tijuana')->setTime(8, 0);
+    AttendanceMark::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $first->employee_id, 'work_center_id' => $first->work_center_id, 'type' => MarkType::Start,
+        'marked_at' => $due->utc(), 'method' => MarkMethod::QrAndGeofence, 'visit_center_id' => $offices->id, 'zone_id' => null,
+    ]);
+
+    visitPage('attendance/person', $url, $dark)
+        ->assertSee('Entra 08:00 en Oficinas Tijuana')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['light' => false, 'dark' => true]);
+
 /** Abigail, of the panel's company. */
 function abigail(): App\Modules\Organization\Models\Employee
 {

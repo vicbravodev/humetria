@@ -103,6 +103,15 @@ describe('the rows of the week', () => {
         expect(dayRange(day({ marks: [] }))).toBe('Sin marcas');
         expect(plannedStart(day())).toBe('Entra 08:00');
         expect(plannedStart(day({ scheduledStart: null }))).toBeNull();
+        // Begun on a visit to a center on another clock: the start agreed there, at its clock.
+        expect(
+            plannedStart(
+                day({
+                    scheduledStart: 540,
+                    visitStart: { center: 'Oficinas Tijuana', at: 660 },
+                }),
+            ),
+        ).toBe('Entra 09:00 en Oficinas Tijuana');
     });
 });
 

@@ -82,6 +82,21 @@ describe('personTrack', () => {
         });
     });
 
+    it('draws the start agreed of a day begun on a visit where it falls at the base\'s clock, and says it at the visited one (criterio 2.6)', () => {
+        const track = personTrack(
+            day({
+                scheduledStart: 540,
+                visitStart: { center: 'Oficinas Tijuana', at: 660 },
+            }),
+        );
+
+        expect(track).toMatchObject({
+            scheduledStart: 660,
+            scheduledSaid: '09:00 en Oficinas Tijuana',
+        });
+        expect(personTrack(day())).not.toHaveProperty('scheduledSaid');
+    });
+
     it('keeps the labels of a visit short: the table under the line names the center (criterio 6.1)', () => {
         const track = personTrack(
             day({

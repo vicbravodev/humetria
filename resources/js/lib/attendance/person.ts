@@ -5,10 +5,12 @@
  */
 
 import type { TrackDay, TrackMarkKind } from '@/lib/attendance/day-track';
-import { clock } from '@/lib/attendance/day-track';
 import { markName } from '@/lib/attendance/next-step';
+import { visitStartSaid } from '@/lib/attendance/person-start';
 import { nextDate } from '@/lib/attendance/report-add-end';
 import { absenceLabel, dayTitle } from '@/lib/attendance/week-text';
+export { plannedStart } from '@/lib/attendance/person-start';
+
 import type {
     MarkKey,
     MarkPlace,
@@ -35,9 +37,13 @@ const kindOf = (mark: PersonMark): TrackMarkKind => {
     return mark.offline ? 'offline' : 'online';
 };
 
-/** A day of the person as la línea del día: still running when its last mark is not an end and nothing is missing. */
+/**
+ * A day of the person as la línea del día: still running when its last mark is not an end and nothing is missing. Begun on a
+ * visit to a center on another clock, its start agreed is drawn where it falls at the base's clock and said at the visited one.
+ */
 export function personTrack(day: PersonDay): TrackDay {
     const last = day.marks.at(-1);
+    const said = visitStartSaid(day);
 
     return {
         marks: day.marks.map((mark) => ({
@@ -47,7 +53,9 @@ export function personTrack(day: PersonDay): TrackDay {
             label: markName(mark.type),
             type: mark.type,
         })),
-        scheduledStart: day.scheduledStart,
+        scheduledStart:
+            day.visitStart == null ? day.scheduledStart : day.visitStart.at,
+        ...(said === null ? {} : { scheduledSaid: said }),
         tolerance: day.tolerance,
         overtimeMinutes: day.overtimeMinutes,
         overTwelve: day.workedMinutes > TWELVE_HOURS,
@@ -252,15 +260,6 @@ export function dayRange(day: PersonDay): string {
     return last.type === 'end'
         ? `${first.time} – ${last.time}${last.nextDay ? ' (día siguiente)' : ''}`
         : `${first.time} – en curso`;
-}
-
-/** «Entra 08:00» for a day with an agreed start; nothing otherwise. */
-export function plannedStart(
-    day: Pick<PersonDay, 'scheduledStart'>,
-): string | null {
-    return day.scheduledStart === null
-        ? null
-        : `Entra ${clock(day.scheduledStart)}`;
 }
 
 /** The marks of a day with the date each fell on: what RH's correction of one of them asks. */

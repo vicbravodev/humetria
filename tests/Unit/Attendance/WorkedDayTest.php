@@ -236,6 +236,31 @@ describe('in the zone of each work center (design of time zones, §5)', function
             expect($day->lateMinutes)->toBeNull()->and($day->workedMinutes)->toBe(360);
         });
 
+        it('tells the start agreed at the visited center at the base\'s clock, for la línea del día, in winter and in summer', function (string $date, int $at): void {
+            // 09:00 of Tijuana is 11:00 in Mexico City in winter and 10:00 in summer.
+            expect(WorkedDay::visitStart(CarbonImmutable::parse($date), visitDay([[MarkType::Start, "{$date} 09:00", true]]), 540, ['tijuana' => 'America/Tijuana']))->toBe($at);
+        })->with([
+            'winter' => ['2027-01-05', 660],
+            'summer' => ['2027-07-06', 600],
+        ]);
+
+        it('tells a night start agreed at the visit that falls on the base\'s next day past midnight', function (): void {
+            // 22:30 of Tijuana on the 5th is 00:30 of the 6th in Mexico City.
+            expect(WorkedDay::visitStart(CarbonImmutable::parse('2027-01-05'), visitDay([[MarkType::Start, '2027-01-05 22:30', true]]), 22 * 60 + 30, ['tijuana' => 'America/Tijuana']))->toBe(24 * 60 + 30);
+        });
+
+        it('tells no start at the visit when nothing moves: no visit, no start agreed, a center on the base\'s clock or its zone not known', function (): void {
+            $date = CarbonImmutable::parse('2027-01-05');
+            $visit = visitDay([[MarkType::Start, '2027-01-05 09:00', true]]);
+
+            expect(WorkedDay::visitStart($date, visitDay([[MarkType::Start, '2027-01-05 09:00', false]]), 540, ['tijuana' => 'America/Tijuana']))->toBeNull()
+                ->and(WorkedDay::visitStart($date, visitDay([[MarkType::End, '2027-01-05 09:00', true]]), 540, ['tijuana' => 'America/Tijuana']))->toBeNull()
+                ->and(WorkedDay::visitStart($date, $visit, null, ['tijuana' => 'America/Tijuana']))->toBeNull()
+                ->and(WorkedDay::visitStart($date, $visit, 540, ['tijuana' => 'America/Monterrey']))->toBeNull()
+                ->and(WorkedDay::visitStart($date, $visit, 540, []))->toBeNull()
+                ->and(WorkedDay::visitStart($date, [], 540, ['tijuana' => 'America/Tijuana']))->toBeNull();
+        });
+
         it('falls back to the zone of the mark when the visited center\'s is not known', function (): void {
             expect(WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), visitDay([[MarkType::Start, '2027-01-05 09:00', true]]), lateSchedule(), 10)->lateMinutes)->toBe(120);
         });

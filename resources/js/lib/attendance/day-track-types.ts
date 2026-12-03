@@ -15,6 +15,8 @@ export type TrackMark = {
 export type TrackDay = {
     marks: readonly TrackMark[];
     scheduledStart: number | null;
+    /** How the start agreed is said when it is not its own clock: «09:00 en Oficinas Tijuana», a day begun on a visit. */
+    scheduledSaid?: string;
     /** Minutes of tolerance after the scheduled start. */
     tolerance: number;
     overtimeMinutes: number;

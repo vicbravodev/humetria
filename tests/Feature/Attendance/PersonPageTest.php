@@ -247,6 +247,24 @@ describe('the page', function (): void {
             ->where('week.days.1.lateMinutes', 120));
     });
 
+    it('places the start agreed of a day started on a visit at the base\'s clock, with the visited center, for la línea del día (criterio 2.6)', function (): void {
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+        $twin = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Bodega Centro', 'timezone' => 'America/Mexico_City']);
+        // 08:00 of Tijuana is 10:00 in Mexico City: the line, at the base's clock, draws the start agreed there.
+        personMark($this->ana, MarkType::Start, '2026-11-02 10:00', ['visit_center_id' => $offices->id, 'zone_id' => null]);
+        personMark($this->ana, MarkType::Start, '2026-11-03 08:00');
+        personMark($this->ana, MarkType::Start, '2026-11-04 08:00', ['visit_center_id' => $twin->id, 'zone_id' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.scheduledStart', 480)
+            ->where('week.days.0.visitStart', ['center' => 'Oficinas Tijuana', 'at' => 600])
+            ->where('week.days.1.visitStart', null)
+            // A visit to a center on the same clock moves nothing.
+            ->where('week.days.2.visitStart', null)
+            ->where('week.days.5.visitStart', null));
+    });
+
     it('says what each method proves of the QR and of the place, and a correction says neither', function (MarkMethod $method, array $with, ?string $qr, ?string $location): void {
         $mark = personMark($this->ana, MarkType::Start, '2026-11-02 08:00', $method === MarkMethod::Correction ? [] : ['method' => $method, ...$with]);
 

@@ -235,7 +235,7 @@ function scheduleOf(
     return {
         percent,
         tolerance,
-        tip: `Entrada pactada ${clock(day.scheduledStart)}${within}`,
+        tip: `Entrada pactada ${day.scheduledSaid ?? clock(day.scheduledStart)}${within}`,
     };
 }
 

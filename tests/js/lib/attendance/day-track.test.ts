@@ -223,6 +223,24 @@ describe('trackDay marks and words', () => {
         expect(trackDay(day(), window).schedule).toBeNull();
     });
 
+    it('says where the scheduled start was agreed when the day began on a visit, drawn where it falls', () => {
+        const { schedule } = trackDay(
+            day({
+                scheduledStart: at(11),
+                tolerance: 10,
+                scheduledSaid: '09:00 en Oficinas Tijuana',
+            }),
+            window,
+        );
+
+        expect(schedule).toEqual({
+            percent: trackDay(day({ scheduledStart: at(11) }), window).schedule
+                ?.percent,
+            tolerance: expect.any(Number),
+            tip: 'Entrada pactada 09:00 en Oficinas Tijuana · con tolerancia de 10 min',
+        });
+    });
+
     it('says the whole day in one sentence for a screen reader', () => {
         expect(trackDay(day(), window).said).toBe(
             'Entrada 08:00, Salida 12:00, Entrada 13:00, Salida 17:00 (sin conexión)',

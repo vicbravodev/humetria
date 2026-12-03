@@ -40,7 +40,7 @@ final readonly class PersonPages
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
         // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
         // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
-        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage);
+        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true);
         $recent = PersonWeeks::of($person->id, $period, $schedules);
         $agreed = $schedules->on($person->id, $period->end());
         $acceptance = $this->agreements->acceptance($person->id);
@@ -68,6 +68,8 @@ final readonly class PersonPages
                     // The start agreed for the day and the minutes of grace after it: la línea del día marks them.
                     'scheduledStart' => self::start($schedules->on($person->id, $date = $period->start()->addDays($offset)), $date->isoWeekday()),
                     'tolerance' => $tolerance,
+                    // A day begun on a visit to a center on another clock: where that start falls at this clock, and the center.
+                    'visitStart' => self::visitStart($day),
                 ], array_values($view['days']), range(0, 6)),
             ],
             'weeks' => $recent['weeks'],
@@ -101,6 +103,19 @@ final readonly class PersonPages
             'pinChosen' => $badge->pinChosen,
             'lockedUntil' => $badge->lockedUntil?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $day
+     * @return array{center: string, at: int}|null
+     */
+    private static function visitStart(array $day): ?array
+    {
+        $marks = is_array($day['marks'] ?? null) ? $day['marks'] : [];
+        $first = array_find($marks, fn (mixed $mark): bool => is_array($mark) && ($mark['type'] ?? null) === 'start');
+        $center = is_array($first) ? ($first['visit'] ?? null) : null;
+
+        return is_int($day['visitStart'] ?? null) && is_string($center) ? ['center' => $center, 'at' => $day['visitStart']] : null;
     }
 
     private static function start(?AttendanceSchedule $schedule, int $weekday): ?int

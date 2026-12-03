@@ -62,10 +62,13 @@ final class PersonWeek
      * `$words` false leaves out what the person and RH wrote (their reason to dispute, RH's notes, the reason of a correction):
      * whoever only reads the registro on RH's panel learns that it was written, never the words (criterio v0.12, M4).
      *
+     * `$visitStarts` adds to each day, for la línea del día of RH's page, its start agreed at the clock of the center it began a
+     * visit at, told at the week's clock (WorkedDay::visitStart), or null.
+     *
      * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
      * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
      */
-    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true): array
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false): array
     {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
@@ -91,7 +94,8 @@ final class PersonWeek
         foreach (range(0, 6) as $offset) {
             $date = $week->start()->addDays($offset);
             $marks = $byDay[$date->toDateString()] ?? [];
-            $hours[] = $day = WorkedDay::hours($date, $marks, $schedules->on($employeeId, $date), $tolerance, isset($away[$offset]), $visitZones);
+            $schedule = $schedules->on($employeeId, $date);
+            $hours[] = $day = WorkedDay::hours($date, $marks, $schedule, $tolerance, isset($away[$offset]), $visitZones);
 
             $days[] = [
                 'date' => $date->toDateString(),
@@ -105,6 +109,7 @@ final class PersonWeek
                 'absence' => $away[$offset] ?? null,
                 // Whether a mark is asked of this day (criterio 5.2) and it is still missing; a rest day, a holiday, a day away or one not over is not.
                 ...$completeness->day($offset),
+                ...$visitStarts ? ['visitStart' => WorkedDay::visitStart($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $visitZones)] : [],
             ];
         }
 

@@ -47,6 +47,11 @@ export type PersonDay = Omit<WeekDay, 'marks'> & {
     scheduledStart: number | null;
     /** Minutes of grace after it. */
     tolerance: number;
+    /**
+     * A day begun on a visit to a center on another clock (criterio 2.6): the center, and where its start agreed falls at this
+     * page's clock (`at`, minutes from midnight; past 1440 on the next day). Null otherwise.
+     */
+    visitStart?: { center: string; at: number } | null;
 };
 
 /** One of the person's last eight weeks: its days for the ribbon, its hours, what is left to resolve and their answer. */
