@@ -358,6 +358,24 @@ it('opens «Mis avisos» inside the screen of a phone, with room at both sides',
 });
 
 /**
+ * Where each of these parts ends against the screen of the phone, above the tab bar: «ok» when every part sits whole
+ * between the top of the window and the bar, with the page not scrolled; otherwise what does not.
+ */
+function aboveTabBar(string ...$parts): string
+{
+    $wanted = json_encode($parts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+    return <<<JS
+        () => new Promise((resolve) => requestAnimationFrame(() => {
+            const bar = document.querySelector('nav[aria-label="Menú principal"]').getBoundingClientRect().top;
+            const find = (text) => Array.from(document.querySelectorAll('article p, article button, article textarea, article label')).filter((element) => element.textContent.trim() === text || element.getAttribute('aria-label') === text).at(-1);
+            const wrong = {$wanted}.filter((text) => { const box = find(text)?.getBoundingClientRect(); return box === undefined || box.top < 0 || box.bottom > bar; });
+            resolve(window.scrollY === 0 && wrong.length === 0 ? 'ok' : JSON.stringify({ scrollY: window.scrollY, bar, wrong }));
+        }))
+        JS;
+}
+
+/**
  * Ana's conversation with enough messages to scroll its list, the newest a question.
  *
  * @param  array<string, mixed>  $attributes
@@ -385,4 +403,31 @@ it('lets the keyboard scroll a conversation too long for its box', function (): 
 
     visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
         ->assertScript("() => { const list = document.querySelector('[aria-label=\"Mensajes\"]'); return list.tabIndex === 0 && list.scrollHeight > list.clientHeight; }", true);
+});
+
+it('shows on a phone the newest message and the box to answer as the conversation opens, above the tab bar', function (int $height): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = longConversation();
+
+    resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, $height)
+        ->assertScript(aboveTabBar('¿Me pueden llamar mañana?', 'Escribe un mensaje', 'Enviar mensaje', 'Adjuntar archivo'), 'ok');
+})->with([812, 667]);
+
+it('shows on a phone the newest message and «Retomar conversación» once the 24 h ran out, above the tab bar', function (int $height): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = longConversation(['last_inbound_at' => now()->subDays(4)]);
+
+    resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, $height)
+        ->assertScript(aboveTabBar('¿Me pueden llamar mañana?', 'Retomar conversación'), 'ok');
+})->with([812, 667]);
+
+it('keeps «Mis avisos» on the list of a phone', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    longConversation();
+
+    resizeTo(visitPage('conversations/index', '/admin/conversations', mobile: true), 375, 667)
+        ->assertScript("() => Array.from(document.querySelectorAll('button')).find((button) => button.textContent.includes('Mis avisos'))?.checkVisibility() ?? false", true);
 });

@@ -46,7 +46,7 @@ export default function MessageList({
     }, [messages.data.length]);
 
     return (
-        <div className="relative">
+        <div className="relative flex min-h-0 flex-1 flex-col lg:block lg:flex-none">
             <div
                 ref={list}
                 // Read with the keyboard too: the arrows scroll it once it has the focus.
@@ -56,7 +56,7 @@ export default function MessageList({
                 onScroll={onScroll}
                 onLoad={onGrow}
                 onLoadedMetadata={onGrow}
-                className="flex h-[min(60vh,560px)] flex-col gap-3 overflow-y-auto bg-muted px-4 py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6"
+                className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted px-4 py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6 lg:h-[min(60vh,560px)] lg:flex-none"
             >
                 {messages.data.length < messages.total && (
                     <Button

@@ -29,7 +29,7 @@ export default function ConversationRefused({
         });
 
     return (
-        <div className="flex flex-col gap-3 border-t px-4 py-4 md:px-6">
+        <div className="flex shrink-0 flex-col gap-3 border-t px-4 py-4 md:px-6">
             {draft.trim() !== '' && (
                 <Textarea
                     readOnly
