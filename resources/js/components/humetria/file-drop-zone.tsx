@@ -41,7 +41,7 @@ function looks(
 
 /**
  * What it shows: on the wide zone, its icon in a square beside the title and the hint (or the names chosen); on a tile,
- * the icon over the title and the hint; on a button, the icon and the title.
+ * the icon over the title and the hint; on a button, the icon and the title (on a phone, the outline one only its icon).
  */
 function face(
     look: Look,
@@ -62,7 +62,12 @@ function face(
                     aria-hidden
                     className={cn(look === 'tile' && 'size-6 text-primary')}
                 />
-                {title}
+                {/* Beside the main action on a phone, the outline button is its icon alone; its name stays for screen readers. */}
+                {look === 'outline' ? (
+                    <span className="max-sm:sr-only">{title}</span>
+                ) : (
+                    title
+                )}
                 {hint !== undefined && look === 'tile' && (
                     <span className="text-meta font-normal text-muted-foreground">
                         {hint}

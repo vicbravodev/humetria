@@ -367,7 +367,7 @@ it('puts «Adjuntar archivo» as a quiet button beside «Enviar mensaje», which
             JS, 'true,true,false');
 });
 
-it('keeps «Enviar mensaje» at the right edge of the box on a phone, under «Adjuntar archivo»', function (): void {
+it('keeps «Enviar mensaje» at the right edge of the box on a phone', function (): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
     $conversation = inboxConversation();
@@ -395,20 +395,49 @@ it('opens «Mis avisos» inside the screen of a phone, with room at both sides',
 });
 
 /**
- * Where each of these parts ends against the screen of the phone, above the tab bar: «ok» when every part sits whole
- * between the top of the window and the bar, with the page not scrolled; otherwise what does not.
+ * Whether each of these parts of the conversation is seen whole: inside every box that clips or scrolls it (the list of
+ * messages, the conversation's card), under the top bar and above the tab bar. With `$scroll`, each may first be scrolled
+ * into view, as a person would; without it, they must all be seen as the page opens. «ok», or what is not seen and where.
+ * A message is named by its text and counts as its whole bubble.
  */
-function aboveTabBar(string ...$parts): string
+function seenOnPhone(bool $scroll, string ...$parts): string
 {
     $wanted = json_encode($parts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    $scrolls = $scroll ? 'true' : 'false';
 
     return <<<JS
-        () => new Promise((resolve) => requestAnimationFrame(() => {
-            const bar = document.querySelector('nav[aria-label="Menú principal"]').getBoundingClientRect().top;
-            const find = (text) => Array.from(document.querySelectorAll('article p, article button, article textarea, article label')).filter((element) => element.textContent.trim() === text || element.getAttribute('aria-label') === text).at(-1);
-            const wrong = {$wanted}.filter((text) => { const box = find(text)?.getBoundingClientRect(); return box === undefined || box.top < 0 || box.bottom > bar; });
-            resolve(window.scrollY === 0 && wrong.length === 0 ? 'ok' : JSON.stringify({ scrollY: window.scrollY, bar, wrong }));
-        }))
+        async () => {
+            const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const find = (text) => {
+                const element = Array.from(document.querySelectorAll('article p, article button, article textarea, article label')).filter((candidate) => candidate.textContent.trim() === text || candidate.getAttribute('aria-label') === text).at(-1);
+                return element?.closest('li') ?? element;
+            };
+            const seen = (element) => {
+                const box = element.getBoundingClientRect();
+                let top = document.querySelector('[data-slot="app-topbar"]')?.getBoundingClientRect().bottom ?? 0;
+                const bar = document.querySelector('nav[aria-label="Menú principal"]');
+                let bottom = bar?.checkVisibility() ? bar.getBoundingClientRect().top : window.innerHeight;
+                let left = 0;
+                let right = window.innerWidth;
+                for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+                    const style = getComputedStyle(parent);
+                    if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+                        const clip = parent.getBoundingClientRect();
+                        top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom); left = Math.max(left, clip.left); right = Math.min(right, clip.right);
+                    }
+                }
+                return box.height > 0 && box.top >= top - 1 && box.bottom <= bottom + 1 && box.left >= left - 1 && box.right <= right + 1 || [Math.round(box.top), Math.round(box.bottom), Math.round(top), Math.round(bottom)].join();
+            };
+            const unseen = {};
+            for (const text of {$wanted}) {
+                const element = find(text);
+                if (element === undefined) { unseen[text] = 'missing'; continue; }
+                if ({$scrolls}) { element.scrollIntoView({ block: 'nearest' }); await frame(); }
+                const result = seen(element);
+                if (result !== true) unseen[text] = result;
+            }
+            return Object.keys(unseen).length === 0 ? 'ok' : JSON.stringify(unseen);
+        }
         JS;
 }
 
@@ -448,17 +477,42 @@ it('shows on a phone the newest message and the box to answer as the conversatio
     $conversation = longConversation();
 
     resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, $height)
-        ->assertScript(aboveTabBar('¿Me pueden llamar mañana?', 'Escribe un mensaje', 'Enviar mensaje', 'Adjuntar archivo'), 'ok');
+        ->assertScript(seenOnPhone(false, '¿Me pueden llamar mañana?', 'Escribe un mensaje', 'Enviar mensaje', 'Adjuntar archivo'), 'ok');
 })->with([812, 667]);
 
-it('shows on a phone the newest message and «Retomar conversación» once the 24 h ran out, above the tab bar', function (int $height): void {
+it('shows on a phone the newest message once the 24 h ran out, and «Retomar conversación» within reach', function (int $height): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
     $conversation = longConversation(['last_inbound_at' => now()->subDays(4)]);
 
     resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, $height)
-        ->assertScript(aboveTabBar('¿Me pueden llamar mañana?', 'Retomar conversación'), 'ok');
+        ->assertScript(seenOnPhone(false, '¿Me pueden llamar mañana?'), 'ok')
+        ->assertScript(seenOnPhone(true, 'Retomar conversación', '¿Me pueden llamar mañana?'), 'ok');
 })->with([812, 667]);
+
+it('keeps within reach on a phone what was written when the 24 h ran out, the newest message and «Retomar conversación»', function (int $height): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = longConversation();
+
+    $page = resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, $height)
+        ->type('[aria-label="Escribe un mensaje"]', 'Le mando la cotización hoy, con el desglose por planta y los plazos de la Guía III.');
+    $conversation->forceFill(['last_inbound_at' => now()->subDays(2)])->save();
+
+    $page->assertScript("() => { Array.from(document.querySelectorAll('article button')).find((button) => button.textContent.includes('Enviar mensaje'))?.click(); return true; }", true)
+        ->waitForText('solo puedes retomar con una plantilla')
+        ->assertScript(seenOnPhone(false, '¿Me pueden llamar mañana?'), 'ok')
+        ->assertScript(seenOnPhone(true, 'Lo que escribiste, sin enviar', 'Retomar conversación', '¿Me pueden llamar mañana?'), 'ok');
+})->with([812, 667]);
+
+it('keeps everything within reach on a phone held sideways', function (int $width, int $height): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = longConversation();
+
+    resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), $width, $height)
+        ->assertScript(seenOnPhone(true, '¿Me pueden llamar mañana?', 'Escribe un mensaje', 'Adjuntar archivo', 'Enviar mensaje'), 'ok');
+})->with([[667, 375], [844, 390]]);
 
 it('keeps «Mis avisos» on the list of a phone', function (): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
