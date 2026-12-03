@@ -10,6 +10,7 @@ export default function MessageBubble({ message }: { message: MessageRow }) {
 
     return (
         <li
+            data-message={message.id}
             className={cn(
                 'flex max-w-[min(420px,85%)] flex-col gap-1.5 rounded-xl px-4 py-3 text-sm',
                 outbound ? 'self-end bg-accent' : 'self-start card',

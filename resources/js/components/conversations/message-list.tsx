@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react';
 import { ArrowDown } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
 import MessageBubble from '@/components/conversations/message-bubble';
 import { Button } from '@/components/ui/button';
+import { useMessageAnchor } from '@/hooks/use-message-anchor';
 import { useStickToBottom } from '@/hooks/use-stick-to-bottom';
 import { byDay, olderBatches } from '@/lib/conversations';
 import type { MessageRow, Paginated } from '@/types';
@@ -25,25 +26,15 @@ export default function MessageList({
         list,
         `${conversationId}:${messages.data.length}:${newest?.id ?? ''}:${newest?.status ?? ''}`,
     );
-    // How far from the end the list was when the older ones were asked: once they are on top, the same messages stay in view.
-    const fromEnd = useRef<number | null>(null);
+    const { hold, release } = useMessageAnchor(list, messages.data);
     const older = () => {
-        const element = list.current;
-        fromEnd.current =
-            element === null ? null : element.scrollHeight - element.scrollTop;
+        hold();
         router.reload({
             only: ['messages'],
             data: { older: olderBatches(messages.data.length) },
+            onFinish: release,
         });
     };
-    useLayoutEffect(() => {
-        const element = list.current;
-
-        if (element !== null && fromEnd.current !== null) {
-            element.scrollTop = element.scrollHeight - fromEnd.current;
-            fromEnd.current = null;
-        }
-    }, [messages.data.length]);
 
     return (
         <div className="relative flex min-h-0 flex-1 flex-col lg:block lg:flex-none">

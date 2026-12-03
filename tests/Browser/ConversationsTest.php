@@ -267,6 +267,30 @@ it('keeps in view the message that was at the top when the older ones come', fun
             JS, true);
 });
 
+it('keeps in view the message that was at the top when a new one arrives before the older ones', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    foreach (range(1, 60) as $number) {
+        ConversationMessage::factory()->for($conversation)->create(['body' => "Mensaje número {$number}", 'occurred_at' => now()->subMinutes(120 - $number)]);
+    }
+
+    $top = "Array.from(document.querySelectorAll('article li p')).find((text) => text.textContent === 'Mensaje número 12').getBoundingClientRect().top - document.querySelector('article .overflow-y-auto').getBoundingClientRect().top";
+    $page = visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        // The older ones wait until the test lets them go, so the refresh brings the new message first.
+        ->assertScript("() => { const open = XMLHttpRequest.prototype.open; const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.open = function (method, url, ...rest) { this.held = String(url).includes('older='); return open.call(this, method, url, ...rest); }; XMLHttpRequest.prototype.send = function (...args) { if (this.held) { window.release = () => send.apply(this, args); return; } return send.apply(this, args); }; return true; }", true)
+        ->assertScript("() => { const list = document.querySelector('article .overflow-y-auto'); list.scrollTop = 0; return new Promise((resolve) => requestAnimationFrame(() => { window.before = {$top}; resolve(true); })); }", true)
+        ->click('Ver mensajes anteriores');
+
+    ConversationMessage::factory()->for($conversation)->create(['body' => 'Ya les escribí al correo.', 'occurred_at' => now()]);
+
+    $page->waitForText('Ya les escribí al correo.')
+        ->assertScript('() => { window.release(); return true; }', true)
+        ->waitForText('Mensaje número 10')
+        ->assertScript("() => new Promise((resolve) => requestAnimationFrame(() => resolve(Math.abs(({$top}) - window.before) < 2 || [{$top}, window.before].join())))", true);
+});
+
 it('fits the inbox at every width, the list beside the conversation from 1024 px', function (int $width): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
