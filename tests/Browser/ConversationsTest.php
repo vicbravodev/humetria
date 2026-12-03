@@ -397,7 +397,8 @@ it('opens «Mis avisos» inside the screen of a phone, with room at both sides',
 /**
  * Whether each of these parts of the conversation is seen whole: inside every box that clips or scrolls it (the list of
  * messages, the conversation's card), under the top bar and above the tab bar. With `$scroll`, each may first be scrolled
- * into view, as a person would; without it, they must all be seen as the page opens. «ok», or what is not seen and where.
+ * into view, as a person would: by the page or a box that scrolls, never by one that only clips. Without it, they must
+ * all be seen as the page opens, the page not scrolled. «ok», or what is not seen and where.
  * A message is named by its text and counts as its whole bubble.
  */
 function seenOnPhone(bool $scroll, string ...$parts): string
@@ -428,11 +429,22 @@ function seenOnPhone(bool $scroll, string ...$parts): string
                 }
                 return box.height > 0 && box.top >= top - 1 && box.bottom <= bottom + 1 && box.left >= left - 1 && box.right <= right + 1 || [Math.round(box.top), Math.round(box.bottom), Math.round(top), Math.round(bottom)].join();
             };
+            // A person scrolls the page and the boxes that scroll; a box that only clips cannot be scrolled by hand.
+            const scrolledByScript = (element) => {
+                for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+                    const style = getComputedStyle(parent);
+                    const clips = (overflow) => overflow === 'hidden' || overflow === 'clip';
+                    if ((clips(style.overflowY) && parent.scrollTop !== 0) || (clips(style.overflowX) && parent.scrollLeft !== 0)) return true;
+                }
+                return false;
+            };
             const unseen = {};
+            if (!{$scrolls} && window.scrollY !== 0) return JSON.stringify({ page: 'scrolled ' + window.scrollY });
             for (const text of {$wanted}) {
                 const element = find(text);
                 if (element === undefined) { unseen[text] = 'missing'; continue; }
                 if ({$scrolls}) { element.scrollIntoView({ block: 'nearest' }); await frame(); }
+                if ({$scrolls} && scrolledByScript(element)) { unseen[text] = 'only by scrolling a box that clips'; continue; }
                 const result = seen(element);
                 if (result !== true) unseen[text] = result;
             }
@@ -480,15 +492,15 @@ it('shows on a phone the newest message and the box to answer as the conversatio
         ->assertScript(seenOnPhone(false, '¿Me pueden llamar mañana?', 'Escribe un mensaje', 'Enviar mensaje', 'Adjuntar archivo'), 'ok');
 })->with([812, 667]);
 
-it('shows on a phone the newest message once the 24 h ran out, and «Retomar conversación» within reach', function (int $height): void {
+it('shows on a phone the newest message once the 24 h ran out, and «Retomar conversación» without scrolling on a tall one', function (int $height, bool $scroll): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
     $conversation = longConversation(['last_inbound_at' => now()->subDays(4)]);
 
     resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, $height)
         ->assertScript(seenOnPhone(false, '¿Me pueden llamar mañana?'), 'ok')
-        ->assertScript(seenOnPhone(true, 'Retomar conversación', '¿Me pueden llamar mañana?'), 'ok');
-})->with([812, 667]);
+        ->assertScript(seenOnPhone($scroll, 'Retomar conversación', '¿Me pueden llamar mañana?'), 'ok');
+})->with(['375x812, all at once' => [812, false], '375x667, «Retomar» by scrolling' => [667, true]]);
 
 it('keeps within reach on a phone what was written when the 24 h ran out, the newest message and «Retomar conversación»', function (int $height): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
@@ -505,12 +517,13 @@ it('keeps within reach on a phone what was written when the 24 h ran out, the ne
         ->assertScript(seenOnPhone(true, 'Lo que escribiste, sin enviar', 'Retomar conversación', '¿Me pueden llamar mañana?'), 'ok');
 })->with([812, 667]);
 
-it('keeps everything within reach on a phone held sideways', function (int $width, int $height): void {
+it('opens a phone held sideways at the newest message, with everything within reach', function (int $width, int $height): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
     $conversation = longConversation();
 
     resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), $width, $height)
+        ->assertScript("() => { const list = document.querySelector('[aria-label=\"Mensajes\"]'); return window.scrollY === 0 && list.scrollHeight - list.scrollTop - list.clientHeight <= 1; }", true)
         ->assertScript(seenOnPhone(true, '¿Me pueden llamar mañana?', 'Escribe un mensaje', 'Adjuntar archivo', 'Enviar mensaje'), 'ok');
 })->with([[667, 375], [844, 390]]);
 
