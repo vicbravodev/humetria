@@ -109,6 +109,7 @@ const INWARD_FOCUS = [
     'components/assistant/humi-history-list.tsx' => 'A conversation of Humi\'s history and its «Borrar», which fill their row inside the scrolling history.',
     'components/attendance/zone-place-search.tsx' => 'A result of the search of places, inside its scrolling list.',
     'components/compensation/scenario-start-row.tsx' => 'A row that fills the card of the ways to start a scenario.',
+    'components/conversations/message-list.tsx' => 'The messages of a conversation, a region that scrolls and fills its card edge to edge, which clips its corners.',
     'components/demos/demo-request-item.tsx' => 'A row that fills the card of the demo requests.',
     'components/expenses/portal-lines-field.tsx' => '«Agregar concepto», a row that fills the card of the lines of a request, which clips its corners.',
     'components/expenses/team-request-card.tsx' => 'A request of the team, a button that fills its card, which clips its corners.',
