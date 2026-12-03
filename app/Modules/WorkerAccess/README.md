@@ -10,6 +10,11 @@ es una herramienta del catálogo.
   `registered_via` (`issued_link`, `session`) y `revoked_reason` (`reissued`, `revoked_by_hr`, `not_me`, `left_company`).
 - `worker_device_keys`: la llave del dispositivo de la app (plan B de las marcas sin conexión): solo su llave pública (SPKI),
   nunca a una página, un log ni la bitácora. `revoked_reason` (`reissued`, `not_me`, `replaced`, `left_company`).
+- `worker_badges`: el gafete de quien marca en la tableta del centro sin teléfono (criterio 5.5). Solo el SHA-256 del código
+  (12 caracteres de Crockford base32, normalizado: sin guiones, mayúsculas, O→0, I/L→1) y el bcrypt del PIN de seis números,
+  que la persona elige y RH nunca ve; `failed_attempts`, `locked_until` (cinco PIN equivocados, 15 min) y `revoked_reason`
+  (`reissued`, `revoked_by_hr`, `left_company`). A lo más uno en uso por persona (índice único parcial). El código y el PIN nunca
+  van a una página (salvo el código una vez, al emitirlo), un log ni la bitácora.
 - `worker_access_links`: enlaces de un solo uso. Solo el hash del token; `issued` (RH, 48 h, permite crear una llave) o
   `requested` (la persona, 30 min, solo abre sesión). Un UPDATE condicional lo gasta una vez.
 - `worker_access_states`: una fila por persona con `valid_after`; toda sesión abierta antes deja de valer.
@@ -165,6 +170,12 @@ y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitác
 - `DeviceKeySignatures`: `passId($pass)` lee el id de un pase de la empresa actual sin mirar vigencia ni revocación (Attendance lo
   necesita para armar el reto) y `verify($expected, $signature, $pass, $ticketIssuedAt)` dice qué llave del dispositivo firmó
   (`DeviceSigned`, con `revokedAt` con la misma regla contra el boleto); solo lee.
+- `WorkerBadges`: el gafete de la tableta del centro. `issue` (repone el que había en uso), `revoke`, `clearPin` (los llama
+  Attendance con su revisión de 5.4 y su bitácora), `verify(code, pin)` y `choosePin(code, pin)` (solo mientras no tiene PIN),
+  `stillValid(badgeId)` (cada paso de la tableta después del PIN), `summaries` (lo que ve RH: desde cuándo, PIN elegido, bloqueo;
+  nunca el código) y `count`. Toda falla de `verify` y `choosePin` (gafete desconocido, PIN equivocado, bloqueado, revocado, sin
+  PIN, persona dada de baja) da el mismo null, con el mismo costo de bcrypt; el intento se cuenta antes de comparar, bajo un
+  `lockForUpdate`. Evento `BadgeLocked(employeeId, badgeId)` tras el commit (Attendance lo lleva a la bitácora).
 - Evento `WorkerAccessRevoked(employeeId, reason, ?credentialId)`: se le quitó el acceso a la persona sin tener su teléfono en la mano.
   Lo dispara, después del commit y solo si algo cambió, `RevokeCredential` (`revoked_by_hr`, con el id de la llave), `ReissueAccess`
   (`reissued`), `DisownKey` (`not_me`, con el id) y `RevokeOnDeactivation` (`left_company`, aunque no tuviera llaves: sus sesiones
