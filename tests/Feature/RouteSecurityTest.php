@@ -101,6 +101,7 @@ function publicRouteNames(): array
         'sso.discover', // guest: finds the company whose proven domain is the one after the @ of a work email and sends there; the same generic refusal when none has it or SSO is not available; throttled per address
         'company.login', // guest: the sign-in of the company in the address, with its brand (M4); a GET only, its form posts to the general login.store (same throttles and answers, nothing says who belongs to the company); the same 404 for a company that does not exist, or that a person suspended or archived; noindex, no SSR; whoever is signed in is sent into the company
         'report.shared', // guest: a report from a temporary link (48 h at most, revocable); the token is the credential; throttled
+        'report.shared.print', // guest: the printed document of the same report, under the same link, expiry, revocation and throttle; the same 404 when it opens nothing; never indexed nor cached
         'careers.index', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales; el slug de la empresa no es credencial; una empresa desconocida, bloqueada o sin Reclutamiento da el mismo 404; throttled por una huella de la dirección
         'careers.show', // guest: Página pública de vacantes de la empresa, sin sesión ni datos personales: una vacante abierta y pública; cerrada, en pausa o en borrador da 410; interna o ajena, 404; throttled por una huella de la dirección
         'careers.apply', // guest: Postulación sin cuenta: boleto firmado, trampa para bots y tope por dirección; sin sesión ni cookies; una vacante cerrada o en pausa da 410, una que nunca se publicó, 404
@@ -119,6 +120,7 @@ function publicRouteNames(): array
         'careers.status.offers.decline', // guest: el candidato de la cookie declina esa oferta, sin motivo; una ajena da 404; desde este sitio
         'careers.status.link', // guest: pedir un enlace nuevo por correo: la misma respuesta exista o no el correo; throttled por dirección y por correo; desde este sitio
         'compensation.report.shared', // guest: the report of a contract scenario from a temporary link (7 days at most, revocable); groups under the minimum folded into Otros, no annex, nobody named; the token is the credential; throttled
+        'compensation.report.shared.print', // guest: the printed document of the same report, under the same link, expiry, revocation and throttle, the same groups folded and nobody named; the same 404 when it opens nothing; never indexed nor cached
         'surveys.respond.show', // guest: la persona abre una encuesta de su empresa desde su correo; el token del enlace es la credencial y sirve una vez; abrirla no gasta el enlace (los filtros de correo abren los enlaces); throttle por enlace y por dirección; no-store y sin referrer
         'surveys.respond.submit', // guest: la misma encuesta: el token del enlace es la credencial y sirve una vez; bajo el candado de la aplicación y de la invitación, que solo registra «ya contestó»; quién contesta lo pone la invitación, nunca la persona; throttle por enlace y por dirección
         'surveys.open.show', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; sin cuenta, el token es la credencial; las preguntas solo viajan mientras toma respuestas; no-store y sin referrer
@@ -256,7 +258,9 @@ function credentialAddresses(): array
         'workers.show' => 'la página de trabajadores de la empresa: un enlace de toda la empresa, rotable, sin nada de nadie',
         'workers.center' => 'la misma página, por centro',
         'report.shared' => 'un reporte de RH compartido por 48 h como máximo, revocable',
+        'report.shared.print' => 'el mismo reporte compartido, impreso: el mismo enlace, vencimiento y revocación',
         'compensation.report.shared' => 'un escenario de compensación compartido por 7 días como máximo, revocable',
+        'compensation.report.shared.print' => 'el mismo escenario compartido, impreso: el mismo enlace, vencimiento y revocación',
         'password.reset' => 'restablecer la contraseña de una cuenta del panel: el token de Fortify es de un solo uso y vence',
         'invitations.show' => 'la invitación de un miembro del panel: un solo uso',
         'invitations.accept' => 'la misma invitación: se acepta una vez',

@@ -36,11 +36,13 @@ Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/route', [TeleworkC
 // What an inspector would ask for today in a center, and its dossier (board V3-Inspeccion).
 Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/inspection', [TeleworkController::class, 'inspection'])->where('tenant', $notReserved)->name('tenant.telework.inspection');
 Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/dossier', [DossierController::class, 'show'])->where('tenant', $notReserved)->name('tenant.telework.dossier');
+Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/dossier/print', [DossierController::class, 'print'])->where('tenant', $notReserved)->name('tenant.telework.dossier.print');
 
 // «¿Te aplica?» (board V2-Aplica): whether someone of the center works away from it more than 40 % of their time.
 Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/applies', [ApplicabilityController::class, 'show'])->where('tenant', $notReserved)->name('tenant.telework.applies.show');
 // Where it does not apply, the certificate to print (decisión D6: a page, never a PDF).
 Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/certificate', [CertificateController::class, 'show'])->where('tenant', $notReserved)->name('tenant.telework.certificate');
+Route::get('admin/{tenant:slug}/telework/centers/{workCenter}/certificate/print', [CertificateController::class, 'print'])->where('tenant', $notReserved)->name('tenant.telework.certificate.print');
 Route::put('admin/{tenant:slug}/telework/centers/{workCenter}/applies', [ApplicabilityController::class, 'update'])->where('tenant', $notReserved)->name('tenant.telework.applies.update');
 
 Route::get('admin/{tenant:slug}/telework/settings', [TeleworkSettingsController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.telework.settings.edit');
@@ -106,6 +108,7 @@ Route::post('admin/{tenant:slug}/telework/visit-authorizations/{authorization}/c
 Route::get('admin/{tenant:slug}/telework/documents', [DocumentController::class, 'index'])->where('tenant', $notReserved)->name('tenant.telework.documents.index');
 Route::post('admin/{tenant:slug}/telework/documents', [DocumentController::class, 'store'])->where('tenant', $notReserved)->name('tenant.telework.documents.store');
 Route::get('admin/{tenant:slug}/telework/documents/{document}/file', [DocumentController::class, 'file'])->where('tenant', $notReserved)->name('tenant.telework.documents.file');
+Route::get('admin/{tenant:slug}/telework/documents/{document}/print', [DocumentController::class, 'print'])->where('tenant', $notReserved)->name('tenant.telework.documents.print');
 
 // Who confirmed a document: the list (RH and the assigned Comisión), the paper acknowledgements RH records in bulk and a
 // Comisión member's own confirmation. Nothing is deleted or edited: a confirmation, once given, stays.

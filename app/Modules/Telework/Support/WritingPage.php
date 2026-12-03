@@ -91,7 +91,7 @@ final readonly class WritingPage
     /**
      * A written version as people read it: whose it is, its number, its day and its sections.
      *
-     * @return array<string, mixed>
+     * @return array{title: string, company: string, owner: string, center: string|null, version: int, publishedOn: string, sections: array<array{heading: string, text: string}>}
      */
     public function document(TeleworkDocument $document): array
     {
@@ -101,6 +101,7 @@ final readonly class WritingPage
             'title' => $this->templates->template($document->kind)?->title() ?? $document->kind->label(),
             'company' => $this->companies->current()->tradeName,
             'owner' => $this->companies->current()->tradeName.($center === null ? '' : " · {$center->name}"),
+            'center' => $center?->name,
             'version' => $document->version,
             'publishedOn' => $this->day($document->created_at),
             'sections' => array_map(fn (array $section): array => ['heading' => $section['heading'], 'text' => $section['text']], $document->body ?? []),

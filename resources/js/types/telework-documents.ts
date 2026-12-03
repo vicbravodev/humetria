@@ -72,6 +72,8 @@ export type WrittenDocument = {
     company: string;
     /** "Autopartes Demo · Planta Querétaro". */
     owner: string;
+    /** The center it belongs to; null when the center is no longer listed. */
+    center: string | null;
     version: number;
     /** "12 oct 2026". */
     publishedOn: string;

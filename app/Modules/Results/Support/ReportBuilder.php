@@ -31,7 +31,7 @@ final readonly class ReportBuilder
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{center: array{legalName: string, rfc: string, name: string, address: string, mainActivity: string}, guide: string, itemCount: int, period: string, issuedOn: string, participation: array{invited: int, answered: int}, method: string, minGroup: int, objective: string, activities: string, conclusions: string|null, recommendations: string|null, responsible: array{name: string, license: string|null}|null, complete: bool, results: array<string, mixed>, areas: array{visible: list<array<string, mixed>>, hidden: int}, intervention: array{state: string, program: ProgramOutline|null}}
      */
     public function build(CampaignRecord $campaign, string $guide): array
     {

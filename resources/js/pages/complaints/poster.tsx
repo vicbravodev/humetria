@@ -13,13 +13,14 @@ const TIPS = [
     'Quien escanea no necesita cuenta y puede contar lo que pasó sin dar su nombre.',
 ];
 
-/** «Carteles para imprimir», el de quejas (board V4-Carteles): one letter sheet for all the centers, printed with CSS. */
+/** «Carteles para imprimir», el de quejas (board V4-Carteles): one letter sheet for all the centers; its printed sheet opens apart. */
 export default function Poster({
     company,
     shortUrl,
     qr,
     resolveWithinDays,
     paused,
+    printUrl,
 }: {
     company: string;
     url: string;
@@ -27,6 +28,8 @@ export default function Poster({
     qr: string;
     resolveWithinDays: number;
     paused: boolean;
+    /** Its printed sheet, in a tab of its own. */
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -49,7 +52,10 @@ export default function Poster({
                             title="Cartel para imprimir"
                             description="El mismo para todos tus centros, siempre en claro para imprimir bien en blanco y negro."
                         />
-                        <PrintButton label="Imprimir el cartel" />
+                        <PrintButton
+                            label="Imprimir el cartel"
+                            href={printUrl}
+                        />
                         {paused && (
                             <Notice>
                                 <strong>El canal está en pausa.</strong> Quien

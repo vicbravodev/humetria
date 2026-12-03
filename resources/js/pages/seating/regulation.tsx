@@ -14,11 +14,14 @@ export default function SeatingRegulation({
     regulation,
     notice,
     canManage,
+    printUrl,
 }: {
     workCenter: { id: string; name: string };
     regulation: RegulationRecord | null;
     notice: string;
     canManage: boolean;
+    /** The address of its printed document; null while there is no regulation. */
+    printUrl: string | null;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -36,7 +39,9 @@ export default function SeatingRegulation({
                     description="Lo que dice sobre trabajar de pie: factores de riesgo, pausas y dónde están los asientos."
                     facts={[{ icon: Factory, text: workCenter.name }]}
                 >
-                    {regulation !== null && <PrintButton variant="outline" />}
+                    {printUrl !== null && (
+                        <PrintButton variant="outline" href={printUrl} />
+                    )}
                 </PageHeader>
                 <RegulationNotice text={notice} />
                 {regulation === null ? (

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Seating\Http\Controllers;
 
+use App\Actions\RecordAudit;
 use App\Http\Controllers\Controller;
 use App\Modules\Seating\Actions\AdvanceRegulation;
 use App\Modules\Seating\Actions\DraftRegulation;
@@ -13,9 +14,12 @@ use App\Modules\Seating\Models\InternalRegulation;
 use App\Modules\Seating\Support\CenterAccess;
 use App\Modules\Seating\Support\RegulationPages;
 use App\Modules\Seating\Support\SeatingFiles;
+use App\Support\PrintedDocument;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -33,6 +37,20 @@ final class RegulationController extends Controller
         $center = $access->find($request, $workCenter);
 
         return Inertia::render('seating/regulation', $pages->show($tenant, $center));
+    }
+
+    /** The regulation as its printed document, whole: it names no person, so not who printed it either. */
+    public function print(Request $request, mixed $tenant, string $workCenter, CenterAccess $access, RegulationPages $pages, RecordAudit $audit, PrintedDocument $document): View
+    {
+        Gate::authorize('assess-seating');
+        $center = $access->find($request, $workCenter);
+        $page = $pages->show($tenant, $center);
+        abort_if($page['regulation'] === null, 404);
+        $record = ['work_center_id' => $center->id];
+        $entry = $audit->handle('seating.regulation_printed', null, $record);
+        Log::info('seating.regulation_printed', $record);
+
+        return view('seating.regulation-print', [...$page, 'sheet' => $document->sheet('SIL', $entry, $center->name, null)]);
     }
 
     public function store(Request $request, mixed $tenant, string $workCenter, CenterAccess $access, DraftRegulation $draft): RedirectResponse

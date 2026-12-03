@@ -914,6 +914,25 @@ it('opens a shared report, or says the link is no longer available', function (b
         ->assertDontSee('Acme');
 })->with($looks);
 
+it('opens the printed 7.7 report, in the panel and from a shared link, as sheets of their own with nothing the policy of the page blocks', function (): void {
+    $tenant = campaignsCompany();
+    $campaign = Campaign::factory()->closed()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte'])->id]);
+    App\Modules\Responses\Models\AnonymousResponse::factory()->count(6)->create(['campaign_id' => $campaign->id, 'answers' => nom035Answers('nom035.guide-ii', 'always')]);
+    App\Modules\Results\Models\ReportShare::factory()->create(['campaign_id' => $campaign->id, 'token_hash' => hash('sha256', str_repeat('a', 64))]);
+
+    visit("/admin/acme/campaigns/{$campaign->id}/report/print")
+        ->assertSee('Diagnóstico de factores de riesgo psicosocial')
+        ->assertSee('Anexo B. Necesidad de acción por nivel')
+        ->assertScript('() => document.querySelectorAll("svg.waffle rect").length', 6)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+    visit('/report/'.str_repeat('a', 64).'/print')
+        ->assertSee('Resumen ejecutivo')
+        ->assertSee('Impreso desde un enlace que')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('offers no new date once the last day has passed, but still lets hr close it', function (): void {
     $tenant = campaignsCompany();
     $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);

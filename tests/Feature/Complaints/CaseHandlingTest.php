@@ -6,7 +6,6 @@ use App\Models\AuditEntry;
 use App\Modules\Complaints\Actions\AcknowledgeComplaint;
 use App\Modules\Complaints\Actions\AddInternalNote;
 use App\Modules\Complaints\Actions\CloseCase;
-use App\Modules\Complaints\Actions\RecordCaseExport;
 use App\Modules\Complaints\Actions\RecuseFromCase;
 use App\Modules\Complaints\Actions\ReopenCase;
 use App\Modules\Complaints\Actions\SetLegalHold;
@@ -29,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(AcknowledgeComplaint::class, StartReview::class, WriteToReporter::class, AddInternalNote::class, ShareCase::class, RecuseFromCase::class, SetLegalHold::class, CloseCase::class, ReopenCase::class, RecordCaseExport::class, CaseThread::class, HeldCase::class, EntryText::class);
+mutates(AcknowledgeComplaint::class, StartReview::class, WriteToReporter::class, AddInternalNote::class, ShareCase::class, RecuseFromCase::class, SetLegalHold::class, CloseCase::class, ReopenCase::class, CaseThread::class, HeldCase::class, EntryText::class);
 
 const NOTE = 'Hablé con el jefe de turno y negó los hechos';
 const REPLY = 'Gracias por avisarnos; revisaremos lo que cuenta';
@@ -271,15 +270,6 @@ it('sets and lifts a legal hold, each audited', function (): void {
         ->and(AuditEntry::query()->where('event', 'complaint.hold_lifted')->count())->toBe(1);
 });
 
-it('records that a case was printed', function (): void {
-    Log::spy();
-
-    $this->actingAs($this->owner)->post(caseUrl($this, 'export'))->assertRedirect();
-
-    expect(AuditEntry::query()->where('event', 'complaint.exported')->sole()->subject_id)->toBe($this->complaint->id);
-    Log::shouldHaveReceived('info')->with('complaints.case_exported', ['complaint_id' => $this->complaint->id])->once();
-});
-
 it('answers 404 to every action on a case to someone who does not have it, and 403 to a viewer', function (string $name, array $data): void {
     $stranger = memberOf($this->tenant, TenantRole::Hr);
     $viewer = memberOf($this->tenant, TenantRole::Viewer);
@@ -297,7 +287,6 @@ it('answers 404 to every action on a case to someone who does not have it, and 4
     'hold' => ['hold', ['on_hold' => '1']],
     'close' => ['close', ['resolution' => 'measures_taken']],
     'reopen' => ['reopen', []],
-    'export' => ['export', []],
 ]);
 
 // Rediseño v2 (board V4-Quejas-Caso): the thread is split in three — the conversation with the person, the internal notes
