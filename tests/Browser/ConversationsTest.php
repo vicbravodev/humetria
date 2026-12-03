@@ -522,3 +522,12 @@ it('fits the search and a file of the conversation between 1024 and 1279 px', fu
             }
             JS, true);
 })->with([1024, 1279]);
+
+it('stays at the newest message when the window gets shorter', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = longConversation();
+
+    resizeTo(resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375, 812), 375, 600)
+        ->assertScript("() => new Promise((resolve) => requestAnimationFrame(() => { const list = document.querySelector('article .overflow-y-auto'); resolve(list.scrollHeight - list.scrollTop - list.clientHeight < 48); }))", true);
+});
