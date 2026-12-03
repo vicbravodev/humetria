@@ -153,7 +153,7 @@ it('puts every tool in the family its page wears', function (string $tool, strin
     ['nom_035', 'compliance'], ['nom_037', 'compliance'], ['ley_silla', 'compliance'], ['attendance', 'compliance'],
     ['complaints', 'listening'], ['engagement', 'listening'],
     ['leave', 'operations'], ['org_chart', 'operations'], ['compensation', 'operations'],
-    ['recruitment', 'talent'], ['onboarding', 'talent'],
+    ['recruitment', 'talent'], ['onboarding', 'talent'], ['expenses', 'operations'],
 ]);
 
 it('rejects a missing or unknown tool', function (string $line): void {

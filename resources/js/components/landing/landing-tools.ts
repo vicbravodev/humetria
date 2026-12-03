@@ -12,7 +12,8 @@ export type ToolKey =
     | 'org_chart'
     | 'engagement'
     | 'recruitment'
-    | 'onboarding';
+    | 'onboarding'
+    | 'expenses';
 
 /** A tool's narrated film under the shared `filmsUrl` (R2) (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
 export type ToolFilm = {
@@ -260,6 +261,25 @@ export const TOOLS: readonly LandingTool[] = [
         appliesTo: 'Toda persona que entra, de la oferta a su primer día',
         points: [
             'La persona sube sus documentos desde su celular y el contrato del artículo 25 no se imprime con una fracción vacía',
+        ],
+    },
+    {
+        key: 'expenses',
+        isNew: true,
+        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
+        film: {
+            name: 'humetria-expenses',
+            timing: { starts: [0, 7, 14, 21], duration: 28 },
+            chapters: ['Solicitud', 'Aprobación', 'Comprobante', 'Pago'],
+            description:
+                'La persona pide un anticipo desde su celular, su jefe lo aprueba según el organigrama, contabilidad lo libera, revisa cada comprobante con lo que se leyó de su factura y registra el pago.',
+        },
+        name: 'Gastos y viáticos',
+        hint: 'Anticipos, reembolsos y CFDI',
+        appliesTo:
+            'Quien gasta en nombre de la empresa, su jefe y contabilidad',
+        points: [
+            'Anticipos y reembolsos que aprueba el jefe y revisa contabilidad, con la factura leída al subirla',
         ],
     },
 ];

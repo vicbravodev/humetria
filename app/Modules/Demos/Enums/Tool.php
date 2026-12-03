@@ -20,6 +20,7 @@ enum Tool: string
     case Engagement = 'engagement';
     case Recruitment = 'recruitment';
     case Onboarding = 'onboarding';
+    case Expenses = 'expenses';
 
     public function label(): string
     {
@@ -35,6 +36,7 @@ enum Tool: string
             self::Engagement => 'Clima y pulso',
             self::Recruitment => 'Reclutamiento',
             self::Onboarding => 'Ingreso de personal',
+            self::Expenses => 'Gastos y viáticos',
         };
     }
 }

@@ -23,6 +23,7 @@ final class BlogTools
         'compensation' => ['name' => 'Compensación', 'family' => 'operations', 'route' => 'tools.compensation'],
         'recruitment' => ['name' => 'Reclutamiento', 'family' => 'talent', 'route' => 'tools.recruitment'],
         'onboarding' => ['name' => 'Ingreso de personal', 'family' => 'talent', 'route' => 'tools.onboarding'],
+        'expenses' => ['name' => 'Gastos y viáticos', 'family' => 'operations', 'route' => 'tools.expenses'],
     ];
 
     /** @return list<string> */

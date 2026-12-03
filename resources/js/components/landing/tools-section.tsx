@@ -26,6 +26,7 @@ const THUMBS: Record<string, string> = {
     compensation: 'compensation-03-compare',
     recruitment: 'recruitment-03-pipeline',
     onboarding: 'onboarding-01-files',
+    expenses: 'expenses-01-dashboard',
 };
 
 // A family takes one row on a wide screen, however many tools it has: no orphan, and the fewer they are the larger their screens.

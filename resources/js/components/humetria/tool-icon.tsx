@@ -12,7 +12,8 @@ export type ToolIconName =
     | 'org_chart'
     | 'compensation'
     | 'recruitment'
-    | 'onboarding';
+    | 'onboarding'
+    | 'expenses';
 
 /**
  * Humetría's own icon for each tool: one family of 24 px line drawings (1.75 stroke, round ends) so a tool is recognised
@@ -91,6 +92,13 @@ const PATHS: Record<ToolIconName, string[]> = {
         'M13.5 3.5v4h4',
         'M9 11.5h6',
         'M9 16l1.6 1.6 3.2-3.2',
+    ],
+    // A receipt with its torn edge: what was spent (expenses).
+    expenses: [
+        'M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z',
+        'M9 8h6',
+        'M9 11.5h6',
+        'M9 15h3',
     ],
 };
 

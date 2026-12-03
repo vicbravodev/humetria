@@ -29,6 +29,7 @@ final class SsrPages
         'tools.engagement' => 'tool', // @pest-mutate-ignore: RemoveArrayItem
         'tools.recruitment' => 'tool', // @pest-mutate-ignore: RemoveArrayItem
         'tools.onboarding' => 'tool', // @pest-mutate-ignore: RemoveArrayItem
+        'tools.expenses' => 'tool', // @pest-mutate-ignore: RemoveArrayItem
         'guides.workday-2027' => 'guide', // @pest-mutate-ignore: RemoveArrayItem
         'blog.index' => 'blog/index', // @pest-mutate-ignore: RemoveArrayItem
         'blog.show' => 'blog/show', // @pest-mutate-ignore: RemoveArrayItem

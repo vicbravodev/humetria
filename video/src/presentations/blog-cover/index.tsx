@@ -22,6 +22,7 @@ export const BLOG_TOOLS = {
     compensation: { name: 'Compensación', family: 'operations' },
     recruitment: { name: 'Reclutamiento', family: 'talent' },
     onboarding: { name: 'Ingreso de personal', family: 'talent' },
+    expenses: { name: 'Gastos y viáticos', family: 'operations' },
 } as const;
 
 export type CoverProps = { tool: keyof typeof BLOG_TOOLS; title: string; withTitle: boolean; variant: number };

@@ -61,11 +61,19 @@ it('sells the tools added in December 2026 at their own address, in their family
 })->with([
     'recruitment' => ['recruitment', 'reclutamiento-y-seleccion', 'Talento'],
     'onboarding' => ['onboarding', 'ingreso-de-personal', 'Talento'],
+    'expenses' => ['expenses', 'gastos-y-viaticos', 'Personas y sueldos'],
 ]);
 
 it('links Reclutamiento and Ingreso de personal to each other: a hire from outside opens its file', function (): void {
     expect(array_column(ToolPages::page('recruitment')['related'], 'key'))->toContain('onboarding')
         ->and(array_column(ToolPages::page('onboarding')['related'], 'key'))->toContain('recruitment');
+});
+
+it('says Gastos y viáticos moves no money and that the SAT informs without blocking', function (): void {
+    $faqs = array_column(ToolPages::page('expenses')['faqs'], 'answer');
+
+    expect(ToolPages::page('expenses')['proof'])->toContain('Humetría no mueve dinero')
+        ->and(implode(' ', $faqs))->toContain('nunca impide comprobar ni aprobar');
 });
 
 it('shows each tool at its own address, with its seo and its content', function (string $key, string $slug): void {

@@ -9,7 +9,7 @@ const LANDING_FAMILIES = [
     'compliance' => ['nom_035', 'nom_037', 'ley_silla', 'attendance'],
     'listening' => ['complaints', 'engagement'],
     'talent' => ['recruitment', 'onboarding'],
-    'operations' => ['leave', 'org_chart', 'compensation'],
+    'operations' => ['leave', 'org_chart', 'compensation', 'expenses'],
 ];
 
 /*
@@ -201,7 +201,7 @@ it('presents Humetría as an HR platform with all its tools', function (): void 
         ->assertSeeIn('#hero-title', 'Cumple la ley y cuida a tu gente desde un solo lugar.')
         ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "quejas", "Compensación", "jornada", "Vacaciones", "Organigrama", "Clima"].every((tool) => document.querySelector("meta[name=description]").content.includes(tool))')
         ->assertScript('() => [...document.querySelectorAll("[data-test=hero-families] a b")].map((family) => family.textContent).join(" · ")', 'Cumple la norma · Escucha a tu gente · Talento · Personas y sueldos')
-        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación", "Reclutamiento", "Ingreso de personal"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
+        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación", "Reclutamiento", "Ingreso de personal", "Gastos y viáticos"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
         ->assertDontSeeIn('#hero-title', 'NOM-035');
 });
 
@@ -366,7 +366,7 @@ it('shows each audience as a plain row, with no icon and no card around it, sepa
 
 it('shows every tool as a card by family, each one to its own page', function (string $tool, string $hint, string $path): void {
     visitPage('landing', '/')
-        ->assertScript('() => document.querySelectorAll("#herramientas [data-test^=tool-card-]").length', 11)
+        ->assertScript('() => document.querySelectorAll("#herramientas [data-test^=tool-card-]").length', 12)
         ->assertScript('() => document.querySelectorAll("#herramientas [role=tab], #herramientas [role=tabpanel]").length', 0)
         ->assertAttribute("@tool-card-{$tool}", 'href', $path)
         ->assertAttribute("@tool-card-{$tool}", 'id', "herramienta-{$tool}")
@@ -384,6 +384,7 @@ it('shows every tool as a card by family, each one to its own page', function (s
     'engagement' => ['engagement', 'Clima laboral y pulso', '/clima-laboral'],
     'recruitment' => ['recruitment', 'Vacantes, candidatos y entrevistas', '/reclutamiento-y-seleccion'],
     'onboarding' => ['onboarding', 'Expediente y contrato de quien entra', '/ingreso-de-personal'],
+    'expenses' => ['expenses', 'Anticipos, reembolsos y CFDI', '/gastos-y-viaticos'],
 ]);
 
 it('marks the new tools as new in their cards and in the tools menu, and only them', function (string $tool, string $path): void {
@@ -396,6 +397,7 @@ it('marks the new tools as new in their cards and in the tools menu, and only th
 })->with([
     'recruitment' => ['recruitment', '/reclutamiento-y-seleccion'],
     'onboarding' => ['onboarding', '/ingreso-de-personal'],
+    'expenses' => ['expenses', '/gastos-y-viaticos'],
 ]);
 
 it('takes a card to the page of its tool', function (): void {

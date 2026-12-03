@@ -127,6 +127,7 @@ it('shows each tool as a narrated film with chapters, and a chapter jumps to the
     'engagement' => ['clima-laboral', 'humetria-engagement', 14.37, 21.57],
     'recruitment' => ['reclutamiento-y-seleccion', 'humetria-recruitment', 14, 21],
     'onboarding' => ['ingreso-de-personal', 'humetria-onboarding', 14, 21],
+    'expenses' => ['gastos-y-viaticos', 'humetria-expenses', 14, 21],
 ]);
 
 it('shows the film drawn with the dark tokens in the dark theme', function (): void {

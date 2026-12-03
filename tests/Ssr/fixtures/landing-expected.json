@@ -55,6 +55,11 @@
             "key": "onboarding",
             "name": "Ingreso de personal",
             "hint": "Expediente y contrato de quien entra"
+        },
+        {
+            "key": "expenses",
+            "name": "Gastos y viáticos",
+            "hint": "Anticipos, reembolsos y CFDI"
         }
     ]
 }

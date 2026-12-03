@@ -62,4 +62,10 @@ export const TOOL_PATHS: Record<string, string[]> = {
         'M9 11.5h6',
         'M9 16l1.6 1.6 3.2-3.2',
     ],
+    expenses: [
+        'M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z',
+        'M9 8h6',
+        'M9 11.5h6',
+        'M9 15h3',
+    ],
 };

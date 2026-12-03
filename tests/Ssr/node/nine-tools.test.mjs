@@ -24,8 +24,8 @@ void test('the HTML Node renders has one h1, a server marker and every tool as a
         textOf(json.body.match(/<h1[\s\S]*?<\/h1>/)[0]).trim(),
         expected.h1,
     );
-    assert.equal(expected.tools.length, 11);
-    assert.equal((json.body.match(/id="herramienta-/g) ?? []).length, 11);
+    assert.equal(expected.tools.length, 12);
+    assert.equal((json.body.match(/id="herramienta-/g) ?? []).length, 12);
 });
 
 /** The text of each tool card, by its id, up to where the next card starts. */
