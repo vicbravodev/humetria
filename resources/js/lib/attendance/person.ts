@@ -285,6 +285,9 @@ export function dayNote(day: PersonDay): { text: string; warn: boolean } {
     return { text: absenceLabel(day.absence ?? null) ?? '', warn: false };
 }
 
-/** The columns of a day of the week: day, start – end and hours; la línea del día from 1024 px; its evidence apart from 1280 px. */
+/**
+ * The columns of a day of the week from 1024 px: day, start – end, la línea del día and hours; its evidence apart from 1280 px.
+ * Narrower (a tablet beside the menu too), each day is a card, its range under its name.
+ */
 export const PERSON_DAY_GRID =
-    'md:grid-cols-[7rem_minmax(0,1fr)_7rem] lg:grid-cols-[7rem_9rem_minmax(0,1fr)_7rem] xl:grid-cols-[7rem_9rem_minmax(0,1fr)_7rem_9rem]';
+    'lg:grid-cols-[7rem_9rem_minmax(0,1fr)_7rem] xl:grid-cols-[7rem_9rem_minmax(0,1fr)_7rem_9rem]';

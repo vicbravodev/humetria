@@ -72,7 +72,7 @@ export default function PersonDayRow({
                 <PersonDayFigures
                     day={day}
                     part="range"
-                    className="max-md:col-span-2 max-md:row-start-2 max-md:pl-6"
+                    className="max-lg:col-span-2 max-lg:row-start-2 max-lg:pl-6"
                 />
                 <div className="relative z-10 hidden lg:block">
                     {marked && (
@@ -86,7 +86,7 @@ export default function PersonDayRow({
                 <PersonDayFigures
                     day={day}
                     part="hours"
-                    className="max-md:col-start-2 max-md:row-start-1"
+                    className="max-lg:col-start-2 max-lg:row-start-1"
                 />
                 {marked && (
                     <div className="col-span-full flex flex-row flex-wrap gap-x-4 gap-y-0.5 pl-6 xl:col-span-1 xl:flex-col xl:pl-0">

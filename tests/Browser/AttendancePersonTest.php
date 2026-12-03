@@ -71,6 +71,12 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     'dark, phone' => [true, true],
 ]);
 
+it('keeps each day\'s start and end on one line beside the menu of a tablet, without squeezing them into a column', function (): void {
+    $page = resizeTo(visitPage('attendance/person', personPanel()), 768, 1024)->assertSee('07:58 – 16:40');
+
+    $page->assertScript('() => [...document.querySelectorAll("span")].filter((span) => /^\\d\\d:\\d\\d – (\\d\\d:\\d\\d|sin salida)$/.test(span.textContent)).every((span) => span.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(span).lineHeight))', true);
+});
+
 it('opens the last eight weeks, the person\'s requests and the schedule against what they do', function (): void {
     visitPage('attendance/person', personPanel())
         ->click('Últimas 8 semanas')
