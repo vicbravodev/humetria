@@ -121,6 +121,18 @@ it('documents in the observability manual every WhatsApp signal the alerts read,
     expect($manual)->toContain('sin eventos en 24 horas');
 });
 
+it('documents in the WhatsApp manual the demo conversations: their templates, their purge and the disk of their files', function (): void {
+    $manual = repoFile('docs/operations/whatsapp.md');
+    $code = repoFile('routes/console.php').repoFile('config/filesystems.php').repoFile('app/Modules/Messaging/Support/TemplateRegistry.php');
+
+    foreach (['conversations:purge', 'CONVERSATION_FILES_DISK', 'demo_followup_v1', 'demo_resume_v1', 'team_new_message_v1'] as $name) {
+        expect(str_contains($code, $name))->toBeTrue("The code no longer has {$name}")
+            ->and(str_contains($manual, $name))->toBeTrue("The WhatsApp manual does not mention {$name}");
+    }
+
+    expect($manual)->toContain('**Meta asignó**');
+});
+
 it('documents in the WhatsApp manual the variables, the commands and the phases the code has', function (): void {
     $manual = repoFile('docs/operations/whatsapp.md');
     $config = repoFile('config/whatsapp.php').repoFile('config/messaging.php');
