@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\Conversations\Actions;
 
 use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Support\ConversationFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The retention: a conversation goes, with its messages (cascade) and the folder of its files, `conversations.retention_months`
- * after its last message. The opt-out of scope `chat` is Messaging's and stays: it is what keeps us from writing again. A
+ * after its last message, on every disk its files are on. The opt-out of scope `chat` is Messaging's and stays: it is what keeps us from writing again. A
  * conversation whose files the disk kept stays whole, so nothing outlives it, and is tried again the next night.
  */
-final class PurgeConversations
+final readonly class PurgeConversations
 {
+    public function __construct(private ConversationFiles $files) {}
+
     /** @return array{conversations: int, messages: int, kept: int} */
     public function handle(): array
     {
@@ -31,7 +33,7 @@ final class PurgeConversations
                     return;
                 }
 
-                if (! Storage::disk(config()->string('filesystems.conversation_files'))->deleteDirectory($conversation->id)) {
+                if (! $this->files->deleteFolder($conversation)) {
                     $counts['kept']++;
 
                     return;

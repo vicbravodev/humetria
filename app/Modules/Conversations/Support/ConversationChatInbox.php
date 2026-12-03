@@ -19,13 +19,12 @@ use App\Modules\Messaging\Data\InboundChatMessage;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /** The conversations as the inbox of the number: what Messaging offers them, the traffic they add to the pause and the ARCO delete. */
 final readonly class ConversationChatInbox implements ChatInbox
 {
-    public function __construct(private ReceiveMessage $receive, private ApplyMessageStatus $apply) {}
+    public function __construct(private ReceiveMessage $receive, private ApplyMessageStatus $apply, private ConversationFiles $files) {}
 
     public function receive(InboundChatMessage $message): ChatReceipt
     {
@@ -62,7 +61,7 @@ final readonly class ConversationChatInbox implements ChatInbox
             $messages = $conversation->messages()->count();
 
             // The disks do not throw: files left behind would outlive the request, so nothing goes and it can be run again.
-            if (! Storage::disk(config()->string('filesystems.conversation_files'))->deleteDirectory($conversation->id)) {
+            if (! $this->files->deleteFolder($conversation)) {
                 throw new RuntimeException('conversation.forget_files_failed');
             }
 

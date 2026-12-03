@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Conversations\Support;
 
+use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -54,6 +55,19 @@ final readonly class ConversationFiles
             'Cache-Control' => 'private, no-store',
             'Content-Security-Policy' => self::POLICY,
         ]);
+    }
+
+    /**
+     * Deletes the folder of a conversation on every disk its messages keep files on, and on the configured one. False when a
+     * disk refused, or is no longer configured: then the conversation stays, so no file outlives it.
+     */
+    public function deleteFolder(Conversation $conversation): bool
+    {
+        $disks = $conversation->messages()->whereNotNull('file_disk')->distinct()->pluck('file_disk')
+            ->push(config()->string('filesystems.conversation_files'))->unique();
+
+        return $disks->every(fn (string $disk): bool => config("filesystems.disks.{$disk}") !== null
+            && Storage::disk($disk)->deleteDirectory($conversation->id));
     }
 
     /** The name for a browser that reads only ASCII: transliterated, without `%`, and «archivo» when nothing of it is left. */

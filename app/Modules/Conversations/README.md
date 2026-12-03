@@ -28,7 +28,8 @@ operación: `docs/operations/whatsapp.md`.
   impide volver a escribir. Un ALTA del mismo teléfono, con o sin conversación, la borra.
 - Las preferencias de aviso del equipo son datos del equipo, no de la persona: no entran en la purga ni en
   `messaging:forget`.
-- La purga y el olvido borran solo del disco configurado: no se cambia `CONVERSATION_FILES_DISK` mientras haya archivos.
+- La purga y el olvido borran la carpeta en cada disco que usan sus mensajes (`file_disk`) y en el configurado; un disco
+  que ya no está configurado cuenta como uno que no borró: la conversación se queda.
 
 ## Avisos al equipo
 

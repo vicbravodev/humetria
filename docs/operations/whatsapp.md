@@ -147,8 +147,9 @@ El log `whatsapp.quality_changed` (nivel warning) avisa un cambio de calidad del
   (`schedule.command_failed`) si el disco no borró los archivos de alguna: esa se queda entera para la noche siguiente.
   `messaging:forget` borra también la conversación del teléfono. Ninguna borra la baja de alcance `chat` (el STOP).
 - Los archivos de las conversaciones van en `CONVERSATION_FILES_DISK`: en producción `r2`, como dice
-  `.env.production.example`. No se cambia mientras haya archivos: la purga y
-  `messaging:forget` borran solo del disco configurado.
+  `.env.production.example`. Cada mensaje recuerda el disco de su archivo: la purga y `messaging:forget` borran la carpeta
+  de la conversación en cada disco que usan sus mensajes y en el configurado. Si se cambia, el disco anterior se queda en
+  `config/filesystems.php` hasta que se purguen sus conversaciones: con un disco que ya no existe, la conversación se queda.
 - `messaging:reconcile-unknown` (cada hora) cierra como `unresolved` los mensajes sin estado después de 24 horas;
   `messaging:replay-orphans` (cada minuto) aplica los estados que llegaron antes del id de su mensaje.
 

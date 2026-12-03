@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Conversations\Actions\PurgeConversations;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Support\ConversationFiles;
 use App\Modules\Messaging\Models\OptOut;
 use App\Modules\Messaging\Support\RecipientHash;
 use Database\Factories\Messaging\OptOutFactory;
@@ -14,7 +15,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
-mutates(PurgeConversations::class);
+mutates(PurgeConversations::class, ConversationFiles::class);
 
 beforeEach(function (): void {
     $this->travelTo('2027-03-15 12:00:00');
@@ -136,4 +137,46 @@ it('never purges before 12 full months on a leap day: from 2028-02-29 the cut is
     expect(resolve(PurgeConversations::class)->handle()['conversations'])->toBe(1)
         ->and(Conversation::query()->pluck('id')->all())->toBe([$kept->id])
         ->and(Conversation::query()->whereKey($due->id)->exists())->toBeFalse();
+});
+
+/** A disk the files went to before `CONVERSATION_FILES_DISK` changed: still configured, so its files can go. */
+function formerDisk(string $name = 'former'): Filesystem
+{
+    config(["filesystems.disks.{$name}" => ['driver' => 'local', 'root' => storage_path("framework/testing/disks/{$name}")]]);
+
+    return Storage::fake($name);
+}
+
+it('deletes the folder on every disk its messages kept files on, besides the configured one', function (): void {
+    $former = formerDisk();
+    $conversation = conversationLastAt('2026-01-01 00:00:00');
+    ConversationMessage::factory()->for($conversation)->create(['file_disk' => 'former', 'file_path' => "{$conversation->id}/old.pdf"]);
+    $former->put("{$conversation->id}/old.pdf", 'x');
+
+    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 1, 'messages' => 3, 'kept' => 0])
+        ->and($former->exists("{$conversation->id}/old.pdf"))->toBeFalse()
+        ->and(Storage::disk(config()->string('filesystems.conversation_files'))->exists("{$conversation->id}/file.pdf"))->toBeFalse();
+});
+
+it('keeps a conversation with files on a disk no longer configured, and purges the others', function (): void {
+    $stuck = conversationLastAt('2026-01-01 00:00:00');
+    ConversationMessage::factory()->for($stuck)->create(['file_disk' => 'gone', 'file_path' => "{$stuck->id}/old.pdf"]);
+    $other = conversationLastAt('2026-01-02 00:00:00');
+
+    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 1, 'messages' => 2, 'kept' => 1])
+        ->and(Conversation::query()->pluck('id')->all())->toBe([$stuck->id])
+        ->and(Conversation::query()->whereKey($other->id)->exists())->toBeFalse();
+});
+
+it('forgets the files of a phone on every disk its messages kept them on', function (): void {
+    config(['messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    $former = formerDisk();
+    $forgotten = conversationLastAt('2027-03-01 00:00:00', ['phone' => '+528186875767']);
+    ConversationMessage::factory()->for($forgotten)->create(['file_disk' => 'former', 'file_path' => "{$forgotten->id}/old.pdf"]);
+    $former->put("{$forgotten->id}/old.pdf", 'x');
+
+    $this->artisan('messaging:forget')->expectsQuestion('Teléfono de la persona', '81 8687 5767')->expectsOutputToContain('Mensajes borrados: 3')->assertSuccessful();
+
+    expect(Conversation::query()->count())->toBe(0)
+        ->and($former->exists("{$forgotten->id}/old.pdf"))->toBeFalse();
 });
