@@ -60,6 +60,14 @@ it('flashes the QR of the plain code beside it, once, for the printed badge the 
     expect($response->baseResponse->getSession()?->get('inertia.flash_data.badgeQr'))->toBe(QrImage::dataUri($code));
 });
 
+it('flashes no notice beside a badge just issued: its dialog already says it, and a notice would cover its title on a phone', function (): void {
+    $this->actingAs($this->hr);
+
+    $this->post(route('tenant.attendance.people.badge.issue', ['acme', $this->ana->id]))
+        ->assertSessionHas('inertia.flash_data.badge')
+        ->assertSessionMissing('inertia.flash_data.toast');
+});
+
 it('flashes no QR when no badge was issued', function (): void {
     $gone = EmployeeFactory::new()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
     $this->actingAs($this->hr);

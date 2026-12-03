@@ -19,7 +19,7 @@ use InvalidArgumentException;
 
 /**
  * The badge of a person without a phone (criterio 5.5). Issuing flashes its code once, as `badge` ({code, name}) with its QR as
- * `badgeQr`, to be printed: it is never shown again. A person of another company is a 404.
+ * `badgeQr`, to be printed, without a notice beside its dialog: it is never shown again. A person of another company is a 404.
  */
 final readonly class BadgeController
 {
@@ -40,7 +40,8 @@ final readonly class BadgeController
             // The QR of the plain code, for the printed badge: the tablet's camera reads it (KioskBadgeController normalizes it).
             Inertia::flash('badgeQr', QrImage::dataUri($issued->code));
 
-            return $this->toast('success', "Gafete de {$person->name} listo: imprímelo ahora, el código no se vuelve a mostrar.");
+            // No notice: the dialog that shows the badge says it, and a notice would cover its title on a phone.
+            return back();
         });
     }
 
