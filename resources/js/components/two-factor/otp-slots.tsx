@@ -5,7 +5,12 @@ export default function OtpSlots() {
     return (
         <InputOTPGroup>
             {Array.from({ length: OTP_MAX_LENGTH }, (_, index) => (
-                <InputOTPSlot key={index} index={index} className="size-11" />
+                // Under 360 px a box narrows to 40 px, so the six fit with their gap.
+                <InputOTPSlot
+                    key={index}
+                    index={index}
+                    className="size-11 max-[359px]:w-10"
+                />
             ))}
         </InputOTPGroup>
     );

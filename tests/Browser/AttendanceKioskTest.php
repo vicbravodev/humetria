@@ -153,6 +153,15 @@ it('fits the six boxes apart inside the card on the narrowest phone', function (
         ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form").getBoundingClientRect(); return boxes.left >= card.left && boxes.right <= card.right && document.documentElement.scrollWidth <= window.innerWidth; }', true);
 });
 
+it('keeps the ring of the active box clear of the box beside it, and the six inside the card\'s padding, on the narrowest phone', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+
+    resizeTo(visit(route('attendance.device.kiosk.code', $tenant->slug, absolute: false))->assertSee('Abrir la pantalla del QR'), 320, 700)
+        ->type('[name="activation_code"]', '4')
+        ->assertScript('() => ((scope) => { const active = [...document.querySelectorAll(scope)].find((box) => getComputedStyle(box).outlineStyle !== "none" && box.nextElementSibling !== null); const style = getComputedStyle(active); const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); return active.nextElementSibling.getBoundingClientRect().left - active.getBoundingClientRect().right - reach; })("form div") >= 4', true)
+        ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form"); const box = card.getBoundingClientRect(); const pad = parseFloat(getComputedStyle(card).paddingLeft); return boxes.left >= box.left + pad && boxes.right <= box.right - pad; }', true);
+});
+
 it('opens a new screen on a tablet without a camera by typing its six digits; a wrong code is told the same', function (bool $dark, bool $mobile): void {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
     workIn($tenant);

@@ -55,14 +55,14 @@ export default function PinPad({
                 disabled={busy}
                 containerClassName="justify-center"
                 render={({ slots }) => (
-                    <InputOTPGroup aria-hidden className="gap-1.5 sm:gap-3">
+                    <InputOTPGroup aria-hidden className="sm:gap-3">
                         {slots.map((slot, index) => (
                             <span
                                 key={index}
                                 // The box the next number goes in, by what was typed: a tap on a key leaves the field's
                                 // own caret where it was, so its idea of the active box would stay on the first.
                                 data-active={index === pin.length || undefined}
-                                className="flex h-14 w-10 items-center justify-center rounded-md border border-input bg-card data-active:outline-2 data-active:outline-offset-2 data-active:outline-ring sm:w-12"
+                                className="flex h-14 w-9 items-center justify-center rounded-md border border-input bg-card data-active:outline-2 data-active:outline-offset-2 data-active:outline-ring sm:w-12"
                             >
                                 {slot.char !== null && (
                                     <span className="size-3 rounded-full bg-foreground" />

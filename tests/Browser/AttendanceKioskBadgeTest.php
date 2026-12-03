@@ -145,6 +145,16 @@ it('rings the box the next number goes in, also when the keys are tapped and the
     $page->waitForText('Buenos días, Ana López.');
 });
 
+it('keeps the ring of the box the next number goes in clear of the box beside it on the narrowest phone', function (): void {
+    anasBadge($this);
+    $page = toPin(resizeTo(visitPage('attendance/kiosk', tabletLink($this->plant), false, true), 320, 700)->waitForText('Conectada'));
+    onKeypad($page, '4');
+
+    // At least 4 px of air between the ring and the next box, and the six boxes inside the screen.
+    $page->assertScript('() => ((scope) => { const active = [...document.querySelectorAll(scope)].find((box) => getComputedStyle(box).outlineStyle !== "none" && box.nextElementSibling !== null); const style = getComputedStyle(active); const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); return active.nextElementSibling.getBoundingClientRect().left - active.getBoundingClientRect().right - reach; })("[data-pin-pad] [aria-hidden] > span") >= 4', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
+});
+
 it('marks with the badge and the PIN, names the person only after the PIN, and clears itself', function (bool $dark, bool $mobile): void {
     anasBadge($this);
     $page = visitPage('attendance/kiosk', tabletLink($this->plant), $dark, $mobile)->waitForText('Conectada');
