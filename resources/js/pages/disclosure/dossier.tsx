@@ -37,7 +37,7 @@ export default function Dossier(data: DossierProps) {
                                 Volver
                             </Link>
                         </Button>
-                        <PrintButton />
+                        <PrintButton href={data.printUrl} />
                     </div>
                 </PageHeader>
                 <section aria-label="Requisitos" className="card p-6">

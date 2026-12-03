@@ -6,6 +6,8 @@ namespace App\Modules\Disclosure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Disclosure\Support\DossierPages;
+use App\Support\PrintedDocument;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -22,6 +24,24 @@ final class DossierController extends Controller
     {
         Gate::authorize('manage-disclosure');
 
-        return Inertia::render('disclosure/dossier', $pages->show($workCenter, $request->boolean('ready')));
+        $ready = $request->boolean('ready');
+        $dossier = $pages->show($workCenter, $ready);
+
+        return Inertia::render('disclosure/dossier', [
+            ...$dossier,
+            'printUrl' => route('tenant.disclosure.dossier.print', [$tenant, $workCenter, ...($ready ? ['ready' => 1] : [])]),
+        ]);
+    }
+
+    public function print(Request $request, mixed $tenant, string $workCenter, DossierPages $pages, PrintedDocument $document): View
+    {
+        Gate::authorize('manage-disclosure');
+        $printable = $pages->printable($workCenter, $request->boolean('ready'));
+
+        return view('disclosure.dossier-print', [
+            'dossier' => $printable['dossier'],
+            // The dossier names no person, so not even who printed it: the audit entry behind the folio says it.
+            'sheet' => $document->sheet('DIF', $printable['entry'], $printable['center'], null),
+        ]);
     }
 }

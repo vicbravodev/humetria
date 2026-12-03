@@ -134,7 +134,7 @@ it('opens to a role with only handle-complaints the complaint cases and closes e
     }
 
     expect($opened)->toEqualCanonicalizing([
-        'tenant.complaints.cases.acknowledge', 'tenant.complaints.cases.close', 'tenant.complaints.cases.export',
+        'tenant.complaints.cases.acknowledge', 'tenant.complaints.cases.close', 'tenant.complaints.cases.print',
         'tenant.complaints.cases.hold', 'tenant.complaints.cases.messages.store', 'tenant.complaints.cases.notes.store',
         'tenant.complaints.cases.recuse', 'tenant.complaints.cases.reopen', 'tenant.complaints.cases.review',
         'tenant.complaints.cases.share', 'tenant.complaints.cases.show', 'tenant.complaints.centers.options',

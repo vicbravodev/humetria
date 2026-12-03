@@ -104,7 +104,7 @@ function lifeOfComplaints(object $test): array
     $test->post($url('close'), ['resolution' => 'measures_taken']);
     $test->post($url('reopen'));
     $test->post($url('close'), ['resolution' => 'no_action_needed']);
-    $test->post($url('export'));
+    $test->get($url('print'))->assertOk();
     $test->get(route('tenant.complaints.index', $test->tenant))->assertOk();
     $test->get(route('tenant.complaints.channel.show', $test->tenant))->assertOk();
     $test->get(route('tenant.complaints.evidence', $test->tenant))->assertOk();

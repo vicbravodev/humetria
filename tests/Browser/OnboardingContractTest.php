@@ -120,3 +120,12 @@ it('asks the person for the acknowledgement in their portal', function (): void 
 
     Illuminate\Support\Facades\Notification::assertSentOnDemand(App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested::class);
 });
+
+it('opens the printed contract as a sheet of its own, with its lines kept and nothing the policy of the page blocks', function (): void {
+    visit(contractBrowserSetup($this).'/print')
+        ->assertSee('Contrato individual de trabajo por tiempo indeterminado')
+        ->assertScript('() => document.querySelector("main").innerText.includes("Mantenimiento preventivo de montacargas.\nRevisión de tableros.")', true)
+        ->assertScript('() => document.querySelector("main").innerText.includes("Gerardo Treviño Flores\nLa persona trabajadora")', true)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});

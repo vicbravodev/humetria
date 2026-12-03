@@ -171,6 +171,8 @@ export type ContractTermsValues = {
 
 export type ContractPrintProps = {
     fileId: string;
+    /** The address of its printed document; it answers only once the contract is whole. */
+    printUrl: string;
     person: string;
     issuedOn: string;
     contract: ContractText & {

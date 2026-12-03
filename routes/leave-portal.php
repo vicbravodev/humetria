@@ -30,7 +30,8 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':vacati
     Route::post('team/{request}/approve', [PortalTeamRequestsController::class, 'approve'])->whereUuid('request')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.vacations.team.approve');
     Route::post('team/{request}/reject', [PortalTeamRequestsController::class, 'reject'])->whereUuid('request')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.vacations.team.reject');
 
-    // The annual statement of a period (LFT art. 81): read it and confirm they received it. One that is not theirs is a 404.
+    // The annual statement of a period (LFT art. 81): read it, print it and confirm they received it. One that is not theirs is a 404.
     Route::get('statements/{statement}', [PortalStatementController::class, 'show'])->whereUuid('statement')->middleware('throttle:portal-views')->name('portal.vacations.statements.show');
+    Route::get('statements/{statement}/print', [PortalStatementController::class, 'print'])->whereUuid('statement')->middleware('throttle:portal-views')->name('portal.vacations.statements.print');
     Route::post('statements/{statement}/acknowledge', [PortalStatementController::class, 'acknowledge'])->whereUuid('statement')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.vacations.statements.acknowledge');
 });

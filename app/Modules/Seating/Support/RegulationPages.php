@@ -10,8 +10,8 @@ use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * What the regulation page sends to the browser: the parts, where it stands, the next step and the notice that it is not
- * legal advice.
+ * What the regulation page sends to the browser, and its printed document is made of: the parts, where it stands, the next
+ * step and the notice that it is not legal advice.
  */
 final readonly class RegulationPages
 {
@@ -41,6 +41,7 @@ final readonly class RegulationPages
                 },
             ],
             'notice' => RegulationNotice::TEXT,
+            'printUrl' => $regulation === null ? null : route('tenant.seating.regulation.print', [$tenant, $center->id]),
             'canManage' => Gate::allows('manage-seating'),
         ];
     }

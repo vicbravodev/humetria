@@ -283,7 +283,10 @@ it('prints a statement as plain HTML with its lines, totals and explanations, un
         ->assertSee('Importes en pesos mexicanos (MXN).')
         ->assertSee('@media print', false);
 
-    expect($response->getContent())->toMatch('/<style nonce="[^"]+">/');
+    expect($response->getContent())->toMatch('/<style nonce="[^"]+">/')
+        // The button prints from a script under the nonce: the CSP blocks an inline handler, so `onclick` never worked.
+        ->toMatch('/<script nonce="[^"]+">document\.getElementById\(\'print\'\)/')
+        ->not->toContain('onclick=');
     $this->actingAs(ownerOf(Tenant::query()->findOrFail($statement->tenant_id)))->get(route('billing.statements.print', $statement))->assertNotFound();
 });
 

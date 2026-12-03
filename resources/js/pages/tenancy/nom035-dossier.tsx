@@ -17,6 +17,7 @@ export default function Nom035Dossier({
     issuedOn,
     readyOnly,
     rows,
+    printUrl,
 }: Nom035DossierProps) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -35,7 +36,7 @@ export default function Nom035Dossier({
                         <ArrowLeft aria-hidden="true" className="size-[18px]" />
                         Si hoy llegara una inspección
                     </Link>
-                    <PrintButton />
+                    <PrintButton href={printUrl} />
                 </div>
                 <PrintLetterhead center={center.name} issued={issuedOn} />
                 <header className="flex flex-col gap-1">

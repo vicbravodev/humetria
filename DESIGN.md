@@ -328,6 +328,13 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Ajuste óptico de una píldora:** lo que va en un extremo redondo (punto, ícono) queda concéntrico con la curva: su centro a un radio del borde. El texto junto a un extremo redondo suma al padding la franja que la curva esconde, (1 − π/4)·r con el radio real (≈ 0.215·r; 2.8 px en el Badge de 26 px). Fórmula general para cualquier radio: 2r²(1 − π/4)/alto; con `rounded-md` en un botón de 44 px es 0.6 px y no se corrige.
 - **La utilidad `pill`** (`resources/css/app.css`) guarda la fórmula en un solo lugar: `pill-{alto}` fija alto, radio y padding con la franja (`pill-8`, `pill-[26px]`, `xl:pill-9`); `pill-pad-{n}` cambia el padding base (10 px); `pill-lead-{tamaño}` pone un punto o ícono al inicio concéntrico, (alto − tamaño)/2, sin franja de ese lado, y `pill-trail-{tamaño}` lo mismo al final (un chevron, un botón de quitar). Toda píldora con texto la usa; nunca `rounded-full` con `px-*` a mano.
 
+### Printed documents
+
+- **Una página impresa propia:** lo que sale a papel no se imprime desde la pantalla; `PrintButton` con `href` abre en otra pestaña su vista Blade (`GET …/print`), que lleva todo, abierto.
+- **`x-print.document`:** carta, encabezado con el logo de la empresa, título, folio de la bitácora (`App\Support\PrintedDocument`), quién y cuándo; en los márgenes la línea corrida, «Hecho con Humetría» y «Página n de m»; firmas al cierre, nunca solas.
+- **`x-print.certificate`** (constancia de que la norma no aplica) y **`x-print.poster`** (cartel carta, sin folio; su vista previa en pantalla lleva el mismo logo para fondo claro con `PosterCompany`).
+- Sin `style=""` (CSP), sin «tú» en el papel, montos con «Importes en pesos mexicanos (MXN).». Detalle: `docs/design-system/design-system.md`, «Documentos impresos».
+
 ### RiskLevel (componente firma)
 
 Medidor de 5 segmentos llenos según el nivel, más la etiqueta escrita («Riesgo medio»), más color. Tres señales redundantes, legible en impresión en blanco y negro. Etiqueta con fondo tintado, nunca un bloque sólido terracota.

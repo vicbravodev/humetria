@@ -77,3 +77,11 @@ it('is reached from the record of the person', function (): void {
         ->assertSee('Volver al expediente')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens the printed statement as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    visit(leaveStatementPanel(acknowledged: true)['url'].'/print')
+        ->assertSee('Constancia de vacaciones')
+        ->assertSee('Recibida por Ana Solís el 16 de marzo de 2026')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});

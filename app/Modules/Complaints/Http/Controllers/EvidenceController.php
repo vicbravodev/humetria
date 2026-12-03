@@ -8,12 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Modules\Complaints\Actions\RecordEvidenceExport;
 use App\Modules\Complaints\Actions\RecordEvidenceView;
 use App\Modules\Complaints\Support\EvidencePages;
-use Illuminate\Http\RedirectResponse;
+use App\Support\PrintedDocument;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The printable evidence of the mechanism for an inspection (NOM-035 10.2): how the channel is set up, never a case. */
+/** The evidence of the mechanism for an inspection (NOM-035 10.2), on screen and as its printed document: how the channel is set up, never a case. */
 final class EvidenceController extends Controller
 {
     public function show(mixed $tenant, EvidencePages $pages, RecordEvidenceView $view): Response
@@ -21,14 +22,15 @@ final class EvidenceController extends Controller
         Gate::authorize('manage-complaint-channel');
         $view->handle();
 
-        return Inertia::render('complaints/evidence', $pages->show());
+        return Inertia::render('complaints/evidence', [...$pages->show(), 'printUrl' => route('tenant.complaints.evidence.print', $tenant)]);
     }
 
-    public function export(mixed $tenant, RecordEvidenceExport $export): RedirectResponse
+    /** It is shown to inspectors, so each printing is on record; it names no person, not even who printed it. */
+    public function print(EvidencePages $pages, RecordEvidenceExport $export, PrintedDocument $document): View
     {
         Gate::authorize('manage-complaint-channel');
-        $export->handle();
+        $entry = $export->handle();
 
-        return to_route('tenant.complaints.evidence', $tenant);
+        return view('complaints.evidence-print', [...$pages->show(), 'sheet' => $document->sheet('QUE', $entry, 'Canal de quejas y denuncias', null)]);
     }
 }

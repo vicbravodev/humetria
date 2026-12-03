@@ -1246,6 +1246,20 @@ it('shows the contact phone of a person on the roster as people read it, not in 
         ->assertDontSee('+524421234567');
 });
 
+it('opens the printed NOM-037 dossier as a sheet of its own, its tables inside the page and nothing the policy of the page blocks', function (): void {
+    [$url, $center, $tenant] = teleworkerCenter();
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'name' => 'Ana Ruiz', 'job_title' => 'Analista']);
+    $person = TeleworkerFactory::new()->active()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'contact_phone' => '+524421234567', 'activities' => str_repeat('Atención', 20), 'no_equipment_reason' => 'https://ejemplo.mx/'.str_repeat('a', 150)]);
+    WorkplaceReviewFactory::new()->create(['tenant_id' => $tenant->id, 'workplace_id' => WorkplaceFactory::new()->create(['tenant_id' => $tenant->id, 'teleworker_id' => $person->id])->id]);
+
+    $page = visit("{$url}/telework/centers/{$center->id}/dossier/print")
+        ->assertSee('Expediente de NOM-037 para la inspección')
+        ->assertSee('442 123 4567')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+    emulatePrint($page)->resize(794, 1123)->assertScript('() => document.querySelector("main").scrollWidth <= document.querySelector("main").clientWidth', true);
+});
+
 it('puts the letterhead on the NOM-037 dossier when it is printed', function (): void {
     [$url, $center] = teleworkerCenter();
 

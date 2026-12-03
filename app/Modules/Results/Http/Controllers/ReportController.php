@@ -6,6 +6,7 @@ namespace App\Modules\Results\Http\Controllers;
 
 use App\Actions\RecordAudit;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Campaigns\Contracts\CampaignRecords;
 use App\Modules\Campaigns\Data\CampaignRecord;
 use App\Modules\Results\Actions\SaveReportDetails;
@@ -15,15 +16,20 @@ use App\Modules\Results\Models\ReportShare;
 use App\Modules\Results\Support\ReportBuilder;
 use App\Modules\Results\Support\ResultsClock;
 use App\Modules\Results\Support\RiskLevels;
+use App\Support\PrintedDocument;
+use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The 7.7 report of a closed evaluation. Every role reads it; those who manage campaigns fill in its parts. A campaign
- * with no report (open, a Guía I campaign, another company's) is not found.
+ * The 7.7 report of a closed evaluation, on screen and as its printed document. Every role reads it; those who manage campaigns
+ * fill in its parts. A campaign with no report (open, a Guía I campaign, another company's) is not found. Printing goes to the
+ * trail and the log with the id of the campaign only; its folio comes from that entry.
  */
 final class ReportController extends Controller
 {
@@ -41,6 +47,7 @@ final class ReportController extends Controller
         return Inertia::render('results/report', [
             'campaignId' => $found->id,
             'report' => $report,
+            'printUrl' => route('tenant.campaigns.report.print', [$tenant, $found->id]),
             'levels' => RiskLevels::catalog(),
             'canEdit' => $canEdit,
             'form' => $canEdit ? ReportBuilder::form($report) : null,
@@ -49,6 +56,21 @@ final class ReportController extends Controller
             'shares' => $canEdit ? ReportShare::query()->where('campaign_id', $found->id)->open()->orderByDesc('created_at')->orderByDesc('id')
                 ->paginate(self::SHARES_PER_PAGE, ['id', 'created_at', 'expires_at'], 'shares')->withQueryString()
                 ->through(fn (ReportShare $share): array => ['id' => $share->id, 'createdAt' => ResultsClock::moment($share->created_at), 'expiresAt' => ResultsClock::moment($share->expires_at)]) : null,
+        ]);
+    }
+
+    public function print(mixed $tenant, string $campaign, ReportBuilder $builder, RecordAudit $audit, PrintedDocument $document, #[CurrentUser] User $user): View
+    {
+        [$found, $guide] = $this->find($campaign);
+        $record = ['campaign_id' => $found->id];
+        $entry = $audit->handle('results.report_printed', metadata: $record);
+        Log::info('results.report_printed', $record);
+        $report = $builder->build($found, $guide);
+
+        return view('results.report-print', [
+            'report' => $report,
+            'levels' => RiskLevels::catalog(),
+            'sheet' => $document->sheet('N035', $entry, $report['center']['name'], $user),
         ]);
     }
 

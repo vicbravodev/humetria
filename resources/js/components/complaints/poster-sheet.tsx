@@ -1,5 +1,5 @@
 import { CircleCheck } from 'lucide-react';
-import Initials from '@/components/humetria/initials';
+import PosterCompany from '@/components/humetria/poster-company';
 import PosterQr from '@/components/humetria/poster-qr';
 
 const KINDS = [
@@ -25,13 +25,8 @@ export default function PosterSheet({
 }) {
     return (
         <>
-            <header className="flex min-w-0 items-center gap-3 font-semibold">
-                <Initials
-                    name={company}
-                    kind="company"
-                    className="size-8 text-caption"
-                />
-                <span className="truncate">{company}</span>
+            <header className="flex min-w-0 items-center">
+                <PosterCompany company={company} />
             </header>
             <div className="flex flex-col gap-4">
                 <p className="text-caption caps text-primary">
