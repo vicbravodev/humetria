@@ -2,7 +2,7 @@ import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import type { DataRequestRow } from '@/types';
 
 /**
- * «Cancelar sus datos» of an erasure or an opposition (C-09, LFPDPPP art. 25): the person is answered, what was in process
+ * «Cancelar sus datos» of an erasure or an opposition (C-09, LFPDPPP art. 24): the person is answered, what was in process
  * is withdrawn and they are blocked today until the retention erases them.
  */
 export default function PrivacyCancelDialog({

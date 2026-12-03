@@ -35,8 +35,8 @@ return [
     'candidate_link' => ['days' => 7, 'cookie_minutes' => 60],
 
     /*
-    | An ARCO request is answered within these natural days of its arrival (LFPDPPP art. 32 says 20 days and the research
-    | (§8) leaves open whether they are working days: the shorter reading never misses the deadline).
+    | An ARCO request is answered within these natural days of its arrival. The law gives 20 working days (LFPDPPP art. 31
+    | and art. 2 fr. VIII): counting natural ones is stricter and never misses the deadline.
     */
     'data_request_days' => 20,
 
