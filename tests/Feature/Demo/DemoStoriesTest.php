@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Storage;
 it('tells the whole story on one prepared demo company', function (): void {
     // In production the jobs run later on the queue: the story must stand without them (and it is twice as fast).
     Bus::fake();
+    // As in production, where the SAT is asked: the story must still never ask it about invoices it made up.
+    config(['expenses.sat_enabled' => true]);
     // Everything logged from the start: no story may log what it keeps private.
     $logged = [];
     Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$logged): void {
@@ -37,7 +39,7 @@ it('tells the whole story on one prepared demo company', function (): void {
     DB::statement('ANALYZE');
     expect(DB::scalar("select reltuples from pg_class where relname = 'attendance_marks'"))->toBeGreaterThan(0);
 
-    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'recruitment', 'coherence', 'compensation'] as $story) {
+    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'recruitment', 'expenses', 'coherence', 'compensation'] as $story) {
         foreach (require __DIR__."/Sections/{$story}.php" as $name => $group) {
             // By reference: a group that scans the logs sees everything logged until then, its own visitor actions too.
             section("{$story}: {$name}", function () use ($group, &$logged): void {
