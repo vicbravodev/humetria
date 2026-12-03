@@ -369,6 +369,10 @@ it('works the queue of the conversations on the long connection, in every enviro
     }
 });
 
+it('waits up to 10 minutes on the queue of the conversations before Horizon reports a long wait: a download takes minutes', function (): void {
+    expect(config('horizon.waits'))->toMatchArray(['redis-long:conversations' => 600]);
+});
+
 /** A message the staff sent, as its job left it. */
 function sentByStaff(MessageStatus $status = MessageStatus::Sent, ?string $wamid = 'wamid.OUT'): ConversationMessage
 {

@@ -99,6 +99,7 @@ return [
     'waits' => [
         'redis:default' => 60,
         'redis:whatsapp' => 60,
+        'redis-long:conversations' => 600,
     ],
 
     /*
