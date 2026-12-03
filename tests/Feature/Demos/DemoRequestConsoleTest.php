@@ -12,10 +12,11 @@ use App\Modules\Demos\Enums\Workforce;
 use App\Modules\Demos\Models\DemoRequest;
 use App\Modules\Demos\Support\DemoCardTime;
 use App\Modules\Demos\Support\DemoOwners;
+use App\Modules\Demos\Support\DemoToolsCast;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(DemoRequest::class, ListDemoRequests::class, DemoCardTime::class, DemoOwners::class, ScheduleDemo::class, DiscardDemoRequest::class);
+mutates(DemoRequest::class, ListDemoRequests::class, DemoCardTime::class, DemoOwners::class, ScheduleDemo::class, DiscardDemoRequest::class, DemoToolsCast::class);
 
 it('lives at /admin/demo-requests', function (): void {
     expect(route('demo-requests.index', absolute: false))->toBe('/admin/demo-requests');
@@ -255,4 +256,34 @@ it('searches the requests by name, company or email, ignoring accents, within th
     $this->actingAs(superadmin())
         ->get(route('demo-requests.index', ['q' => 'ana@textiles']))
         ->assertInertia(fn (Assert $page) => $page->where('demoRequests.data.0.name', 'Ana Ruiz'));
+});
+
+// The nightly rollback does not undo migrations: the version it returns to reads requests that ask for tools it lacks.
+it('shows a tool this version does not know as it is stored, in the list and the board', function (): void {
+    $demoRequest = DemoRequest::factory()->create();
+    Illuminate\Support\Facades\DB::statement('ALTER TABLE demo_requests DROP CONSTRAINT demo_requests_tools_valid');
+    Illuminate\Support\Facades\DB::table('demo_requests')->where('id', $demoRequest->id)->update(['tools' => '["nom_035","future_tool"]']);
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('demoRequests.data.0.tools', ['NOM-035', 'future_tool']));
+
+    $this->actingAs(superadmin())
+        ->get(route('demo-requests.index', ['view' => 'board']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('board.0.cards.0.tools', ['NOM-035', 'future_tool']));
+});
+
+// Eloquent writes a cast it has read back on every save: an unknown tool must survive that, not break it.
+it('saves a request that holds a tool this version does not know and keeps it', function (): void {
+    $demoRequest = DemoRequest::factory()->create();
+    Illuminate\Support\Facades\DB::statement('ALTER TABLE demo_requests DROP CONSTRAINT demo_requests_tools_valid');
+    Illuminate\Support\Facades\DB::table('demo_requests')->where('id', $demoRequest->id)->update(['tools' => '["nom_035","future_tool"]']);
+    $stored = DemoRequest::query()->findOrFail($demoRequest->id);
+    expect($stored->tools->all())->toBe([Tool::Nom035, 'future_tool']);
+
+    $stored->forceFill(['note' => 'Llamar el lunes'])->save();
+
+    expect(DemoRequest::query()->findOrFail($demoRequest->id)->tools->all())->toBe([Tool::Nom035, 'future_tool']);
 });
