@@ -38,6 +38,14 @@ function reportPanel(): array
     return [$url, $plant];
 }
 
+it('draws the three figures of the period alike, each a key figure with its label in capitals', function (): void {
+    [$url, $plant] = reportPanel();
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}")
+        ->assertSee('Días confirmados')
+        ->assertScript('() => [...document.querySelectorAll(\'[aria-label="El periodo en cifras"] [data-slot="kpi-card"]\')].map((card) => card.firstElementChild.textContent)', ['Personas', 'Horas trabajadas', 'Días confirmados']);
+});
+
 it('shows RH the report of a center\'s week: its figures, each person\'s days and the download', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 
