@@ -339,6 +339,15 @@ describe('the week', function (): void {
             ->assertScript('() => [...document.querySelectorAll("*")].every((box) => getComputedStyle(box).position !== "sticky")', true);
     });
 
+    it('shows most days of the week above its answer on a landscape tablet, without scrolling', function (): void {
+        $page = resizeTo(visitPage('attendance/kiosk', tabletLink($this->plant)), 1024, 768)->waitForText('Conectada');
+        onKeypad(toPin($page), TABLET_PIN)->waitForText('Buenos días, Ana López.');
+        $page->click('Ver mi semana')->waitForText('Su semana');
+
+        // Each day whole between the top of the screen and the answer fixed at its foot.
+        $page->assertScript('() => { const answer = document.querySelector("[data-kiosk-week-answer]").getBoundingClientRect().top; return [...document.querySelectorAll("[aria-labelledby=kiosk-week-days] li")].filter((day) => { const box = day.getBoundingClientRect(); return box.top >= 0 && box.bottom <= answer; }).length >= 4; }', true);
+    });
+
     it('says «Total de la semana» on one line on the narrowest phone', function (): void {
         $page = resizeTo(visitPage('attendance/kiosk', tabletLink($this->plant), false, true), 320, 700)->waitForText('Conectada');
         onKeypad(toPin($page), TABLET_PIN)->waitForText('Buenos días, Ana López.');

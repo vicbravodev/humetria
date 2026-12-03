@@ -3,6 +3,7 @@ import KioskDisputeForm from '@/components/attendance/kiosk-dispute-form';
 import { Button } from '@/components/ui/button';
 import type { KioskWeek } from '@/lib/attendance/kiosk-badge';
 import { confirmHelp } from '@/lib/attendance/kiosk-flow';
+import { cn } from '@/lib/utils';
 
 /**
  * Confirming the week or saying what is not right (criterio 5.2), signed with the badge and the PIN of this visit. While days
@@ -42,12 +43,13 @@ export default function KioskWeekAnswer({
         );
     }
 
-    // Always on the screen, a line above it, while the days scroll under it (like the agreement's actions). The objection being
-    // written flows with the page instead: the days it speaks of stay in view.
+    // Always on the screen, a line above it, while the days scroll under it (like the agreement's actions); side by side from a
+    // tablet's width, so the days keep the screen. The objection being written flows with the page instead: the days it speaks
+    // of stay in view.
     return (
         <div
             data-kiosk-week-answer
-            className="sticky bottom-0 z-10 flex flex-col gap-3 border-t bg-background pt-4 pb-3"
+            className="sticky bottom-0 z-10 grid gap-3 border-t bg-background pt-4 pb-3 sm:grid-cols-2"
         >
             {answerable && (
                 <Button
@@ -65,7 +67,7 @@ export default function KioskWeekAnswer({
             {help !== null && (
                 <p
                     id="kiosk-confirm-block"
-                    className="text-base text-pretty text-muted-foreground"
+                    className="text-base text-pretty text-muted-foreground sm:order-last sm:col-span-2"
                 >
                     {help}
                 </p>
@@ -74,7 +76,10 @@ export default function KioskWeekAnswer({
                 <Button
                     variant="outline"
                     size="lg"
-                    className="h-14 text-lead"
+                    className={cn(
+                        'h-14 text-lead',
+                        !answerable && 'sm:col-span-2',
+                    )}
                     disabled={busy}
                     onClick={() => setDisputing(true)}
                 >

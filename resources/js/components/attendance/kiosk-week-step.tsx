@@ -51,20 +51,23 @@ export default function KioskWeekStep({
     const { label } = statusText(week);
 
     return (
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-            <div className="flex flex-col gap-1.5">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+            <div className="flex flex-col gap-1">
                 <p className="text-base font-medium text-primary">
                     {week.name}
                 </p>
+                {/* The title and its dates on one line, as on the board: the screen goes to the days. */}
                 <div className="flex items-center justify-between gap-3">
-                    <h1 className="text-title-portal">Su semana</h1>
+                    <div className="flex flex-wrap items-baseline gap-x-3">
+                        <h1 className="text-title-portal">Su semana</h1>
+                        <p className="text-lg text-muted-foreground">
+                            {weekTitle(week.week.start, week.week.end)}
+                        </p>
+                    </div>
                     <Badge variant={TONES[week.status] ?? 'secondary'}>
                         {label}
                     </Badge>
                 </div>
-                <p className="text-lg text-muted-foreground">
-                    {weekTitle(week.week.start, week.week.end)}
-                </p>
                 <p role="status" className="text-base text-muted-foreground">
                     {weekDetail(week)}
                 </p>
@@ -87,7 +90,7 @@ export default function KioskWeekStep({
                     {refusal}
                 </Notice>
             )}
-            <WeekTotal week={week} />
+            <WeekTotal week={week} compact />
             <KioskWeekDays days={week.days} />
             {(week.status === 'pending' || week.canDispute) && (
                 <KioskWeekAnswer
