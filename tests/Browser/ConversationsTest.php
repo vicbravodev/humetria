@@ -277,3 +277,29 @@ it('fits the inbox at every width, the list beside the conversation from 1024 px
         ->assertScript(spilledOut(), '')
         ->assertScript("() => getComputedStyle(document.querySelector('[aria-label=\"Conversación con Industrias Ejemplo\"]')).display !== 'none'", true);
 })->with([768, 1024, 1350, 2000]);
+
+it('stays at the newest message once a photo above it has loaded', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    Storage::fake('local');
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    foreach (range(1, 8) as $number) {
+        ConversationMessage::factory()->for($conversation)->create(['body' => "Mensaje número {$number}", 'occurred_at' => now()->subMinutes(90 - $number)]);
+    }
+
+    $image = imagecreatetruecolor(320, 200);
+    ob_start();
+    imagepng($image);
+    Storage::disk('local')->put($conversation->id.'/photo', (string) ob_get_clean());
+    ConversationMessage::factory()->for($conversation)->create([
+        'type' => MessageType::Image, 'body' => 'Así está la planta.', 'file_disk' => 'local', 'file_path' => $conversation->id.'/photo',
+        'file_name' => 'planta.png', 'file_mime' => 'image/png', 'download_status' => DownloadStatus::Downloaded, 'occurred_at' => now()->subMinutes(30),
+    ]);
+    ConversationMessage::factory()->for($conversation)->create(['body' => '¿Me pueden llamar mañana?', 'occurred_at' => now()->subMinutes(20)]);
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        ->assertScript("() => { const photo = document.querySelector('article img'); return photo.complete ? photo.naturalWidth : new Promise((resolve) => photo.addEventListener('load', () => resolve(photo.naturalWidth), { once: true })); }", 320)
+        ->assertScript("() => new Promise((resolve) => requestAnimationFrame(() => { const list = document.querySelector('article .overflow-y-auto'); resolve(list.scrollHeight - list.scrollTop - list.clientHeight < 48); }))", true)
+        ->assertDontSee('Ver lo más nuevo');
+});

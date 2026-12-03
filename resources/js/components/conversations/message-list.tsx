@@ -21,7 +21,7 @@ export default function MessageList({
 }) {
     const list = useRef<HTMLDivElement>(null);
     const newest = messages.data[0];
-    const { atEnd, scrollToEnd, onScroll } = useStickToBottom(
+    const { atEnd, scrollToEnd, onScroll, onGrow } = useStickToBottom(
         list,
         `${conversationId}:${messages.data.length}:${newest?.id ?? ''}:${newest?.status ?? ''}`,
     );
@@ -50,6 +50,8 @@ export default function MessageList({
             <div
                 ref={list}
                 onScroll={onScroll}
+                onLoad={onGrow}
+                onLoadedMetadata={onGrow}
                 className="flex h-[min(60vh,560px)] flex-col gap-3 overflow-y-auto bg-muted px-4 py-5 md:px-6"
             >
                 {messages.data.length < messages.total && (
