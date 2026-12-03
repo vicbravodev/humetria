@@ -65,9 +65,12 @@ export function shortDay(date: string): string {
     return `${weekday.slice(0, 3)} ${day}`;
 }
 
-/** The columns of a day of the report: day, start – end, la línea del día (wide screens only), hours, evidence and its menu. */
+/**
+ * The columns of a day of the report: day, start – end, la línea del día (wide screens only), hours, evidence and its menu.
+ * From 1536 px the start and end of a night («22:00 – 06:00 (día siguiente)») have room for one line.
+ */
 export const DAY_GRID =
-    'lg:grid-cols-[6rem_8.5rem_minmax(0,1fr)_8rem_2.75rem] xl:grid-cols-[6rem_8.5rem_minmax(0,1fr)_9rem_8rem_2.75rem]';
+    'lg:grid-cols-[6rem_8.5rem_minmax(0,1fr)_8rem_2.75rem] xl:grid-cols-[6rem_8.5rem_minmax(0,1fr)_9rem_8rem_2.75rem] 2xl:grid-cols-[6rem_13.5rem_minmax(0,1fr)_9rem_8rem_2.75rem]';
 
 /** «Semana del 23 al 29 de noviembre», or with both months when it crosses one. */
 export function weekCaption(start: string, end: string): string {

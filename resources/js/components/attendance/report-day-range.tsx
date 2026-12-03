@@ -22,7 +22,7 @@ export default function ReportDayRange({
     return (
         <div className="flex flex-col items-start gap-1.5 tabular-nums">
             {start === null ? (
-                <span>{dayTimes(day)}</span>
+                <span className="2xl:whitespace-nowrap">{dayTimes(day)}</span>
             ) : (
                 <>
                     <span>{day.start ?? '—'} –</span>
