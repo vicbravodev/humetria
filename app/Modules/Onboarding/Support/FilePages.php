@@ -69,7 +69,7 @@ final readonly class FilePages
     public function show(OnboardingFile $file): array
     {
         $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->orderBy('position')->orderBy('id')
-            ->get(['id', 'name', 'required', 'status', 'original_name', 'uploaded_at', 'rejection_reason', 'rejection_note']);
+            ->get(['id', 'name', 'required', 'status', 'original_name', 'mime', 'uploaded_at', 'rejection_reason', 'rejection_note']);
 
         return [
             // Dated by the contract: the first day of the accepted offer, which the list (one query for every row) does not read.
@@ -80,12 +80,23 @@ final readonly class FilePages
                 'required' => $document->required,
                 'status' => $document->status->value,
                 'fileName' => $document->original_name,
+                'preview' => self::preview($document->mime),
                 'uploadedAt' => $document->uploaded_at?->toIso8601String(),
                 'rejection' => $document->rejection_reason === null ? null : ['reason' => $document->rejection_reason->label(), 'note' => $document->rejection_note],
             ])->values()->all(),
             // Only whether the person said the gender of their CURP is wrong: RH corrects it with them. Never the gender.
             'genderDisputed' => EmploymentContract::query()->where('onboarding_file_id', $file->id)->where('gender_confirmed', false)->exists(),
         ];
+    }
+
+    /** How the panel can show what was handed in: by the type it was kept with, never by its name. Null: only downloaded. */
+    private static function preview(?string $mime): ?string
+    {
+        return match ($mime) {
+            'image/jpeg', 'image/png' => 'image',
+            'application/pdf' => 'pdf',
+            default => null,
+        };
     }
 
     /**
