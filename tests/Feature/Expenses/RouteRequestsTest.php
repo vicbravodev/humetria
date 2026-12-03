@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\DecideAsManager;
 use App\Modules\Expenses\Actions\RouteRequests;
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
@@ -21,7 +22,6 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Organization\Actions\DeactivateEmployee;

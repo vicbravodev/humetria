@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Actions\AcceptUpToCap;
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
@@ -12,7 +13,6 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
