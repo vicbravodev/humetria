@@ -92,6 +92,21 @@ it('opens the last eight weeks, the person\'s requests and the schedule against 
         ->assertScript(cspViolations(), '[]');
 });
 
+it('names apart, in each of the last eight weeks, the hours worked on a rest day (criterio 2.9)', function (): void {
+    $url = personPanel();
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
+    $saturday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->addDays(5);
+    foreach ([[MarkType::Start, $saturday->setTime(9, 0)], [MarkType::End, $saturday->setTime(13, 0)]] as [$type, $at]) {
+        AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => $type, 'marked_at' => $at->utc()]);
+    }
+
+    visitPage('attendance/person', $url)
+        ->click('Últimas 8 semanas')
+        ->assertSee('Sus días')
+        ->assertSee('4 h en descanso')
+        ->assertNoJavaScriptErrors();
+});
+
 it('gives the text of each request the whole width of a phone, with its state and date above it', function (bool $dark): void {
     visitPage('attendance/person', personPanel(), $dark, true)
         ->click('#person-tab-corrections')

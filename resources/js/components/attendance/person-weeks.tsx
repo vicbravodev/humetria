@@ -44,8 +44,9 @@ export default function PersonWeeks({
                     <TableBody>
                         {weeks.map((line) => {
                             const hours = hoursSplit(
-                                line.ordinaryMinutes + line.restDayMinutes,
+                                line.ordinaryMinutes,
                                 line.overtimeMinutes,
+                                line.restDayMinutes,
                             );
                             const answer = weekBadge(
                                 line.status,
