@@ -42,8 +42,13 @@ export default function KioskWeekAnswer({
         );
     }
 
+    // Always on the screen, a line above it, while the days scroll under it (like the agreement's actions). The objection being
+    // written flows with the page instead: the days it speaks of stay in view.
     return (
-        <div className="flex flex-col gap-3">
+        <div
+            data-kiosk-week-answer
+            className="sticky bottom-0 z-10 flex flex-col gap-3 border-t bg-background pt-4 pb-3"
+        >
             {answerable && (
                 <Button
                     size="lg"

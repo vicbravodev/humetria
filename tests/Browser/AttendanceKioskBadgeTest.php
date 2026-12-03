@@ -332,6 +332,11 @@ describe('the week', function (): void {
             ->assertScript('() => { window.scrollTo(0, document.documentElement.scrollHeight / 3); return true; }', true)
             ->assertScript($visible, true)
             ->assertScript('() => getComputedStyle(document.querySelector("[data-kiosk-week-answer]")).borderTopWidth', '1px');
+
+        // Writing the objection, the form flows with the page: the days it speaks of stay in view, not under a bar.
+        $page->click('No estoy de acuerdo')
+            ->waitForText('¿Qué no está bien en su semana?')
+            ->assertScript('() => [...document.querySelectorAll("*")].every((box) => getComputedStyle(box).position !== "sticky")', true);
     });
 
     it('says «Total de la semana» on one line on the narrowest phone', function (): void {
