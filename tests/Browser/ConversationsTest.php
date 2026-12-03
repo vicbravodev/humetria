@@ -329,3 +329,19 @@ it('puts «Adjuntar archivo» as a quiet button beside «Enviar mensaje», which
             }
             JS, 'true,true,false');
 });
+
+it('keeps «Enviar mensaje» at the right edge of the box on a phone, under «Adjuntar archivo»', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}", mobile: true), 375)
+        ->assertScript(<<<'JS'
+            () => {
+                const box = document.querySelector('[aria-label="Escribe un mensaje"]').getBoundingClientRect();
+                const send = Array.from(document.querySelectorAll('article button')).find((button) => button.textContent.includes('Enviar mensaje')).getBoundingClientRect();
+
+                return Math.round(send.right) === Math.round(box.right);
+            }
+            JS, true);
+});

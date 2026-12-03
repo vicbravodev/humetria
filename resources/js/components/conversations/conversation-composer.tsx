@@ -70,6 +70,7 @@ export default function ConversationComposer({
                 />
                 <Button
                     type="submit"
+                    className="ml-auto"
                     disabled={
                         processing ||
                         (data.body.trim() === '' && data.file === null)
