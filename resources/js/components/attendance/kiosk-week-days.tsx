@@ -19,7 +19,7 @@ export default function KioskWeekDays({ days }: { days: WeekDay[] }) {
             >
                 Sus marcas
             </h2>
-            <ol className="flex flex-col divide-y card px-5">
+            <ol className="flex flex-col divide-y card px-6">
                 {days.map((day) => (
                     <li
                         key={day.date}
