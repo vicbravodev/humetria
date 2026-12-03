@@ -16,6 +16,7 @@ use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CompanyBranding;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Support\PrintedDocument;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
@@ -89,9 +90,9 @@ final readonly class ReportController
             'timezone' => $this->timezones->label($zone),
             'generatedAt' => CarbonImmutable::now($zone)->format('d/m/Y H:i'),
             'generatedBy' => $request->user()?->name,
-            'folio' => $folio = PrintableReport::folio($entry->id, CarbonImmutable::now($zone)),
+            'folio' => $folio = PrintedDocument::folio('AST', $entry->id, CarbonImmutable::now($zone)),
             // Printed at the head of every sheet from a CSS string.
-            'running' => PrintableReport::cssText($this->companies->current()->tradeName.' · '.$center->name.' · '.$folio),
+            'running' => PrintedDocument::cssText($this->companies->current()->tradeName.' · '.$center->name.' · '.$folio),
             'individual' => $person !== null,
             'report' => $sheet,
         ]);

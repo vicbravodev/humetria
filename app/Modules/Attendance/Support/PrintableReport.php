@@ -30,18 +30,6 @@ final class PrintableReport
         return self::date($from->toDateString()).' '.$from->year.' al '.self::date($to->toDateString()).' '.$to->year;
     }
 
-    /** The sheet's folio: the year and the end of the id of its entry in the audit trail, so it can be found there. */
-    public static function folio(string $auditId, CarbonImmutable $at): string
-    {
-        return 'AST-'.$at->year.'-'.strtoupper(substr(str_replace('-', '', $auditId), -8));
-    }
-
-    /** A text quoted inside a CSS string of the sheet's page headers: nothing in it can end the string or the style block. */
-    public static function cssText(string $text): string
-    {
-        return str_replace(['\\', '"', '<', '>', "\n", "\r"], ['', '”', '‹', '›', ' ', ' '], $text);
-    }
-
     /**
      * @param  iterable<AuthorityRow>  $rows  by person and date
      * @param  array<string, string>  $kinds  how each mark was made, by its id
