@@ -33,8 +33,8 @@ export default function ConversationThread({
         <article
             aria-label={`Conversación con ${conversation.company}`}
             className={cn(
-                // Below 1024 px it fills the window above the tab bar, so the newest message and the box show as it opens.
-                'flex h-[calc(100svh-4rem-1.5rem-var(--tab-bar-clearance))] min-w-0 flex-col overflow-hidden card md:h-[calc(100svh-5rem-2px-4rem)] lg:h-auto',
+                // Below 1280 px it fills the window above the tab bar, so the newest message and the box show as it opens.
+                'flex h-[calc(100svh-4rem-1.5rem-var(--tab-bar-clearance))] min-w-0 flex-col overflow-hidden card md:h-[calc(100svh-5rem-2px-4rem)] xl:h-auto',
                 className,
             )}
         >

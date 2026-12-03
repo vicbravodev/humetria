@@ -14,7 +14,7 @@ export default function BackToList() {
             asChild
             variant="ghost"
             size="sm"
-            className="self-start lg:hidden"
+            className="self-start xl:hidden"
         >
             <Link href={index.url({ query: inboxQuery(filters) })}>
                 <ChevronLeft aria-hidden />

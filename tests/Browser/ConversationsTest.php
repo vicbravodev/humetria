@@ -291,7 +291,7 @@ it('keeps in view the message that was at the top when a new one arrives before 
         ->assertScript("() => new Promise((resolve) => requestAnimationFrame(() => resolve(Math.abs(({$top}) - window.before) < 2 || [{$top}, window.before].join())))", true);
 });
 
-it('fits the inbox at every width, the list beside the conversation from 1024 px', function (int $width): void {
+it('fits the inbox at every width, the list beside the conversation from 1280 px', function (int $width): void {
     app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
     signInAsSuperadmin();
     $conversation = inboxConversation();
@@ -487,3 +487,38 @@ it('lines «Reintentar» up with the reason and the time above it, at the right 
             }
             JS, true);
 });
+
+it('fits the search and a file of the conversation between 1024 and 1279 px', function (int $width): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    Storage::fake('local');
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    Storage::disk('local')->put($conversation->id.'/doc', 'pdf');
+    ConversationMessage::factory()->for($conversation)->create([
+        'direction' => MessageDirection::Outbound, 'type' => MessageType::Document, 'body' => 'Le comparto la propuesta.', 'file_disk' => 'local',
+        'file_path' => $conversation->id.'/doc', 'file_name' => 'Propuesta Humetría.pdf', 'file_mime' => 'application/pdf', 'file_size' => 482_000,
+        'status' => MessageStatus::Delivered, 'occurred_at' => now()->subMinutes(10),
+    ]);
+
+    $page = resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}"), $width)
+        ->assertScript(<<<'JS'
+            () => {
+                const file = Array.from(document.querySelectorAll('article a[download] span span')).map((span) => span.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(span).lineHeight) && span.scrollWidth <= span.clientWidth);
+
+                return file.length === 2 && file.every(Boolean) || JSON.stringify(file);
+            }
+            JS, true);
+
+    $page->click('Volver a conversaciones')
+        ->assertScript(eventually("() => document.querySelector('article') === null"), true)
+        ->assertScript(<<<'JS'
+            () => {
+                const input = document.querySelector('[aria-label="Buscar empresa, contacto o teléfono"]');
+                const style = getComputedStyle(input);
+                const context = document.createElement('canvas').getContext('2d');
+                context.font = style.font;
+
+                return context.measureText(input.placeholder).width <= input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            }
+            JS, true);
+})->with([1024, 1279]);

@@ -38,7 +38,7 @@ export default function Conversations(props: {
         <>
             <Head title="Conversaciones" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
-                <div className={cn(shown && 'max-lg:hidden')}>
+                <div className={cn(shown && 'max-xl:hidden')}>
                     <PageHeader
                         title="Conversaciones"
                         description="WhatsApp con quienes pidieron una demo, desde el número oficial."
