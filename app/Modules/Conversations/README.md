@@ -35,8 +35,10 @@ operación: `docs/operations/whatsapp.md`.
 
 El primer mensaje de la persona aparta `team_notified_at` y encola `SendTeamNotices` (correo y WhatsApp, según las
 preferencias de cada quien); no vuelve a avisar hasta que alguien abre la conversación (`OpenConversation` lo limpia).
-**Pendiente:** si `SendTeamNotices` falla o nadie tiene un canal encendido, el aviso queda apartado y no sale otro hasta
-que alguien abra la conversación.
+`SendTeamNotices` solo encola: un correo por persona (con sus reintentos) y un `SendTeamWhatsAppNotice` por persona con
+WhatsApp (solo ids, un intento, después del commit), así un envío lento o fallido no detiene a los demás ni repite avisos.
+Si `SendTeamNotices` falla antes de encolar, su `failed()` libera `team_notified_at` y el siguiente mensaje avisa.
+**Pendiente:** si nadie tiene un canal encendido, el aviso queda apartado hasta que alguien abra la conversación.
 
 ## Humi
 

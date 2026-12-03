@@ -12,6 +12,7 @@ use App\Modules\Conversations\Actions\OpenConversation;
 use App\Modules\Conversations\Actions\ReceiveMessage;
 use App\Modules\Conversations\Actions\SaveNotificationPreferences;
 use App\Modules\Conversations\Jobs\SendTeamNotices;
+use App\Modules\Conversations\Jobs\SendTeamWhatsAppNotice;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Conversations\Notifications\NewConversationMessage;
@@ -27,12 +28,13 @@ use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(NotifyTeam::class, SendTeamNotices::class, SaveNotificationPreferences::class, ConversationBadgeReader::class);
+mutates(NotifyTeam::class, SendTeamNotices::class, SendTeamWhatsAppNotice::class, SaveNotificationPreferences::class, ConversationBadgeReader::class);
 
 function noticeChat(): FakeWhatsAppChat
 {
@@ -206,6 +208,77 @@ it('keeps telling the rest when one WhatsApp notice fails', function (): void {
 
     expect($chat->sent())->toHaveCount(2);
 });
+
+it('queues one WhatsApp notice per person who turned it on, by ids only, so a slow send never holds up the rest', function (): void {
+    Notification::fake();
+    Queue::fake();
+    $chat = noticeChat();
+    $first = superadmin();
+    $second = superadmin();
+    foreach ([$first->id => '+525512345678', $second->id => '+525587654321'] as $userId => $phone) {
+        StaffNotificationPreference::factory()->create(['user_id' => $userId, 'whatsapp' => true, 'whatsapp_phone' => $phone]);
+    }
+    $conversation = noticed();
+
+    sendNotices($conversation->id);
+
+    expect($chat->sent())->toBe([]);
+    Queue::assertPushed(SendTeamWhatsAppNotice::class, 2);
+    foreach ([$first, $second] as $user) {
+        Queue::assertPushed(SendTeamWhatsAppNotice::class, fn (SendTeamWhatsAppNotice $job): bool => $job->conversationId === $conversation->id
+            && $job->userId === $user->id && $job->afterCommit === true && $job->queue === 'whatsapp' && $job->tries === 1
+            && ! str_contains(serialize($job), '55123') && ! str_contains(serialize($job), '55876'));
+    }
+});
+
+it('frees the claim when the notices fail before going out, so the next message tells the team', function (): void {
+    $conversation = noticed(attributes: ['team_notified_at' => now()]);
+    $other = Conversation::factory()->create(['team_notified_at' => now()]);
+    Log::spy();
+
+    (new SendTeamNotices($conversation->id))->failed();
+
+    expect($conversation->refresh()->team_notified_at)->toBeNull()
+        ->and($other->refresh()->team_notified_at)->not->toBeNull();
+    Log::shouldHaveReceived('warning')->with('conversation.team_notice_released', ['conversation_id' => $conversation->id])->once();
+});
+
+it('sends a queued WhatsApp notice to the phone the person has when it goes out, and logs it without the phone', function (): void {
+    $chat = noticeChat();
+    $user = superadmin();
+    $preference = StaffNotificationPreference::factory()->create(['user_id' => $user->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+    $conversation = noticed();
+    $preference->forceFill(['whatsapp_phone' => '+525587654321'])->save();
+    $lines = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $entry) use (&$lines): void {
+        $lines[] = $entry->message.' '.json_encode($entry->context);
+    });
+
+    app()->call([new SendTeamWhatsAppNotice($conversation->id, $user->id), 'handle']);
+
+    expect($chat->sent())->toHaveCount(1)
+        ->and($chat->sent()[0])->toMatchArray(['kind' => 'template', 'to' => '+525587654321', 'content' => 'team_new_message_v1', 'parameters' => ['Acme']])
+        ->and($chat->sent()[0]['callbackId'])->toStartWith(ChatStatus::TEAM_CALLBACK_PREFIX)
+        ->and(implode("\n", $lines))->toContain('conversation.team_notice_sent')->toContain('"user_id":'.$user->id)->not->toContain('5587654321');
+});
+
+it('sends nothing from a queued WhatsApp notice once the person turned it off, opted out, WhatsApp paused or the conversation went', function (Closure $turn): void {
+    $chat = noticeChat();
+    $user = superadmin();
+    StaffNotificationPreference::factory()->create(['user_id' => $user->id, 'whatsapp' => true, 'whatsapp_phone' => '+525512345678']);
+    $conversation = noticed();
+    $turn($chat, $user, $conversation);
+
+    app()->call([new SendTeamWhatsAppNotice($conversation->id, $user->id), 'handle']);
+
+    expect($chat->sent())->toBe([]);
+})->with([
+    'turned off' => [fn (FakeWhatsAppChat $chat, User $user) => StaffNotificationPreference::query()->where('user_id', $user->id)->update(['whatsapp' => false])],
+    'opted out' => [fn (FakeWhatsAppChat $chat) => $chat->optedOut = ['+525512345678']],
+    'paused' => [fn (FakeWhatsAppChat $chat) => $chat->available = false],
+    'template not approved' => [fn (FakeWhatsAppChat $chat) => $chat->disabledTemplates = ['team_new_message_v1']],
+    'conversation gone' => [fn (FakeWhatsAppChat $chat, User $user, Conversation $conversation) => $conversation->delete()],
+]);
 
 it('does nothing for a conversation deleted before its notice went out', function (): void {
     Notification::fake();

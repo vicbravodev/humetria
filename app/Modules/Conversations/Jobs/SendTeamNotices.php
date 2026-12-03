@@ -10,7 +10,6 @@ use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Conversations\Notifications\NewConversationMessage;
 use App\Modules\Demos\Contracts\DemoLeads;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
-use App\Modules\Messaging\Data\ChatStatus;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,12 +17,12 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 
 /**
  * Tells the team a conversation has a new message: the owner of its demo request and the superadmins or, without an owner, the
  * superadmins and support; only whoever still attends conversations, each by the channels they keep on. Only its conversation
- * travels. Once only: run again, it would tell everybody twice; each email retries on its own.
+ * travels. It only queues: each email and each WhatsApp notice goes, and retries or not, on its own. Once only: run again, it
+ * would tell everybody twice; if it fails, it frees the claim.
  */
 final class SendTeamNotices implements ShouldQueue
 {
@@ -56,28 +55,27 @@ final class SendTeamNotices implements ShouldQueue
         Notification::send($mailed, new NewConversationMessage($conversation->company, $conversation->id));
         Log::info('conversation.team_notice_sent', ['conversation_id' => $conversation->id, 'channel' => 'email', 'recipients' => $mailed->count()]);
 
-        // Only on: the template approved, WhatsApp neither off nor paused. Each costs, so a phone that opted out gets nothing.
+        // The WhatsApp notices go one job per person, each with its own send: a slow Meta never makes this job outlive its queue.
         if (! $chat->available() || ! $chat->templateEnabled(self::TEMPLATE)) {
             return;
         }
 
         foreach ($preferences as $preference) {
-            $phone = $preference->whatsapp_phone;
-
-            if ($preference->whatsapp && $phone !== null && ! $chat->optedOut($phone)) {
-                $this->whatsApp($chat, $conversation, $preference->user_id, $phone);
+            if ($preference->whatsapp && $preference->whatsapp_phone !== null) {
+                SendTeamWhatsAppNotice::dispatch($conversation->id, $preference->user_id)->afterCommit();
+                Log::info('conversation.team_notice_queued', ['conversation_id' => $conversation->id, 'channel' => 'whatsapp', 'user_id' => $preference->user_id]);
             }
         }
     }
 
-    private function whatsApp(WhatsAppChat $chat, Conversation $conversation, int $userId, string $phone): void
+    /**
+     * Its only attempt broke (or timed out) before the notices went: the claim is freed, so the next message tells the team
+     * instead of nobody hearing of it until someone opens the conversation.
+     */
+    public function failed(): void
     {
-        // A team send: the statuses Meta reports of it are ignored, as no message of a conversation.
-        $outcome = $chat->template($phone, self::TEMPLATE, [$conversation->company], ChatStatus::TEAM_CALLBACK_PREFIX.Str::uuid()->toString());
-
-        Log::info($outcome->isAccepted() ? 'conversation.team_notice_sent' : 'conversation.team_notice_failed', [
-            'conversation_id' => $conversation->id, 'channel' => 'whatsapp', 'user_id' => $userId, 'cause' => $outcome->cause?->value,
-        ]);
+        Conversation::query()->whereKey($this->conversationId)->update(['team_notified_at' => null]);
+        Log::warning('conversation.team_notice_released', ['conversation_id' => $this->conversationId]);
     }
 
     /** @return Collection<int, User> */
