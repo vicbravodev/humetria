@@ -212,7 +212,8 @@ final readonly class RecordOfflineMark
             return $this->conflict($v, [$previous, $next]);
         }
 
-        // The sequence is read where the mark is counted: past 72 hours that is the proven bound, not the time declared.
+        // The sequence is read where the mark is counted: the time declared brought into its proven interval, however long the
+        // ticket waited (criterio 3.3.1).
         $at = $decision->countedAt;
         $follows = in_array($s->type, MarkSequence::allowed($previous?->type, $openedAt, $at), true)
             && ($next?->marked_at === null || in_array($next->type, MarkSequence::allowed($s->type, $s->type === MarkType::Start ? $at : $openedAt, $next->marked_at), true));
