@@ -125,6 +125,7 @@ it('shows each tool as a narrated film with chapters, and a chapter jumps to the
     'leave' => ['vacaciones-y-permisos', 'humetria-leave', 11.8, 17.33],
     'org chart' => ['organigrama', 'humetria-org-chart', 11.67, 17.33],
     'engagement' => ['clima-laboral', 'humetria-engagement', 14.37, 21.57],
+    'recruitment' => ['reclutamiento-y-seleccion', 'humetria-recruitment', 14, 21],
 ]);
 
 it('shows the film drawn with the dark tokens in the dark theme', function (): void {
@@ -169,6 +170,7 @@ it('dresses each tool page in the color of its family', function (string $path, 
     'compliance' => ['/registro-de-jornada', 'family-compliance'],
     'listening' => ['/clima-laboral', 'family-listening'],
     'operations' => ['/compensacion', 'family-operations'],
+    'talent' => ['/reclutamiento-y-seleccion', 'family-talent'],
 ]);
 
 /**

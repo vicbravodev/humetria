@@ -16,7 +16,10 @@ export default function FooterTools() {
     return (
         <nav
             aria-label="Herramientas"
-            className={cn(WRAP, 'grid gap-6 border-b pb-8 sm:grid-cols-3')}
+            className={cn(
+                WRAP,
+                'grid gap-6 border-b pb-8 sm:grid-cols-2 lg:grid-cols-4',
+            )}
         >
             {FAMILIES.map((family) => (
                 <div

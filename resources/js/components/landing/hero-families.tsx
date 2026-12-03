@@ -9,7 +9,7 @@ const toolName = (key: string): string =>
 export default function HeroFamilies() {
     return (
         <nav aria-label="Herramientas por familia" data-test="hero-families">
-            <ul className="grid border-t lg:grid-cols-3 lg:gap-x-10">
+            <ul className="grid border-t lg:grid-cols-4 lg:gap-x-10">
                 {FAMILIES.map((family) => (
                     <li
                         key={family.key}

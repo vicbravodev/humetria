@@ -45,7 +45,7 @@ function nodeOfType(array $graph, string $type): array
     return $nodes[0];
 }
 
-it('has a page for each of the nine tools the demo form offers, and nothing else', function (): void {
+it('has a page for each tool the demo form offers, and nothing else', function (): void {
     $keys = array_keys(ToolPages::SLUGS);
     $tools = array_map(fn (Tool $tool): string => $tool->value, Tool::cases());
     sort($keys);
@@ -53,6 +53,14 @@ it('has a page for each of the nine tools the demo form offers, and nothing else
 
     expect($keys)->toBe($tools);
 });
+
+it('sells the tools added in December 2026 at their own address, in their family', function (string $key, string $slug, string $family): void {
+    expect(Tool::tryFrom($key))->not->toBeNull()
+        ->and(ToolPages::SLUGS[$key] ?? null)->toBe($slug)
+        ->and(ToolPages::page($key)['family'])->toBe($family);
+})->with([
+    'recruitment' => ['recruitment', 'reclutamiento-y-seleccion', 'Talento'],
+]);
 
 it('shows each tool at its own address, with its seo and its content', function (string $key, string $slug): void {
     config(['app.url' => 'https://humetria.example']);

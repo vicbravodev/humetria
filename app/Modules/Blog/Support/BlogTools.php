@@ -6,7 +6,7 @@ namespace App\Modules\Blog\Support;
 
 /**
  * The tools an article can be about (`tool:` in its front matter): the name the public pages give it, the family whose
- * color dresses it (the same three as resources/js/components/landing/landing-families.ts) and its page.
+ * color dresses it (the same four as resources/js/components/landing/landing-families.ts) and its page.
  */
 final class BlogTools
 {
@@ -21,6 +21,7 @@ final class BlogTools
         'leave' => ['name' => 'Vacaciones y permisos', 'family' => 'operations', 'route' => 'tools.leave'],
         'org_chart' => ['name' => 'Organigrama', 'family' => 'operations', 'route' => 'tools.org_chart'],
         'compensation' => ['name' => 'Compensación', 'family' => 'operations', 'route' => 'tools.compensation'],
+        'recruitment' => ['name' => 'Reclutamiento', 'family' => 'talent', 'route' => 'tools.recruitment'],
     ];
 
     /** @return list<string> */

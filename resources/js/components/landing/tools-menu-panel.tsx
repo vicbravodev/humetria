@@ -6,6 +6,7 @@ import {
     familyTools,
 } from '@/components/landing/landing-families';
 import { EASE_OUT } from '@/components/landing/landing-motion';
+import ToolNewBadge from '@/components/landing/tool-new-badge';
 import { toolPageUrl } from '@/components/landing/tool-page-links';
 import { PUBLIC_LINKS } from '@/lib/public-nav';
 import { cn } from '@/lib/utils';
@@ -42,7 +43,7 @@ export default function ToolsMenuPanel({ floating, onPick }: Props) {
             className={cn(
                 'z-20 grid origin-top gap-5 rounded-3xl border bg-card p-5 text-left shadow-raised',
                 floating
-                    ? 'absolute top-full left-1/2 mt-3 w-[min(880px,90vw)] -translate-x-1/2 sm:grid-cols-3'
+                    ? 'absolute top-full left-1/2 mt-3 w-[min(1120px,94vw)] -translate-x-1/2 sm:grid-cols-4'
                     : 'fixed inset-x-4 top-[76px] max-h-[calc(100dvh-96px)] overflow-y-auto',
             )}
         >
@@ -73,8 +74,9 @@ export default function ToolsMenuPanel({ floating, onPick }: Props) {
                                 <ToolIcon tool={tool.key} className="size-5" />
                             </span>
                             <span className="grid gap-0.5">
-                                <span className="font-semibold">
+                                <span className="flex flex-wrap items-center gap-x-1.5 font-semibold">
                                     {tool.name}
+                                    {tool.isNew && <ToolNewBadge />}
                                 </span>
                                 <span className="text-caption text-muted-foreground">
                                     {tool.hint}
@@ -84,7 +86,7 @@ export default function ToolsMenuPanel({ floating, onPick }: Props) {
                     ))}
                 </div>
             ))}
-            <div className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-3 sm:col-span-3">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-3 sm:col-span-4">
                 <a
                     href={`${home().url}#herramientas`}
                     onClick={onPick}

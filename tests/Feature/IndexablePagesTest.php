@@ -18,7 +18,7 @@ it('lists the pages search engines may index', function (): void {
 it('lets search engines index exactly the landing, the legal pages, each tool, the guide, the blog and each company\'s careers pages: nothing of the app', function (): void {
     expect(IndexablePages::ROUTES)->toBe([
         'home', 'privacy-notice', 'roadmap', 'tools.nom_035', 'tools.nom_037', 'tools.ley_silla', 'tools.complaints',
-        'tools.compensation', 'tools.attendance', 'tools.leave', 'tools.org_chart', 'tools.engagement', 'guides.workday-2027',
+        'tools.compensation', 'tools.attendance', 'tools.leave', 'tools.org_chart', 'tools.engagement', 'tools.recruitment', 'guides.workday-2027',
         'blog.index',
     ])->and(IndexablePages::WITH_PARAMETERS)->toBe(['blog.show', 'careers.index', 'careers.show']);
 });

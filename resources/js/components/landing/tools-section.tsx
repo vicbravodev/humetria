@@ -24,6 +24,7 @@ const THUMBS: Record<string, string> = {
     leave: 'leave-02-calendar',
     org_chart: 'org-chart-01-chart',
     compensation: 'compensation-03-compare',
+    recruitment: 'recruitment-03-pipeline',
 };
 
 // A family takes one row on a wide screen, however many tools it has: no orphan, and the fewer they are the larger their screens.

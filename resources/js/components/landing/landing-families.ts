@@ -1,14 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
-import { EyeOff, Layers, ShieldCheck } from 'lucide-react';
+import { EyeOff, Layers, ShieldCheck, UserPlus } from 'lucide-react';
 import {
     TOOLS,
     type LandingTool,
     type ToolKey,
 } from '@/components/landing/landing-tools';
 
-export type FamilyKey = 'compliance' | 'listening' | 'operations';
+export type FamilyKey = 'compliance' | 'listening' | 'talent' | 'operations';
 
-/** A group of tools that answer the same need, so nine tools read as three choices. */
+/** A group of tools that answer the same need, so the tools read as four choices. */
 export type LandingFamily = {
     key: FamilyKey;
     name: string;
@@ -39,6 +39,14 @@ export const FAMILIES: readonly LandingFamily[] = [
         tools: ['complaints', 'engagement'],
     },
     {
+        key: 'talent',
+        name: 'Talento',
+        short: 'Talento',
+        hint: 'Del candidato al primer día',
+        icon: UserPlus,
+        tools: ['recruitment'],
+    },
+    {
         key: 'operations',
         name: 'Personas y sueldos',
         short: 'Operación',
@@ -52,6 +60,7 @@ export const FAMILIES: readonly LandingFamily[] = [
 export const FAMILY_CLASS: Record<FamilyKey, string> = {
     compliance: 'family-compliance',
     listening: 'family-listening',
+    talent: 'family-talent',
     operations: 'family-operations',
 };
 

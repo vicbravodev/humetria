@@ -10,7 +10,8 @@ export type ToolKey =
     | 'attendance'
     | 'leave'
     | 'org_chart'
-    | 'engagement';
+    | 'engagement'
+    | 'recruitment';
 
 /** A tool's narrated film under the shared `filmsUrl` (R2) (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
 export type ToolFilm = {
@@ -30,6 +31,8 @@ export type LandingTool = {
     hint: string;
     appliesTo: string;
     points: readonly string[];
+    /** Recently added: its card and its place in the menu say «nueva». */
+    isNew?: true;
 };
 
 export const TOOLS: readonly LandingTool[] = [
@@ -220,6 +223,24 @@ export const TOOLS: readonly LandingTool[] = [
             'Preguntas rápidas para ver si las acciones están funcionando',
             'Nadie ve una respuesta individual: los grupos pequeños se ocultan',
             'Compara contra la medición anterior y un centro con otro',
+        ],
+    },
+    {
+        key: 'recruitment',
+        isNew: true,
+        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
+        film: {
+            name: 'humetria-recruitment',
+            timing: { starts: [0, 7, 14, 21], duration: 28 },
+            chapters: ['Requisición', 'Vacante', 'Entrevista', 'Contratación'],
+            description:
+                'El jefe pide la plaza desde su portal, RH publica la vacante en la página de empleos de la empresa, cada entrevistador califica con el mismo kit y el candidato acepta la oferta desde su seguimiento.',
+        },
+        name: 'Reclutamiento',
+        hint: 'Vacantes, candidatos y entrevistas',
+        appliesTo: 'Toda vacante, de la requisición a la contratación',
+        points: [
+            'Publica tus vacantes en tu página de empleos y lleva a cada candidato por su proceso',
         ],
     },
 ];

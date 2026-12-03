@@ -45,6 +45,11 @@
             "key": "engagement",
             "name": "Clima y pulso",
             "hint": "Clima laboral y pulso"
+        },
+        {
+            "key": "recruitment",
+            "name": "Reclutamiento",
+            "hint": "Vacantes, candidatos y entrevistas"
         }
     ]
 }

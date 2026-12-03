@@ -15,7 +15,7 @@ const textOf = (html) =>
         .replace(/<[^>]+>/g, ' ')
         .replace(/[\s ]+/g, ' ');
 
-void test('the HTML Node renders has one h1, a server marker and the nine tools as cards', async () => {
+void test('the HTML Node renders has one h1, a server marker and every tool as a card', async () => {
     const { json } = await render();
 
     assert.match(json.body, /data-server-rendered="true"/);
@@ -24,8 +24,8 @@ void test('the HTML Node renders has one h1, a server marker and the nine tools 
         textOf(json.body.match(/<h1[\s\S]*?<\/h1>/)[0]).trim(),
         expected.h1,
     );
-    assert.equal(expected.tools.length, 9);
-    assert.equal((json.body.match(/id="herramienta-/g) ?? []).length, 9);
+    assert.equal(expected.tools.length, 10);
+    assert.equal((json.body.match(/id="herramienta-/g) ?? []).length, 10);
 });
 
 /** The text of each tool card, by its id, up to where the next card starts. */
