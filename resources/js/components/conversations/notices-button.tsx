@@ -37,6 +37,7 @@ export default function NoticesButton({
             </PopoverTrigger>
             <PopoverContent
                 align="end"
+                collisionPadding={16}
                 aria-labelledby={title}
                 className="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-4 p-5"
             >

@@ -345,3 +345,14 @@ it('keeps «Enviar mensaje» at the right edge of the box on a phone, under «Ad
             }
             JS, true);
 });
+
+it('opens «Mis avisos» inside the screen of a phone, with room at both sides', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+
+    resizeTo(visitPage('conversations/index', '/admin/conversations', mobile: true), 375)
+        ->click('Mis avisos')
+        ->waitForText('Mi celular')
+        ->assertScript('() => Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => true)', true)
+        ->assertScript("() => { const card = document.querySelector('[data-slot=\"popover-content\"]').getBoundingClientRect(); return card.left >= 16 && card.right <= window.innerWidth - 16; }", true);
+});
