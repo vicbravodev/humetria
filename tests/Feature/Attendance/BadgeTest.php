@@ -47,6 +47,7 @@ it('issues a badge and shows its code once, to be printed, with ids only in the 
         ->and(AuditEntry::query()->where('event', 'attendance.badge_issued')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'badge_id' => $badge->id])
         ->and(json_encode(AuditEntry::query()->pluck('metadata')))->not->toContain($code);
     Log::shouldNotHaveReceived('info', fn (string $event, array $context = []): bool => str_contains((string) json_encode($context), $code));
+    Log::shouldHaveReceived('info')->with('attendance.badge_issued', ['employee_id' => $this->ana->id, 'badge_id' => $badge->id])->once();
 });
 
 it('reissues a badge: the one before stops at once, and the audit trail names both', function (): void {
@@ -59,6 +60,16 @@ it('reissues a badge: the one before stops at once, and the audit trail names bo
     expect($old->refresh())->revoked_at->not->toBeNull()->revoked_reason->toBe('reissued')
         ->and(AuditEntry::query()->where('event', 'attendance.badge_reissued')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'badge_id' => $new->id, 'replaced_badge_id' => $old->id])
         ->and(AuditEntry::query()->where('event', 'attendance.badge_issued')->exists())->toBeFalse();
+});
+
+it('logs a reissue as such, with ids only', function (): void {
+    WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $this->actingAs($this->hr);
+    Log::spy();
+
+    $this->post(route('tenant.attendance.people.badge.issue', ['acme', $this->ana->id]));
+
+    Log::shouldHaveReceived('info')->with('attendance.badge_reissued', ['employee_id' => $this->ana->id, 'badge_id' => WorkerBadge::query()->whereNull('revoked_at')->sole()->id])->once();
 });
 
 it('issues no badge to a person who left, and says so', function (): void {
@@ -76,6 +87,7 @@ it('issues no badge to a person who left, and says so', function (): void {
 it('revokes a badge and clears a PIN, to the audit trail with ids, and says when there was no badge', function (): void {
     $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'failed_attempts' => 3]);
     $this->actingAs($this->hr)->from('/');
+    Log::spy();
 
     $this->delete(route('tenant.attendance.people.badge.pin', ['acme', $this->ana->id]))
         ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Ana López elige un PIN nuevo la próxima vez que use su gafete.']);
@@ -92,6 +104,8 @@ it('revokes a badge and clears a PIN, to the audit trail with ids, and says when
     $this->delete(route('tenant.attendance.people.badge.pin', ['acme', $this->ana->id]))
         ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Ana López no tiene gafete.']);
     expect(AuditEntry::query()->count())->toBe(2);
+    Log::shouldHaveReceived('info')->with('attendance.badge_pin_cleared', ['employee_id' => $this->ana->id, 'badge_id' => $badge->id])->once();
+    Log::shouldHaveReceived('info')->with('attendance.badge_revoked', ['employee_id' => $this->ana->id, 'badge_id' => $badge->id])->once();
 });
 
 it('is only for whoever manages attendance, refused before anything is read', function (string $method, string $route): void {

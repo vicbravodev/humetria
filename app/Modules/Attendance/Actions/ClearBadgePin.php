@@ -9,6 +9,7 @@ use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * RH clears the PIN of a person's badge, its tries and its lock (criterio 5.5): the person chooses another at the tablet. RH
@@ -21,7 +22,7 @@ final readonly class ClearBadgePin
     /** @throws OwnRecordRefused when it is the badge of the one who clears it */
     public function handle(string $employeeId, ?int $userId): ?string
     {
-        return DB::transaction(function () use ($employeeId, $userId): ?string {
+        $badgeId = DB::transaction(function () use ($employeeId, $userId): ?string {
             $this->own->check($userId, $employeeId, 'clear_badge_pin');
             $badgeId = $this->badges->clearPin($employeeId);
 
@@ -31,5 +32,11 @@ final readonly class ClearBadgePin
 
             return $badgeId;
         });
+
+        if ($badgeId !== null) {
+            Log::info('attendance.badge_pin_cleared', ['employee_id' => $employeeId, 'badge_id' => $badgeId]);
+        }
+
+        return $badgeId;
     }
 }

@@ -10,6 +10,7 @@ use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Data\IssuedBadge;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -28,7 +29,7 @@ final readonly class IssueBadge
      */
     public function handle(string $employeeId, ?int $userId): IssuedBadge
     {
-        return DB::transaction(function () use ($employeeId, $userId): IssuedBadge {
+        $issued = DB::transaction(function () use ($employeeId, $userId): IssuedBadge {
             $this->own->check($userId, $employeeId, 'issue_badge');
             $issued = $this->badges->issue($employeeId);
 
@@ -40,5 +41,9 @@ final readonly class IssueBadge
 
             return $issued;
         });
+
+        Log::info($issued->replacedId === null ? 'attendance.badge_issued' : 'attendance.badge_reissued', ['employee_id' => $employeeId, 'badge_id' => $issued->badgeId]);
+
+        return $issued;
     }
 }

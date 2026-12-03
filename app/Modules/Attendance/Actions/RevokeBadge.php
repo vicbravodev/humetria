@@ -9,6 +9,7 @@ use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /** RH revokes a person's badge in use (criterio 5.5): it stops at once. Never one's own (criterio 5.4). Its id, null when there was none. */
 final readonly class RevokeBadge
@@ -18,7 +19,7 @@ final readonly class RevokeBadge
     /** @throws OwnRecordRefused when it is the badge of the one who revokes it */
     public function handle(string $employeeId, ?int $userId): ?string
     {
-        return DB::transaction(function () use ($employeeId, $userId): ?string {
+        $badgeId = DB::transaction(function () use ($employeeId, $userId): ?string {
             $this->own->check($userId, $employeeId, 'revoke_badge');
             $badgeId = $this->badges->revoke($employeeId);
 
@@ -28,5 +29,11 @@ final readonly class RevokeBadge
 
             return $badgeId;
         });
+
+        if ($badgeId !== null) {
+            Log::info('attendance.badge_revoked', ['employee_id' => $employeeId, 'badge_id' => $badgeId]);
+        }
+
+        return $badgeId;
     }
 }
