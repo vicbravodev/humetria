@@ -140,10 +140,7 @@ function done(
           );
 }
 
-function refusedMark(
-    reason: string,
-    body: Record<string, unknown>,
-): KioskView {
+function refusedMark(reason: string, body: Record<string, unknown>): KioskView {
     const agreement = agreementOf(body['agreement']);
 
     if (agreement !== null) {

@@ -87,7 +87,7 @@ describe('kioskPost', () => {
 });
 
 describe('kioskPost by default', () => {
-    it('uses the page\'s fetch and its cookies', async () => {
+    it("uses the page's fetch and its cookies", async () => {
         const fetcher = answer(200, { ok: true });
         vi.stubGlobal('fetch', fetcher);
         vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=tok' });

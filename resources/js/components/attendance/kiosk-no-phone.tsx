@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button';
 export default function KioskNoPhone({ onStart }: { onStart: () => void }) {
     return (
         <div className="flex flex-col items-start gap-2 border-t pt-5">
-            <p className="text-lg text-muted-foreground">¿No tiene teléfono o no le funciona?</p>
+            <p className="text-lg text-muted-foreground">
+                ¿No tiene teléfono o no le funciona?
+            </p>
             <Button
                 variant="outline"
                 size="lg"
