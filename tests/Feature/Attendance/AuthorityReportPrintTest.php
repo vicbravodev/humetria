@@ -247,3 +247,13 @@ it('prints each day away as Vacaciones or Permiso, with no times, hours nor evid
     // One day worked, unanswered: the days away are no days of the period nor wait for an answer.
     expect($sheet)->toContain('0 de 1')->not->toContain('0 de 4')->not->toContain('>vacation<');
 });
+
+it('says in plain words that a person away the whole period has no day with a record, instead of a dash in zero days (criterio 6.1)', function (): void {
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Beto Ruiz', 'job_title' => 'Almacenista']);
+    App\Modules\Leave\Models\LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'starts_on' => '2027-01-25', 'ends_on' => '2027-01-29', 'working_days' => 5]);
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertOk()
+        ->assertSeeInOrder(['Beto Ruiz', 'Sin días con registro', '5 días de vacaciones', 'lun 25 ene'], false)
+        ->assertDontSee('en 0 días')
+        ->assertDontSee('confirmados 0 de 0');
+});

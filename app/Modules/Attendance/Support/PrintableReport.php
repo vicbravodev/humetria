@@ -69,7 +69,7 @@ final class PrintableReport
      * @param  non-empty-list<AuthorityRow>  $days
      * @param  array{from: int, to: int}  $window
      * @param  array<string, string>  $kinds
-     * @return array{name: string, jobTitle: string, totals: array<string, string>, recurring: list<string>, days: list<array<string, mixed>>}
+     * @return array{name: string, jobTitle: string, onlyAway: bool, totals: array<string, string>, recurring: list<string>, days: list<array<string, mixed>>}
      */
     private static function person(array $days, array $window, array $kinds): array
     {
@@ -86,6 +86,8 @@ final class PrintableReport
         return [
             'name' => $days[0]->personName,
             'jobTitle' => $days[0]->jobTitle,
+            // Away the whole period: no day with a record to count, only the days away (criterio 6.1).
+            'onlyAway' => array_filter($days, fn (AuthorityRow $row): bool => ! self::onlyAway($row)) === [],
             'totals' => self::totals($days),
             'recurring' => array_map(fn (string $flag, array $on): string => "{$flag}: ".implode(', ', $on), array_keys($recurring), array_values($recurring)),
             'days' => array_map(fn (AuthorityRow $row): array => [...self::day($row, array_keys($recurring)), 'track' => PrintTrack::of($row, $window, $kinds)], $days),

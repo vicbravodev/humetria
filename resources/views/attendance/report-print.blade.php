@@ -132,7 +132,11 @@
                             @unless ($individual)
                                 <tr class="person">
                                     <td colspan="3"><b>{{ $person['name'] }}</b> · {{ $person['jobTitle'] }}</td>
-                                    <td colspan="6"><b>{{ $person['totals']['worked'] }}</b> en {{ $person['totals']['days'] }} · extra doble {{ $person['totals']['double'] }} · extra triple {{ $person['totals']['triple'] }} · confirmados {{ $person['totals']['confirmed'] }}@if ($person['totals']['away'] !== '') · {{ $person['totals']['away'] }}@endif</td>
+                                    @if ($person['onlyAway'])
+                                        <td colspan="6"><b>Sin días con registro</b> · {{ $person['totals']['away'] }}</td>
+                                    @else
+                                        <td colspan="6"><b>{{ $person['totals']['worked'] }}</b> en {{ $person['totals']['days'] }} · extra doble {{ $person['totals']['double'] }} · extra triple {{ $person['totals']['triple'] }} · confirmados {{ $person['totals']['confirmed'] }}@if ($person['totals']['away'] !== '') · {{ $person['totals']['away'] }}@endif</td>
+                                    @endif
                                 </tr>
                             @endunless
                             @if ($person['recurring'] !== [])
