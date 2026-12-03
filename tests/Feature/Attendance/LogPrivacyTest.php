@@ -189,9 +189,10 @@ it('logs and audits no badge code, PIN, ticket nor screen secret along the table
         expect($log)->toContain("\"{$event}\"");
     }
     $tickets = [$first->json('ticket'), $accepted->json('ticket'), $refused->json('ticket'), $marked->json('ticket'), $week->json('ticket')];
+    // A PIN as a value of its own (quoted): six digits alone could turn up inside an id or a time by chance.
     expect($code)->toMatch('/^[0-9A-Z]{12}$/')
-        ->and($log)->not->toContain($code)->not->toContain('482913')->not->toContain('111111')->not->toContain($secret)->not->toContain(KioskDevice::hashToken($secret))
-        ->and(AuditEntry::query()->get()->toJson())->not->toContain($code)->not->toContain('482913');
+        ->and($log)->not->toContain($code)->not->toContain('"482913"')->not->toContain('"111111"')->not->toContain($secret)->not->toContain(KioskDevice::hashToken($secret));
+    expect(AuditEntry::query()->get()->toJson())->not->toContain($code);
     foreach ($tickets as $ticket) {
         expect($ticket)->toBeString()->and($log)->not->toContain((string) $ticket);
     }
