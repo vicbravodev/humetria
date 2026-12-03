@@ -39,7 +39,7 @@ it('tells the whole story on one prepared demo company', function (): void {
     DB::statement('ANALYZE');
     expect(DB::scalar("select reltuples from pg_class where relname = 'attendance_marks'"))->toBeGreaterThan(0);
 
-    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'recruitment', 'expenses', 'coherence', 'compensation'] as $story) {
+    foreach (['foundation', 'nom035', 'engagement', 'leave', 'attendance', 'complaints', 'disclosure', 'seating', 'telework', 'recruitment', 'expenses', 'surveys', 'coherence', 'compensation'] as $story) {
         foreach (require __DIR__."/Sections/{$story}.php" as $name => $group) {
             // By reference: a group that scans the logs sees everything logged until then, its own visitor actions too.
             section("{$story}: {$name}", function () use ($group, &$logged): void {
