@@ -49,10 +49,14 @@ export default function MessageList({
         <div className="relative">
             <div
                 ref={list}
+                // Read with the keyboard too: the arrows scroll it once it has the focus.
+                role="region"
+                aria-label="Mensajes"
+                tabIndex={0}
                 onScroll={onScroll}
                 onLoad={onGrow}
                 onLoadedMetadata={onGrow}
-                className="flex h-[min(60vh,560px)] flex-col gap-3 overflow-y-auto bg-muted px-4 py-5 md:px-6"
+                className="flex h-[min(60vh,560px)] flex-col gap-3 overflow-y-auto bg-muted px-4 py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6"
             >
                 {messages.data.length < messages.total && (
                     <Button

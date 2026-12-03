@@ -356,3 +356,33 @@ it('opens «Mis avisos» inside the screen of a phone, with room at both sides',
         ->assertScript('() => Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => true)', true)
         ->assertScript("() => { const card = document.querySelector('[data-slot=\"popover-content\"]').getBoundingClientRect(); return card.left >= 16 && card.right <= window.innerWidth - 16; }", true);
 });
+
+/**
+ * Ana's conversation with enough messages to scroll its list, the newest a question.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function longConversation(array $attributes = []): Conversation
+{
+    $conversation = inboxConversation($attributes);
+
+    foreach (range(1, 14) as $number) {
+        ConversationMessage::factory()->for($conversation)->create([
+            'direction' => $number % 2 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, 'status' => MessageStatus::Read,
+            'body' => "Mensaje número {$number}", 'occurred_at' => now()->subMinutes(120 - $number),
+        ]);
+    }
+
+    ConversationMessage::factory()->for($conversation)->create(['body' => '¿Me pueden llamar mañana?', 'occurred_at' => now()->subMinutes(20)]);
+
+    return $conversation;
+}
+
+it('lets the keyboard scroll a conversation too long for its box', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = longConversation();
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        ->assertScript("() => { const list = document.querySelector('[aria-label=\"Mensajes\"]'); return list.tabIndex === 0 && list.scrollHeight > list.clientHeight; }", true);
+});
