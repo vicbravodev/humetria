@@ -38,7 +38,8 @@ export default function MessageFailure({ message }: { message: MessageRow }) {
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="text-destructive"
+                    // Its words, not its padding, line up with the reason at the right.
+                    className="-me-2.5 text-destructive"
                     disabled={sending}
                     onClick={again}
                 >

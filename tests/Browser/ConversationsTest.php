@@ -468,3 +468,22 @@ it('keeps «Mis avisos» on the list of a phone', function (): void {
     resizeTo(visitPage('conversations/index', '/admin/conversations', mobile: true), 375, 667)
         ->assertScript("() => Array.from(document.querySelectorAll('button')).find((button) => button.textContent.includes('Mis avisos'))?.checkVisibility() ?? false", true);
 });
+
+it('lines «Reintentar» up with the reason and the time above it, at the right of the failed message', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+    failedReply($conversation);
+
+    visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
+        ->assertScript(<<<'JS'
+            () => {
+                const item = Array.from(document.querySelectorAll('article li')).find((li) => li.textContent.includes('Le comparto la propuesta.'));
+                const words = (element) => { const range = document.createRange(); range.selectNodeContents(element); return Math.round(range.getBoundingClientRect().right); };
+                const retry = Array.from(item.querySelectorAll('button')).find((button) => button.textContent.includes('Reintentar'));
+                const reason = Array.from(item.querySelectorAll('span')).find((span) => span.textContent.startsWith('No se envió'));
+
+                return Math.abs(words(retry) - words(reason)) <= 1 || [words(retry), words(reason)].join();
+            }
+            JS, true);
+});
