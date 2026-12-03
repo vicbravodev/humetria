@@ -1,7 +1,7 @@
-import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import BadgeCard from '@/components/attendance/badge-card';
 import BadgePrintSheet from '@/components/attendance/badge-print-sheet';
+import PrintButton from '@/components/humetria/print-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -42,10 +42,7 @@ export default function BadgeIssuedDialog({
                     <DialogClose asChild>
                         <Button variant="outline">Listo</Button>
                     </DialogClose>
-                    <Button type="button" onClick={() => window.print()}>
-                        <Printer aria-hidden />
-                        Imprimir gafete
-                    </Button>
+                    <PrintButton label="Imprimir gafete" />
                 </DialogFooter>
             </DialogContent>
             {open && (

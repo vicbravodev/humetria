@@ -23,7 +23,7 @@ export default function PersonBadge({
 
     return (
         <div className="flex flex-col gap-3 border-t pt-4">
-            <h3 className="text-sm font-semibold">Tableta del centro</h3>
+            <h3 className="font-medium">Tableta del centro</h3>
             {lines === null ? (
                 <p className="text-sm text-muted-foreground">
                     Sin gafete para la tableta del centro.

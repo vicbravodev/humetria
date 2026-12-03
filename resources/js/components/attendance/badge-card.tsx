@@ -19,14 +19,12 @@ export default function BadgeCard({
     center: string;
 }) {
     return (
-        <div className="ph-no-capture mx-auto flex w-full max-w-80 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
+        <div className="ph-no-capture mx-auto flex w-full max-w-80 flex-col overflow-hidden card text-card-foreground">
             <div aria-hidden className="h-2 bg-primary" />
             <div className="flex flex-col items-center gap-4 px-6 pt-5 pb-6 text-center">
                 <CompanyMark className="h-8" />
                 <div className="flex flex-col gap-0.5">
-                    <p className="ph-mask text-xl font-semibold text-balance">
-                        {name}
-                    </p>
+                    <p className="ph-mask text-h3 text-balance">{name}</p>
                     <p className="ph-mask text-sm text-muted-foreground">
                         {center}
                     </p>
@@ -36,10 +34,7 @@ export default function BadgeCard({
                     alt="Código QR del gafete"
                     className="size-44 rounded-md border"
                 />
-                <p
-                    data-slot="badge-code"
-                    className="ph-mask font-mono text-xl font-semibold tracking-wider"
-                >
+                <p data-slot="badge-code" className="ph-mask font-mono text-h3">
                     {badgeCodeGroups(code)}
                 </p>
                 <p className="text-caption text-pretty text-muted-foreground">

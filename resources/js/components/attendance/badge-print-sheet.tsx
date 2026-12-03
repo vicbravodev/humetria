@@ -23,7 +23,7 @@ export default function BadgePrintSheet({
             className="ph-no-capture hidden text-foreground [page:badge] print:block"
         >
             <div className="mx-auto flex max-w-md flex-col items-center gap-6">
-                <div className="rounded-2xl border-2 border-dashed p-3">
+                <div className="rounded-xl border-2 border-dashed p-3">
                     <BadgeCard
                         code={code}
                         qr={qr}
