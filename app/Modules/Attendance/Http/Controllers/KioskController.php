@@ -133,6 +133,8 @@ final class KioskController
             'screen' => $kiosk->name,
             // Whether RH allowed it to take marks with a badge and a PIN (criterio 4.2): the page offers it, or not.
             'mayPunch' => $kiosk->may_punch,
+            // The company's address segment: where the steps with the badge go (`a/{slug}/kiosk/…`).
+            'slug' => $tenant,
             'qrUrl' => route('attendance.device.kiosk.qr', $tenant),
             'qrSeconds' => config()->integer('attendance.qr.window_seconds'),
             // The clock on the screen is the center's, whatever the tablet's zone.

@@ -153,6 +153,11 @@ describe('the screen', function (): void {
         $this->withCookie('attendance_kiosk', KIOSK_SECRET)->get('/a/acme/kiosk')->assertOk()
             ->assertInertia(fn ($page) => $page->where('mayPunch', $mayPunch)->missing('ticket'));
     })->with([true, false]);
+
+    it('gives the screen\'s page the address of its company, where the steps with the badge go', function (): void {
+        $this->withCookie('attendance_kiosk', KIOSK_SECRET)->get('/a/acme/kiosk')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('slug', 'acme'));
+    });
 });
 
 describe('the first time', function (): void {
