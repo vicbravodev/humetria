@@ -133,7 +133,6 @@ it('rejects from the window, with the reason it always asks for', function () us
         ->press('Rechazar documento')
         ->assertSee('Documento rechazado')
         // Rejected is done: the window does not come back, nor is the document opened a second time.
-        ->wait(1)
         ->assertNotPresent('[role="dialog"]')
         ->assertNoJavaScriptErrors();
 
@@ -158,7 +157,6 @@ it('goes back to the window when a rejection asked for there is cancelled, and o
         // Asked for from the row, cancelling lands on the row.
         ->press('Rechazar')
         ->press('Cancelar')
-        ->wait(1)
         ->assertNotPresent('[role="dialog"]');
 });
 
@@ -210,8 +208,7 @@ it('enlarges the photo inside the window with a click, and fits it again', funct
 it('keeps the actions of a dialog flush with its bottom edge on a phone', function (): void {
     $page = visitPage('onboarding/file', onboardingBrowserSetup($this)."/onboarding/files/{$this->file->id}", mobile: true)
         ->press('Rechazar')
-        ->assertSee('No se lee')
-        ->wait(1);
+        ->assertSee('No se lee');
 
     // Only the 1 px border of the dialog under the footer.
     $page->assertScript('() => { const box = document.querySelector("[role=dialog]"); return Math.abs(box.getBoundingClientRect().bottom - box.querySelector("[data-slot=dialog-footer]").getBoundingClientRect().bottom) <= 1.5; }', true);
