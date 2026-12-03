@@ -20,14 +20,17 @@ export default function SharedReport({
     expiresAt,
     minimum,
     report,
+    printUrl,
 }: {
     company: string | null;
     expiresAt: string | null;
     /** The minimum of people per group the company applies. */
     minimum: number | null;
     report: ScenarioReport | null;
+    /** The printed report under the same link; null when the link opens nothing. */
+    printUrl: string | null;
 }) {
-    if (report === null) {
+    if (report === null || printUrl === null) {
         return (
             <>
                 <Head title="Enlace no disponible" />
@@ -48,7 +51,11 @@ export default function SharedReport({
                 start={<CompanyMark className="h-10" />}
                 className="max-w-[1240px] md:px-10"
             >
-                <PrintButton variant="outline" label="Imprimir el reporte" />
+                <PrintButton
+                    variant="outline"
+                    label="Imprimir el reporte"
+                    href={printUrl}
+                />
             </ReportLinkBar>
             <main
                 data-report-sheet
@@ -71,6 +78,7 @@ export default function SharedReport({
                     union={false}
                     shared
                     stickyClassName="top-0"
+                    printUrl={null}
                 />
             </main>
         </>

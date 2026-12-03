@@ -14,11 +14,13 @@ export default function DocumentRejectDialog({
     person,
     open,
     onOpenChange,
+    onAccepted,
 }: {
     document: { id: string; name: string };
     person: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onAccepted: () => void;
 }) {
     const tenantSlug = useTenantSlug();
     const [reason, setReason] = useState<string | null>(null);
@@ -28,6 +30,7 @@ export default function DocumentRejectDialog({
         <FormDialog
             open={open}
             onOpenChange={onOpenChange}
+            onAccepted={onAccepted}
             title={`¿Por qué rechazas «${document.name}»?`}
             description={`${person} recibe el motivo por correo y podrá subir otro desde su portal.`}
             form={reject.form({ tenant: tenantSlug, document: document.id })}

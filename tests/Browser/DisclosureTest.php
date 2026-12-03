@@ -575,6 +575,17 @@ it('changes the center of the poster without reloading the whole page', function
         ->assertScript('() => window.posterKept === true', true);
 });
 
+it('heads the poster with the company\'s logo for paper, in the dark theme too, as its printed sheet does', function (bool $dark): void {
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    resolve(App\Modules\Disclosure\Actions\IssuePageLink::class)->handle(App\Models\User::query()->firstOrFail()->id);
+    $logo = withPosterLogos($tenant);
+
+    visitPage('disclosure/poster', "{$url}/disclosure/page/poster", $dark)
+        ->assertScript(posterHeadedByLogo($logo), true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('prints the poster alone, at the full size of the sheet', function (): void {
     $url = signInToPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
@@ -584,6 +595,22 @@ it('prints the poster alone, at the full size of the sheet', function (): void {
     $page = visit("{$url}/disclosure/page/poster")->inDarkMode()->assertSee('Lo que la empresa le informa sobre su bienestar');
 
     emulatePrint($page)->assertScript(posterPrintsAlone(), true);
+});
+
+it('opens the printed poster of a center as one sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Querétaro']);
+    workIn($tenant);
+    resolve(App\Modules\Disclosure\Actions\IssuePageLink::class)->handle(App\Models\User::query()->firstOrFail()->id);
+
+    $page = visit("{$url}/disclosure/page/poster/print?center={$plant->id}")
+        ->assertSee('Lo que la empresa le informa sobre su bienestar')
+        ->assertSee('Planta Querétaro')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    emulatePrint($page)->assertScript(printedPosterIsOneSheet(), true);
 });
 
 it('prints the dossier of the disclosure of a center', function (bool $dark, bool $mobile): void {

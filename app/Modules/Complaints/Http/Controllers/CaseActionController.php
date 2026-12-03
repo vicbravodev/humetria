@@ -20,8 +20,11 @@ use App\Modules\Complaints\Http\Requests\AcknowledgeRequest;
 use App\Modules\Complaints\Http\Requests\CaseMessageRequest;
 use App\Modules\Complaints\Http\Requests\CloseCaseRequest;
 use App\Modules\Complaints\Http\Requests\ShareCaseRequest;
+use App\Modules\Complaints\Support\CasePages;
 use App\Modules\Complaints\Support\HeldCase;
+use App\Support\PrintedDocument;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -100,11 +103,16 @@ final class CaseActionController extends Controller
         return $this->done($tenant, $complaint, 'Caso abierto de nuevo.');
     }
 
-    public function export(Request $request, mixed $tenant, string $complaint, RecordCaseExport $export): RedirectResponse
+    /** The printed document of the case, with everything in it: the printout leaves the platform, so it is recorded. */
+    public function print(Request $request, mixed $tenant, string $complaint, RecordCaseExport $export, CasePages $pages, PrintedDocument $document, #[CurrentUser] User $user): View
     {
-        $export->handle($this->held->of($request, $complaint));
+        $case = $this->held->of($request, $complaint);
+        $entry = $export->handle($case);
 
-        return to_route('tenant.complaints.cases.show', [$tenant, $complaint]);
+        return view('complaints.case-print', [
+            ...$pages->printable($case),
+            'sheet' => $document->sheet('QUE', $entry, 'Caso '.$case->reference, $user),
+        ]);
     }
 
     private function done(mixed $tenant, string $complaint, string $message): RedirectResponse

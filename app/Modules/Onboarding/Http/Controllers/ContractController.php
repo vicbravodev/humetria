@@ -11,7 +11,11 @@ use App\Modules\Onboarding\Http\Requests\AcknowledgementAskRequest;
 use App\Modules\Onboarding\Http\Requests\ContractRequest;
 use App\Modules\Onboarding\Models\OnboardingFile;
 use App\Modules\Onboarding\Support\ContractPage;
+use App\Modules\Onboarding\Support\ContractSheet;
+use App\Support\PrintedDocument;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,7 +31,25 @@ final readonly class ContractController
         $found = OnboardingFile::query()->findOrFail($file);
         $audit->handle('onboarding.contract_viewed', $found);
 
-        return Inertia::render('onboarding/contract-print', $page->for($found, route('tenant.onboarding.contract.request', [$tenant, $found->id])));
+        return Inertia::render('onboarding/contract-print', [
+            ...$page->for($found, route('tenant.onboarding.contract.request', [$tenant, $found->id])),
+            'printUrl' => route('tenant.onboarding.contract.print', [$tenant, $found->id]),
+        ]);
+    }
+
+    /**
+     * The contract as its printed document, its text exactly as the server writes it, only once it has its ten fractions. It
+     * names who signs it, never who printed it: the record behind the folio says that.
+     */
+    public function print(mixed $tenant, string $file, ContractSheet $sheet, RecordAudit $audit, PrintedDocument $document): View
+    {
+        $found = OnboardingFile::query()->findOrFail($file);
+        $draft = $sheet->for($found);
+        abort_unless($draft->printable(), 404);
+        $entry = $audit->handle('onboarding.contract_printed', $found);
+        Log::info('onboarding.contract_printed', ['file_id' => $found->id]);
+
+        return view('onboarding.contract-print', ['contract' => $draft->text(), 'worker' => $draft->worker, 'sheet' => $document->sheet('ING', $entry, $draft->worker, null)]);
     }
 
     /** «Pedir el acuse en su portal». */

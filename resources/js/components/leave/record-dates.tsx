@@ -13,7 +13,7 @@ export default function RecordDates({
     errors: Partial<Record<string, string>>;
 }) {
     return (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
                 <Label htmlFor="record-starts-on">Primer día</Label>
                 <DatePicker

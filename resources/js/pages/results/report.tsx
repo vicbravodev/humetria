@@ -21,6 +21,7 @@ export default function Report({
     form,
     durations,
     shares,
+    printUrl,
 }: {
     campaignId: string;
     report: NomReport;
@@ -29,6 +30,7 @@ export default function Report({
     form: ReportForm | null;
     durations: ShareDurationOption[] | null;
     shares: Paginated<ReportShareRow> | null;
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -44,6 +46,7 @@ export default function Report({
             <Head title={`Informe · ${report.center.name}`} />
             <ReportToolbar
                 route={{ tenantSlug, campaignId }}
+                printUrl={printUrl}
                 visible={report.results.visible}
                 complete={report.complete}
                 form={form}

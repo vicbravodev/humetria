@@ -48,6 +48,15 @@ final readonly class Dossier
 {
     private const int TRAINING_MONTHS = 12;
 
+    /** What a row says to the person on screen (the whole detail or a part of it), worded on paper without addressing anyone. */
+    private const array PAPER = [
+        'llévalos por separado.' => 'se llevan por separado.',
+        'Aún no subes la Política de Teletrabajo.' => 'Aún no se sube la Política de Teletrabajo.',
+        'Aún no subes la información sobre los riesgos del Teletrabajo.' => 'Aún no se sube la información sobre los riesgos del Teletrabajo.',
+        'Aún no subes este documento.' => 'Aún no se sube este documento.',
+        'Registra la Comisión de seguridad e higiene del centro.' => 'Falta registrar la Comisión de seguridad e higiene del centro.',
+    ];
+
     /** The gender as the 5.1 list words it; the Roster says it as female, male or other. */
     private const array GENDERS = ['female' => 'Mujer', 'male' => 'Hombre', 'other' => 'Otro'];
 
@@ -66,7 +75,7 @@ final readonly class Dossier
     /**
      * @return array<string, mixed>
      */
-    public function build(mixed $tenant, WorkCenterProfile $profile, string $generatedBy, bool $personal, bool $readyOnly = false): array
+    public function build(mixed $tenant, WorkCenterProfile $profile, string $generatedBy, bool $personal, bool $readyOnly = false, bool $onPaper = false): array
     {
         $now = CarbonImmutable::now();
         $people = Teleworker::query()->where('work_center_id', $profile->id)->where('status', TeleworkerStatus::Active)->orderBy('created_at')->orderBy('id')->get();
@@ -92,7 +101,7 @@ final readonly class Dossier
                 'label' => $row->label,
                 'state' => $row->state->value,
                 'stateLabel' => $row->state->label(),
-                'detail' => $row->detail,
+                'detail' => $onPaper && $row->detail !== null ? strtr($row->detail, self::PAPER) : $row->detail,
             ], array_values(array_filter($this->rows->for($profile->id), fn (ComplianceRow $row): bool => ! $readyOnly || $row->state === RowState::Done))),
             'roster' => $this->roster($people, $names, $personal),
             'workplaces' => $this->workplaces($people, $nameOf),

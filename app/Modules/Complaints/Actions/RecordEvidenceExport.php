@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Complaints\Actions;
 
 use App\Actions\RecordAudit;
+use App\Models\AuditEntry;
 use App\Modules\Complaints\Models\ComplaintChannel;
 use Illuminate\Support\Facades\Log;
 
@@ -13,10 +14,12 @@ final readonly class RecordEvidenceExport
 {
     public function __construct(private RecordAudit $audit) {}
 
-    public function handle(): void
+    public function handle(): AuditEntry
     {
         $channel = ComplaintChannel::query()->first();
-        $this->audit->handle('complaint_channel.evidence_exported', $channel);
+        $entry = $this->audit->handle('complaint_channel.evidence_exported', $channel);
         Log::info('complaints.evidence_exported', ['channel_id' => $channel?->id]);
+
+        return $entry;
     }
 }

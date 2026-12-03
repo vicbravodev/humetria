@@ -684,6 +684,21 @@ it('shows the board of a center with its thirteen requirements and its tabs', fu
         ->assertSee('Encuesta');
 })->with($looks);
 
+it('opens the printed dossier and the printed regulation as sheets of their own, with nothing the policy of the page blocks', function (): void {
+    [$url, $center] = seatingCenter();
+    InternalRegulation::factory()->distributed()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id]);
+
+    visit("{$url}/seating/centers/{$center->id}/dossier/print")
+        ->assertSee('Expediente de Ley Silla para la inspección')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+    visit("{$url}/seating/centers/{$center->id}/regulation/print")
+        ->assertSee('Reglamento interior')
+        ->assertSee('Norma de uso del asiento')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 it('puts the letterhead on the Ley Silla dossier when it is printed', function (): void {
     [$url, $center] = seatingCenter();
 

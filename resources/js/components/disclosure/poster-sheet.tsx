@@ -1,5 +1,5 @@
 import { CircleCheck } from 'lucide-react';
-import Initials from '@/components/humetria/initials';
+import PosterCompany from '@/components/humetria/poster-company';
 import PosterQr from '@/components/humetria/poster-qr';
 
 /**
@@ -29,10 +29,7 @@ export default function PosterSheet({
     return (
         <>
             <header className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-3 font-semibold">
-                    <Initials name={company} className="size-8 text-caption" />
-                    <span className="truncate">{company}</span>
-                </span>
+                <PosterCompany company={company} />
                 {center !== null && (
                     <span className="text-sm text-muted-foreground">
                         {center}

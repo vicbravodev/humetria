@@ -40,6 +40,7 @@ export default function Dossier({
     committee: DossierCommittee | null;
     evidence: DossierEvidence;
     workCenterId: string;
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -54,7 +55,10 @@ export default function Dossier({
         <>
             <Head title={`Expediente NOM-037 · ${header.workCenter}`} />
             <div className="flex w-full max-w-[960px] flex-col gap-8 px-4 py-6 [page:dossier] md:px-10 md:py-8 print:max-w-none print:p-0">
-                <DossierToolbar workCenterId={data.workCenterId} />
+                <DossierToolbar
+                    workCenterId={data.workCenterId}
+                    printUrl={data.printUrl}
+                />
                 <PrintLetterhead
                     center={header.workCenter}
                     issued={shortDate(header.generatedOn)}

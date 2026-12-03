@@ -23,14 +23,14 @@ export default function ReportPersonNotices({
         <div className="flex flex-wrap gap-1.5">
             <Badge
                 variant="destructive"
-                className="max-w-full whitespace-normal"
+                className="h-auto min-h-[26px] max-w-full py-0.5 text-left whitespace-normal"
             >
                 {first}
             </Badge>
             {second !== undefined && (
                 <Badge
                     variant="destructive"
-                    className="max-w-full whitespace-normal"
+                    className="h-auto min-h-[26px] max-w-full py-0.5 text-left whitespace-normal"
                 >
                     {second}
                 </Badge>

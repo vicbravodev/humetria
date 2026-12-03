@@ -14,6 +14,7 @@ use App\Modules\Complaints\Models\ComplaintChannel;
 use App\Modules\Complaints\Models\ComplaintEntry;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -23,6 +24,12 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final readonly class CasePages
 {
     private const int ENTRIES_PER_PAGE = 20;
+
+    private const array PARTS = [
+        'conversation' => [EntryKind::ReporterMessage->value, EntryKind::HandlerMessage->value],
+        'notes' => [EntryKind::InternalNote->value],
+        'log' => [EntryKind::StatusChange->value, EntryKind::AssignmentChange->value, EntryKind::Recusal->value],
+    ];
 
     public function __construct(private Members $members, private WorkCenters $workCenters, private HandlerCoverage $coverage, private EntryText $texts) {}
 
@@ -86,9 +93,29 @@ final readonly class CasePages
             ->through(fn (ComplaintEntry $entry): array => $this->row($entry, $names));
 
         return [
-            'conversation' => $part([EntryKind::ReporterMessage->value, EntryKind::HandlerMessage->value], 'conversation'),
-            'notes' => $part([EntryKind::InternalNote->value], 'notes'),
-            'log' => $part([EntryKind::StatusChange->value, EntryKind::AssignmentChange->value, EntryKind::Recusal->value], 'log'),
+            'conversation' => $part(self::PARTS['conversation'], 'conversation'),
+            'notes' => $part(self::PARTS['notes'], 'notes'),
+            'log' => $part(self::PARTS['log'], 'log'),
+        ];
+    }
+
+    /**
+     * The whole case for its printed document: every entry of the three parts, the oldest first, never a page of them.
+     *
+     * @return array<string, mixed>
+     */
+    public function printable(Complaint $complaint): array
+    {
+        $names = $this->names();
+        $all = fn (array $kinds): array => array_values(ComplaintEntry::query()->where('complaint_id', $complaint->id)
+            ->whereIn('kind', $kinds)->orderBy('position')->get()
+            ->map(fn (ComplaintEntry $entry): array => $this->row($entry, $names))->all());
+        $zone = config()->string('app.display_timezone');
+
+        return [
+            ...$this->show($complaint),
+            ...array_map($all, self::PARTS),
+            'day' => static fn (string $date): string => str_replace('.', '', CarbonImmutable::parse($date, $zone)->isoFormat('D MMM YYYY')),
         ];
     }
 

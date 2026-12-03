@@ -41,6 +41,8 @@ const MODULE_PAGES = [
 const POSTERS_THAT_WAIT_FOR_THEIR_CONTENT = [
     'tenant.disclosure.page.poster' => 'there is no published page yet',
     'tenant.complaints.poster' => 'there is no channel yet',
+    'tenant.disclosure.page.poster.print' => 'there is no published page yet, as its screen',
+    'tenant.complaints.poster.print' => 'there is no channel yet, as its screen',
 ];
 
 /** A company that has only `$modules`, from today. */

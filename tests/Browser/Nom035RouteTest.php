@@ -94,6 +94,16 @@ it('prints the NOM-035 dossier of a center, in both themes and on a phone', func
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with(['light' => false, 'dark' => true])->with(['desktop' => false, 'phone' => true]);
 
+it('opens the printed NOM-035 dossier as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $office = evaluatedOffice();
+
+    visit("/admin/acme/campaigns/centers/{$office->id}/dossier/print")
+        ->assertSee('Expediente NOM-035 para la inspección')
+        ->assertSee('Imprimir o guardar como PDF')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 // «Ver ruta» of NOM-035 in the panel lands on its centers (the evaluations): each one leads to its route.
 it('goes from the centers of NOM-035 to the route of one', function (): void {
     $office = evaluatedOffice();

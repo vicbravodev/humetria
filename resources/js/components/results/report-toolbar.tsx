@@ -20,6 +20,7 @@ export default function ReportToolbar({
     complete,
     form,
     sharing,
+    printUrl,
 }: {
     route: { tenantSlug: string; campaignId: string };
     visible: boolean;
@@ -30,6 +31,8 @@ export default function ReportToolbar({
         durations: ShareDurationOption[];
         shares: Paginated<ReportShareRow>;
     } | null;
+    /** The printed report, in a tab of its own. */
+    printUrl: string;
 }) {
     return (
         <ReportBar
@@ -59,7 +62,7 @@ export default function ReportToolbar({
                     shares={sharing.shares}
                 />
             )}
-            <PrintButton />
+            <PrintButton href={printUrl} />
         </ReportBar>
     );
 }
