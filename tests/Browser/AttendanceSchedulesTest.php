@@ -57,6 +57,15 @@ it('fits the table in the window without scrolling sideways, and opens a person\
         ->assertNoJavaScriptErrors();
 })->with([1024, 1440, 1920]);
 
+it('puts the days of a schedule under its bars beside the menu of a laptop, and beside them from 1280 px', function (): void {
+    $url = schedulesPanel();
+    $under = '() => { const days = [...document.querySelectorAll("td span")].find((span) => span.textContent === "L–V 8 h"); const bars = days.closest("td").querySelector("[role=group]").getBoundingClientRect(); return days.getBoundingClientRect().top >= bars.bottom; }';
+
+    $page = resizeTo(visitPage('attendance/schedules', "{$url}/attendance/schedules"), 1024, 900)->assertSee('L–V 8 h');
+    $page->assertScript($under, true);
+    resizeTo($page, 1350, 900)->assertScript($under, false);
+});
+
 it('opens the schedule from the row\'s «…», with time fields that are not cut off', function (): void {
     $url = schedulesPanel();
 
