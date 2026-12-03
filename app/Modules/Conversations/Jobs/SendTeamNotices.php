@@ -14,7 +14,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -90,6 +89,6 @@ final class SendTeamNotices implements ShouldQueue
             setPermissionsTeamId($team);
         }
 
-        return $staff->filter(fn (User $user): bool => Gate::forUser($user)->allows('attend-conversations'))->values();
+        return $staff->filter(fn (User $user): bool => $user->can('attend-conversations'))->values();
     }
 }
