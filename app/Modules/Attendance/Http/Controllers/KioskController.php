@@ -75,10 +75,30 @@ final class KioskController
 
     public function update(KioskNameRequest $request, mixed $tenant, string $kiosk, RenameKioskDevice $rename): RedirectResponse
     {
-        $rename->handle($kiosk, $request->string('name')->toString(), $request->has('may_punch') ? $request->boolean('may_punch') : null);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pantalla renombrada.']);
+        $name = $request->string('name')->trim()->toString();
+        $changed = $rename->handle($kiosk, $name, $request->has('may_punch') ? $request->boolean('may_punch') : null);
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::edited($name, $changed)]);
 
         return back();
+    }
+
+    /**
+     * What an edit of a screen changed, in words: its name, marking with a badge and a PIN, both, or nothing.
+     *
+     * @param  array{renamed: bool, mayPunch: bool|null}  $changed
+     */
+    private static function edited(string $name, array $changed): string
+    {
+        $said = array_filter([
+            $changed['renamed'] ? 'Pantalla renombrada.' : null,
+            match ($changed['mayPunch']) {
+                true => "«{$name}» ya toma marcas con gafete y PIN.",
+                false => "«{$name}» ya no toma marcas con gafete y PIN.",
+                null => null,
+            },
+        ]);
+
+        return $said === [] ? 'La pantalla ya estaba así.' : implode(' ', $said);
     }
 
     public function destroy(mixed $tenant, string $kiosk, RevokeKioskDevice $revoke): RedirectResponse

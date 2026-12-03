@@ -72,6 +72,31 @@ describe('the panel', function (): void {
         expect($kiosk->fresh()?->may_punch)->toBeFalse();
     });
 
+    it('says what changed when RH edits a screen: its name, marking with a badge and a PIN, both or nothing', function (array $sent, string $said): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+        kioskToken();
+        $kiosk = KioskDevice::query()->sole();
+        $kiosk->update(['name' => 'Entrada']);
+
+        $this->patch(route('tenant.attendance.kiosks.update', [$this->tenant->slug, $kiosk->id]), $sent)
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => $said]);
+    })->with([
+        'the name' => [['name' => 'Andén', 'may_punch' => false], 'Pantalla renombrada.'],
+        'marking on' => [['name' => 'Entrada', 'may_punch' => true], '«Entrada» ya toma marcas con gafete y PIN.'],
+        'both' => [['name' => 'Andén', 'may_punch' => true], 'Pantalla renombrada. «Andén» ya toma marcas con gafete y PIN.'],
+        'nothing' => [['name' => 'Entrada', 'may_punch' => false], 'La pantalla ya estaba así.'],
+    ]);
+
+    it('says when a screen stops taking marks with a badge and a PIN', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+        kioskToken();
+        $kiosk = KioskDevice::query()->sole();
+        $kiosk->update(['name' => 'Entrada', 'may_punch' => true]);
+
+        $this->patch(route('tenant.attendance.kiosks.update', [$this->tenant->slug, $kiosk->id]), ['name' => 'Entrada', 'may_punch' => false])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => '«Entrada» ya no toma marcas con gafete y PIN.']);
+    });
+
     it('answers 404 for an archived center and asks for a center', function (): void {
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
         $archived = WorkCenterFactory::new()->archived()->createOne(['tenant_id' => $this->tenant->id]);

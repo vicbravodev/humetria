@@ -245,6 +245,18 @@ describe('the name of a screen', function (): void {
         Log::shouldHaveReceived('info')->with('attendance.kiosk_punch_changed', ['kiosk_id' => $kiosk->id, 'may_punch' => false])->once();
     });
 
+    it('says what an edit changed: the name, as typed without its spaces, and the permission only when it changed', function (): void {
+        resolve(IssueKioskDevice::class)->handle($this->center->id, 'Entrada');
+        $kiosk = KioskDevice::query()->sole();
+        $rename = resolve(RenameKioskDevice::class);
+
+        expect($rename->handle($kiosk->id, ' Entrada ', null))->toBe(['renamed' => false, 'mayPunch' => null])
+            ->and($rename->handle($kiosk->id, 'Andén', null))->toBe(['renamed' => true, 'mayPunch' => null])
+            ->and($rename->handle($kiosk->id, 'Andén', true))->toBe(['renamed' => false, 'mayPunch' => true])
+            ->and($rename->handle($kiosk->id, 'Andén', true))->toBe(['renamed' => false, 'mayPunch' => null])
+            ->and($rename->handle($kiosk->id, 'Entrada', false))->toBe(['renamed' => true, 'mayPunch' => false]);
+    });
+
     it('does not rename a screen of another company', function (): void {
         $other = KioskDevice::factory()->create(['tenant_id' => Tenant::factory()->create()->id, 'name' => 'Suya']);
 
