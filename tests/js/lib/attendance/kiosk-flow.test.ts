@@ -8,6 +8,7 @@ import {
     kioskProblem,
     markedTitle,
     markRefusal,
+    weekDetail,
     weekRefusal,
 } from '@/lib/attendance/kiosk-flow';
 
@@ -168,5 +169,28 @@ describe('confirmHelp', () => {
     it('says nothing when the week can be confirmed or is not waiting for an answer', () => {
         expect(confirmHelp({ ...week, canConfirm: true })).toBe(null);
         expect(confirmHelp({ ...week, status: 'confirmed' })).toBe(null);
+    });
+});
+
+describe('weekDetail', () => {
+    const week = {
+        status: 'pending',
+        answeredAt: null,
+        blocked: 'uncovered_days',
+    };
+
+    it('says a week with days without cover cannot be confirmed yet, without sending the person to a phone', () => {
+        expect(weekDetail(week)).toBe(
+            'No la puede confirmar todavía: le faltan marcas de días que le tocaba trabajar.',
+        );
+    });
+
+    it('says the rest as «Mi semana» does', () => {
+        expect(weekDetail({ ...week, blocked: null })).toBe(
+            'Revise su semana. Si está bien, confírmela; si no, diga qué no está bien.',
+        );
+        expect(weekDetail({ ...week, status: 'open' })).toBe(
+            'Podrá confirmarla u objetarla cuando termine el domingo.',
+        );
     });
 });

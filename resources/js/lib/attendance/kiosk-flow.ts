@@ -1,5 +1,9 @@
 import type { KioskMark, KioskWeek } from '@/lib/attendance/kiosk-badge';
-import { confirmBlock, confirmBlockText } from '@/lib/attendance/week-text';
+import {
+    confirmBlock,
+    confirmBlockText,
+    statusText,
+} from '@/lib/attendance/week-text';
 import { punchMessage } from '@/lib/attendance/punch';
 import { weekMessage } from '@/lib/attendance/week-messages';
 
@@ -161,4 +165,16 @@ export function confirmHelp(
     return block === null
         ? 'Podrá confirmarla cuando se resuelva lo que dice arriba.'
         : `${confirmBlockText(block)}. ${weekRefusal('uncovered_days')}`;
+}
+
+/**
+ * Where the week stands, in a sentence, at the tablet: as «Mi semana» says it, except the days without cover, which the person
+ * covers through Recursos Humanos and not from a phone (confirmHelp names them).
+ */
+export function weekDetail(
+    week: Pick<KioskWeek, 'status' | 'answeredAt' | 'blocked'>,
+): string {
+    return week.status === 'pending' && week.blocked === 'uncovered_days'
+        ? 'No la puede confirmar todavía: le faltan marcas de días que le tocaba trabajar.'
+        : statusText(week).detail;
 }

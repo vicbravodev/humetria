@@ -7,6 +7,7 @@ import SegmentedControl from '@/components/humetria/segmented-control';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { KioskWeek, Which } from '@/lib/attendance/kiosk-badge';
+import { weekDetail } from '@/lib/attendance/kiosk-flow';
 import { statusText, weekTitle } from '@/lib/attendance/week-text';
 
 const TONES: Record<string, 'warning' | 'success' | 'destructive'> = {
@@ -47,7 +48,7 @@ export default function KioskWeekStep({
     onDispute: () => void;
     onLeave: () => void;
 }) {
-    const { label, detail } = statusText(week);
+    const { label } = statusText(week);
 
     return (
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
@@ -65,7 +66,7 @@ export default function KioskWeekStep({
                     {weekTitle(week.week.start, week.week.end)}
                 </p>
                 <p role="status" className="text-base text-muted-foreground">
-                    {detail}
+                    {weekDetail(week)}
                 </p>
             </div>
             <SegmentedControl
