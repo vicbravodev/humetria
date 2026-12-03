@@ -30,7 +30,8 @@ it('registers the templates of the demo conversations word for word, with their 
 })->with([
     'demo_followup_v1' => ['demo_followup_v1', 'Hola {{nombre}}, recibimos tu solicitud de demo de Humetría para {{empresa}}. ¿Cuándo te gustaría agendarla? Elige una opción o escríbenos aquí.', TemplateCategory::Utility, ['Elegir horario', 'Prefiero una llamada', 'Dejar de recibir'], ['nombre', 'empresa']],
     'demo_resume_v1' => ['demo_resume_v1', 'Hola {{nombre}}, queremos retomar tu solicitud de demo de Humetría para {{empresa}}. ¿Todavía te interesa agendarla?', TemplateCategory::Marketing, ['Elegir horario', 'Dejar de recibir'], ['nombre', 'empresa']],
-    'team_new_message_v1' => ['team_new_message_v1', 'Tienes un mensaje nuevo de {{empresa}} en la consola de Humetría. Entra para contestarlo.', TemplateCategory::Utility, [], ['empresa']],
+    // Submitted as UTILITY; Meta took it as MARKETING (checked 2026-12-03).
+    'team_new_message_v1' => ['team_new_message_v1', 'Tienes un mensaje nuevo de {{empresa}} en la consola de Humetría. Entra para contestarlo.', TemplateCategory::Marketing, [], ['empresa']],
 ]);
 
 it('gives the name of the person who asked for a demo its example', function (): void {
@@ -38,9 +39,9 @@ it('gives the name of the person who asked for a demo its example', function ():
         ->and((new TemplateRegistry)->get('team_new_message_v1')->examples)->toBe(['empresa' => 'Industrias Ejemplo']);
 });
 
-it('registers them but does not enable them until Meta approves them', function (string $key): void {
+it('registers them and enables them, now that Meta approved them', function (string $key): void {
     $registry = new TemplateRegistry;
 
     expect($registry->all())->toHaveKey($key)
-        ->and($registry->enabled($key))->toBeFalse();
+        ->and($registry->enabled($key))->toBeTrue();
 })->with(['demo_followup_v1', 'demo_resume_v1', 'team_new_message_v1']);

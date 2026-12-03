@@ -103,14 +103,15 @@ it('says the demo conversations by WhatsApp are kept, who sees them, that they g
 });
 
 it('only has WhatsApp templates that are UTILITY, plus the authentication code, which is what the notice promises: never advertising', function (): void {
-    // Meta bills these eleven as MARKETING; what they say is never advertising, so the notice keeps its promise (Victor, 2026-12-01).
+    // Meta bills these twelve as MARKETING; what they say is never advertising, so the notice keeps its promise (Victor, 2026-12-01).
+    // team_new_message_v1 tells Humetria's own team that someone wrote back; Meta took it as MARKETING (Victor, 2026-12-03).
     // demo_resume_v1 is Humetria's own follow-up to someone who asked for a demo, not a company notice; it was submitted as
     // MARKETING on purpose (design of the demo conversations, §7, approved by Victor on 2026-12-02).
     // Only this list may differ: a new template that is not UTILITY still fails here until someone decides it on purpose.
     $takenAsMarketing = [
         'engagement_feedback_v1', 'engagement_invite_v1', 'leave_days_granted_v1', 'seating_invite_v1', 'seating_questions_v1',
         'support_waiting_v1', 'telework_invite_v1', 'telework_reminder_v1', 'trauma_invite_v1', 'worker_invite_v1',
-        'demo_resume_v1',
+        'demo_resume_v1', 'team_new_message_v1',
     ];
     $categories = array_map(fn ($template): string => $template->category->value, (new App\Modules\Messaging\Support\TemplateRegistry)->all());
     $notUtility = array_keys(array_filter($categories, fn (string $category): bool => $category !== 'UTILITY'));

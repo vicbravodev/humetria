@@ -251,7 +251,7 @@ final class TemplateRegistry implements TemplateCatalog
 
     /**
      * The demo conversations (submitted to Meta on 2026-12-02): to whoever asked for a demo, and to the team when they write back.
-     * Registered, not enabled: they go out only once Meta approves them and they are in `whatsapp.templates.enabled`.
+     * Approved (checked 2026-12-03). Meta took team_new_message_v1, submitted as UTILITY, as MARKETING.
      *
      * @return list<TemplateDefinition>
      */
@@ -264,7 +264,7 @@ final class TemplateRegistry implements TemplateCatalog
         return [
             $this->template('demo_followup_v1', $language, 'Hola {{nombre}}, recibimos tu solicitud de demo de Humetría para {{empresa}}. ¿Cuándo te gustaría agendarla? Elige una opción o escríbenos aquí.', null, [$schedule, TemplateButton::quickReply('Prefiero una llamada'), $stop], self::ACCENTED_FOOTER),
             $this->template('demo_resume_v1', $language, 'Hola {{nombre}}, queremos retomar tu solicitud de demo de Humetría para {{empresa}}. ¿Todavía te interesa agendarla?', null, [$schedule, $stop], self::ACCENTED_FOOTER, TemplateCategory::Marketing),
-            $this->template('team_new_message_v1', $language, 'Tienes un mensaje nuevo de {{empresa}} en la consola de Humetría. Entra para contestarlo.', null, [], self::ACCENTED_FOOTER),
+            $this->template('team_new_message_v1', $language, 'Tienes un mensaje nuevo de {{empresa}} en la consola de Humetría. Entra para contestarlo.', null, [], self::ACCENTED_FOOTER, TemplateCategory::Marketing),
         ];
     }
 
