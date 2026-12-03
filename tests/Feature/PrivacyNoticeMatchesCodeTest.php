@@ -94,8 +94,16 @@ it('names Meta and Resend as who delivers the messages, what each receives, the 
         ->toContain('nunca publicidad');
 });
 
+it('says the demo conversations by WhatsApp are kept, who sees them, that they go when the retention says and the STOP', function (): void {
+    $months = config()->integer('conversations.retention_months');
+
+    expect(privacyNoticeText())->toContain('Si pides una demo, podemos escribirte por WhatsApp desde el número de Humetría. Guardamos esa conversación, con tu número y los archivos que nos mandes, para atenderte; la ven solo las personas del equipo de Humetría encargadas de las demos. La borramos '.$months.' meses después del último mensaje. Responde STOP para que dejemos de escribirte.')
+        // What a company sends keeps only its status: the conversations of the demos do keep what is said.
+        ->toContain('De cada mensaje que manda una empresa guardamos')->not->toContain('De cada mensaje guardamos');
+});
+
 it('only has WhatsApp templates that are UTILITY, plus the authentication code, which is what the notice promises: never advertising', function (): void {
-    // Meta bills these ten as MARKETING; what they say is never advertising, so the notice keeps its promise (Victor, 2026-12-01).
+    // Meta bills these eleven as MARKETING; what they say is never advertising, so the notice keeps its promise (Victor, 2026-12-01).
     // demo_resume_v1 is Humetria's own follow-up to someone who asked for a demo, not a company notice; it was submitted as
     // MARKETING on purpose (design of the demo conversations, §7, approved by Victor on 2026-12-02).
     // Only this list may differ: a new template that is not UTILITY still fails here until someone decides it on purpose.
