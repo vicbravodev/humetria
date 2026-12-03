@@ -312,3 +312,20 @@ it('shows every view of the list with its count, without scrolling them, on a de
     resizeTo(visitPage('conversations/index', '/admin/conversations'), 1350)
         ->assertScript("() => { const track = document.querySelector('[aria-label=\"Estado de las conversaciones\"]'); return track.scrollWidth <= track.clientWidth; }", true);
 });
+
+it('puts «Adjuntar archivo» as a quiet button beside «Enviar mensaje», which stays the main action', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    $conversation = inboxConversation();
+
+    resizeTo(visitPage('conversations/index', "/admin/conversations?c={$conversation->id}"), 1350)
+        ->assertScript(<<<'JS'
+            () => {
+                const attach = Array.from(document.querySelectorAll('article label')).find((label) => label.textContent.includes('Adjuntar archivo'));
+                const send = Array.from(document.querySelectorAll('article button')).find((button) => button.textContent.includes('Enviar mensaje'));
+                const [a, s] = [attach.getBoundingClientRect(), send.getBoundingClientRect()];
+
+                return [Math.round(a.top) === Math.round(s.top), a.width < s.width * 2, getComputedStyle(attach).backgroundColor === getComputedStyle(send).backgroundColor].join();
+            }
+            JS, 'true,true,false');
+});

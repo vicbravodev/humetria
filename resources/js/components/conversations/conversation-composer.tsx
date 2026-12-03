@@ -62,7 +62,7 @@ export default function ConversationComposer({
             )}
             <div className="flex flex-wrap justify-between gap-3">
                 <FileDropZone
-                    look="button"
+                    look="outline"
                     icon={Paperclip}
                     title="Adjuntar archivo"
                     accept={ACCEPT}
