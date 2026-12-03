@@ -17,8 +17,11 @@ final class RecordOptOut
 {
     public function __construct(private readonly RecipientHash $hashes) {}
 
-    /** @return int how many opt-outs were newly written */
-    public function handle(string $e164, string $source): int
+    /**
+     * @param  bool  $allowGlobal  false for the STOP of a conversation: without a company that wrote to the phone, nothing is written
+     * @return int how many opt-outs were newly written
+     */
+    public function handle(string $e164, string $source, bool $allowGlobal = true): int
     {
         ['hash' => $hash, 'version' => $version] = $this->hashes->current($e164);
 
@@ -30,12 +33,12 @@ final class RecordOptOut
             ->pluck('tenant_id')
             ->all();
 
-        $global = $tenantIds === [];
+        $global = $tenantIds === [] && $allowGlobal;
         $written = 0;
 
         foreach ($global ? [null] : $tenantIds as $tenantId) {
             $row = OptOut::query()->firstOrCreate(
-                ['tenant_id' => $tenantId, 'recipient_hash' => $hash],
+                ['tenant_id' => $tenantId, 'recipient_hash' => $hash, 'scope' => 'notices'],
                 ['key_version' => $version, 'source' => $source],
             );
 

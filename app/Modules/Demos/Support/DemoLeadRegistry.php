@@ -23,7 +23,7 @@ final readonly class DemoLeadRegistry implements DemoLeads
     {
         $request = Str::isUuid($id) ? DemoRequest::query()->find($id) : null;
 
-        return $request === null ? null : new DemoLead($request->id, $request->company, $request->name, $request->email, $request->tenant_id);
+        return $request === null ? null : $this->lead($request);
     }
 
     public function forCompanies(array $tenantIds): array
@@ -32,7 +32,7 @@ final readonly class DemoLeadRegistry implements DemoLeads
 
         foreach (DemoRequest::query()->whereIn('tenant_id', $tenantIds)->get() as $request) {
             if ($request->tenant_id !== null) {
-                $leads[$request->tenant_id] = new DemoLead($request->id, $request->company, $request->name, $request->email, $request->tenant_id);
+                $leads[$request->tenant_id] = $this->lead($request);
             }
         }
 
@@ -75,5 +75,10 @@ final readonly class DemoLeadRegistry implements DemoLeads
             is_numeric($row?->new) ? (int) $row->new : 0,
             is_numeric($row?->unattended) ? (int) $row->unattended : 0,
         );
+    }
+
+    private function lead(DemoRequest $request): DemoLead
+    {
+        return new DemoLead($request->id, $request->company, $request->name, $request->email, $request->tenant_id, $request->whatsapp, $request->owner_user_id, $request->status->label());
     }
 }

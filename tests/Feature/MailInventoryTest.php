@@ -121,6 +121,7 @@ function inventory(): array
         'attendance week to confirm' => [fn () => new App\Modules\Attendance\Notifications\WeekToConfirm($url, 'Ana', $company), true],
         'attendance mark corrected' => [fn () => new App\Modules\Attendance\Notifications\MarkCorrectedNotice($url, 'Ana', $company, 'martes 3 de noviembre'), true],
         'demo requested' => [fn () => new DemoRequested('Empresa Ejemplo', 'Ana López', 'id'), false],
+        'new conversation message' => [fn () => new App\Modules\Conversations\Notifications\NewConversationMessage('Empresa Ejemplo', 'id'), false],
         'company restricted' => [fn () => new CompanyRestricted($company, TenantRestriction::Suspended, 'Falta de pago', 'soporte@humetria.mx'), true],
         'company reactivated' => [fn () => new CompanyReactivated($company, 'soporte@humetria.mx'), true],
         'trial extended' => [fn () => new App\Modules\Tenancy\Notifications\TrialExtended($company, '2 de diciembre'), true],

@@ -121,6 +121,27 @@ it('documents in the observability manual every WhatsApp signal the alerts read,
     expect($manual)->toContain('sin eventos en 24 horas');
 });
 
+it('warns in the WhatsApp manual, where the conversations are turned on, that a rollback reads their STOP as global and to try them on staging first', function (): void {
+    $manual = repoFile('docs/operations/whatsapp.md');
+
+    expect($manual)->toContain('**No se regresa a una versión anterior**')
+        ->toContain('baja global')
+        ->toContain('el ALTA las borraría')
+        ->toContain('en staging');
+});
+
+it('documents in the WhatsApp manual the demo conversations: their templates, their purge and the disk of their files', function (): void {
+    $manual = repoFile('docs/operations/whatsapp.md');
+    $code = repoFile('routes/console.php').repoFile('config/filesystems.php').repoFile('app/Modules/Messaging/Support/TemplateRegistry.php');
+
+    foreach (['conversations:purge', 'CONVERSATION_FILES_DISK', 'demo_followup_v1', 'demo_resume_v1', 'team_new_message_v1'] as $name) {
+        expect(str_contains($code, $name))->toBeTrue("The code no longer has {$name}")
+            ->and(str_contains($manual, $name))->toBeTrue("The WhatsApp manual does not mention {$name}");
+    }
+
+    expect($manual)->toContain('**Meta asignó**');
+});
+
 it('documents in the WhatsApp manual the variables, the commands and the phases the code has', function (): void {
     $manual = repoFile('docs/operations/whatsapp.md');
     $config = repoFile('config/whatsapp.php').repoFile('config/messaging.php');
@@ -249,7 +270,7 @@ it('documents in the storage manual every variable of R2 and every disk it moves
 
     $variables = array_unique($variables[1]);
 
-    expect($variables)->toHaveCount(16); // the default disk, the nine of the modules and the six of R2
+    expect($variables)->toHaveCount(17); // the default disk, the ten of the modules and the six of R2
 
     foreach ($variables as $variable) {
         expect(str_contains($manual, $variable))->toBeTrue("The storage manual does not mention {$variable}");

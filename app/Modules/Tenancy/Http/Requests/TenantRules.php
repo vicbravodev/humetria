@@ -28,6 +28,7 @@ final class TenantRules
         'audit',
         'billing',
         'companies',
+        'conversations',
         'demo',
         'demo-requests',
         'email',

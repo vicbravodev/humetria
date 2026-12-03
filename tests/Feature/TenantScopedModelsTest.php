@@ -20,6 +20,9 @@ use App\Modules\Billing\Models\UsageEvent;
 use App\Modules\Billing\Models\UsageGrant;
 use App\Modules\Billing\Models\UsageReservation;
 use App\Modules\Compensation\Models\FiscalParameter;
+use App\Modules\Conversations\Models\Conversation;
+use App\Modules\Conversations\Models\ConversationMessage;
+use App\Modules\Conversations\Models\StaffNotificationPreference;
 use App\Modules\Demos\Models\DemoRequest;
 use App\Modules\Demos\Models\DemoRun;
 use App\Modules\Demos\Models\DemoSession;
@@ -102,6 +105,10 @@ const PLATFORM_MODELS = [
     // What Humetría tells the companies: written from the console, which has no current company, and read by every panel.
     Announcement::class => 'platform data: what the console tells every company, or the ones of a plan',
     MaintenancePeriod::class => 'platform data: a maintenance of the whole platform, for every company',
+    // The staff's WhatsApp chats with whoever asked for a demo, before there is any company; and the staff's own notices.
+    Conversation::class => 'platform data: a chat of the staff with whoever asked for a demo',
+    ConversationMessage::class => 'platform data: a message of a chat of the staff with whoever asked for a demo',
+    StaffNotificationPreference::class => 'platform data: how a person of the staff hears of a new message',
 ];
 
 /** @return list<class-string<Model>> */

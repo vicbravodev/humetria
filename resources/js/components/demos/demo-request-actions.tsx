@@ -7,6 +7,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import DemoWhatsAppAction from '@/components/demos/demo-whatsapp-action';
 import DiscardDemoDialog from '@/components/demos/discard-demo-dialog';
 import ScheduleDemoDialog from '@/components/demos/schedule-demo-dialog';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { show as room } from '@/routes/demo-room';
 import type { DemoRequestRow } from '@/types';
 
 /**
- * What the team does next with a request, in a column (tablero Demos): answer by email, schedule its demo, open the
+ * What the team does next with a request, in a column (tablero Demos): answer by email or by WhatsApp, schedule its demo, open the
  * demo room, create the company with its data or discard it with a reason. A converted request leads to its company;
  * support only answers.
  */
@@ -42,6 +43,7 @@ export default function DemoRequestActions({
                     Responder por correo
                 </a>
             </Button>
+            <DemoWhatsAppAction request={request} />
             {request.tenant_id !== null && (
                 <Button asChild variant="outline">
                     <Link href={show(request.tenant_id)}>

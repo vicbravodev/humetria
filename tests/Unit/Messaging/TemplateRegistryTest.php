@@ -30,11 +30,11 @@ it('registers the two invitation templates in es_MX with the category Meta gave 
     ['engagement_invite_v1', TemplateCategory::Marketing],
 ]);
 
-it('enables every registered template but proof_code_v1, which waits for Meta, and nothing it does not register', function (): void {
+it('enables every registered template but the ones that wait for Meta, and nothing it does not register', function (): void {
     $registered = array_keys((new TemplateRegistry)->all());
     $enabled = config()->array('whatsapp.templates.enabled');
 
-    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1'])
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1', 'demo_followup_v1', 'demo_resume_v1', 'team_new_message_v1'])
         ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
 });
 
@@ -174,6 +174,10 @@ function catalog(): array
         'onboarding_document_rejected_v1' => [null, 'Hola, buen día. {{empresa}} necesita otra versión de uno de sus documentos de ingreso. El motivo está en su portal.', ['Ver documento', $stop]],
         'contract_to_acknowledge_v1' => [null, 'Hola, buen día. {{empresa}} le pide leer su contrato y firmar el acuse en su portal.', ['Leer contrato']],
         'first_day_reminder_v1' => [null, 'Hola, buen día. Le recordamos que su primer día en {{empresa}} es el {{fecha}}. Si tiene dudas, consulte su portal.', ['Ver mi portal', $stop]],
+        // Submitted on 2026-12-02 for the demo conversations (§7 of `2026-12-02-whatsapp-inbox-design.md`); not enabled until Meta approves.
+        'demo_followup_v1' => [null, 'Hola {{nombre}}, recibimos tu solicitud de demo de Humetría para {{empresa}}. ¿Cuándo te gustaría agendarla? Elige una opción o escríbenos aquí.', ['Elegir horario', 'Prefiero una llamada', $stop]],
+        'demo_resume_v1' => [null, 'Hola {{nombre}}, queremos retomar tu solicitud de demo de Humetría para {{empresa}}. ¿Todavía te interesa agendarla?', ['Elegir horario', $stop]],
+        'team_new_message_v1' => [null, 'Tienes un mensaje nuevo de {{empresa}} en la consola de Humetría. Entra para contestarlo.', []],
     ];
 }
 
@@ -185,12 +189,12 @@ function unaccented(): array
 
 /**
  * The templates Meta took as MARKETING: the seven that are sent (decision 3 of the design) and the three invitations v1 that v2
- * replaced (Meta, 2026-12-01). The rest stay UTILITY.
+ * replaced (Meta, 2026-12-01), plus demo_resume_v1, submitted as MARKETING on 2026-12-02. The rest stay UTILITY.
  */
 function marketing(): array
 {
     return ['trauma_invite_v1', 'leave_days_granted_v1', 'support_waiting_v1', 'telework_reminder_v1', 'telework_invite_v1', 'seating_questions_v1', 'engagement_feedback_v1',
-        'seating_invite_v1', 'engagement_invite_v1', 'worker_invite_v1'];
+        'seating_invite_v1', 'engagement_invite_v1', 'worker_invite_v1', 'demo_resume_v1'];
 }
 
 /** The notices whose button opens the short address of a page of the portal (`/m/{code}`). */
@@ -211,7 +215,7 @@ function portalNotices(): array
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(57);
+        ->and(count((new TemplateRegistry)->all()))->toBe(60);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -234,7 +238,7 @@ it('gives the examples of the catalog to every variable', function (): void {
     foreach ((new TemplateRegistry)->all() as $template) {
         if ($template instanceof TemplateDefinition) {
             expect($template->examples)->each->not->toBeEmpty();
-            expect(array_diff_assoc($template->examples, [...['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina', 'cuantos' => '3', 'vacante' => 'Operador de montacargas', 'hora' => '10:30'], ...$own[$template->key] ?? []]))->toBe([], $template->key);
+            expect(array_diff_assoc($template->examples, [...['empresa' => 'Industrias Ejemplo', 'fecha_limite' => 'viernes 20 de noviembre', 'fecha' => 'lunes 16 de noviembre', 'minutos' => '15', 'dias' => '14', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina', 'cuantos' => '3', 'vacante' => 'Operador de montacargas', 'hora' => '10:30', 'nombre' => 'Laura'], ...$own[$template->key] ?? []]))->toBe([], $template->key);
         }
     }
 });
@@ -250,7 +254,7 @@ it('gives the examples Meta was shown', function (string $key, array $examples):
 ]);
 
 it('has the opt-out in every template that is not a code, a security notice or a mandatory notice', function (): void {
-    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1', 'expense_proof_overdue_v1', 'expense_return_due_v1', 'contract_to_acknowledge_v1'];
+    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1', 'expense_proof_overdue_v1', 'expense_return_due_v1', 'contract_to_acknowledge_v1', 'team_new_message_v1'];
 
     foreach (catalog() as $key => [, , $buttons]) {
         expect(in_array('Dejar de recibir', $buttons, true))->toBe(! in_array($key, $without, true));
@@ -358,7 +362,7 @@ it('marks the templates Meta took as MARKETING, and the rest as UTILITY but the 
 
     expect(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Marketing)))->toEqualCanonicalizing(marketing())
         ->and(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Authentication)))->toBe(['proof_code_v1'])
-        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 11);
+        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 12);
 });
 
 it('names the category of a template by its key, UTILITY when there is no key or it is unknown', function (?string $key, TemplateCategory $category): void {

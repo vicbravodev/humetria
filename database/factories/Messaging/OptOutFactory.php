@@ -34,4 +34,10 @@ final class OptOutFactory extends Factory
     {
         return $this->state(['tenant_id' => null]);
     }
+
+    /** The STOP of a conversation: for no company, and it does not stop the notices. */
+    public function chat(): self
+    {
+        return $this->state(['tenant_id' => null, 'scope' => 'chat']);
+    }
 }

@@ -87,6 +87,13 @@ return [
     'onboarding_files' => env('ONBOARDING_FILES_DISK', 'local'),
 
     /*
+    | The disk of the files of the WhatsApp conversations with whoever asked for a demo (what they send and what the staff
+    | sends them). Private: never a public URL; files are served only through the app, to the staff who attends them.
+    */
+
+    'conversation_files' => env('CONVERSATION_FILES_DISK', 'local'),
+
+    /*
     | The disk of the images of each company's careers page in Reclutamiento (cover, team photos, photos of its centers).
     | Public: the page is read without a session. Paths are `{kind}/{company}/{uuid v4}.webp`, so none is guessable, and its
     | own root keeps them apart from the logos of the `public` disk, which the storage quota does not count.

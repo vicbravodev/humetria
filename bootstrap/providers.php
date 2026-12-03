@@ -10,6 +10,7 @@ use App\Modules\Blog\Providers\BlogServiceProvider;
 use App\Modules\Campaigns\Providers\CampaignsServiceProvider;
 use App\Modules\Compensation\Providers\CompensationServiceProvider;
 use App\Modules\Complaints\Providers\ComplaintsServiceProvider;
+use App\Modules\Conversations\Providers\ConversationsServiceProvider;
 use App\Modules\Demos\Providers\DemosServiceProvider;
 use App\Modules\Disclosure\Providers\DisclosureServiceProvider;
 use App\Modules\Engagement\Providers\EngagementServiceProvider;
@@ -69,6 +70,7 @@ return [
     SsoServiceProvider::class,
     MessagingServiceProvider::class,
     MailTrackingServiceProvider::class,
+    ConversationsServiceProvider::class,
     OperationsServiceProvider::class,
     AnnouncementsServiceProvider::class,
     BlogServiceProvider::class,
