@@ -21,6 +21,7 @@ export const BLOG_TOOLS = {
     org_chart: { name: 'Organigrama', family: 'operations' },
     compensation: { name: 'Compensación', family: 'operations' },
     recruitment: { name: 'Reclutamiento', family: 'talent' },
+    onboarding: { name: 'Ingreso de personal', family: 'talent' },
 } as const;
 
 export type CoverProps = { tool: keyof typeof BLOG_TOOLS; title: string; withTitle: boolean; variant: number };

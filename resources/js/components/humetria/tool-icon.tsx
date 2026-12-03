@@ -11,7 +11,8 @@ export type ToolIconName =
     | 'leave'
     | 'org_chart'
     | 'compensation'
-    | 'recruitment';
+    | 'recruitment'
+    | 'onboarding';
 
 /**
  * Humetría's own icon for each tool: one family of 24 px line drawings (1.75 stroke, round ends) so a tool is recognised
@@ -83,6 +84,13 @@ const PATHS: Record<ToolIconName, string[]> = {
         'M3.5 20v-1.5a6 6 0 0 1 8.5-5.45',
         'M16.5 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
         'M18.7 18.7l2 2',
+    ],
+    // A file with its check: the papers of whoever joins (onboarding).
+    onboarding: [
+        'M6.5 3.5h7l4 4v13h-11z',
+        'M13.5 3.5v4h4',
+        'M9 11.5h6',
+        'M9 16l1.6 1.6 3.2-3.2',
     ],
 };
 

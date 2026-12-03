@@ -56,4 +56,10 @@ export const TOOL_PATHS: Record<string, string[]> = {
         'M16.5 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
         'M18.7 18.7l2 2',
     ],
+    onboarding: [
+        'M6.5 3.5h7l4 4v13h-11z',
+        'M13.5 3.5v4h4',
+        'M9 11.5h6',
+        'M9 16l1.6 1.6 3.2-3.2',
+    ],
 };

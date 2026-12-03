@@ -22,6 +22,7 @@ final class BlogTools
         'org_chart' => ['name' => 'Organigrama', 'family' => 'operations', 'route' => 'tools.org_chart'],
         'compensation' => ['name' => 'Compensación', 'family' => 'operations', 'route' => 'tools.compensation'],
         'recruitment' => ['name' => 'Reclutamiento', 'family' => 'talent', 'route' => 'tools.recruitment'],
+        'onboarding' => ['name' => 'Ingreso de personal', 'family' => 'talent', 'route' => 'tools.onboarding'],
     ];
 
     /** @return list<string> */

@@ -249,8 +249,8 @@ final class Recruitment
             ],
             'related' => [
                 [
-                    'key' => 'leave',
-                    'why' => 'Su antigüedad corre desde su ingreso, o desde la que le reconozcas.',
+                    'key' => 'onboarding',
+                    'why' => 'Al contratar a alguien de fuera, su expediente de ingreso se abre solo.',
                 ],
                 [
                     'key' => 'org_chart',

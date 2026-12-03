@@ -11,7 +11,8 @@ export type ToolKey =
     | 'leave'
     | 'org_chart'
     | 'engagement'
-    | 'recruitment';
+    | 'recruitment'
+    | 'onboarding';
 
 /** A tool's narrated film under the shared `filmsUrl` (R2) (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
 export type ToolFilm = {
@@ -241,6 +242,24 @@ export const TOOLS: readonly LandingTool[] = [
         appliesTo: 'Toda vacante, de la requisición a la contratación',
         points: [
             'Publica tus vacantes en tu página de empleos y lleva a cada candidato por su proceso',
+        ],
+    },
+    {
+        key: 'onboarding',
+        isNew: true,
+        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
+        film: {
+            name: 'humetria-onboarding',
+            timing: { starts: [0, 7, 14, 21], duration: 28 },
+            chapters: ['Expediente', 'Documentos', 'Revisión', 'Contrato'],
+            description:
+                'Se abre el expediente de la persona nueva, ella sube sus documentos desde su celular, RH acepta o rechaza cada uno con su motivo y arma el contrato del artículo 25, que la persona lee y acusa con su llave.',
+        },
+        name: 'Ingreso de personal',
+        hint: 'Expediente y contrato de quien entra',
+        appliesTo: 'Toda persona que entra, de la oferta a su primer día',
+        points: [
+            'La persona sube sus documentos desde su celular y el contrato del artículo 25 no se imprime con una fracción vacía',
         ],
     },
 ];

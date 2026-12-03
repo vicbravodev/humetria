@@ -12,6 +12,7 @@ use App\Http\ToolContent\Leave;
 use App\Http\ToolContent\LeySilla;
 use App\Http\ToolContent\Nom035;
 use App\Http\ToolContent\Nom037;
+use App\Http\ToolContent\Onboarding;
 use App\Http\ToolContent\OrgChart;
 use App\Http\ToolContent\Recruitment;
 use App\Http\ToolContent\WorkdayGuide;
@@ -52,6 +53,7 @@ final class ToolPages
         'org_chart' => 'organigrama', // @pest-mutate-ignore: RemoveArrayItem
         'engagement' => 'clima-laboral', // @pest-mutate-ignore: RemoveArrayItem
         'recruitment' => 'reclutamiento-y-seleccion', // @pest-mutate-ignore: RemoveArrayItem
+        'onboarding' => 'ingreso-de-personal', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public const string GUIDE_ROUTE = 'guides.workday-2027';
@@ -70,6 +72,7 @@ final class ToolPages
         'org_chart' => OrgChart::class, // @pest-mutate-ignore: RemoveArrayItem
         'engagement' => Engagement::class, // @pest-mutate-ignore: RemoveArrayItem
         'recruitment' => Recruitment::class, // @pest-mutate-ignore: RemoveArrayItem
+        'onboarding' => Onboarding::class, // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public static function route(string $key): string

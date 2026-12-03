@@ -19,6 +19,7 @@ enum Tool: string
     case OrgChart = 'org_chart';
     case Engagement = 'engagement';
     case Recruitment = 'recruitment';
+    case Onboarding = 'onboarding';
 
     public function label(): string
     {
@@ -33,6 +34,7 @@ enum Tool: string
             self::OrgChart => 'Organigrama',
             self::Engagement => 'Clima y pulso',
             self::Recruitment => 'Reclutamiento',
+            self::Onboarding => 'Ingreso de personal',
         };
     }
 }

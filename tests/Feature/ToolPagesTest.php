@@ -60,7 +60,13 @@ it('sells the tools added in December 2026 at their own address, in their family
         ->and(ToolPages::page($key)['family'])->toBe($family);
 })->with([
     'recruitment' => ['recruitment', 'reclutamiento-y-seleccion', 'Talento'],
+    'onboarding' => ['onboarding', 'ingreso-de-personal', 'Talento'],
 ]);
+
+it('links Reclutamiento and Ingreso de personal to each other: a hire from outside opens its file', function (): void {
+    expect(array_column(ToolPages::page('recruitment')['related'], 'key'))->toContain('onboarding')
+        ->and(array_column(ToolPages::page('onboarding')['related'], 'key'))->toContain('recruitment');
+});
 
 it('shows each tool at its own address, with its seo and its content', function (string $key, string $slug): void {
     config(['app.url' => 'https://humetria.example']);

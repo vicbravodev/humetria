@@ -50,6 +50,11 @@
             "key": "recruitment",
             "name": "Reclutamiento",
             "hint": "Vacantes, candidatos y entrevistas"
+        },
+        {
+            "key": "onboarding",
+            "name": "Ingreso de personal",
+            "hint": "Expediente y contrato de quien entra"
         }
     ]
 }

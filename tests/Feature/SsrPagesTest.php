@@ -141,6 +141,7 @@ it('sends to Node only the pages on the list, for a visitor: every GET route', f
         'organigrama' => 1,
         'clima-laboral' => 1,
         'reclutamiento-y-seleccion' => 1,
+        'ingreso-de-personal' => 1,
         'guias/registro-de-jornada-2027' => 1,
         'blog' => 1,
     ]);

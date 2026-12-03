@@ -44,7 +44,7 @@ export const FAMILIES: readonly LandingFamily[] = [
         short: 'Talento',
         hint: 'Del candidato al primer día',
         icon: UserPlus,
-        tools: ['recruitment'],
+        tools: ['recruitment', 'onboarding'],
     },
     {
         key: 'operations',
