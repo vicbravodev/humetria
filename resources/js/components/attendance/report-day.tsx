@@ -1,12 +1,13 @@
 import DayTrack from '@/components/attendance/day-track';
 import EvidenceTally from '@/components/attendance/evidence-tally';
+import ReportDayAway from '@/components/attendance/report-day-away';
 import ReportDayRange from '@/components/attendance/report-day-range';
 import ReportDayMenu from '@/components/attendance/report-day-menu';
 import ReportDayNotes from '@/components/attendance/report-day-notes';
 import ReportEvidence from '@/components/attendance/report-evidence';
 import type { TrackWindow } from '@/lib/attendance/day-track';
 import { qrTally, zoneTally } from '@/lib/attendance/person';
-import { dayHours } from '@/lib/attendance/report';
+import { dayHours, isAwayOnly } from '@/lib/attendance/report';
 import {
     DAY_GRID,
     dayZone,
@@ -32,6 +33,10 @@ export default function ReportDay({
     person: Pick<ReportPerson, 'id' | 'name' | 'jobTitle' | 'active'>;
     window: TrackWindow;
 }) {
+    if (isAwayOnly(day)) {
+        return <ReportDayAway day={day} />;
+    }
+
     const zone = dayZone(day.timezone);
     const marks = day.marks ?? [];
     const title = dayTitle(day.date);
