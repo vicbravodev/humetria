@@ -9,6 +9,7 @@ declare(strict_types=1);
 const ACTIONS_WITHOUT_OWN_LOG = [
     // Read-only: they change nothing.
     'app/Modules/Demos/Actions/ListDemoRequests.php' => 'reads a paginated list',
+    'app/Modules/Conversations/Actions/ListConversations.php' => 'reads a paginated list and counts',
     'app/Modules/Billing/Actions/ListAccounts.php' => 'reads a paginated list and counts',
     'app/Modules/Billing/Actions/ListAccountCompanies.php' => 'reads a paginated list',
     'app/Modules/Billing/Actions/SummarizeAccount.php' => 'adds up what the account pays',

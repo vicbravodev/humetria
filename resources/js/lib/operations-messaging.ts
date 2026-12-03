@@ -68,6 +68,9 @@ const TEMPLATES: Record<string, string> = {
     custom_survey_reminder_identified:
         'Recordatorio de una encuesta identificada',
     custom_survey_extended: 'Encuesta con más plazo',
+    demo_followup: 'Seguimiento de una solicitud de demo',
+    demo_resume: 'Retomar una solicitud de demo',
+    team_new_message: 'Mensaje nuevo para el equipo',
 };
 
 /** «Invitación a la evaluación NOM-035 · v1»; a template not named here shows its key. */

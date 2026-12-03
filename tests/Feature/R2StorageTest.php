@@ -82,7 +82,7 @@ it('keeps every company file in R2 in production, the private ones never in the 
     $production = array_column($lines, 2, 1);
     $public = ['tenant_logos' => 'r2_public', 'careers_images' => 'r2_careers'];
 
-    expect($disks)->toHaveCount(10); // the default disk and the nine of the modules
+    expect($disks)->toHaveCount(11); // the default disk and the ten of the modules
 
     foreach ($disks as [, $key, $variable]) {
         expect($production[$variable] ?? null)->toBe($public[$key] ?? 'r2', "{$variable} in .env.production.example");

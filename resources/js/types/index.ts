@@ -33,6 +33,7 @@ export type * from './recruitment-privacy';
 export type * from './recruitment-metrics';
 export type * from './recruitment-hiring';
 export type * from './careers';
+export type * from './conversations';
 export type * from './demos';
 export type * from './disclosure';
 export type * from './disclosure-writing';

@@ -75,12 +75,12 @@ it('lays out the funnel in its four open stages, each with its total and its fiv
             ->where('board.3.label', 'Prueba activa'));
 });
 
-it('reads the funnel in six queries: the role, the permission cache, the counts, the cards and their owners', function (): void {
+it('reads the funnel in seven queries: the role, the permission cache, the counts, the cards, their owners and their conversations', function (): void {
     $owner = support();
     DemoRequest::factory()->count(30)->create(['owner_user_id' => $owner->id]);
     $superadmin = superadmin()->fresh();
 
-    $this->expectsDatabaseQueryCount(6);
+    $this->expectsDatabaseQueryCount(7);
     $this->actingAs($superadmin)->get(route('demo-requests.index', ['view' => 'board']))->assertOk();
 });
 

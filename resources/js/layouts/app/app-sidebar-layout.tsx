@@ -4,6 +4,7 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import HumiDock from '@/components/assistant/humi-dock';
 import { CommandPalette } from '@/components/command-palette';
+import ConversationNotices from '@/components/conversations/conversation-notices';
 import GuideDock from '@/components/demos/guide-dock';
 import FirstStepsDock from '@/components/first-steps/first-steps-dock';
 import { CompanyReadOnlyNotice } from '@/components/company-read-only-notice';
@@ -11,12 +12,15 @@ import { ImpersonatedBlockNotice } from '@/components/impersonated-block-notice'
 import { ImpersonationBanner } from '@/components/impersonation-banner';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { PlatformNoticeBanner } from '@/components/platform-notice-banner';
+import { useConversationsUnread } from '@/hooks/use-conversations-unread';
 import type { AppLayoutProps } from '@/types';
 
 export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
 }: AppLayoutProps) {
+    const unread = useConversationsUnread();
+
     return (
         <AppShell>
             <AppSidebar />
@@ -43,6 +47,7 @@ export default function AppSidebarLayout({
             <HumiDock />
             <CommandPalette />
             <ImpersonatedBlockNotice />
+            {unread !== null && <ConversationNotices unread={unread} />}
         </AppShell>
     );
 }

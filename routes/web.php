@@ -41,6 +41,7 @@ Route::get(ToolPages::GUIDE_PATH, function (): Response {
 })->middleware(RememberDemoAttribution::class)->name(ToolPages::GUIDE_ROUTE);
 
 require __DIR__.'/demos.php';
+require __DIR__.'/conversations.php';
 require __DIR__.'/blog.php';
 require __DIR__.'/tenancy.php';
 require __DIR__.'/sso.php';

@@ -33,7 +33,9 @@ it('puts the emails that carry access, recovery, security or an accident in the 
         // Marca: the link that confirms the address a company's replies go to (security: nobody else's address is used).
         'ConfirmReplyToEmail',
         // Canales: the owner learns WhatsApp is paused until they accept the new consent words.
-        'WhatsAppConsentChanged'];
+        'WhatsAppConsentChanged',
+        // Conversaciones: the staff learns someone who asked for a demo wrote, to answer before they cool off.
+        'NewConversationMessage'];
 
     foreach (glob(__DIR__.'/../../app/Modules/*/Notifications/*.php') ?: [] as $file) {
         $name = basename($file, '.php');

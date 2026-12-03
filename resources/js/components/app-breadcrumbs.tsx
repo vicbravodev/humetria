@@ -6,6 +6,7 @@ import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { navTrail } from '@/lib/app-navigation';
 import { navSections } from '@/lib/nav-sections';
+import { useConversationsUnread } from '@/hooks/use-conversations-unread';
 import type { BreadcrumbItem } from '@/types';
 
 /**
@@ -21,6 +22,7 @@ const WHOLE = 3;
 export function AppBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
     const { auth, tenant } = usePage().props;
     const navTenant = useNavTenant();
+    const conversations = useConversationsUnread();
     const { currentUrl } = useCurrentUrl();
     const trail =
         items.length > 0
@@ -31,6 +33,7 @@ export function AppBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                       isStaff: auth.isStaff,
                       isSuperadmin: auth.isSuperadmin,
                       home: tenant?.trade_name ?? 'Humetría',
+                      conversations,
                   }),
                   currentUrl,
               );

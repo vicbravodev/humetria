@@ -103,6 +103,12 @@ return [
     ],
     'timeout_seconds' => 10,
 
+    // A received file of a conversation (up to 100 MB) is streamed to disk: it gets its own timeout, and the send one to connect.
+    'download_timeout_seconds' => (int) env('WHATSAPP_DOWNLOAD_TIMEOUT_SECONDS', 120),
+
+    // The hosts where Meta keeps the received files: the token goes only to https addresses whose host ends in one of these.
+    'media_hosts' => ['.fbsbx.com', '.facebook.com', '.whatsapp.net'],
+
     // Supuesto por confirmar (Victor, antes de la Fase 2 (c)): sends a second, against the limit of the number.
     'max_per_second' => (int) env('WHATSAPP_MAX_PER_SECOND', 20),
 
@@ -130,6 +136,9 @@ return [
     'replies' => [
         'opted_out' => 'A partir de hoy no recibirá mensajes por WhatsApp de Humetría. Para volver a recibirlos, responda ALTA.',
         'opted_in' => 'A partir de hoy volverá a recibir por este número los mensajes de sus encuestas y trámites. Para darse de baja, responda STOP.',
+        // The STOP and the ALTA of a conversation (someone who asked for a demo) that opted out of no company.
+        'chat_closed' => 'Listo, ya no te escribiremos sobre tu demo. Si cambias de opinión, responde ALTA.',
+        'chat_reopened' => 'Listo, retomamos la conversación sobre tu demo.',
     ],
 
     'cost_notice' => 'WhatsApp tiene costo adicional: cada mensaje aceptado se cobra en tu estado de cuenta a {precio} más IVA; los avisos e invitaciones que Meta clasifica como marketing, a {precio_marketing} más IVA.',

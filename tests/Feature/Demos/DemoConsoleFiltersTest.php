@@ -95,12 +95,12 @@ it('gives each card how long it has waited, or when its demo is, with how urgent
     'discarded' => [['status' => DemoStatus::Discarded], 'Descartada', 'secondary'],
 ]);
 
-it('reads a filtered funnel in the same six queries', function (): void {
+it('reads a filtered funnel in the same seven queries', function (): void {
     $owner = support();
     DemoRequest::factory()->count(10)->withAdClick()->create(['owner_user_id' => $owner->id, 'company' => 'Clínica', 'workforce' => Workforce::From51To100]);
     $superadmin = superadmin()->fresh();
 
-    $this->expectsDatabaseQueryCount(6);
+    $this->expectsDatabaseQueryCount(7);
     $this->actingAs($superadmin)->get(route('demo-requests.index', ['view' => 'board', 'origin' => 'ad', 'owner' => (string) $owner->id, 'size' => '51_100', 'q' => 'clinica']))
         ->assertInertia(fn (Assert $page) => $page->where('board.0.total', 10));
 });

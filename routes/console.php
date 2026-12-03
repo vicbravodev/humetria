@@ -18,6 +18,7 @@ use App\Modules\Campaigns\Actions\SendProgressDigests;
 use App\Modules\Complaints\Actions\PurgeComplaints;
 use App\Modules\Complaints\Actions\ReleaseHeldComplaints;
 use App\Modules\Complaints\Actions\SendComplaintDigests;
+use App\Modules\Conversations\Actions\PurgeConversations;
 use App\Modules\Demos\Actions\EndStaleDemoSession;
 use App\Modules\Demos\Actions\ForgetAdClicks;
 use App\Modules\Disclosure\Actions\SendDisclosureDigests;
@@ -388,6 +389,17 @@ Artisan::command('messaging:purge', function (PurgeMessaging $purge): void {
 
 // After the day's mail and the nightly holds, in the quiet of the display time.
 Schedule::command('messaging:purge')->dailyAt('03:25')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+
+// Exit 1 when the disk kept the files of a conversation: it stays whole for the next night, and schedule.command_failed says so.
+Artisan::command('conversations:purge', function (PurgeConversations $purge): int {
+    $purged = $purge->handle();
+
+    $this->info("Conversaciones borradas: {$purged['conversations']}; mensajes: {$purged['messages']}; sin borrar por sus archivos: {$purged['kept']}");
+
+    return $purged['kept'] === 0 ? 0 : 1;
+})->purpose('Delete the demo conversations whose last message is past the retention, with their messages and files; the STOP stays');
+
+Schedule::command('conversations:purge')->dailyAt('03:35')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('announcements:refresh')->everyMinute()->onOneServer()->withoutOverlapping();
 
 // A data request of a person (ARCO): by hand, with the phone asked for on a hidden prompt so it stays out of the terminal history.

@@ -45,6 +45,8 @@ const UNRECORDED = [
     'onboarding/',
     // Pendientes lists the complaints to acknowledge, the Guía I to channel and the expenses to approve.
     'tenancy/pending',
+    // The WhatsApp chats of the staff with whoever asked for a demo: what they write, their phone and their files.
+    'conversations/',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

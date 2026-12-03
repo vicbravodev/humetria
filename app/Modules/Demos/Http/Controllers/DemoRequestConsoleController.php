@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Demos\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Conversations\Contracts\ConversationBadges;
+use App\Modules\Conversations\Data\ConversationBadge;
 use App\Modules\Demos\Actions\DiscardDemoRequest;
 use App\Modules\Demos\Actions\ExportAdConversions;
 use App\Modules\Demos\Actions\ListDemoRequests;
@@ -33,7 +35,7 @@ final class DemoRequestConsoleController extends Controller
 {
     public function __construct(private readonly DemoCardTime $cardTime) {}
 
-    public function index(Request $request, ListDemoRequests $listDemoRequests, DemoOwners $owners, DemoMetrics $metrics): Response
+    public function index(Request $request, ListDemoRequests $listDemoRequests, DemoOwners $owners, DemoMetrics $metrics, ConversationBadges $conversations): Response
     {
         Gate::authorize('view-demo-requests');
 
@@ -42,14 +44,19 @@ final class DemoRequestConsoleController extends Controller
         $filters = DemoListFilters::from($search, $request->string('origin')->toString(), $request->string('owner')->toString(), $request->string('size')->toString());
         // The list (paged and searched) or the funnel (a few cards per open stage): only the one shown is read.
         $board = $request->string('view')->toString() === 'board';
+        $page = $board ? null : $listDemoRequests->handle($status, $filters);
+        $columns = $board ? $listDemoRequests->board($filters) : [];
+        $shown = $page === null ? array_merge(...array_map(fn (array $stage): array => $stage['cards'], array_values($columns))) : $page->items();
 
         return Inertia::render('demos/index', [
             'filters' => ['status' => $status->value ?? 'all', 'q' => $search, 'view' => $board ? 'board' : 'list', ...$filters->toArray()],
             'counts' => $listDemoRequests->counts(),
             'can_manage' => Gate::allows('manage-demo-requests'),
             'can_open_room' => Gate::allows('manage-demo'),
-            'demoRequests' => $board ? null : $listDemoRequests->handle($status, $filters)->through($this->row(...)),
-            'board' => $board ? $this->board($listDemoRequests, $filters) : null,
+            'demoRequests' => $page?->through($this->row(...)),
+            'board' => $board ? $this->board($columns) : null,
+            // The WhatsApp conversation of each request shown (Conversations), by request: to open it, or why one cannot start yet.
+            'chats' => array_map(fn (ConversationBadge $badge): array => $badge->toArray(), $conversations->forDemoRequests(array_values(array_map(fn (DemoRequest $shown): string => $shown->id, $shown)))),
             // Who of the staff may own a request: only for the form, after the page shows.
             'staff' => Inertia::defer(fn (): array => $owners->options()),
             // The figures at the top: aggregates of 90 days, after the page shows.
@@ -57,12 +64,15 @@ final class DemoRequestConsoleController extends Controller
         ]);
     }
 
-    /** @return list<array{status: string, label: string, total: int, cards: list<array<string, mixed>>}> */
-    private function board(ListDemoRequests $listDemoRequests, DemoListFilters $filters): array
+    /**
+     * @param  array<string, array{total: int, cards: list<DemoRequest>}>  $stages
+     * @return list<array{status: string, label: string, total: int, cards: list<array<string, mixed>>}>
+     */
+    private function board(array $stages): array
     {
         $columns = [];
 
-        foreach ($listDemoRequests->board($filters) as $status => $stage) {
+        foreach ($stages as $status => $stage) {
             $columns[] = [
                 'status' => $status,
                 'label' => DemoStatus::from($status)->stageLabel(),

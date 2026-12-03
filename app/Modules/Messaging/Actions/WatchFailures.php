@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Actions;
 
+use App\Modules\Messaging\Contracts\ChatInbox;
 use App\Modules\Messaging\Data\FailureCause;
 use App\Modules\Messaging\Enums\DeliveryStatus;
 use App\Modules\Messaging\Models\DeliveryEvent;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  */
 final class WatchFailures
 {
-    public function __construct(private readonly WhatsAppSwitch $switch) {}
+    public function __construct(private readonly WhatsAppSwitch $switch, private readonly ChatInbox $chats) {}
 
     /** @return bool whether it opened a pause now */
     public function handle(): bool
@@ -30,7 +31,9 @@ final class WatchFailures
         }
 
         $since = now()->subMinutes(config()->integer('whatsapp.auto_pause.window_minutes'));
-        $sent = $this->events($since)->where('messaging_delivery_events.status', DeliveryStatus::Sent->value)->count();
+        // The conversations write through the same number, so their messages count too.
+        $chat = $this->chats->trafficSince($since);
+        $sent = $this->events($since)->where('messaging_delivery_events.status', DeliveryStatus::Sent->value)->count() + $chat->sent;
 
         if ($sent < config()->integer('whatsapp.auto_pause.minimum_messages')) {
             return false;
@@ -39,7 +42,7 @@ final class WatchFailures
         $blocked = $this->events($since)
             ->where('messaging_delivery_events.status', DeliveryStatus::Failed->value)
             ->whereIn('messaging_delivery_events.failure_cause', [FailureCause::SpamLimited->value, FailureCause::EcosystemBlocked->value])
-            ->count();
+            ->count() + $chat->blockedByMeta;
 
         // Whole numbers, so 4.9 % does not round into 5.
         if ($blocked * 100 < config()->integer('whatsapp.auto_pause.failure_rate_percent') * $sent) {

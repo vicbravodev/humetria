@@ -51,6 +51,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
         }
 
         return ! OptOut::query()
+            ->where('scope', 'notices')
             ->whereIn('recipient_hash', $this->hashes->all($e164))
             ->where(fn ($query) => $query->whereNull('tenant_id')->orWhere('tenant_id', $tenantId))
             ->exists();
@@ -99,7 +100,7 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
     {
         $optOuts = [];
 
-        $rows = OptOut::query()->where(fn ($query) => $query->whereNull('tenant_id')->orWhere('tenant_id', $tenantId))->get();
+        $rows = OptOut::query()->where('scope', 'notices')->where(fn ($query) => $query->whereNull('tenant_id')->orWhere('tenant_id', $tenantId))->get();
 
         foreach ($rows as $row) {
             $optOuts[$row->recipient_hash] = true;

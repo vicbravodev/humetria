@@ -6,9 +6,12 @@ import { OptionalMark } from '@/components/ui/label';
 import { useFileDrop } from '@/hooks/use-file-drop';
 import { cn } from '@/lib/utils';
 
-type Look = 'zone' | 'tile' | 'button';
+type Look = 'zone' | 'tile' | 'button' | 'outline';
 
-/** How it looks: the wide dashed zone (lit while a file is held over it), a big dashed tile, tall or not, or a button. */
+/**
+ * How it looks: the wide dashed zone (lit while a file is held over it), a big dashed tile, tall or not, a button or a quiet
+ * outline button beside the main one.
+ */
 function looks(
     look: Look,
     tall: boolean,
@@ -16,6 +19,10 @@ function looks(
 ): string {
     if (look === 'button') {
         return buttonVariants({ className: 'h-12 w-full' });
+    }
+
+    if (look === 'outline') {
+        return buttonVariants({ variant: 'outline' });
     }
 
     if (look === 'tile') {
@@ -34,7 +41,7 @@ function looks(
 
 /**
  * What it shows: on the wide zone, its icon in a square beside the title and the hint (or the names chosen); on a tile,
- * the icon over the title and the hint; on a button, the icon and the title.
+ * the icon over the title and the hint; on a button, the icon and the title (on a phone, the outline one only its icon).
  */
 function face(
     look: Look,
@@ -55,7 +62,12 @@ function face(
                     aria-hidden
                     className={cn(look === 'tile' && 'size-6 text-primary')}
                 />
-                {title}
+                {/* Beside the main action on a phone, the outline button is its icon alone; its name stays for screen readers. */}
+                {look === 'outline' ? (
+                    <span className="max-sm:sr-only">{title}</span>
+                ) : (
+                    title
+                )}
                 {hint !== undefined && look === 'tile' && (
                     <span className="text-meta font-normal text-muted-foreground">
                         {hint}
@@ -129,7 +141,7 @@ export default function FileDropZone({
     describedBy?: string;
     testId?: string;
     icon?: LucideIcon;
-    /** The wide zone, a big tile, or a button that reads as the main action of a card. */
+    /** The wide zone, a big tile, a button that reads as the main action of a card, or an outline one beside that action. */
     look?: Look;
     /** A taller tile, for the main way to add a receipt. */
     tall?: boolean;
