@@ -52,19 +52,17 @@ final class SendTeamNotices implements ShouldQueue
         // Without a row, the defaults: email on.
         $mailed = $recipients->reject(fn (User $user): bool => $preferences->get($user->id)?->email === false);
 
+        // Everything is read before the first notice is queued: a read that breaks leaves nothing out for failed() to repeat.
+        // The WhatsApp notices go one job per person, each with its own send: a slow Meta never makes this job outlive its queue.
+        $on = $chat->available() && $chat->templateEnabled(self::TEMPLATE);
+        $whatsApp = $preferences->filter(fn (StaffNotificationPreference $preference): bool => $on && $preference->whatsapp && $preference->whatsapp_phone !== null);
+
         Notification::send($mailed, new NewConversationMessage($conversation->company, $conversation->id));
         Log::info('conversation.team_notice_sent', ['conversation_id' => $conversation->id, 'channel' => 'email', 'recipients' => $mailed->count()]);
 
-        // The WhatsApp notices go one job per person, each with its own send: a slow Meta never makes this job outlive its queue.
-        if (! $chat->available() || ! $chat->templateEnabled(self::TEMPLATE)) {
-            return;
-        }
-
-        foreach ($preferences as $preference) {
-            if ($preference->whatsapp && $preference->whatsapp_phone !== null) {
-                SendTeamWhatsAppNotice::dispatch($conversation->id, $preference->user_id)->afterCommit();
-                Log::info('conversation.team_notice_queued', ['conversation_id' => $conversation->id, 'channel' => 'whatsapp', 'user_id' => $preference->user_id]);
-            }
+        foreach ($whatsApp as $preference) {
+            SendTeamWhatsAppNotice::dispatch($conversation->id, $preference->user_id)->afterCommit();
+            Log::info('conversation.team_notice_queued', ['conversation_id' => $conversation->id, 'channel' => 'whatsapp', 'user_id' => $preference->user_id]);
         }
     }
 

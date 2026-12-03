@@ -231,6 +231,17 @@ it('queues one WhatsApp notice per person who turned it on, by ids only, so a sl
     }
 });
 
+it('reads everything before it queues the first notice: a read that breaks leaves nothing queued for failed() to repeat', function (): void {
+    Queue::fake();
+    superadmin();
+    $chat = Mockery::mock(WhatsAppChat::class);
+    $chat->shouldReceive('available')->andThrow(new RuntimeException('meta down'));
+    app()->instance(WhatsAppChat::class, $chat);
+
+    expect(fn () => sendNotices(noticed()->id))->toThrow(RuntimeException::class);
+    Queue::assertNothingPushed();
+});
+
 it('frees the claim when the notices fail before going out, so the next message tells the team', function (): void {
     $conversation = noticed(attributes: ['team_notified_at' => now()]);
     $other = Conversation::factory()->create(['team_notified_at' => now()]);
