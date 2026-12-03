@@ -9,6 +9,7 @@ use App\Modules\Attendance\Actions\RevokeBadge;
 use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Controllers\BadgeController;
 use App\Modules\Attendance\Listeners\AuditBadgeLock;
+use App\Modules\Attendance\Support\QrImage;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -48,6 +49,22 @@ it('issues a badge and shows its code once, to be printed, with ids only in the 
         ->and(json_encode(AuditEntry::query()->pluck('metadata')))->not->toContain($code);
     Log::shouldNotHaveReceived('info', fn (string $event, array $context = []): bool => str_contains((string) json_encode($context), $code));
     Log::shouldHaveReceived('info')->with('attendance.badge_issued', ['employee_id' => $this->ana->id, 'badge_id' => $badge->id])->once();
+});
+
+it('flashes the QR of the plain code beside it, once, for the printed badge the tablet\'s camera reads', function (): void {
+    $this->actingAs($this->hr);
+
+    $response = $this->post(route('tenant.attendance.people.badge.issue', ['acme', $this->ana->id]));
+
+    $code = $response->baseResponse->getSession()?->get('inertia.flash_data.badge')['code'] ?? '';
+    expect($response->baseResponse->getSession()?->get('inertia.flash_data.badgeQr'))->toBe(QrImage::dataUri($code));
+});
+
+it('flashes no QR when no badge was issued', function (): void {
+    $gone = EmployeeFactory::new()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    $this->actingAs($this->hr);
+
+    $this->post(route('tenant.attendance.people.badge.issue', ['acme', $gone->id]))->assertSessionMissing('inertia.flash_data.badgeQr');
 });
 
 it('reissues a badge: the one before stops at once, and the audit trail names both', function (): void {

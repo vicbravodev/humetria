@@ -9,6 +9,7 @@ use App\Modules\Attendance\Actions\IssueBadge;
 use App\Modules\Attendance\Actions\RevokeBadge;
 use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Requests\BadgeRequest;
+use App\Modules\Attendance\Support\QrImage;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use Closure;
@@ -17,8 +18,8 @@ use Inertia\Inertia;
 use InvalidArgumentException;
 
 /**
- * The badge of a person without a phone (criterio 5.5). Issuing flashes its code once, as `badge` ({code, name}), to be printed:
- * it is never shown again. A person of another company is a 404.
+ * The badge of a person without a phone (criterio 5.5). Issuing flashes its code once, as `badge` ({code, name}) with its QR as
+ * `badgeQr`, to be printed: it is never shown again. A person of another company is a 404.
  */
 final readonly class BadgeController
 {
@@ -36,6 +37,8 @@ final readonly class BadgeController
             }
 
             Inertia::flash('badge', ['code' => $issued->code, 'name' => $person->name]);
+            // The QR of the plain code, for the printed badge: the tablet's camera reads it (KioskBadgeController normalizes it).
+            Inertia::flash('badgeQr', QrImage::dataUri($issued->code));
 
             return $this->toast('success', "Gafete de {$person->name} listo: imprímelo ahora, el código no se vuelve a mostrar.");
         });
