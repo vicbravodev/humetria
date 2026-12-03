@@ -162,6 +162,18 @@ describe('the file', function (): void {
             ->and($content)->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
     });
 
+    it('says in the «Avisos» column that the person accepted the agreement with a badge and a PIN, never the badge (criterio 6.1)', function (): void {
+        $badge = agreementAcceptedWithBadge($this->ana->id);
+        csvMark($this->ana, MarkType::Start, '2027-01-05 08:00');
+        csvMark($this->ana, MarkType::End, '2027-01-05 16:00');
+        $this->actingAs($this->hr);
+
+        $content = $this->get(exportUrl(plantWeek($this)))->streamedContent();
+
+        expect(explode("\n", $content)[1])->toContain(',Acuerdo aceptado con gafete y PIN en la tableta del centro,')
+            ->and($content)->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
+    });
+
     // Decisión del dueño, 2026-11-24: who reviewed each mark made without a connection, and when, goes in the file too.
     it('says who reviewed each mark made without a connection, what they decided and when, in three columns of their own', function (): void {
         $first = OfflineDeliveries::accepted($this->ana, '2027-01-05 08:00', qr: true);

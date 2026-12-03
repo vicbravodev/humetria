@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
+use App\Concerns\MatchesManyIds;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Table('attendance_agreement_acceptances')]
 final class AgreementAcceptance extends Model
 {
-    use BelongsToCurrentTenant, HasVersion4Uuids;
+    use BelongsToCurrentTenant, HasVersion4Uuids, MatchesManyIds;
 
     public $timestamps = false;
 

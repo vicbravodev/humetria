@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Enums\CorrectionStatus;
@@ -18,6 +19,7 @@ use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CorrectionHistory;
+use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\TeamWeek;
 use App\Modules\Attendance\Support\WeekPeriod;
@@ -678,6 +680,31 @@ it('names the days marked at the center\'s tablet, medium evidence, and the week
     )->and(json_encode($rows))->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id)->not->toContain($badge->code_hash);
 });
 
+it('says on each day of a person that they accepted the current agreement with a badge and a PIN, never the badge, and nothing of a key nor of an older version (criterio 6.1)', function (): void {
+    // Carla accepted version 1 with her badge; the text changed, and Ana (badge) and Beto (key) accepted version 2.
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 24]);
+    $older = reportPerson($this->plant, 'Carla Antes');
+    $first = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $older->id]);
+    resolve(AcceptAgreement::class)->handle($older->id, null, resolve(CurrentAgreement::class)->get()->version, $first->id);
+    AttendancePolicy::query()->sole()->update(['retention_months' => 36]);
+    $badge = agreementAcceptedWithBadge($this->ana->id);
+    $key = reportPerson($this->plant, 'Beto Llave');
+    agreementAccepted($key->id);
+    foreach ([$this->ana, $key, $older] as $person) {
+        reportDay($person, '2027-01-05 08:00', '2027-01-05 16:00');
+    }
+    reportDay($this->ana, '2027-01-06 08:00', '2027-01-06 16:00');
+
+    $rows = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+
+    expect(array_map(fn (AuthorityRow $row): array => [$row->personName, $row->flags], $rows))->toBe([
+        ['Ana López', [BuildAuthorityReport::ACCEPTED_WITH_BADGE]],
+        ['Ana López', [BuildAuthorityReport::ACCEPTED_WITH_BADGE]],
+        ['Beto Llave', []],
+        ['Carla Antes', []],
+    ])->and(json_encode($rows))->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
+});
+
 it('keeps the whole week of a person who marks in several centers in the base center\'s report, naming the center of each visit, and leaves them out of the visited one (criterio 6.1)', function (): void {
     $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
     $visit = fn (MarkType $type, string $local, WorkCenter $center) => AttendanceMark::factory()->create([
@@ -942,9 +969,10 @@ it('streams hundreds of people in chunks, every row in order, in the same querie
 
     expect($names)->toBe(array_map(fn (int $index): string => sprintf('Persona %03d', $index), range(0, 449)))
         // Who has days (who marked, everyone of the company in order, who of them was away: a day away is a row, decisión
-        // del dueño 2026-12-01), the center's zone, the company's holidays once, then nine reads for each of the three chunks of
-        // 200 (what was corrected, where the marks come from and who was away among them).
-        ->and(count(DB::getQueryLog()))->toBe(5 + 3 * 9);
+        // del dueño 2026-12-01), the center's zone, the company's holidays once, who accepted the agreement with a badge once
+        // (criterio 6.1), then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and
+        // who was away among them).
+        ->and(count(DB::getQueryLog()))->toBe(6 + 3 * 9);
 });
 
 it('holds at most a thousand person-weeks of marks at once, so a long period takes fewer people per chunk', function (string $to, int $perChunk): void {

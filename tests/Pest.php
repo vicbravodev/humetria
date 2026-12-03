@@ -260,6 +260,21 @@ function agreementAccepted(string $employeeId, ?string $credentialId = null): vo
 }
 
 /**
+ * `$employeeId` accepts their company's current agreement with a badge and a PIN at the center's tablet (criterio 5.1,
+ * enmienda C), the badge `K7M2Q9XR4T8P`; returns the badge.
+ */
+function agreementAcceptedWithBadge(string $employeeId): App\Modules\WorkerAccess\Models\WorkerBadge
+{
+    $person = App\Modules\Organization\Models\Employee::query()->withoutGlobalScopes()->findOrFail($employeeId);
+    workIn(Tenant::query()->findOrFail($person->tenant_id));
+    $badge = App\Modules\WorkerAccess\Models\WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $employeeId]);
+
+    resolve(App\Modules\Attendance\Actions\AcceptAgreement::class)->handle($employeeId, null, resolve(App\Modules\Attendance\Support\CurrentAgreement::class)->get()->version, $badge->id);
+
+    return $badge;
+}
+
+/**
  * Opens a session of `$employeeId` in their company on this test's browser, as entering does (with their key unless told
  * otherwise; a key needs its id). Works in the company of the person.
  */

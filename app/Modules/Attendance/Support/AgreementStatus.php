@@ -43,6 +43,23 @@ final readonly class AgreementStatus
     }
 
     /**
+     * Of these people, who signed their acceptance of the agreement with a badge and a PIN at the center's tablet (criterio
+     * 6.1), by employee id: the latest version written, as acceptance() reads the current one, in one query whatever their
+     * number. Never the badge.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array<string, true>
+     */
+    public function acceptedWithBadge(array $employeeIds): array
+    {
+        $ids = AgreementAcceptance::query()->among('employee_id', $employeeIds)->whereNotNull('badge_id')
+            ->where('agreement_id', AttendanceAgreement::query()->select('id')->orderByDesc('version')->limit(1))
+            ->pluck('employee_id')->all();
+
+        return array_fill_keys(array_filter($ids, is_string(...)), true);
+    }
+
+    /**
      * Whether the person had accepted the agreement in force at `$at` (the ticket's issue of a mark made without a connection):
      * the version in force then is the highest one written by that moment, and an acceptance of it or of a later one counts. A
      * version published while the phone was without a connection does not reject an earlier mark. With no version yet at `$at`,

@@ -17,6 +17,7 @@ use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CompanyPolicy;
 use App\Modules\Attendance\Support\CorrectionHistory;
 use App\Modules\Attendance\Support\EffectiveMarks;
@@ -60,7 +61,9 @@ use LogicException;
  *
  * Streamed: the people go in chunks, each read in the same nine queries (marks in two, what was corrected, the origin of the
  * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk. Who is in the report is read once,
- * before the chunks: who started a day in the center, and who of the company was away in the period.
+ * before the chunks: who started a day in the center, and who of the company was away in the period; and, once for all the
+ * chunks, the company's holidays and who accepted the agreement with a badge and a PIN at the center's tablet (criterio
+ * 6.1: every day of theirs says so, never the badge).
  */
 final readonly class BuildAuthorityReport
 {
@@ -93,6 +96,9 @@ final readonly class BuildAuthorityReport
 
     /** A day of a week the person disputed at the center's tablet, signed with their badge and PIN (criterio 6.1). */
     public const string DISPUTED_WITH_BADGE = 'Semana objetada con gafete y PIN';
+
+    /** A day of a person who accepted the current agreement at the center's tablet, signed with their badge and PIN (criterio 6.1). */
+    public const string ACCEPTED_WITH_BADGE = 'Acuerdo aceptado con gafete y PIN en la tableta del centro';
 
     /** A day with a mark made without a connection, or one RH corrected that was; the key that signed it goes after. */
     public const string OFFLINE = 'Marcó sin conexión';
@@ -129,7 +135,7 @@ final readonly class BuildAuthorityReport
     /** Said of a reviewer who is no longer a member of the company. */
     public const string REVIEWER_GONE = 'Persona de RH (ya no tiene acceso)';
 
-    public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members, private WorkCenters $workCenters) {}
+    public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members, private WorkCenters $workCenters, private AgreementStatus $agreements) {}
 
     /**
      * How each of these marks was made, by its id: online, offline or correction. For the line of the day on paper.
@@ -217,9 +223,11 @@ final readonly class BuildAuthorityReport
             // The company's holidays of the weeks, once for every chunk: a day worked on one is flagged (art. 75).
             // One day past the last week: a shift of its Sunday night may run into a holiday.
             $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()->addDay()));
+            // Who accepted the agreement with a badge and a PIN (criterio 6.1), once for every chunk: never the badge.
+            $withBadge = $employeeIds === [] ? [] : $this->agreements->acceptedWithBadge($employeeIds);
 
             foreach (array_chunk($employeeIds, $size) as $chunk) {
-                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays) as $row) {
+                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays, $withBadge) as $row) {
                     yield $row;
                 }
             }
@@ -231,9 +239,10 @@ final readonly class BuildAuthorityReport
      * @param  array{string, string}  $period  its first and last local dates
      * @param  array{WeekPeriod, WeekPeriod}  $weeks  the weeks of those dates
      * @param  array<string, int>  $holidays  the company's holidays of the weeks, by Y-m-d
+     * @param  array<string, true>  $withBadge  who accepted the agreement with a badge and a PIN, by employee id
      * @return list<AuthorityRow>
      */
-    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays): array
+    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays, array $withBadge): array
     {
         $schedules = ScheduleTimeline::of($employeeIds);
         $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
@@ -290,7 +299,7 @@ final readonly class BuildAuthorityReport
                     if ($date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names));
+                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]));
                     }
                 }
             }
@@ -425,8 +434,9 @@ final readonly class BuildAuthorityReport
      * @param  array<string, int>  $holidays  the company's holidays, by Y-m-d
      * @param  string|null  $latestId  the person's last effective mark, when a day of theirs may still be going
      * @param  list<string>  $visits  «De visita en <centro>», when the day had a visit (visits())
+     * @param  bool  $acceptedWithBadge  the person accepted the agreement with a badge and a PIN at the center's tablet
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = []): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false): AuthorityRow
     {
         // The natural days it was worked on: a shift from Saturday night into Sunday worked on Sunday (arts. 71 and 75).
         $worked = WorkedDay::naturalDates($marks);
@@ -471,6 +481,8 @@ final readonly class BuildAuthorityReport
                 ...$visits,
                 // How the week was answered, when it was at the center's tablet: never the badge.
                 ...($answer?->badge_id === null ? [] : [$confirmed ? self::CONFIRMED_WITH_BADGE : self::DISPUTED_WITH_BADGE]),
+                // How the agreement was accepted, when it was at the center's tablet (criterio 6.1): never the badge.
+                ...($acceptedWithBadge ? [self::ACCEPTED_WITH_BADGE] : []),
             ],
             lateMinutes: $day->lateMinutes,
             timezone: self::zoneOf($first, $ended ? $last : null),

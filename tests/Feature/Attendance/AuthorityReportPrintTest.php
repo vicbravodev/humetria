@@ -100,6 +100,21 @@ it('says on the sheet that a day was marked at the center\'s tablet and the week
         ->assertDontSee($badge->id);
 });
 
+it('says on the sheet that the person accepted the agreement with a badge and a PIN, never the badge (criterio 6.1)', function (): void {
+    $badge = agreementAcceptedWithBadge($this->ana->id);
+    foreach ([[MarkType::Start, '2027-01-26 08:00'], [MarkType::End, '2027-01-26 16:00']] as [$type, $local]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+        ]);
+    }
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertOk()
+        ->assertSee('Acuerdo aceptado con gafete y PIN en la tableta del centro')
+        ->assertDontSee('K7M2Q9XR4T8P')
+        ->assertDontSee($badge->id);
+});
+
 it('writes who took the sheet to the audit trail', function (): void {
     $this->actingAs($this->hr)->get(printUrl($this))->assertOk();
 
