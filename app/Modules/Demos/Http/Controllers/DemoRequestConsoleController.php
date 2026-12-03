@@ -95,7 +95,7 @@ final class DemoRequestConsoleController extends Controller
             'company' => $demoRequest->company,
             'profile' => $demoRequest->profile?->label(),
             'workforce' => $demoRequest->workforce?->label(),
-            'tools' => $demoRequest->tools->map(fn (Tool $tool): string => $tool->label())->values()->all(),
+            'tools' => $demoRequest->tools->map(fn (Tool|string $tool): string => $tool instanceof Tool ? $tool->label() : $tool)->values()->all(),
             'message' => $demoRequest->message,
             'status' => $demoRequest->status->value,
             'status_label' => $demoRequest->status->label(),
