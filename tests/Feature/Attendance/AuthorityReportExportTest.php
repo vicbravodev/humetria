@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\ReportController;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AuthorityCsv;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -15,6 +17,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
@@ -139,6 +142,24 @@ describe('the file', function (): void {
         $this->actingAs($this->hr);
 
         expect(explode("\n", $this->get(exportUrl(plantWeek($this)))->streamedContent())[1])->toContain(',De visita en Oficinas Tijuana,');
+    });
+
+    it('says in the «Avisos» column that a day was marked at the center\'s tablet and the week confirmed with a badge and a PIN, never the badge (criterios 5.3 and 6.1)', function (): void {
+        $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        foreach (['2027-01-05 08:00' => MarkType::Start, '2027-01-05 16:00' => MarkType::End] as $local => $type) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+                'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'method' => MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id,
+            ]);
+        }
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-04', 'status' => WeekStatus::Confirmed, 'confirmed_at' => now(), 'credential_id' => null, 'badge_id' => $badge->id, 'digest' => str_repeat('a', 64)]);
+        $this->actingAs($this->hr);
+
+        $content = $this->get(exportUrl(plantWeek($this)))->streamedContent();
+
+        expect(explode("\n", $content)[1])->toContain(',Media,')->toContain(',Marcó en la tableta del centro; Semana confirmada con gafete y PIN,')
+            ->and($content)->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
     });
 
     // Decisión del dueño, 2026-11-24: who reviewed each mark made without a connection, and when, goes in the file too.

@@ -6,13 +6,17 @@ use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\ReportController;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PrintableReport;
 use App\Modules\Tenancy\Data\BrandPalette;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 
@@ -76,6 +80,24 @@ it('says on the sheet which center a day was visited (criterio 6.1)', function (
     }
 
     $this->actingAs($this->hr)->get(printUrl($this))->assertOk()->assertSee('De visita en Oficinas Tijuana');
+});
+
+it('says on the sheet that a day was marked at the center\'s tablet and the week confirmed with a badge and a PIN, never the badge (criterios 5.3 and 6.1)', function (): void {
+    $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    foreach ([[MarkType::Start, '2027-01-26 08:00'], [MarkType::End, '2027-01-26 16:00']] as [$type, $local]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'method' => MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id,
+        ]);
+    }
+    WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-25', 'status' => WeekStatus::Confirmed, 'confirmed_at' => now(), 'credential_id' => null, 'badge_id' => $badge->id, 'digest' => str_repeat('a', 64)]);
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertOk()
+        ->assertSee(BuildAuthorityReport::KIOSK)
+        ->assertSee(BuildAuthorityReport::CONFIRMED_WITH_BADGE)
+        ->assertDontSee('K7M2Q9XR4T8P')
+        ->assertDontSee($badge->id);
 });
 
 it('writes who took the sheet to the audit trail', function (): void {
