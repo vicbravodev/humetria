@@ -27,6 +27,10 @@ conexión y se entregan después, pero el kiosco con QR se queda sin servicio es
 
 Si no pudo leer qué corre en producción, no promueve: sin eso no habría a dónde regresar.
 
+Cada versión se revisa desde fuera con los archivos de su propio commit (el script y la lista de lo que la landing debe
+traer): staging y producción con los de la versión promovida, el regreso con los de la anterior, y `synthetic.yml` con
+los del commit que producción sirve en ese momento.
+
 ## 2. Lo que decides tú
 
 - **Pausar una noche:** variable del repositorio `PROMOTE_PAUSED` = `true` (GitHub → *Settings* → *Secrets and variables* →
