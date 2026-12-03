@@ -14,7 +14,8 @@ import type { Agreement } from '@/lib/attendance/punch-agreement';
 /** What the tablet shows, step by step; at rest, the QR of the center. */
 export type KioskView =
     | { step: 'rest' }
-    | { step: 'badge'; again: boolean }
+    /** `kept`: the step that died was the objection, whose reason waits to be sent again. */
+    | { step: 'badge'; again: boolean; kept?: true }
     | { step: 'pin'; purpose: 'identify' | 'choose' | 'repeat' }
     | { step: 'agreement'; agreement: Agreement }
     | { step: 'greeting'; refusal: string | null }
@@ -191,5 +192,17 @@ export function stepped(
 
     return answer.kind === 'refused' && answer.reason !== 'start_over'
         ? refused(path, answer, context)
-        : common(answer);
+        : again(path, answer);
+}
+
+/** A dead ticket on a step: the badge and the PIN again; on the objection, its reason waits and the badge step says so. */
+function again(
+    path: KioskPath,
+    answer: Exclude<KioskAnswer, { kind: 'ok' }>,
+): KioskOutcome {
+    const result = common(answer);
+
+    return path === 'week/dispute' && result.view.step === 'badge'
+        ? { ...result, view: { ...result.view, kept: true } }
+        : result;
 }
