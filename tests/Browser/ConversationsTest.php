@@ -303,3 +303,12 @@ it('stays at the newest message once a photo above it has loaded', function (): 
         ->assertScript("() => new Promise((resolve) => requestAnimationFrame(() => { const list = document.querySelector('article .overflow-y-auto'); resolve(list.scrollHeight - list.scrollTop - list.clientHeight < 48); }))", true)
         ->assertDontSee('Ver lo más nuevo');
 });
+
+it('shows every view of the list with its count, without scrolling them, on a desk', function (): void {
+    app()->instance(WhatsAppChat::class, new FakeWhatsAppChat);
+    signInAsSuperadmin();
+    inboxConversation();
+
+    resizeTo(visitPage('conversations/index', '/admin/conversations'), 1350)
+        ->assertScript("() => { const track = document.querySelector('[aria-label=\"Estado de las conversaciones\"]'); return track.scrollWidth <= track.clientWidth; }", true);
+});

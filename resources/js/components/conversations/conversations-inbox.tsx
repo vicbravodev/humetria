@@ -12,8 +12,8 @@ import type {
 } from '@/types';
 
 /**
- * The list (320 px) and the conversation beside it on a desk; below 1024 px they are two screens: the list, or the
- * conversation with its way back.
+ * The list (320 px, 384 px from 1280 px so its three views fit with their counts) and the conversation beside it on a desk;
+ * below 1024 px they are two screens: the list, or the conversation with its way back.
  */
 export default function ConversationsInbox({
     filters,
@@ -33,7 +33,7 @@ export default function ConversationsInbox({
     const shown = conversation !== null || start !== null;
 
     return (
-        <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)]">
             <ConversationList
                 className={cn(shown && 'max-lg:hidden')}
                 filters={filters}
