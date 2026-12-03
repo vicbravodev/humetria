@@ -16,7 +16,8 @@ use Carbon\CarbonImmutable;
  * or `not_asked` where its mode never asks it), where it was against the zones (`in_zone`, `out_of_zone`, `no_zones`
  * when there was a position and nothing to compare it with, `unlocated`, `not_asked` where no position is taken, `erased` once
  * forgotten at the end of the retention, `field`, `remote`, `away` at another center) and
- * the key that signed it (`passkey`, `device_key` for the plan B without a connection). A mark RH made says none of the
+ * the key that signed it (`passkey`, `device_key` for the plan B without a connection, `badge` at the center's tablet, where
+ * the place is the screen: `kiosk`). A mark RH made says none of the
  * three. Never the coordinates: whoever manages the registro also reads the zone's name, the meters to it and the
  * accuracy, and whether there is a point to see on the map (its own route, to the audit trail). A mark taken on a visit
  * names the center enabled for the person where it was taken (`visit`, criterio 6.1), to whoever reads; the rest say nothing.
@@ -53,6 +54,7 @@ final class MarkEvidence
                 'key' => match (true) {
                     $corrected => null,
                     isset($origins[$mark->id]) => $origins[$mark->id]['signer'],
+                    $mark->badge_id !== null => 'badge',
                     default => $mark->credential_id === null ? null : 'passkey',
                 },
                 ...$place ? [
@@ -94,6 +96,8 @@ final class MarkEvidence
             $mark->method === MarkMethod::Remote => 'remote',
             in_array($mark->method, [MarkMethod::Field, MarkMethod::FieldUnlocated], true) => 'field',
             $mark->away_center_id !== null => 'away',
+            // At the center's tablet the screen is the place: no position is taken (criterio 3.4).
+            $mark->method === MarkMethod::KioskBadge => 'kiosk',
             $mark->zone_id !== null => 'in_zone',
             $mark->distance_m !== null => 'out_of_zone',
             $mark->latitude !== null => 'no_zones',

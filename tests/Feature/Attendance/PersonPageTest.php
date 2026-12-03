@@ -13,6 +13,7 @@ use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\MarkEvidence;
 use App\Modules\Attendance\Support\PersonPages;
@@ -258,6 +259,18 @@ describe('the page', function (): void {
         'another center' => [MarkMethod::Qr, ['zone_id' => null, 'away_center_id' => fn () => WorkCenter::factory()->for(test()->tenant)->create()->id], 'read', 'away'],
         'RH\'s correction' => [MarkMethod::Correction, [], null, null],
     ]);
+
+    it('says a mark at the center\'s tablet was signed with a badge, asked no code, and its place is the screen, to whoever reads (criterio 6.1)', function (TenantRole $role): void {
+        $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        personMark($this->ana, MarkType::Start, '2026-11-02 08:00', ['method' => MarkMethod::KioskBadge, 'credential_id' => null, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id, 'zone_id' => null, 'latitude' => null, 'longitude' => null, 'accuracy_m' => null, 'distance_m' => null]);
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.qr', 'not_asked')
+            ->where('week.days.0.marks.0.location', 'kiosk')
+            ->where('week.days.0.marks.0.key', 'badge'));
+    })->with([TenantRole::Viewer, TenantRole::Hr]);
 
     it('tells a mark made without a connection where no position was asked from one whose position is missing (criterio 3.3.1)', function (): void {
         $offline = fn (string $local, array $flags) => AttendanceOfflineMarkFactory::new()->accepted()->flagged(...$flags)->createOne([

@@ -32,7 +32,8 @@ final readonly class ReportPages
     /** The flags of a day that only inform: they never count the person among those with warnings. */
     private const array INFORMATIVE = [
         BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED,
-        BuildAuthorityReport::SUNDAY_WORKED, BuildAuthorityReport::HOLIDAY_WORKED,
+        BuildAuthorityReport::SUNDAY_WORKED, BuildAuthorityReport::HOLIDAY_WORKED, BuildAuthorityReport::KIOSK,
+        BuildAuthorityReport::CONFIRMED_WITH_BADGE, BuildAuthorityReport::DISPUTED_WITH_BADGE,
     ];
     // «De visita en <centro>» (BuildAuthorityReport::VISIT) only informs too, whatever the center: told by its start below.
 

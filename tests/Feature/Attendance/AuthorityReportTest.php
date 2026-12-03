@@ -10,10 +10,12 @@ use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
+use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CorrectionHistory;
 use App\Modules\Attendance\Support\PersonWeek;
@@ -26,6 +28,7 @@ use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
 use Database\Factories\Organization\EmployeeFactory;
@@ -650,6 +653,29 @@ it('names the days marked in the field: strong with a good position, medium with
         fn ($row) => $row->evidence->toBe('Media')->flags->toBe(['Marcó en campo']),
         fn ($row) => $row->evidence->toBe('Fuerte')->flags->toBe([]),
     );
+});
+
+it('names the days marked at the center\'s tablet, medium evidence, and the weeks answered with a badge and a PIN, never the badge (criterios 5.3 and 6.1)', function (): void {
+    $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    foreach (['2027-01-05 08:00' => MarkType::Start, '2027-01-05 16:00' => MarkType::End] as $local => $type) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'method' => MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id,
+        ]);
+    }
+    reportDay($this->ana, '2027-01-06 08:00', '2027-01-06 16:00');
+    reportDay($this->ana, '2027-01-12 08:00', '2027-01-12 16:00');
+    WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-04', 'status' => WeekStatus::Confirmed, 'confirmed_at' => now(), 'credential_id' => null, 'badge_id' => $badge->id, 'digest' => str_repeat('a', 64)]);
+    WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-11', 'status' => WeekStatus::Disputed, 'disputed_at' => now(), 'reason' => 'El martes salí más tarde.', 'credential_id' => null, 'badge_id' => $badge->id, 'digest' => str_repeat('b', 64)]);
+
+    $rows = authorityRows($this->plant, '2027-01-04', '2027-01-17');
+
+    expect($rows)->sequence(
+        fn ($row) => $row->evidence->toBe('Media')->confirmation->toBe('confirmado')->flags->toBe([BuildAuthorityReport::KIOSK, BuildAuthorityReport::CONFIRMED_WITH_BADGE]),
+        fn ($row) => $row->evidence->toBe('Fuerte')->confirmation->toBe('confirmado')->flags->toBe([BuildAuthorityReport::CONFIRMED_WITH_BADGE]),
+        fn ($row) => $row->confirmation->toBe('objetada')->flags->toBe([BuildAuthorityReport::DISPUTED_WITH_BADGE]),
+    )->and(json_encode($rows))->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id)->not->toContain($badge->code_hash);
 });
 
 it('keeps the whole week of a person who marks in several centers in the base center\'s report, naming the center of each visit, and leaves them out of the visited one (criterio 6.1)', function (): void {

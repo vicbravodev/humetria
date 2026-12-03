@@ -85,6 +85,15 @@ final readonly class BuildAuthorityReport
     /** A Sunday worked, rest day or not: its prima dominical of at least 25 % (art. 71, criterio 2.5). */
     public const string SUNDAY_WORKED = 'Trabajó en domingo (prima dominical, art. 71)';
 
+    /** A day with a mark taken at the center's tablet with a badge and a PIN (criterio 4.2): information, not a warning. */
+    public const string KIOSK = 'Marcó en la tableta del centro';
+
+    /** A day of a week the person confirmed at the center's tablet, signed with their badge and PIN (criterio 6.1). */
+    public const string CONFIRMED_WITH_BADGE = 'Semana confirmada con gafete y PIN';
+
+    /** A day of a week the person disputed at the center's tablet, signed with their badge and PIN (criterio 6.1). */
+    public const string DISPUTED_WITH_BADGE = 'Semana objetada con gafete y PIN';
+
     /** A day with a mark made without a connection, or one RH corrected that was; the key that signed it goes after. */
     public const string OFFLINE = 'Marcó sin conexión';
 
@@ -234,7 +243,7 @@ final readonly class BuildAuthorityReport
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
             ->whereBetween('week_start', [$weeks[0]->start()->toDateString(), $weeks[1]->start()->toDateString()])
-            ->get(['employee_id', 'week_start', 'status', 'digest'])
+            ->get(['employee_id', 'week_start', 'status', 'digest', 'badge_id'])
             ->keyBy(fn (WeeklyConfirmation $answer): string => $answer->employee_id.' '.$answer->week_start->toDateString());
         $away = $this->away($employeeIds, $weeks[0]->start(), $weeks[1]->end());
         $people = $this->roster->findMany($employeeIds);
@@ -458,6 +467,8 @@ final readonly class BuildAuthorityReport
                 ...(array_intersect_key($holidays, array_flip($worked)) !== [] ? [self::HOLIDAY_WORKED] : []),
                 ...(array_filter($worked, fn (string $date): bool => CarbonImmutable::parse($date)->isSunday()) !== [] ? [self::SUNDAY_WORKED] : []),
                 ...$visits,
+                // How the week was answered, when it was at the center's tablet: never the badge.
+                ...($answer?->badge_id === null ? [] : [$confirmed ? self::CONFIRMED_WITH_BADGE : self::DISPUTED_WITH_BADGE]),
             ],
             lateMinutes: $day->lateMinutes,
             timezone: self::zoneOf($first, $ended ? $last : null),
@@ -608,6 +619,7 @@ final readonly class BuildAuthorityReport
         return array_keys(array_filter([
             // Its own method (criterio 4.5): no zone nor QR was asked, the position proves where.
             self::FIELD => array_filter($marks, fn (AttendanceMark $mark): bool => in_array($mark->method, [MarkMethod::Field, MarkMethod::FieldUnlocated], true)) !== [],
+            self::KIOSK => array_filter($marks, fn (AttendanceMark $mark): bool => $mark->method === MarkMethod::KioskBadge) !== [],
             self::offlineFlag($fromOffline) => $fromOffline !== [],
             self::TO_VERIFY => array_filter($waiting, fn (AttendanceMark $mark): bool => ($offline[$mark->id]['decision'] ?? null) === null) !== [],
             self::VERIFIED => array_filter($waiting, fn (AttendanceMark $mark): bool => ($offline[$mark->id]['decision'] ?? null) === ReviewDecision::Verified->value) !== [],
