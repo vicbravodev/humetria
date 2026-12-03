@@ -9,11 +9,13 @@ use App\Modules\Demos\Enums\DemoProfile;
 use App\Modules\Demos\Enums\Tool;
 use App\Modules\Demos\Enums\Workforce;
 use App\Modules\Demos\Models\DemoRequest;
+use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * @extends Factory<DemoRequest>
  */
+#[UseModel(DemoRequest::class)]
 final class DemoRequestFactory extends Factory
 {
     /**

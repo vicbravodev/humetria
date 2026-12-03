@@ -94,7 +94,7 @@ final readonly class PlatformTraffic implements PlatformDeliveries
 
     public function optOuts(): OptOutTally
     {
-        $row = OptOut::query()->toBase()->selectRaw(
+        $row = OptOut::query()->toBase()->where('scope', 'notices')->selectRaw(
             'count(*) filter (where tenant_id is null) as every_company, count(*) filter (where tenant_id is not null) as one_company, count(*) filter (where created_at >= ?) as recent',
             [now()->subDays(30)],
         )->first();

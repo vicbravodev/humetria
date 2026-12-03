@@ -40,6 +40,8 @@ type Options = {
     writing?: TenantCan | undefined;
     /** What waits in Pendientes, as the sidebar counts it; null leaves the inbox out. */
     pending?: number | null | undefined;
+    /** Unread WhatsApp conversations; null for whoever does not attend them. */
+    conversations?: number | null | undefined;
     sidebarExpanded: boolean;
     impersonating: boolean;
     actions: {
@@ -99,6 +101,7 @@ export function paletteCommands({
     tenant,
     writing = tenant?.can,
     pending = null,
+    conversations = null,
     sidebarExpanded,
     impersonating,
     actions,
@@ -108,6 +111,7 @@ export function paletteCommands({
         isStaff,
         isSuperadmin,
         pending,
+        conversations,
     }).flatMap((section) => section.items);
 
     return [

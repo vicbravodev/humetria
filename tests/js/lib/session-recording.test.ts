@@ -96,6 +96,10 @@ describe('recordable', () => {
             'Pendientes, with its complaints, Guía I and expenses',
             'tenancy/pending',
         ],
+        [
+            'the WhatsApp conversations with whoever asked for a demo',
+            'conversations/index',
+        ],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });

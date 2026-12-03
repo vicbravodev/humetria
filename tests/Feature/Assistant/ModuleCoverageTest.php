@@ -26,6 +26,7 @@ function humiExemptCodeModules(): array
         'Announcements' => 'Son los avisos de la plataforma y su mantenimiento: cambian lo que la empresa puede hacer por un rato, no lo que tiene o debe, y su panel ya se lo dice con un banner; no es algo de la empresa que Humi informe.',
         'Assistant' => 'Es Humi.',
         'Blog' => 'Es contenido público del sitio, sin datos de ninguna empresa: no hay nada de la empresa que Humi informe.',
+        'Conversations' => 'Son datos de plataforma: las conversaciones de WhatsApp del equipo de Humetría con quien pidió una demo; no es algo que una empresa tenga o consulte.',
         'Demos' => 'Solicitudes de demo y la empresa demo: son del superadmin, no de la empresa.',
         'Messaging' => 'Es transporte (WhatsApp y eventos de correo): lo que Humi informa de las invitaciones sale de Campaigns y Engagement, y la entrega por persona no se expone nunca, solo agregados con mínimo.',
         'Operations' => 'Es la salud de la plataforma (colas, programador, webhooks, mensajería de todas las empresas) para el superadmin: no es algo de una empresa que Humi informe.',

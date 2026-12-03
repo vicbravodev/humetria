@@ -22,10 +22,12 @@ import { navSections } from '@/lib/nav-sections';
 import { dashboard } from '@/routes';
 import { dashboard as tenantDashboard } from '@/routes/tenant';
 import { usePendingCount } from '@/hooks/use-pending-count';
+import { useConversationsUnread } from '@/hooks/use-conversations-unread';
 
 export function AppSidebar() {
     const { auth, inCourse } = usePage().props;
     const pending = usePendingCount();
+    const conversations = useConversationsUnread();
     const tenant = useNavTenant();
     const nav = useScrollEdges<HTMLDivElement>();
     const { setOpenMobile } = useSidebar();
@@ -38,6 +40,7 @@ export function AppSidebar() {
         isSuperadmin: auth.isSuperadmin,
         inCourse: inCourse?.count ?? 0,
         pending,
+        conversations,
     });
 
     return (

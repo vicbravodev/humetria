@@ -55,6 +55,8 @@ const LABELS: Record<string, string> = {
     'demo.session_started': 'Sesión de la demo iniciada',
     'demo.session_ended': 'Sesión de la demo terminada',
     'demo.portal_link_issued': 'Enlace al portal de la demo emitido',
+    'conversation.started': 'Conversación de WhatsApp iniciada',
+    'conversation.opened': 'Conversación de WhatsApp abierta',
     'campaign.launched': 'Campaña lanzada',
     'campaign.closed': 'Campaña cerrada',
     'results.viewed': 'Resultados consultados',

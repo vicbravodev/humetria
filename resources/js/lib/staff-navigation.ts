@@ -5,6 +5,7 @@ import {
     HeartPulse,
     Inbox,
     Megaphone,
+    MessageCircle,
     MessagesSquare,
     Presentation,
     ReceiptText,
@@ -17,6 +18,7 @@ import { index as audit } from '@/routes/audit';
 import { index as accounts } from '@/routes/billing/accounts';
 import { index as plans } from '@/routes/billing/plans';
 import { index as companies } from '@/routes/companies';
+import { index as conversations } from '@/routes/conversations';
 import { index as demoRequests } from '@/routes/demo-requests';
 import { health, messaging } from '@/routes/operations';
 import { show as demoRoom } from '@/routes/demo-room';
@@ -42,14 +44,28 @@ export const consoleNavItems = (isSuperadmin: boolean): NavItem[] => [
     ...clientNavItems(),
 ];
 
-// The sales desk: the demo requests (support too) and the demo room, which is the superadmin's alone.
-export const salesNavItems = (isSuperadmin: boolean): NavItem[] => [
+// The sales desk: the demo requests (support too), the WhatsApp conversations with them for whoever attends them (`unread`
+// is null for anyone else) and the demo room, which is the superadmin's alone.
+export const salesNavItems = (
+    isSuperadmin: boolean,
+    unread: number | null = null,
+): NavItem[] => [
     // The desk opens on the funnel; the list stays one tab away.
     {
         title: 'Solicitudes de demo',
         href: demoRequests({ query: { view: 'board' } }),
         icon: Inbox,
     },
+    ...(unread === null
+        ? []
+        : [
+              {
+                  title: 'Conversaciones',
+                  href: conversations(),
+                  icon: MessageCircle,
+                  badge: unread,
+              },
+          ]),
     ...(isSuperadmin
         ? [{ title: 'Sala de demo', href: demoRoom(), icon: Presentation }]
         : []),

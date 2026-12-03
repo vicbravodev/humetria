@@ -99,6 +99,26 @@ se cobra a la tarifa MARKETING (`billing.whatsapp.costs`, por categoría; supues
 MARKETING recibe cada persona: el error **131049** (`FailureCause::MarketingLimited`) es de esa persona, no del número: no
 cuenta para la pausa automática, y una invitación que lo recibe cae a correo (un aviso ya mandó su correo).
 
+**Conversaciones de demo** (`app/Modules/Conversations/README.md`). `demo_followup_v1` y `team_new_message_v1` se
+sometieron como UTILITY y `demo_resume_v1` como MARKETING, en revisión de Meta desde el 2026-12-02. Cuando Meta las
+apruebe:
+
+1. Se agregan a `WHATSAPP_TEMPLATES_ENABLED` (`demo_followup_v1,demo_resume_v1,team_new_message_v1`, junto a las que ya
+   tenga) y se reinicia, como cualquier otra plantilla (arriba).
+2. En el mismo PR que las pasa a `$approved`, su categoría en `TemplateRegistry` queda como la que **Meta asignó**, no
+   la que se sometió: si Meta toma una como MARKETING, se cobra así, y `PrivacyNoticeMatchesCodeTest` exige decidirlo
+   a propósito.
+
+**Antes de encenderlas**, en staging: se revisan los payloads reales de Meta (mensajes, estados, botones) y se manda y
+recibe un audio y un video reales, que se descargan y se oyen o ven en la consola.
+
+**No se regresa a una versión anterior** a la de las conversaciones (migración `2027_02_23_100000_add_scope_to_messaging_opt_outs`)
+una vez que existe el primer STOP de una conversación: el código anterior no conoce el alcance `chat` y leería cada una
+como una baja global de todas las empresas, y el ALTA las borraría. Si hay que regresar, primero se corrige hacia adelante.
+
+Mientras no estén aprobadas, iniciar una conversación o retomarla se rechaza con «Meta está revisando la plantilla» y el
+equipo no recibe avisos por WhatsApp (sí por correo).
+
 **El texto que acepta el dueño.** El dueño acepta el texto de `whatsapp.consent` al encender WhatsApp en Canales. Al subir
 `whatsapp.consent.version` (hoy `2026-12-01`), el WhatsApp de cada empresa que aceptó otra versión queda **en pausa** hasta que
 su dueño acepte el texto nuevo: lo ve en Pendientes y en Canales, y Humi lo sabe. `tenancy:ask-whatsapp-consent` (diario,
@@ -129,6 +149,14 @@ El log `whatsapp.quality_changed` (nivel warning) avisa un cambio de calidad del
 - `messaging:forget` (a mano) pide el teléfono en un campo oculto y borra todos los mensajes escritos a ese teléfono, en todas
   las empresas, con su historial (derechos ARCO). No borra la baja. Los correos no guardan dirección ni huella: se van con la
   retención.
+- `conversations:purge` (diario, 03:35 hora de México) borra las conversaciones de demo con 12 meses
+  (`conversations.retention_months`) o más desde su último mensaje, con sus mensajes y archivos. Sale con 1
+  (`schedule.command_failed`) si el disco no borró los archivos de alguna: esa se queda entera para la noche siguiente.
+  `messaging:forget` borra también la conversación del teléfono. Ninguna borra la baja de alcance `chat` (el STOP).
+- Los archivos de las conversaciones van en `CONVERSATION_FILES_DISK`: en producción `r2`, como dice
+  `.env.production.example`. Cada mensaje recuerda el disco de su archivo: la purga y `messaging:forget` borran la carpeta
+  de la conversación en cada disco que usan sus mensajes y en el configurado. Si se cambia, el disco anterior se queda en
+  `config/filesystems.php` hasta que se purguen sus conversaciones: con un disco que ya no existe, la conversación se queda.
 - `messaging:reconcile-unknown` (cada hora) cierra como `unresolved` los mensajes sin estado después de 24 horas;
   `messaging:replay-orphans` (cada minuto) aplica los estados que llegaron antes del id de su mensaje.
 

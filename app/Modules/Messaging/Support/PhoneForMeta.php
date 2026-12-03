@@ -23,6 +23,14 @@ final class PhoneForMeta
         return $normalized !== null && preg_match('/\A\+52(\d{10})\z/', $normalized, $match) === 1 ? '52'.$match[1] : null;
     }
 
+    /** As toMeta() for Mexico; any other valid E.164, its digits (the chat writes to other countries, the notices do not). */
+    public function toMetaInternational(?string $e164): ?string
+    {
+        $normalized = PhoneNumber::e164($e164);
+
+        return $normalized === null ? null : substr($normalized, 1);
+    }
+
     /** `+52` + 10 digits for a Mexican wa_id (the 1 of `521` is dropped), the E.164 as it is for another country, null if none. */
     public function fromWaId(string $waId): ?string
     {
