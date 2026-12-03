@@ -133,6 +133,18 @@ it('shows the way in at rest, and the whole keypad with its buttons, without scr
     'narrowest phone' => [320, 700],
 ]);
 
+it('rings the box the next number goes in, also when the keys are tapped and the field keeps its focus', function (): void {
+    anasBadge($this);
+    $page = toPin(visitPage('attendance/kiosk', tabletLink($this->plant))->waitForText('Conectada'));
+    $ringed = '() => [...document.querySelectorAll("[data-pin-pad] [aria-hidden] > span")].map((box) => box.hasAttribute("data-active"))';
+
+    $page->assertScript($ringed, [true, false, false, false, false, false]);
+    onKeypad($page, '48');
+    $page->assertScript($ringed, [false, false, true, false, false, false]);
+    onKeypad($page, '2913');
+    $page->waitForText('Buenos días, Ana López.');
+});
+
 it('marks with the badge and the PIN, names the person only after the PIN, and clears itself', function (bool $dark, bool $mobile): void {
     anasBadge($this);
     $page = visitPage('attendance/kiosk', tabletLink($this->plant), $dark, $mobile)->waitForText('Conectada');

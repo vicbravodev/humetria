@@ -3,7 +3,6 @@ import { Delete } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup } from '@/components/ui/input-otp';
-import { cn } from '@/lib/utils';
 
 const DIGITS = 6;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -60,11 +59,10 @@ export default function PinPad({
                         {slots.map((slot, index) => (
                             <span
                                 key={index}
-                                className={cn(
-                                    'flex h-14 w-10 items-center justify-center rounded-md border border-input bg-card sm:w-12',
-                                    slot.isActive &&
-                                        'outline-2 outline-offset-2 outline-ring',
-                                )}
+                                // The box the next number goes in, by what was typed: a tap on a key leaves the field's
+                                // own caret where it was, so its idea of the active box would stay on the first.
+                                data-active={index === pin.length || undefined}
+                                className="flex h-14 w-10 items-center justify-center rounded-md border border-input bg-card data-active:outline-2 data-active:outline-offset-2 data-active:outline-ring sm:w-12"
                             >
                                 {slot.char !== null && (
                                     <span className="size-3 rounded-full bg-foreground" />
