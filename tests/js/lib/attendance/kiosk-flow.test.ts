@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    confirmHelp,
     dayLine,
     flagText,
     greeting,
@@ -141,5 +142,31 @@ describe('idleSeconds', () => {
 
     it('never rests the screen at rest', () => {
         expect(idleSeconds('rest', false)).toBe(null);
+    });
+});
+
+describe('confirmHelp', () => {
+    const week = {
+        status: 'pending',
+        canConfirm: false,
+        blocked: 'uncovered_days',
+        uncoveredDays: ['2026-11-04'],
+    };
+
+    it('names the days without cover and who can cover them, since the tablet asks no corrections', () => {
+        expect(confirmHelp(week)).toBe(
+            'Falta el miércoles 4 de noviembre. Le faltan marcas de días que le tocaba trabajar. Pida a Recursos Humanos la marca que falta o, si no trabajó, que registre su ausencia como permiso.',
+        );
+    });
+
+    it('points to the reason above when the day is open or there are no marks', () => {
+        expect(
+            confirmHelp({ ...week, blocked: 'day_open', uncoveredDays: [] }),
+        ).toBe('Podrá confirmarla cuando se resuelva lo que dice arriba.');
+    });
+
+    it('says nothing when the week can be confirmed or is not waiting for an answer', () => {
+        expect(confirmHelp({ ...week, canConfirm: true })).toBe(null);
+        expect(confirmHelp({ ...week, status: 'confirmed' })).toBe(null);
     });
 });

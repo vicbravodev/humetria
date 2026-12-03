@@ -1,4 +1,5 @@
 import KioskCountdown from '@/components/attendance/kiosk-countdown';
+import KioskNoPhone from '@/components/attendance/kiosk-no-phone';
 import type { KioskCode } from '@/lib/attendance/kiosk';
 import StepNumber from '@/components/humetria/step-number';
 
@@ -11,16 +12,20 @@ const STEPS = [
 /**
  * The code to scan, large, with the three steps to mark and when it turns; before the first one, it says it is preparing it.
  * The code brings its own white ground and quiet zone, whatever the theme; it is as large as the screen's height allows, from
- * a 1366 × 768 laptop to a projector, without scrolling.
+ * a 1366 × 768 laptop to a projector, without scrolling. On a screen that takes marks with a badge and a PIN, the way in for
+ * whoever has no phone goes under the steps.
  */
 export default function KioskCodePanel({
     code,
     left,
     qrSeconds,
+    onNoPhone,
 }: {
     code: KioskCode | null;
     left: number;
     qrSeconds: number;
+    /** Only where RH allowed the screen to take marks with a badge and a PIN. */
+    onNoPhone: (() => void) | null;
 }) {
     return (
         <div className="grid w-full flex-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
@@ -42,6 +47,7 @@ export default function KioskCodePanel({
                 {code !== null && (
                     <KioskCountdown left={left} window={qrSeconds} />
                 )}
+                {onNoPhone !== null && <KioskNoPhone onStart={onNoPhone} />}
             </div>
             <div
                 data-kiosk-qr

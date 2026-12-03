@@ -293,6 +293,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Deshabilitado:** un solo valor en todo el sistema, opacidad al 50 % como `Button`; los campos además pasan a fondo `muted`. Lo mismo un día fuera de rango del calendario o una flecha sin mes al que ir.
 - **Error:** borde de 2 px en terracota (el segundo píxel es sombra interior, el campo no cambia de tamaño), mensaje que dice cómo corregir sin culpar, con el ícono de alerta de 16 px antes del texto (no depende solo del color).
 - **Heredado o propio:** un ajuste que una parte puede tener propio sobre el todo (las reglas de un centro sobre la política de la empresa) es `SettingOverride`: su origen en un `Badge` (`secondary` heredado, `default` propio, `outline` bloqueado con candado), el valor que rige, una frase de lo que dice el todo o de por qué está bloqueado, y su control a la derecha, cuya primera opción vuelve al valor del todo (`componentes/SettingOverride.md`).
+- **PIN en una tableta compartida:** `PinPad` (Asistencia, la tableta del centro): seis casillas de `ui/input-otp` que muestran un punto por número, nunca el número, y un teclado propio de 3 × 4 teclas de 64 px («Borrar», «Cancelar»), sin el teclado de la tableta; sigue solo al sexto número y empieza en blanco cada vez (`componentes/PinPad.md`).
 
 ### Forms: diálogo, panel lateral o página
 

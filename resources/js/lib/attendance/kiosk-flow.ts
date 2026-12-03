@@ -1,4 +1,5 @@
-import type { KioskMark } from '@/lib/attendance/kiosk-badge';
+import type { KioskMark, KioskWeek } from '@/lib/attendance/kiosk-badge';
+import { confirmBlock, confirmBlockText } from '@/lib/attendance/week-text';
 import { punchMessage } from '@/lib/attendance/punch';
 import { weekMessage } from '@/lib/attendance/week-messages';
 
@@ -139,4 +140,25 @@ export function weekRefusal(reason: string): string {
     return reason === 'uncovered_days'
         ? 'Le faltan marcas de días que le tocaba trabajar. Pida a Recursos Humanos la marca que falta o, si no trabajó, que registre su ausencia como permiso.'
         : weekMessage(reason);
+}
+
+/**
+ * Why «Confirmar mi semana» is off at the tablet: the days without cover by name and who covers them, or a pointer to the reason
+ * the week already says (its last day open, no marks). Null when it can be confirmed or is not waiting for an answer.
+ */
+export function confirmHelp(
+    week: Pick<
+        KioskWeek,
+        'status' | 'canConfirm' | 'blocked' | 'uncoveredDays'
+    >,
+): string | null {
+    if (week.status !== 'pending' || week.canConfirm) {
+        return null;
+    }
+
+    const block = confirmBlock(week);
+
+    return block === null
+        ? 'Podrá confirmarla cuando se resuelva lo que dice arriba.'
+        : `${confirmBlockText(block)}. ${weekRefusal('uncovered_days')}`;
 }
