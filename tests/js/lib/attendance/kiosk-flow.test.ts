@@ -97,6 +97,10 @@ describe('kioskProblem', () => {
     it('explains why the badge and PIN are asked again', () => {
         expect(kioskProblem('start_over').text).toContain('minuto y medio');
     });
+
+    it('promises to keep nothing by itself: only a reason written and kept is said so (the step adds it)', () => {
+        expect(kioskProblem('start_over').text).not.toContain('se conserva');
+    });
 });
 
 describe('markRefusal', () => {

@@ -47,6 +47,7 @@ export default function KioskTablet({
         return (
             <KioskBadgeStep
                 again={view.again}
+                kept={tablet.reason !== ''}
                 idle={idle}
                 onBadge={tablet.badge}
                 onCancel={tablet.rest}

@@ -9,15 +9,18 @@ import { kioskProblem } from '@/lib/attendance/kiosk-flow';
 /**
  * The badge (board «Sin teléfono»): read with the camera that faces the person, or its number typed. Nothing of the person yet:
  * whoever finds a badge learns nothing from it. Without a camera, or without the permission to use it, typing always works.
- * After a ticket that died it says why the badge and the PIN are asked again, and that what was written is kept.
+ * After a ticket that died it says why the badge and the PIN are asked again, and, when a reason for the week waits, that it is kept.
  */
 export default function KioskBadgeStep({
     again,
+    kept,
     idle,
     onBadge,
     onCancel,
 }: {
     again: boolean;
+    /** A reason written for the week waits for the badge and the PIN again: said so, and only then. */
+    kept: boolean;
     idle: string | null;
     onBadge: (code: string) => void;
     onCancel: () => void;
@@ -49,6 +52,7 @@ export default function KioskBadgeStep({
                         {kioskProblem('start_over').title}.
                     </span>{' '}
                     {kioskProblem('start_over').text}
+                    {kept && ' Lo que haya escrito se conserva.'}
                 </Notice>
             )}
             {noCamera && (

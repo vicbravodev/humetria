@@ -118,7 +118,7 @@ const PROBLEMS: Record<string, { title: string; text: string }> = {
     },
     start_over: {
         title: 'Pase su gafete y su PIN otra vez',
-        text: 'Por seguridad, cada paso vale un minuto y medio y ese tiempo ya pasó. Lo que haya escrito se conserva.',
+        text: 'Por seguridad, cada paso vale un minuto y medio y ese tiempo ya pasó.',
     },
 };
 

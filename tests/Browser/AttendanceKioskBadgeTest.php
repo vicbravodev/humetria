@@ -307,4 +307,16 @@ describe('the week', function (): void {
             ->assertSee('El martes salí a las 18:00, no a las 17:00.')
             ->assertNoJavaScriptErrors();
     });
+
+    it('asks for the badge and the PIN again when the ticket died, promising to keep nothing when nothing was written', function (): void {
+        config(['attendance.kiosk_badge.ticket_seconds' => 2]);
+        $page = visitPage('attendance/kiosk', tabletLink($this->plant))->waitForText('Conectada');
+        onKeypad(toPin($page), TABLET_PIN)->waitForText('Buenos días, Ana López.');
+
+        $this->travel(3)->seconds();
+        $page->click('Ver mi semana')
+            ->waitForText('Pase su gafete y su PIN otra vez')
+            ->assertDontSee('se conserva')
+            ->assertNoJavaScriptErrors();
+    });
 });
