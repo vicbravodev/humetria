@@ -146,6 +146,37 @@ it('opens a document for whoever reviews them, and leaves it in the audit trail'
     $this->get(route('tenant.onboarding.documents.file', [$this->a, $pending->id]))->assertNotFound();
 });
 
+it('lets the app, and only the app, show a PDF of Ingreso inside a frame', function (): void {
+    $response = $this->get(route('tenant.onboarding.documents.file', [$this->a, $this->uploaded->id]))->assertOk();
+
+    expect($response->headers->get('X-Frame-Options'))->toBe('SAMEORIGIN')
+        ->and($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'")->not->toContain("frame-ancestors 'none'");
+});
+
+it('keeps everything else closed to frames: a photo of Ingreso, the file page, a document that is not there', function (): void {
+    $this->uploaded->forceFill(['mime' => 'image/jpeg'])->save();
+
+    foreach ([
+        $this->get(route('tenant.onboarding.documents.file', [$this->a, $this->uploaded->id]))->assertOk(),
+        $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))->assertOk(),
+        $this->get(route('tenant.onboarding.documents.file', [$this->a, (string) Illuminate\Support\Str::uuid()]))->assertNotFound(),
+    ] as $response) {
+        expect($response->headers->get('X-Frame-Options'))->toBe('DENY')
+            ->and($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'none'");
+    }
+});
+
+it('says how each document can be shown, from the type it was kept with and never its name', function (?string $mime, ?string $preview): void {
+    $this->uploaded->forceFill(['mime' => $mime, 'original_name' => 'foto.jpg'])->save();
+
+    $this->get(route('tenant.onboarding.files.show', [$this->a, $this->file->id]))->assertInertia(fn (Assert $page) => $page->where('documents.0.preview', $preview));
+})->with([
+    'a photo' => ['image/jpeg', 'image'],
+    'a PNG' => ['image/png', 'image'],
+    'a PDF' => ['application/pdf', 'pdf'],
+    'a DOCX CV' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', null],
+]);
+
 it('lets a viewer follow the files, never open a document nor review it', function (): void {
     $this->actingAs(memberOf($this->a, TenantRole::Viewer));
 
@@ -185,7 +216,7 @@ it('shows the file with its documents and progress, never what a document holds'
         ->where('file.progress', ['done' => 1, 'total' => 3, 'toReview' => 1])
         ->where('canReview', true)
         ->has('documents', 4)
-        ->where('documents.0', ['id' => $this->uploaded->id, 'name' => 'Comprobante de domicilio', 'required' => true, 'status' => 'uploaded', 'fileName' => 'recibo-luz.pdf', 'uploadedAt' => '2026-11-27T18:00:00+00:00', 'rejection' => null])
+        ->where('documents.0', ['id' => $this->uploaded->id, 'name' => 'Comprobante de domicilio', 'required' => true, 'status' => 'uploaded', 'fileName' => 'recibo-luz.pdf', 'preview' => 'pdf', 'uploadedAt' => '2026-11-27T18:00:00+00:00', 'rejection' => null])
         ->where('documents.2.rejection', ['reason' => 'No se lee', 'note' => 'Está cortada'])
         ->where('documents.3.fileName', null));
 

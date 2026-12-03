@@ -115,6 +115,7 @@ const INWARD_FOCUS = [
     'components/humetria/section-tabs.tsx' => 'A tab of the parts of a long report, inside the bar that scrolls sideways.',
     'components/humetria/list-row.tsx' => 'A row of a GroupedList, which fills its card and clips its corners.',
     'components/mobile-tab-control.tsx' => 'A tab of the floating bar of the phone, which clips its pills.',
+    'components/onboarding/document-viewer-photo.tsx' => 'The photo of a document, a button that fills the box where it scrolls once enlarged.',
     'components/recruitment/vacancy-stage-strip.tsx' => 'A stage of a vacancy\'s pipeline that fills its cell in the strip, which clips its corners.',
     'components/results/screened-row.tsx' => 'A row that fills the card of the people of Guía I.',
     'components/telework/question-group.tsx' => 'A question of the checklist that fills its group, which clips its corners.',

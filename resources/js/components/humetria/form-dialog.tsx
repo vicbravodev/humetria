@@ -36,6 +36,7 @@ export default function FormDialog({
     cancel = 'Cancelar',
     trigger,
     onError,
+    onAccepted,
     children,
 }: {
     open: boolean;
@@ -57,6 +58,8 @@ export default function FormDialog({
     trigger?: ReactNode;
     /** When the server refuses the form: to bring the focus back to the field it refused (a password to retype). */
     onError?: () => void;
+    /** When the server accepts the form, before it closes: tells that closing apart from giving up. */
+    onAccepted?: () => void;
     children: (errors: Errors) => ReactNode;
 }) {
     const {
@@ -90,6 +93,7 @@ export default function FormDialog({
                         onSuccess={() => {
                             // What the server accepted is no longer a change to lose: closing after it does not ask.
                             remember();
+                            onAccepted?.();
                             onOpenChange(keepOpen);
                         }}
                         {...(onError === undefined ? {} : { onError })}

@@ -1,6 +1,7 @@
 import { describeDate } from '@/lib/calendar-date';
 import type {
     BadgeVariant,
+    OnboardingDocumentRow,
     OnboardingDocumentStatus,
     OnboardingFileStatus,
     OnboardingFirstDay,
@@ -39,6 +40,21 @@ export const DOCUMENT_STATUS: Record<
     accepted: { label: 'Aceptado', variant: 'success' },
     rejected: { label: 'Rechazado', variant: 'destructive' },
 };
+
+/**
+ * What the review window puts in its middle: a photo is painted; a PDF is framed where the browser reads one inside a
+ * page, and opened apart where it does not (phones); anything else (a DOCX CV) can only be downloaded.
+ */
+export function viewerBody(
+    preview: OnboardingDocumentRow['preview'],
+    inlinesPdf: boolean,
+): 'image' | 'frame' | 'open-apart' | 'download-only' {
+    if (preview === 'pdf') {
+        return inlinesPdf ? 'frame' : 'open-apart';
+    }
+
+    return preview === 'image' ? 'image' : 'download-only';
+}
 
 /** The reasons RH picks to send a document back, as the person reads them. */
 export const REJECTION_REASONS = [
@@ -103,6 +119,15 @@ const uploadedAt = new Intl.DateTimeFormat('es-MX', {
     minute: '2-digit',
     timeZone: 'America/Mexico_City',
 });
+
+/** Why a document went back: RH's reason, and the note when there is one. */
+export function rejectionText(
+    rejection: NonNullable<OnboardingDocumentRow['rejection']>,
+): string {
+    return [rejection.reason, rejection.note]
+        .filter((part) => part !== null)
+        .join(': ');
+}
 
 /** When a document was handed in, on the clock of the panel: «27 nov, 12:00». */
 export function uploadedText(instant: string): string {
