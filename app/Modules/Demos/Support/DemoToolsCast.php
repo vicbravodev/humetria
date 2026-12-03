@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  * The tools a demo request asks for. A stored value this version does not know is kept as it is: the nightly rollback
  * returns to a version whose database may already hold the tools of the next one, and the console must still open.
  *
- * @implements CastsAttributes<Collection<int, Tool|string>, iterable<Tool>>
+ * @implements CastsAttributes<Collection<int, Tool|string>, iterable<Tool|string>>
  */
 final class DemoToolsCast implements CastsAttributes
 {
@@ -41,7 +41,7 @@ final class DemoToolsCast implements CastsAttributes
         $tools = [];
 
         foreach ($value ?? [] as $tool) {
-            $tools[] = $tool->value;
+            $tools[] = $tool instanceof Tool ? $tool->value : $tool;
         }
 
         return json_encode($tools, JSON_THROW_ON_ERROR);

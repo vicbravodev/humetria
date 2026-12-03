@@ -274,3 +274,16 @@ it('shows a tool this version does not know as it is stored, in the list and the
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('board.0.cards.0.tools', ['NOM-035', 'future_tool']));
 });
+
+// Eloquent writes a cast it has read back on every save: an unknown tool must survive that, not break it.
+it('saves a request that holds a tool this version does not know and keeps it', function (): void {
+    $demoRequest = DemoRequest::factory()->create();
+    Illuminate\Support\Facades\DB::statement('ALTER TABLE demo_requests DROP CONSTRAINT demo_requests_tools_valid');
+    Illuminate\Support\Facades\DB::table('demo_requests')->where('id', $demoRequest->id)->update(['tools' => '["nom_035","future_tool"]']);
+    $stored = DemoRequest::query()->findOrFail($demoRequest->id);
+    expect($stored->tools->all())->toBe([Tool::Nom035, 'future_tool']);
+
+    $stored->forceFill(['note' => 'Llamar el lunes'])->save();
+
+    expect(DemoRequest::query()->findOrFail($demoRequest->id)->tools->all())->toBe([Tool::Nom035, 'future_tool']);
+});
