@@ -26,7 +26,7 @@ export default function ReportDayNotes({ day }: { day: ReportDay }) {
     }
 
     return (
-        <ul className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground md:col-start-2">
+        <ul className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground lg:col-start-2">
             {away !== null && (
                 <li>
                     <Badge variant="secondary">{away}</Badge>

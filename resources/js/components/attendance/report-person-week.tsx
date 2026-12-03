@@ -71,7 +71,7 @@ export default function ReportPersonWeek({
                 <div
                     aria-hidden
                     className={cn(
-                        'hidden items-end gap-x-6 border-t px-5 py-2 text-caption text-muted-foreground md:grid',
+                        'hidden items-end gap-x-6 border-t px-5 py-2 text-caption text-muted-foreground lg:grid',
                         DAY_GRID,
                     )}
                 >

@@ -67,7 +67,7 @@ export function shortDay(date: string): string {
 
 /** The columns of a day of the report: day, start – end, la línea del día (wide screens only), hours, evidence and its menu. */
 export const DAY_GRID =
-    'md:grid-cols-[6rem_8.5rem_minmax(0,1fr)_8rem_2.75rem] xl:grid-cols-[6rem_8.5rem_minmax(0,1fr)_9rem_8rem_2.75rem]';
+    'lg:grid-cols-[6rem_8.5rem_minmax(0,1fr)_8rem_2.75rem] xl:grid-cols-[6rem_8.5rem_minmax(0,1fr)_9rem_8rem_2.75rem]';
 
 /** «Semana del 23 al 29 de noviembre», or with both months when it crosses one. */
 export function weekCaption(start: string, end: string): string {

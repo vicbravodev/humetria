@@ -10,14 +10,14 @@ export default function ReportDayAway({ day }: { day: ReportDay }) {
         <div
             data-slot="report-day"
             className={cn(
-                'grid grid-cols-2 items-center gap-x-4 gap-y-2 border-t px-4 py-3.5 md:gap-x-6 md:px-5',
+                'grid grid-cols-2 items-center gap-x-4 gap-y-2 border-t px-4 py-3.5 lg:gap-x-6 lg:px-5',
                 DAY_GRID,
             )}
         >
-            <div className="col-span-2 flex flex-col md:col-span-1">
+            <div className="col-span-2 flex flex-col lg:col-span-1">
                 <span className="font-medium">{shortDay(day.date)}</span>
             </div>
-            <span className="col-span-2 md:col-[2/-1]">
+            <span className="col-span-2 lg:col-[2/-1]">
                 <Badge variant="secondary">
                     {absenceLabel(day.absence ?? null)}
                 </Badge>

@@ -45,11 +45,11 @@ export default function ReportDay({
         <div
             data-slot="report-day"
             className={cn(
-                'relative grid grid-cols-2 items-center gap-x-4 gap-y-2 border-t px-4 py-3.5 md:gap-x-6 md:px-5',
+                'relative grid grid-cols-2 items-center gap-x-4 gap-y-2 border-t px-4 py-3.5 lg:gap-x-6 lg:px-5',
                 DAY_GRID,
             )}
         >
-            <div className="col-span-2 flex flex-col pr-12 md:col-span-1 md:pr-0">
+            <div className="col-span-2 flex flex-col pr-12 lg:col-span-1 lg:pr-0">
                 <span className="font-medium">{shortDay(day.date)}</span>
                 {zone !== null && (
                     <span className="text-caption text-muted-foreground tabular-nums">
@@ -65,7 +65,7 @@ export default function ReportDay({
                     label={title}
                 />
             </div>
-            <div className="flex flex-col md:items-end md:text-right">
+            <div className="flex flex-col lg:items-end lg:text-right">
                 {day.workedMinutes > 0 && (
                     <strong className="font-semibold tabular-nums">
                         {duration(day.workedMinutes)}
@@ -84,7 +84,7 @@ export default function ReportDay({
                     </>
                 )}
             </div>
-            <div className="absolute top-2 right-2 md:static print:hidden">
+            <div className="absolute top-2 right-2 lg:static print:hidden">
                 <ReportDayMenu
                     label={`Acciones del ${title.toLowerCase()} de ${person.name}`}
                     date={day.date}
