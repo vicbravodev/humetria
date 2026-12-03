@@ -74,3 +74,10 @@ it('says the days away in one phrase, leaving out the kind with none', function 
         ->and(PrintableReport::of([awayRow('2027-01-26', 'vacation'), awayRow('2027-01-27', 'vacation'), awayRow('2027-01-28', 'leave')])['totals']['away'])->toBe('2 días de vacaciones y 1 de permiso')
         ->and(PrintableReport::of([sheetRow('2027-01-25', [])])['totals']['away'])->toBe('');
 });
+
+it('says a dash where there is nothing to measure: of someone away the whole period, no days, no hours and no share confirmed', function (): void {
+    $report = PrintableReport::of([awayRow('2027-01-25', 'vacation'), awayRow('2027-01-26', 'leave', 'confirmado')]);
+
+    expect($report['totals'])->toMatchArray(['days' => '—', 'worked' => '—', 'extra' => '—', 'confirmed' => 'Nada que confirmar', 'confirmedPercent' => '—', 'away' => '1 día de vacaciones y 1 de permiso'])
+        ->and($report['people'][0]['totals'])->toMatchArray(['days' => '—', 'confirmedPercent' => '—']);
+});

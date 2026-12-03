@@ -118,13 +118,14 @@ final class PrintableReport
         $away = fn (string $kind): string => self::counted($count($kind), 'día', 'días');
 
         return [
-            'days' => self::counted(count($rows), 'día', 'días'),
+            // Nothing to measure without a day with a record: a dash, never «0 días» nor «0 %».
+            'days' => $rows === [] ? '—' : self::counted(count($rows), 'día', 'días'),
             'worked' => self::duration($sum(fn (AuthorityRow $row): int => $row->workedMinutes)),
             'ordinary' => self::duration($sum(fn (AuthorityRow $row): int => $row->ordinaryMinutes)),
             'double' => self::duration($sum(fn (AuthorityRow $row): int => $row->doubleMinutes)),
             'triple' => self::duration($sum(fn (AuthorityRow $row): int => $row->tripleMinutes)),
-            'confirmed' => "{$confirmed} de ".count($rows),
-            'confirmedPercent' => ($rows === [] ? 0 : (int) round($confirmed * 100 / count($rows))).' %',
+            'confirmed' => $rows === [] ? 'Nada que confirmar' : "{$confirmed} de ".count($rows),
+            'confirmedPercent' => $rows === [] ? '—' : (int) round($confirmed * 100 / count($rows)).' %',
             'extra' => self::duration($sum(fn (AuthorityRow $row): int => $row->doubleMinutes + $row->tripleMinutes)),
             'vacation' => $away('vacation'),
             'leave' => $away('leave'),

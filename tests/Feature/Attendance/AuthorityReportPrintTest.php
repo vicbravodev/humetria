@@ -257,3 +257,15 @@ it('says in plain words that a person away the whole period has no day with a re
         ->assertDontSee('en 0 días')
         ->assertDontSee('confirmados 0 de 0');
 });
+
+it('gives a person away the whole period their own sheet with a dash in each figure, never 0 days nor 0 %', function (): void {
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Beto Ruiz', 'job_title' => 'Almacenista']);
+    App\Modules\Leave\Models\LeaveRequest::factory()->approved()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'starts_on' => '2027-01-25', 'ends_on' => '2027-01-29', 'working_days' => 5]);
+
+    $this->actingAs($this->hr)->get(printUrl($this, ['person' => $beto->id]))->assertOk()
+        ->assertSee('Registro de jornada de Beto Ruiz')
+        ->assertSeeInOrder(['Días con registro', '<b>—</b>', 'Horas trabajadas', '<b>—</b>', 'De ellas, extra', '<b>—</b>', 'Días confirmados', '<b>—</b>', 'Nada que confirmar', 'Aparte: 5 días de vacaciones'], false)
+        ->assertDontSee('<b>0 días</b>', false)
+        ->assertDontSee('0 %')
+        ->assertDontSee('0 de 0');
+});
