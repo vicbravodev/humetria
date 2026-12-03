@@ -6,6 +6,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -61,7 +62,7 @@ it('shows RH the week by state and its people', function (bool $dark, bool $mobi
 
 it('asks RH to verify the marks made without a connection that have flags, with a number and the way to them', function (bool $dark, bool $mobile): void {
     $url = overviewPanel();
-    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Ana López')->sole();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
     OfflineDeliveries::accepted($ana, CarbonImmutable::now('America/Mexico_City')->subDays(2)->setTime(9, 0)->format('Y-m-d H:i'), flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
 
     visitPage('attendance/index', "{$url}/attendance", $dark, $mobile)
@@ -105,7 +106,7 @@ it('says under today\'s figures how many marked today on a visit at another cent
     $url = overviewPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->sole();
     workIn($tenant);
-    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Ana López')->sole();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
     AttendanceMark::factory()->create([
         'tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => MarkType::Start,
         'marked_at' => now()->subMinute(), 'visit_center_id' => WorkCenter::factory()->for($tenant)->create(['name' => 'Oficinas Tijuana'])->id,
@@ -180,7 +181,7 @@ it('keeps the answer column and its actions inside the table with long notices a
 it('names where each page of Asistencia sits as the rest of the panel does: Tiempo › Asistencia › the page', function (): void {
     $url = overviewPanel();
     $crumbs = '() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')].map((crumb) => crumb.textContent.trim()).filter((text) => text !== "").join(" › ")';
-    $carla = App\Modules\Organization\Models\Employee::query()->where('name', 'Carla Ruiz')->sole();
+    $carla = Employee::query()->where('name', 'Carla Ruiz')->sole();
 
     visit("{$url}/attendance")->assertSee('Persona por persona')->assertScript($crumbs, 'Tiempo › Asistencia › Resumen');
     visit("{$url}/attendance/corrections")->assertSee('Correcciones')->assertScript($crumbs, 'Tiempo › Asistencia › Correcciones');
@@ -297,3 +298,21 @@ it('tells a viewer a week was disputed, never in the person\'s words, and offers
         ->assertDontSee('Resolver'))
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the name of a person on one line in the overview, up to two on a narrower table', function (int $width, int $lines): void {
+    $url = overviewPanel();
+    Employee::query()->where('name', 'Carla Ruiz')->update(['name' => 'Carla Domínguez Hernández']);
+
+    visit("{$url}/attendance")->resize($width, 900)
+        ->assertSee('Carla Domínguez')
+        ->assertScript("() => { const names = [...document.querySelectorAll('tbody td:first-child a.font-medium')]; return names.length > 0 && names.every((name) => name.getBoundingClientRect().height <= {$lines} * parseFloat(getComputedStyle(name).lineHeight) + 1); }", true);
+})->with([[2000, 1], [1350, 2]]);
+
+it('keeps both ways to another week on the screen of a phone', function (int $width): void {
+    $url = overviewPanel();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
+
+    visit("{$url}/attendance?week={$monday}")->resize($width, 800)
+        ->assertSee('Semana del')
+        ->assertScript('() => { const links = [...document.querySelectorAll(\'[aria-label="Otras semanas"] a\')]; return links.length === 2 && links.every((link) => link.getBoundingClientRect().right <= innerWidth && link.scrollWidth <= link.clientWidth); }', true);
+})->with([320, 375]);

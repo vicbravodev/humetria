@@ -15,7 +15,7 @@ const input: OverviewKpiInput = {
     canManage: true,
     pendingCorrections: 3,
     offlineNeedsReview: 8,
-    hours: { ordinaryMinutes: 7200, overtimeMinutes: 9240 },
+    hours: { ordinaryMinutes: 7200, overtimeMinutes: 9240, restDayMinutes: 0 },
     overtimeCap: { near: 0, over: 0 },
 };
 
@@ -173,7 +173,11 @@ describe('overviewKpis: the overtime', () => {
         const none = overviewKpis({
             ...input,
             counts: { ...input.counts, at_risk: 0 },
-            hours: { ordinaryMinutes: 0, overtimeMinutes: 0 },
+            hours: {
+                ordinaryMinutes: 0,
+                overtimeMinutes: 0,
+                restDayMinutes: 0,
+            },
         }).overtime;
 
         expect(none.value).toBe('0 h');

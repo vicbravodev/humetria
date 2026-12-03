@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Leave\Http\Controllers;
 
+use App\Modules\Leave\Actions\RecordStatementPrint;
 use App\Modules\Leave\Models\LeaveStatement;
 use App\Modules\Leave\Support\StatementSheet;
+use App\Support\PrintedDocument;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The annual statement (LFT art. 81) of a person as RH prints it, with whether they confirmed they received it. Owner, hr
- * and viewer read it; one of another company or made up is a 404.
+ * The annual statement (LFT art. 81) of a person, on screen with whether they confirmed they received it, and as its printed
+ * sheet. Owner, hr and viewer read it; one of another company or made up is a 404.
  */
 final readonly class StatementController
 {
@@ -21,6 +24,16 @@ final readonly class StatementController
         Gate::authorize('view-vacations');
         $own = LeaveStatement::query()->findOrFail($statement);
 
-        return Inertia::render('leave/statement', ['employeeId' => $own->employee_id, 'sheet' => $sheet->for($own)]);
+        return Inertia::render('leave/statement', ['employeeId' => $own->employee_id, 'sheet' => $sheet->for($own), 'printUrl' => route('tenant.vacations.statements.print', [$tenant, $own->id])]);
+    }
+
+    /** It names the person it is about, never who printed it: the record behind the folio says that. */
+    public function print(mixed $tenant, string $statement, StatementSheet $sheet, RecordStatementPrint $record, PrintedDocument $document): View
+    {
+        Gate::authorize('view-vacations');
+        $own = LeaveStatement::query()->findOrFail($statement);
+        $data = $sheet->for($own);
+
+        return view('leave.statement-print', ['statement' => $data, 'sheet' => $document->sheet('VAC', $record->handle($own), $data['name'], null)]);
     }
 }

@@ -84,7 +84,10 @@ export default function ContractPrint(props: ContractPrintProps) {
                                 <ContractRequestButton url={props.requestUrl} />
                             )}
                             {missing === null && (
-                                <PrintButton label="Imprimir contrato" />
+                                <PrintButton
+                                    label="Imprimir contrato"
+                                    href={props.printUrl}
+                                />
                             )}
                         </PageHeader>
                     </div>

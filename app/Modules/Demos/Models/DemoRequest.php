@@ -11,10 +11,10 @@ use App\Modules\Demos\Enums\DemoProfile;
 use App\Modules\Demos\Enums\DemoStatus;
 use App\Modules\Demos\Enums\Tool;
 use App\Modules\Demos\Enums\Workforce;
+use App\Modules\Demos\Support\DemoToolsCast;
 use Database\Factories\Demos\DemoRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
-use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +32,7 @@ use Illuminate\Support\Collection;
  * @property string $company
  * @property ?DemoProfile $profile
  * @property ?Workforce $workforce
- * @property Collection<int, Tool> $tools
+ * @property Collection<int, Tool|string> $tools What it stores; a string is a tool this version does not know.
  * @property string|null $message
  * @property DemoStatus $status
  * @property string|null $note
@@ -75,7 +75,7 @@ final class DemoRequest extends Model
         return [
             'profile' => DemoProfile::class,
             'workforce' => Workforce::class,
-            'tools' => AsEnumCollection::of(Tool::class),
+            'tools' => DemoToolsCast::class,
             'status' => DemoStatus::class,
             'ad_click_type' => AdClickType::class,
             'handled_at' => 'datetime',

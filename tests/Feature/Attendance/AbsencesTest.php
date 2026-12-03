@@ -171,6 +171,19 @@ describe('in the counts of RH\'s overview', function (): void {
             ->and($states)->toBe(['Ana López' => 'away', 'Bob Díaz' => 'pending']);
     });
 
+    it('counts whoever was away apart, so the answers add up to everyone, and lists them on their own tab', function (): void {
+        awayFrom($this->ana, '2026-11-02', '2026-11-06');
+        absenceTestDay($this->bob, '2026-11-03 08:00', '2026-11-03 16:00');
+
+        [$counts] = overviewStates();
+        $listed = test()->get(route('tenant.attendance.index', ['acme', 'status' => 'away']))->assertOk()->inertiaProps();
+
+        expect($counts['away'])->toBe(1)
+            ->and($counts['confirmed'] + $counts['disputed'] + $counts['pending'] + $counts['away'])->toBe($counts['all'])
+            ->and($listed['filters']['status'])->toBe('away')
+            ->and(array_column($listed['people']['data'], 'name'))->toBe(['Ana López']);
+    });
+
     it('still counts whoever was away part of the week and marked the rest', function (): void {
         awayFrom($this->ana, '2026-11-02', '2026-11-02');
         absenceTestDay($this->ana, '2026-11-03 08:00', '2026-11-03 16:00');

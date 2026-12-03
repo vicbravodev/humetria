@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Complaints\Actions;
 
 use App\Actions\RecordAudit;
+use App\Models\AuditEntry;
 use App\Modules\Complaints\Models\Complaint;
 use Illuminate\Support\Facades\Log;
 
@@ -13,9 +14,11 @@ final readonly class RecordCaseExport
 {
     public function __construct(private RecordAudit $audit) {}
 
-    public function handle(Complaint $complaint): void
+    public function handle(Complaint $complaint): AuditEntry
     {
-        $this->audit->handle('complaint.exported', $complaint);
+        $entry = $this->audit->handle('complaint.exported', $complaint);
         Log::info('complaints.case_exported', ['complaint_id' => $complaint->id]);
+
+        return $entry;
     }
 }

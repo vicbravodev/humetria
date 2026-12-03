@@ -52,11 +52,12 @@ final class SecurityHeaders
         $devServer = $this->devServer();
 
         $response = $next($request);
+        $framed = $this->framedByTheApp($request, $response);
 
         $headers = [
-            'Content-Security-Policy' => $this->policy($nonce, $devServer, $this->paintsMaps($request), $this->isHorizon($request), Analytics::connectOrigins($request)),
+            'Content-Security-Policy' => $this->policy($nonce, $devServer, $this->paintsMaps($request), $this->isHorizon($request), Analytics::connectOrigins($request), $framed),
             'X-Content-Type-Options' => 'nosniff',
-            'X-Frame-Options' => 'DENY',
+            'X-Frame-Options' => $framed ? 'SAMEORIGIN' : 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => $this->permissions($request),
         ];
@@ -122,6 +123,15 @@ final class SecurityHeaders
             && $response->exception !== null;
     }
 
+    /**
+     * RH reviews a PDF of Ingreso without leaving the file of the person: that one response, and only when it is the PDF,
+     * lets this same origin show it in a frame. Everything else refuses every frame.
+     */
+    private function framedByTheApp(Request $request, Response $response): bool
+    {
+        return $request->routeIs('tenant.onboarding.documents.file') && $response->headers->get('Content-Type') === 'application/pdf';
+    }
+
     private function paintsMaps(Request $request): bool
     {
         return $request->user() !== null && $request->is('admin', 'admin/*');
@@ -145,7 +155,7 @@ final class SecurityHeaders
      *
      * @param  list<string>  $posthog
      */
-    private function policy(string $nonce, string $devServer, bool $maps, bool $horizon, array $posthog): string
+    private function policy(string $nonce, string $devServer, bool $maps, bool $horizon, array $posthog, bool $framed): string
     {
         $eval = $horizon ? " 'unsafe-eval'" : '';
         $bunny = $horizon ? ' '.self::HORIZON_FONTS : '';
@@ -164,7 +174,7 @@ final class SecurityHeaders
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
-            "frame-ancestors 'none'",
+            'frame-ancestors '.($framed ? "'self'" : "'none'"),
         ]);
     }
 

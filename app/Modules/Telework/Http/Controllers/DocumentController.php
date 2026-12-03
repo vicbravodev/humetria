@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Telework\Http\Controllers;
 
+use App\Actions\RecordAudit;
 use App\Http\Controllers\Controller;
 use App\Modules\Telework\Actions\PublishDocument;
 use App\Modules\Telework\Enums\DocumentKind;
@@ -15,10 +16,13 @@ use App\Modules\Telework\Support\VisibleCenters;
 use App\Modules\Telework\Support\WritingPage;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
+use App\Support\PrintedDocument;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -110,18 +114,39 @@ final class DocumentController extends Controller
     /** The PDF of a version, or the page of a version written with questions. */
     public function file(Request $request, mixed $tenant, string $document, FileStore $files, WritingPage $page): StreamedResponse|Response
     {
-        Gate::authorize('view-telework');
-        $found = Str::isUuid($document) ? TeleworkDocument::query()->find($document) : null;
-        abort_if($found === null || ! in_array($found->work_center_id, $this->limitedCenters($request) ?? [$found->work_center_id], true), 404);
+        $found = $this->readable($request, $document);
 
         if ($found->path === null) {
-            return Inertia::render('telework/written-document', ['document' => $page->document($found)]);
+            return Inertia::render('telework/written-document', ['document' => $page->document($found), 'printUrl' => route('tenant.telework.documents.print', [$tenant, $found->id])]);
         }
 
         $response = $files->stream($found->path);
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    /** A version written with questions as its printed document, whole. It names no person, so not who printed it either. */
+    public function print(Request $request, mixed $tenant, string $document, WritingPage $page, RecordAudit $audit, PrintedDocument $sheet): View
+    {
+        $found = $this->readable($request, $document);
+        abort_if($found->path !== null, 404);
+        $record = ['document_id' => $found->id];
+        $entry = $audit->handle('telework.document_printed', $found, $record);
+        Log::info('telework.document_printed', $record);
+        $written = $page->document($found);
+
+        return view('telework.written-document-print', ['document' => $written, 'sheet' => $sheet->sheet('N037', $entry, $written['center'] ?? $written['title'], null)]);
+    }
+
+    /** A version the user may read: of a center it sees, or a 404. */
+    private function readable(Request $request, string $document): TeleworkDocument
+    {
+        Gate::authorize('view-telework');
+        $found = Str::isUuid($document) ? TeleworkDocument::query()->find($document) : null;
+        abort_if($found === null || ! in_array($found->work_center_id, $this->limitedCenters($request) ?? [$found->work_center_id], true), 404);
+
+        return $found;
     }
 
     /**

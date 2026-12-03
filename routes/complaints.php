@@ -50,11 +50,12 @@ Route::post('admin/{tenant:slug}/complaints/cases/{complaint}/recuse', [CaseActi
 Route::post('admin/{tenant:slug}/complaints/cases/{complaint}/hold', [CaseActionController::class, 'hold'])->where('tenant', $notReserved)->name('tenant.complaints.cases.hold');
 Route::post('admin/{tenant:slug}/complaints/cases/{complaint}/close', [CaseActionController::class, 'close'])->where('tenant', $notReserved)->name('tenant.complaints.cases.close');
 Route::post('admin/{tenant:slug}/complaints/cases/{complaint}/reopen', [CaseActionController::class, 'reopen'])->where('tenant', $notReserved)->name('tenant.complaints.cases.reopen');
-Route::post('admin/{tenant:slug}/complaints/cases/{complaint}/export', [CaseActionController::class, 'export'])->where('tenant', $notReserved)->name('tenant.complaints.cases.export');
+Route::get('admin/{tenant:slug}/complaints/cases/{complaint}/print', [CaseActionController::class, 'print'])->where('tenant', $notReserved)->name('tenant.complaints.cases.print');
 
 // The printable evidence of the mechanism for an inspection: how the channel is set up, never a case. Each reading is audited.
 Route::get('admin/{tenant:slug}/complaints/evidence', [EvidenceController::class, 'show'])->where('tenant', $notReserved)->name('tenant.complaints.evidence');
-Route::post('admin/{tenant:slug}/complaints/evidence/export', [EvidenceController::class, 'export'])->where('tenant', $notReserved)->name('tenant.complaints.evidence.export');
+Route::get('admin/{tenant:slug}/complaints/evidence/print', [EvidenceController::class, 'print'])->where('tenant', $notReserved)->name('tenant.complaints.evidence.print');
 
 // The poster to print and hang, with the QR of the channel.
 Route::get('admin/{tenant:slug}/complaints/poster', [PosterController::class, 'show'])->where('tenant', $notReserved)->name('tenant.complaints.poster');
+Route::get('admin/{tenant:slug}/complaints/poster/print', [PosterController::class, 'print'])->where('tenant', $notReserved)->name('tenant.complaints.poster.print');

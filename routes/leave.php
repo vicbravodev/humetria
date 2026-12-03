@@ -42,6 +42,7 @@ Route::get('admin/{tenant:slug}/vacations/employees/{employee}', [EmployeeRecord
 
 // The annual statement of a period, to print: it says whether the person confirmed they received it.
 Route::get('admin/{tenant:slug}/vacations/statements/{statement}', [StatementController::class, 'show'])->where('tenant', $notReserved)->whereUuid('statement')->name('tenant.vacations.statements.show');
+Route::get('admin/{tenant:slug}/vacations/statements/{statement}/print', [StatementController::class, 'print'])->where('tenant', $notReserved)->whereUuid('statement')->name('tenant.vacations.statements.print');
 
 // RH corrects a tranche of a period with its note, and settles the days of a person who left. Owner and hr.
 Route::post('admin/{tenant:slug}/vacations/employees/{employee}/adjust', [EmployeeRecordController::class, 'adjust'])->where('tenant', $notReserved)->whereUuid('employee')->name('tenant.vacations.employees.adjust');

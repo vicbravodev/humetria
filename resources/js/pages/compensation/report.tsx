@@ -16,7 +16,10 @@ import { annex } from '@/routes/tenant/compensation/scenarios';
 import type { ScenarioReport } from '@/types';
 
 /** The report of impact of a scenario with its analysis (board V4-Comp-Reporte), of a company or of a union with its own data. */
-export default function Report(report: ScenarioReport) {
+export default function Report({
+    printUrl,
+    ...report
+}: ScenarioReport & { printUrl: string }) {
     const tenantSlug = useTenantSlug();
     const { edit } = useScenarioRoutes();
     const union = useIsUnion();
@@ -85,6 +88,7 @@ export default function Report(report: ScenarioReport) {
                     union={union}
                     shared={false}
                     stickyClassName="top-16"
+                    printUrl={printUrl}
                 />
             </div>
         </>

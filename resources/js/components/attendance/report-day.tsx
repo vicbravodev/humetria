@@ -38,6 +38,7 @@ export default function ReportDay({
 
     return (
         <div
+            data-slot="report-day"
             className={cn(
                 'relative grid grid-cols-2 items-center gap-x-4 gap-y-2 border-t px-4 py-3.5 md:gap-x-6 md:px-5',
                 DAY_GRID,

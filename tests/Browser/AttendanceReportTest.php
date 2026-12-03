@@ -6,6 +6,8 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -62,6 +64,11 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
         ->assertSee('Cómo leer este reporte')
         ->assertSee('Un día sin marcas ni ausencia no aparece')
         ->assertSee('cada descarga e impresión también')
+        ->assertSee('sin horas ni evidencia, cada día de vacaciones o permiso aprobado es una fila')
+        ->assertSee('con cualquier página, búsqueda o filtro')
+        ->assertDontSee('Solo aparecen los días con marcas')
+        ->assertDontSee('pasar a las siguientes no se vuelve a anotar')
+        ->assertSee('cada descarga')
         ->assertDontSee('Ofrecer solo el CSV no se anota')
         ->assertSee('«hora corregida de 08:12 a 08:00»')
         ->assertSee('con el horario vigente de cada persona al generar el reporte')
@@ -191,6 +198,7 @@ it('offers only the CSV for a period too long for the screen, saying why', funct
         ->assertDontSee('Ana López')
         ->assertSee('Ofrecer solo el CSV no se anota; cada descarga sí.')
         ->assertDontSee('Abrir el reporte de un centro queda en la bitácora')
+        ->assertDontSee('con cualquier página, búsqueda o filtro')
         ->assertAttributeContains('section[data-slot="empty-state"] a:has-text("Descargar CSV")', 'href', "/attendance/report/export?center={$plant->id}&from=2026-01-01&to=2026-06-30")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -322,3 +330,63 @@ it('lets RH correct a mark of a day with no request first, from a phone too', fu
     'light, desktop' => [false, false],
     'dark, phone' => [true, true],
 ]);
+
+/** The report with the worst rows a table has to hold: a week of vacations, and a night into Sunday with its long warning. */
+function crowdedReportPanel(): string
+{
+    [$url, $plant] = reportPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    $carla = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Carla Domínguez Larguísimo Apellido', 'job_title' => 'Supervisora de producción']);
+    LeaveSetting::factory()->create(['tenant_id' => $tenant->id]);
+    LeaveRequest::factory()->approved()->create(['tenant_id' => $tenant->id, 'employee_id' => $carla->id, 'starts_on' => $monday->toDateString(), 'ends_on' => $monday->addDays(4)->toDateString(), 'working_days' => 5]);
+    foreach ([[MarkType::Start, $monday->addDays(5)->setTime(22, 0)], [MarkType::End, $monday->addDays(6)->setTime(6, 0)]] as [$type, $at]) {
+        AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $carla->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $at->utc()]);
+    }
+
+    return "{$url}/attendance/report?center={$plant->id}";
+}
+
+it('reads a day away as its absence alone, with no empty columns around it', function (bool $mobile): void {
+    $url = crowdedReportPanel();
+
+    visitPage('attendance/report', $url, false, $mobile)
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Vacaciones')
+        ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')].filter((row) => row.innerText.includes("Vacaciones")); return days.length === 5 && days.every((row) => !/Sin horas|Sin notas|Pausa|—/.test(row.innerText)); }', true);
+})->with(['desktop' => [false], 'phone' => [true]]);
+
+it('fits the days in the window without scrolling sideways, whatever the sidebar leaves them', function (int $width): void {
+    $url = crowdedReportPanel();
+
+    visit($url)->resize($width, 900)
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Vacaciones')
+        ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')]; return days.length > 0 && days.every((day) => day.scrollWidth <= day.clientWidth); }', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        // A date never breaks into more than two lines.
+        ->assertScript('() => { const dates = [...document.querySelectorAll(\'[data-slot="report-day"] > :first-child > :first-child\')]; return dates.length > 0 && dates.every((date) => { const range = document.createRange(); range.selectNodeContents(date); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size <= 2; }); }', true)
+        ->assertNoJavaScriptErrors();
+})->with([375, 768, 1024, 1280, 1350, 2000]);
+
+it('lets no date nor time of a day break when the table has room to spare, however long its notes', function (): void {
+    visit(crowdedReportPanel())->resize(2000, 900)
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Trabajó en domingo')
+        // The date, the start and end, and the hours of each day with marks: each on a single line.
+        ->assertScript('() => { const cells = [...document.querySelectorAll(\'[data-slot="report-day"]\')].filter((day) => !day.innerText.includes("Vacaciones")).flatMap((day) => [day.children[0].firstElementChild, day.children[1].firstElementChild, ...day.querySelectorAll(":scope > :nth-child(4) > *")]); return cells.length >= 4 && cells.every((cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size === 1; }); }', true);
+});
+
+it('shows a long warning of a person whole, not cut by its chip', function (int $width): void {
+    visit(crowdedReportPanel())->resize($width, 900)
+        ->assertSee('Trabajó en domingo')
+        ->assertScript('() => { const warnings = [...document.querySelectorAll("main *")].filter((box) => box.textContent.includes("Trabajó en domingo") && ![...box.children].some((child) => child.textContent.includes("Trabajó en domingo"))); return warnings.length > 0 && warnings.every((box) => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1); }', true);
+})->with([375, 1350]);
+
+// CI draws the type a little wider than a Mac: the table needs air to spare, not a fit to the pixel.
+it('leaves the days some room to spare beside the sidebar', function (): void {
+    visit(crowdedReportPanel())->resize(1280, 900)
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Vacaciones')
+        ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')]; return days.length > 0 && days.every((day) => { const frame = day.clientWidth; day.style.width = "min-content"; const room = frame - day.scrollWidth; day.style.width = ""; return room >= 20; }); }', true);
+});

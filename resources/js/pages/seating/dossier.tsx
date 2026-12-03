@@ -23,6 +23,7 @@ export default function SeatingDossier({
     documents,
     links,
     fineNote,
+    printUrl,
 }: {
     workCenterId: string;
     header: SeatingDossierHeader;
@@ -31,6 +32,7 @@ export default function SeatingDossier({
     documents: SeatingDossierDocument[];
     links: DossierLink[];
     fineNote: string;
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -45,7 +47,10 @@ export default function SeatingDossier({
         <>
             <Head title={`Expediente Ley Silla · ${header.workCenter}`} />
             <div className="flex w-full max-w-[960px] flex-col gap-8 px-4 py-6 [page:dossier] md:px-10 md:py-8 print:max-w-none print:p-0">
-                <DossierToolbar workCenterId={workCenterId} />
+                <DossierToolbar
+                    workCenterId={workCenterId}
+                    printUrl={printUrl}
+                />
                 <PrintLetterhead
                     center={header.workCenter}
                     issued={shortDate(header.generatedOn)}

@@ -3,8 +3,8 @@ import { ArrowLeft } from 'lucide-react';
 import ChannelSummary from '@/components/complaints/channel-summary';
 import CoverageList from '@/components/complaints/coverage-list';
 import EvidenceMechanism from '@/components/complaints/evidence-mechanism';
-import PrintEvidenceButton from '@/components/complaints/print-evidence-button';
 import PageHeader from '@/components/humetria/page-header';
+import PrintButton from '@/components/humetria/print-button';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { describeDate } from '@/lib/calendar-date';
@@ -24,6 +24,7 @@ export default function Evidence({
     coverage,
     summary,
     generatedOn,
+    printUrl,
 }: {
     company: string;
     channel: EvidenceChannel;
@@ -32,6 +33,8 @@ export default function Evidence({
     coverage: CoverageRow[];
     summary: Summary;
     generatedOn: string;
+    /** The address of its printed document. */
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -46,7 +49,7 @@ export default function Evidence({
                             Volver al canal
                         </Link>
                     </Button>
-                    <PrintEvidenceButton />
+                    <PrintButton href={printUrl} />
                 </div>
                 <PageHeader
                     caption={`${company} · NOM-035-STPS-2018, numerales 8.1 b y 10.2`}

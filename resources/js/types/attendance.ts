@@ -29,6 +29,8 @@ export type OverviewPerson = {
     center: string;
     ordinaryMinutes: number;
     overtimeMinutes: number;
+    /** Worked on a rest day: neither ordinary nor overtime (criterio 2.9). */
+    restDayMinutes: number;
     flags: string[];
     /** `away`: away with vacations or a leave, nothing marked and no week opened, so nothing to answer. */
     status: 'pending' | 'confirmed' | 'disputed' | 'away';
@@ -108,8 +110,12 @@ export type AttendanceOverviewProps = {
     offlineNeedsReview: number;
     centersWithoutZones: number;
     setup: AttendanceSetup;
-    /** The hours of everyone in scope, ordinary and overtime, in minutes. */
-    hours: { ordinaryMinutes: number; overtimeMinutes: number };
+    /** The hours of everyone in scope, ordinary, overtime and on rest days, in minutes. */
+    hours: {
+        ordinaryMinutes: number;
+        overtimeMinutes: number;
+        restDayMinutes: number;
+    };
     people: Paginated<OverviewPerson>;
     /** Of everyone in scope this week: near the year's weekly cap of overtime (80 % of it or more), and over it. */
     overtimeCap: { near: number; over: number };

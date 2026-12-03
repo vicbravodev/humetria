@@ -41,11 +41,14 @@ export function personRibbon(days: readonly ReportDay[]): RibbonDay[] | null {
             return { worked: 0, overtime: 0 };
         }
 
-        return {
+        const hours = {
             worked: match.workedMinutes,
             overtime: overtimeOf(match),
-            ...((match.absence ?? null) !== null && { absent: true }),
         };
+
+        return (match.absence ?? null) !== null && match.workedMinutes === 0
+            ? { ...hours, absent: true }
+            : hours;
     });
 }
 
@@ -87,8 +90,9 @@ export function personHours(days: readonly ReportDay[]): {
 } {
     const worked = days.reduce((sum, day) => sum + day.workedMinutes, 0);
     const overtime = days.reduce((sum, day) => sum + overtimeOf(day), 0);
+    const restDay = days.reduce((sum, day) => sum + day.restDayMinutes, 0);
 
-    return hoursSplit(worked - overtime, overtime);
+    return hoursSplit(worked - overtime - restDay, overtime, restDay);
 }
 
 const IN_PROGRESS = 'En curso';

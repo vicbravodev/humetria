@@ -30,6 +30,9 @@ export default function ReportSummary({ summary }: { summary: Summary }) {
                     hint={hoursHint(
                         summary.ordinaryMinutes,
                         summary.overtimeMinutes,
+                        summary.workedMinutes -
+                            summary.ordinaryMinutes -
+                            summary.overtimeMinutes,
                     )}
                 />
                 <ReportConfirmed

@@ -3,6 +3,8 @@ import {
     absentNote,
     flagLabel,
     hoursSplit,
+    weekAnswerParts,
+    weekHoursParts,
     hoursText,
     overviewQuery,
     overviewRibbon,
@@ -154,5 +156,58 @@ describe('weekLinkLabel: a week named by its days', () => {
         expect(weekLinkLabel('2026-12-28')).toBe(
             'Semana del 28 de dic al 3 de ene',
         );
+    });
+});
+
+describe('the hours worked on a rest day (criterio 2.9)', () => {
+    it('are part of the week of a person, named apart from the extra', () => {
+        expect(hoursSplit(0, 0, 480)).toEqual({
+            total: '8 h',
+            extra: '8 h en descanso',
+        });
+        expect(hoursSplit(2400, 300, 360)).toEqual({
+            total: '51 h',
+            extra: '5 h extra · 6 h en descanso',
+        });
+    });
+
+    it('are a part of the hours of the week, left out when there are none', () => {
+        const names = (rest: number) =>
+            weekHoursParts({
+                ordinaryMinutes: 2400,
+                overtimeMinutes: 0,
+                restDayMinutes: rest,
+            }).map((part) => [part.name, part.value]);
+
+        expect(names(0)).toEqual([
+            ['Ordinarias', 2400],
+            ['Extra', 0],
+        ]);
+        expect(names(360)).toEqual([
+            ['Ordinarias', 2400],
+            ['Extra', 0],
+            ['En descanso', 360],
+        ]);
+    });
+});
+
+describe('the answers of the week, in parts', () => {
+    const counts = { confirmed: 1, disputed: 2, pending: 3 };
+
+    it('adds whoever was away when there is somebody, and nobody otherwise', () => {
+        expect(
+            weekAnswerParts({ ...counts, away: 0 }).map((part) => part.name),
+        ).toEqual(['Confirmadas', 'Objetadas', 'Sin confirmar']);
+        expect(
+            weekAnswerParts({ ...counts, away: 4 }).map((part) => [
+                part.name,
+                part.value,
+            ]),
+        ).toEqual([
+            ['Confirmadas', 1],
+            ['Objetadas', 2],
+            ['Sin confirmar', 3],
+            ['Ausentes', 4],
+        ]);
     });
 });

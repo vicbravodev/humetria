@@ -76,3 +76,15 @@ it('prints the statement across the sheet, not in the column of the phone', func
     emulatePrint($page)->resize(794, 1123)
         ->assertScript('() => document.querySelector("article").getBoundingClientRect().width > 600', true);
 });
+
+it('opens the printed statement of the person as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $portal = leaveStatementPortal();
+
+    $page = visitPage('leave/portal-statement', $portal['url'], reach: enteringTo($portal['ana'], 'Constancia de vacaciones'));
+
+    openPath($page, $portal['url'].'/print')
+        ->assertSee('Constancia de vacaciones')
+        ->assertSee('Nombre y firma de quien recibe')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});

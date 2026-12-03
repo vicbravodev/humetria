@@ -52,12 +52,14 @@ Route::middleware(BlockWhileImpersonating::class)->group(function () use ($notRe
     foreach (['scenarios' => 'roster', 'quick' => 'average'] as $prefix => $source) {
         Route::get("admin/{tenant:slug}/compensation/{$prefix}", [ScenarioController::class, 'index'])->where('tenant', $notReserved)->defaults('source', $source)->name("tenant.compensation.{$prefix}.index");
         Route::get("admin/{tenant:slug}/compensation/{$prefix}/create", [ScenarioController::class, 'create'])->where('tenant', $notReserved)->defaults('source', $source)->name("tenant.compensation.{$prefix}.create");
-        Route::get("admin/{tenant:slug}/compensation/{$prefix}/compare", ScenarioComparisonController::class)->where('tenant', $notReserved)->defaults('source', $source)->name("tenant.compensation.{$prefix}.compare");
+        Route::get("admin/{tenant:slug}/compensation/{$prefix}/compare", [ScenarioComparisonController::class, 'show'])->where('tenant', $notReserved)->defaults('source', $source)->name("tenant.compensation.{$prefix}.compare");
+        Route::get("admin/{tenant:slug}/compensation/{$prefix}/compare/print", [ScenarioComparisonController::class, 'print'])->where('tenant', $notReserved)->defaults('source', $source)->name("tenant.compensation.{$prefix}.compare.print");
         Route::post("admin/{tenant:slug}/compensation/{$prefix}/preview", ScenarioPreviewController::class)->where('tenant', $notReserved)->defaults('source', $source)->middleware('throttle:compensation-preview')->name("tenant.compensation.{$prefix}.preview");
         Route::post("admin/{tenant:slug}/compensation/{$prefix}", [ScenarioController::class, 'store'])->where('tenant', $notReserved)->defaults('source', $source)->name("tenant.compensation.{$prefix}.store");
         Route::get("admin/{tenant:slug}/compensation/{$prefix}/{scenario}", [ScenarioController::class, 'edit'])->where('tenant', $notReserved)->whereUuid('scenario')->defaults('source', $source)->name("tenant.compensation.{$prefix}.edit");
         Route::put("admin/{tenant:slug}/compensation/{$prefix}/{scenario}", [ScenarioController::class, 'update'])->where('tenant', $notReserved)->whereUuid('scenario')->defaults('source', $source)->name("tenant.compensation.{$prefix}.update");
         Route::get("admin/{tenant:slug}/compensation/{$prefix}/{scenario}/report", [ReportController::class, 'show'])->where('tenant', $notReserved)->whereUuid('scenario')->defaults('source', $source)->name("tenant.compensation.{$prefix}.report");
+        Route::get("admin/{tenant:slug}/compensation/{$prefix}/{scenario}/report/print", [ReportController::class, 'print'])->where('tenant', $notReserved)->whereUuid('scenario')->defaults('source', $source)->name("tenant.compensation.{$prefix}.report.print");
     }
 
     // What does not have a page of its own is the same for both kinds, and the annex lists people, so it is the roster's alone.

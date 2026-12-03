@@ -114,9 +114,35 @@ jobs:
             echo "changed=$changed"
           } >> "$GITHUB_OUTPUT"
 
+      # Cada versión se revisa con los archivos de su propio commit: la lista de lo que la landing debe traer cambia con
+      # ella. Los dos antes de promover: si uno falla, producción no se ha tocado.
+      - name: Archivos de la versión a promover
+        if: steps.versions.outputs.changed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.versions.outputs.target }}
+          path: target
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ssr
+            scripts/synthetic
+            tests/Ssr/fixtures
+
+      - name: Archivos de la versión anterior
+        if: steps.versions.outputs.changed == 'true' && steps.versions.outputs.previous != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.versions.outputs.previous }}
+          path: previous
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ssr
+            scripts/synthetic
+            tests/Ssr/fixtures
+
       - name: Revisar staging antes de promover
         if: steps.versions.outputs.changed == 'true' && steps.versions.outputs.from_staging == 'true'
-        run: node scripts/synthetic/check-landing.mjs --url "$STAGING_URL" --staging --expect-revision ${{ steps.versions.outputs.target }}
+        run: node target/scripts/synthetic/check-landing.mjs --url "$STAGING_URL" --staging --expect-revision ${{ steps.versions.outputs.target }}
 
       # Sin build: la etiqueta `production` apunta a las mismas imágenes que corrieron en staging. Si algo aquí falla (una
       # migración que no deja arrancar a `web`, una etiqueta a medias), el regreso de abajo también corre.
@@ -136,7 +162,7 @@ jobs:
         id: check
         if: steps.promote.outcome == 'success'
         continue-on-error: true
-        run: node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision ${{ steps.versions.outputs.target }} --wait 600
+        run: node target/scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision ${{ steps.versions.outputs.target }} --wait 600
 
       # Regresa a la versión que corría antes, marca la rechazada y termina en rojo, aunque el regreso salga bien: alguien
       # tiene que verlo. El regreso cambia las imágenes, no deshace migraciones (docs/operations/despliegue.md, «Migraciones»).
@@ -155,7 +181,7 @@ jobs:
           docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:sha-$PREVIOUS"
           docker buildx imagetools create -t "$IMAGE-ssr:production" "$IMAGE-ssr:sha-$PREVIOUS"
           scripts/deploy/redeploy.sh "$DOKPLOY_WEBHOOK_URL" "$PREVIOUS" production
-          node scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision "$PREVIOUS" --wait 600
+          node previous/scripts/synthetic/check-landing.mjs --url "$PRODUCTION_URL" --expect-revision "$PREVIOUS" --wait 600
           echo "Producción regresó a $PREVIOUS: la versión $TARGET no pasó. Las noches siguientes no la vuelven a intentar." >&2
           exit 1
 

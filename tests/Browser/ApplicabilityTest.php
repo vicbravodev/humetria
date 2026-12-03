@@ -115,6 +115,28 @@ it('prints the certificate that Ley Silla does not apply, in both themes and on 
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth');
 })->with(['light' => false, 'dark' => true])->with(['desktop' => false, 'phone' => true]);
 
+it('opens the printed certificate that Ley Silla does not apply as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $plant = applicabilityCompany();
+    SeatingProfile::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'sector' => null, 'no_standing_positions' => true, 'declared_on' => '2026-02-03']);
+
+    visit("/admin/acme/seating/centers/{$plant->id}/certificate/print")
+        ->assertSee('Constancia de que la norma no aplica')
+        ->assertSee('Nombre y firma de quien declara')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
+it('opens the printed certificate that NOM-037 does not apply as a sheet of its own, with nothing the policy of the page blocks', function (): void {
+    $plant = applicabilityCompany();
+    TeleworkProfile::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'declared_on' => '2026-02-03']);
+
+    visit("/admin/acme/telework/centers/{$plant->id}/certificate/print")
+        ->assertSee('NOM-037-STPS-2023 · Teletrabajo')
+        ->assertSee('Nombre y firma de quien declara')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
 // A sheet on paper is read on white: the certificate prints in the light theme even when the screen is dark.
 it('prints the certificate in the light theme and gives the dark one back after printing', function (): void {
     $plant = applicabilityCompany();

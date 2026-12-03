@@ -297,7 +297,7 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 ### Forms: diálogo, panel lateral o página
 
-- **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar, destruir, o una acción de uno o dos campos sobre algo que ya existe.
+- **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar, destruir, o una acción de uno o dos campos sobre algo que ya existe. En el celular, el pie con las acciones queda fijo al ras del borde.
 - **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás. Todo `Sheet` entra en 300 ms y sale en 200 con la curva de cajón (`ease-drawer`), con `shadow-float`.
 - **Cerrar con cambios:** `FormSheet` y `FormDialog` preguntan «¿Descartar los cambios?» («Seguir editando» con el foco, «Descartar») si lo que mandarían cambió desde que se abrieron; sin cambios cierran directo `BottomSheet` del portal pregunta lo mismo, de usted («Lo que escribió se pierde si cierra ahora.»), al jalarla, con `Escape`, la X o el velo; la hoja jalada regresa con `glide` bajo la pregunta.
 - **Rechazo del servidor:** si el servidor rechaza lo enviado y dice por qué en un aviso de error (nadie decide sobre su propio registro de asistencia, criterio 5.4), `FormSheet` y `FormDialog` se quedan abiertos con lo escrito; el aviso dice el motivo.
@@ -333,6 +333,13 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - Píldora de 26 px con relleno suave y un punto del color del texto; el texto siempre dice el estado. Variantes: default (`primary` sobre `accent`), secondary, success, warning, destructive, outline.
 - **Ajuste óptico de una píldora:** lo que va en un extremo redondo (punto, ícono) queda concéntrico con la curva: su centro a un radio del borde. El texto junto a un extremo redondo suma al padding la franja que la curva esconde, (1 − π/4)·r con el radio real (≈ 0.215·r; 2.8 px en el Badge de 26 px). Fórmula general para cualquier radio: 2r²(1 − π/4)/alto; con `rounded-md` en un botón de 44 px es 0.6 px y no se corrige.
 - **La utilidad `pill`** (`resources/css/app.css`) guarda la fórmula en un solo lugar: `pill-{alto}` fija alto, radio y padding con la franja (`pill-8`, `pill-[26px]`, `xl:pill-9`); `pill-pad-{n}` cambia el padding base (10 px); `pill-lead-{tamaño}` pone un punto o ícono al inicio concéntrico, (alto − tamaño)/2, sin franja de ese lado, y `pill-trail-{tamaño}` lo mismo al final (un chevron, un botón de quitar). Toda píldora con texto la usa; nunca `rounded-full` con `px-*` a mano.
+
+### Printed documents
+
+- **Una página impresa propia:** lo que sale a papel no se imprime desde la pantalla; `PrintButton` con `href` abre en otra pestaña su vista Blade (`GET …/print`), que lleva todo, abierto.
+- **`x-print.document`:** carta, encabezado con el logo de la empresa, título, folio de la bitácora (`App\Support\PrintedDocument`), quién y cuándo; en los márgenes la línea corrida, «Hecho con Humetría» y «Página n de m»; firmas al cierre, nunca solas.
+- **`x-print.certificate`** (constancia de que la norma no aplica) y **`x-print.poster`** (cartel carta, sin folio; su vista previa en pantalla lleva el mismo logo para fondo claro con `PosterCompany`).
+- Sin `style=""` (CSP), sin «tú» en el papel, montos con «Importes en pesos mexicanos (MXN).». Detalle: `docs/design-system/design-system.md`, «Documentos impresos».
 
 ### RiskLevel (componente firma)
 

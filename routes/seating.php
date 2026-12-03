@@ -86,6 +86,7 @@ Route::post('admin/{tenant:slug}/seating/centers/{workCenter}/regulation', [Regu
 Route::put('admin/{tenant:slug}/seating/centers/{workCenter}/regulation', [RegulationController::class, 'update'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.regulation.update');
 Route::post('admin/{tenant:slug}/seating/centers/{workCenter}/regulation/advance', [RegulationController::class, 'advance'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.regulation.advance');
 Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/regulation/file', [RegulationController::class, 'file'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.regulation.file');
+Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/regulation/print', [RegulationController::class, 'print'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.regulation.print');
 
 // The confidential survey of a center's seats and rests: launched through Campaigns for everyone in the center, its results
 // read with the minimum of people per group.
@@ -95,6 +96,8 @@ Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/survey', [SurveyRes
 
 // Where it does not apply, the certificate to print (rediseño v2, decisión D6: a page, never a PDF).
 Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/certificate', [CertificateController::class, 'show'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.certificate');
+Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/certificate/print', [CertificateController::class, 'print'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.certificate.print');
 // The printable dossier of the center for an inspection; every view is audited. `?ready=1` keeps only what the center can
 // show (board V3-Inspeccion).
 Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/dossier', [DossierController::class, 'show'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.dossier');
+Route::get('admin/{tenant:slug}/seating/centers/{workCenter}/dossier/print', [DossierController::class, 'print'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.seating.dossier.print');

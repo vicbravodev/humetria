@@ -501,6 +501,21 @@ function tenantOf(string $tenantId): Tenant
     return Tenant::query()->findOrFail($tenantId);
 }
 
+/**
+ * The words of «tú» in the text of a printed page (its styles, scripts and drawings aside): its pronouns and the verbs that
+ * speak to the reader (not those that are also the third person, «decide», «captura»). A printed document speaks to nobody in
+ * particular; the screen keeps tuteando.
+ *
+ * @return list<string>
+ */
+function informalWords(string $html): array
+{
+    $text = html_entity_decode(strip_tags((string) preg_replace('#<(style|script|svg)\b.*?</\1>#s', ' ', $html)));
+    preg_match_all('/(?<!\p{L})(tú|tu|tus|ti|te|contigo|puedes|debes|pagas|absorbes|revisa|mira|compara|pon|defínelas|capturas|completa|elige)(?!\p{L})/iu', $text, $matches);
+
+    return $matches[0];
+}
+
 /** A new user who belongs to `$tenant` with `$role`. */
 function memberOf(Tenant $tenant, TenantRole $role): User
 {
