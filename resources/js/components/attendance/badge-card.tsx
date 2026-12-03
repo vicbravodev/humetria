@@ -19,7 +19,7 @@ export default function BadgeCard({
     center: string;
 }) {
     return (
-        <div className="ph-no-capture mx-auto flex w-80 max-w-full flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
+        <div className="ph-no-capture mx-auto flex w-full max-w-80 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
             <div aria-hidden className="h-2 bg-primary" />
             <div className="flex flex-col items-center gap-4 px-6 pt-5 pb-6 text-center">
                 <CompanyMark className="h-8" />

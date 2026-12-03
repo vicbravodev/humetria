@@ -203,7 +203,9 @@ describe('the badge for the center\'s tablet (criterio 5.5)', function (): void 
             // The sheet to print waits apart, hidden on screen: on paper it goes alone.
             ->assertScript('() => { const sheet = document.querySelector("[data-badge-sheet]"); return sheet !== null && getComputedStyle(sheet).display === "none" && sheet.classList.contains("ph-no-capture") && sheet.textContent.includes("Abigail Ramos Vargas") && sheet.textContent.includes("Centro de distribución"); }', true)
             ->assertSee('Imprimir gafete')
-            ->assertScript(settled(), true);
+            ->assertScript(settled(), true)
+            // The card and the buttons fit inside the dialog, also on a phone: nothing cut at its right edge.
+            ->assertScript('() => { const dialog = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return [...document.querySelectorAll(\'[role="dialog"] .ph-no-capture, [data-slot="dialog-footer"] button\')].every((box) => box.getBoundingClientRect().right <= dialog.right - 20); }', true);
         $code = str_replace('-', '', (string) $page->script('() => document.querySelector(\'[role="dialog"] [data-slot="badge-code"]\').textContent'));
         expect(WorkerBadge::hashCode($code))->toBe(WorkerBadge::query()->sole()->code_hash);
         accessible($page, 1);
