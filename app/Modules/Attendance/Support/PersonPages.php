@@ -43,6 +43,7 @@ final readonly class PersonPages
         $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage);
         $recent = PersonWeeks::of($person->id, $period, $schedules);
         $agreed = $schedules->on($person->id, $period->end());
+        $acceptance = $this->agreements->acceptance($person->id);
 
         return [
             'person' => [
@@ -85,7 +86,9 @@ final readonly class PersonPages
             'device' => ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) > 0,
             // The badge in use for the center's tablet (criterio 5.5): since when, its PIN chosen or not, its lock; never its code.
             'badge' => self::badge($this->badges->summaries([$person->id])[$person->id] ?? null),
-            'agreementVersion' => $this->agreements->acceptedVersion($person->id),
+            'agreementVersion' => $acceptance['version'] ?? null,
+            // Signed with a badge and a PIN at the center's tablet instead of a key (criterio 6.1); never the badge.
+            'agreementWithBadge' => $acceptance['withBadge'] ?? false,
             'canManage' => $canManage,
         ];
     }

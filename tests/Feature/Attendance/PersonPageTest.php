@@ -8,6 +8,7 @@ use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Requests\PersonRequest;
+use App\Modules\Attendance\Models\AgreementAcceptance;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -15,6 +16,7 @@ use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\MarkEvidence;
 use App\Modules\Attendance\Support\PersonPages;
 use App\Modules\Attendance\Support\PersonWeek;
@@ -475,6 +477,39 @@ describe('the badge (criterio 5.5)', function (): void {
 
         WorkerBadge::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'locked_until' => now()->subMinute()]);
         $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('badge.pinChosen', false)->where('badge.lockedUntil', null));
+    });
+});
+
+describe('who signed (criterio 6.1)', function (): void {
+    it('says when the agreement was accepted and the week answered with a badge and a PIN at the center\'s tablet, never the badge', function (): void {
+        $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        AgreementAcceptance::query()->create(['tenant_id' => $this->tenant->id, 'agreement_id' => resolve(CurrentAgreement::class)->get()->id, 'employee_id' => $this->ana->id, 'badge_id' => $badge->id, 'accepted_at' => now()]);
+        WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02', 'credential_id' => null, 'badge_id' => $badge->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $response = $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agreementWithBadge', true)
+            ->where('week.answeredWithBadge', true));
+        expect($response->getContent())->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
+    });
+
+    it('says neither when the agreement was accepted and the week answered with a key', function (): void {
+        AgreementAcceptance::query()->create(['tenant_id' => $this->tenant->id, 'agreement_id' => resolve(CurrentAgreement::class)->get()->id, 'employee_id' => $this->ana->id, 'credential_id' => $this->credential->id, 'accepted_at' => now()]);
+        WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agreementWithBadge', false)
+            ->where('week.answeredWithBadge', false));
+    });
+
+    it('says neither before the person accepted or answered', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agreementVersion', null)
+            ->where('agreementWithBadge', false)
+            ->where('week.answeredWithBadge', false));
     });
 });
 

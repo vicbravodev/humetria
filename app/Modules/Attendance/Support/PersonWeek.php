@@ -62,7 +62,7 @@ final class PersonWeek
      * whoever only reads the registro on RH's panel learns that it was written, never the words (criterio v0.12, M4).
      *
      * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
-     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
+     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
      */
     public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true): array
     {
@@ -119,6 +119,8 @@ final class PersonWeek
             'week' => ['start' => $start, 'end' => $week->end()->toDateString()],
             'status' => $status,
             'answeredAt' => $answer === null ? null : ($answer->confirmed_at ?? $answer->disputed_at)?->setTimezone($timezone)->format('Y-m-d H:i'),
+            // Answered with a badge and a PIN at the center's tablet instead of a key (criterio 6.1); never the badge.
+            'answeredWithBadge' => $answer?->badge_id !== null,
             'disputed' => $answer?->reason !== null,
             'disputeReason' => $words ? $answer?->reason : null,
             // RH's answer to their dispute, with the week back to them (criterio 5.2).
