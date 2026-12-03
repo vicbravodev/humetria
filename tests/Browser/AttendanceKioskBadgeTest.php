@@ -319,4 +319,18 @@ describe('the week', function (): void {
             ->assertDontSee('se conserva')
             ->assertNoJavaScriptErrors();
     });
+
+    it('keeps the answer to the week on the screen of a tablet, apart from the days that scroll under it', function (): void {
+        $page = resizeTo(visitPage('attendance/kiosk', tabletLink($this->plant)), 1024, 768)->waitForText('Conectada');
+        onKeypad(toPin($page), TABLET_PIN)->waitForText('Buenos días, Ana López.');
+        $page->click('Ver mi semana')->waitForText('Su semana');
+
+        // Scrolled to the top or to the days, «Confirmar mi semana» stays on the screen, a line above it.
+        $visible = '() => { const box = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Confirmar mi semana").getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; }';
+        $page->assertScript('() => document.documentElement.scrollHeight > window.innerHeight', true)
+            ->assertScript($visible, true)
+            ->assertScript('() => { window.scrollTo(0, document.documentElement.scrollHeight / 3); return true; }', true)
+            ->assertScript($visible, true)
+            ->assertScript('() => getComputedStyle(document.querySelector("[data-kiosk-week-answer]")).borderTopWidth', '1px');
+    });
 });

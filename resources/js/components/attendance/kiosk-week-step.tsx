@@ -89,15 +89,23 @@ export default function KioskWeekStep({
             )}
             <WeekTotal week={week} />
             <KioskWeekDays days={week.days} />
-            <KioskWeekAnswer
-                key={`${week.which}-${week.status}`}
-                week={week}
-                reason={reason}
-                busy={busy}
-                onReason={onReason}
-                onConfirm={onConfirm}
-                onDispute={onDispute}
-            />
+            {(week.status === 'pending' || week.canDispute) && (
+                // Always on the screen, a line above it, while the days scroll under it (like the agreement's actions).
+                <div
+                    data-kiosk-week-answer
+                    className="sticky bottom-0 z-10 border-t bg-background pt-4 pb-3"
+                >
+                    <KioskWeekAnswer
+                        key={`${week.which}-${week.status}`}
+                        week={week}
+                        reason={reason}
+                        busy={busy}
+                        onReason={onReason}
+                        onConfirm={onConfirm}
+                        onDispute={onDispute}
+                    />
+                </div>
+            )}
             <Button
                 variant="ghost"
                 size="lg"

@@ -40,7 +40,7 @@ export default function KioskAgreementStep({
             >
                 <AgreementCard body={agreement.body} />
             </section>
-            <div className="sticky bottom-0 grid gap-3 bg-background py-3 sm:grid-cols-2">
+            <div className="sticky bottom-0 grid gap-3 border-t bg-background pt-4 pb-3 sm:grid-cols-2">
                 <Button
                     size="lg"
                     className="h-14 text-lead font-semibold"
