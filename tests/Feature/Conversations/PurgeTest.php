@@ -6,6 +6,7 @@ use App\Modules\Conversations\Actions\PurgeConversations;
 use App\Modules\Conversations\Models\Conversation;
 use App\Modules\Conversations\Models\ConversationMessage;
 use App\Modules\Messaging\Models\OptOut;
+use App\Modules\Messaging\Support\RecipientHash;
 use Database\Factories\Messaging\OptOutFactory;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -22,9 +23,9 @@ beforeEach(function (): void {
 });
 
 /** A conversation whose last message was at `$at`, with two messages and a file in its folder. */
-function conversationLastAt(string $at): Conversation
+function conversationLastAt(string $at, array $attributes = []): Conversation
 {
-    $conversation = Conversation::factory()->create(['last_message_at' => $at]);
+    $conversation = Conversation::factory()->create(['last_message_at' => $at, ...$attributes]);
     ConversationMessage::factory()->count(2)->for($conversation)->create();
     Storage::disk(config()->string('filesystems.conversation_files'))->put("{$conversation->id}/file.pdf", 'x');
 
@@ -88,4 +89,20 @@ it('purges at 03:35 display time, once and without overlapping', function (): vo
         ->and($event->timezone)->toBe('America/Mexico_City')
         ->and($event->onOneServer)->toBeTrue()
         ->and($event->withoutOverlapping)->toBeTrue();
+});
+
+it('deletes the conversation of a phone, with its messages and files, from messaging:forget, and keeps its STOP', function (): void {
+    config(['messaging.recipient_keys' => [1 => base64_encode('a-key')]]);
+    $forgotten = conversationLastAt('2027-03-01 00:00:00', ['phone' => '+528186875767']);
+    $other = conversationLastAt('2027-03-01 00:00:00');
+    $chatOptOut = OptOutFactory::new()->chat()->createOne(['recipient_hash' => (new RecipientHash)->current('+528186875767')['hash']]);
+    $disk = Storage::disk(config()->string('filesystems.conversation_files'));
+
+    $this->artisan('messaging:forget')->expectsQuestion('Teléfono de la persona', '81 8687 5767')->expectsOutputToContain('Mensajes borrados: 2')->assertSuccessful();
+
+    expect(Conversation::query()->pluck('id')->all())->toBe([$other->id])
+        ->and(ConversationMessage::query()->count())->toBe(2)
+        ->and($disk->exists("{$forgotten->id}/file.pdf"))->toBeFalse()
+        ->and($disk->exists("{$other->id}/file.pdf"))->toBeTrue()
+        ->and(OptOut::query()->whereKey($chatOptOut->id)->exists())->toBeTrue();
 });
