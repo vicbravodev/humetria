@@ -127,3 +127,13 @@ it('deletes the conversation of a phone, with its messages and files, from messa
         ->and($disk->exists("{$other->id}/file.pdf"))->toBeTrue()
         ->and(OptOut::query()->whereKey($chatOptOut->id)->exists())->toBeTrue();
 });
+
+it('never purges before 12 full months on a leap day: from 2028-02-29 the cut is 2027-02-28', function (): void {
+    $this->travelTo('2028-02-29 12:00:00');
+    $due = conversationLastAt('2027-02-28 12:00:00');
+    $kept = conversationLastAt('2027-03-01 12:00:00');
+
+    expect(resolve(PurgeConversations::class)->handle()['conversations'])->toBe(1)
+        ->and(Conversation::query()->pluck('id')->all())->toBe([$kept->id])
+        ->and(Conversation::query()->whereKey($due->id)->exists())->toBeFalse();
+});

@@ -19,7 +19,7 @@ final class PurgeConversations
     /** @return array{conversations: int, messages: int, kept: int} */
     public function handle(): array
     {
-        $cutoff = now()->subMonths(config()->integer('conversations.retention_months'));
+        $cutoff = now()->subMonthsNoOverflow(config()->integer('conversations.retention_months'));
         $counts = ['conversations' => 0, 'messages' => 0, 'kept' => 0];
 
         foreach (Conversation::query()->where('last_message_at', '<=', $cutoff)->pluck('id') as $id) {
