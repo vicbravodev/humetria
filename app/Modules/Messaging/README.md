@@ -53,14 +53,16 @@ cifrado (lleva el teléfono), sin medidor ni cobro, y con la pausa y `WHATSAPP_E
 (`message:{id}`). El alta deja `messaging.opt_out_lifted` en logs y en la bitácora, sin teléfono ni hash.
 
 **Conversaciones** (`docs/superpowers/specs/2026-12-02-whatsapp-inbox-design.md`): todo entrante con id y teléfono (menos las
-reacciones) se ofrece primero a `ChatInbox::receive`, síncrono y en la misma transacción que la baja o el alta y el despacho de la
-respuesta. `NotMine` (sin conversación) sigue el camino de arriba sin cambios; `Duplicate` no hace nada; `Stored` no deja nada en
-Messaging salvo esto: un STOP crea la baja de alcance `chat` (`messaging_opt_outs.scope`, sin empresa, solo la huella) y las bajas
-de las empresas que le escribieron, **nunca una global**, y responde `opted_out` si escribió alguna de empresa o `chat_closed`; un
-ALTA borra la `chat`, levanta las de empresa y responde `opted_in` o `chat_reopened`. La baja `chat` no frena avisos ni cuenta en
-la consola, `LiftOptOut` no la toca y sobrevive a la purga y a `messaging:forget`. Un estado sin entrega se ofrece a
-`ChatInbox::status` (también al reprocesar huérfanos); si es suyo no se guarda. Los estados con `callbackId` `team:{uuid}` (avisos
-al equipo) se ignoran sin guardar. La pausa automática suma `trafficSince` y `messaging:forget` suma `forget`.
+reacciones) se ofrece primero a `ChatInbox::receive`, síncrono y en la misma transacción que la baja o el alta y el despacho de
+la respuesta. `NotMine` (sin conversación) sigue el camino de arriba, salvo que un ALTA borra además la baja `chat` que dejó una
+conversación ya purgada u olvidada (`whatsapp.chat_reopened`); `Duplicate` no hace nada; `Stored` no deja nada en Messaging
+salvo esto: un STOP crea la baja de alcance `chat` (`messaging_opt_outs.scope`, sin empresa, solo la huella) y las bajas de las
+empresas que le escribieron, **nunca una global**, y responde `opted_out` si escribió alguna de empresa o `chat_closed`; un ALTA
+borra la `chat`, levanta las de empresa y responde `opted_in` o `chat_reopened`. La baja `chat` no frena avisos ni cuenta en la
+consola, `LiftOptOut` no la toca (solo un ALTA, con o sin conversación) y sobrevive a la purga de los dos módulos y a
+`messaging:forget`. Un estado sin entrega se ofrece a `ChatInbox::status` (también al reprocesar huérfanos); si es suyo no se
+guarda. Los estados con `callbackId` `team:{uuid}` (avisos al equipo) se ignoran sin guardar. La pausa automática suma
+`trafficSince` y `messaging:forget` suma `forget`.
 
 ## Encuestas personalizadas (Surveys)
 
