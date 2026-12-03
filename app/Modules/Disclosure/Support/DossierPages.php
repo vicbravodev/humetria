@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Disclosure\Support;
 
 use App\Actions\RecordAudit;
+use App\Models\AuditEntry;
 use App\Modules\Disclosure\Enums\DocumentKind;
 use App\Modules\Disclosure\Enums\RequirementState;
 use App\Modules\Disclosure\Models\DisseminationRecord;
@@ -13,7 +14,10 @@ use App\Modules\Disclosure\Models\ResultPublication;
 use App\Modules\Results\Data\RiskBreakdown;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\Tenancy\Data\WorkCenterSummary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The printable dossier of the disclosure of a work center, for an inspection (num. 10.2 and 10.4): what the board judges and
@@ -44,9 +48,39 @@ final readonly class DossierPages
      */
     public function show(string $workCenterId, bool $readyOnly = false): array
     {
-        $center = $this->workCenters->findActive($workCenterId) ?? throw new ModelNotFoundException;
-        $facts = $this->board->facts([$center])[$center->id];
+        $center = $this->center($workCenterId);
         $this->audit->handle('disclosure.dossier_viewed', null, ['work_center_id' => $center->id]);
+
+        return $this->dossier($center, $readyOnly, 100);
+    }
+
+    /**
+     * The dossier for its printed document, with every physical means recorded, and the audit entry of the printing.
+     *
+     * @return array{dossier: array<string, mixed>, center: string, entry: AuditEntry}
+     *
+     * @throws ModelNotFoundException when the center is not one in use of this company.
+     */
+    public function printable(string $workCenterId, bool $readyOnly = false): array
+    {
+        $center = $this->center($workCenterId);
+        $entry = $this->audit->handle('disclosure.dossier_printed', null, ['work_center_id' => $center->id]);
+        Log::info('disclosure.dossier_printed', ['work_center_id' => $center->id]);
+
+        return ['dossier' => $this->dossier($center, $readyOnly, null), 'center' => $center->name, 'entry' => $entry];
+    }
+
+    private function center(string $workCenterId): WorkCenterSummary
+    {
+        return $this->workCenters->findActive($workCenterId) ?? throw new ModelNotFoundException;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dossier(WorkCenterSummary $center, bool $readyOnly, ?int $latest): array
+    {
+        $facts = $this->board->facts([$center])[$center->id];
         $link = PageLink::query()->first();
 
         return [
@@ -54,7 +88,7 @@ final readonly class DossierPages
             'requirements' => array_values(array_map(fn (Requirement $requirement): array => $requirement->toArray(), array_filter($this->requirements->for($facts), fn (Requirement $requirement): bool => ! $readyOnly || $requirement->state === RequirementState::Met))),
             'policy' => $facts->policy === null ? null : ['version' => $facts->policy->version, 'publishedOn' => Days::moment($facts->policy->publishedAt), 'covers' => $facts->policy->covers],
             'acknowledgments' => $facts->acknowledgments,
-            'records' => array_values(DisseminationRecord::query()->where('work_center_id', $center->id)->orderByDesc('done_on')->orderByDesc('id')->limit(100)->get()->map(fn (DisseminationRecord $record): array => [
+            'records' => array_values(DisseminationRecord::query()->where('work_center_id', $center->id)->orderByDesc('done_on')->orderByDesc('id')->when($latest, fn (Builder $query, int $limit) => $query->limit($limit))->get()->map(fn (DisseminationRecord $record): array => [
                 'mediumLabel' => $record->medium->label(),
                 'items' => $record->covered_items,
                 'doneOn' => Days::calendar($record->done_on),

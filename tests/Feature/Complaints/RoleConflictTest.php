@@ -61,9 +61,10 @@ it('answers 404 on the case page and on every case action to a member whose role
     expect(resolve(CaseAccess::class)->find($this->hr->id, $complaint->id))->toBeNull();
     $this->get(route('tenant.complaints.cases.show', [$this->tenant, $complaint->id]))->assertNotFound();
 
-    foreach (['acknowledge', 'review', 'messages.store', 'notes.store', 'share', 'recuse', 'hold', 'close', 'reopen', 'export'] as $action) {
+    foreach (['acknowledge', 'review', 'messages.store', 'notes.store', 'share', 'recuse', 'hold', 'close', 'reopen'] as $action) {
         $this->post(route("tenant.complaints.cases.{$action}", [$this->tenant, $complaint->id]), ['body' => 'x'])->assertNotFound();
     }
+    $this->get(route('tenant.complaints.cases.print', [$this->tenant, $complaint->id]))->assertNotFound();
 });
 
 it('still opens a case of another kind to the same member', function (): void {

@@ -102,12 +102,16 @@ export type PosterProps = {
     channel: boolean;
     /** Today as Y-m-d, in the display time zone: the latest day a means can be recorded on. */
     today: string;
+    /** Its printed sheet, in a tab of its own, of the same center. */
+    printUrl: string;
 };
 
 export type DossierSource = { origin: string; publishedOn: string | null };
 
 /** The disclosure of one work center as it is printed for an inspection: what is recorded, with counts and no names. */
 export type DossierProps = {
+    /** The address of the printed document, with the same filter as the screen. */
+    printUrl: string;
     header: {
         company: string;
         legalName: string;

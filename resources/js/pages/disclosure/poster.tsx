@@ -1,13 +1,12 @@
 import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { useState } from 'react';
+import PosterActions from '@/components/disclosure/poster-actions';
 import PosterSheet from '@/components/disclosure/poster-sheet';
 import RecordDialog from '@/components/disclosure/record-dialog';
 import Combobox from '@/components/humetria/combobox';
 import Notice from '@/components/humetria/notice';
 import PageHeader from '@/components/humetria/page-header';
 import PosterPage from '@/components/humetria/poster-page';
-import PrintButton from '@/components/humetria/print-button';
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { disclosureCrumbs } from '@/lib/nom035/crumbs';
@@ -31,6 +30,7 @@ export default function Poster({
     active,
     channel,
     today,
+    printUrl,
 }: PosterProps) {
     const tenantSlug = useTenantSlug();
     const [recording, setRecording] = useState(false);
@@ -80,21 +80,11 @@ export default function Poster({
                                 directo su página.
                             </p>
                         </div>
-                        <div className="grid gap-2">
-                            <PrintButton
-                                label={
-                                    center === null
-                                        ? 'Imprimir los carteles'
-                                        : `Imprimir el de ${center.name}`
-                                }
-                            />
-                            <Button
-                                variant="outline"
-                                onClick={() => setRecording(true)}
-                            >
-                                Registrar dónde lo pegaste
-                            </Button>
-                        </div>
+                        <PosterActions
+                            center={center?.name ?? null}
+                            printUrl={printUrl}
+                            onRecord={() => setRecording(true)}
+                        />
                         {!active && (
                             <Notice>
                                 <strong>La página no está activa.</strong> Quien

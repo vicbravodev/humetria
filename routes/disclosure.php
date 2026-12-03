@@ -63,4 +63,6 @@ Route::post('admin/{tenant:slug}/disclosure/results/{campaign}/withdrawal', [Res
 
 // What is printed: the poster with the link and its QR, and the dossier of the disclosure of a center for an inspection. Both are audited.
 Route::get('admin/{tenant:slug}/disclosure/page/poster', [PosterController::class, 'show'])->where('tenant', $notReserved)->name('tenant.disclosure.page.poster');
+Route::get('admin/{tenant:slug}/disclosure/page/poster/print', [PosterController::class, 'print'])->where('tenant', $notReserved)->name('tenant.disclosure.page.poster.print');
 Route::get('admin/{tenant:slug}/disclosure/dossier/{workCenter}', [DossierController::class, 'show'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.disclosure.dossier');
+Route::get('admin/{tenant:slug}/disclosure/dossier/{workCenter}/print', [DossierController::class, 'print'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.disclosure.dossier.print');

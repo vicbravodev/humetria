@@ -27,7 +27,7 @@
     </head>
     <body>
         <main>
-            <div class="actions"><button type="button" onclick="window.print()">Imprimir</button></div>
+            <div class="actions"><button type="button" id="print">Imprimir</button></div>
             <h1>Estado de cuenta{{ $statement['is_adjustment'] ? ' (ajuste)' : '' }}</h1>
             <p class="muted">{{ $statement['period'] }} · del {{ $statement['period_range'] }} · {{ $statement['state_label'] }}</p>
             <div class="parties">
@@ -77,5 +77,7 @@
                 @endif
             </p>
         </main>
+        {{-- An inline handler is blocked by the CSP: the button prints from a script under its nonce. --}}
+        <script nonce="{{ Vite::cspNonce() }}">document.getElementById('print').addEventListener('click', () => window.print());</script>
     </body>
 </html>

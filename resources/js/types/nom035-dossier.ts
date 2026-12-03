@@ -11,6 +11,8 @@ export type Nom035DossierRowData = {
 };
 
 export type Nom035DossierProps = {
+    /** The address of the printed document, with the same filter as the screen. */
+    printUrl: string;
     center: { id: string; name: string; address: string };
     issuedOn: string;
     readyOnly: boolean;

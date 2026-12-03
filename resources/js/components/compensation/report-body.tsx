@@ -22,10 +22,13 @@ export default function ReportBody({
     union,
     shared,
     stickyClassName,
+    printUrl,
 }: {
     report: ScenarioReport;
     union: boolean;
     shared: boolean;
+    /** The printed report, in a tab of its own; by a link the bar above already holds it. */
+    printUrl: string | null;
     /** Where the tabs stick: under the top bar of the panel, or at the top of a page with none. */
     stickyClassName: string;
 }) {
@@ -45,7 +48,9 @@ export default function ReportBody({
                 sections={sections}
                 className={stickyClassName}
             >
-                {shared ? undefined : <PrintButton />}
+                {printUrl === null ? undefined : (
+                    <PrintButton href={printUrl} />
+                )}
             </SectionTabs>
             <ReportVerdict report={report} union={union} />
             <ReportCost report={report} title={title('costo')} />

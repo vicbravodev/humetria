@@ -12,9 +12,11 @@ import type { StatementSheetData } from '@/types';
 export default function LeaveStatement({
     employeeId,
     sheet,
+    printUrl,
 }: {
     employeeId: string;
     sheet: StatementSheetData;
+    printUrl: string;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -37,7 +39,7 @@ export default function LeaveStatement({
                             Volver al expediente
                         </Link>
                     </Button>
-                    <PrintButton />
+                    <PrintButton href={printUrl} />
                 </div>
                 <StatementSheet sheet={sheet}>
                     <p className="flex items-center gap-2 font-medium text-primary">
