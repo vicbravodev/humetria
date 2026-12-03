@@ -23,7 +23,7 @@ export default function PolicyPreview({
     return (
         <aside
             aria-labelledby="policy-preview"
-            className="flex flex-col gap-4 card p-6 lg:sticky lg:top-6"
+            className="flex flex-col gap-4 card p-6 xl:sticky xl:top-6"
         >
             <div className="flex flex-col gap-1">
                 <h2 id="policy-preview" className="text-card-title">

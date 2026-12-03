@@ -26,7 +26,8 @@ export default function PolicyForm({
     const { draft, change, discard, changes } = usePolicyDraft(policy);
 
     return (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        // Beside the form from 1280 px: beside the menu of a laptop its column would be too narrow for its choices.
+        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="flex min-w-0 flex-col gap-8">
                 <Form
                     {...update.form(tenantSlug)}

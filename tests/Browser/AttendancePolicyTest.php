@@ -23,6 +23,15 @@ it('shows RH the policy with its defaults explained', function (bool $dark, bool
     'dark, phone' => [true, true],
 ]);
 
+it('never lays «Así queda una marca» over the policy\'s fields, beside the menu of a laptop or wider', function (int $width): void {
+    $url = signInToPanel();
+
+    resizeTo(visitPage('attendance/policy', "{$url}/attendance/policy"), $width, 900)
+        ->assertSee('Así queda una marca')
+        ->assertScript('() => { const aside = document.querySelector("aside[aria-labelledby=policy-preview]").getBoundingClientRect(); return [...document.querySelectorAll("fieldset label, fieldset p")].every((box) => { const rect = box.getBoundingClientRect(); return rect.right <= aside.left || rect.left >= aside.right || rect.bottom <= aside.top || rect.top >= aside.bottom; }); }', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([1024, 1350, 2000]);
+
 it('lets RH change the policy and keeps it', function (): void {
     $url = signInToPanel();
 
