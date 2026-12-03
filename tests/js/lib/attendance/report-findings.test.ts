@@ -102,6 +102,12 @@ describe('hoursHint', () => {
         expect(hoursHint(5760, 1380)).toBe('96 h ordinarias · 23 h extra');
         expect(hoursHint(480, 0)).toBe('8 h ordinarias · sin extra');
         expect(hoursHint(0, 0)).toBe('Sin horas trabajadas');
+        expect(hoursHint(5760, 0, 360)).toBe(
+            '96 h ordinarias · sin extra · 6 h en descanso',
+        );
+        expect(hoursHint(0, 0, 360)).toBe(
+            '0 h ordinarias · sin extra · 6 h en descanso',
+        );
     });
 });
 

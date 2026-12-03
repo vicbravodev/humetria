@@ -209,7 +209,7 @@ it('cancels what the person asked for and nobody answered once all its days went
         $text = implode("\n", $notification->toMail($notifiable)->introLines);
 
         return $notifiable->routes['mail'] === $this->ana->email
-            && str_contains($text, 'Su solicitud de vacaciones del 16 de noviembre de 2026 al 18 de noviembre de 2026: 2 días laborables se canceló: sus fechas pasaron sin que nadie la respondiera.');
+            && str_contains($text, 'Se canceló su solicitud de vacaciones del 16 de noviembre de 2026 al 18 de noviembre de 2026: 2 días laborables. Sus fechas pasaron sin que nadie la respondiera.');
     });
     Notification::assertSentOnDemandTimes(RequestToDecide::class, 0);
     Notification::assertSentOnDemandTimes(RequestEscalated::class, 0);

@@ -87,7 +87,7 @@ describe('the summary', function (): void {
             ->where('week', ['start' => '2026-11-02', 'end' => '2026-11-08', 'over' => true, 'previous' => '2026-10-26', 'next' => '2026-11-09'])
             ->where('center', null)
             ->where('filters', ['q' => '', 'status' => 'all'])
-            ->where('counts', ['all' => 4, 'pending' => 2, 'disputed' => 1, 'confirmed' => 1, 'at_risk' => 1])
+            ->where('counts', ['all' => 4, 'pending' => 2, 'disputed' => 1, 'confirmed' => 1, 'away' => 0, 'at_risk' => 1])
             ->where('pendingCorrections', 1)
             ->where('centersWithoutZones', 1)
             ->where('canManage', true)
@@ -181,7 +181,7 @@ describe('the summary', function (): void {
 
         $this->get(overviewUrl(['center' => $this->office->id]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('center', ['id' => $this->office->id, 'name' => 'Oficinas'])
-            ->where('counts', ['all' => 2, 'pending' => 2, 'disputed' => 0, 'confirmed' => 0, 'at_risk' => 1])
+            ->where('counts', ['all' => 2, 'pending' => 2, 'disputed' => 0, 'confirmed' => 0, 'away' => 0, 'at_risk' => 1])
             ->where('centersWithoutZones', 1)
             ->where('people.total', 2));
     });
@@ -419,7 +419,7 @@ it('shows an empty company with nothing to count', function (): void {
     $this->actingAs(memberOf($empty, TenantRole::Owner));
 
     $this->get(route('tenant.attendance.index', 'nueva'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('counts', ['all' => 0, 'pending' => 0, 'disputed' => 0, 'confirmed' => 0, 'at_risk' => 0])
+        ->where('counts', ['all' => 0, 'pending' => 0, 'disputed' => 0, 'confirmed' => 0, 'away' => 0, 'at_risk' => 0])
         ->where('pendingCorrections', 0)
         ->where('offlineNeedsReview', 0)
         ->where('centersWithoutZones', 0)

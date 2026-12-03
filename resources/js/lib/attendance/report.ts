@@ -41,6 +41,19 @@ export function confirmationBadge(confirmation: ReportDay['confirmation']) {
     return confirmation === '' ? null : BADGES[confirmation];
 }
 
+/** A day away with no mark nor correction in it. */
+const nothingMarked = (
+    day: Pick<ReportDay, 'marks' | 'corrections' | 'absence'>,
+): boolean =>
+    (day.absence ?? null) !== null &&
+    (day.marks ?? []).length === 0 &&
+    day.corrections.length === 0;
+
+/** A day that only says the person was away: its columns would be dashes, so it reads as its absence alone. */
+export const isAwayOnly = (
+    day: Pick<ReportDay, 'marks' | 'corrections' | 'absence' | 'flags'>,
+): boolean => nothingMarked(day) && day.flags.length === 0;
+
 /** «08:00 – 16:00», with a dash for a missing start; only a dash for a day away with nothing marked nor corrected in it. */
 export function dayTimes(
     day: Pick<
@@ -54,11 +67,7 @@ export function dayTimes(
         | 'absence'
     >,
 ) {
-    if (
-        (day.absence ?? null) !== null &&
-        (day.marks ?? []).length === 0 &&
-        day.corrections.length === 0
-    ) {
+    if (nothingMarked(day)) {
         return '—';
     }
 

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Organization\Models\Employee;
@@ -258,6 +260,19 @@ it('makes one mark without a connection when the button is tapped twice before t
 
     $page->waitForText('Guardada sin conexión')->assertSee('1 marca sin enviar');
     $page->assertScript(eventuallyAsync('async () => ('.trim(keptInPhone()).')().then((names) => names.includes("mark/1") && !names.includes("mark/2"))'), true);
+});
+
+it('asks a remote person for neither the camera nor the location to be ready without internet (criterio 4.3)', function (): void {
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_mode' => WorkMode::Remote]);
+    $page = visitPage('worker-access/link', accessLinkPath($this->ana->id), mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
+    linkThePhone($page, $this->ana->id);
+    openPath($page, '/me/acme/punch')->waitForText(', Ana')->press('button:has-text("Entrada")')->waitForText('Entrada registrada')->press('Listo');
+    $page->assertScript(eventuallyAsync('async () => ('.trim(keptInPhone()).')().then((names) => names.includes("tickets") && names.includes("context"))'), true);
+
+    accessible(openPath($page, '/me/acme/punch')->waitForText('Salir a comer')->press('¿Puedo marcar sin internet?')->waitForText('Listo para marcar sin internet')
+        ->assertSee('Su empresa activó marcar sin internet')
+        ->assertDontSee('la cámara')
+        ->assertDontSee('la ubicación'), 1);
 });
 
 it('says how ready the phone is: few tickets, none, and ready', function (): void {
