@@ -9,8 +9,10 @@ use App\Modules\Attendance\Data\AttendanceSetup;
 use App\Modules\Attendance\Data\WeekSummary;
 use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -18,6 +20,7 @@ use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use Carbon\CarbonImmutable;
 
 /**
@@ -25,12 +28,12 @@ use Carbon\CarbonImmutable;
  * corrections, of the disputed weeks, of the marks made without a connection that need review, of «Hoy» (TodayAtWork), of
  * this week's overtime against the year's cap and, of the week that last ended in the company's zone, of the weeks still
  * waiting for their person and of the people who broke a limit of arts. 66 or 68, and the centers that mark by rules of
- * their own. A fixed number of queries whatever the
+ * their own, the people with a badge for the center's tablet and this week's marks there. A fixed number of queries whatever the
  * size of the company; the weeks' hours are read as RH's overview reads them (TeamWeek).
  */
 final readonly class CompanyAttendanceStanding implements AttendanceStanding
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today, private ScheduleDrift $drift) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today, private ScheduleDrift $drift, private WorkerBadges $badges) {}
 
     public function current(): AttendanceSetup
     {
@@ -68,6 +71,8 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
             driftedSchedules: count($this->drift->of($people)),
             centersWithOwnRules: count(array_filter(array_keys($panel->names), fn (string $id): bool => CenterPolicy::ownCount($policy, $modes[$id] ?? null) > 0)),
             peopleInMoreCenters: count(array_filter(PersonCenters::forMany(self::bases($panel->byCenter)))),
+            peopleWithBadge: $this->badges->count(),
+            tabletMarksThisWeek: AttendanceMark::query()->where('method', MarkMethod::KioskBadge)->where('marked_at', '>=', $thisWeek->startUtc())->count(),
         );
     }
 

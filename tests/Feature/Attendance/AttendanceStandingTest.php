@@ -233,3 +233,27 @@ it('counts the active people who may also mark in another center, never by an ar
 
     expect($this->standing->current()->peopleInMoreCenters)->toBe(2);
 });
+
+it('counts the active people with a badge in use and this week\'s marks at the center\'s tablet, never whose, nor of another company (criterio 4.2)', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    $kiosk = App\Modules\Attendance\Models\KioskDevice::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    [$ana, $bob, $eva] = Employee::factory()->count(3)->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id])->all();
+    $badge = App\Modules\WorkerAccess\Models\WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->a->id, 'employee_id' => $ana->id]);
+    App\Modules\WorkerAccess\Models\WorkerBadge::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $bob->id]);
+    App\Modules\WorkerAccess\Models\WorkerBadge::factory()->revoked()->create(['tenant_id' => $this->a->id, 'employee_id' => $eva->id]);
+    $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    App\Modules\WorkerAccess\Models\WorkerBadge::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $gone->id]);
+    $stranger = Employee::factory()->create(['tenant_id' => $this->b->id, 'work_center_id' => WorkCenter::factory()->for($this->b)->create()->id]);
+    App\Modules\WorkerAccess\Models\WorkerBadge::factory()->create(['tenant_id' => $this->b->id, 'employee_id' => $stranger->id]);
+    $tablet = fn (string $local) => AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => MarkType::Start,
+        'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'method' => App\Modules\Attendance\Enums\MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id]);
+    // Monday 9 and Tuesday 10 November are this week; Friday 6, the one before.
+    $tablet('2026-11-06 08:00');
+    $tablet('2026-11-09 08:00');
+    $tablet('2026-11-10 08:00');
+    AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $bob->id, 'work_center_id' => $plant->id, 'marked_at' => now()]);
+    workIn($this->a);
+
+    expect($this->standing->current())->peopleWithBadge->toBe(2)->tabletMarksThisWeek->toBe(2);
+});

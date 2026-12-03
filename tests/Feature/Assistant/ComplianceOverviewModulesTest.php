@@ -540,6 +540,21 @@ it('tells how many people may also mark in another center, without making attend
     ]);
 });
 
+it('tells how many people have a badge for the center\'s tablet and how many marks were made there this week, without making attendance wait on it (criterio 4.2)', function (): void {
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $plant = WorkCenter::factory()->for($this->a)->create(['name' => 'Planta']);
+    attendanceZoneIn($this->a, $plant->id);
+    $kiosk = App\Modules\Attendance\Models\KioskDevice::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id, 'name' => 'Ana']);
+    App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    $badge = App\Modules\WorkerAccess\Models\WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $plant->id, 'marked_at' => now(),
+        'method' => App\Modules\Attendance\Enums\MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id]);
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance')['summary'])->toEndWith('1 persona tiene gafete para la tableta del centro; esta semana se hizo 1 marca en la tableta.');
+});
+
 describe('what Humi knew nothing of (M7)', function (): void {
     beforeEach(function (): void {
         // Wednesday 11 November 2026 in Mexico City: the last week that ended is the one of Monday 2 November.

@@ -18,7 +18,8 @@ use App\Modules\Attendance\Data\AttendanceSetup;
  * have not confirmed it. Pending while any is missing, up to date otherwise. Then, only to inform, today (who has not
  * arrived, who came late and yesterday's days with no end), this week's overtime against the year's cap, whose schedule
  * no longer says how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many
- * people may also mark in another center (4.2). Counts only:
+ * people may also mark in another center (4.2), and how many have a badge for the center's tablet and marked there this
+ * week. Counts only:
  * never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
@@ -41,7 +42,7 @@ final readonly class AttendanceReader implements ComplianceReader
 
         // What only informs: it never makes attendance wait on RH nor changes where it sends.
         $told = $summary === '' ? 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
-        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup), self::moreCenters($setup)]));
+        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup), self::moreCenters($setup), self::tablet($setup)]));
 
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceCorrections()),
@@ -84,6 +85,17 @@ final readonly class AttendanceReader implements ComplianceReader
     private static function moreCenters(AttendanceSetup $setup): ?string
     {
         return $setup->peopleInMoreCenters === 0 ? null : trans_choice('{1} :count persona puede|[2,*] :count personas pueden', $setup->peopleInMoreCenters).' marcar también en otro centro además del suyo.';
+    }
+
+    /** How many people have a badge for the center's tablet and how many marks were made there this week (criterio 4.2); null with neither. */
+    private static function tablet(AttendanceSetup $setup): ?string
+    {
+        if ($setup->peopleWithBadge === 0 && $setup->tabletMarksThisWeek === 0) {
+            return null;
+        }
+
+        return trans_choice('{0} Nadie tiene|{1} :count persona tiene|[2,*] :count personas tienen', $setup->peopleWithBadge).' gafete para la tableta del centro; esta semana '
+            .trans_choice('{0} no se hizo ninguna marca|{1} se hizo :count marca|[2,*] se hicieron :count marcas', $setup->tabletMarksThisWeek).' en la tableta.';
     }
 
     /** Who this week is near the year's weekly cap of overtime, and who went over it; null with nobody. */

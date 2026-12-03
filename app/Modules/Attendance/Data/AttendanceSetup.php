@@ -17,7 +17,8 @@ namespace App\Modules\Attendance\Data;
  * it (criterio 2.3). Of the last 4 weeks: `driftedSchedules` the people whose average day is more than 30 min away from
  * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules out of zone or of
  * the QR apply (criterio 4.1: the company lets them, not in the field). `peopleInMoreCenters` the active people who may also
- * mark in another center besides their own (criterio 4.2). Built with named arguments.
+ * mark in another center besides their own (criterio 4.2). `peopleWithBadge` the active people with a badge in use for the
+ * center's tablet, and `tabletMarksThisWeek` the marks made there this week (criterios 4.2 and 5.5). Built with named arguments.
  */
 final readonly class AttendanceSetup
 {
@@ -38,5 +39,7 @@ final readonly class AttendanceSetup
         public int $driftedSchedules = 0,
         public int $centersWithOwnRules = 0,
         public int $peopleInMoreCenters = 0,
+        public int $peopleWithBadge = 0,
+        public int $tabletMarksThisWeek = 0,
     ) {}
 }
