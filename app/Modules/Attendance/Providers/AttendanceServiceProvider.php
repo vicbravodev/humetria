@@ -14,6 +14,7 @@ use App\Modules\Attendance\Events\DayClosed;
 use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
 use App\Modules\Attendance\Events\WeekDisputed;
+use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Listeners\AlertDispute;
 use App\Modules\Attendance\Listeners\AuditBadgeLock;
 use App\Modules\Attendance\Listeners\DropBaseFromVisits;
@@ -93,6 +94,21 @@ final class AttendanceServiceProvider extends ServiceProvider
         // A phone delivers its queue of marks in a request of up to 20: per address 600 a minute counts requests and not marks, a
         // whole shift behind one NAT. There is none per person: each mark spends a ticket of one use and asks for a new signature.
         RateLimiter::for('attendance-offline', fn (Request $request): Limit => Limit::perMinute(600)->by('attendance-offline:'.$request->ip()));
+
+        // The center's tablet with a badge and a PIN: a person takes two or three requests (the badge and PIN, the mark, maybe
+        // the week). Per screen 240 a minute (a shift of a hundred people at one tablet in a few minutes); per address 600 (several
+        // screens behind one router); per badge typed 10 a minute, read crudely (letters and numbers, upper case) and kept by its
+        // hash, on top of the lock of five wrong PINs (criterio 5.5).
+        RateLimiter::for('attendance-kiosk-badge', function (Request $request): array {
+            $screen = $request->cookie(KioskController::COOKIE);
+            $badge = $request->input('badge');
+
+            return [
+                Limit::perMinute(240)->by('attendance-kiosk-badge-screen:'.hash('sha256', is_string($screen) ? $screen : '')),
+                Limit::perMinute(600)->by('attendance-kiosk-badge-ip:'.$request->ip()),
+                ...(is_string($badge) ? [Limit::perMinute(10)->by('attendance-kiosk-badge:'.hash('sha256', strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', $badge))))] : []),
+            ];
+        });
 
         // Marking takes three requests (the page, the options, the signature). Per address 300 a minute: a shift of a hundred
         // people behind one router marking in the same minute fits. Per key 12 a minute: a person marks a few times a day,

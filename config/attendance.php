@@ -31,6 +31,12 @@ return [
         'attempts' => 5,
     ],
 
+    // The center's tablet with a badge and a PIN (criterio 4.2, enmienda C): after the PIN, each step spends a ticket of one use,
+    // bound to the screen and the badge, good this many seconds; the screen remembers nobody.
+    'kiosk_badge' => [
+        'ticket_seconds' => 90,
+    ],
+
     /*
     | Marking without a connection (criterio 3.3.1). `enabled` is the only switch: it turns the phone's queue and screens off
     | (the phone reads it from the context it receives) and never the delivery. The rest are constants, not settings: the

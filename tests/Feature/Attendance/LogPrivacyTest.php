@@ -160,6 +160,43 @@ it('logs no code of a new screen nor its hash, typed right or wrong, from issuin
         ->and(AuditEntry::query()->get()->toJson())->not->toContain($code)->not->toContain($hash);
 });
 
+it('logs and audits no badge code, PIN, ticket nor screen secret along the tablet\'s flow, from issuing the badge to answering the week, refusals and a lock included', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create();
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+    $secret = 'the-secret-of-the-screen-in-its-cookie';
+    KioskDevice::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'token_hash' => KioskDevice::hashToken($secret), 'activated_at' => now(), 'may_punch' => true]);
+    memberOf($tenant, TenantRole::Owner);
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))->post(route('tenant.attendance.people.badge.issue', ['acme', $ana->id]))->assertRedirect();
+    $code = (string) session('inertia.flash_data.badge.code');
+    auth()->logout();
+    $tablet = fn (string $step, array $body): TestResponse => $this->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/kiosk/{$step}", $body);
+
+    $first = $tablet('first', ['badge' => $code, 'pin' => '482913', 'pin_confirmation' => '482913'])->assertOk();
+    $accepted = $tablet('accept', ['ticket' => $first->json('ticket'), 'version' => $first->json('agreement.version')])->assertOk();
+    $refused = $tablet('mark', ['ticket' => $accepted->json('ticket'), 'type' => 'end'])->assertStatus(422);
+    $marked = $tablet('mark', ['ticket' => $refused->json('ticket'), 'type' => 'start'])->assertOk();
+    $week = $tablet('week', ['ticket' => $marked->json('ticket')])->assertOk();
+    $tablet('week/dispute', ['ticket' => $week->json('ticket'), 'which' => 'previous', 'digest' => $week->json('digest'), 'reason' => 'No vine el lunes y dice que sí.'])->assertOk();
+    foreach (range(1, 5) as $try) {
+        $tablet('identify', ['badge' => $code, 'pin' => '111111'])->assertStatus(422);
+    }
+
+    $log = File::get($this->logPath);
+    foreach (['worker_access.badge_issued', 'attendance.badge_issued', 'attendance.agreement_accepted', 'attendance.kiosk_mark_rejected', 'attendance.mark_recorded', 'attendance.week_disputed', 'attendance.kiosk_badge_refused', 'worker_access.badge_locked'] as $event) {
+        expect($log)->toContain("\"{$event}\"");
+    }
+    $tickets = [$first->json('ticket'), $accepted->json('ticket'), $refused->json('ticket'), $marked->json('ticket'), $week->json('ticket')];
+    expect($code)->toMatch('/^[0-9A-Z]{12}$/')
+        ->and($log)->not->toContain($code)->not->toContain('482913')->not->toContain('111111')->not->toContain($secret)->not->toContain(KioskDevice::hashToken($secret))
+        ->and(AuditEntry::query()->get()->toJson())->not->toContain($code)->not->toContain('482913');
+    foreach ($tickets as $ticket) {
+        expect($ticket)->toBeString()->and($log)->not->toContain((string) $ticket);
+    }
+});
+
 it('logs no ticket, screen code, position, note, pass, signature or credential along a delivery of offline marks, refusals included', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-02 12:00:00', 'UTC'));
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
