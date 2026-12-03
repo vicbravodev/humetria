@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import RenameScreenDialog from '@/components/attendance/rename-screen-dialog';
+import EditScreenDialog from '@/components/attendance/edit-screen-dialog';
 import ConfirmDialog from '@/components/humetria/confirm-dialog';
 import RowMenu from '@/components/humetria/row-menu';
 import type { RowMenuItem } from '@/components/humetria/row-menu';
@@ -15,11 +15,11 @@ import {
 import { destroy, reissue } from '@/routes/tenant/attendance/kiosks';
 import type { KioskScreen } from '@/types';
 
-type Asking = 'rename' | 'reissue' | 'revoke' | null;
+type Asking = 'edit' | 'reissue' | 'revoke' | null;
 
 /**
- * A QR screen: its name and state, when it was issued and last seen; its menu renames it, issues its link again while
- * never seen, and revokes it while not yet, each in its own dialog.
+ * A QR screen: its name and state, whether it takes marks with a badge and a PIN, when it was issued and last seen; its menu
+ * edits it, issues its link again while never seen, and revokes it while not yet, each in its own dialog.
  */
 export default function KioskRow({
     screen,
@@ -40,7 +40,7 @@ export default function KioskRow({
         onOpenChange: (open: boolean) => setAsking(open ? which : null),
     });
     const items: RowMenuItem[] = [
-        { label: 'Renombrar', onSelect: () => setAsking('rename') },
+        { label: 'Editar', onSelect: () => setAsking('edit') },
         ...(screen.state === 'issued'
             ? [
                   {
@@ -64,6 +64,11 @@ export default function KioskRow({
                     <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{screen.name}</span>
                         <Badge variant={badge.variant}>{badge.label}</Badge>
+                        {screen.mayPunch && screen.state !== 'revoked' && (
+                            <Badge variant="outline">
+                                Marca con gafete y PIN
+                            </Badge>
+                        )}
                     </span>
                     <span className="text-sm text-muted-foreground tabular-nums">
                         {`Emitida el ${shortMoment(screen.issuedAt)} · ${screenSeen(screen)}`}
@@ -78,9 +83,9 @@ export default function KioskRow({
                                 label={`Acciones de «${screen.name}»`}
                                 items={items}
                             />
-                            <RenameScreenDialog
+                            <EditScreenDialog
                                 screen={screen}
-                                {...dialog('rename')}
+                                {...dialog('edit')}
                             />
                             <ConfirmDialog
                                 {...dialog('reissue')}

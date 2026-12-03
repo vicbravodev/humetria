@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import ScreenNameField from '@/components/attendance/screen-name-field';
+import ScreenPunchField from '@/components/attendance/screen-punch-field';
 import FormDialog from '@/components/humetria/form-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -37,6 +38,7 @@ export default function IssueScreenDialog({ centerId }: { centerId: string }) {
                         value={centerId}
                     />
                     <ScreenNameField error={errors['name']} />
+                    <ScreenPunchField />
                 </>
             )}
         </FormDialog>

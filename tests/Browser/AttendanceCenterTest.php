@@ -374,8 +374,8 @@ it('lets RH issue a screen with its name, take it to the tablet once, issue it a
         ->waitForText('Abre «Comedor» en la tableta');
     openPath($page, $url)
         ->click('[aria-label="Acciones de «Comedor»"]')
-        ->click('Renombrar')
-        ->waitForText('Renombrar «Comedor»')
+        ->click('Editar')
+        ->waitForText('Editar «Comedor»')
         ->clear('#screen-name')
         ->type('#screen-name', 'Andén de carga')
         ->click('[role="dialog"] button[type="submit"]')
@@ -391,6 +391,40 @@ it('lets RH issue a screen with its name, take it to the tablet once, issue it a
     expect(KioskDevice::query()->sole())->revoked_at->not->toBeNull()->name->toBe('Andén de carga');
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('lets RH allow a screen to take marks with a badge and a PIN when issuing it, see it in the list, and turn it off (criterio 4.2)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel();
+
+    $page = visitPage('attendance/center', $url, $dark, $mobile)
+        ->click('Emitir pantalla')
+        ->waitForText('Emitir una pantalla del QR')
+        ->assertSee('Permitir marcar aquí con gafete y PIN')
+        ->assertScript('() => document.querySelector(\'[role="dialog"] [role="switch"]\').getAttribute("aria-checked")', 'false')
+        ->type('#screen-name', 'Comedor')
+        ->click('[role="dialog"] [role="switch"]')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('Abre «Comedor» en la tableta')
+        ->click('Listo')
+        ->assertSee('Marca con gafete y PIN');
+    expect(KioskDevice::query()->sole()->may_punch)->toBeTrue();
+    accessible($page, 1);
+
+    $page->click('[aria-label="Acciones de «Comedor»"]')
+        ->click('Editar')
+        ->waitForText('Editar «Comedor»')
+        ->assertScript('() => document.querySelector(\'[role="dialog"] [role="switch"]\').getAttribute("aria-checked")', 'true')
+        ->click('[role="dialog"] [role="switch"]')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('«Comedor» ya no toma marcas con gafete y PIN.')
+        ->assertDontSee('Marca con gafete y PIN')
+        ->assertDontSee('Pantalla renombrada')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+    expect(KioskDevice::query()->sole())->may_punch->toBeFalse()->name->toBe('Comedor');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
 it('shows the screens of a center in use, with when each was last seen', function (bool $mobile): void {
     [$url, $plant] = centerPanel();
     KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
@@ -400,7 +434,7 @@ it('shows the screens of a center in use, with when each was last seen', functio
         ->assertSee('Activa')
         ->assertSee('Vista el')
         ->click('[aria-label="Acciones de «Entrada principal»"]')
-        ->assertSee('Renombrar')
+        ->assertSee('Editar')
         ->assertSee('Revocar')
         ->assertDontSee('Volver a emitir');
 })->with(['desktop' => [false], 'phone' => [true]]);

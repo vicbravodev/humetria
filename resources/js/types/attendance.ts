@@ -197,4 +197,6 @@ export type KioskScreen = {
     issuedAt: string;
     lastSeenAt: string | null;
     revokedAt: string | null;
+    /** Whether RH allowed it to take marks with a badge and a PIN (criterio 4.2). */
+    mayPunch: boolean;
 };
