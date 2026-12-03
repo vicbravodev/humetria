@@ -154,6 +154,13 @@ export function overviewKpis(input: OverviewKpiInput): OverviewKpis {
                     label: `${duration(hours.overtimeMinutes)} extra`,
                     tone: 'bg-risk-medio',
                 },
+                {
+                    // Neither ordinary nor overtime (criterio 2.9): apart, and only when somebody worked one.
+                    key: 'rest_day',
+                    value: hours.restDayMinutes,
+                    label: `${duration(hours.restDayMinutes)} en descanso`,
+                    tone: 'bg-chart-4',
+                },
             ]),
         },
     };

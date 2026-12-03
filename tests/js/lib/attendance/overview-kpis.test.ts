@@ -190,6 +190,44 @@ describe('overviewKpis: the overtime', () => {
     });
 });
 
+describe('overviewKpis: the hours worked on a rest day (criterio 2.9)', () => {
+    it('draws them apart in the bar of the hours, only when somebody worked one', () => {
+        const { overtime } = overviewKpis({
+            ...input,
+            hours: {
+                ordinaryMinutes: 7200,
+                overtimeMinutes: 9240,
+                restDayMinutes: 360,
+            },
+        });
+
+        expect(overtime.value).toBe('154 h');
+        expect(overtime.parts).toEqual([
+            {
+                key: 'ordinary',
+                label: '120 h ordinarias',
+                percent: '43',
+                tone: 'bg-primary',
+            },
+            {
+                key: 'overtime',
+                label: '154 h extra',
+                percent: '55',
+                tone: 'bg-risk-medio',
+            },
+            {
+                key: 'rest_day',
+                label: '6 h en descanso',
+                percent: '2',
+                tone: 'bg-chart-4',
+            },
+        ]);
+        expect(
+            overviewKpis(input).overtime.parts.map((part) => part.key),
+        ).toEqual(['ordinary', 'overtime']);
+    });
+});
+
 describe('overviewKpis: the weekly cap of overtime', () => {
     it('says apart who is near the cap and who went over it', () => {
         const note = (near: number, over: number) =>
