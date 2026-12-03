@@ -32,15 +32,16 @@ function conversationLastAt(string $at, array $attributes = []): Conversation
     return $conversation;
 }
 
-it('deletes the conversations whose last message is 12 months old or more, with their messages and files, and keeps the newer ones', function (): void {
+it('deletes the conversations whose last message is 12 months old or more, with their messages and files (or none), and keeps the newer ones', function (): void {
     $older = conversationLastAt('2026-03-15 11:59:59');
     $exact = conversationLastAt('2026-03-15 12:00:00');
     $newer = conversationLastAt('2026-03-15 12:00:01');
+    Conversation::factory()->create(['last_message_at' => '2026-01-01 00:00:00']);
     $chatOptOut = OptOutFactory::new()->chat()->createOne();
     $disk = Storage::disk(config()->string('filesystems.conversation_files'));
     Log::spy();
 
-    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 2, 'messages' => 4, 'kept' => 0])
+    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 3, 'messages' => 4, 'kept' => 0])
         ->and(Conversation::query()->pluck('id')->all())->toBe([$newer->id])
         ->and(ConversationMessage::query()->where('conversation_id', $newer->id)->count())->toBe(2)
         ->and(ConversationMessage::query()->count())->toBe(2)
@@ -49,7 +50,7 @@ it('deletes the conversations whose last message is 12 months old or more, with 
         ->and($disk->exists("{$newer->id}/file.pdf"))->toBeTrue()
         // The STOP of a conversation is what keeps us from writing again: it outlives the conversation.
         ->and(OptOut::query()->whereKey($chatOptOut->id)->exists())->toBeTrue();
-    Log::shouldHaveReceived('info')->with('conversations.purged', ['conversations' => 2, 'messages' => 4, 'kept' => 0])->once();
+    Log::shouldHaveReceived('info')->with('conversations.purged', ['conversations' => 3, 'messages' => 4, 'kept' => 0])->once();
 });
 
 it('reads the retention from the configuration', function (): void {
@@ -74,6 +75,26 @@ it('keeps a conversation whose files the disk did not delete, purges the others 
         ->and(ConversationMessage::query()->where('conversation_id', $stuck->id)->count())->toBe(2);
 
     $this->artisan('conversations:purge')->assertFailed();
+});
+
+it('keeps a due conversation that got a message while the purge ran: it checks again under the lock', function (): void {
+    $first = conversationLastAt('2026-01-01 00:00:00');
+    $second = conversationLastAt('2026-01-02 00:00:00');
+    $touched = [];
+    $disk = Mockery::mock(Filesystem::class);
+    // Whichever goes first, the other one gets a message before its turn.
+    $disk->shouldReceive('deleteDirectory')->andReturnUsing(function (string $id) use ($first, $second, &$touched): bool {
+        $touched[] = $id;
+        Conversation::query()->whereKey($id === $first->id ? $second->id : $first->id)->update(['last_message_at' => now()]);
+
+        return true;
+    });
+    Storage::shouldReceive('disk')->with(config()->string('filesystems.conversation_files'))->andReturn($disk);
+
+    expect(resolve(PurgeConversations::class)->handle())->toBe(['conversations' => 1, 'messages' => 2, 'kept' => 0])
+        ->and($touched)->toHaveCount(1)
+        ->and(Conversation::query()->count())->toBe(1)
+        ->and(ConversationMessage::query()->count())->toBe(2);
 });
 
 it('says from the console how many conversations went, and succeeds when every file went', function (): void {
