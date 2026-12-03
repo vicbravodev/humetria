@@ -16,6 +16,7 @@ use App\Http\ToolContent\Nom037;
 use App\Http\ToolContent\Onboarding;
 use App\Http\ToolContent\OrgChart;
 use App\Http\ToolContent\Recruitment;
+use App\Http\ToolContent\Surveys;
 use App\Http\ToolContent\WorkdayGuide;
 use InvalidArgumentException;
 
@@ -56,6 +57,7 @@ final class ToolPages
         'recruitment' => 'reclutamiento-y-seleccion', // @pest-mutate-ignore: RemoveArrayItem
         'onboarding' => 'ingreso-de-personal', // @pest-mutate-ignore: RemoveArrayItem
         'expenses' => 'gastos-y-viaticos', // @pest-mutate-ignore: RemoveArrayItem
+        'surveys' => 'encuestas', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public const string GUIDE_ROUTE = 'guides.workday-2027';
@@ -76,6 +78,7 @@ final class ToolPages
         'recruitment' => Recruitment::class, // @pest-mutate-ignore: RemoveArrayItem
         'onboarding' => Onboarding::class, // @pest-mutate-ignore: RemoveArrayItem
         'expenses' => Expenses::class, // @pest-mutate-ignore: RemoveArrayItem
+        'surveys' => Surveys::class, // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public static function route(string $key): string

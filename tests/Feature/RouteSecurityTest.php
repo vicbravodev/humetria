@@ -21,7 +21,7 @@ function publicRouteNames(): array
         'privacy-notice', // guest: el aviso de privacidad del sitio; texto fijo, sin datos de nadie
         'roadmap', // guest: lo que Humetría planea agregar; texto fijo, sin datos de nadie
         'tools.nom_035', 'tools.nom_037', 'tools.ley_silla', 'tools.complaints', 'tools.compensation', 'tools.attendance',
-        'tools.leave', 'tools.org_chart', 'tools.engagement', 'tools.recruitment', 'tools.onboarding', 'tools.expenses', // guest: la página pública de cada herramienta (ToolPages); texto fijo, sin datos de nadie
+        'tools.leave', 'tools.org_chart', 'tools.engagement', 'tools.recruitment', 'tools.onboarding', 'tools.expenses', 'tools.surveys', // guest: la página pública de cada herramienta (ToolPages); texto fijo, sin datos de nadie
         'guides.workday-2027', // guest: la guía de la reforma de jornada; texto fijo, sin datos de nadie
         'blog.index', // guest: el índice público del blog; artículos de archivos .md ya revisados; sin datos de nadie
         'blog.show', // guest: un artículo del blog por su slug; solo los publicados (revisados y con fecha cumplida), un borrador o un slug desconocido da 404; texto fijo, sin datos de nadie

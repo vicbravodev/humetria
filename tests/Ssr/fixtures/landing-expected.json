@@ -60,6 +60,11 @@
             "key": "expenses",
             "name": "Gastos y viáticos",
             "hint": "Anticipos, reembolsos y CFDI"
+        },
+        {
+            "key": "surveys",
+            "name": "Encuestas",
+            "hint": "Encuestas propias, anónimas o identificadas"
         }
     ]
 }

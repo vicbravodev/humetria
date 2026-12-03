@@ -7,7 +7,7 @@ use App\Modules\Demos\Models\DemoRequest;
 /** The tools section groups the tools in four families, in this order. */
 const LANDING_FAMILIES = [
     'compliance' => ['nom_035', 'nom_037', 'ley_silla', 'attendance'],
-    'listening' => ['complaints', 'engagement'],
+    'listening' => ['complaints', 'engagement', 'surveys'],
     'talent' => ['recruitment', 'onboarding'],
     'operations' => ['leave', 'org_chart', 'compensation', 'expenses'],
 ];
@@ -201,7 +201,7 @@ it('presents Humetría as an HR platform with all its tools', function (): void 
         ->assertSeeIn('#hero-title', 'Cumple la ley y cuida a tu gente desde un solo lugar.')
         ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "quejas", "Compensación", "jornada", "Vacaciones", "Organigrama", "Clima"].every((tool) => document.querySelector("meta[name=description]").content.includes(tool))')
         ->assertScript('() => [...document.querySelectorAll("[data-test=hero-families] a b")].map((family) => family.textContent).join(" · ")', 'Cumple la norma · Escucha a tu gente · Talento · Personas y sueldos')
-        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación", "Reclutamiento", "Ingreso de personal", "Gastos y viáticos"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
+        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación", "Reclutamiento", "Ingreso de personal", "Gastos y viáticos", "Encuestas"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
         ->assertDontSeeIn('#hero-title', 'NOM-035');
 });
 
@@ -366,7 +366,7 @@ it('shows each audience as a plain row, with no icon and no card around it, sepa
 
 it('shows every tool as a card by family, each one to its own page', function (string $tool, string $hint, string $path): void {
     visitPage('landing', '/')
-        ->assertScript('() => document.querySelectorAll("#herramientas [data-test^=tool-card-]").length', 12)
+        ->assertScript('() => document.querySelectorAll("#herramientas [data-test^=tool-card-]").length', 13)
         ->assertScript('() => document.querySelectorAll("#herramientas [role=tab], #herramientas [role=tabpanel]").length', 0)
         ->assertAttribute("@tool-card-{$tool}", 'href', $path)
         ->assertAttribute("@tool-card-{$tool}", 'id', "herramienta-{$tool}")
@@ -385,6 +385,7 @@ it('shows every tool as a card by family, each one to its own page', function (s
     'recruitment' => ['recruitment', 'Vacantes, candidatos y entrevistas', '/reclutamiento-y-seleccion'],
     'onboarding' => ['onboarding', 'Expediente y contrato de quien entra', '/ingreso-de-personal'],
     'expenses' => ['expenses', 'Anticipos, reembolsos y CFDI', '/gastos-y-viaticos'],
+    'surveys' => ['surveys', 'Encuestas propias, anónimas o identificadas', '/encuestas'],
 ]);
 
 it('marks the new tools as new in their cards and in the tools menu, and only them', function (string $tool, string $path): void {
@@ -398,6 +399,7 @@ it('marks the new tools as new in their cards and in the tools menu, and only th
     'recruitment' => ['recruitment', '/reclutamiento-y-seleccion'],
     'onboarding' => ['onboarding', '/ingreso-de-personal'],
     'expenses' => ['expenses', '/gastos-y-viaticos'],
+    'surveys' => ['surveys', '/encuestas'],
 ]);
 
 it('takes a card to the page of its tool', function (): void {
@@ -471,6 +473,32 @@ it('reaches the blog and the roadmap from the phone menu, with room to tap them'
         ->assertAttribute('#tools-menu a[data-test="menu-blog"]', 'href', '/blog')
         ->assertAttribute('#tools-menu a[data-test="menu-roadmap"]', 'href', '/roadmap')
         ->assertScript("() => document.querySelector('#tools-menu [data-test=\"menu-blog\"]').getBoundingClientRect().height >= 44");
+});
+
+it('the tools menu reaches all thirteen tools and the guide on a phone', function (): void {
+    $page = resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640);
+
+    $page->click('@tools-menu-mobile')
+        ->assertScript(<<<'JS'
+            () => {
+                const menu = document.getElementById('tools-menu');
+                const tools = [...menu.querySelectorAll('a')].filter((link) => link.querySelector('.bg-family-soft'));
+                const guide = [...menu.querySelectorAll('a')].filter((link) => link.textContent.startsWith('Guía: qué cambia'));
+                const links = [...tools, ...guide];
+                return links.length === 14 && links.every((link) => {
+                    link.scrollIntoView({ block: 'nearest' });
+                    const box = link.getBoundingClientRect();
+                    const frame = menu.getBoundingClientRect();
+                    return box.height >= 44 && box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1 && box.bottom <= window.innerHeight;
+                });
+            }
+            JS)
+        ->assertScript('() => document.getElementById("tools-menu").getBoundingClientRect().right <= window.innerWidth');
+});
+
+it('keeps the name of a new tool and its «nueva» inside its card on a phone', function (): void {
+    resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640)
+        ->assertScript('() => [...document.querySelectorAll("#herramientas [data-test^=tool-card-]")].every((card) => [...card.querySelectorAll("*")].every((part) => part.getBoundingClientRect().right <= window.innerWidth))');
 });
 
 it('lists the nine tools in the footer, each to its page', function (): void {

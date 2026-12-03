@@ -27,6 +27,7 @@ final class IndexablePages
         'tools.recruitment', // @pest-mutate-ignore: RemoveArrayItem
         'tools.onboarding', // @pest-mutate-ignore: RemoveArrayItem
         'tools.expenses', // @pest-mutate-ignore: RemoveArrayItem
+        'tools.surveys', // @pest-mutate-ignore: RemoveArrayItem
         'guides.workday-2027', // @pest-mutate-ignore: RemoveArrayItem
         'blog.index', // @pest-mutate-ignore: RemoveArrayItem
     ];

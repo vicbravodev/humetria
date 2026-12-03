@@ -24,6 +24,7 @@ final class BlogTools
         'recruitment' => ['name' => 'Reclutamiento', 'family' => 'talent', 'route' => 'tools.recruitment'],
         'onboarding' => ['name' => 'Ingreso de personal', 'family' => 'talent', 'route' => 'tools.onboarding'],
         'expenses' => ['name' => 'Gastos y viáticos', 'family' => 'operations', 'route' => 'tools.expenses'],
+        'surveys' => ['name' => 'Encuestas', 'family' => 'listening', 'route' => 'tools.surveys'],
     ];
 
     /** @return list<string> */

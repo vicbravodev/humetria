@@ -58,7 +58,7 @@ export default function ToolRow({ tool, thumb, index }: Props) {
                 >
                     {tool.hint}
                 </span>
-                <span className="flex items-center gap-2 text-lg leading-tight font-semibold transition-colors duration-fast group-hover:text-family md:text-xl">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg leading-tight font-semibold transition-colors duration-fast group-hover:text-family md:text-xl">
                     {tool.name}
                     {tool.isNew && <ToolNewBadge />}
                     <ArrowRight

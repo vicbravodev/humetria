@@ -1,41 +1,10 @@
-import type { FilmTiming } from '@/lib/film-chapters';
+import type { LandingTool } from '@/components/landing/landing-tool-types';
 
-/** The tools Humetría offers, keyed as the demo form sends them (App\Modules\Demos\Enums\Tool). */
-export type ToolKey =
-    | 'nom_035'
-    | 'nom_037'
-    | 'ley_silla'
-    | 'complaints'
-    | 'compensation'
-    | 'attendance'
-    | 'leave'
-    | 'org_chart'
-    | 'engagement'
-    | 'recruitment'
-    | 'onboarding'
-    | 'expenses';
-
-/** A tool's narrated film under the shared `filmsUrl` (R2) (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
-export type ToolFilm = {
-    name: string;
-    /** When each chapter starts (the voice sets it) and how long the film runs; from video/voice/chapters.<id>.json. */
-    timing: FilmTiming;
-    chapters: readonly string[];
-    /** What the film shows, for screen readers. */
-    description: string;
-};
-
-export type LandingTool = {
-    key: ToolKey;
-    film: ToolFilm;
-    name: string;
-    /** What the tool is about, in two or three words. */
-    hint: string;
-    appliesTo: string;
-    points: readonly string[];
-    /** Recently added: its card and its place in the menu say «nueva». */
-    isNew?: true;
-};
+export type {
+    LandingTool,
+    ToolFilm,
+    ToolKey,
+} from '@/components/landing/landing-tool-types';
 
 export const TOOLS: readonly LandingTool[] = [
     {
@@ -280,6 +249,24 @@ export const TOOLS: readonly LandingTool[] = [
             'Quien gasta en nombre de la empresa, su jefe y contabilidad',
         points: [
             'Anticipos y reembolsos que aprueba el jefe y revisa contabilidad, con la factura leída al subirla',
+        ],
+    },
+    {
+        key: 'surveys',
+        isNew: true,
+        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
+        film: {
+            name: 'humetria-surveys',
+            timing: { starts: [0, 7, 14, 21], duration: 28 },
+            chapters: ['Constructor', 'Modo', 'Canales', 'Resultados'],
+            description:
+                'RH arma una encuesta con sus propias preguntas y elige si es anónima o identificada, la aplica por enlace, QR o tableta, la persona contesta desde su celular sabiendo quién verá su respuesta y RH lee los resultados por grupo.',
+        },
+        name: 'Encuestas',
+        hint: 'Encuestas propias, anónimas o identificadas',
+        appliesTo: 'Toda la plantilla, con tus propias preguntas',
+        points: [
+            'Arma tus propias preguntas y aplícalas por enlace, QR o tableta',
         ],
     },
 ];

@@ -62,6 +62,7 @@ it('sells the tools added in December 2026 at their own address, in their family
     'recruitment' => ['recruitment', 'reclutamiento-y-seleccion', 'Talento'],
     'onboarding' => ['onboarding', 'ingreso-de-personal', 'Talento'],
     'expenses' => ['expenses', 'gastos-y-viaticos', 'Personas y sueldos'],
+    'surveys' => ['surveys', 'encuestas', 'Escucha a tu gente'],
 ]);
 
 it('links Reclutamiento and Ingreso de personal to each other: a hire from outside opens its file', function (): void {
@@ -74,6 +75,14 @@ it('says Gastos y viáticos moves no money and that the SAT informs without bloc
 
     expect(ToolPages::page('expenses')['proof'])->toContain('Humetría no mueve dinero')
         ->and(implode(' ', $faqs))->toContain('nunca impide comprobar ni aprobar');
+});
+
+it('never calls Encuestas anonymous without naming the identified mode, and leaves the climate to Clima y pulso', function (): void {
+    $page = ToolPages::page('surveys');
+    $text = mb_strtolower(json_encode($page, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+    expect($text)->toContain('anónima')->toContain('identificada')
+        ->and(mb_strtolower($page['title'].' '.$page['h1']))->not->toContain('clima');
 });
 
 it('shows each tool at its own address, with its seo and its content', function (string $key, string $slug): void {
