@@ -20,7 +20,7 @@ type Start = { load: () => Promise<RecordingEngine>; origin: string };
 
 /**
  * The pages never recorded, by their component: the complaints and their cases, the Guía I (by event and the list to
- * refer), Humi, the personal account, a survey someone answers and the view by person of an identified one, Gastos
+ * refer), Humi, the personal account, a survey someone answers, the tablet of a center and the view by person of an identified one, Gastos
  * (receipts and personal amounts) and Pendientes, which lists all of those. Humi's dock, present on every page, is blocked with `ph-no-capture`.
  */
 const UNRECORDED = [
@@ -32,6 +32,9 @@ const UNRECORDED = [
     'surveys/respond',
     'surveys/respondents',
     'surveys/kiosk',
+    // The QR screen of a center, where a person without a phone marks with their badge and PIN and sees their week. Nobody
+    // is signed in there, so it never records; listed so an RH session left open in the tablet's browser cannot change that.
+    'attendance/kiosk',
     'expenses/',
     // The process of a vacancy names its candidates (the editor of a vacancy shares the prefix and names none).
     'recruitment/vacancy',
