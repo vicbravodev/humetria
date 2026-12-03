@@ -194,7 +194,7 @@ it('leaves no file behind when the conversation is forgotten while its file down
     $message = pendingFile();
     $file = downloaded();
     $chat = Mockery::mock(WhatsAppChat::class);
-    $chat->shouldReceive('download')->once()->andReturnUsing(function () use ($message, $file): ChatMediaFile {
+    $chat->shouldReceive('download')->once()->andReturnUsing(function () use ($file): ChatMediaFile {
         app(ChatInbox::class)->forget('+528186875767');
 
         return $file;
