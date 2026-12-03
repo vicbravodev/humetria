@@ -484,7 +484,9 @@ Lo que sale a papel (expedientes, constancias, reglamento, informe 7.7, reporte 
 constancia de vacaciones, expediente de una queja, evidencia del canal y carteles) no se imprime desde la pantalla: tiene su
 página impresa propia, una vista Blade en `GET …/print` del mismo permiso que la pantalla, que se abre en otra pestaña y
 siempre lleva todo (lo que en pantalla se pliega va abierto, las gráficas en SVG). Marca blanca: la de la empresa, y Humetría
-solo como «Hecho con Humetría».
+solo como «Hecho con Humetría». El reporte de Asistencia para la autoridad (del centro o de una persona) tiene la suya propia,
+carta horizontal con la línea de cada día (`attendance/report-print`), fuera de `x-print.document` pero con las mismas reglas
+y su folio `AST-…` de `PrintedDocument`.
 
 - **`PrintButton`**: con `href` es un enlace a la página impresa (`target="_blank"`), con el ícono y el mismo texto; sin
   `href` llama a `window.print()` (solo lo usa el gafete recién emitido de Asistencia, que se imprime desde su diálogo). Se oculta al imprimir.
