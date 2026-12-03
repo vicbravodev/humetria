@@ -25,7 +25,9 @@ documento, limpiar la selección de la lista) y los campos como `children(errors
 - Encabezado con título en `h2` (24/32, `text-2xl`) y descripción bajo un divisor; los campos se desplazan dentro del panel; el pie
   (Cancelar en `outline` y la acción) queda fijo abajo, bajo un divisor. Los campos pueden ir en secciones
   (`SettingRow`): la primera pierde su divisor de arriba.
-- Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto.
+- Se cierra cuando el servidor acepta el formulario y la página conserva su scroll; con errores se queda abierto. También
+  se queda abierto, con lo escrito, si el servidor lo rechaza con su motivo en un aviso de error (nadie decide sobre su
+  propio registro de asistencia, criterio 5.4 de jornada; `refused` de `lib/flash-toast.ts`).
 - El foco entra al panel al abrirlo, `Escape` lo cierra y el foco regresa al botón que lo abrió.
 - **Con cambios, pregunta antes de cerrar:** `Escape`, el clic afuera, la X o «Cancelar» abren «¿Descartar los cambios?»
   (`DiscardChangesDialog`) con «Seguir editando» en `outline` y con el foco, y «Descartar»; sin cambios cierra directo.

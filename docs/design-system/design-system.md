@@ -471,7 +471,9 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Persona o empresa sin foto | `Initials` | Personas redondas, empresas cuadradas. |
 | Riesgo | `RiskLevel` | Siempre; nunca un `Badge` de color. |
 | Resultados | `LevelBar`, `LevelLegend`, `ShareMeter`, `BarMeter`, `ProtectedCell` | Ver «Resultados» abajo. |
-| Gráficas de cifras | `BarMeter`, `ColumnChart`, `WaterfallChart`, `WeekRibbon` | En el jade de las gráficas, con su valor escrito. |
+| Gráficas de cifras | `BarMeter`, `ColumnChart`, `WaterfallChart`, `WeekRibbon` | En el jade de las gráficas, con su valor escrito. `WeekRibbon` con `tips` dice cada día al enfocarlo (ver `componentes/WeekRibbon.md`). |
+| Un día de asistencia en una fila | `DayTrack` (`components/attendance/`) | Tramos y marcas sobre un eje de horas compartido, cada forma con su significado y un tooltip; desde `lg`, con «Cómo leer la línea del día» plegada debajo (ver `componentes/DayTrack.md`). |
+| La evidencia de las marcas | `EvidenceTally` (el resumen de un día: «Código 3 de 4») y `MarkEvidenceTable` (cada marca, al abrir el día) | Palabras e ícono; el tono advierte solo lo que no cumplió lo que se pedía (ver `componentes/EvidenceTally.md` y `componentes/MarkEvidenceTable.md`). |
 | Ícono de una herramienta | `ToolIcon` | El mismo dibujo dondequiera que se nombre la herramienta. |
 | Imprimir | `PrintButton`, `PosterPage`, `PrintLetterhead` (`components/`) | |
 | Una dirección para escribir a mano | `SlashAddress` | Sin el esquema y en mono; solo se parte después de una diagonal, nunca a media palabra (el cartel y la tableta del QR). |

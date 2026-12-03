@@ -310,6 +310,8 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Tablas:** cabecera `muted` en `caption`, filas de 52 px con divisor, cifras a la derecha, acciones de la fila en `RowMenu`, paginadas en el servidor con `Pagination` fija al pie en escritorio.
 - **Pestañas:** `CountTabs`, una pastilla `card` sobre la pista `muted`, con conteo; como máximo 4. Si no caben, la pista se desvanece en la orilla donde siguen más y trae a la vista la pestaña elegida.
 - **Vacío:** `EmptyState` dice qué llena la lista y ofrece el siguiente paso.
+- **Un día de asistencia:** `DayTrack`, la línea del día sobre un eje de horas compartido (trabajado en `primary`, extra en `risk-medio`, pausa punteada, lo que falta rayado; marcas por su forma: llena en línea, vacía sin conexión, rombo de corrección), con tooltip al enfocar cada parte, desde `lg`; su evidencia en palabras con `EvidenceTally` («Código 3 de 4») y, al abrir el día, `MarkEvidenceTable`, una fila por marca (`componentes/DayTrack.md`, `EvidenceTally.md`, `MarkEvidenceTable.md`).
+- **La semana en siete barras:** `WeekRibbon` (12 h es lo alto de la barra; más, el extra en rojo); con `tips`, cada barra dice su día al pasar el cursor y al enfocarla (`componentes/WeekRibbon.md`).
 
 ### Navigation
 
