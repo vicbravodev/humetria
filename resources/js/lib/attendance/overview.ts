@@ -1,5 +1,4 @@
 import type { RibbonDay } from '@/lib/attendance/week-ribbon';
-import type { BarPart } from '@/lib/bar-part';
 import { duration } from '@/lib/attendance/week-text';
 
 export type OverviewFilters = {
@@ -73,52 +72,6 @@ export function hoursSplit(
         total: duration(worked),
         extra: apart.length === 0 ? null : apart.join(' · '),
     };
-}
-
-/** The hours of the week for its bar: ordinary, extra and, when somebody worked one, rest days. */
-export function weekHoursParts(hours: {
-    ordinaryMinutes: number;
-    overtimeMinutes: number;
-    restDayMinutes: number;
-}): BarPart[] {
-    const part = (name: string, value: number, tone: string): BarPart => ({
-        name,
-        value,
-        tone,
-        shown: duration(value),
-    });
-
-    return [
-        part('Ordinarias', hours.ordinaryMinutes, 'bg-primary'),
-        part('Extra', hours.overtimeMinutes, 'bg-risk-medio'),
-        ...(hours.restDayMinutes === 0
-            ? []
-            : [part('En descanso', hours.restDayMinutes, 'bg-chart-4')]),
-    ];
-}
-
-/** How the week was answered, for its bar; whoever was away had none to answer and shows only when there is somebody. */
-export function weekAnswerParts(counts: {
-    confirmed: number;
-    disputed: number;
-    pending: number;
-    away: number;
-}): BarPart[] {
-    const part = (name: string, value: number, tone: string): BarPart => ({
-        name,
-        value,
-        tone,
-        shown: `${value}`,
-    });
-
-    return [
-        part('Confirmadas', counts.confirmed, 'bg-primary'),
-        part('Objetadas', counts.disputed, 'bg-risk-alto'),
-        part('Sin confirmar', counts.pending, 'bg-risk-medio'),
-        ...(counts.away === 0
-            ? []
-            : [part('Ausentes', counts.away, 'bg-muted-foreground')]),
-    ];
 }
 
 export type WeekBadge = {
