@@ -324,7 +324,20 @@ it('stays at the newest message once a photo above it has loaded', function (): 
 
     visitPage('conversations/index', "/admin/conversations?c={$conversation->id}")
         ->assertScript("() => { const photo = document.querySelector('article img'); return photo.complete ? photo.naturalWidth : new Promise((resolve) => photo.addEventListener('load', () => resolve(photo.naturalWidth), { once: true })); }", 320)
-        ->assertScript("() => new Promise((resolve) => requestAnimationFrame(() => { const list = document.querySelector('article .overflow-y-auto'); resolve(list.scrollHeight - list.scrollTop - list.clientHeight < 48); }))", true)
+        // The photo arrives again only once the list sits at its end, as a slow network brings it.
+        ->assertScript(<<<'JS'
+            () => new Promise((resolve) => {
+                const photo = document.querySelector('article img');
+                const source = photo.src;
+                const list = document.querySelector('article .overflow-y-auto');
+                photo.removeAttribute('src');
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    const before = list.scrollHeight;
+                    photo.addEventListener('load', () => requestAnimationFrame(() => resolve(list.scrollHeight > before && list.scrollHeight - list.scrollTop - list.clientHeight < 48)), { once: true });
+                    photo.src = source;
+                }));
+            })
+            JS, true)
         ->assertDontSee('Ver lo más nuevo');
 });
 
