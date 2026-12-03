@@ -3,8 +3,8 @@ import BadgeCard from '@/components/attendance/badge-card';
 
 /**
  * The sheet a badge prints on (named page `badge`, app.css): hidden on screen and alone on paper, the page behind and its
- * dialog left off. The card to cut out, and under it, for RH, how to hand it over. Never recorded (`ph-no-capture`); it lives
- * only while the dialog that shows the code is open.
+ * dialog left off. The card to cut out, and under it, for RH, how to hand it over, never tuteando: paper speaks to nobody
+ * in particular (#244). Never recorded (`ph-no-capture`); it lives only while the dialog that shows the code is open.
  */
 export default function BadgePrintSheet({
     code,
@@ -32,15 +32,15 @@ export default function BadgePrintSheet({
                     />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                    Recorta por la línea punteada.
+                    Recortar por la línea punteada.
                 </p>
                 <div className="flex flex-col gap-1 border-t pt-4 text-sm">
                     <p className="font-semibold">Para Recursos Humanos</p>
                     <p className="text-pretty text-muted-foreground">
-                        Entrégalo en mano: la primera vez que lo use, la persona
-                        elige su PIN en la tableta, y quien lo tenga antes
-                        podría elegirlo. Si se pierde, repónlo desde su página:
-                        este deja de servir al instante.
+                        Se entrega en mano: la primera vez que lo use, la
+                        persona elige su PIN en la tableta, y quien lo tenga
+                        antes podría elegirlo. Si se pierde, se repone desde su
+                        página: este deja de servir al instante.
                     </p>
                 </div>
             </div>

@@ -223,6 +223,8 @@ describe('the badge for the center\'s tablet (criterio 5.5)', function (): void 
             ->assertScript('() => { const code = document.querySelector(\'[role="dialog"] [data-slot="badge-code"]\'); return /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(code.textContent) && code.closest(".ph-mask") !== null && code.closest(".ph-no-capture") !== null; }', true)
             // The sheet to print waits apart, hidden on screen: on paper it goes alone.
             ->assertScript('() => { const sheet = document.querySelector("[data-badge-sheet]"); return sheet !== null && getComputedStyle(sheet).display === "none" && sheet.classList.contains("ph-no-capture") && sheet.textContent.includes("Abigail Ramos Vargas") && sheet.textContent.includes("Centro de distribución"); }', true)
+            // Paper speaks to nobody in particular (#244): the sheet does not tutear, the dialog on screen does.
+            ->assertScript('() => { const text = document.querySelector("[data-badge-sheet]").textContent.replace(/\s+/g, " "); return text.includes("Recortar por la línea punteada.") && text.includes("Se entrega en mano: la primera vez que lo use, la persona elige su PIN en la tableta, y quien lo tenga antes podría elegirlo. Si se pierde, se repone desde su página: este deja de servir al instante.") && !/Recorta |Entrégalo|repónlo/.test(text); }', true)
             ->assertSee('Imprimir gafete')
             ->assertScript(settled(), true)
             // The card and the buttons fit inside the dialog, also on a phone: nothing cut at its right edge.
