@@ -42,7 +42,7 @@ export default function PinPad({
     };
 
     return (
-        <div className="flex w-full max-w-sm flex-col gap-6" data-pin-pad>
+        <div className="flex w-full max-w-sm flex-col gap-5" data-pin-pad>
             <InputOTP
                 maxLength={DIGITS}
                 value={pin}
@@ -56,12 +56,12 @@ export default function PinPad({
                 disabled={busy}
                 containerClassName="justify-center"
                 render={({ slots }) => (
-                    <InputOTPGroup aria-hidden className="gap-2 sm:gap-3">
+                    <InputOTPGroup aria-hidden className="gap-1.5 sm:gap-3">
                         {slots.map((slot, index) => (
                             <span
                                 key={index}
                                 className={cn(
-                                    'flex h-14 w-11 items-center justify-center rounded-md border border-input bg-card sm:w-12',
+                                    'flex h-14 w-10 items-center justify-center rounded-md border border-input bg-card sm:w-12',
                                     slot.isActive &&
                                         'outline-2 outline-offset-2 outline-ring',
                                 )}

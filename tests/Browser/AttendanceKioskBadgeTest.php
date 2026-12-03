@@ -108,6 +108,31 @@ it('still fits the whole code with the way in for whoever has no phone', functio
     'laptop' => [1366, 768],
 ]);
 
+it('shows the way in at rest, and the whole keypad with its buttons, without scrolling on a tablet', function (int $width, int $height): void {
+    anasBadge($this);
+    $page = resizeTo(visitPage('attendance/kiosk', tabletLink($this->plant)), $width, $height)->waitForText('Conectada');
+    $inside = '(selector) => [...document.querySelectorAll(selector)].every((box) => { const rect = box.getBoundingClientRect(); return rect.top >= 0 && rect.bottom <= window.innerHeight && rect.left >= 0 && rect.right <= window.innerWidth; })';
+
+    // On a tablet the way in is on the screen at rest; on a phone, under the steps.
+    if ($width >= 768) {
+        $page->assertScript("() => ({$inside})('main button')", true);
+    }
+
+    toPin($page);
+    // Nothing wider than the screen; on a tablet, nothing to scroll either (a phone scrolls past the center's header).
+    $page->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
+
+    if ($width >= 768) {
+        $page->assertScript("() => ({$inside})('[data-pin-pad] button, [data-pin-pad] [aria-hidden] > span')", true)
+            ->assertScript('() => document.documentElement.scrollHeight <= window.innerHeight', true)
+            ->assertScript('() => [...document.querySelectorAll("[data-pin-pad] button")].every((key) => key.getBoundingClientRect().height >= 64)', true);
+    }
+})->with([
+    'landscape' => [1024, 768],
+    'portrait' => [768, 1024],
+    'narrowest phone' => [320, 700],
+]);
+
 it('marks with the badge and the PIN, names the person only after the PIN, and clears itself', function (bool $dark, bool $mobile): void {
     anasBadge($this);
     $page = visitPage('attendance/kiosk', tabletLink($this->plant), $dark, $mobile)->waitForText('Conectada');
