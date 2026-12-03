@@ -333,4 +333,13 @@ describe('the week', function (): void {
             ->assertScript($visible, true)
             ->assertScript('() => getComputedStyle(document.querySelector("[data-kiosk-week-answer]")).borderTopWidth', '1px');
     });
+
+    it('says «Total de la semana» on one line on the narrowest phone', function (): void {
+        $page = resizeTo(visitPage('attendance/kiosk', tabletLink($this->plant), false, true), 320, 700)->waitForText('Conectada');
+        onKeypad(toPin($page), TABLET_PIN)->waitForText('Buenos días, Ana López.');
+
+        $page->click('Ver mi semana')->waitForText('Su semana')
+            ->assertScript('() => { const title = document.getElementById("week-total-title"); return title.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(title).lineHeight); }', true)
+            ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
+    });
 });
