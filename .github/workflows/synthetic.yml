@@ -18,9 +18,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # After a rollback production runs an older commit than main, so it is checked with that commit's files. Without a
+      # readable revision the ref stays empty (main) and the check below still fails when production is down.
+      - name: Qué commit sirve producción
+        id: revision
+        run: |
+          sha=$(curl -fsS https://humetria.com.mx/ | sed -n 's/.*<meta name="app-revision" content="\([0-9a-f]\{40\}\)".*/\1/p' | head -n 1 || true)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       # Only what the script reads: it has no dependencies.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.revision.outputs.sha }}
           persist-credentials: false
           sparse-checkout: |
             scripts/ssr

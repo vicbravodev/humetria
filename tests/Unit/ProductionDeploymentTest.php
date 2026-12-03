@@ -266,6 +266,23 @@ describe('workflows', function (): void {
             ->and($runs)->toContain('node scripts/synthetic/check-landing.mjs --url https://humetria.com.mx/');
     });
 
+    // After a rollback production runs an older commit than main: main's expected list would call it broken.
+    it('checks production with the files of the commit it serves', function (): void {
+        $workflow = deploymentYaml('.github/workflows/synthetic.yml');
+        $steps = collect((array) ($workflow['jobs']['landing']['steps'] ?? []));
+        $revision = (array) $steps->firstWhere('name', 'Qué commit sirve producción');
+        $checkout = (array) $steps->first(fn (array $step): bool => str_starts_with((string) ($step['uses'] ?? ''), 'actions/checkout@'));
+
+        expect($revision['id'] ?? null)->toBe('revision')
+            ->and((string) ($revision['run'] ?? ''))->toContain('https://humetria.com.mx/')
+            ->toContain('meta name="app-revision"')
+            // An unreadable revision leaves the ref empty (main): the alarm must still ring when production is down.
+            ->toContain('|| true')
+            ->toContain('echo "sha=$sha" >> "$GITHUB_OUTPUT"')
+            ->and($checkout['with']['ref'] ?? null)->toBe('${{ steps.revision.outputs.sha }}')
+            ->and($steps->pluck('name')->search('Qué commit sirve producción'))->toBe(0);
+    });
+
     it('has a job ssr in tests.yml that the required ci check waits for', function (): void {
         $workflow = deploymentYaml('.github/workflows/tests.yml');
         $runs = implode("\n", array_map(fn (array $step): string => (string) ($step['run'] ?? ''), (array) ($workflow['jobs']['ssr']['steps'] ?? [])));
