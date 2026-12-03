@@ -28,6 +28,7 @@ final class PlatformPermissions
         'view-operations' => 'Ver la salud del sistema y la mensajería', // @pest-mutate-ignore: RemoveArrayItem
         'viewHorizon' => 'Ver las colas', // @pest-mutate-ignore: RemoveArrayItem
         'manage-announcements' => 'Publicar avisos a las empresas y poner la plataforma en mantenimiento', // @pest-mutate-ignore: RemoveArrayItem
+        'attend-conversations' => 'Atender las conversaciones de WhatsApp', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /**
