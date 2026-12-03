@@ -6,6 +6,7 @@ namespace App\Modules\Messaging\Actions;
 
 use App\Modules\Messaging\Models\WebhookEvent;
 use App\Modules\Messaging\Support\MetaStatus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -34,9 +35,7 @@ final class ReplayOrphanEvents
                 $this->meta->apply($delivery, $status);
                 $orphan->update(['processed_at' => now()]);
                 $applied++;
-            } elseif ($status !== null && $this->meta->offerToChat($status)) {
-                // A status that beat the commit of its message in a conversation.
-                $orphan->update(['processed_at' => now()]);
+            } elseif ($status !== null && $this->offerToChat($orphan, $status)) {
                 $applied++;
             } elseif ($orphan->received_at->lessThan($limit)) {
                 $orphan->update(['processed_at' => now()]);
@@ -49,5 +48,19 @@ final class ReplayOrphanEvents
         }
 
         return $applied;
+    }
+
+    /** A status that beat the commit of its message in a conversation: in a transaction, so the conversations' row locks hold. */
+    private function offerToChat(WebhookEvent $orphan, MetaStatus $status): bool
+    {
+        return DB::transaction(function () use ($orphan, $status): bool {
+            if (! $this->meta->offerToChat($status)) {
+                return false;
+            }
+
+            $orphan->update(['processed_at' => now()]);
+
+            return true;
+        });
     }
 }

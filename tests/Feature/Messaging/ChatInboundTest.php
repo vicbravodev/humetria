@@ -53,6 +53,8 @@ final class RecordingChatInbox implements ChatInbox
 
     public int $level = 0;
 
+    public int $statusLevel = 0;
+
     /** @var list<string> */
     public array $forgotten = [];
 
@@ -73,6 +75,7 @@ final class RecordingChatInbox implements ChatInbox
     public function status(ChatStatus $status): bool
     {
         $this->statuses[] = $status;
+        $this->statusLevel = DB::transactionLevel();
 
         return $this->mine;
     }
@@ -507,6 +510,16 @@ it('gives an orphan to the conversations when its message was stored after the s
         ->and($inbox->statuses)->toEqual([new ChatStatus('wamid.RACE', 'our-id', 'failed', 1_795_000_300, 'spam_limited')])
         ->and($orphan->refresh()->processed_at)->not->toBeNull();
     Log::shouldNotHaveReceived('info', ['whatsapp.orphans_discarded', Mockery::any()]);
+});
+
+it('gives an orphan to the conversations inside a transaction, so their row locks hold', function (): void {
+    WebhookEventFactory::new()->create(['provider' => 'meta', 'orphan' => ['provider_message_id' => 'wamid.RACE', 'callback_id' => 'our-id', 'status' => 'read', 'timestamp' => 1_795_000_300, 'error_code' => null]]);
+    $inbox = chatInbox(mine: true);
+    $outer = DB::transactionLevel();
+
+    app(ReplayOrphanEvents::class)->handle();
+
+    expect($inbox->statuses)->toHaveCount(1)->and($inbox->statusLevel)->toBe($outer + 1);
 });
 
 it('still discards an old orphan that is not of a conversation', function (): void {
