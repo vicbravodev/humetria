@@ -19,8 +19,8 @@ import type { AttendancePersonProps } from '@/types';
 
 /**
  * «Horario» of a person (board Persona): what was agreed each weekday beside what they did on average in the last four
- * weeks, warning where the start drifts more than 30 minutes; then where else they mark (4.2), how they mark and whether they
- * accepted the agreement.
+ * weeks, warning where the start drifts more than 30 minutes; then where else they mark (4.2), how they mark (their phone, their
+ * badge for the center's tablet) and whether they accepted the agreement.
  */
 export default function PersonSchedule({
     props,
@@ -30,7 +30,9 @@ export default function PersonSchedule({
         | 'schedule'
         | 'person'
         | 'device'
+        | 'badge'
         | 'agreementVersion'
+        | 'agreementWithBadge'
         | 'canManage'
         | 'alsoMarksIn'
     >;
@@ -114,10 +116,7 @@ export default function PersonSchedule({
                 </StackedTable>
             </section>
             <PersonAlsoMarksIn props={props} />
-            <PersonMarkingFacts
-                device={props.device}
-                agreementVersion={props.agreementVersion}
-            />
+            <PersonMarkingFacts props={props} />
         </div>
     );
 }

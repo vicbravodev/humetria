@@ -19,7 +19,7 @@ import type { AttendancePersonProps } from '@/types';
 
 /**
  * «Semana» of a person (board Persona): the week and the person's answer to it, said once for the week (a day is not
- * confirmed); the table of its days first, then its three figures and the guide to la línea del día. A week with no marks
+ * confirmed), and whether it was given with the badge and the PIN at the center's tablet (criterio 6.1, never the badge); the table of its days first, then its three figures and the guide to la línea del día. A week with no marks
  * says so, with the way to the schedule; a week away says the person had nothing to answer.
  */
 export default function PersonWeekSection({
@@ -53,6 +53,11 @@ export default function PersonWeekSection({
                             Respuesta de {person.name.split(' ')[0]}:
                         </span>
                         <Badge variant={answer.variant}>{answer.label}</Badge>
+                        {week.answeredWithBadge && (
+                            <span className="text-muted-foreground">
+                                con gafete y PIN en la tableta del centro
+                            </span>
+                        )}
                         {resolve.count > 0 && (
                             <Badge variant="warning">
                                 <span className="ph-mask">{`${resolve.count} por resolver`}</span>

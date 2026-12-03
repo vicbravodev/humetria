@@ -83,6 +83,14 @@ export type PersonSchedule = {
     real: { start: number | null; end: number | null; days: number }[];
 };
 
+/** The badge in use for the center's tablet (criterio 5.5): since when, whether the PIN was chosen, its lock; never its code. */
+export type PersonBadge = {
+    issuedAt: string;
+    pinChosen: boolean;
+    /** Until when five wrong PINs in a row lock it; null when it is not locked. */
+    lockedUntil: string | null;
+};
+
 export type AttendancePersonProps = {
     person: {
         id: string;
@@ -98,6 +106,8 @@ export type AttendancePersonProps = {
         next: string | null;
         status: string;
         answeredAt: string | null;
+        /** Answered with the badge and the PIN at the center's tablet instead of a key (criterio 6.1). */
+        answeredWithBadge: boolean;
         /** Whether the person disputed the week: also for whoever may not read their words. */
         disputed: boolean;
         disputeReason: string | null;
@@ -116,7 +126,11 @@ export type AttendancePersonProps = {
     alsoMarksIn: { base: string; centers: Option[] };
     /** Whether the person has a key in use: without one they cannot mark yet. */
     device: boolean;
+    /** Their badge for the center's tablet; null with none. */
+    badge: PersonBadge | null;
     /** The version of the agreement in force they accepted; null when they have not. */
     agreementVersion: number | null;
+    /** Whether they accepted it with the badge and the PIN at the center's tablet (criterio 6.1). */
+    agreementWithBadge: boolean;
     canManage: boolean;
 };

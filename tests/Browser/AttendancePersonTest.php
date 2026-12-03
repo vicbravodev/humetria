@@ -2,23 +2,31 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\TenantMembership;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 
 /** RH's panel with Ana's last week: a full Monday in the zone with the code, a Tuesday with no end and out of the zone. */
-function personPanel(): string
+function personPanel(TenantRole $role = TenantRole::Owner): string
 {
-    $url = signInToPanel();
-    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    $user = User::factory()->create();
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    TenantMembership::factory()->for($tenant)->for($user)->role($role)->create();
+    test()->actingAs($user);
+    $url = '/admin/acme';
     workIn($tenant);
     $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Centro de distribución']);
     $zone = AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Zona almacén A']);
@@ -150,4 +158,125 @@ it('says on which center a mark was taken on a visit, in the day under its row (
         ->click('[aria-label^="Abrir el miércoles"]')
         ->assertSee('De visita en Oficinas Tijuana')
         ->assertNoJavaScriptErrors();
+});
+
+/** Abigail, of the panel's company. */
+function abigail(): App\Modules\Organization\Models\Employee
+{
+    return App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
+}
+
+describe('the badge for the center\'s tablet (criterio 5.5)', function (): void {
+    it('issues a badge from «Cómo marca» and shows it once to print: the QR and the code in groups of four, hidden from the recording', function (bool $dark, bool $mobile): void {
+        $page = visitPage('attendance/person', personPanel(), $dark, $mobile)
+            ->click('#person-tab-schedule')
+            ->assertSee('Cómo marca')
+            ->assertSee('Sin gafete para la tableta del centro.')
+            ->click('Emitir gafete')
+            ->waitForText('¿Emitir el gafete de Abigail Ramos Vargas?')
+            ->assertSee('Entrégalo en mano')
+            ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
+            ->waitForText('Gafete de Abigail Ramos Vargas listo')
+            ->assertSee('el código no se vuelve a mostrar')
+            ->assertPresent('[role="dialog"] img[alt="Código QR del gafete"]')
+            ->assertScript('() => { const code = document.querySelector(\'[role="dialog"] [data-slot="badge-code"]\'); return /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(code.textContent) && code.closest(".ph-mask") !== null && code.closest(".ph-no-capture") !== null; }', true)
+            // The sheet to print waits apart, hidden on screen: on paper it goes alone.
+            ->assertScript('() => { const sheet = document.querySelector("[data-badge-sheet]"); return sheet !== null && getComputedStyle(sheet).display === "none" && sheet.classList.contains("ph-no-capture") && sheet.textContent.includes("Abigail Ramos Vargas") && sheet.textContent.includes("Centro de distribución"); }', true)
+            ->assertSee('Imprimir gafete')
+            ->assertScript(settled(), true);
+        $code = str_replace('-', '', (string) $page->script('() => document.querySelector(\'[role="dialog"] [data-slot="badge-code"]\').textContent'));
+        expect(WorkerBadge::hashCode($code))->toBe(WorkerBadge::query()->sole()->code_hash);
+        accessible($page, 1);
+
+        $page->click('Listo')
+            ->assertMissing('[data-badge-sheet]')
+            ->assertSee('Tiene gafete desde el')
+            ->assertSee('Aún no elige su PIN')
+            ->assertDontSee($code)
+            ->assertNoJavaScriptErrors()
+            ->assertScript(cspViolations(), '[]');
+    })->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
+
+    it('clears the PIN, reissues the badge and revokes it, each saying first what follows', function (): void {
+        $url = personPanel();
+        WorkerBadge::factory()->withPin()->create(['tenant_id' => abigail()->tenant_id, 'employee_id' => abigail()->id]);
+
+        $page = visitPage('attendance/person', $url)
+            ->click('#person-tab-schedule')
+            ->assertSee('Ya eligió su PIN.')
+            ->click('Borrar su PIN')
+            ->waitForText('¿Borrar el PIN de Abigail Ramos Vargas?')
+            ->assertSee('elige uno nuevo la próxima vez que use su gafete')
+            ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
+            ->waitForText('elige un PIN nuevo la próxima vez que use su gafete.')
+            ->assertSee('Aún no elige su PIN')
+            ->click('Reponer gafete')
+            ->waitForText('¿Reponer el gafete de Abigail Ramos Vargas?')
+            ->assertSee('El gafete anterior deja de servir al instante')
+            ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
+            ->waitForText('Gafete de Abigail Ramos Vargas listo')
+            ->click('Listo')
+            ->click('Revocar gafete')
+            ->waitForText('¿Revocar el gafete de Abigail Ramos Vargas?')
+            ->assertSee('ya no podrá marcar en la tableta del centro')
+            ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
+            ->waitForText('El gafete de Abigail Ramos Vargas ya no sirve.')
+            ->assertSee('Sin gafete para la tableta del centro.')
+            ->assertNoJavaScriptErrors()
+            ->assertScript(cspViolations(), '[]')
+            ->assertScript(settled(), true);
+        accessible($page, 1);
+
+        expect(WorkerBadge::query()->whereNull('revoked_at')->count())->toBe(0);
+    });
+
+    it('shows whoever only reads how the person marks, never a way to issue, reissue or clear the badge', function (): void {
+        $url = personPanel(TenantRole::Viewer);
+        WorkerBadge::factory()->withPin()->create(['tenant_id' => abigail()->tenant_id, 'employee_id' => abigail()->id, 'locked_until' => now()->addMinutes(10)]);
+
+        visitPage('attendance/person', $url)
+            ->click('#person-tab-schedule')
+            ->assertSee('Tiene gafete desde el')
+            ->assertSee('por cinco PIN equivocados seguidos')
+            ->assertDontSee('Emitir gafete')
+            ->assertDontSee('Reponer gafete')
+            ->assertDontSee('Borrar su PIN')
+            ->assertDontSee('Revocar gafete')
+            ->assertNoJavaScriptErrors();
+    });
+
+    it('offers no badge to a person who left', function (): void {
+        $url = personPanel();
+        abigail()->forceFill(['deactivated_at' => now(), 'terminated_on' => now()->toDateString()])->save();
+
+        visitPage('attendance/person', $url)
+            ->click('#person-tab-schedule')
+            ->assertSee('Cómo marca')
+            ->assertDontSee('Emitir gafete')
+            ->assertNoJavaScriptErrors();
+    });
+
+    it('says a mark at the center\'s tablet was signed with the badge, the agreement and the week too, never the badge (criterio 6.1)', function (): void {
+        $url = personPanel();
+        $ana = abigail();
+        $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id]);
+        $kiosk = KioskDevice::factory()->create(['tenant_id' => $ana->tenant_id, 'work_center_id' => $ana->work_center_id, 'may_punch' => true]);
+        $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+        AttendanceMark::factory()->create([
+            'tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => MarkType::Start,
+            'marked_at' => $monday->addDays(2)->setTime(8, 1)->utc(), 'method' => MarkMethod::KioskBadge, 'credential_id' => null, 'badge_id' => $badge->id,
+            'kiosk_id' => $kiosk->id, 'zone_id' => null, 'latitude' => null, 'longitude' => null, 'accuracy_m' => null, 'distance_m' => null,
+        ]);
+        App\Modules\Attendance\Models\AgreementAcceptance::query()->create(['tenant_id' => $ana->tenant_id, 'agreement_id' => resolve(App\Modules\Attendance\Support\CurrentAgreement::class)->get()->id, 'employee_id' => $ana->id, 'badge_id' => $badge->id, 'accepted_at' => now()]);
+        App\Modules\Attendance\Models\WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'week_start' => $monday->toDateString(), 'credential_id' => null, 'badge_id' => $badge->id]);
+
+        visitPage('attendance/person', $url)
+            ->assertSee('con gafete y PIN en la tableta del centro')
+            ->click('[aria-label^="Abrir el miércoles"]')
+            ->assertSee('Tableta del centro')
+            ->assertSee('Su gafete y su PIN')
+            ->click('#person-tab-schedule')
+            ->assertSee('con su gafete y su PIN en la tableta del centro')
+            ->assertNoJavaScriptErrors();
+    });
 });
