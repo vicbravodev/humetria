@@ -121,6 +121,15 @@ it('documents in the observability manual every WhatsApp signal the alerts read,
     expect($manual)->toContain('sin eventos en 24 horas');
 });
 
+it('warns in the WhatsApp manual, where the conversations are turned on, that a rollback reads their STOP as global and to try them on staging first', function (): void {
+    $manual = repoFile('docs/operations/whatsapp.md');
+
+    expect($manual)->toContain('**No se regresa a una versión anterior**')
+        ->toContain('baja global')
+        ->toContain('el ALTA las borraría')
+        ->toContain('en staging');
+});
+
 it('documents in the WhatsApp manual the demo conversations: their templates, their purge and the disk of their files', function (): void {
     $manual = repoFile('docs/operations/whatsapp.md');
     $code = repoFile('routes/console.php').repoFile('config/filesystems.php').repoFile('app/Modules/Messaging/Support/TemplateRegistry.php');

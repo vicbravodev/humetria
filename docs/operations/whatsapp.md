@@ -109,6 +109,13 @@ apruebe:
    la que se sometió: si Meta toma una como MARKETING, se cobra así, y `PrivacyNoticeMatchesCodeTest` exige decidirlo
    a propósito.
 
+**Antes de encenderlas**, en staging: se revisan los payloads reales de Meta (mensajes, estados, botones) y se manda y
+recibe un audio y un video reales, que se descargan y se oyen o ven en la consola.
+
+**No se regresa a una versión anterior** a la de las conversaciones (migración `2027_02_23_100000_add_scope_to_messaging_opt_outs`)
+una vez que existe el primer STOP de una conversación: el código anterior no conoce el alcance `chat` y leería cada una
+como una baja global de todas las empresas, y el ALTA las borraría. Si hay que regresar, primero se corrige hacia adelante.
+
 Mientras no estén aprobadas, iniciar una conversación o retomarla se rechaza con «Meta está revisando la plantilla» y el
 equipo no recibe avisos por WhatsApp (sí por correo).
 
