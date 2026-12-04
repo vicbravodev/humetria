@@ -106,6 +106,13 @@ export type AttendanceOverviewProps = {
     filters: { q: string; status: OverviewView };
     counts: Record<OverviewView, number>;
     pendingCorrections: number;
+    /** What the last closed week still lacks, while the one shown is under way; null once it closed. */
+    lastClosed: {
+        start: string;
+        end: string;
+        pending: number;
+        disputed: number;
+    } | null;
     /** Marks made without a connection that nobody reviewed and have flags or are over a week old. */
     offlineNeedsReview: number;
     centersWithoutZones: number;

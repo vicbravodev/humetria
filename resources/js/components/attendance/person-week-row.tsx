@@ -8,11 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import {
-    hoursSplit,
-    overviewRibbon,
-    weekBadge,
-} from '@/lib/attendance/overview';
+import { overviewRibbon, rowHours, weekBadge } from '@/lib/attendance/overview';
 import { show } from '@/routes/tenant/attendance/people';
 import { index as schedules } from '@/routes/tenant/attendance/schedules';
 import type { OverviewPerson } from '@/types';
@@ -36,11 +32,7 @@ export default function PersonWeekRow({
 }) {
     const tenantSlug = useTenantSlug();
     const badge = weekBadge(person.status, over);
-    const hours = hoursSplit(
-        person.ordinaryMinutes,
-        person.overtimeMinutes,
-        person.restDayMinutes,
-    );
+    const hours = rowHours(person, over);
     const toSchedule = schedules(tenantSlug, {
         query: { status: 'unscheduled', q: person.name },
     });
@@ -76,7 +68,8 @@ export default function PersonWeekRow({
                     <div className="flex flex-col whitespace-nowrap tabular-nums">
                         <span
                             className={
-                                hours.total === 'Sin horas'
+                                hours.total === 'Sin horas' ||
+                                hours.total === '—'
                                     ? 'text-muted-foreground'
                                     : 'font-semibold'
                             }

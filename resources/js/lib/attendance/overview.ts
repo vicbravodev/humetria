@@ -74,6 +74,22 @@ export function hoursSplit(
     };
 }
 
+/** The hours of a person's row: of a week under way with nothing marked yet, that, not «Sin horas». */
+export function rowHours(
+    person: {
+        ordinaryMinutes: number;
+        overtimeMinutes: number;
+        restDayMinutes: number;
+    },
+    over: boolean,
+): ReturnType<typeof hoursSplit> {
+    const { ordinaryMinutes, overtimeMinutes, restDayMinutes } = person;
+
+    return !over && ordinaryMinutes + overtimeMinutes + restDayMinutes === 0
+        ? { total: '—', extra: 'Sin marcas esta semana' }
+        : hoursSplit(ordinaryMinutes, overtimeMinutes, restDayMinutes);
+}
+
 export type WeekBadge = {
     label: string;
     variant: 'success' | 'destructive' | 'warning' | 'secondary';

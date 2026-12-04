@@ -67,9 +67,10 @@ function personMark(Employee $person, MarkType $type, string $local, array $with
     ]);
 }
 
+/** Ana's page on the week of 2 to 8 November, unless `$query` asks another. */
 function personUrl(array $query = [], ?string $employee = null): string
 {
-    return route('tenant.attendance.people.show', ['acme', $employee ?? test()->ana->id, ...$query]);
+    return route('tenant.attendance.people.show', ['acme', $employee ?? test()->ana->id, 'week' => '2026-11-02', ...$query]);
 }
 
 /** Ana's week of 2 to 8 November: a full Monday, a Tuesday with no end and out of the zone, and a Wednesday made without a connection. */
@@ -90,6 +91,11 @@ function anasWeek(): void
 }
 
 describe('the page', function (): void {
+    it('opens on the week under way when none is asked', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->get(route('tenant.attendance.people.show', ['acme', $this->ana->id]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week.start', '2026-11-09')->where('week.status', 'open')->where('week.next', null));
+    });
+
     it('shows a person\'s week day by day, with how each mark was taken and never where, to whoever only reads', function (): void {
         anasWeek();
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));

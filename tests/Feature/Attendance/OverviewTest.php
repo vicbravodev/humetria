@@ -30,6 +30,9 @@ mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
  * and the centers where they marked in it; six more: «Hoy», see TodayAtWork; one more: who marked on a visit today). */
 const OVERVIEW_QUERIES = 46;
 
+/** What the last closed week adds when the one shown is under way: its people, answers, marks and days away. */
+const LAST_CLOSED_QUERIES = 10;
+
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
     $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
@@ -73,13 +76,32 @@ function overviewDay(Employee $person, string $start, string $end): void
     }
 }
 
+/** The overview of the week of 2 to 8 November, the last one that ended, unless `$query` asks another. */
 function overviewUrl(array $query = []): string
 {
-    return route('tenant.attendance.index', ['acme', ...$query]);
+    return route('tenant.attendance.index', ['acme', 'week' => '2026-11-02', ...$query]);
 }
 
 describe('the summary', function (): void {
-    it('shows RH the last week that ended, by state, with the people page by page', function (): void {
+    it('opens on the week under way when none is asked, and keeps telling what the last closed one still lacks', function (): void {
+        $this->actingAs($this->hr);
+
+        $this->get(route('tenant.attendance.index', 'acme'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week', ['start' => '2026-11-09', 'end' => '2026-11-15', 'over' => false, 'previous' => '2026-11-02', 'next' => null])
+            ->where('lastClosed', ['start' => '2026-11-02', 'end' => '2026-11-08', 'pending' => 2, 'disputed' => 1]));
+        // The numbers are the ones of the tabs it leads to.
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counts.pending', 2)->where('counts.disputed', 1)
+            ->where('lastClosed', null));
+    });
+
+    it('counts in the last closed week of one center only its people', function (): void {
+        $this->actingAs($this->hr)->get(route('tenant.attendance.index', ['acme', 'center' => $this->plant->id]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('lastClosed', ['start' => '2026-11-02', 'end' => '2026-11-08', 'pending' => 0, 'disputed' => 1]));
+    });
+
+    it('shows RH a week that ended, by state, with the people page by page', function (): void {
         $this->actingAs($this->hr);
 
         $response = $this->get(overviewUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -306,6 +328,16 @@ describe('the summary', function (): void {
         $this->expectsDatabaseQueryCount(OVERVIEW_QUERIES);
         $this->get(overviewUrl())->assertOk();
     })->with(['a few' => [0], 'many more' => [30]]);
+
+    it('adds to the week under way what the last closed one lacks in a fixed number of queries', function (int $more): void {
+        foreach (EmployeeFactory::new()->count($more)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]) as $person) {
+            overviewDay($person, '2026-11-04 08:00', '2026-11-04 17:00');
+        }
+        $this->actingAs($this->hr);
+
+        $this->expectsDatabaseQueryCount(OVERVIEW_QUERIES + LAST_CLOSED_QUERIES);
+        $this->get(route('tenant.attendance.index', 'acme'))->assertOk();
+    })->with(['a few' => [0], 'many more' => [30]]);
 });
 
 describe('a disputed week', function (): void {
@@ -437,7 +469,7 @@ describe('the week', function (): void {
     })->with([
         'a Sunday, the last day of its week' => ['2026-11-08', '2026-11-02'],
         'a Monday, the first of the next' => ['2026-10-26', '2026-10-26'],
-        'not a date, the last week that ended' => ['yesterday', '2026-11-02'],
+        'not a date, the week under way' => ['yesterday', '2026-11-09'],
     ]);
 
     it('shows the week in course, with no next one, and never a week to come', function (string $day): void {
