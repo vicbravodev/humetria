@@ -1,7 +1,7 @@
 # Messaging (WhatsApp y eventos de correo)
 
-Solo **transporte**: el gateway hacia WhatsApp (Cloud API de Meta, un número central de Humetría, plantillas UTILITY, 7 que se
-envían como MARKETING y 3 invitaciones v1 retiradas que Meta también tomó como MARKETING, solo salida; `proof_code_v1` está
+Solo **transporte**: el gateway hacia WhatsApp (Cloud API de Meta, un número central de Humetría, plantillas UTILITY, 9 que se
+envían como MARKETING (dos de las conversaciones de demo) y 3 invitaciones v1 retiradas que Meta también tomó como MARKETING; `proof_code_v1` está
 registrada pero no en Meta, y el código de prueba va por correo), los webhooks de Meta y de Resend, el registro de plantillas, el consentimiento y el historial de estados de cada
 mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue eligiendo sus canales en su propio `via()`. Diseño completo:
 `docs/superpowers/specs/2026-11-18-whatsapp-channel.md`; los avisos de trámites y sus temas:
