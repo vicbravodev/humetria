@@ -6,7 +6,7 @@ namespace App\Modules\WorkerAccess\Data;
 
 /**
  * One tool in the person's start: where it goes (an address with no credential), in plain words, and how many things wait
- * for the person in it.
+ * for the person in it. `external` marks a page of the web the app has no screen for, and opens in the browser.
  */
 final readonly class WorkerSectionLink
 {
@@ -16,5 +16,6 @@ final readonly class WorkerSectionLink
         public string $description,
         public string $href,
         public ?int $pending = null,
+        public bool $external = false,
     ) {}
 }

@@ -13,11 +13,13 @@ use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Data\WorkerDay;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use Carbon\CarbonImmutable;
 use LogicException;
 
 /**
  * The day of the person in their start, for a company with the registro de jornada: their marks (PunchDay, the one place
- * the day is written) with the instant of each, so the start can count the hours as they pass, and what may come next.
+ * the day is written) with the instant of each, so the start can count the hours as they pass, what may come next, the
+ * clock of their center and what was agreed for today in it.
  */
 final readonly class PunchWorkerDay implements WorkerDays
 {
@@ -31,7 +33,8 @@ final readonly class PunchWorkerDay implements WorkerDays
             return null;
         }
 
-        [$marks, $next] = PunchDay::day($entry->id, $this->timezones->forCenter($entry->workCenterId));
+        $timezone = $this->timezones->forCenter($entry->workCenterId);
+        [$marks, $next] = PunchDay::day($entry->id, $timezone);
 
         return new WorkerDay(
             $this->centers->findActive($entry->workCenterId)->name ?? '',
@@ -41,6 +44,23 @@ final readonly class PunchWorkerDay implements WorkerDays
                 return ['type' => $mark->type->value, 'time' => $at->setTimezone($mark->timezone)->format('H:i'), 'at' => $at->getTimestampMs()];
             })->all()),
             array_map(fn (MarkType $type): string => $type->value, $next),
+            $timezone,
+            self::agreed($entry->id, CarbonImmutable::now($timezone)),
         );
+    }
+
+    /** @return array{start: string|null, minutes: int}|null the minutes agreed for the day and its start time, if RH set one */
+    private static function agreed(string $employeeId, CarbonImmutable $today): ?array
+    {
+        $schedule = ScheduleTimeline::of([$employeeId])->on($employeeId, $today);
+        $minutes = $schedule?->minutes_by_weekday[$today->isoWeekday()] ?? 0;
+
+        if ($minutes === 0) {
+            return null;
+        }
+
+        $start = $schedule->starts_by_weekday[$today->isoWeekday()] ?? null;
+
+        return ['start' => $start === null ? null : sprintf('%02d:%02d', intdiv($start, 60), $start % 60), 'minutes' => $minutes];
     }
 }
