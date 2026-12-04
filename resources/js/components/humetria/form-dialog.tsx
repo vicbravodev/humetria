@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { refused } from '@/lib/flash-toast';
 import type { ReactNode } from 'react';
 import DiscardChangesDialog from '@/components/humetria/discard-changes-dialog';
 import { Button } from '@/components/ui/button';
@@ -17,28 +18,7 @@ import type { RouteFormDefinition } from '@/wayfinder';
 
 type Errors = Partial<Record<string, string>>;
 
-/**
- * A dialog that holds one form (pantallas: Canalizacion, a dialog with its fields, Cancelar and the main action). It
- * closes when the server accepts the form, unless `keepOpen` shows what it gave back; the page behind keeps its scroll.
- * Closed with changes, it asks first.
- */
-export default function FormDialog({
-    open,
-    onOpenChange,
-    title,
-    description,
-    form,
-    submit,
-    tone = 'default',
-    wide = false,
-    blocked = false,
-    keepOpen = false,
-    cancel = 'Cancelar',
-    trigger,
-    onError,
-    onAccepted,
-    children,
-}: {
+type FormDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
@@ -61,7 +41,30 @@ export default function FormDialog({
     /** When the server accepts the form, before it closes: tells that closing apart from giving up. */
     onAccepted?: () => void;
     children: (errors: Errors) => ReactNode;
-}) {
+};
+
+/**
+ * A dialog that holds one form (pantallas: Canalizacion, a dialog with its fields, Cancelar and the main action). It
+ * closes when the server accepts the form, unless `keepOpen` shows what it gave back; the page behind keeps its scroll.
+ * Closed with changes, it asks first.
+ */
+export default function FormDialog({
+    open,
+    onOpenChange,
+    title,
+    description,
+    form,
+    submit,
+    tone = 'default',
+    wide = false,
+    blocked = false,
+    keepOpen = false,
+    cancel = 'Cancelar',
+    trigger,
+    onError,
+    onAccepted,
+    children,
+}: FormDialogProps) {
     const {
         form: formRef,
         asking,
@@ -90,7 +93,12 @@ export default function FormDialog({
                         {...form}
                         ref={formRef}
                         options={{ preserveScroll: true }}
-                        onSuccess={() => {
+                        onSuccess={(page) => {
+                            // Refused with its reason in a notice: stays open with what was written.
+                            if (refused(page.flash)) {
+                                return;
+                            }
+
                             // What the server accepted is no longer a change to lose: closing after it does not ask.
                             remember();
                             onAccepted?.();

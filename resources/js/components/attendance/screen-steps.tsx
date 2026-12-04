@@ -3,7 +3,7 @@ import StepNumber from '@/components/humetria/step-number';
 const STEPS = [
     {
         title: 'Abre el enlace en la tableta',
-        text: 'Cópialo y envíalo a la tableta, o escribe la dirección en su navegador.',
+        text: 'Con la cámara de la tableta lee su QR; sin cámara, escribe su código. No mandes el enlace por chat.',
     },
     {
         title: 'Déjala fija en la entrada',

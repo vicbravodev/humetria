@@ -55,6 +55,24 @@ describe('the page', function (): void {
             ->where('canManage', false));
     });
 
+    it('says whether the centers may change their rules, who may move it (the owner) and how many centers in use keep some (criterio 4.1, v0.13)', function (): void {
+        $plant = WorkCenter::factory()->for($this->tenant)->create();
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
+        // Neither one with nothing of its own, one in the field, nor an archived one.
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'mode' => CenterMode::Company]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'mode' => CenterMode::Field, 'require_qr_onsite' => false]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->archived()->create()->id, 'mode' => CenterMode::Company, 'out_of_zone' => OutOfZoneRule::AllowAndFlag]);
+
+        $this->actingAs($this->hr);
+        $this->get(route('tenant.attendance.policy.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('centerRules', ['allowed' => false, 'canChange' => false, 'centers' => 1]));
+
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Owner));
+        $this->get(route('tenant.attendance.policy.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('centerRules', ['allowed' => true, 'canChange' => true, 'centers' => 1]));
+    });
+
     it('counts the centers in use that mark in the field, not an archived one nor one of another company', function (): void {
         $this->actingAs($this->hr);
         $this->get(route('tenant.attendance.policy.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('fieldCenters', 0));

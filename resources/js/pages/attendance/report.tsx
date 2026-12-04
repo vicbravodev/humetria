@@ -1,14 +1,12 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { FileDown } from 'lucide-react';
+import { FileDown, Printer } from 'lucide-react';
 import ReportBody from '@/components/attendance/report-body';
 import ReportFilters from '@/components/attendance/report-filters';
 import ReportLegend from '@/components/attendance/report-legend';
 import PageHeader from '@/components/humetria/page-header';
-import PrintButton from '@/components/humetria/print-button';
 import { Button } from '@/components/ui/button';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { weekTitle } from '@/lib/attendance/week-text';
-import { index } from '@/routes/tenant/attendance';
 import type { AttendanceReportProps } from '@/types';
 
 /**
@@ -16,13 +14,9 @@ import type { AttendanceReportProps } from '@/types';
  * period's figures, the people page by page): every day of every person in one center and a period, to hand over.
  */
 export default function AttendanceReport(props: AttendanceReportProps) {
-    const { center, period, exportUrl, longPeriod } = props;
-    const tenantSlug = useTenantSlug();
+    const { center, period, exportUrl, printUrl, longPeriod } = props;
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
-            { title: 'Reporte para la autoridad' },
-        ],
+        breadcrumbs: attendanceTrail('Reporte para la autoridad'),
     });
 
     return (
@@ -38,13 +32,20 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                             : weekTitle(period.from, period.to)
                     }
                 >
+                    {/* The header's own row of actions wraps them on a phone: no row of ours that would not. */}
                     {exportUrl !== null && (
-                        <div className="flex gap-2.5 print:hidden">
-                            {longPeriod === null && (
-                                <PrintButton
-                                    variant="outline"
-                                    label="Imprimir el reporte"
-                                />
+                        <>
+                            {printUrl !== null && (
+                                <Button asChild variant="outline">
+                                    <a
+                                        href={printUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        <Printer aria-hidden />
+                                        Imprimir o guardar PDF
+                                    </a>
+                                </Button>
                             )}
                             <Button asChild>
                                 <a href={exportUrl} download>
@@ -52,7 +53,7 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                                     Descargar CSV
                                 </a>
                             </Button>
-                        </div>
+                        </>
                     )}
                 </PageHeader>
                 <ReportFilters

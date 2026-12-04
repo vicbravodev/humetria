@@ -1,3 +1,4 @@
+import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import ProgressBar from '@/components/humetria/progress-bar';
 import { scheduleRibbon } from '@/lib/attendance/schedule';
@@ -16,7 +17,12 @@ export default function SchedulePreview({
 }) {
     return (
         <div className="flex items-center gap-5 rounded-lg bg-muted p-4">
-            <WeekRibbon days={scheduleRibbon(minutes)} size="md" />
+            <WeekRibbon
+                days={scheduleRibbon(minutes)}
+                tips={ribbonTips(scheduleRibbon(minutes), 'pactadas')}
+                size="md"
+                labeled
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <p>
                     <span className="text-2xl leading-8 font-semibold tabular-nums">

@@ -440,6 +440,121 @@ it('sends to the setup while someone lacks a schedule, and puts attendance up to
     ]);
 });
 
+it('tells today and this week\'s overtime against the cap in counts, without making attendance wait on them nor changing where it sends', function (): void {
+    // Tuesday 1 December 2026 at 12:00 in Mexico City.
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $center = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    // A zone to mark in: without one the center keeps attendance pending (criterio v0.12, #240).
+    attendanceZoneIn($this->a, $center->id);
+    $people = Employee::factory()->count(4)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    $mark = fn (Employee $person, App\Modules\Attendance\Enums\MarkType $type, string $local) => App\Modules\Attendance\Models\AttendanceMark::factory()->create([
+        'tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $center->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+    ]);
+    foreach ($people as $person) {
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+    }
+    // Two have not arrived; one came at 08:40 and forgot to end yesterday; one worked 15 h 15 min on Monday: 7 h 15 min of overtime, near the 9 h of 2026.
+    $mark($people[2], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 07:00');
+    $mark($people[2], App\Modules\Attendance\Enums\MarkType::Start, '2026-12-01 08:40');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 06:00');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::End, '2026-11-30 21:15');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-12-01 08:00');
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. Esta semana 1 persona está cerca del tope semanal de horas extra.',
+        'link' => "/admin/{$this->a->slug}/attendance",
+    ]);
+
+    App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $people[0]->id]);
+    // Two hours more on Monday night: 9 h 15 min of overtime, over the cap.
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 21:30');
+    $mark($people[3], App\Modules\Attendance\Enums\MarkType::End, '2026-11-30 23:30');
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'pending',
+        'summary' => 'Hay 1 solicitud de corrección por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana.',
+        'link' => "/admin/{$this->a->slug}/attendance/corrections",
+    ]);
+});
+
+it('tells how many people work far from their schedule, without making attendance wait on it', function (): void {
+    // Wednesday 25 November 2026: the last 4 whole weeks run from Monday 26 October to Sunday 22 November.
+    $this->travelTo(CarbonImmutable::parse('2026-11-25 12:00', 'America/Mexico_City'));
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => WorkCenter::factory()->for($this->a)->create()->id]);
+    // A zone to mark in: without one the center keeps attendance pending (criterio v0.12, #240).
+    attendanceZoneIn($this->a, $person->work_center_id);
+    App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    // 7 h a day: an hour short of the schedule, and no limit of arts. 66 or 68 broken last week (9 h 30 min a day broke one, #240).
+    foreach (['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'] as $date) {
+        $start = CarbonImmutable::parse("{$date} 08:00", 'America/Mexico_City');
+        App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => App\Modules\Attendance\Enums\MarkType::Start, 'marked_at' => $start->utc()]);
+        App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => App\Modules\Attendance\Enums\MarkType::End, 'marked_at' => $start->addMinutes(420)->utc()]);
+    }
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'1 persona trabaja en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.',
+        'link' => "/admin/{$this->a->slug}/attendance",
+    ]);
+});
+
+it('tells how many centers mark by rules of their own, without making attendance wait on it (criterio 4.1, v0.13)', function (): void {
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => true]);
+    foreach (['Planta', 'Bodega'] as $name) {
+        $center = WorkCenter::factory()->for($this->a)->create(['name' => $name]);
+        attendanceZoneIn($this->a, $center->id);
+        App\Modules\Attendance\Models\AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'mode' => 'company', 'out_of_zone' => 'allow_and_flag']);
+    }
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'2 centros marcan con reglas propias de zona o de QR.',
+    ]);
+});
+
+it('tells how many people may also mark in another center, without making attendance wait on it (criterio 4.2)', function (): void {
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    [$plant, $office] = [WorkCenter::factory()->for($this->a)->create(['name' => 'Planta']), WorkCenter::factory()->for($this->a)->create(['name' => 'Oficinas'])];
+    attendanceZoneIn($this->a, $plant->id);
+    attendanceZoneIn($this->a, $office->id);
+    foreach (['Ana', 'Bob'] as $name) {
+        $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id, 'name' => $name]);
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+        App\Modules\Attendance\Models\AttendancePersonCenter::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $office->id]);
+    }
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance'))->toMatchArray([
+        'state' => 'up_to_date',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+            .'2 personas pueden marcar también en otro centro además del suyo.',
+    ]);
+});
+
+it('tells how many people have a badge for the center\'s tablet and how many marks were made there this week, without making attendance wait on it (criterio 4.2)', function (): void {
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $plant = WorkCenter::factory()->for($this->a)->create(['name' => 'Planta']);
+    attendanceZoneIn($this->a, $plant->id);
+    $kiosk = App\Modules\Attendance\Models\KioskDevice::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    $person = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id, 'name' => 'Ana']);
+    App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    $badge = App\Modules\WorkerAccess\Models\WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $plant->id, 'marked_at' => now(),
+        'method' => App\Modules\Attendance\Enums\MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id]);
+    workIn($this->a);
+
+    expect(overviewLine($this, 'attendance')['summary'])->toEndWith('1 persona tiene gafete para la tableta del centro; esta semana se hizo 1 marca en la tableta.');
+});
+
 describe('what Humi knew nothing of (M7)', function (): void {
     beforeEach(function (): void {
         // Wednesday 11 November 2026 in Mexico City: the last week that ended is the one of Monday 2 November.

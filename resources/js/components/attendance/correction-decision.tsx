@@ -1,96 +1,67 @@
-import { router, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Check, X } from 'lucide-react';
-import InputError from '@/components/humetria/input-error';
+import { useState } from 'react';
+import CorrectionRejectDialog from '@/components/attendance/correction-reject-dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { firstName, isBlocked } from '@/lib/attendance/correction-effects';
-import { correctionsQuery } from '@/lib/attendance/corrections';
-import { approve, index, reject } from '@/routes/tenant/attendance/corrections';
-import type { CorrectionDetail, CorrectionStatus } from '@/types';
+import { isBlocked } from '@/lib/attendance/correction-effects';
+import { approve } from '@/routes/tenant/attendance/corrections';
+import type { CorrectionDetail } from '@/types';
 
-/** The note and the two answers; the approval is held back while the server would refuse it. Resolved once, for good. */
+/**
+ * The decision at the foot of the request: nothing is asked before deciding. Approving is one click, held back while the
+ * server would refuse it; rejecting opens its dialog with the note the person reads. Resolved once, for good; the server
+ * then shows the next one waiting, or this one resolved when it was opened by its address.
+ */
 export default function CorrectionDecision({
     detail,
-    status,
-    q,
 }: {
     detail: CorrectionDetail;
-    status: CorrectionStatus;
-    q: string;
 }) {
     const tenantSlug = useTenantSlug();
-    const form = useForm({ note: '' });
-    const route = { tenant: tenantSlug, correction: detail.id };
-    // The server sends back to the page as it was; asking for this request again keeps how it ended in view.
-    const send = (action: typeof approve | typeof reject) =>
-        form.post(action.url(route), {
-            preserveScroll: true,
-            onSuccess: () =>
-                router.get(
-                    index.url(tenantSlug, {
-                        query: {
-                            ...correctionsQuery({ q, status }),
-                            request: detail.id,
-                        },
-                    }),
-                    {},
-                    { preserveScroll: true, preserveState: true },
-                ),
-        });
+    const form = useForm({});
+    const [rejecting, setRejecting] = useState(false);
 
     return (
-        <div className="flex flex-col gap-3.5 border-t pt-6">
-            <div className="grid gap-2">
-                <Label htmlFor="correction-note">
-                    Nota para {firstName(detail.person.name)}{' '}
-                    <span className="font-normal text-muted-foreground">
-                        (obligatoria si la rechazas)
-                    </span>
-                </Label>
-                <Textarea
-                    id="correction-note"
-                    name="note"
-                    rows={3}
-                    value={form.data.note}
-                    onChange={(event) =>
-                        form.setData('note', event.target.value)
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+            <p className="text-sm text-muted-foreground">
+                Se resuelve una sola vez. No se puede deshacer.
+            </p>
+            <div className="flex gap-2.5">
+                <Button
+                    id="reject-correction"
+                    type="button"
+                    variant="outline"
+                    disabled={form.processing}
+                    onClick={() => setRejecting(true)}
+                >
+                    <X aria-hidden />
+                    Rechazar
+                </Button>
+                <Button
+                    id="approve-correction"
+                    type="button"
+                    loading={form.processing}
+                    disabled={isBlocked(detail)}
+                    onClick={() =>
+                        form.post(
+                            approve.url({
+                                tenant: tenantSlug,
+                                correction: detail.id,
+                            }),
+                            { preserveScroll: true },
+                        )
                     }
-                    aria-invalid={
-                        form.errors.note === undefined ? undefined : true
-                    }
-                    placeholder="Por ejemplo: Aprobada. La próxima vez avise a su supervisor el mismo día."
-                />
-                <InputError message={form.errors.note} />
+                >
+                    <Check aria-hidden />
+                    Aprobar solicitud
+                </Button>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">
-                    Se resuelve una sola vez. No se puede deshacer.
-                </p>
-                <div className="flex gap-2.5">
-                    <Button
-                        id="reject-correction"
-                        type="button"
-                        variant="outline"
-                        disabled={form.processing}
-                        onClick={() => send(reject)}
-                    >
-                        <X aria-hidden />
-                        Rechazar
-                    </Button>
-                    <Button
-                        id="approve-correction"
-                        type="button"
-                        disabled={form.processing || isBlocked(detail)}
-                        onClick={() => send(approve)}
-                    >
-                        {form.processing ? <Spinner /> : <Check aria-hidden />}
-                        Aprobar corrección
-                    </Button>
-                </div>
-            </div>
+            <CorrectionRejectDialog
+                detail={detail}
+                open={rejecting}
+                onOpenChange={setRejecting}
+            />
         </div>
     );
 }

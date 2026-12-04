@@ -26,11 +26,11 @@ function posterSheetIsPaper(): string
 }
 
 /** The address under the QR breaks only between its parts, never in the middle of one, and fits its column. */
-function posterAddressIsWhole(): string
+function posterAddressIsWhole(string $slot = 'poster-address'): string
 {
-    return <<<'JS'
+    return str_replace('{slot}', $slot, <<<'JS'
         () => {
-            const address = document.querySelector('[data-slot="poster-address"]');
+            const address = document.querySelector('[data-slot="{slot}"]');
             const walker = document.createTreeWalker(address, NodeFilter.SHOW_TEXT);
             const characters = [];
 
@@ -47,9 +47,9 @@ function posterAddressIsWhole(): string
                 || current.top <= characters[index - 1].top + 1
                 || characters[index - 1].character === '/');
 
-            return breaksOnlyAfterSlash && address.scrollWidth <= address.clientWidth;
+            return breaksOnlyAfterSlash && address.scrollWidth <= address.clientWidth && getComputedStyle(address).wordBreak !== 'break-all';
         }
-        JS;
+        JS);
 }
 
 /** On paper only the sheet is left, at its real size, white, without the controls or the stage around it. */

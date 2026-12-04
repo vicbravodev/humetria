@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import PolicyFields from '@/components/attendance/policy-fields';
 import PolicyPreview from '@/components/attendance/policy-preview';
 import PolicySaveBar from '@/components/attendance/policy-save-bar';
@@ -14,43 +15,50 @@ import type { AttendancePolicy } from '@/types';
 export default function PolicyForm({
     policy,
     canManage,
+    children,
 }: {
     policy: AttendancePolicy;
     canManage: boolean;
+    /** What goes under the form in its column and saves on its own (the owner's «Los centros pueden cambiarla»). */
+    children?: ReactNode;
 }) {
     const tenantSlug = useTenantSlug();
     const { draft, change, discard, changes } = usePolicyDraft(policy);
 
     return (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <Form
-                {...update.form(tenantSlug)}
-                options={{ preserveScroll: true }}
-                noValidate
-            >
-                {({ processing, errors }) => (
-                    <fieldset
-                        disabled={!canManage}
-                        className="flex flex-col gap-8"
-                    >
-                        <legend className="sr-only">
-                            Política de asistencia
-                        </legend>
-                        <PolicyFields
-                            draft={draft}
-                            onChange={change}
-                            errors={errors}
-                        />
-                        {canManage && (
-                            <PolicySaveBar
-                                changes={changes}
-                                processing={processing}
-                                onDiscard={discard}
+        // Beside the form from 1280 px: beside the menu of a laptop its column would be too narrow for its choices.
+        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="flex min-w-0 flex-col gap-8">
+                <Form
+                    {...update.form(tenantSlug)}
+                    options={{ preserveScroll: true }}
+                    noValidate
+                >
+                    {({ processing, errors }) => (
+                        <fieldset
+                            disabled={!canManage}
+                            className="flex flex-col gap-8"
+                        >
+                            <legend className="sr-only">
+                                Política de asistencia
+                            </legend>
+                            <PolicyFields
+                                draft={draft}
+                                onChange={change}
+                                errors={errors}
                             />
-                        )}
-                    </fieldset>
-                )}
-            </Form>
+                            {canManage && (
+                                <PolicySaveBar
+                                    changes={changes}
+                                    processing={processing}
+                                    onDiscard={discard}
+                                />
+                            )}
+                        </fieldset>
+                    )}
+                </Form>
+                {children}
+            </div>
             <PolicyPreview policy={draft} />
         </div>
     );

@@ -19,5 +19,11 @@ final readonly class MarkContext
         public ?string $credentialId,
         /** Another center of the company whose code it was taken with: a trip, flagged, never a lateness. */
         public ?string $awayCenterId = null,
+        /** A center enabled for the person where it was taken (criterio 4.2): «De visita», read at the base center's zone. */
+        public ?string $visitCenterId = null,
+        /** The badge and PIN that signed it at the center's tablet (criterio 4.2), instead of a key. */
+        public ?string $badgeId = null,
+        /** The screen of the tablet it was made at: the place, with no position (criterio 3.4). */
+        public ?string $kioskId = null,
     ) {}
 }

@@ -21,7 +21,10 @@ export default function HumiPage({
     const [fresh, setFresh] = useState(0);
 
     return (
-        <div className="flex flex-col lg:h-[calc(100svh-5rem-2px)] lg:flex-row">
+        <div
+            data-slot="humi-page"
+            className="flex flex-col lg:h-[calc(100svh-5rem-2px)] lg:flex-row"
+        >
             <div className="flex flex-col border-b px-4 py-5 lg:w-[300px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
                 <HumiHistory
                     slug={slug}

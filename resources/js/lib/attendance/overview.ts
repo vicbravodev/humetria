@@ -1,5 +1,4 @@
 import type { RibbonDay } from '@/lib/attendance/week-ribbon';
-import type { BarPart } from '@/lib/bar-part';
 import { duration } from '@/lib/attendance/week-text';
 
 export type OverviewFilters = {
@@ -75,52 +74,6 @@ export function hoursSplit(
     };
 }
 
-/** The hours of the week for its bar: ordinary, extra and, when somebody worked one, rest days. */
-export function weekHoursParts(hours: {
-    ordinaryMinutes: number;
-    overtimeMinutes: number;
-    restDayMinutes: number;
-}): BarPart[] {
-    const part = (name: string, value: number, tone: string): BarPart => ({
-        name,
-        value,
-        tone,
-        shown: duration(value),
-    });
-
-    return [
-        part('Ordinarias', hours.ordinaryMinutes, 'bg-primary'),
-        part('Extra', hours.overtimeMinutes, 'bg-risk-medio'),
-        ...(hours.restDayMinutes === 0
-            ? []
-            : [part('En descanso', hours.restDayMinutes, 'bg-chart-4')]),
-    ];
-}
-
-/** How the week was answered, for its bar; whoever was away had none to answer and shows only when there is somebody. */
-export function weekAnswerParts(counts: {
-    confirmed: number;
-    disputed: number;
-    pending: number;
-    away: number;
-}): BarPart[] {
-    const part = (name: string, value: number, tone: string): BarPart => ({
-        name,
-        value,
-        tone,
-        shown: `${value}`,
-    });
-
-    return [
-        part('Confirmadas', counts.confirmed, 'bg-primary'),
-        part('Objetadas', counts.disputed, 'bg-risk-alto'),
-        part('Sin confirmar', counts.pending, 'bg-risk-medio'),
-        ...(counts.away === 0
-            ? []
-            : [part('Ausentes', counts.away, 'bg-muted-foreground')]),
-    ];
-}
-
 export type WeekBadge = {
     label: string;
     variant: 'success' | 'destructive' | 'warning' | 'secondary';
@@ -172,4 +125,31 @@ export function absentNote(absentDays: readonly number[]): string | null {
     }
 
     return `Ausente ${absentDays.length} ${absentDays.length === 1 ? 'día' : 'días'}`;
+}
+
+const SHORT_MONTHS = [
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
+];
+
+/** «Semana del 16 al 22 de nov», «Semana del 30 de nov al 6 de dic», from its Monday (Y-m-d), read as a calendar date. */
+export function weekLinkLabel(monday: string): string {
+    const [year = 0, month = 1, day = 1] = monday.split('-').map(Number);
+    const from = new Date(Date.UTC(year, month - 1, day));
+    const to = new Date(Date.UTC(year, month - 1, day + 6));
+    const name = (date: Date): string => SHORT_MONTHS[date.getUTCMonth()] ?? '';
+
+    return from.getUTCMonth() === to.getUTCMonth()
+        ? `Semana del ${from.getUTCDate()} al ${to.getUTCDate()} de ${name(to)}`
+        : `Semana del ${from.getUTCDate()} de ${name(from)} al ${to.getUTCDate()} de ${name(to)}`;
 }

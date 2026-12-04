@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\AttendancePages;
@@ -44,8 +45,8 @@ it('shows RH the centers in use, their people, zones and screens, and how they m
         ->where('requiresQr', true)
         ->where('centers.total', 2)
         ->where('centers.per_page', 25)
-        ->where('centers.data.0', ['id' => $this->office->id, 'name' => 'Oficinas', 'people' => 2, 'zones' => 0, 'screens' => 0, 'mode' => 'company'])
-        ->where('centers.data.1', ['id' => $this->plant->id, 'name' => 'Planta Norte', 'people' => 2, 'zones' => 1, 'screens' => 0, 'mode' => 'company']));
+        ->where('centers.data.0', ['id' => $this->office->id, 'name' => 'Oficinas', 'people' => 2, 'zones' => 0, 'screens' => 0, 'mode' => 'company', 'requiresQr' => true, 'ownRules' => 0])
+        ->where('centers.data.1', ['id' => $this->plant->id, 'name' => 'Planta Norte', 'people' => 2, 'zones' => 1, 'screens' => 0, 'mode' => 'company', 'requiresQr' => true, 'ownRules' => 0]));
 
     expect($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain('longitude');
 });
@@ -67,6 +68,23 @@ it('says which centers mark in the field', function (): void {
     $this->get(centersUrl())->assertInertia(fn (AssertableInertia $page) => $page
         ->where('centers.data.0.mode', 'field')
         ->where('centers.data.1.mode', 'company'));
+});
+
+it('says how many rules of its own each center applies and whether its rules ask for the QR (criterio 4.1, v0.13)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'company', 'require_qr_onsite' => false, 'out_of_zone' => 'allow_and_flag']);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'mode' => 'field', 'require_qr_onsite' => false]);
+    $this->actingAs($this->hr);
+
+    $this->get(centersUrl())->assertInertia(fn (AssertableInertia $page) => $page
+        // In the field none applies.
+        ->where('centers.data.0.ownRules', 0)
+        ->where('centers.data.1.ownRules', 2)->where('centers.data.1.requiresQr', false));
+
+    AttendancePolicy::query()->update(['centers_may_override' => false]);
+
+    $this->get(centersUrl())->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('centers.data.1.ownRules', 0)->where('centers.data.1.requiresQr', true));
 });
 
 it('pages the centers 25 at a time', function (): void {

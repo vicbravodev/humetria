@@ -7,17 +7,23 @@ import {
     Users,
 } from 'lucide-react';
 import CenterMode from '@/components/attendance/center-mode';
+import CenterRules from '@/components/attendance/center-rules';
 import CenterScreens from '@/components/attendance/center-screens';
+import CenterVisitors from '@/components/attendance/center-visitors';
 import CenterZones from '@/components/attendance/center-zones';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
 import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
 import { centerState } from '@/lib/attendance/center-state';
-import { centers, index } from '@/routes/tenant/attendance';
+import { centers } from '@/routes/tenant/attendance';
 import type { AttendanceCenterPageProps } from '@/types';
 
-/** A center of the registro (pantalla Eval-Activa: header with its facts, then its parts): its zones and its QR screens. */
+/**
+ * A center of the registro (header with its facts, then its parts): its zones and their map across the page, and below
+ * them how its people mark beside its QR screens (one over the other when narrow).
+ */
 export default function AttendanceCenter({
     center,
     centerAddress,
@@ -25,12 +31,14 @@ export default function AttendanceCenter({
     people,
     zones,
     kiosks,
+    visitors,
     canManage,
     qrSeconds,
     requiresQr,
     screens,
     tolerance,
     mode,
+    rules,
 }: AttendanceCenterPageProps) {
     const tenantSlug = useTenantSlug();
     const state = centerState(
@@ -38,11 +46,10 @@ export default function AttendanceCenter({
         requiresQr,
     );
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Asistencia', href: index(tenantSlug) },
+        breadcrumbs: attendanceTrail(
             { title: 'Centros y zonas', href: centers(tenantSlug) },
-            { title: center.name },
-        ],
+            center.name,
+        ),
     });
 
     return (
@@ -82,11 +89,7 @@ export default function AttendanceCenter({
                     ]}
                 />
                 {!canManage && <ReadOnlyNotice />}
-                <CenterMode
-                    centerId={center.id}
-                    mode={mode}
-                    canManage={canManage}
-                />
+                <CenterVisitors visitors={visitors} />
                 <CenterZones
                     zones={zones}
                     centerId={center.id}
@@ -94,6 +97,20 @@ export default function AttendanceCenter({
                     canManage={canManage}
                     tolerance={tolerance}
                 />
+                {/* One under another across the page: the short card of the rules beside the tall one of the screens left a hole. */}
+                <CenterMode
+                    centerId={center.id}
+                    mode={mode}
+                    canManage={canManage}
+                >
+                    <CenterRules
+                        centerId={center.id}
+                        rules={rules}
+                        mode={mode}
+                        zones={zones.total}
+                        canManage={canManage}
+                    />
+                </CenterMode>
                 <CenterScreens
                     kiosks={kiosks}
                     centerId={center.id}

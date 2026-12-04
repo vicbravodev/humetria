@@ -34,7 +34,9 @@ export default function ResolveDisputeSheet({
             submit="Resolver objeción"
             trigger={
                 <SheetTrigger asChild>
-                    <Button size="sm">Resolver</Button>
+                    <Button size="sm" variant="outline">
+                        Resolver
+                    </Button>
                 </SheetTrigger>
             }
         >

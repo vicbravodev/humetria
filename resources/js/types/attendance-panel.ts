@@ -4,8 +4,30 @@ import type { Paginated } from './demos';
 /** How the people of a center mark: as the company's policy says, or in the field, from their phone wherever they are. */
 export type CenterMarkMode = 'company' | 'field';
 
-/** A center of the overview with how its people mark. */
-export type ModedCenter = OverviewCenter & { mode: CenterMarkMode };
+/**
+ * A center of the overview with how its people mark: whether its rules ask for the QR (its own over the company's) and how
+ * many rules of its own it applies (criterio 4.1).
+ */
+export type ModedCenter = OverviewCenter & {
+    mode: CenterMarkMode;
+    requiresQr: boolean;
+    ownRules: number;
+};
+
+/** One rule a center may keep of its own (criterio 4.1): its own value, null to inherit, beside the company's. */
+export type CenterRule =
+    | { key: 'out_of_zone'; own: OutOfZone | null; company: OutOfZone }
+    | {
+          key: 'require_qr_onsite' | 'require_qr_breaks';
+          own: boolean | null;
+          company: boolean;
+      };
+
+/** A center's rules and whether the company lets them apply («Los centros pueden cambiarla»). */
+export type CenterRules = { allowed: boolean; items: CenterRule[] };
+
+/** What happens to a mark outside every zone. */
+export type OutOfZone = 'block' | 'allow_and_flag';
 
 /** The centers in use, a page at a time, and whether the policy asks for the QR: what a center lacks depends on it. */
 export type AttendanceCentersPageProps = {
@@ -16,11 +38,12 @@ export type AttendanceCentersPageProps = {
 /** A center of the registro with how its people mark. */
 export type AttendanceCenterPageProps = AttendanceCenterProps & {
     mode: CenterMarkMode;
+    rules: CenterRules;
 };
 
 /** The company's policy of the registro, as saved or the defaults it starts with. */
 export type AttendancePolicy = {
-    outOfZone: 'block' | 'allow_and_flag';
+    outOfZone: OutOfZone;
     maxAccuracyM: number;
     /** The QR is obligatory on the start and the end of the day. */
     requireQrOnsite: boolean;
@@ -39,10 +62,12 @@ export type AttendancePolicyProps = {
     canManage: boolean;
     /** The centers in use that mark in the field instead of by this policy. */
     fieldCenters: number;
+    /** «Los centros pueden cambiarla»: on or off, whether whoever reads may move it (the owner), and the centers keeping a rule of their own. */
+    centerRules: { allowed: boolean; canChange: boolean; centers: number };
 };
 
 /** The tabs of the schedules page: everyone, with an agreed schedule, and without one. */
-export type ScheduleView = 'all' | 'scheduled' | 'unscheduled';
+export type ScheduleView = 'all' | 'scheduled' | 'unscheduled' | 'drifted';
 
 /** Minutes agreed by ISO weekday, «1» Monday to «7» Sunday; 0 is a rest day. */
 export type WeekMinutes = Partial<Record<string, number>>;
@@ -77,6 +102,17 @@ export type SchedulePerson = {
     upcoming: WorkSchedule[];
     /** The ones that already ended, the newest first. */
     history: WorkSchedule[];
+    /** On «Desfasados»: how far from their schedule they work, averaged over the last 4 weeks (ScheduleDrift). */
+    drift?: ScheduleDrift | null;
+};
+
+/** The average day of the last 4 weeks against the one agreed, in minutes, over the `days` measured. */
+export type ScheduleDrift = {
+    days: number;
+    planned: number;
+    worked: number;
+    /** Worked minus planned: above 0 works more than agreed. */
+    difference: number;
 };
 
 /**
@@ -94,6 +130,8 @@ export type AttendanceSchedulesProps = {
     center: { id: string; name: string } | null;
     filters: { q: string; status: ScheduleView };
     counts: Record<ScheduleView, number>;
+    /** How many people with a schedule work each weekday, Monday first: whom to expect. */
+    coverage: number[];
     weeklyMaximum: WeeklyMaximum;
     /** Today in the company's calendar (Y-m-d): where a new schedule starts unless RH picks another day. */
     today: string;

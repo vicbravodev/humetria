@@ -31,6 +31,7 @@ final class PageFrame
         'results/portal-support', // @pest-mutate-ignore: RemoveArrayItem
         'results/shared-report', // @pest-mutate-ignore: RemoveArrayItem
         'attendance/kiosk', // @pest-mutate-ignore: RemoveArrayItem
+        'attendance/kiosk-code', // @pest-mutate-ignore: RemoveArrayItem
         'attendance/punch', // @pest-mutate-ignore: RemoveArrayItem
         'attendance/week', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/enter', // @pest-mutate-ignore: RemoveArrayItem

@@ -1,4 +1,4 @@
-import { QRCanvas, frameLoop, rearCamera } from 'qr/dom.js';
+import { QRCanvas, frameLoop, rearCamera, selfieCamera } from 'qr/dom.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cameraFailure, firstText, punchCode } from '@/lib/pwa/qr-scan';
 import type { ScanStatus } from '@/lib/pwa/qr-scan';
@@ -6,15 +6,24 @@ import { quietWatch } from '@/lib/pwa/quiet-watch';
 
 export type { ScanStatus };
 
+/** Which camera reads: the phone's rear one, or the one of a tablet on the wall that faces the person. */
+type Facing = 'rear' | 'selfie';
+
+/** What a text read is: a code to hand over, or why it is not one. */
+type Read = { code: string } | 'other-company' | 'unrecognized';
+
 /**
  * Opens the rear camera on `video` and reads a frame at a time (never two at once) until stopped. Gives what stops it: the
  * loop, the camera (its indicator goes off) and anything still waiting for a frame.
  */
 async function openCamera(
     video: HTMLVideoElement,
+    facing: Facing,
     onText: (text: string) => void,
 ): Promise<() => void> {
-    const camera = await rearCamera(video);
+    const camera = await (facing === 'selfie'
+        ? selfieCamera(video)
+        : rearCamera(video));
     const canvas = new QRCanvas();
     let live = true;
     let busy = false;
@@ -49,7 +58,8 @@ async function openCamera(
 }
 
 /**
- * Reads the QR of the screen of the person's center with the phone's camera, inside the page. The code of this company's
+ * Reads the QR of the screen of the person's center with the phone's camera, inside the page (or, with `facing` and `read`,
+ * another code with another camera: the badge at the center's tablet). The code of this company's
  * Marcar address goes to `onCode` and the camera is turned off at once; one of another company is said (`other-company`)
  * and the reading goes on. The camera never outlives the screen: stopping, leaving the page, hiding it or unmounting
  * turns it off.
@@ -57,9 +67,13 @@ async function openCamera(
 export function useQrScanner({
     slug,
     onCode,
+    facing = 'rear',
+    read: readText,
 }: {
     slug: string;
     onCode: (code: string) => void;
+    facing?: Facing;
+    read?: (text: string) => Read;
 }) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const release = useRef<() => void>(() => undefined);
@@ -105,11 +119,10 @@ export function useQrScanner({
         setStatus('opening');
 
         try {
-            const off = await openCamera(video, (text) => {
-                const read = punchCode(text, {
-                    origin: location.origin,
-                    slug,
-                });
+            const off = await openCamera(video, facing, (text) => {
+                const read =
+                    readText?.(text) ??
+                    punchCode(text, { origin: location.origin, slug });
 
                 quiet.current.clear();
 
@@ -139,7 +152,7 @@ export function useQrScanner({
                 );
             }
         }
-    }, [slug, stop]);
+    }, [slug, stop, facing, readText]);
 
     useEffect(() => {
         const hidden = () => {

@@ -458,6 +458,8 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Pantalla de error o bloqueo | `StatusMessage` | 403, 404, enlace vencido, sin acceso. |
 | Un envío que no llegó | `SaveError` | Qué pasó, que nada se perdió y «Reintentar». Con `formal`, de «usted», en las páginas públicas (encuesta, postulación). |
 | Un ajuste | `SettingRow` | Ícono en cuadro suave, nombre con estado, una frase y su acción a la derecha. |
+| Un ajuste que se hereda | `SettingOverride` | Un ajuste que una parte puede tener propio sobre el todo (las reglas de un centro sobre la política de la empresa): nombre con su origen (heredado, propio o bloqueado), el valor que rige, una frase (lo que dice el todo, o por qué está bloqueado) y su control a la derecha; filas una bajo otra con divisor (ver `componentes/SettingOverride.md`). |
+| Un PIN en una tableta compartida | `PinPad` | Seis números en la tableta del centro: casillas de `ui/input-otp` con un punto por número, nunca el número, y un teclado propio de teclas grandes («Borrar», «Cancelar»); sigue solo al sexto número y nada se guarda (ver `componentes/PinPad.md`). |
 | Elegir de una lista corta | `OptionCardGroup` (tarjetas de un formulario del servidor, radio o casilla, con `name`), `OptionCard` (una tarjeta suelta), `ChoiceField` (tarjetas controladas), `OptionRows` (filas de 52 px de un flujo), `PillChoice` (Sí / No en fila) | Las cinco toman su aspecto de `lib/option-card.ts`; no se rehace el estilo de tarjeta elegida: se usa una de estas (`DesignSystemReuseTest`). Una opción que abre campos mientras está elegida o que lleva una acción al lado («Quitar») es `OptionCard` con `body` o `trailing`: la tarjeta es una caja y ningún control queda dentro de la etiqueta (un beneficio del escenario de compensación). |
 | Elegir de una lista larga | `Combobox` (con `serverSource` si crece) | |
 | Lo que se eligió | `ChosenChip` | Cada cosa elegida en un campo (un centro, una persona, un nivel) o que un grupo contiene, como ficha `accent` de 32 px en una lista: lo que va antes (las iniciales, un ícono), el nombre en `caption` y «Quitar» de 24 px con área de 44 (`touch-hit`). Ninguna ficha se arma a mano (`DesignSystemReuseTest`). |
@@ -469,9 +471,12 @@ Las pantallas completas son las de la app (las maquetas de `pantallas/` se retir
 | Persona o empresa sin foto | `Initials` | Personas redondas, empresas cuadradas. |
 | Riesgo | `RiskLevel` | Siempre; nunca un `Badge` de color. |
 | Resultados | `LevelBar`, `LevelLegend`, `ShareMeter`, `BarMeter`, `ProtectedCell` | Ver «Resultados» abajo. |
-| Gráficas de cifras | `BarMeter`, `ColumnChart`, `WaterfallChart`, `WeekRibbon` | En el jade de las gráficas, con su valor escrito. |
+| Gráficas de cifras | `BarMeter`, `ColumnChart`, `WaterfallChart`, `WeekRibbon` | En el jade de las gráficas, con su valor escrito. `WeekRibbon` con `tips` dice cada día al enfocarlo (ver `componentes/WeekRibbon.md`). |
+| Un día de asistencia en una fila | `DayTrack` (`components/attendance/`) | Tramos y marcas sobre un eje de horas compartido, cada forma con su significado y un tooltip; desde `lg`, con «Cómo leer la línea del día» plegada debajo (ver `componentes/DayTrack.md`). |
+| La evidencia de las marcas | `EvidenceTally` (el resumen de un día: «Código 3 de 4») y `MarkEvidenceTable` (cada marca, al abrir el día) | Palabras e ícono; el tono advierte solo lo que no cumplió lo que se pedía (ver `componentes/EvidenceTally.md` y `componentes/MarkEvidenceTable.md`). |
 | Ícono de una herramienta | `ToolIcon` | El mismo dibujo dondequiera que se nombre la herramienta. |
 | Imprimir | `PrintButton` (con `href`), `PosterPage`, `PosterCompany`, `PrintLetterhead` (`components/`); en el servidor `x-print.document`, `x-print.certificate`, `x-print.poster` | Ver «Documentos impresos». |
+| Una dirección para escribir a mano | `SlashAddress` | Sin el esquema y en mono; solo se parte después de una diagonal, nunca a media palabra (el cartel y la tableta del QR). |
 
 ### Documentos impresos
 
@@ -479,10 +484,12 @@ Lo que sale a papel (expedientes, constancias, reglamento, informe 7.7, reporte 
 constancia de vacaciones, expediente de una queja, evidencia del canal y carteles) no se imprime desde la pantalla: tiene su
 página impresa propia, una vista Blade en `GET …/print` del mismo permiso que la pantalla, que se abre en otra pestaña y
 siempre lleva todo (lo que en pantalla se pliega va abierto, las gráficas en SVG). Marca blanca: la de la empresa, y Humetría
-solo como «Hecho con Humetría».
+solo como «Hecho con Humetría». El reporte de Asistencia para la autoridad (del centro o de una persona) tiene la suya propia,
+carta horizontal con la línea de cada día (`attendance/report-print`), fuera de `x-print.document` pero con las mismas reglas
+y su folio `AST-…` de `PrintedDocument`.
 
 - **`PrintButton`**: con `href` es un enlace a la página impresa (`target="_blank"`), con el ícono y el mismo texto; sin
-  `href` llama a `window.print()` (solo lo usa el reporte de asistencia, que se imprime desde su pantalla). Se oculta al imprimir.
+  `href` llama a `window.print()` (solo lo usa el gafete recién emitido de Asistencia, que se imprime desde su diálogo). Se oculta al imprimir.
 - **`x-print.document`** (`resources/views/components/print/document.blade.php`): la hoja de todo documento impreso. Carta
   vertical (`landscape` la pone horizontal), encabezado con el logo de la empresa, empresa y asunto, título y subtítulo; a la
   derecha el folio, cuándo se generó y quién (`generatedBy`, nulo si no hay cuenta). En los márgenes, la línea corrida (empresa ·

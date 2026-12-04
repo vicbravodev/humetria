@@ -32,7 +32,7 @@ const EMPTY: Record<OverviewView, { title: string; text: string }> = {
     },
     away: {
         title: 'Nadie ausente toda la semana',
-        text: 'Aquí aparece quien estuvo de vacaciones o con permiso y no marcó: no tiene semana que confirmar.',
+        text: 'Quien estuvo de vacaciones o con permiso sin marcar nada aparece aquí: no tiene semana que responder.',
     },
     at_risk: {
         title: 'Ninguna semana en riesgo',
@@ -47,12 +47,14 @@ export default function PeopleWeeksTable({
     searching,
     over,
     canManage,
+    weekStart,
 }: {
     people: Paginated<OverviewPerson>;
     status: OverviewView;
     searching: boolean;
     over: boolean;
     canManage: boolean;
+    weekStart: string;
 }) {
     if (people.total === 0) {
         return (
@@ -70,16 +72,13 @@ export default function PeopleWeeksTable({
 
     return (
         <>
-            <StackedTable wide>
+            <StackedTable below="xl">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Persona</TableHead>
                         <TableHead>Su semana</TableHead>
                         <TableHead>Avisos</TableHead>
                         <TableHead>Respuesta</TableHead>
-                        <TableHead className="text-right">
-                            Siguiente paso
-                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -89,6 +88,7 @@ export default function PeopleWeeksTable({
                             person={person}
                             over={over}
                             canManage={canManage}
+                            weekStart={weekStart}
                         />
                     ))}
                 </TableBody>

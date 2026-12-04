@@ -1,91 +1,69 @@
-import CorrectionAsk from '@/components/attendance/correction-ask';
+import CorrectionBlocks from '@/components/attendance/correction-blocks';
+import CorrectionConsequences from '@/components/attendance/correction-consequences';
 import CorrectionDecision from '@/components/attendance/correction-decision';
+import CorrectionHeading from '@/components/attendance/correction-heading';
 import CorrectionResolved from '@/components/attendance/correction-resolved';
-import DayTimeline from '@/components/attendance/day-timeline';
-import EffectList from '@/components/attendance/effect-list';
-import Initials from '@/components/humetria/initials';
-import { approveLines, rejectLines } from '@/lib/attendance/correction-effects';
-import { markName } from '@/lib/attendance/next-step';
-import { waitingFor } from '@/lib/attendance/corrections';
-import type { CorrectionDetail as Detail, CorrectionStatus } from '@/types';
+import CorrectionSupport from '@/components/attendance/correction-support';
+import DayCompare from '@/components/attendance/day-compare';
+import type { QueuePlace } from '@/lib/attendance/correction-queue';
+import type { CorrectionDetail as Detail } from '@/types';
 
 /**
- * The request in view (board A3): who asks what, that day in the record, what approving and rejecting would do, and the
- * decision, or how it ended. The effects come from the server before RH decides.
+ * The request in view (board Corrección): who asks what of which day, the three blocks (what the record says, what is asked,
+ * what approving does), that day before and after on one scale, what backs it, what approving and rejecting would do, and the decision;
+ * or how it ended. The effects come from the server before RH decides.
  */
 export default function CorrectionDetail({
     detail,
     canResolve,
     pending,
-    status,
-    q,
+    place,
 }: {
     detail: Detail;
     canResolve: boolean;
     pending: number;
-    status: CorrectionStatus;
-    q: string;
+    place: QueuePlace;
 }) {
-    const adds = detail.previousAt === null;
     const open = detail.status === 'pending';
 
     return (
         <section
             id="correction-detail"
             aria-label="Detalle de la solicitud"
-            className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-6"
+            className="@container flex min-w-0 scroll-mt-4 flex-col gap-6 card p-6"
         >
-            <div className="flex items-center gap-3.5">
-                <Initials name={detail.person.name} />
-                <div className="flex min-w-0 flex-col">
-                    <h2 className="text-h3 text-balance">
-                        {detail.person.name} pide{' '}
-                        {adds ? 'agregar' : 'corregir'} su{' '}
-                        {markName(detail.type).toLowerCase()}
-                    </h2>
-                    <span className="text-sm text-muted-foreground">
-                        {detail.person.jobTitle} · Espera desde{' '}
-                        {waitingFor(detail.ageDays)}
-                    </span>
-                </div>
-            </div>
-            <CorrectionAsk detail={detail} />
+            <CorrectionHeading detail={detail} place={place} />
+            <CorrectionBlocks detail={detail} />
             {detail.day !== null && (
-                <section className="flex flex-col gap-3">
-                    <h3 className="text-card-title">Ese día en el registro</h3>
-                    <DayTimeline day={detail.day} />
-                </section>
+                <DayCompare day={detail.day} previousAt={detail.previousAt} />
+            )}
+            {open && detail.support !== null && detail.day !== null && (
+                <CorrectionSupport
+                    support={detail.support}
+                    type={detail.type}
+                    date={detail.day.date}
+                />
             )}
             {open && (
-                <>
-                    <section className="flex flex-col gap-3">
-                        <h3 className="text-card-title">Si la apruebas</h3>
-                        <EffectList lines={approveLines(detail, canResolve)} />
-                    </section>
-                    <section className="flex flex-col gap-3">
-                        <h3 className="text-card-title">Si la rechazas</h3>
-                        <ul className="flex flex-col gap-1.5 text-muted-foreground">
-                            {rejectLines(detail).map((line) => (
-                                <li key={line}>{line}</li>
-                            ))}
-                        </ul>
-                    </section>
-                    {canResolve ? (
-                        <CorrectionDecision
-                            key={detail.id}
-                            detail={detail}
-                            status={status}
-                            q={q}
-                        />
-                    ) : (
-                        <p className="border-t pt-5 text-sm text-muted-foreground">
-                            Solo el dueño y RH resuelven las solicitudes.
-                        </p>
-                    )}
-                </>
+                <CorrectionConsequences
+                    detail={detail}
+                    canResolve={canResolve}
+                />
             )}
+            {open &&
+                (canResolve ? (
+                    <CorrectionDecision key={detail.id} detail={detail} />
+                ) : (
+                    <p className="border-t pt-5 text-sm text-muted-foreground">
+                        Solo el dueño y RH resuelven las solicitudes.
+                    </p>
+                ))}
             {!open && (
-                <CorrectionResolved detail={detail} pending={pending} q={q} />
+                <CorrectionResolved
+                    detail={detail}
+                    pending={pending}
+                    q={place.q}
+                />
             )}
         </section>
     );

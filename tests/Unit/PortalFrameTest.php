@@ -91,3 +91,17 @@ it('keeps the frame of Marcar with no network free of Inertia', function (): voi
     expect((string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/attendance/offline-frame.tsx'))
         ->not->toContain('@inertiajs/react');
 });
+
+/*
+ * The installed app's status bar takes the page's own background (`theme-color` in app.blade.php), and iOS lays a soft blur
+ * over the first pixels under it. A header with its own, lighter surface (`bg-card`) makes a two-tone band there that reads as
+ * a blur over «Atrás» and the logo: the header takes the page's background, like the status bar, and keeps only its border.
+ */
+it('paints the portal header with the page background, the same as the status bar', function (): void {
+    $frame = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/components/person-frame.tsx');
+
+    preg_match('#<header className="([^"]*)"#', $frame, $header);
+
+    expect($header[1] ?? '')->toContain('bg-background')
+        ->and($header[1] ?? '')->not->toContain('bg-card');
+});

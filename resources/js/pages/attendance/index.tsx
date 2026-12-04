@@ -1,27 +1,28 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import AttentionList from '@/components/attendance/attention-list';
 import OverviewEmpty from '@/components/attendance/overview-empty';
+import OverviewPeriod from '@/components/attendance/overview-period';
 import PeopleWeeks from '@/components/attendance/people-weeks';
-import SetupBanner from '@/components/attendance/setup-banner';
-import WeekPanel from '@/components/attendance/week-panel';
 import WeekSwitch from '@/components/attendance/week-switch';
 import PageHeader from '@/components/humetria/page-header';
 import { Badge } from '@/components/ui/badge';
+import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { attendanceTrail } from '@/lib/attendance/trail';
+import { overviewQuery } from '@/lib/attendance/overview';
 import { weekTitle } from '@/lib/attendance/week-text';
+import { index } from '@/routes/tenant/attendance';
 import type { AttendanceOverviewProps } from '@/types';
 
 /**
- * RH's overview of the registro de jornada (board A1 of the Asistencia redesign): first what needs RH, then the week
- * of the company, or of one center, person by person. The centers and their zones have their own page (Centros y zonas).
- * While the registro is not ready, a line takes RH to the puesta en marcha.
+ * RH's overview of the registro de jornada (board Resumen of the Asistencia redesign): the three figures of today or of the week, what
+ * needs RH (the puesta en marcha among it, while the registro is not ready), then the week of the company, or of one
+ * center, person by person. The centers and their zones have their own page (Centros y zonas).
  */
 export default function AttendanceIndex(props: AttendanceOverviewProps) {
     const { week, center, counts, hasCenters } = props;
+    const tenantSlug = useTenantSlug();
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Registro de jornada' },
-            { title: 'Asistencia' },
-        ],
+        breadcrumbs: attendanceTrail('Resumen'),
     });
     const empty = counts.all === 0;
 
@@ -41,21 +42,23 @@ export default function AttendanceIndex(props: AttendanceOverviewProps) {
                 >
                     <WeekSwitch
                         week={week}
-                        filters={{ ...props.filters, center: center?.id ?? '' }}
+                        to={(start) =>
+                            index(tenantSlug, {
+                                query: overviewQuery({
+                                    ...props.filters,
+                                    center: center?.id ?? '',
+                                    week: start,
+                                }),
+                            })
+                        }
                     />
                 </PageHeader>
                 {empty ? (
                     <OverviewEmpty hasCenters={hasCenters} />
                 ) : (
                     <>
-                        {/* The puesta en marcha and what needs RH share the column beside the week: no hole under either. */}
-                        <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_340px]">
-                            <div className="flex min-w-0 flex-col gap-6">
-                                <SetupBanner setup={props.setup} />
-                                <AttentionList {...props} />
-                            </div>
-                            <WeekPanel {...props} />
-                        </div>
+                        <OverviewPeriod {...props} />
+                        <AttentionList {...props} />
                         <PeopleWeeks {...props} />
                     </>
                 )}

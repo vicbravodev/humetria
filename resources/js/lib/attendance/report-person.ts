@@ -52,6 +52,37 @@ export function personRibbon(days: readonly ReportDay[]): RibbonDay[] | null {
     });
 }
 
+/** A day of vacations or a leave with nothing marked nor corrected in it: only why the person did not mark (criterio 6.1). */
+export const onlyAway = (day: ReportDay): boolean =>
+    (day.absence ?? null) !== null &&
+    (day.marks ?? []).length === 0 &&
+    day.corrections.length === 0;
+
+const days = (count: number): string =>
+    `${count} ${count === 1 ? 'día' : 'días'}`;
+
+/** «3 días · 2 de vacaciones · 1 de permiso»: the days with a record, and apart the days away with nothing marked. */
+export function personDays(all: readonly ReportDay[]): string {
+    const worked = all.filter((day) => !onlyAway(day)).length;
+    const away = (absence: string, words: string) => ({
+        count: all.filter((day) => onlyAway(day) && day.absence === absence)
+            .length,
+        words,
+    });
+    const parts: string[] = worked > 0 ? [days(worked)] : [];
+
+    for (const { count, words } of [
+        away('vacation', 'de vacaciones'),
+        away('leave', 'de permiso'),
+    ]) {
+        if (count > 0) {
+            parts.push(`${parts.length === 0 ? days(count) : count} ${words}`);
+        }
+    }
+
+    return parts.length === 0 ? days(0) : parts.join(' · ');
+}
+
 /** «45 h» and, apart, «5 h extra» of all the person's days; «Sin horas» when none was worked. */
 export function personHours(days: readonly ReportDay[]): {
     total: string;
@@ -69,19 +100,23 @@ const IN_PROGRESS = 'En curso';
 /** A day marked in a field center: its mode, not a warning. */
 const FIELD = 'Marcó en campo';
 
+/** A day with a mark taken at a center enabled for the person, with the center's name after it: it informs. */
+const VISIT = 'De visita en ';
+
 /** A day with a mark made without a connection (with who signed it after), and one RH verified: they inform. */
 const OFFLINE = 'Marcó sin conexión';
 const VERIFIED = 'Marca sin conexión verificada por RH';
 
 /**
- * A flag RH should act on: «En curso» (today's day, not over yet), «Marcó en campo», a mark made without a connection and
- * one RH verified only inform; one that still waits for RH's review is a warning.
+ * A flag RH should act on: «En curso» (today's day, not over yet), «Marcó en campo», «De visita en …», a mark made without a
+ * connection and one RH verified only inform; one that still waits for RH's review is a warning.
  */
 export const isWarning = (flag: string): boolean =>
     flag !== IN_PROGRESS &&
     flag !== FIELD &&
     flag !== VERIFIED &&
-    !flag.startsWith(OFFLINE);
+    !flag.startsWith(OFFLINE) &&
+    !flag.startsWith(VISIT);
 
 /** What an inspector should notice about the person: each distinct warning of their days, in the order they appear. */
 export function personNotices(days: readonly ReportDay[]): string[] {

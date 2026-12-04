@@ -260,6 +260,21 @@ function agreementAccepted(string $employeeId, ?string $credentialId = null): vo
 }
 
 /**
+ * `$employeeId` accepts their company's current agreement with a badge and a PIN at the center's tablet (criterio 5.1,
+ * enmienda C), the badge `K7M2Q9XR4T8P`; returns the badge.
+ */
+function agreementAcceptedWithBadge(string $employeeId): App\Modules\WorkerAccess\Models\WorkerBadge
+{
+    $person = App\Modules\Organization\Models\Employee::query()->withoutGlobalScopes()->findOrFail($employeeId);
+    workIn(Tenant::query()->findOrFail($person->tenant_id));
+    $badge = App\Modules\WorkerAccess\Models\WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $employeeId]);
+
+    resolve(App\Modules\Attendance\Actions\AcceptAgreement::class)->handle($employeeId, null, resolve(App\Modules\Attendance\Support\CurrentAgreement::class)->get()->version, $badge->id);
+
+    return $badge;
+}
+
+/**
  * Opens a session of `$employeeId` in their company on this test's browser, as entering does (with their key unless told
  * otherwise; a key needs its id). Works in the company of the person.
  */
@@ -610,6 +625,47 @@ function amountColumnAligned(string $within = 'main'): string
         .'const column = heads.findLastIndex((head) => head.textContent.includes("(MXN)")); '
         .'const right = (cell) => { const style = getComputedStyle(cell); return style.textAlign === "right" && style.paddingRight === "24px" && style.verticalAlign === "middle"; }; '
         .'return column >= 0 && right(heads[column]) && [...table.querySelectorAll("tbody tr")].every((row) => right(row.children[column])); }';
+}
+
+/**
+ * A script that says whether every axis of hours above a block of DayTrack rows on the page shows at least two hours, and no
+ * two of its visible labels touch nor leave the axis.
+ */
+function axisLabelsApart(): string
+{
+    return <<<'JS'
+        () => {
+            const axes = [...document.querySelectorAll('div[aria-hidden="true"].h-5.w-full')].filter((axis) => axis.offsetParent !== null);
+            return axes.length > 0 && axes.every((axis) => {
+                const frame = axis.getBoundingClientRect();
+                const labels = [...axis.children].filter((label) => getComputedStyle(label).visibility !== 'hidden').map((label) => label.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+                return labels.length >= 2
+                    && labels.every((label) => label.left >= frame.left - 0.5 && label.right <= frame.right + 0.5)
+                    && labels.every((label, index) => index === 0 || label.left - labels[index - 1].right >= 4);
+            });
+        }
+        JS;
+}
+
+/**
+ * A script that scrolls to the end of the page and says whether Humi's bubble stays clear of every card, button and link of
+ * the page there: the end of the content leaves it room.
+ */
+function humiLeavesTheEndClear(): string
+{
+    return <<<'JS'
+        () => new Promise((resolve) => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                const bubble = document.querySelector('[data-tour="humi-launcher"]').getBoundingClientRect();
+                const parts = [...document.querySelectorAll('[data-slot="page-body"] :is(section, .card, button, a, li)')].filter((part) => part.getClientRects().length > 0);
+                resolve(parts.length > 0 && parts.every((part) => {
+                    const box = part.getBoundingClientRect();
+                    return box.right <= bubble.left || box.left >= bubble.right || box.bottom <= bubble.top || box.top >= bubble.bottom;
+                }));
+            }));
+        })
+        JS;
 }
 
 function cspViolations(): string

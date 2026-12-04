@@ -71,6 +71,7 @@ it('grades the evidence of each method (criterio 5.3)', function (MarkMethod $me
     [MarkMethod::FieldUnlocated, EvidenceLevel::Medium],
     [MarkMethod::OfflineQr, EvidenceLevel::Medium],
     [MarkMethod::OfflineDeclared, EvidenceLevel::Basic],
+    [MarkMethod::KioskBadge, EvidenceLevel::Medium],
 ]);
 
 it('keeps the marks taken in a field center and the ones made without a connection', function (MarkMethod $method): void {

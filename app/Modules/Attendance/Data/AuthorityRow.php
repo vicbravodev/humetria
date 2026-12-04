@@ -7,7 +7,7 @@ namespace App\Modules\Attendance\Data;
 /**
  * One day of one person in the report for the authority (criterio 6.1): local dates and times, the minutes as criterio 2.9
  * splits them, the weakest evidence of its marks, its corrections with their reason and the answer to its week. Never
- * where a mark was taken, nor the device.
+ * where a mark was taken (only, in its flags, the center a visit was made at), nor the device.
  */
 final readonly class AuthorityRow
 {

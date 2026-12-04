@@ -1,9 +1,7 @@
-import { Archive, Crosshair, QrCode } from 'lucide-react';
-import PolicyLateTolerance from '@/components/attendance/policy-late-tolerance';
+import { QrCode } from 'lucide-react';
+import PolicyNumbers from '@/components/attendance/policy-numbers';
 import PolicyOutOfZone from '@/components/attendance/policy-out-of-zone';
-import PolicyPrecision from '@/components/attendance/policy-precision';
 import PolicySwitch from '@/components/attendance/policy-switch';
-import FormField from '@/components/form-field';
 import SettingRow from '@/components/humetria/setting-row';
 import type { AttendancePolicy } from '@/types';
 
@@ -24,17 +22,6 @@ export default function PolicyFields({
                 onChange={(outOfZone) => onChange({ outOfZone })}
                 error={errors['out_of_zone']}
             />
-            <SettingRow
-                icon={Crosshair}
-                title="Precisión de la ubicación"
-                description="Una ubicación menos precisa que esto no cuenta como dentro de la zona: la marca baja su nivel de evidencia."
-            >
-                <PolicyPrecision
-                    value={draft.maxAccuracyM}
-                    onChange={(maxAccuracyM) => onChange({ maxAccuracyM })}
-                    error={errors['max_accuracy_m']}
-                />
-            </SettingRow>
             <SettingRow
                 icon={QrCode}
                 title="Cómo se marca"
@@ -68,37 +55,7 @@ export default function PolicyFields({
                     }
                 />
             </SettingRow>
-            <SettingRow
-                icon={Archive}
-                title="Conservación"
-                description="La ley pide conservar el registro mientras dure la relación de trabajo y un año después; puedes ampliarlo. Hoy Humetría no borra nada: este plazo se dice a cada persona al aceptar el registro."
-            >
-                <div className="sm:max-w-80">
-                    <FormField
-                        name="retention_months"
-                        label="Meses después de la baja (12 a 120)"
-                        idPrefix="policy"
-                        type="number"
-                        inputMode="numeric"
-                        min={12}
-                        max={120}
-                        value={draft.retentionMonths}
-                        onChange={(event) =>
-                            onChange({
-                                retentionMonths: Number(event.target.value),
-                            })
-                        }
-                        error={errors['retention_months']}
-                    />
-                </div>
-            </SettingRow>
-            <PolicyLateTolerance
-                value={draft.lateToleranceMinutes}
-                onChange={(lateToleranceMinutes) =>
-                    onChange({ lateToleranceMinutes })
-                }
-                error={errors['late_tolerance_minutes']}
-            />
+            <PolicyNumbers draft={draft} onChange={onChange} errors={errors} />
         </>
     );
 }

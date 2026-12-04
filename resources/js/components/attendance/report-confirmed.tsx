@@ -1,7 +1,11 @@
+import KpiCard from '@/components/humetria/kpi-card';
 import ProgressBar from '@/components/humetria/progress-bar';
 import { confirmedHint } from '@/lib/attendance/report-findings';
 
-/** «Días confirmados» (board A7): the share of the period's days whose week the person confirmed, with its bar. */
+/**
+ * «Días confirmados» (board A7): the share of the period's days whose week the person confirmed, a key figure like the
+ * other two, with its bar under it.
+ */
 export default function ReportConfirmed({
     percent,
     confirmed,
@@ -12,23 +16,17 @@ export default function ReportConfirmed({
     days: number;
 }) {
     return (
-        <div className="flex flex-col gap-1 card p-6">
-            <span className="text-sm leading-5 text-muted-foreground">
-                Días confirmados
-            </span>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-kpi whitespace-nowrap tabular-nums">
-                    {percent} %
-                </span>
-                <span className="text-caption text-muted-foreground">
-                    {confirmedHint(confirmed, days)}
-                </span>
-            </div>
-            <ProgressBar
-                value={confirmed}
-                max={days}
-                label="Días confirmados"
-            />
-        </div>
+        <KpiCard
+            label="Días confirmados"
+            value={`${percent} %`}
+            meter={
+                <ProgressBar
+                    value={confirmed}
+                    max={days}
+                    label="Días confirmados"
+                />
+            }
+            note={confirmedHint(confirmed, days)}
+        />
     );
 }

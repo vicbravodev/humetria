@@ -134,6 +134,9 @@ final class RedactSensitiveData implements ProcessorInterface
         'lng', // @pest-mutate-ignore: RemoveArrayItem
         'q', // @pest-mutate-ignore: RemoveArrayItem
         'token_hash', // @pest-mutate-ignore: RemoveArrayItem
+        // ...and the six digits a tablet without a camera types to open its new QR screen, and their stored hash.
+        'activation_code', // @pest-mutate-ignore: RemoveArrayItem
+        'code_hash', // @pest-mutate-ignore: RemoveArrayItem
         // Humi: what a person asks the assistant, and what it answers, is never a log's business.
         'assistant_message', // @pest-mutate-ignore: RemoveArrayItem
         'prompt', // @pest-mutate-ignore: RemoveArrayItem
@@ -153,6 +156,11 @@ final class RedactSensitiveData implements ProcessorInterface
         'device_key_id', // @pest-mutate-ignore: RemoveArrayItem
         'pass', // @pest-mutate-ignore: RemoveArrayItem
         'signature', // @pest-mutate-ignore: RemoveArrayItem
+        // La tableta del centro (criterio 5.5): the badge's code, the PIN typed or chosen and its stored hash are a person's credentials.
+        'badge', // @pest-mutate-ignore: RemoveArrayItem
+        'pin', // @pest-mutate-ignore: RemoveArrayItem
+        'pin_confirmation', // @pest-mutate-ignore: RemoveArrayItem
+        'pin_hash', // @pest-mutate-ignore: RemoveArrayItem
         // Registro de jornada, marks made without a connection: the screen's code, the note of the person (it may speak of their
         // health) and the position in the integers the phone signs.
         'qr', // @pest-mutate-ignore: RemoveArrayItem

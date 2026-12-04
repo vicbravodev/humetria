@@ -2,14 +2,18 @@ import KioskCodePanel from '@/components/attendance/kiosk-code-panel';
 import KioskHeader from '@/components/attendance/kiosk-header';
 import KioskOffline from '@/components/attendance/kiosk-offline';
 import KioskStatus from '@/components/attendance/kiosk-status';
+import KioskTablet from '@/components/attendance/kiosk-tablet';
 import Logo from '@/components/humetria/logo';
+import type { KioskBadge } from '@/hooks/use-kiosk-badge';
 import type { KioskCode } from '@/lib/attendance/kiosk';
 import { kioskView, secondsLeft } from '@/lib/attendance/kiosk';
+import { clockNow } from '@/lib/attendance/correction';
 
 /**
  * The QR screen of a work center, on a fixed tablet 1 or 2 m away (board P5): the center and the company's clock, a large
  * code with the seconds it has left, and whether it still reaches the server. Without connection it shows no code at all,
- * not the last one. Speaks «usted» to the people who scan it.
+ * not the last one. Speaks «usted» to the people who scan it. Where RH allowed it, a person without a phone marks here with
+ * their badge and PIN (`tablet`): its steps take the place of the code while they last.
  */
 export default function KioskScreen({
     company,
@@ -24,6 +28,7 @@ export default function KioskScreen({
     now,
     clock,
     onRetry,
+    tablet,
 }: {
     company: string;
     center: string;
@@ -39,6 +44,8 @@ export default function KioskScreen({
     /** The server's time, for the clock on the screen. */
     clock: number;
     onRetry: () => void;
+    /** The steps with a badge and a PIN; null where the screen does not take marks. */
+    tablet: KioskBadge | null;
 }) {
     const view = kioskView(code, online);
     const left =
@@ -57,7 +64,17 @@ export default function KioskScreen({
                 timezoneLabel={timezoneLabel}
             />
             <section className="flex flex-1 items-center">
-                {view === 'offline' ? (
+                {tablet !== null && tablet.view.step !== 'rest' ? (
+                    <KioskTablet
+                        tablet={tablet}
+                        hour={Number(
+                            clockNow(new Date(clock), timezone).time.slice(
+                                0,
+                                2,
+                            ),
+                        )}
+                    />
+                ) : view === 'offline' ? (
                     <KioskOffline
                         lastValidAt={lastValidAt}
                         timezone={timezone}
@@ -68,6 +85,7 @@ export default function KioskScreen({
                         code={view === 'code' ? code : null}
                         left={left}
                         qrSeconds={qrSeconds}
+                        onNoPhone={tablet === null ? null : tablet.start}
                     />
                 )}
             </section>

@@ -93,3 +93,16 @@ it('switches the two-factor challenge between code and recovery code', function 
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
+
+it('keeps the ring of the active box of the two-factor code clear of the box beside it on the narrowest phone', function (): void {
+    $user = User::factory()->withTwoFactor()->create();
+
+    resizeTo(visit('/admin/login')->assertSee('Entrar'), 320, 700)
+        ->fill('email', $user->email)
+        ->fill('password', 'password')
+        ->press('@login-button')
+        ->assertScript(pathBecomes('/admin/two-factor-challenge'), true)
+        ->type('[name="code"]', '4')
+        ->assertScript('() => ((scope) => { const active = [...document.querySelectorAll(scope)].find((box) => getComputedStyle(box).outlineStyle !== "none" && box.nextElementSibling !== null); const style = getComputedStyle(active); const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); return active.nextElementSibling.getBoundingClientRect().left - active.getBoundingClientRect().right - reach; })("form div") >= 4', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
+});

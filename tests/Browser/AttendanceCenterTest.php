@@ -14,6 +14,8 @@ use App\Modules\Tenancy\Models\WorkCenter;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Http;
 
+require_once __DIR__.'/poster-helpers.php';
+
 /** RH's panel with Planta Norte, two people working there and, when asked, its Nave 1 zone. */
 function centerPanel(bool $withZone = true, TenantRole $role = TenantRole::Owner): array
 {
@@ -51,6 +53,25 @@ it('shows RH a center with its zones and where each is', function (bool $dark, b
     'light, phone' => [false, true],
     'dark, phone' => [true, true],
 ]);
+
+it('shows who marked at a center today on a visit, with their own center and since when, and takes RH to their page (criterio 4.2)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel();
+    $offices = WorkCenter::factory()->create(['tenant_id' => $plant->tenant_id, 'name' => 'Oficinas Tijuana']);
+    $luis = EmployeeFactory::new()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $offices->id, 'name' => 'Luis Mena']);
+    App\Modules\Attendance\Models\AttendancePersonCenter::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $luis->id, 'work_center_id' => $plant->id]);
+    App\Modules\Attendance\Models\AttendanceMark::factory()->create([
+        'tenant_id' => $plant->tenant_id, 'employee_id' => $luis->id, 'work_center_id' => $offices->id, 'type' => App\Modules\Attendance\Enums\MarkType::Start,
+        'marked_at' => now()->subMinute(), 'visit_center_id' => $plant->id,
+    ]);
+
+    visitPage('attendance/center', $url, $dark, $mobile)
+        ->assertSee('Hoy de visita')
+        ->assertSee('1 persona de otro centro puede marcar aquí con las reglas de este centro; su semana va en el reporte de su centro.')
+        ->assertSee('Oficinas Tijuana')
+        ->click('Luis Mena')
+        ->waitForText('Últimas 8 semanas')
+        ->assertNoJavaScriptErrors();
+})->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
 
 it('lets RH put a center without zones nor screens in the field, on the phone', function (bool $dark): void {
     [$url, $plant] = centerPanel(withZone: false);
@@ -319,60 +340,218 @@ it('reads where RH stands on a center opened from the list of centers, whose own
         ->assertScript(cspViolations(), '[]');
 });
 
-it('lets RH issue a screen, showing its link once to copy, and revoke it', function (bool $dark): void {
+it('lets RH issue a screen with its name, take it to the tablet once, issue it again, rename it and revoke it', function (bool $dark): void {
     [$url, $plant] = centerPanel();
 
     $page = accessible(visitPage('attendance/center', $url, $dark)
         ->assertSee('Sin pantallas del QR')
         ->click('Emitir pantalla')
-        ->waitForText('Enlace de la pantalla')
-        ->assertSee('funciona una sola vez')
-        ->assertSee('Emitida, sin activar')
-        ->assertSee('Aún no muestra el código'), 1);
-    expect(KioskDevice::query()->sole()->work_center_id)->toBe($plant->id);
+        ->waitForText('Emitir una pantalla del QR')
+        ->type('#screen-name', 'Comedor')
+        ->click('[role="dialog"] button[type="submit"]')
+        // The same moment: how to take it to the tablet, once.
+        ->waitForText('Abre «Comedor» en la tableta')
+        ->assertSee('Con la cámara de la tableta')
+        ->assertSee('Sin cámara: escribe este código')
+        ->assertSee('Vence en 10 min o al usarse.')
+        ->assertSee('su vista previa lo abre y lo gasta')
+        ->assertPresent('[role="dialog"] img[alt="Código QR del enlace de «Comedor»"]')
+        ->assertScript('() => /^\\d{3} \\d{3}$/.test(document.querySelector(\'[data-slot="kiosk-activation-code"]\').textContent)', true)
+        ->assertScript('() => document.querySelector(\'[data-slot="kiosk-code-address"]\').textContent.endsWith("/a/acme/screen")', true)
+        // The address to type breaks only after a slash, never in the middle of a word, as on the poster.
+        ->assertScript(posterAddressIsWhole('kiosk-code-address'), true)
+        ->assertScript(settled(), true), 1);
+    expect(KioskDevice::query()->sole())->work_center_id->toBe($plant->id)->name->toBe('Comedor');
 
+    $page->click('Listo')
+        ->assertSee('Emitida, sin activar')
+        ->assertSee('Aún no muestra el código');
     openPath($page, $url)
-        ->assertDontSee('Enlace de la pantalla')
-        ->waitForText('Volver a emitir')
+        ->assertDontSee('Abre «Comedor» en la tableta')
+        ->click('[aria-label="Acciones de «Comedor»"]')
         ->click('Volver a emitir')
-        ->click('[role="dialog"] button[type="submit"]')
-        ->waitForText('Enlace de la pantalla');
+        ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
+        ->waitForText('Abre «Comedor» en la tableta');
     openPath($page, $url)
-        ->waitForText('Revocar')
-        ->click('Revocar')
+        ->click('[aria-label="Acciones de «Comedor»"]')
+        ->click('Editar')
+        ->waitForText('Editar «Comedor»')
+        ->clear('#screen-name')
+        ->type('#screen-name', 'Andén de carga')
         ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('Pantalla renombrada')
+        ->click('[aria-label="Acciones de «Andén de carga»"]')
+        ->click('Revocar')
+        ->waitForText('¿Revocar «Andén de carga»?')
+        ->click('[role="alertdialog"] button[type="submit"], [role="dialog"] button[type="submit"]')
         ->waitForText('Pantalla revocada')
         ->assertSee('Revocada el')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
-    expect(KioskDevice::query()->sole()->revoked_at)->not->toBeNull();
+    expect(KioskDevice::query()->sole())->revoked_at->not->toBeNull()->name->toBe('Andén de carga');
 })->with(['light' => [false], 'dark' => [true]]);
+
+it('lets RH allow a screen to take marks with a badge and a PIN when issuing it, see it in the list, and turn it off (criterio 4.2)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel();
+
+    $page = visitPage('attendance/center', $url, $dark, $mobile)
+        ->click('Emitir pantalla')
+        ->waitForText('Emitir una pantalla del QR')
+        ->assertSee('Permitir marcar aquí con gafete y PIN')
+        ->assertScript('() => document.querySelector(\'[role="dialog"] [role="switch"]\').getAttribute("aria-checked")', 'false')
+        ->type('#screen-name', 'Comedor')
+        ->click('[role="dialog"] [role="switch"]')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('Abre «Comedor» en la tableta')
+        ->click('Listo')
+        ->assertSee('Marca con gafete y PIN')
+        // The dialog is still fading out: axe judges colors as painted.
+        ->assertScript(settled(), true);
+    expect(KioskDevice::query()->sole()->may_punch)->toBeTrue();
+    accessible($page, 1);
+
+    $page->click('[aria-label="Acciones de «Comedor»"]')
+        ->click('Editar')
+        ->waitForText('Editar «Comedor»')
+        ->assertScript('() => document.querySelector(\'[role="dialog"] [role="switch"]\').getAttribute("aria-checked")', 'true')
+        ->click('[role="dialog"] [role="switch"]')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('«Comedor» ya no toma marcas con gafete y PIN.')
+        ->assertDontSee('Marca con gafete y PIN')
+        ->assertDontSee('Pantalla renombrada')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+    expect(KioskDevice::query()->sole())->may_punch->toBeFalse()->name->toBe('Comedor');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
 
 it('shows the screens of a center in use, with when each was last seen', function (bool $mobile): void {
     [$url, $plant] = centerPanel();
     KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
 
     visitPage('attendance/center', $url, mobile: $mobile)
+        ->assertSee('Entrada principal')
         ->assertSee('Activa')
         ->assertSee('Vista el')
+        ->click('[aria-label="Acciones de «Entrada principal»"]')
+        ->assertSee('Editar')
         ->assertSee('Revocar')
         ->assertDontSee('Volver a emitir');
 })->with(['desktop' => [false], 'phone' => [true]]);
 
+it('gives the list of screens the card\'s whole width when no screen waits for its tablet, at 1350 px', function (): void {
+    [$url, $plant] = centerPanel();
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Entrada principal', 'activated_at' => now(), 'last_seen_at' => now()]);
+
+    // No steps beside it: the table starts at the card's left, not halfway with a hole before it.
+    resizeTo(visitPage('attendance/center', $url)->assertSee('Entrada principal'), 1350)
+        ->assertScript('() => { const card = document.querySelector("section[aria-labelledby=pantallas]").getBoundingClientRect(); const table = document.querySelector("section[aria-labelledby=pantallas] table").getBoundingClientRect(); return table.left - card.left < 40 && card.right - table.right < 40; }', true);
+});
+
+it('keeps the menu of each screen on its row, beside its name, on a phone', function (bool $dark): void {
+    [$url, $plant] = centerPanel();
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Acceso principal', 'activated_at' => now(), 'last_seen_at' => now()]);
+
+    visitPage('attendance/center', $url, $dark, true)
+        ->assertSee('Acceso principal')
+        ->assertScript('() => { const menu = document.querySelector(\'[aria-label="Acciones de «Acceso principal»"]\').getBoundingClientRect(); const name = [...document.querySelectorAll("td span")].find((span) => span.textContent === "Acceso principal").getBoundingClientRect(); return menu.top < name.bottom && menu.left > name.right; }', true);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('warns before revoking the only screen that shows the code, and not when another does', function (): void {
     [$url, $plant] = centerPanel();
-    $screen = fn () => KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
-    $screen();
+    $screen = fn (string $name) => KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => $name, 'activated_at' => now(), 'last_seen_at' => now()]);
+    $screen('Entrada principal');
 
     visit($url)
+        ->click('[aria-label="Acciones de «Entrada principal»"]')
         ->click('Revocar')
         ->assertSee('Es la única pantalla activa de este centro')
         ->assertSee('nadie podrá marcar con el QR en el sitio hasta que active otra');
 
-    $screen();
+    $screen('Comedor');
 
     visit($url)
+        ->click('[aria-label="Acciones de «Entrada principal»"]')
         ->click('Revocar')
         ->assertSee('Dejará de mostrar el código de inmediato.')
         ->assertDontSee('Es la única pantalla activa de este centro');
 });
+
+it('lays out a center with its zones and map, its rules and its screens across the page, with no dead space and no side scroll, at 1350 and 2000 px', function (int $width): void {
+    [$url, $plant] = centerPanel();
+    AttendanceZone::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Caseta de vigilancia del acceso poniente', 'latitude' => 19.4331, 'longitude' => -99.1339, 'radius_m' => 10]);
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id]);
+    KioskDevice::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'activated_at' => now(), 'last_seen_at' => now()]);
+    $box = fn (string $section): string => "document.querySelector('section[aria-labelledby=\"{$section}\"]').getBoundingClientRect()";
+
+    visit($url)->resize($width, 900)
+        ->assertSee('Menor que la precisión')
+        ->assertSee('Emitida, sin activar')
+        ->assertScript(eventually("() => document.querySelectorAll('section[aria-labelledby=\"zonas\"] img.leaflet-tile').length > 0"), true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)
+        // The zones, the rules and the screens each take the width of the page, one under another: the short card of the rules
+        // never sits beside the tall one of the screens over a hole.
+        ->assertScript("() => ['zonas', 'como-marcan', 'pantallas'].every((section) => Math.abs(document.querySelector(`section[aria-labelledby=\"\${section}\"]`).getBoundingClientRect().width - document.querySelector('h1').closest('header').getBoundingClientRect().width) < 2)", true)
+        ->assertScript("() => {$box('como-marcan')}.bottom < {$box('pantallas')}.top", true)
+        // Wide, the steps to set a tablet sit beside its list of screens, not above it.
+        ->assertScript("() => { const steps = document.querySelector('section[aria-labelledby=\"pantallas\"] ol').getBoundingClientRect(); const table = document.querySelector('section[aria-labelledby=\"pantallas\"] [data-slot=\"table-container\"]').getBoundingClientRect(); return Math.abs(steps.top - table.top) < 1 && steps.right < table.left; }", true)
+        ->assertScript('() => document.querySelectorAll(\'[data-slot="sidebar-inset"] [data-slot="button"].bg-primary\').length', 1)
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+})->with(['1350 px' => 1350, '2000 px' => 2000]);
+
+/** The company of the panel lets its centers change their rules (criterio 4.1), or not. */
+function centersMayChangeRules(WorkCenter $center, bool $allowed = true): void
+{
+    App\Modules\Attendance\Models\AttendancePolicy::query()->updateOrCreate(['tenant_id' => $center->tenant_id], ['centers_may_override' => $allowed]);
+}
+
+it('shows RH the rules of a center, inherited, its own and locked (criterio 4.1)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel(withZone: false);
+    centersMayChangeRules($plant);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'out_of_zone' => 'allow_and_flag']);
+
+    visitPage('attendance/center', $url, $dark, $mobile)
+        ->assertSee('Reglas de este centro')
+        ->assertSee('Propia del centro')
+        ->assertSee('La empresa: bloquear la marca.')
+        ->assertSee('Bloqueada')
+        ->assertSee('Sin zonas, el QR se pide en toda marca');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('tells RH the company keeps the rules, and what the center keeps unapplied, while the owner does not let the centers', function (): void {
+    [$url, $plant] = centerPanel();
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
+
+    visitPage('attendance/center', $url)
+        ->assertSee('Solo el dueño deja que un centro tenga reglas propias.')
+        ->assertSee('Guardada sin aplicar: no pedir el QR.')
+        ->assertDontSee('Propia del centro');
+});
+
+it('asks RH why before loosening a rule, and keeps it once they say', function (bool $mobile): void {
+    [$url, $plant] = centerPanel();
+    centersMayChangeRules($plant);
+
+    visitPage('attendance/center', $url, mobile: $mobile)
+        ->click('[aria-labelledby="regla-out_of_zone"]')
+        ->click('[role="option"]:has-text("Permitir y señalar")')
+        ->waitForText('¿Por qué afloja esta regla?')
+        ->click('Aflojar la regla')
+        ->waitForText('Escribe por qué este centro afloja la regla')
+        ->fill('reason', 'El andén no tiene señal.')
+        ->click('Aflojar la regla')
+        ->waitForText('Reglas del centro guardadas.')
+        ->assertSee('Propia del centro')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendanceCenterMode::query()->sole()->out_of_zone?->value)->toBe('allow_and_flag');
+})->with(['desktop' => false, 'phone' => true]);

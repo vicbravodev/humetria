@@ -39,24 +39,85 @@ function forgottenStart(Employee $ana, CarbonImmutable $day): CorrectionRequest
     ]);
 }
 
+it('tells what backs a request: the same weekday the last 4 weeks, what the phone tried that day, the requests before and how late it was asked', function (int $width): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    foreach ([1, 2, 3, 4] as $weeks) {
+        $day = $yesterday->subWeeks($weeks);
+        AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => MarkType::Start, 'marked_at' => $day->setTime(8, $weeks)->utc()]);
+    }
+    App\Modules\Attendance\Models\AttendanceOfflineMark::factory()->rejected(OfflineRejection::TicketExpired)->create([
+        'tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'mark_type' => MarkType::Start,
+        'declared_at' => $yesterday->setTime(8, 58)->utc(), 'received_at' => now()->subHour(),
+    ]);
+    forgottenStart($ana, $yesterday);
+
+    visit("{$url}/attendance/corrections")->resize($width, 900)
+        ->assertSee('Qué la respalda')
+        ->assertSee('Los últimos 4 ')
+        ->assertSee('entró entre las 08:01 y las 08:04.')
+        ->assertSee('Ese día su teléfono intentó entregar una entrada de las 08:58 y no se aceptó: su boleto ya había vencido.')
+        ->assertSee('Es su primera solicitud en')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertNoJavaScriptErrors();
+})->with(['1350 px' => 1350, '2000 px' => 2000]);
+
+it('labels the hours of the day before and after a request without two labels touching', function (int $width): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    forgottenStart($ana, $yesterday);
+
+    resizeTo(visit("{$url}/attendance/corrections")->assertSee('Qué la respalda'), $width)
+        ->assertSee('antes y después en la misma escala')
+        ->assertScript(axisLabelsApart(), true);
+})->with([1280, 1350, 2000]);
+
+it('draws what a request to add a start fills: the stretch before the end, open, not one after it', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    forgottenStart($ana, $yesterday);
+
+    resizeTo(visit("{$url}/attendance/corrections")->assertSee('Qué la respalda'), 1350)
+        ->assertSee('antes y después en la misma escala')
+        ->assertScript(<<<'JS'
+            () => {
+                const today = [...document.querySelectorAll('[role="group"]')].find((row) => row.getAttribute('aria-label').includes('sin marca de entrada'));
+                const end = [...today.querySelectorAll('span[tabindex="0"]')].find((part) => part.className.includes('size-3')).getBoundingClientRect();
+                const open = [...today.querySelectorAll('span[tabindex="0"]')].find((part) => part.className.includes('repeating-linear-gradient')).getBoundingClientRect();
+                return open.right <= end.left + end.width / 2 + 1 && open.left < end.left;
+            }
+            JS, true);
+});
+
 it('shows RH the queue of corrections with its states and each request', function (bool $dark, bool $mobile): void {
     [$url, $ana, $yesterday] = correctionsPanel();
     forgottenStart($ana, $yesterday);
 
-    visitPage('attendance/corrections', "{$url}/attendance/corrections", $dark, $mobile)
+    $page = visitPage('attendance/corrections', "{$url}/attendance/corrections", $dark, $mobile)
         ->assertSee('Correcciones')
-        ->assertSee('Por resolver')
+        ->assertSee('Pendientes')
         ->assertSee('Ana López')
         ->assertSee('Operadora')
+        ->assertSee('Sin entrada → 09:00')
+        ->assertSee('Nueva');
+
+    // Below 1240 px the list is the page and the row opens the request in its own; from there on they sit side by side.
+    if ($mobile) {
+        $page->assertDontSee('Aprobar solicitud')
+            ->click('Ana López')->waitForText('Ana pide agregar su entrada')->assertSee('Todas las solicitudes')
+            ->assertDontSee('Sin entrada → 09:00');
+        pageIsHealthy($page, true);
+    }
+
+    $page->assertSee('Ana pide agregar su entrada')
         ->assertSee('Olvidé marcar mi entrada, el QR no cargaba.')
-        ->assertSee('olvidó marcarla')
-        ->assertSee('Ese día en el registro')
+        ->assertSee('Ana olvidó marcarla')
+        ->assertSee('antes y después en la misma escala')
+        ->assertSee('Hoy en el registro')
         ->assertSee('Si la apruebas')
         ->assertSee('Su semana aún no tiene respuesta: no se reabre nada.')
         ->assertSee('Ana no tiene horario')
         ->assertSee('Si la rechazas')
-        ->assertSee('Aprobar corrección')
-        ->assertSee('Rechazar');
+        ->assertSee('Aprobar solicitud')
+        ->assertSee('Rechazar')
+        ->assertNoJavaScriptErrors();
 })->with([
     'light, desktop' => [false, false],
     'dark, desktop' => [true, false],
@@ -79,16 +140,15 @@ it('lets RH approve a request with its effect in view, adding the mark', functio
     [$url, $ana, $yesterday] = correctionsPanel();
     $request = forgottenStart($ana, $yesterday);
 
+    // Nothing is asked before deciding: approving is one click, and the queue moves on to the next one.
     accessible(visit("{$url}/attendance/corrections")
         ->assertSee('Se agrega la marca de entrada de las 09:00 con evidencia Corregida'), 1)
-        ->fill('note', 'Lo confirmó su jefa.')
         ->click('#approve-correction')
         ->waitForText('Solicitud aprobada')
-        ->assertSee('Corrección aprobada.')
         ->assertSee('Nada por resolver')
         ->assertSee('Ver la resuelta')
         ->click('a:has-text("Ver la resuelta")')
-        ->waitForText('Lo confirmó su jefa.')
+        ->waitForText('Corrección aprobada.')
         ->assertDontSee('Nada por resolver')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -101,18 +161,47 @@ it('asks RH for a note to reject, and keeps it with the request', function (): v
     [$url, $ana, $yesterday] = correctionsPanel();
     $request = forgottenStart($ana, $yesterday);
 
+    // Rejecting opens its dialog with the note for the person, which the server asks for.
     $page = visit("{$url}/attendance/corrections")
         ->click('#reject-correction')
+        ->waitForText('Nota para Ana')
+        // A rejection cannot be undone (DESIGN.md, «Destructive»): its button says so in its color, as revoking a screen does.
+        ->assertScript('() => document.querySelector(\'[role="dialog"] button[type="submit"]\').className.includes("bg-destructive")', true)
+        ->click('button:has-text("Rechazar solicitud")')
         ->waitForText('El campo nota es obligatorio')
         ->fill('note', 'La cámara dice que llegaste a las 9:20.')
-        ->click('#reject-correction')
-        ->waitForText('Solicitud rechazada')
-        ->assertSee('Corrección rechazada.');
+        ->click('button:has-text("Rechazar solicitud")')
+        ->waitForText('Solicitud rechazada');
 
     $page->click('nav[aria-label="Estado de las solicitudes"] a[href$="status=rejected"]')
         ->waitForText('La cámara dice que llegaste a las 9:20.')
+        ->assertSee('Corrección rechazada.')
         ->assertNoJavaScriptErrors();
     expect($request->fresh()?->status)->toBe(CorrectionStatus::Rejected);
+});
+
+it('tells whoever tries to reject their own request why not, and keeps the dialog open with the note (criterio 5.4)', function (): void {
+    $me = App\Models\User::factory()->create(['email' => 'ana.lopez@acme.test']);
+    $url = signInToPanel($me);
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    // Someone else of RH can decide: the owner may not decide on their own record.
+    memberOf($tenant, TenantRole::Hr);
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::factory()->for($tenant)->create()->id, 'name' => 'Ana López', 'email' => 'ana.lopez@acme.test']);
+    $request = forgottenStart($ana, CarbonImmutable::now('America/Mexico_City')->subDay()->startOfDay());
+
+    visit("{$url}/attendance/corrections")
+        ->click('#reject-correction')
+        ->waitForText('Nota para Ana')
+        ->fill('note', 'Ese día no hubo falla del lector.')
+        ->click('button:has-text("Rechazar solicitud")')
+        ->waitForText('No puedes resolver ni corregir tu propio registro de asistencia')
+        // Closing would set its state at once, before its way out: it stays open.
+        ->assertPresent('[role="dialog"][data-state="open"]')
+        ->assertSee('Nota para Ana')
+        ->assertValue('note', 'Ese día no hubo falla del lector.')
+        ->assertNoJavaScriptErrors();
+    expect($request->fresh()?->status)->toBe(CorrectionStatus::Pending);
 });
 
 it('warns before RH approves what the server would refuse, and keeps the approval from being sent', function (): void {
@@ -140,9 +229,9 @@ it('shows each request of the queue in its turn, with its own effect, without le
     ]);
 
     visit("{$url}/attendance/corrections")
-        ->assertSee('Ana López pide agregar su entrada')
+        ->assertSee('Ana pide agregar su entrada')
         ->click('Bob Díaz')
-        ->waitForText('Bob Díaz pide agregar su entrada')
+        ->waitForText('Bob pide agregar su entrada')
         ->assertSee('Se agrega la marca de entrada de las 10:00')
         ->assertSee('El día seguiría sin marca de salida hasta que Bob agregue la suya.')
         ->assertNoJavaScriptErrors();
@@ -158,7 +247,7 @@ it('shows a viewer the request and its effect, without the decision', function (
         ->assertSee('Solo el dueño y RH resuelven las solicitudes')
         ->assertSee('Solo lectura')
         ->assertSee('Tu rol puede ver esta pantalla, pero no modificar nada. Pide al dueño o a RH que te den permiso de edición.')
-        ->assertDontSee('Aprobar corrección');
+        ->assertDontSee('Aprobar solicitud');
 });
 
 /** A mark Ana made without a connection yesterday at a local time, in the queue to verify. */
@@ -171,12 +260,19 @@ it('shows RH the marks made without a connection with their badge, flags and eve
     [$url, $ana, $yesterday] = correctionsPanel();
     anaOffline($ana, $yesterday, qr: true, flags: [ReviewFlag::NoPosition, ReviewFlag::DeclaredAdjusted]);
 
-    visitPage('attendance/corrections', "{$url}/attendance/corrections?status=offline", $dark, $mobile)
-        ->assertSee('Marcas sin conexión')
-        ->assertSee('Sin conexión · por verificar')
+    $page = visitPage('attendance/corrections', "{$url}/attendance/corrections?status=offline", $dark, $mobile)
+        ->assertSee('Sin conexión por verificar')
         ->assertSee('Sin posición')
-        ->assertSee('La hora contada no es la declarada')
-        ->assertSee('Ana López marcó su entrada sin conexión')
+        ->assertSee('La hora contada no es la declarada');
+
+    if ($mobile) {
+        $page->assertDontSee('Verificar no cambia la marca')
+            ->click('Ana López')->waitForText('Ana López marcó su entrada sin conexión')->assertSee('Todas las marcas sin conexión');
+        pageIsHealthy($page, true);
+    }
+
+    $page->assertSee('Ana López marcó su entrada sin conexión')
+        ->assertSee('Sin conexión · por verificar')
         ->assertSee('Hora declarada')
         ->assertSee('Sin conexión desde')
         ->assertSee('No antes de')
@@ -243,14 +339,17 @@ it('lets RH leave only the marks with no flags and verify the selected ones toge
     anaOffline($bob, $yesterday);
     anaOffline($eva, $yesterday);
 
+    // Two controls that say what they do apart: one shows fewer marks, the other chooses them to verify together.
     visit("{$url}/attendance/corrections?status=offline")
-        ->click('a:has-text("Sin banderas")')
+        ->assertSee('Elegir todas para verificarlas juntas')
+        ->click('a:has-text("Ver solo las que no traen banderas")')
         ->waitForText('Bob Díaz')
         ->assertDontSee('Más de 4 h sin conexión')
+        ->assertSee('Ver todas')
         ->click('button[aria-label="Elegir la marca de Bob Díaz"]')
         ->click('button[aria-label="Elegir la marca de Eva Ruiz"]')
         ->assertSee('2 marcas elegidas')
-        ->click('button:has-text("Verificar seleccionadas")')
+        ->click('button:has-text("Marcar 2 como correctas")')
         ->waitForText('Verificaste 2 marcas.')
         ->assertNoJavaScriptErrors();
 
@@ -278,7 +377,75 @@ it('shows a viewer the marks made without a connection, without the boxes, the d
         ->assertSee('Sin conexión · por verificar')
         ->assertSee('Solo lectura')
         ->assertSee('Solo el dueño y RH verifican las marcas')
-        ->assertDontSee('Seleccionar la página')
+        ->assertDontSee('Elegir todas para verificarlas juntas')
         ->assertDontSee('Se me fue la señal en el túnel.')
-        ->assertDontSee('Verificar seleccionadas');
+        ->assertDontSee('como correctas');
 });
+
+it('lets RH choose only the marks with no flags: one with a flag is opened one by one', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $ana->tenant_id, 'work_center_id' => $ana->work_center_id, 'name' => 'Bob Díaz', 'job_title' => 'Almacenista']);
+    anaOffline($ana, $yesterday, flags: [ReviewFlag::WideInterval]);
+    anaOffline($bob, $yesterday);
+
+    visit("{$url}/attendance/corrections?status=offline")
+        ->assertScript('() => document.querySelector(\'button[aria-label="No se puede elegir la marca de Ana López: trae banderas"]\').disabled', true)
+        ->click('#offline-select-page')
+        ->assertSee('1 marca elegida')
+        ->assertSee('Marcar 1 como correcta')
+        ->assertNoJavaScriptErrors();
+});
+
+it('does not show the whole page chosen when every mark on it has a flag', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    anaOffline($ana, $yesterday, flags: [ReviewFlag::WideInterval]);
+
+    visit("{$url}/attendance/corrections?status=offline")
+        ->assertSee('Más de 4 h sin conexión')
+        ->assertScript('() => document.querySelector("#offline-select-page").getAttribute("aria-checked")', 'false')
+        ->assertNoJavaScriptErrors();
+});
+
+it('puts what waits more than three days at the top, said in words', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $ana->tenant_id, 'work_center_id' => $ana->work_center_id, 'name' => 'Bob Díaz', 'job_title' => 'Almacenista']);
+    CorrectionRequest::factory()->create([
+        'tenant_id' => $ana->tenant_id, 'employee_id' => $bob->id, 'type' => MarkType::Start,
+        'proposed_at' => $yesterday->setTime(10, 0)->utc(), 'created_at' => now()->subDay(),
+    ]);
+    forgottenStart($ana, $yesterday)->forceFill(['created_at' => now()->subDays(5)])->save();
+
+    visit("{$url}/attendance/corrections")
+        ->assertSee('5 días')
+        ->assertSee('Más de 3 días')
+        ->assertSee('1 día')
+        ->assertSee('En espera')
+        ->assertScript('() => [...document.querySelectorAll(\'ul[aria-label="Solicitudes"] > li strong\')].map((name) => name.textContent).join()', 'Ana López,Bob Díaz')
+        ->assertNoJavaScriptErrors();
+});
+
+it('fits the queue and the request in view at 1024, 1350 and 2000 px: no row cut, no page scrolled sideways', function (string $status, int $width): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $ana->tenant_id, 'work_center_id' => $ana->work_center_id, 'name' => 'Bob Díaz Hernández de la Garza', 'job_title' => 'Almacenista de turno nocturno']);
+    forgottenStart($ana, $yesterday);
+    CorrectionRequest::factory()->create([
+        'tenant_id' => $ana->tenant_id, 'employee_id' => $bob->id, 'type' => MarkType::Start,
+        'proposed_at' => $yesterday->setTime(10, 0)->utc(), 'reason' => 'El QR no cargaba.',
+    ]);
+    anaOffline($ana, $yesterday, flags: [ReviewFlag::NoPosition, ReviewFlag::DeclaredAdjusted]);
+    anaOffline($bob, $yesterday);
+    OfflineDeliveries::rejected($bob, $yesterday->setTime(10, 0)->format('Y-m-d H:i'), OfflineRejection::WrongCenter);
+
+    $page = resizeTo(visit("{$url}/attendance/corrections?status={$status}")->assertSee('Bob Díaz Hernández de la Garza'), $width);
+
+    $page->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll("main ul[aria-label] > li, main ul[aria-label] > li *, #correction-detail, #offline-mark-detail")].filter((box) => box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).overflowX !== "visible").length', 0)
+        ->assertNoJavaScriptErrors();
+
+    // From 1240 px the list and the one in view sit side by side; narrower, the list alone takes the width, in columns.
+    if ($status !== 'not_accepted') {
+        $page->assertScript($width >= 1240
+            ? '() => { const list = document.querySelector("main ul[aria-label]").getBoundingClientRect(); const detail = document.querySelector("#correction-detail, #offline-mark-detail").getBoundingClientRect(); return list.right <= detail.left && detail.right <= document.querySelector("main").getBoundingClientRect().right; }'
+            : '() => document.querySelector("#correction-detail, #offline-mark-detail").getClientRects().length === 0 && [...document.querySelectorAll("main [aria-hidden=true]")].some((head) => head.textContent.startsWith("Persona") && head.getClientRects().length > 0)', true);
+    }
+})->with(['pending', 'offline', 'not_accepted'])->with([1024, 1350, 2000]);

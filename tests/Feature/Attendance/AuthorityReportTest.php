@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Enums\CorrectionStatus;
@@ -10,12 +11,15 @@ use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
+use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CorrectionHistory;
+use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\TeamWeek;
 use App\Modules\Attendance\Support\WeekPeriod;
@@ -26,6 +30,7 @@ use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
 use Database\Factories\Organization\EmployeeFactory;
@@ -652,6 +657,99 @@ it('names the days marked in the field: strong with a good position, medium with
     );
 });
 
+it('names the days marked at the center\'s tablet, medium evidence, and the weeks answered with a badge and a PIN, never the badge (criterios 5.3 and 6.1)', function (): void {
+    $badge = WorkerBadge::factory()->withCode('K7M2Q9XR4T8P')->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    foreach (['2027-01-05 08:00' => MarkType::Start, '2027-01-05 16:00' => MarkType::End] as $local => $type) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'method' => MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id,
+        ]);
+    }
+    reportDay($this->ana, '2027-01-06 08:00', '2027-01-06 16:00');
+    reportDay($this->ana, '2027-01-12 08:00', '2027-01-12 16:00');
+    WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-04', 'status' => WeekStatus::Confirmed, 'confirmed_at' => now(), 'credential_id' => null, 'badge_id' => $badge->id, 'digest' => str_repeat('a', 64)]);
+    WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2027-01-11', 'status' => WeekStatus::Disputed, 'disputed_at' => now(), 'reason' => 'El martes salí más tarde.', 'credential_id' => null, 'badge_id' => $badge->id, 'digest' => str_repeat('b', 64)]);
+
+    $rows = authorityRows($this->plant, '2027-01-04', '2027-01-17');
+
+    expect($rows)->sequence(
+        fn ($row) => $row->evidence->toBe('Media')->confirmation->toBe('confirmado')->flags->toBe([BuildAuthorityReport::KIOSK, BuildAuthorityReport::CONFIRMED_WITH_BADGE]),
+        fn ($row) => $row->evidence->toBe('Fuerte')->confirmation->toBe('confirmado')->flags->toBe([BuildAuthorityReport::CONFIRMED_WITH_BADGE]),
+        fn ($row) => $row->confirmation->toBe('objetada')->flags->toBe([BuildAuthorityReport::DISPUTED_WITH_BADGE]),
+    )->and(json_encode($rows))->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id)->not->toContain($badge->code_hash);
+});
+
+it('says on each day of a person that they accepted the current agreement with a badge and a PIN, never the badge, and nothing of a key nor of an older version (criterio 6.1)', function (): void {
+    // Carla accepted version 1 with her badge; the text changed, and Ana (badge) and Beto (key) accepted version 2.
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 24]);
+    $older = reportPerson($this->plant, 'Carla Antes');
+    $first = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $older->id]);
+    resolve(AcceptAgreement::class)->handle($older->id, null, resolve(CurrentAgreement::class)->get()->version, $first->id);
+    AttendancePolicy::query()->sole()->update(['retention_months' => 36]);
+    $badge = agreementAcceptedWithBadge($this->ana->id);
+    $key = reportPerson($this->plant, 'Beto Llave');
+    agreementAccepted($key->id);
+    foreach ([$this->ana, $key, $older] as $person) {
+        reportDay($person, '2027-01-05 08:00', '2027-01-05 16:00');
+    }
+    reportDay($this->ana, '2027-01-06 08:00', '2027-01-06 16:00');
+
+    $rows = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+
+    expect(array_map(fn (AuthorityRow $row): array => [$row->personName, $row->flags], $rows))->toBe([
+        ['Ana López', [BuildAuthorityReport::ACCEPTED_WITH_BADGE]],
+        ['Ana López', [BuildAuthorityReport::ACCEPTED_WITH_BADGE]],
+        ['Beto Llave', []],
+        ['Carla Antes', []],
+    ])->and(json_encode($rows))->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
+});
+
+it('keeps the whole week of a person who marks in several centers in the base center\'s report, naming the center of each visit, and leaves them out of the visited one (criterio 6.1)', function (): void {
+    $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+    $visit = fn (MarkType $type, string $local, WorkCenter $center) => AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $center->id,
+        'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+    ]);
+    // Tuesday all day at Tijuana, Wednesday from the plant to the offices, Thursday at home.
+    $visit(MarkType::Start, '2027-01-05 10:00', $tijuana);
+    $visit(MarkType::End, '2027-01-05 18:00', $tijuana);
+    reportMark($this->ana, MarkType::Start, '2027-01-06 08:00');
+    $visit(MarkType::End, '2027-01-06 16:00', $this->office);
+    $visit(MarkType::Start, '2027-01-06 17:00', $tijuana);
+    $visit(MarkType::End, '2027-01-06 18:00', $tijuana);
+    reportDay($this->ana, '2027-01-07 08:00', '2027-01-07 16:00');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        // Read at the base center's hour (criterio 2.6): 10:00 of Mexico City, not 09:00 of Tijuana.
+        fn ($row) => $row->start->toBe('10:00')->timezone->toEndWith('America/Mexico_City')->flags->toBe(['De visita en Oficinas Tijuana']),
+        fn ($row) => $row->flags->toBe(['De visita en Oficinas y Oficinas Tijuana']),
+        fn ($row) => $row->flags->toBe([]),
+    )->and(authorityRows($tijuana, '2027-01-04', '2027-01-10'))->toBe([])
+        ->and(authorityRows($this->office, '2027-01-04', '2027-01-10'))->toBe([]);
+});
+
+it('measures the lateness of a day started on a visit with the visited center\'s clock, and keeps its hours at the base center\'s (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {
+    AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]);
+    $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+    $visit = fn (MarkType $type, string $local) => AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $tijuana->id,
+        'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Tijuana')->utc(),
+    ]);
+    // Tuesday: 09:00 at Tijuana is 11:00 at the base, on time. Wednesday: 09:30 there, 30 minutes late. Thursday at the base.
+    $visit(MarkType::Start, '2027-01-05 09:00');
+    $visit(MarkType::End, '2027-01-05 17:00');
+    $visit(MarkType::Start, '2027-01-06 09:30');
+    $visit(MarkType::End, '2027-01-06 17:30');
+    reportDay($this->ana, '2027-01-07 09:30', '2027-01-07 17:30');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        fn ($row) => $row->start->toBe('11:00')->lateMinutes->toBe(0)->timezone->toEndWith('America/Mexico_City'),
+        fn ($row) => $row->start->toBe('11:30')->lateMinutes->toBe(30),
+        fn ($row) => $row->start->toBe('09:30')->lateMinutes->toBe(30),
+    );
+});
+
 describe('what was corrected', function (): void {
     it('says the time a correction replaced, in local times', function (): void {
         $start = reportMark($this->ana, MarkType::Start, '2027-01-05 08:12');
@@ -871,9 +969,10 @@ it('streams hundreds of people in chunks, every row in order, in the same querie
 
     expect($names)->toBe(array_map(fn (int $index): string => sprintf('Persona %03d', $index), range(0, 449)))
         // Who has days (who marked, everyone of the company in order, who of them was away: a day away is a row, decisión
-        // del dueño 2026-12-01), the center's zone, the company's holidays once, then nine reads for each of the three chunks of
-        // 200 (what was corrected, where the marks come from and who was away among them).
-        ->and(count(DB::getQueryLog()))->toBe(5 + 3 * 9);
+        // del dueño 2026-12-01), the center's zone, the company's holidays once, who accepted the agreement with a badge once
+        // (criterio 6.1), then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and
+        // who was away among them).
+        ->and(count(DB::getQueryLog()))->toBe(6 + 3 * 9);
 });
 
 it('holds at most a thousand person-weeks of marks at once, so a long period takes fewer people per chunk', function (string $to, int $perChunk): void {

@@ -72,3 +72,50 @@ export function ribbonLabel(days: readonly RibbonDay[]): string {
 
     return `Horas por día: ${each.join(', ')}`;
 }
+
+const capitalized = (name: string): string =>
+    name.charAt(0).toUpperCase() + name.slice(1);
+
+function tipOf(
+    day: RibbonDay,
+    verb: 'trabajadas' | 'pactadas',
+    anyDay: boolean,
+): string {
+    if (day.worked === 0) {
+        if (day.absent === true) {
+            return 'ausencia aprobada (vacaciones o permiso)';
+        }
+
+        if (verb === 'pactadas') {
+            return anyDay ? 'día de descanso' : 'sin horario pactado';
+        }
+
+        return 'sin horas';
+    }
+
+    const total = `${duration(day.worked)} ${verb}`;
+
+    if (day.overtime === 0) {
+        return total;
+    }
+
+    const past = day.worked > RIBBON_CAP_MINUTES ? ', más de 12 h' : '';
+
+    return `${total} (${duration(day.worked - day.overtime)} ordinarias + ${duration(day.overtime)} extra${past})`;
+}
+
+/** What each of the seven bars says on hover and on focus: «Miércoles · 8 h 23 min trabajadas (…)». */
+export function ribbonTips(
+    days: readonly RibbonDay[],
+    verb: 'trabajadas' | 'pactadas' = 'trabajadas',
+): string[] {
+    return DAYS.map((name, index) => {
+        const day = days[index] ?? { worked: 0, overtime: 0 };
+
+        return `${capitalized(name)} · ${tipOf(
+            day,
+            verb,
+            days.some((d) => d.worked > 0),
+        )}`;
+    });
+}

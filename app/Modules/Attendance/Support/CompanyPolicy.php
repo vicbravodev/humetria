@@ -23,6 +23,7 @@ final class CompanyPolicy
             'trusted_may_use_browser' => true,
             'retention_months' => 12,
             'late_tolerance_minutes' => 10,
+            'centers_may_override' => false,
         ]);
     }
 }

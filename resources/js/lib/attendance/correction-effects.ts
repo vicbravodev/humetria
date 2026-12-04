@@ -1,7 +1,7 @@
 import { markName } from '@/lib/attendance/next-step';
 import { firstName } from '@/lib/attendance/punch-view';
 import { weekTitle } from '@/lib/attendance/week-text';
-import type { CorrectionDetail, CorrectionMark } from '@/types';
+import type { CorrectionDetail } from '@/types';
 
 // The one way to take a first name (punch-view), for RH's screens of a correction too.
 export { firstName };
@@ -76,7 +76,7 @@ export function approveLines(
     if (canResolve) {
         lines.push({
             tone: 'done',
-            text: 'Queda en la bitácora a tu nombre, con tu nota.',
+            text: 'Queda en la bitácora a tu nombre.',
         });
     }
 
@@ -95,7 +95,7 @@ export function approveLines(
     if (effect.noSchedule) {
         lines.push({
             tone: 'info',
-            text: `${first} no tiene horario: se cuentan 8 h cada día y ningún día de descanso.`,
+            text: `${first} no tiene horario: se cuentan 8 h cada día y el domingo de descanso.`,
         });
     }
 
@@ -120,76 +120,4 @@ export function rejectLines(detail: CorrectionDetail): string[] {
         'Su registro no cambia: queda como está.',
         `${firstName(detail.person.name)} verá tu nota en «Mi semana» y podrá pedir la corrección de nuevo.`,
     ];
-}
-
-export type TimelinePoint = { type: string; percent: number; label: string };
-
-export type Timeline = {
-    ticks: string[];
-    /** The stretch from the first start to the last end of the day, if it has both. */
-    band: { left: number; width: number } | null;
-    marks: TimelinePoint[];
-    asked: TimelinePoint;
-};
-
-const DEFAULT_FROM = 6 * 60;
-const DEFAULT_TO = 22 * 60;
-const HOUR = 60;
-const DAY = 24 * 60;
-
-const minutesOf = (mark: CorrectionMark): number => {
-    const [hours = 0, minutes = 0] = mark.time.split(':').map(Number);
-
-    return hours * HOUR + minutes + (mark.nextDay ? DAY : 0);
-};
-
-const hhmm = (minutes: number): string => {
-    const day = minutes % DAY;
-
-    return `${String(Math.floor(day / HOUR)).padStart(2, '0')}:${String(day % HOUR).padStart(2, '0')}`;
-};
-
-/**
- * The day on an axis: 06:00 to 22:00, widened to the whole hour around a mark outside it (a night that ends after midnight
- * runs on past 24:00), with five ticks and each mark as a percentage of it.
- */
-export function dayTimeline(
-    day: NonNullable<CorrectionDetail['day']>,
-): Timeline {
-    const all = [...day.marks, day.asked].map(minutesOf);
-    const from = Math.min(
-        DEFAULT_FROM,
-        Math.floor((Math.min(...all) - 30) / HOUR) * HOUR,
-    );
-    const to = Math.max(
-        DEFAULT_TO,
-        Math.ceil((Math.max(...all) + 30) / HOUR) * HOUR,
-    );
-    const percent = (minutes: number): number =>
-        ((minutes - from) / (to - from)) * 100;
-    const point = (mark: CorrectionMark): TimelinePoint => ({
-        type: mark.type,
-        percent: percent(minutesOf(mark)),
-        label: mark.time,
-    });
-    const starts = day.marks.filter((mark) => mark.type === 'start');
-    const ends = day.marks.filter((mark) => mark.type === 'end');
-    const first = starts[0];
-    const last = ends.at(-1);
-
-    return {
-        ticks: [0, 1, 2, 3, 4].map((step) =>
-            hhmm(from + ((to - from) * step) / 4),
-        ),
-        band:
-            first === undefined || last === undefined
-                ? null
-                : {
-                      left: percent(minutesOf(first)),
-                      width:
-                          percent(minutesOf(last)) - percent(minutesOf(first)),
-                  },
-        marks: day.marks.map(point),
-        asked: point(day.asked),
-    };
 }

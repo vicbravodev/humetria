@@ -31,9 +31,9 @@ export default function OfflineMarkDetail({
             aria-label="Detalle de la marca"
             className="flex min-w-0 scroll-mt-4 flex-col gap-6 card p-6"
         >
-            <div className="flex items-center gap-3.5">
+            <div className="flex flex-wrap items-center gap-3.5">
                 <Initials name={detail.person.name} />
-                <div className="flex min-w-0 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col">
                     <h2 className="text-h3 text-balance">
                         {detail.person.name} marcó su{' '}
                         {markName(detail.type).toLowerCase()} sin conexión
@@ -43,7 +43,7 @@ export default function OfflineMarkDetail({
                         {waitingFor(detail.ageDays)}
                     </span>
                 </div>
-                <span className="ml-auto hidden sm:block">
+                <span className="ml-auto">
                     <OfflineBadge view="offline" />
                 </span>
             </div>

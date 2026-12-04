@@ -44,6 +44,7 @@ final readonly class CorrectMark
                 // Where the original was taken: a correction never moves a mark to another zone.
                 'timezone' => $original->timezone,
                 'away_center_id' => $original->away_center_id,
+                'visit_center_id' => $original->visit_center_id,
                 'type' => $original->type,
                 'marked_at' => $newMarkedAt,
                 'method' => MarkMethod::Correction,

@@ -25,9 +25,38 @@ final readonly class AgreementStatus
     /** The version of the current agreement the person accepted: null when they accepted only an older one, or none. */
     public function acceptedVersion(string $employeeId): ?int
     {
-        $current = $this->agreement->get();
+        return $this->acceptance($employeeId)['version'] ?? null;
+    }
 
-        return AgreementAcceptance::query()->where('employee_id', $employeeId)->where('agreement_id', $current->id)->exists() ? $current->version : null;
+    /**
+     * The version of the current agreement the person accepted and whether they signed it with a badge and a PIN at the
+     * center's tablet (criterio 6.1); null when they accepted only an older one, or none.
+     *
+     * @return array{version: int, withBadge: bool}|null
+     */
+    public function acceptance(string $employeeId): ?array
+    {
+        $current = $this->agreement->get();
+        $acceptance = AgreementAcceptance::query()->where('employee_id', $employeeId)->where('agreement_id', $current->id)->first(['badge_id']);
+
+        return $acceptance === null ? null : ['version' => $current->version, 'withBadge' => $acceptance->badge_id !== null];
+    }
+
+    /**
+     * Of these people, who signed their acceptance of the agreement with a badge and a PIN at the center's tablet (criterio
+     * 6.1), by employee id: the latest version written, as acceptance() reads the current one, in one query whatever their
+     * number. Never the badge.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array<string, true>
+     */
+    public function acceptedWithBadge(array $employeeIds): array
+    {
+        $ids = AgreementAcceptance::query()->among('employee_id', $employeeIds)->whereNotNull('badge_id')
+            ->where('agreement_id', AttendanceAgreement::query()->select('id')->orderByDesc('version')->limit(1))
+            ->pluck('employee_id')->all();
+
+        return array_fill_keys(array_filter($ids, is_string(...)), true);
     }
 
     /**

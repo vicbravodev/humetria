@@ -52,6 +52,17 @@ it('inserts a new mark with who, why and the original, and leaves the original a
         ->and(EffectiveMarks::forWeek($this->ana->id, WeekPeriod::containing($at, 'America/Mexico_City'))[0]->id)->toBe($correction->id);
 });
 
+it('keeps the visit of the mark it corrects: where and in which zone it was taken (criterio 5.4)', function (): void {
+    $offices = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+    $this->travel(1)->minutes();
+    resolve(RecordMark::class)->handle($this->ana->id, MarkType::End, new MarkContext(MarkMethod::QrAndGeofence, null, null, null, null, null, null, visitCenterId: $offices->id));
+    $end = AttendanceMark::query()->where('type', MarkType::End)->sole();
+
+    $correction = resolve(CorrectMark::class)->handle($end->id, now()->subMinute()->toImmutable(), 'Salió antes, el QR falló.', $this->hr->id);
+
+    expect($correction)->visit_center_id->toBe($offices->id)->away_center_id->toBeNull()->timezone->toBe($end->timezone);
+});
+
 it('voids the original when the correction has no time, so the day is no longer open', function (): void {
     resolve(CorrectMark::class)->handle($this->start->id, null, 'Marcó por error.', $this->hr->id);
 

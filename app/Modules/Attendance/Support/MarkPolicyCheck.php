@@ -106,8 +106,8 @@ final class MarkPolicyCheck
     }
 
     /**
-     * A code of another center of the company, valid now (a trip; design of time zones §3.9, hallazgo 26): where the policy
-     * allows and flags, the mark is taken with that center, by the code, with no zone and the position kept as it came; it
+     * A code of another center of the company, valid now (a trip; design of time zones §3.9, hallazgo 26): where the policy of
+     * the person's own center (criterio 4.1: leaving it is being out of its zones) allows and flags, the mark is taken with that center, by the code, with no zone and the position kept as it came; it
      * is «fuera de su centro», read at that center's hour and never a lateness. Where the policy blocks, `qr_other_center`.
      * Someone working remotely marks as always.
      *
@@ -127,8 +127,8 @@ final class MarkPolicyCheck
     }
 
     /**
-     * The types of mark that ask a known person for the QR today, at their center's clock: the page of Marcar offers the reader
-     * for them, and the phone keeps them to do the same without a connection.
+     * The types of mark that ask a known person for the QR today, at their center's clock and by its rules (criterio 4.1): the
+     * page of Marcar offers the reader for them, and the phone keeps them to do the same without a connection.
      *
      * @return list<MarkType>
      */
@@ -136,7 +136,7 @@ final class MarkPolicyCheck
     {
         return self::qrTypes(
             ScheduleTimeline::of([$person->id])->on($person->id, CarbonImmutable::now($timezone)),
-            CompanyPolicy::current(),
+            CenterPolicy::for($person->workCenterId),
             $person->trusted,
             AttendanceZone::query()->where('work_center_id', $person->workCenterId)->get()->all(),
             AttendanceCenterMode::isField($person->workCenterId),

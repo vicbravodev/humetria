@@ -1,92 +1,98 @@
 import { Link } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
 import Initials from '@/components/humetria/initials';
 import { Badge } from '@/components/ui/badge';
-import {
-    correctionsQuery,
-    shortMoment,
-    waitingFor,
-} from '@/lib/attendance/corrections';
-import { markName } from '@/lib/attendance/next-step';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import {
+    askText,
+    CORRECTION_GRID,
+    requestQuery,
+    waitText,
+    waitUrgency,
+    type QueueAt,
+} from '@/lib/attendance/correction-queue';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/tenant/attendance/corrections';
-import type { CorrectionRow, CorrectionStatus } from '@/types';
+import type { CorrectionRow } from '@/types';
 
 const RESOLVED = {
     approved: { label: 'Aprobada', variant: 'success' },
     rejected: { label: 'Rechazada', variant: 'secondary' },
 } as const;
 
-/** On a phone the detail is below the list: bring it into view. Beside the list (lg) it already is. */
-function showDetail(): void {
-    if (!window.matchMedia('(min-width: 1024px)').matches) {
-        document
-            .getElementById('correction-detail')
-            ?.scrollIntoView({ block: 'start' });
+/** Below 1240 px the request opens in place of the list: start it from its top. Beside the list it is already in view. */
+function showRequest(): void {
+    if (!window.matchMedia('(min-width: 1240px)').matches) {
+        window.scrollTo({ top: 0 });
     }
 }
 
-/** One request of the queue: who, what they ask and why in a line; choosing it puts it in view without leaving the page. */
+/**
+ * One request of the queue, the whole row a link: who, what they ask from what to what, and how long it waits with what
+ * that wait means (new, waiting, more than three days); once resolved, how it ended.
+ */
 export default function CorrectionListItem({
     correction,
     selected,
-    status,
-    q,
-    page,
+    at,
 }: {
     correction: CorrectionRow;
     selected: boolean;
-    status: CorrectionStatus;
-    q: string;
-    page: number;
+    at: QueueAt;
 }) {
     const tenantSlug = useTenantSlug();
+    const ask = askText(correction);
     const chip =
         correction.status === 'pending'
-            ? {
-                  label: `Espera desde ${waitingFor(correction.ageDays)}`,
-                  variant: 'warning' as const,
-              }
+            ? waitUrgency(correction.ageDays)
             : RESOLVED[correction.status];
 
     return (
         <li>
             <Link
                 href={index(tenantSlug, {
-                    query: {
-                        ...correctionsQuery({ q, status }),
-                        ...(page > 1 ? { page: String(page) } : {}),
-                        request: correction.id,
-                    },
+                    query: requestQuery(at, correction.id),
                 })}
                 only={['detail', 'selectedId']}
                 preserveScroll
                 preserveState
-                onSuccess={showDetail}
+                onSuccess={showRequest}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
-                    'flex items-start gap-3 px-5 py-4 text-left transition-colors duration-instant hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    CORRECTION_GRID,
+                    'flex min-h-18 flex-col py-4 transition-colors duration-instant hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @xl:grid',
                     selected && 'bg-accent hover:bg-accent',
                 )}
             >
-                <Initials name={correction.person.name} />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="font-semibold">
+                <span className="flex min-w-0 items-center gap-3">
+                    <Initials name={correction.person.name} />
+                    <span className="flex min-w-0 flex-col">
+                        <strong className="font-medium">
                             {correction.person.name}
+                        </strong>
+                        <span className="text-caption text-muted-foreground">
+                            {correction.person.jobTitle}
                         </span>
-                        <Badge variant={chip.variant}>{chip.label}</Badge>
                     </span>
-                    <span className="text-sm font-medium">
-                        {markName(correction.type)} ·{' '}
-                        {shortMoment(correction.requestedAt)}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">{ask.title}</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                        {ask.change}
                     </span>
-                    {correction.reason !== null && (
-                        <span className="line-clamp-2 text-sm text-muted-foreground">
-                            {correction.reason}
+                </span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 @xl:flex-col @xl:items-start">
+                    {correction.status === 'pending' && (
+                        <span className="tabular-nums">
+                            {waitText(correction.ageDays)}
                         </span>
                     )}
+                    <Badge variant={chip.variant}>{chip.label}</Badge>
                 </span>
+                <ChevronRight
+                    aria-hidden
+                    className="hidden size-5 text-muted-foreground @xl:block"
+                />
             </Link>
         </li>
     );

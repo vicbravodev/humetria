@@ -122,14 +122,14 @@ final readonly class AttendanceStory implements DemoStory
 
         DemoClock::at('-30 days', function () use ($context): void {
             // The link of the screen dies on first use; whoever shows the screen live issues it again from the panel.
-            $this->activateKiosk->handle($this->issueKiosk->handle($context->center('offices')));
+            $this->activateKiosk->handle($this->issueKiosk->handle($context->center('offices'), 'Recepción'));
         });
 
         // A new screen at every other center, waiting for the room to issue its link: each person of the door marks at the
         // screen of their own center (with another center's code the mark would be «fuera de su centro»). They marked by
         // the geofence until today, so the screens are new and the history stays as it was.
         foreach (array_diff(array_keys(DemoRoster::CENTERS), ['offices']) as $center) {
-            $this->issueKiosk->handle($context->center($center));
+            $this->issueKiosk->handle($context->center($center), 'Entrada principal');
         }
 
         $this->history($context, $zones);

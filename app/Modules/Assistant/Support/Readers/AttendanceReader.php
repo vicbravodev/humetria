@@ -9,12 +9,18 @@ use App\Modules\Assistant\Data\AssistantScope;
 use App\Modules\Assistant\Data\ComplianceStatus;
 use App\Modules\Assistant\Support\PanelLinks;
 use App\Modules\Attendance\Contracts\AttendanceStanding;
+use App\Modules\Attendance\Data\AttendanceSetup;
 
 /**
  * Asistencia by what RH's panel asks of it: the policy reviewed, a zone in each center that needs one, a schedule for each
  * person, the corrections and the disputed weeks that wait, the marks made without a connection that need review (flags,
  * or over a week old) and, of the week that last ended, the people who broke a limit of arts. 66 or 68 and those who
- * have not confirmed it. Pending while any is missing, up to date otherwise. Counts only: never whose mark, hours or reason.
+ * have not confirmed it. Pending while any is missing, up to date otherwise. Then, only to inform, today (who has not
+ * arrived, who came late and yesterday's days with no end), this week's overtime against the year's cap, whose schedule
+ * no longer says how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many
+ * people may also mark in another center (4.2), and how many have a badge for the center's tablet and marked there this
+ * week. Counts only:
+ * never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
 {
@@ -34,14 +40,70 @@ final readonly class AttendanceReader implements ComplianceReader
             $setup->unconfirmedWeeks === 0 ? null : trans_choice('{1} :count persona no ha confirmado|[2,*] :count personas no han confirmado', $setup->unconfirmedWeeks).' su semana pasada.',
         ]));
 
+        // What only informs: it never makes attendance wait on RH nor changes where it sends.
+        $told = $summary === '' ? 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
+        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup), self::moreCenters($setup), self::tablet($setup)]));
+
         return match (true) { // @pest-mutate-ignore: TrueToFalse
-            $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $summary, $this->links->attendanceCorrections()),
-            $setup->disputedWeeks > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $summary, $this->links->attendanceDisputes()),
-            $setup->offlineNeedsReview > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $summary, $this->links->attendanceOfflineMarks()),
-            $setup->overLimits > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $summary, $this->links->attendanceAtRisk()),
-            $setup->unconfirmedWeeks > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $summary, $this->links->attendanceUnconfirmed()),
-            $summary !== '' => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $summary, $this->links->attendanceSetup()),
-            default => new ComplianceStatus('attendance', 'Asistencia', 'up_to_date', 'Al día', 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.', $this->links->attendance()),
+            $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceCorrections()),
+            $setup->disputedWeeks > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceDisputes()),
+            $setup->offlineNeedsReview > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceOfflineMarks()),
+            $setup->overLimits > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceAtRisk()),
+            $setup->unconfirmedWeeks > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceUnconfirmed()),
+            $summary !== '' => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceSetup()),
+            default => new ComplianceStatus('attendance', 'Asistencia', 'up_to_date', 'Al día', $told, $this->links->attendance()),
         };
+    }
+
+    /** «Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida.»; null with none of the three. */
+    private static function today(AttendanceSetup $setup): ?string
+    {
+        $parts = array_values(array_filter([
+            $setup->notArrivedToday === 0 ? null : trans_choice('{1} :count persona sin llegar|[2,*] :count personas sin llegar', $setup->notArrivedToday),
+            $setup->lateToday === 0 ? null : $setup->lateToday.' con retardo',
+            $setup->openYesterday === 0 ? null : trans_choice('{1} :count jornada de ayer sin salida|[2,*] :count jornadas de ayer sin salida', $setup->openYesterday),
+        ]));
+        $last = array_pop($parts);
+
+        return $last === null ? null : 'Hoy: '.($parts === [] ? $last : implode(', ', $parts).' y '.$last).'.';
+    }
+
+    /** How many work, the last 4 weeks, more than 30 min a day away from their schedule; null with nobody. */
+    private static function drifted(AttendanceSetup $setup): ?string
+    {
+        return $setup->driftedSchedules === 0 ? null : trans_choice('{1} :count persona trabaja|[2,*] :count personas trabajan', $setup->driftedSchedules)
+            .' en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.';
+    }
+
+    /** How many centers mark by rules of their own out of zone or of the QR (criterio 4.1); null with none. */
+    private static function ownRules(AttendanceSetup $setup): ?string
+    {
+        return $setup->centersWithOwnRules === 0 ? null : trans_choice('{1} :count centro marca|[2,*] :count centros marcan', $setup->centersWithOwnRules).' con reglas propias de zona o de QR.';
+    }
+
+    /** How many people may also mark in another center besides their own (criterio 4.2); null with nobody. */
+    private static function moreCenters(AttendanceSetup $setup): ?string
+    {
+        return $setup->peopleInMoreCenters === 0 ? null : trans_choice('{1} :count persona puede|[2,*] :count personas pueden', $setup->peopleInMoreCenters).' marcar también en otro centro además del suyo.';
+    }
+
+    /** How many people have a badge for the center's tablet and how many marks were made there this week (criterio 4.2); null with neither. */
+    private static function tablet(AttendanceSetup $setup): ?string
+    {
+        if ($setup->peopleWithBadge === 0 && $setup->tabletMarksThisWeek === 0) {
+            return null;
+        }
+
+        return trans_choice('{0} Nadie tiene|{1} :count persona tiene|[2,*] :count personas tienen', $setup->peopleWithBadge).' gafete para la tableta del centro; esta semana '
+            .trans_choice('{0} no se hizo ninguna marca|{1} se hizo :count marca|[2,*] se hicieron :count marcas', $setup->tabletMarksThisWeek).' en la tableta.';
+    }
+
+    /** Who this week is near the year's weekly cap of overtime, and who went over it; null with nobody. */
+    private static function overtime(AttendanceSetup $setup): ?string
+    {
+        return implode(' ', array_filter([
+            $setup->nearOvertimeCap === 0 ? null : 'Esta semana '.trans_choice('{1} :count persona está|[2,*] :count personas están', $setup->nearOvertimeCap).' cerca del tope semanal de horas extra.',
+            $setup->overOvertimeCap === 0 ? null : trans_choice('{1} :count persona rebasó|[2,*] :count personas rebasaron', $setup->overOvertimeCap).' el tope semanal de horas extra esta semana.',
+        ])) ?: null;
     }
 }

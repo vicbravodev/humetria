@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Actions\IssueKioskCode;
 use App\Modules\Attendance\Actions\IssueKioskDevice;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
@@ -12,14 +13,14 @@ function kioskLink(array $company = []): string
 {
     $tenant = Tenant::factory()->create(['trade_name' => 'Acme', ...$company]);
     workIn($tenant);
-    $token = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id);
+    $token = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id, 'Entrada principal');
 
     return route('attendance.device.kiosk.activate', [$tenant->slug, $token], absolute: false);
 }
 
 it('shows the center\'s code, large, with the seconds it has left, the company\'s clock and that it reaches the server', function (bool $dark, bool $mobile): void {
     visitPage('attendance/kiosk', kioskLink(), $dark, $mobile)
-        ->assertSee('Planta Norte')
+        ->assertSee('Planta Norte · Entrada principal')
         ->assertSee('Acme')
         ->waitForText('Conectada')
         ->assertSee('Escanee para marcar')
@@ -144,3 +145,48 @@ it('wears the brand of the company at its head: its mark and its accent, on the 
         ->assertScript('() => [...document.querySelectorAll("header span[aria-hidden]")].some((mark) => mark.textContent.trim() === "AI")', true)
         ->assertScript('() => document.querySelectorAll("#brand-accent").length', 1);
 })->with([[false], [true]]);
+
+it('fits the six boxes apart inside the card on the narrowest phone', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+
+    resizeTo(visit(route('attendance.device.kiosk.code', $tenant->slug, absolute: false))->assertSee('Abrir la pantalla del QR'), 320, 700)
+        ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form").getBoundingClientRect(); return boxes.left >= card.left && boxes.right <= card.right && document.documentElement.scrollWidth <= window.innerWidth; }', true);
+});
+
+it('keeps the ring of the active box clear of the box beside it, and the six inside the card\'s padding, on the narrowest phone', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+
+    resizeTo(visit(route('attendance.device.kiosk.code', $tenant->slug, absolute: false))->assertSee('Abrir la pantalla del QR'), 320, 700)
+        ->type('[name="activation_code"]', '4')
+        ->assertScript('() => ((scope) => { const active = [...document.querySelectorAll(scope)].find((box) => getComputedStyle(box).outlineStyle !== "none" && box.nextElementSibling !== null); const style = getComputedStyle(active); const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); return active.nextElementSibling.getBoundingClientRect().left - active.getBoundingClientRect().right - reach; })("form div") >= 4', true)
+        ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form"); const box = card.getBoundingClientRect(); const pad = parseFloat(getComputedStyle(card).paddingLeft); return boxes.left >= box.left + pad && boxes.right <= box.right - pad; }', true);
+});
+
+it('opens a new screen on a tablet without a camera by typing its six digits; a wrong code is told the same', function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme']);
+    workIn($tenant);
+    $link = resolve(IssueKioskDevice::class)->handle(WorkCenterFactory::new()->createOne(['tenant_id' => $tenant->id, 'name' => 'Planta Norte'])->id, 'Entrada principal');
+    $code = resolve(IssueKioskCode::class)->handle($link) ?? throw new LogicException('No code.');
+    $wrong = sprintf('%06d', ((int) $code + 1) % 1_000_000);
+
+    $page = visitPage('attendance/kiosk-code', route('attendance.device.kiosk.code', $tenant->slug, absolute: false), $dark, $mobile)
+        ->assertSee('Abrir la pantalla del QR')
+        ->assertSee('Sirve una sola vez y vence a los 10 minutos.')
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        // The six boxes fit inside the card, also on a phone.
+        ->assertScript('() => { const boxes = document.querySelector(\'input[name="activation_code"]\').parentElement.getBoundingClientRect(); const card = document.querySelector("form").getBoundingClientRect(); return boxes.left >= card.left && boxes.right <= card.right; }', true)
+        // The ring of the box that takes the next digit stays off the box beside it.
+        ->assertScript('() => { const active = [...document.querySelector("form").querySelectorAll("div")].find((box) => getComputedStyle(box).outlineStyle !== "none" && box.nextElementSibling !== null); const style = getComputedStyle(active); const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); return active.nextElementSibling.getBoundingClientRect().left >= active.getBoundingClientRect().right + reach; }', true)
+        ->type('[name="activation_code"]', $wrong)
+        ->click('Abrir la pantalla')
+        ->waitForText('Ese código no abrió la pantalla.');
+
+    $page->type('[name="activation_code"]', $code)
+        ->click('Abrir la pantalla')
+        ->waitForText('Conectada')
+        ->assertSee('Planta Norte')
+        ->assertScript('() => window.location.pathname.endsWith("/kiosk")', true);
+})->with([
+    'light desktop' => [false, false],
+    'dark mobile' => [true, true],
+]);

@@ -84,7 +84,7 @@ final readonly class ReopenWeeks
         $reopened = array_values($rows->whereIn('status', $answered)->all());
 
         foreach ($reopened as $week) {
-            $week->update(['status' => WeekStatus::Pending, 'confirmed_at' => null, 'disputed_at' => null, 'reason' => null, 'credential_id' => null, 'digest' => null]);
+            $week->update(['status' => WeekStatus::Pending, 'confirmed_at' => null, 'disputed_at' => null, 'reason' => null, ...WeeklyConfirmation::NO_SIGNER, 'digest' => null]);
             $ids = ['employee_id' => $week->employee_id, 'week_start' => $week->week_start->toDateString()];
             $this->audit->handle('attendance.week_reopened', $week, [...$ids, ...$cause]);
             Log::info('attendance.week_reopened', ['confirmation_id' => $week->id, ...$ids]);

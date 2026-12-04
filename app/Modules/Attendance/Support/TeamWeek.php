@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Data\DayHours;
 use App\Modules\Attendance\Data\WeekSummary;
+use App\Modules\Attendance\Enums\OverLimit;
 use App\Modules\Attendance\Enums\ShiftType;
 
 /**
@@ -65,5 +66,31 @@ final class TeamWeek
     public static function atRisk(WeekSummary $summary, int $year): bool
     {
         return $summary->flags !== [] || $summary->overtimeMinutes * 100 >= LegalLimits::weeklyOvertimeCapMinutes($year) * self::RISK_PERCENT;
+    }
+
+    /**
+     * Where a week stands against the year's weekly cap of overtime (criterio 2.3): `over` once it went past it, `near` from
+     * 80 % of it, null below.
+     */
+    private static function cap(WeekSummary $summary, int $year): ?string
+    {
+        return match (true) {
+            in_array(OverLimit::WeeklyOvertimeOverCap, $summary->flags, true) => 'over',
+            $summary->overtimeMinutes * 100 >= LegalLimits::weeklyOvertimeCapMinutes($year) * self::RISK_PERCENT => 'near',
+            default => null,
+        };
+    }
+
+    /**
+     * How many of these weeks are near the cap and how many went over it.
+     *
+     * @param  array<string, WeekSummary>  $summaries
+     * @return array{near: int, over: int}
+     */
+    public static function capCounts(array $summaries, int $year): array
+    {
+        $caps = array_map(fn (WeekSummary $summary): ?string => self::cap($summary, $year), $summaries);
+
+        return ['near' => count(array_keys($caps, 'near', true)), 'over' => count(array_keys($caps, 'over', true))];
     }
 }

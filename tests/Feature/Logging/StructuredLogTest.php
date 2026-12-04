@@ -104,6 +104,8 @@ it('redacts each sensitive key', function (string $key): void {
     'tickets',
     // ...and what the Marcar page sends: the signed assertion, the position, the screen's code; and a stored token's hash.
     'credential', 'lat', 'lng', 'q', 'token_hash',
+    // ...and the six digits a tablet without a camera types to open its screen, and their stored hash.
+    'activation_code', 'code_hash',
     // Vacaciones: why a request was turned down is written by a person, about a person.
     'rejection_reason',
     // Gastos: why an expense went past the policy, in the person's words.
@@ -116,6 +118,8 @@ it('redacts each sensitive key', function (string $key): void {
     'whatsapp_phone',
     // Llave del dispositivo (plan B de las marcas sin conexión): the possession challenge, the signature, the pass and the key's id.
     'challenge', 'signature', 'pass', 'device_key_id',
+    // La tableta del centro: the badge's code, the PIN the person types or chooses, and the PIN's stored hash.
+    'badge', 'pin', 'pin_confirmation', 'pin_hash',
     // Registro de jornada, marks made without a connection: the screen's code, the note of the person and the position, in the
     // integers the phone signs (the delivery's body).
     'qr', 'justification', 'lat_e5', 'lng_e5',

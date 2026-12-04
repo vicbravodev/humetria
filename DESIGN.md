@@ -287,16 +287,20 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 
 - **Style:** fondo `card`, contorno #7E8C88 (≥ 3:1), 44 px de alto, texto de 16 px, radio 8px. Label siempre visible arriba.
 - **Focus:** borde `ring` más anillo sólido de 2 px con separación.
+- **Código de un solo uso:** casillas sueltas, cada una con su contorno y radio de 8px, a 8 px una de otra (`ui/input-otp.tsx`): el anillo de la activa (2 px, a 2 px de la casilla) deja 4 px de aire antes de la vecina. Bajo 360 px la casilla se angosta para que las seis quepan con su separación (40 px en la verificación en dos pasos, 32 en el código de la pantalla del QR, 36 en el PIN de la tableta); nunca se juntan.
 - **Ayuda y opcional:** la ayuda va bajo el campo (`hint`) y «(opcional)» junto al label en `muted-foreground` (`optional` de `Label` y `FormField`, u `OptionalMark` junto a una leyenda; nunca escrito a mano); el placeholder es solo un ejemplo, nunca la ayuda ni «Opcional».
 - **Elegido sin moverse:** lo elegido va en 500; en una pieza de ancho libre (las pastillas de `PillChoice`, las de un `AccidentActionChips`, los niveles de `LevelControl`) `SteadyText` pone una copia invisible del texto en el peso elegido que reserva el ancho, para que elegir no empuje a las vecinas. En columnas iguales de una rejilla el peso no mueve nada y no hace falta.
 - **Deshabilitado:** un solo valor en todo el sistema, opacidad al 50 % como `Button`; los campos además pasan a fondo `muted`. Lo mismo un día fuera de rango del calendario o una flecha sin mes al que ir.
 - **Error:** borde de 2 px en terracota (el segundo píxel es sombra interior, el campo no cambia de tamaño), mensaje que dice cómo corregir sin culpar, con el ícono de alerta de 16 px antes del texto (no depende solo del color).
+- **Heredado o propio:** un ajuste que una parte puede tener propio sobre el todo (las reglas de un centro sobre la política de la empresa) es `SettingOverride`: su origen en un `Badge` (`secondary` heredado, `default` propio, `outline` bloqueado con candado), el valor que rige, una frase de lo que dice el todo o de por qué está bloqueado, y su control a la derecha, cuya primera opción vuelve al valor del todo (`componentes/SettingOverride.md`).
+- **PIN en una tableta compartida:** `PinPad` (Asistencia, la tableta del centro): seis casillas de `ui/input-otp` que muestran un punto por número, nunca el número, y un teclado propio de 3 × 4 teclas de 64 px («Borrar», «Cancelar»), sin el teclado de la tableta; sigue solo al sexto número y empieza en blanco cada vez (`componentes/PinPad.md`).
 
 ### Forms: diálogo, panel lateral o página
 
 - **Diálogo centrado** (`ConfirmDialog`, `FormDialog`): confirmar, destruir, o una acción de uno o dos campos sobre algo que ya existe. En el celular, el pie con las acciones queda fijo al ras del borde.
 - **Panel lateral derecho** (`FormSheet`, 520 px; todo el ancho en el celular): alta o edición de tres campos o más, con la lista detrás. Todo `Sheet` entra en 300 ms y sale en 200 con la curva de cajón (`ease-drawer`), con `shadow-float`.
 - **Cerrar con cambios:** `FormSheet` y `FormDialog` preguntan «¿Descartar los cambios?» («Seguir editando» con el foco, «Descartar») si lo que mandarían cambió desde que se abrieron; sin cambios cierran directo `BottomSheet` del portal pregunta lo mismo, de usted («Lo que escribió se pierde si cierra ahora.»), al jalarla, con `Escape`, la X o el velo; la hoja jalada regresa con `glide` bajo la pregunta.
+- **Rechazo del servidor:** si el servidor rechaza lo enviado y dice por qué en un aviso de error (nadie decide sobre su propio registro de asistencia, criterio 5.4), `FormSheet` y `FormDialog` se quedan abiertos con lo escrito; el aviso dice el motivo.
 - **Página propia:** un flujo largo o de varios pasos.
 - **Portal:** los datos de una tarea suben en una hoja desde abajo; nunca una hoja sobre otra.
 - Es la regla para lo nuevo; las altas que hoy son diálogo pasan a revisión.
@@ -306,6 +310,8 @@ Casi plano. La jerarquía la dan el espacio y los bordes; hay dos niveles de pro
 - **Tablas:** cabecera `muted` en `caption`, filas de 52 px con divisor, cifras a la derecha, acciones de la fila en `RowMenu`, paginadas en el servidor con `Pagination` fija al pie en escritorio.
 - **Pestañas:** `CountTabs`, una pastilla `card` sobre la pista `muted`, con conteo; como máximo 4. Si no caben, la pista se desvanece en la orilla donde siguen más y trae a la vista la pestaña elegida.
 - **Vacío:** `EmptyState` dice qué llena la lista y ofrece el siguiente paso.
+- **Un día de asistencia:** `DayTrack`, la línea del día sobre un eje de horas compartido (trabajado en `primary`, extra en `risk-medio`, pausa punteada, lo que falta rayado; marcas por su forma: llena en línea, vacía sin conexión, rombo de corrección), con tooltip al enfocar cada parte, desde `lg`; su evidencia en palabras con `EvidenceTally` («Código 3 de 4») y, al abrir el día, `MarkEvidenceTable`, una fila por marca (`componentes/DayTrack.md`, `EvidenceTally.md`, `MarkEvidenceTable.md`).
+- **La semana en siete barras:** `WeekRibbon` (12 h es lo alto de la barra; más, el extra en rojo); con `tips`, cada barra dice su día al pasar el cursor y al enfocarla (`componentes/WeekRibbon.md`).
 
 ### Navigation
 
@@ -345,6 +351,8 @@ Medidor de 5 segmentos llenos según el nivel, más la etiqueta escrita («Riesg
 `components/humetria/`: los usan Humi, Primeros pasos y el guía de la demo. Primeros pasos ilumina con la burbuja de
 driver.js vestida con los tokens; el guía de la demo, con un contorno `primary` de 3 px (`data-guide-spotlight`) que no
 tapa la página. Ficha: `docs/design-system/componentes/HumiAvatar.md`.
+
+Mientras la burbuja de Humi está en pantalla, el final de cada página del panel le deja espacio (`app.css`, `page-body`: 3 rem, y en el celular además la barra de abajo): la última tarjeta o botón nunca queda debajo de ella. La página de Humi llena la pantalla y no lo necesita.
 
 ### Survey Shell (componente firma)
 

@@ -28,7 +28,7 @@ final readonly class RevokeKioskDevice
         }
 
         DB::transaction(function () use ($kiosk): void {
-            $kiosk->update(['revoked_at' => now()]);
+            $kiosk->update(['revoked_at' => now(), 'code_hash' => null, 'code_expires_at' => null]);
             $this->audit->handle('attendance.kiosk_revoked', $kiosk, ['work_center_id' => $kiosk->work_center_id]);
         });
         Log::info('attendance.kiosk_revoked', ['kiosk_id' => $kiosk->id]);

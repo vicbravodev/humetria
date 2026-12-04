@@ -60,7 +60,7 @@ final readonly class OfflineMarkPages
      */
     public function counts(): array
     {
-        return ['offline' => self::pending()->count(), 'not_accepted' => $this->rejected()->count()];
+        return ['offline' => self::pending()->count(), 'not_accepted' => self::rejected()->count()];
     }
 
     /**
@@ -90,9 +90,11 @@ final readonly class OfflineMarkPages
     }
 
     /**
+     * The deliveries not accepted that RH still sees: those received in the last 35 days.
+     *
      * @return Builder<AttendanceOfflineMark>
      */
-    private function rejected(): Builder
+    public static function rejected(): Builder
     {
         return AttendanceOfflineMark::query()->where('outcome', 'rejected')->where('received_at', '>=', CarbonImmutable::now()->subDays(self::REJECTED_DAYS));
     }
@@ -126,7 +128,7 @@ final readonly class OfflineMarkPages
      */
     private function notAccepted(string $view, string $search): array
     {
-        $page = $this->rejected()
+        $page = self::rejected()
             ->when($search !== '', fn (Builder $query) => $query->whereIn('employee_id', $this->roster->matchingIds(new RosterQuery(search: $search))))
             ->orderByDesc('received_at')->orderByDesc('id')
             ->paginate(self::PER_PAGE)->appends(['status' => $view, 'q' => $search]);

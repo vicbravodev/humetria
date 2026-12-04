@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Data\WeekSummary;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\OverLimit;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -41,13 +45,13 @@ final readonly class AttendancePages
 {
     private const int PER_PAGE = 25; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    /** The tabs of the list: every person, each answer, and the weeks at risk. */
+    /** The tabs of the list: every person, each answer, whoever was away with nothing to answer, and the weeks at risk. */
     private const array VIEWS = ['all', 'pending', 'disputed', 'confirmed', 'away', 'at_risk']; // @pest-mutate-ignore: RemoveArrayItem
 
     /** The state of whoever was away with nothing marked and no week opened: nothing to answer. */
     private const string AWAY = 'away';
 
-    public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones) {}
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private SetupProgress $setup, private Absences $absences, private Timezones $timezones, private TodayAtWork $today) {}
 
     /**
      * @return array<string, mixed>
@@ -55,7 +59,7 @@ final readonly class AttendancePages
     public function index(?WorkCenterSummary $center, string $week, string $view, string $search): array
     {
         // The week of the center asked for, in its zone; of the whole company, in the company's.
-        $period = $this->week($week, $center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
+        $period = WeekPeriod::asked($week, $center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
         $panel = PanelScope::of($this->workCenters, $this->roster, $center, $period);
         $names = $panel->names;
         $scope = $center === null ? array_keys($names) : [$center->id];
@@ -106,8 +110,8 @@ final readonly class AttendancePages
                     array_map(fn (WeekStatus $status): string => $status->value, WeekStatus::cases()),
                     array_map(fn (WeekStatus $status): int => count(array_keys($states, $status->value, true)), WeekStatus::cases()),
                 ),
-                // Whoever was away had no week to answer: apart, so the answers add up to everyone.
-                'away' => count(array_keys($states, self::AWAY, true)),
+                // Away with nothing to answer: apart, so the weeks confirmed are of whoever had one to answer.
+                self::AWAY => count(array_keys($states, self::AWAY, true)),
                 'at_risk' => count($atRisk),
             ],
             'pendingCorrections' => CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count(),
@@ -140,6 +144,12 @@ final readonly class AttendancePages
                 'overtimeMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->overtimeMinutes, $summaries)),
                 'restDayMinutes' => array_sum(array_map(fn (WeekSummary $summary): int => $summary->restDayMinutes, $summaries)),
             ],
+            // Of everyone in scope: near the year's weekly cap of overtime, and over it.
+            'overtimeCap' => TeamWeek::capCounts($summaries, LegalLimits::yearOfWeek($period->start())),
+            // «Hoy», whatever week is shown: today's people of each center of the scope (not the week's), each in its own zone. Counts only.
+            'today' => $this->today->of(array_intersect_key($panel->byCenter, array_flip($scope))),
+            // Of them, who marked today on a visit at a center enabled for them (criterio 4.2): a count.
+            'visitingToday' => $this->today->visiting(array_intersect_key($panel->byCenter, array_flip($scope))),
             'canManage' => $manage,
         ];
     }
@@ -190,7 +200,7 @@ final readonly class AttendancePages
         $policy = CompanyPolicy::current();
 
         return [
-            'centers' => $this->centers($panel->byCenter, $zones, AttendanceCenterMode::fieldCenters()),
+            'centers' => $this->centers($panel->byCenter, $zones, $policy, AttendanceCenterMode::query()->get()->keyBy('work_center_id')->all()),
             'requiresQr' => $policy->require_qr_onsite || $policy->require_qr_breaks,
         ];
     }
@@ -231,14 +241,16 @@ final readonly class AttendancePages
     public function center(WorkCenterSummary $center): array
     {
         $manage = Gate::allows('manage-attendance');
-        $policy = CompanyPolicy::current();
+        $row = AttendanceCenterMode::query()->where('work_center_id', $center->id)->first();
+        $company = CompanyPolicy::current();
+        $policy = CenterPolicy::merge($company, $row);
         $timezone = $this->timezones->forCenter($center->id);
 
         return [
             'center' => ['id' => $center->id, 'name' => $center->name, 'mainActivity' => $center->mainActivity],
             // The zone its days, shifts and lateness are measured in, always in view (design of time zones, §3.2).
             'timezone' => ['value' => $timezone, 'label' => $this->timezones->label($timezone)],
-            'mode' => AttendanceCenterMode::isField($center->id) ? 'field' : 'company',
+            'mode' => $row?->mode === CenterMode::Field ? 'field' : 'company',
             // Where the map of a new zone opens; only whoever may add one needs it.
             'centerAddress' => $manage ? $this->workCenters->profile($center->id)?->address : null,
             'qrSeconds' => config()->integer('attendance.qr.window_seconds'),
@@ -255,15 +267,55 @@ final readonly class AttendancePages
                     ...($manage ? ['latitude' => $zone->latitude, 'longitude' => $zone->longitude] : []),
                 ]),
             'kiosks' => $this->kiosks($center->id, $timezone),
+            'visitors' => $this->visitors($center->id, $timezone),
+            // «Cómo marcan aquí» (criterio 4.1): each rule its own (null inherits) beside the company's, and whether they apply.
+            'rules' => [
+                'allowed' => $company->centers_may_override,
+                'items' => [
+                    ['key' => 'out_of_zone', 'own' => $row?->out_of_zone?->value, 'company' => $company->out_of_zone->value],
+                    ['key' => 'require_qr_onsite', 'own' => $row?->require_qr_onsite, 'company' => $company->require_qr_onsite],
+                    ['key' => 'require_qr_breaks', 'own' => $row?->require_qr_breaks, 'company' => $company->require_qr_breaks],
+                ],
+            ],
             'canManage' => $manage,
         ];
     }
 
     /**
-     * A center's QR screens, the ones not revoked first, newest first: «issued» until one shows the code (a screen opened but
+     * «Hoy de visita» of a center (criterio 4.2): how many active people of other centers may also mark here, and who marked
+     * here today on a visit, 25 at a time, the first in first: their own center and since when, at this center's hour.
+     *
+     * @return array{enabled: int, today: LengthAwarePaginator<int, array{id: string, name: string, center: string, since: string}>}
+     */
+    private function visitors(string $centerId, string $zone): array
+    {
+        $enabled = array_values(array_map(fn (AttendancePersonCenter $row): string => $row->employee_id, AttendancePersonCenter::query()->where('work_center_id', $centerId)->get(['employee_id'])->all()));
+        $page = AttendanceMark::query()->where('visit_center_id', $centerId)
+            ->where('marked_at', '>=', CarbonImmutable::now($zone)->startOfDay()->utc())
+            // Its first mark of today, read as a mark's time.
+            ->selectRaw('employee_id, min(marked_at) as marked_at')->groupBy('employee_id')
+            ->orderByRaw('min(marked_at)')->orderBy('employee_id')
+            ->paginate(self::PER_PAGE, pageName: 'visitors')->withQueryString();
+        $ids = array_values(array_map(fn (AttendanceMark $row): string => $row->employee_id, $page->items()));
+        $people = $ids === [] ? [] : $this->roster->findMany($ids);
+        $centers = $ids === [] ? [] : array_column(array_map(fn (WorkCenterSummary $center): array => [$center->id, $center->name], $this->workCenters->all()), 1, 0);
+
+        return [
+            'enabled' => $enabled === [] ? 0 : count($this->roster->activeAmong($enabled)),
+            'today' => $page->through(fn (AttendanceMark $row): array => [
+                'id' => $row->employee_id,
+                'name' => $people[$row->employee_id]->name ?? '—',
+                'center' => $centers[$people[$row->employee_id]->workCenterId ?? ''] ?? '—',
+                'since' => $row->marked_at?->setTimezone($zone)->format('H:i') ?? '—',
+            ]),
+        ];
+    }
+
+    /**
+     * A center's QR screens, with their names and whether they take marks with a badge and a PIN, the ones not revoked first, newest first: «issued» until one shows the code (a screen opened but
      * never seen may have been opened by a link preview), «active» once seen, «revoked». Local times; never a token.
      *
-     * @return LengthAwarePaginator<int, array{id: string, state: string, issuedAt: string, lastSeenAt: string|null, revokedAt: string|null}>
+     * @return LengthAwarePaginator<int, array{id: string, name: string, state: string, issuedAt: string, lastSeenAt: string|null, revokedAt: string|null, mayPunch: bool}>
      */
     private function kiosks(string $centerId, string $zone): LengthAwarePaginator
     {
@@ -271,9 +323,10 @@ final readonly class AttendancePages
 
         return KioskDevice::query()->where('work_center_id', $centerId)
             ->orderByRaw('revoked_at is not null')->orderByDesc('created_at')->orderBy('id')
-            ->paginate(self::PER_PAGE, ['id', 'created_at', 'last_seen_at', 'revoked_at'], 'kiosks')->withQueryString()
+            ->paginate(self::PER_PAGE, ['id', 'name', 'created_at', 'last_seen_at', 'revoked_at', 'may_punch'], 'kiosks')->withQueryString()
             ->through(fn (KioskDevice $kiosk): array => [
                 'id' => $kiosk->id,
+                'name' => $kiosk->name,
                 'state' => match (true) { // @pest-mutate-ignore: TrueToFalse
                     $kiosk->revoked_at !== null => 'revoked',
                     $kiosk->last_seen_at !== null => 'active',
@@ -282,6 +335,8 @@ final readonly class AttendancePages
                 'issuedAt' => $kiosk->created_at->setTimezone($zone)->format('Y-m-d H:i'),
                 'lastSeenAt' => $local($kiosk->last_seen_at),
                 'revokedAt' => $local($kiosk->revoked_at),
+                // «Permitir marcar aquí con gafete y PIN» (criterio 4.2).
+                'mayPunch' => $kiosk->may_punch,
             ]);
     }
 
@@ -290,39 +345,31 @@ final readonly class AttendancePages
      *
      * @param  array<string, list<string>>  $byCenter
      * @param  array<array-key, mixed>  $zones
-     * @param  array<string, true>  $field  the centers that mark in the field
-     * @return LengthAwarePaginator<int, array{id: string, name: string, people: int, zones: int, screens: int, mode: string}>
+     * @param  array<array-key, AttendanceCenterMode>  $modes  how each center marks and the rules it keeps, by center id
+     * @return LengthAwarePaginator<int, array{id: string, name: string, people: int, zones: int, screens: int, mode: string, requiresQr: bool, ownRules: int}>
      */
-    private function centers(array $byCenter, array $zones, array $field): LengthAwarePaginator
+    private function centers(array $byCenter, array $zones, AttendancePolicy $company, array $modes): LengthAwarePaginator
     {
         $page = $this->workCenters->activePage(self::PER_PAGE, 'centers');
         $ids = array_map(fn (WorkCenterSummary $summary): string => $summary->id, $page->items());
         $screens = KioskDevice::query()->toBase()->whereIn('work_center_id', $ids)->whereNotNull('last_seen_at')->whereNull('revoked_at')
             ->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
 
-        return $page->through(fn (WorkCenterSummary $summary): array => [
-            'id' => $summary->id,
-            'name' => $summary->name,
-            'people' => count($byCenter[$summary->id] ?? []),
-            'zones' => is_int($zones[$summary->id] ?? null) ? $zones[$summary->id] : 0,
-            'screens' => is_int($screens[$summary->id] ?? null) ? $screens[$summary->id] : 0,
-            'mode' => isset($field[$summary->id]) ? 'field' : 'company',
-        ]);
-    }
+        return $page->through(function (WorkCenterSummary $summary) use ($byCenter, $zones, $screens, $company, $modes): array {
+            $row = $modes[$summary->id] ?? null;
+            $policy = CenterPolicy::merge($company, $row);
 
-    /** The week asked for by any of its days, the last one that ended by default; one to come is the week in course. */
-    private function week(string $day, string $timezone): WeekPeriod
-    {
-        $current = WeekPeriod::containing(CarbonImmutable::now(), $timezone);
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) === 1 ? CarbonImmutable::createFromFormat('!Y-m-d', $day, $timezone) : null;
-
-        // createFromFormat rolls 2026-02-30 over to March: only a date that reads back the same is one.
-        if (! $date instanceof CarbonImmutable || $date->format('Y-m-d') !== $day) {
-            return WeekPeriod::ofDate($current->start()->subWeek(), $timezone);
-        }
-
-        $asked = WeekPeriod::ofDate($date, $timezone);
-
-        return $asked->start()->greaterThan($current->start()) ? $current : $asked;
+            return [
+                'id' => $summary->id,
+                'name' => $summary->name,
+                'people' => count($byCenter[$summary->id] ?? []),
+                'zones' => is_int($zones[$summary->id] ?? null) ? $zones[$summary->id] : 0,
+                'screens' => is_int($screens[$summary->id] ?? null) ? $screens[$summary->id] : 0,
+                'mode' => $row?->mode === CenterMode::Field ? 'field' : 'company',
+                // By its rules (criterio 4.1): its own over the company's, while the company lets them apply.
+                'requiresQr' => $policy->require_qr_onsite || $policy->require_qr_breaks,
+                'ownRules' => CenterPolicy::ownCount($company, $row),
+            ];
+        });
     }
 }

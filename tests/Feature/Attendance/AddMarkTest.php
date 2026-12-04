@@ -89,6 +89,24 @@ describe('the action', function (): void {
             ->and($mark->marked_at?->equalTo(CarbonImmutable::parse('2026-11-09 17:00', 'America/Tijuana')))->toBeTrue();
     });
 
+    it('closes a day that started on a visit as a visit to the same center, in the base center\'s zone (criterio 5.4)', function (): void {
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id, 'type' => MarkType::End,
+            'marked_at' => CarbonImmutable::parse('2026-11-05 17:00', 'America/Mexico_City')->utc(),
+        ]);
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse('2026-11-09 08:00', 'America/Mexico_City')->utc(), 'visit_center_id' => $offices->id,
+        ]);
+
+        $mark = addMark($this, MarkType::End, '2026-11-09 17:00');
+
+        expect($mark)->visit_center_id->toBe($offices->id)->work_center_id->toBe($this->center->id)->timezone->toBe('America/Mexico_City');
+        // A start closes nothing: no visit is guessed for it.
+        expect(addMark($this, MarkType::Start, '2026-11-10 08:00')->visit_center_id)->toBeNull();
+    });
+
     describe('the center of the day, for a person who changed center on the 10th', function (): void {
         beforeEach(function (): void {
             $this->tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import OfflineMarkEmpty from '@/components/attendance/offline-mark-empty';
+import OfflineMarkHead from '@/components/attendance/offline-mark-head';
 import OfflineMarkListItem from '@/components/attendance/offline-mark-list-item';
 import OfflineMarkToolbar from '@/components/attendance/offline-mark-toolbar';
 import BulkBar from '@/components/humetria/bulk-bar';
@@ -12,8 +13,9 @@ import { verifyMany } from '@/routes/tenant/attendance/offline';
 import type { OfflineMarkRow, Paginated } from '@/types';
 
 /**
- * The marks made without a connection that wait for RH, a page at a time, the one in view marked. Whoever resolves can
- * choose several (or the whole page) and verify them together, and leave only the ones with no flags to do it with those.
+ * The marks made without a connection that wait for RH, a page at a time, the one in view marked: a table where the list
+ * has the width, the same rows stacked beside the mark in view. Whoever resolves chooses among the ones with no flags (the
+ * declared time within the interval proved, signed by its key) and marks them correct together; one with a flag is opened.
  */
 export default function OfflineMarkList({
     marks,
@@ -29,7 +31,13 @@ export default function OfflineMarkList({
     canResolve: boolean;
 }) {
     const tenantSlug = useTenantSlug();
-    const selection = useOfflineSelection(marks.data.map((mark) => mark.id));
+    // Only the marks with no flags are verified together; one with a flag is opened one by one.
+    const selection = useOfflineSelection(
+        marks.data
+            .filter((mark) => mark.flags.length === 0)
+            .map((mark) => mark.id),
+    );
+    const count = selection.ids.length;
 
     if (marks.total === 0) {
         return <OfflineMarkEmpty q={q} unflagged={flags === 'none'} />;
@@ -44,28 +52,42 @@ export default function OfflineMarkList({
                 all={selection.all}
                 onToggleAll={selection.toggleAll}
             />
-            <div className="overflow-hidden card">
-                <ul aria-label="Marcas sin conexión" className="divide-y">
+            <div className="@container overflow-hidden card">
+                <OfflineMarkHead canResolve={canResolve} />
+                <ul
+                    aria-label="Marcas sin conexión"
+                    className="divide-y @xl:border-t"
+                >
                     {marks.data.map((row) => (
                         <OfflineMarkListItem
                             key={row.id}
                             row={row}
                             selected={row.id === selectedId}
-                            checked={selection.ids.includes(row.id)}
-                            onCheck={(checked) =>
-                                selection.toggle(row.id, checked)
+                            choice={
+                                canResolve
+                                    ? {
+                                          checked: selection.ids.includes(
+                                              row.id,
+                                          ),
+                                          onCheck: (checked) =>
+                                              selection.toggle(row.id, checked),
+                                      }
+                                    : null
                             }
-                            canResolve={canResolve}
-                            q={q}
-                            flags={flags}
-                            page={marks.current_page}
+                            at={{
+                                q,
+                                status: 'offline',
+                                flags,
+                                page: marks.current_page,
+                            }}
                         />
                     ))}
                 </ul>
                 <BulkBar
-                    count={selection.ids.length}
+                    count={count}
                     one="marca elegida"
                     many="marcas elegidas"
+                    detail="solo las que no traen banderas"
                     onClear={selection.clear}
                 >
                     <Button
@@ -80,7 +102,8 @@ export default function OfflineMarkList({
                             )
                         }
                     >
-                        Verificar seleccionadas
+                        Marcar {count} como{' '}
+                        {count === 1 ? 'correcta' : 'correctas'}
                     </Button>
                 </BulkBar>
             </div>

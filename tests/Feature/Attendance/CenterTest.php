@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditEntry;
+use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Http\Controllers\ZoneController;
 use App\Modules\Attendance\Http\Requests\ZoneRequest;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
+use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\AttendancePages;
+use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -88,6 +92,33 @@ describe('the center', function (): void {
 
         $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('requiresQr', false)->where('screens', 1)->where('tolerance', 60));
+    });
+
+    it('tells RH whether this center\'s rules ask for the QR, its own over the company\'s (criterio 4.1, v0.13)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'company', 'require_qr_onsite' => false]);
+        $this->actingAs($this->hr);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('requiresQr', false));
+    });
+
+    it('gives each of its three rules: its own, the company\'s, and whether the company lets it change them (criterio 4.1, v0.13)', function (): void {
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'company', 'out_of_zone' => 'allow_and_flag']);
+        $this->actingAs($this->hr);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('rules', [
+            'allowed' => false,
+            'items' => [
+                ['key' => 'out_of_zone', 'own' => 'allow_and_flag', 'company' => 'block'],
+                ['key' => 'require_qr_onsite', 'own' => null, 'company' => true],
+                ['key' => 'require_qr_breaks', 'own' => null, 'company' => false],
+            ],
+        ]));
+
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'require_qr_breaks' => true]);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('rules.allowed', true)->where('rules.items.2.company', true));
     });
 
     it('shows RH its zones with where each is, and its active people', function (): void {
@@ -195,6 +226,52 @@ describe('the center', function (): void {
     });
 });
 
+describe('today\'s visitors (criterio 4.2)', function (): void {
+    beforeEach(function (): void {
+        $this->plant->update(['timezone' => 'America/Tijuana']);
+        $this->offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Centro', 'timezone' => 'America/Mexico_City']);
+        // Tuesday 1 December 2026, 12:00 in Tijuana (14:00 in Mexico City).
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 20:00', 'UTC'));
+    });
+
+    /** Someone based at the offices who may mark at the plant, and their marks there (UTC). */
+    function visitorOf(WorkCenter $plant, WorkCenter $base, string $name, array $at = [], bool $active = true): Employee
+    {
+        $person = ($active ? EmployeeFactory::new() : EmployeeFactory::new()->deactivated())->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $base->id, 'name' => $name]);
+        AttendancePersonCenter::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $plant->id]);
+        foreach ($at as $utc) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $plant->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $base->id, 'type' => MarkType::Start,
+                'marked_at' => CarbonImmutable::parse($utc, 'UTC'), 'timezone' => 'America/Mexico_City', 'visit_center_id' => $plant->id,
+            ]);
+        }
+
+        return $person;
+    }
+
+    it('tells whoever reads who may also mark here and who marked here today on a visit, since when at this center\'s hour, with their own center', function (TenantRole $role): void {
+        // Tijuana's today starts at 08:00 UTC. Luis visited at 09:15 and 10:00 Tijuana; Eva at 07:30 Tijuana; Ivo yesterday.
+        $luis = visitorOf($this->plant, $this->offices, 'Luis Mena', ['2026-12-01 17:15', '2026-12-01 18:00']);
+        $eva = visitorOf($this->plant, $this->offices, 'Eva Cruz', ['2026-12-01 15:30']);
+        visitorOf($this->plant, $this->offices, 'Ivo Paz', ['2026-12-01 07:59']);
+        visitorOf($this->plant, $this->offices, 'Ex Visitante', [], active: false);
+        // Someone of the offices who marked at the plant without it being enabled is away, not visiting.
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->offices->id])->id, 'work_center_id' => $this->offices->id, 'away_center_id' => $this->plant->id, 'marked_at' => now()]);
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(attendanceCenterUrl($this->plant))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('visitors.enabled', 3)
+            ->where('visitors.today.total', 2)
+            ->where('visitors.today.per_page', 25)
+            ->where('visitors.today.data', [
+                ['id' => $eva->id, 'name' => 'Eva Cruz', 'center' => 'Oficinas Centro', 'since' => '07:30'],
+                ['id' => $luis->id, 'name' => 'Luis Mena', 'center' => 'Oficinas Centro', 'since' => '09:15'],
+            ]));
+        $this->get(attendanceCenterUrl($this->offices))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('visitors.enabled', 0)->where('visitors.today.total', 0));
+    })->with([TenantRole::Hr, TenantRole::Viewer]);
+});
+
 describe('a zone', function (): void {
     it('is added by RH to the center, to the audit trail and the log with ids and its radius, never where it is', function (): void {
         Log::spy();
@@ -290,9 +367,9 @@ describe('the screens of the QR', function (): void {
     }
 
     it('lists the center\'s screens, the ones in use first, with their state and when they were last seen, never their token', function (): void {
-        $revoked = screenOf($this->plant, ['activated_at' => now()->subDays(9), 'revoked_at' => now()->subDays(2), 'created_at' => now()->subDays(10)]);
-        $active = screenOf($this->plant, ['activated_at' => now()->subDays(5), 'last_seen_at' => now()->subMinutes(3), 'created_at' => now()->subDays(5)]);
-        $issued = screenOf($this->plant, ['created_at' => now()->subHour()]);
+        $revoked = screenOf($this->plant, ['name' => 'Comedor', 'activated_at' => now()->subDays(9), 'revoked_at' => now()->subDays(2), 'created_at' => now()->subDays(10)]);
+        $active = screenOf($this->plant, ['name' => 'Entrada principal', 'activated_at' => now()->subDays(5), 'last_seen_at' => now()->subMinutes(3), 'created_at' => now()->subDays(5), 'may_punch' => true]);
+        $issued = screenOf($this->plant, ['name' => 'Andén de carga', 'created_at' => now()->subHour()]);
         screenOf(WorkCenter::factory()->for($this->tenant)->create());
         $this->actingAs($this->hr);
 
@@ -300,26 +377,26 @@ describe('the screens of the QR', function (): void {
             ->where('kiosks.total', 3)
             ->where('kiosks.per_page', 25)
             ->where('kiosks.data', [
-                ['id' => $issued->id, 'state' => 'issued', 'issuedAt' => '2026-11-11 11:00', 'lastSeenAt' => null, 'revokedAt' => null],
-                ['id' => $active->id, 'state' => 'active', 'issuedAt' => '2026-11-06 12:00', 'lastSeenAt' => '2026-11-11 11:57', 'revokedAt' => null],
-                ['id' => $revoked->id, 'state' => 'revoked', 'issuedAt' => '2026-11-01 12:00', 'lastSeenAt' => null, 'revokedAt' => '2026-11-09 12:00'],
+                ['id' => $issued->id, 'name' => 'Andén de carga', 'state' => 'issued', 'issuedAt' => '2026-11-11 11:00', 'lastSeenAt' => null, 'revokedAt' => null, 'mayPunch' => false],
+                ['id' => $active->id, 'name' => 'Entrada principal', 'state' => 'active', 'issuedAt' => '2026-11-06 12:00', 'lastSeenAt' => '2026-11-11 11:57', 'revokedAt' => null, 'mayPunch' => true],
+                ['id' => $revoked->id, 'name' => 'Comedor', 'state' => 'revoked', 'issuedAt' => '2026-11-01 12:00', 'lastSeenAt' => null, 'revokedAt' => '2026-11-09 12:00', 'mayPunch' => false],
             ]));
 
         expect($response->getContent())->not->toContain($active->token_hash)->not->toContain('token');
     });
 
     it('counts a screen opened but never seen as issued: a link preview may have opened it', function (): void {
-        $opened = screenOf($this->plant, ['activated_at' => now()]);
+        $opened = screenOf($this->plant, ['name' => 'Entrada', 'activated_at' => now()]);
         $this->actingAs($this->hr);
 
-        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('kiosks.data.0', ['id' => $opened->id, 'state' => 'issued', 'issuedAt' => '2026-11-11 12:00', 'lastSeenAt' => null, 'revokedAt' => null]));
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('kiosks.data.0', ['id' => $opened->id, 'name' => 'Entrada', 'state' => 'issued', 'issuedAt' => '2026-11-11 12:00', 'lastSeenAt' => null, 'revokedAt' => null, 'mayPunch' => false]));
     });
 
     it('shows RH the link of a screen just issued once, gone on the next visit', function (): void {
         $this->actingAs($this->hr);
         $within = [...inertiaVisit(), 'Referer' => attendanceCenterUrl($this->plant)];
 
-        $this->from(attendanceCenterUrl($this->plant))->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $this->plant->id])->assertRedirect(attendanceCenterUrl($this->plant));
+        $this->from(attendanceCenterUrl($this->plant))->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $this->plant->id, 'name' => 'Entrada'])->assertRedirect(attendanceCenterUrl($this->plant));
         $link = $this->get(attendanceCenterUrl($this->plant), $within)->assertOk()->json('flash.kioskLink');
 
         expect($link)->toStartWith(url('a/acme/kiosk/'));

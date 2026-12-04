@@ -154,3 +154,28 @@
 - Publishing needs every sent file read in full. `bundle.js` (~4.35 MB): `split -b 460000`, `fold -w 400` each part, one reader
   subagent per part (a reader given several parts falls back to grep and does not read them whole); one more each for `bundle.css`,
   for `index.d.ts` + `_ds_sync.json` + the previews, and for the READMEs and guidelines.
+
+## Re-sync 2026-12-03 (rama asistencia-ui-ux-review, con main hasta #246; publicado `1796360822-3875`)
+
+- `/design-sync` no se puede invocar desde un agente (la skill es solo para el usuario): las vistas previas se prepararon
+  antes y el dueño corrió la skill. Se publicaron 30 archivos, sin borrar nada; `check` quedó `CLEAN` (500 de 500).
+- Piezas desde la versión 14 (`c7a1de84b`): nuevas con preview escrita `SettingOverride` (heredada, propia, bloqueada, solo
+  lectura), `SlashAddress` (caja angosta: corta solo tras una diagonal) y `PosterCompany` (lee `brand` de la página: cada
+  celda lo pone antes, como `CompanyMark`; el logo es un SVG inventado en línea). `WeekRibbonBar` es la barra de un día de
+  `WeekRibbon` y va en la tarjeta del piso a propósito (su preview es la de `WeekRibbon`).
+- Cambiadas, con celda nueva: `StackedTable` (`CardsBelowXl`, `below="xl"`: tarjetas hasta 1280 px, así que la captura de
+  escritorio sí las muestra), `FileDropZone` (`look="outline"` junto al principal), `PrintButton` (`href`: abre el documento
+  impreso). Cambiadas que sus previews ya muestran sin tocarlas: `InputOTP` (casillas separadas con `gap-2`), `FormDialog` y
+  `FormSheet` (no cierran si el servidor rechaza con aviso: `@/lib/flash-toast` entra al bundle), `ConfirmDialog` (regresa el
+  foco), `DialogFooter` (`max-sm:-bottom-6`), `SwitchField` (`onCheckedChange`), `PosterQr` (usa `SlashAddress`), `WeekRibbon`.
+- Props compartidas nuevas de main: `filmsUrl` (ningún marco la lee), `conversations` y `conversationNotices` (opcionales;
+  `useConversationsUnread` lee `deferredProps?.…`, que el shim deja `undefined`: el menú no muestra la entrada). No hizo falta
+  tocar los marcos ni el snippet de `conventions.md`. `FRAMES` no cambió de ruta.
+- Las piezas hechas a mano en claude.ai que no están en el código (`CampaignCard`, `Cover`, `EncuestaEscritorio`,
+  `EncuestaMovil`, `Field`, `Icon`, `PanelRH`, `Progress`, `RadioGroup`, `ReportHeader`, los README de `assets/`, etc.) se
+  quedan: el plan en modo patch las deja como están (`leftAloneNotFromThisBuild`), no hace falta preguntar mientras
+  `remove` sea 0.
+- `InputOTP` y `FileDropZone` van con `cardMode: column` (`[GRID_OVERFLOW]`).
+- Lectura previa a publicar: `bundle.js` en partes de `split -b 460000` + `fold -w 400`, un lector por parte. Hay tramos
+  densos (banderas y SVG en base64): decirle al lector que lea en bloques de 200 líneas (100 si Read lo rechaza) y que la
+  parte entera cabe en su contexto.

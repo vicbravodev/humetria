@@ -257,6 +257,8 @@ return [
             'candidate' => [$cvOf->candidate_id],
             'offer' => [Offer::query()->whereNotNull('signed_letter_file_id')->sole()->id],
             'file' => [OnboardingFile::query()->sole()->id],
+            // Asistencia's point of a mark, for the map of the person's page: the first one with a point.
+            'mark' => [AttendanceMark::query()->whereNotNull('latitude')->orderBy($byPerson('attendance_marks'))->orderBy('marked_at')->firstOrFail()->id],
         ];
         // Where a parameter of the same name is another module's record.
         $pulsePages = ['tenant.pulse.commitments.index', 'tenant.pulse.export', 'tenant.pulse.managers', 'tenant.pulse.results', 'tenant.pulse.results.items', 'tenant.pulse.show'];
@@ -275,6 +277,7 @@ return [
         $left = [
             'tenant.attendance.places' => 'answers the address the page sends (a 422 bare)',
             'tenant.attendance.report.export' => 'exports the center and dates the page sends (a 422 bare)',
+            'tenant.attendance.report.print' => 'prints the center and dates the page sends (bare, back to the report)',
             'tenant.compensation.scenarios.compare' => 'compares the proposals the page sends (a 422 bare)',
             'tenant.compensation.quick.compare' => 'compares the proposals the page sends (a 422 bare)',
             // The demo costs its contract on its roster: it has no scenario of an average payroll, and the roster ones are sent to their own pages.
