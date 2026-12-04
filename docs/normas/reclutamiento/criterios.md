@@ -1,6 +1,6 @@
 # Criterios de aplicación del reclutamiento (LFT y LFPDPPP) en Humetría
 
-Versión 1 (propuesta) · 28 de noviembre de 2026 · Leyes base: Ley Federal del Trabajo (arts. 3, 25, 39-A y 133) y Ley
+Versión 1 (propuesta) · 28 de noviembre de 2026 · Leyes base: Ley Federal del Trabajo (arts. 3, 25, 39-A a 39-D y 133) y Ley
 Federal de Protección de Datos Personales en Posesión de los Particulares publicada en el DOF el 20-03-2025.
 
 Este documento explica **cómo aplica Humetría la ley al reclutar y por qué**: la vacante, la postulación, los datos del
@@ -24,13 +24,14 @@ Fuentes (ver [`fuentes/`](fuentes/README.md)):
   <https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf>
 - **[SCJN]** Amparos directos en revisión 968/2010, 1956/2020 y 1958/2020, como los resume la investigación del módulo.
 
-**Cómo se citan.** La investigación del módulo (`docs/superpowers/specs/2026-11-26-recruitment-research.md`, §3.7)
-recoge lo que dice cada artículo con sus palabras, no el texto literal. Por eso aquí «Qué dice la ley» **resume** el
-artículo y nombra su fuente; ninguna frase va entre comillas como si fuera la ley. El cotejo con el texto oficial está
-**pendiente de verificar** (ver [`fuentes/`](fuentes/README.md)), y estas dudas siguen abiertas:
+**Cómo se citan.** «Qué dice la ley» **resume** el artículo con nuestras palabras y nombra su fuente; ninguna frase va
+entre comillas como si fuera la ley. El 2026-12-03 se cotejaron con el texto oficial los artículos de la LFPDPPP y los
+39-A a 39-D de la LFT (extractos en [`fuentes/`](fuentes/README.md)). Los arts. 3, 25 y 133 de la LFT siguen
+**pendientes de verificar**, y estas dudas siguen abiertas:
 
-- si los 20 días del derecho ARCO son naturales o hábiles, y si ya se publicó el reglamento de la LFPDPPP 2025 (C-09);
-- si las duraciones del periodo de prueba están en el artículo 39-A o en el 39-B (C-12);
+- qué plazo de prescripción fija la duración del bloqueo de un candidato; hoy son 30 días (C-07);
+- si ya se publicó el reglamento de la LFPDPPP 2025 (C-09);
+- que la oferta acepta periodo de prueba en contratos que la ley no lo prevé (C-12);
 - el texto de las sentencias de la SCJN, que no se descargó (C-01, C-02).
 
 Las firmas de abogados, los blogs y la prensa no se usan como fuente.
@@ -133,10 +134,17 @@ por omisión) se borra con sus postulaciones, evaluaciones, consentimientos, sol
 conserva sus datos de reclutamiento mientras trabaja en la empresa; cuando se va, el plazo corre desde el día en que
 terminó la relación laboral, y si regresa se detiene.
 
-**Qué dice la ley.** Cumplida la finalidad, los datos se bloquean y después se suprimen [LFPDPPP, arts. 10 y 24]. La ley
-no fija el plazo: lo fija cada empresa en su aviso.
+**Qué dice la ley.** Los datos que dejan de ser necesarios se suprimen, previo bloqueo en su caso, al concluir su plazo
+de conservación [LFPDPPP, art. 10]. El bloqueo los guarda solo para determinar responsabilidades, sin ningún otro uso,
+**hasta que prescriban**; transcurrido ese plazo se cancelan [LFPDPPP, art. 2 fr. III]. Para la cancelación que pide la
+persona, ver C-09.
 
-**Lo que es nuestro.** Los 6 meses y los 30 días por omisión.
+**Lo que es nuestro.** Los 6 meses de conservación por omisión.
+
+**Pendiente de decisión.** Hoy el bloqueo dura 30 días y la empresa no puede cambiarlo. Los 30 días no salen de la ley y
+pueden ser más cortos que la prescripción que corresponda. Cuál es la de una persona que se postuló y no fue contratada
+no está determinado aquí (**pendiente de verificar** con asesoría legal); para quien sí tuvo relación de trabajo, la regla
+general de las acciones de trabajo es de un año, con excepciones [LFT, arts. 516 a 518].
 
 **Prueba obligatoria.** `tests/Feature/Recruitment/RetentionTest.php`: «blocks exactly at the end of the period, not a
 day before», «deletes after the block, with its applications, evaluations, consents, requests, links and files, and
@@ -173,12 +181,21 @@ Además puede **salir de la bolsa de talento** desde su enlace, al instante y si
 al de la empresa (C-07, C-08). La bitácora registra la corrección (qué campos, nunca sus valores), la cancelación (qué
 solicitud y cuántas postulaciones retiró) y la salida de la bolsa, sin lo que la persona escribió.
 
-**Qué dice la ley.** Los derechos ARCO se responden en un máximo de 20 días [LFPDPPP, arts. 21 a 34]; la cancelación lleva
-a un periodo de bloqueo y después a la supresión [LFPDPPP, art. 25]; el consentimiento se puede revocar [LFPDPPP, art. 7].
+**Qué dice la ley.** La respuesta a una solicitud ARCO se comunica en un máximo de 20 días desde que se recibe y, si
+procede, se hace efectiva en los 15 días siguientes; ambos plazos pueden ampliarse una sola vez por un periodo igual si
+las circunstancias lo justifican [LFPDPPP, art. 31]. Los días son **hábiles** [LFPDPPP, art. 2 fr. VIII]. La cancelación
+lleva a un periodo de bloqueo, igual al plazo de prescripción de las acciones derivadas de la relación jurídica que
+funda el tratamiento, y después a la supresión, de la que **se avisa a la persona** [LFPDPPP, art. 24]. No hay
+obligación de cancelar lo necesario para cumplir un contrato o lo que la ley manda tratar [LFPDPPP, art. 25 fr. I y II].
+El consentimiento se puede revocar [LFPDPPP, art. 7].
 
-**Lo que es nuestro.** Contar 20 días **naturales**. Si son hábiles está **pendiente de verificar**; la lectura más corta
-nunca deja vencer el plazo. Que el correo no se corrija desde RH, los 500 caracteres y que quien trabaja en la empresa
-conserve sus datos mientras trabaje (decisiones del 2026-11-30).
+**Lo que es nuestro.** Contar 20 días **naturales**, más estricto que la ley: nunca deja vencer el plazo. Que el correo
+no se corrija desde RH, los 500 caracteres y que quien trabaja en la empresa conserve sus datos mientras trabaje
+(decisiones del 2026-11-30).
+
+**Pendiente de decisión.** El bloqueo de una cancelación dura los mismos 30 días de C-07, y al borrar no se manda el aviso
+que pide el art. 24: la persona solo recibe la respuesta a su solicitud, el día del bloqueo. Tampoco se usa la ampliación
+del plazo.
 
 **Prueba obligatoria.** `tests/Feature/Recruitment/CandidateStatusTest.php`: «data request starts the legal clock», «a
 candidate asks to correct, erase or oppose the use of their data…» y «leaves the talent pool from the link at once…»;
@@ -229,9 +246,13 @@ criteria by number».
 **Qué hacemos.** La oferta acepta un periodo de prueba de hasta 30 días, o hasta 180 si RH marca el puesto como de
 dirección o de especialista. Más que eso se rechaza, en el formulario y en la acción.
 
-**Qué dice la ley.** El periodo de prueba es de hasta 30 días, o hasta 180 para puestos de dirección o de especialistas;
-va por escrito y no se repite [LFT, art. 39-A]. Que las duraciones estén en el 39-A y no
-en el 39-B está **pendiente de verificar**.
+**Qué dice la ley.** En relaciones por tiempo indeterminado o de más de 180 días puede pactarse un periodo de prueba de
+hasta 30 días, o hasta 180 para puestos de dirección, gerenciales o de administración, o labores técnicas o profesionales
+especializadas [LFT, art. 39-A]. Va por escrito; si no, la relación es por tiempo indeterminado [LFT, art. 39-C]. No se
+prorroga ni se repite con la misma persona, ni se encima con la capacitación inicial [LFT, art. 39-D].
+
+**Pendiente.** La oferta revisa los días, no el tipo de relación: hoy acepta periodo de prueba en un contrato temporal de
+180 días o menos y junto a la capacitación inicial. RH debe revisarlo.
 
 **Prueba obligatoria.** `tests/Feature/Recruitment/OffersTest.php`: «probation over 30 days without the flag fails» y
 «the action itself refuses a probation the law does not allow».
@@ -422,3 +443,7 @@ del diseño de avisos (2026-11-30).
   entrevistan por correo con el `.ics` de cancelación (enmienda de Victor, 2026-11-30).
 - **2026-12-01 · C-20.** Recordatorios diarios a la persona candidata: la entrevista de mañana a las 8:00 y la propuesta
   que vence en 2 días hábiles a las 8:05, una sola vez cada una.
+- **2026-12-03 · Cotejo de plazos de privacidad y periodo de prueba** contra el texto oficial. C-09: los 20 días son
+  hábiles (art. 2 fr. VIII) y el plazo está en el art. 31; la cancelación y el bloqueo son del art. 24, no del 25. C-07:
+  la ley sí liga el bloqueo a la prescripción (arts. 2 fr. III y 24); los 30 días quedan pendientes de decisión, igual
+  que el aviso al borrar tras una cancelación. C-12: duraciones en el art. 39-A, escrito en el 39-C, no repetición en el 39-D. Ningún comportamiento cambió.

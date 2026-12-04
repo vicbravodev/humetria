@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * «Salir de la bolsa de talento» from the personal link (C-08, LFPDPPP art. 8): every valid consent to the talent pool is
+ * «Salir de la bolsa de talento» from the personal link (C-08, LFPDPPP art. 7): every valid consent to the talent pool is
  * revoked at once, with no step of RH, so the retention (Support\Retention) counts only the company's period again. The
  * rows stay as history; the audit says it happened, about whom, and nothing else.
  */

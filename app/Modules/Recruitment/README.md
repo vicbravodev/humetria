@@ -68,15 +68,16 @@ RH y quienes entrevistan en esa vacante, no el jefe actual de la persona.
   de alguien no contratado corre el plazo de la empresa (6 meses por omisión); al vencer queda **bloqueado** (fuera de
   listas y búsquedas) y tras el bloqueo (30 días) se borra con sus postulaciones, evaluaciones, consentimientos,
   solicitudes, enlaces y archivos. La bolsa de talento corre su propio plazo (2 años) y se pide renovar 30 días antes
-  (`recruitment:remind-talent-pool`). Quien fue contratado conserva su postulación, ligada al empleado, mientras trabaja
-  ahí; `Listeners\TrackEmployment`, con `EmployeeDeactivated`, guarda el día en que se va (leído por `Newcomers`) y el plazo corre desde ese día, o
-  lo borra si regresa (`EmployeeReactivated`) (C-07).
-- **ARCO** en 20 días naturales (`config/recruitment.php`, `data_request_days`), con la primera por vencer arriba en
-  «Privacidad» (C-09). Lo que pide para corregir u oponerse va cifrado (`data_requests.details`). RH atiende la
-  rectificación con «Corregir datos» (nombre y teléfono, nunca el correo) y la cancelación con «Cancelar sus datos»:
-  responde, retira lo que seguía en proceso y bloquea todas las fichas de su correo hasta que la retención las borra; a
-  quien trabaja en la empresa no. `data_requests.outcome` guarda qué se hizo, para la respuesta y para que agregar a la
-  persona a mano no reviva la ficha cancelada.
+  (`recruitment:remind-talent-pool`). La duración del bloqueo y el aviso al borrar están pendientes de decisión (C-07,
+  C-09). Quien fue contratado conserva su postulación, ligada al empleado, mientras trabaja ahí;
+  `Listeners\TrackEmployment`, con `EmployeeDeactivated`, guarda el día en que se va (leído por `Newcomers`) y el plazo
+  corre desde ese día, o lo borra si regresa (`EmployeeReactivated`) (C-07).
+- **ARCO** en 20 días naturales (`config/recruitment.php`, `data_request_days`; la ley da 20 hábiles, C-09), con la
+  primera por vencer arriba en «Privacidad» (C-09). Lo que pide para corregir u oponerse va cifrado
+  (`data_requests.details`). RH atiende la rectificación con «Corregir datos» (nombre y teléfono, nunca el correo) y la
+  cancelación con «Cancelar sus datos»: responde, retira lo que seguía en proceso y bloquea todas las fichas de su
+  correo hasta que la retención las borra; a quien trabaja en la empresa no. `data_requests.outcome` guarda qué se hizo,
+  para la respuesta y para que agregar a la persona a mano no reviva la ficha cancelada.
 - **Cifrado en reposo:** las respuestas de la postulación, las notas de las scorecards y el texto extraído del CV. Los
   archivos viven en el disco privado `recruitment_files` detrás de `StorageGuard`.
 - **IA de apoyo** (`Agents/`: analizar la vacante, redactar el anuncio, proponer preguntas, áreas de oportunidad y
