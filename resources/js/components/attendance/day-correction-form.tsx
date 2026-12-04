@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 import { SheetClose } from '@/components/ui/sheet';
 import { useDayRows } from '@/hooks/use-day-rows';
 import type { DayDraft } from '@/lib/attendance/correction';
+import { dayChanges } from '@/lib/attendance/day-correction';
 import {
-    dayChanges,
-    judgeDay,
+    dayMisfit,
     previewText,
     sendBlocked,
-} from '@/lib/attendance/day-correction';
+} from '@/lib/attendance/day-verdict';
 import type { DayAsk } from '@/lib/attendance/day-ask';
 
 /**
@@ -29,6 +29,8 @@ export default function DayCorrectionForm({
     const day = useDayRows(ask);
     const read = ask.read;
     const blocked = sendBlocked(day.rows, read);
+    // Only a day that was read is judged here: unread, the server says.
+    const misfit = read ? dayMisfit(day.rows) : null;
 
     return (
         <form
@@ -46,14 +48,14 @@ export default function DayCorrectionForm({
                 }
             }}
         >
-            <DayCorrectionRows day={day} />
+            <DayCorrectionRows day={day} misfit={misfit?.key ?? null} />
             <CorrectionReasonField
                 value={day.reason}
                 onChange={day.setReason}
             />
             {read && (
                 <DayCorrectionVerdict
-                    problem={judgeDay(day.rows)}
+                    problem={misfit?.why ?? null}
                     preview={previewText(day.rows)}
                 />
             )}

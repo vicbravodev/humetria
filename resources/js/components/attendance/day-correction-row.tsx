@@ -6,11 +6,13 @@ import type { SheetRow } from '@/lib/attendance/day-correction';
 /** One mark of the day in the sheet: locked while it waits for RH, one that is added, or one of the record. */
 export default function DayCorrectionRow({
     row,
+    invalid,
     nextDayOffered,
     onChange,
     onRemove,
 }: {
     row: SheetRow;
+    invalid: boolean;
     nextDayOffered: boolean;
     onChange: (change: Partial<SheetRow>) => void;
     onRemove: () => void;
@@ -30,6 +32,7 @@ export default function DayCorrectionRow({
             )}
             <DayCorrectionHour
                 row={row}
+                invalid={invalid}
                 nextDayOffered={nextDayOffered}
                 onChange={onChange}
             />

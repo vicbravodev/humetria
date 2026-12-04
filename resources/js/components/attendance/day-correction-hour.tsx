@@ -8,10 +8,13 @@ import { markName } from '@/lib/attendance/next-step';
 /** The hour of one mark and, when it reads as before the one above, whether it was after midnight. */
 export default function DayCorrectionHour({
     row,
+    invalid,
     nextDayOffered,
     onChange,
 }: {
     row: SheetRow;
+    /** Its hour keeps the day out of order: the field points at the why. */
+    invalid: boolean;
     nextDayOffered: boolean;
     onChange: (change: Partial<SheetRow>) => void;
 }) {
@@ -32,6 +35,8 @@ export default function DayCorrectionHour({
                     id={id}
                     name={id}
                     required
+                    invalid={invalid}
+                    describedBy={invalid ? 'correction-day-problem' : undefined}
                     className="w-32 shrink-0"
                     value={row.time}
                     onChange={(time) => onChange({ time })}

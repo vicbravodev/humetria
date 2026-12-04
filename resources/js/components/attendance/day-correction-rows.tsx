@@ -5,7 +5,14 @@ import type { DayRows } from '@/hooks/use-day-rows';
 import { showsNextDay } from '@/lib/attendance/day-correction';
 
 /** The marks of the day, one under another, with the way to add one that is missing and what already waits for RH. */
-export default function DayCorrectionRows({ day }: { day: DayRows }) {
+export default function DayCorrectionRows({
+    day,
+    misfit,
+}: {
+    day: DayRows;
+    /** The row whose hour does not fit; null with none. */
+    misfit: string | null;
+}) {
     const added = day.rows.some((row) => row.markId === null);
 
     return (
@@ -15,6 +22,7 @@ export default function DayCorrectionRows({ day }: { day: DayRows }) {
                     <DayCorrectionRow
                         key={row.key}
                         row={row}
+                        invalid={row.key === misfit}
                         nextDayOffered={showsNextDay(day.rows, place)}
                         onChange={(change) => day.change(row.key, change)}
                         onRemove={() => day.remove(row.key)}

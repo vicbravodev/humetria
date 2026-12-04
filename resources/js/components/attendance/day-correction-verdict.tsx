@@ -11,11 +11,15 @@ export default function DayCorrectionVerdict({
     return (
         <div aria-live="polite" className="empty:hidden">
             {problem !== null && (
-                <Notice size="portal">
+                <Notice size="portal" id="correction-day-problem">
                     <p>
                         <strong>Estas horas no cuadran</strong>
                     </p>
                     <p>{problem}</p>
+                    <p>
+                        Corrija la hora marcada o agregue la marca que falta
+                        para poder enviar.
+                    </p>
                 </Notice>
             )}
             {preview !== null && (

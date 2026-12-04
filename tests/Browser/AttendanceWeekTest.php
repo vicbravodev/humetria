@@ -313,6 +313,9 @@ it('does not let Ana send hours that do not fit, says why and takes them once th
         ->assertSee('Su salida (06:00) queda antes de su entrada (07:00).')
         ->assertSee('La salida fue después de medianoche, al día siguiente')
         ->assertPresent('[role="dialog"] button[type="submit"][aria-disabled="true"]')
+        // The field of the hour that does not fit is marked, and the way to be able to send is said.
+        ->assertPresent('[role="dialog"] li:last-child input[aria-invalid="true"][aria-describedby*="correction-day-problem"]')
+        ->assertSee('Corrija la hora marcada o agregue la marca que falta para poder enviar.')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]')
         ->assertScript(smallTouchTargets(), ''), 1);
@@ -326,6 +329,7 @@ it('does not let Ana send hours that do not fit, says why and takes them once th
         ->click('[role="dialog"] [role="checkbox"]')
         ->assertSee('Así quedaría su día')
         ->assertDontSee('Estas horas no cuadran')
+        ->assertMissing('[role="dialog"] input[aria-invalid="true"]')
         ->press('Enviar la corrección del día')
         ->waitForText('Su solicitud llegó a Recursos Humanos')
         ->assertMissing('[role="dialog"]'), 1);

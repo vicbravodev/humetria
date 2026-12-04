@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-    addedRow,
-    previewText,
-    sheetRows,
-} from '@/lib/attendance/day-correction';
+import { addedRow, sheetRows } from '@/lib/attendance/day-correction';
+import { previewText } from '@/lib/attendance/day-verdict';
 import {
     nextDayLabel,
     openingRows,
