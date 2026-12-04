@@ -308,6 +308,21 @@ it('lets RH reject only the mark that does not fit, and the rest keep waiting', 
     expect(CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count())->toBe(3);
 });
 
+it('fits the way to reject one mark alone on a small phone, with the longest of its names', function (bool $dark): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    wholeDay($ana, $yesterday, '18:58');
+    // A return from the meal asked before the entry is the one that does not fit.
+    CorrectionRequest::query()->where('type', MarkType::BreakEnd)->sole()->update(['proposed_at' => $yesterday->subDays(2)->setTime(8, 0)->utc()]);
+
+    $page = visitPage('attendance/corrections', "{$url}/attendance/corrections", $dark, mobile: true)->click('Ana López')->waitForText('Ana pide corregir su');
+    $page = resizeTo($page, 320, 800)->assertSee('Rechazar solo el regreso de comer');
+
+    pageIsHealthy($page, true);
+    $page->assertScript('() => [...document.querySelectorAll("#reject-alone, #reject-correction")].every((button) => { const box = button.getBoundingClientRect(); const card = document.querySelector("#correction-detail").getBoundingClientRect(); return box.left >= card.left && box.right <= card.right && button.scrollWidth <= button.clientWidth; })', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+    $page->screenshot(fullPage: true, filename: 'zz-foot-'.($dark ? 'dark' : 'light'));
+})->with(['light' => [false], 'dark' => [true]]);
+
 /** A mark Ana made without a connection yesterday at a local time, in the queue to verify. */
 function anaOffline(Employee $ana, CarbonImmutable $day, string $time = '09:00', bool $qr = false, array $flags = []): void
 {

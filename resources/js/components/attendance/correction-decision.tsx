@@ -54,7 +54,7 @@ export default function CorrectionDecision({
                 Se resuelve una sola vez. Cada marca queda en el registro con tu
                 nombre; la original no se borra.
             </p>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex max-w-full flex-wrap gap-2.5">
                 {labels.reject !== null && (
                     <Button
                         id="reject-correction"
@@ -82,6 +82,7 @@ export default function CorrectionDecision({
                     <Button
                         id="reject-alone"
                         type="button"
+                        className="h-auto min-h-11 max-w-full whitespace-normal md:min-h-9"
                         onClick={() =>
                             setRejecting([{ id: alone.id, approve: false }])
                         }
