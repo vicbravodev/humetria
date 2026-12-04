@@ -108,9 +108,15 @@ export type WeekRequest = {
     id: string;
     markId: string | null;
     type: string;
+    /** The day of the shift it was asked for (Y-m-d). */
+    day: string;
     date: string;
     time: string;
+    /** The hour of the mark it corrects; null for one that is added. */
+    previous: string | null;
     status: string;
+    /** Rejected, then asked again and approved: it says nothing of its day any more. */
+    superseded: boolean;
     note: string | null;
 };
 
@@ -142,9 +148,12 @@ function request(json: unknown): WeekRequest[] {
                   id,
                   markId: read('markId'),
                   type,
+                  day: read('day') ?? date,
                   date,
                   time,
+                  previous: read('previous'),
                   status,
+                  superseded: Reflect.get(json, 'superseded') === true,
                   note: read('note'),
               },
           ];

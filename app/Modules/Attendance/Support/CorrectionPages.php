@@ -163,10 +163,7 @@ final readonly class CorrectionPages
             return ['rejected', $requests];
         }
 
-        $standing = array_values(array_filter($of(CorrectionStatus::Rejected), fn (CorrectionRequest $rejected): bool => ! array_any(
-            $approved,
-            fn (CorrectionRequest $again): bool => $again->mark_id === $rejected->mark_id && $again->type === $rejected->type && $again->created_at >= $rejected->resolved_at,
-        )));
+        $standing = array_values(array_filter($of(CorrectionStatus::Rejected), fn (CorrectionRequest $rejected): bool => ! $rejected->supersededIn($requests)));
         $shown = array_values(array_filter($requests, fn (CorrectionRequest $request): bool => $request->status === CorrectionStatus::Approved || in_array($request, $standing, true)));
 
         return [$standing === [] ? 'approved' : 'partial', $shown === [] ? $requests : $shown];

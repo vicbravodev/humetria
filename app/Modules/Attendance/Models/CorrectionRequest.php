@@ -65,6 +65,18 @@ final class CorrectionRequest extends Model
         ];
     }
 
+    /**
+     * Whether this rejected request was asked again after and approved, of the same mark (or the same type added) on the
+     * same day: it says nothing of the day any more.
+     *
+     * @param  array<array-key, self>  $requests
+     */
+    public function supersededIn(array $requests): bool
+    {
+        return $this->status === CorrectionStatus::Rejected && array_any($requests, fn (self $again): bool => $again->status === CorrectionStatus::Approved
+            && $again->mark_id === $this->mark_id && $again->type === $this->type && $again->dayDate() === $this->dayDate() && $again->created_at >= $this->resolved_at);
+    }
+
     /** The day of the shift the request belongs to (Y-m-d); the date of the time proposed in a row written before it was kept. */
     public function dayDate(): string
     {

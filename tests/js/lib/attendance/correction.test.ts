@@ -121,9 +121,12 @@ describe('weekRequests', () => {
             id: 'r1',
             markId: null,
             type: 'end',
+            day: '2026-11-03',
             date: '2026-11-03',
             time: '18:00',
+            previous: null,
             status: 'pending',
+            superseded: false,
             note: null,
         };
 

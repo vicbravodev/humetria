@@ -510,9 +510,38 @@ describe('in Mi semana', function (): void {
 
         $response = weekReadBy($this->phone, $this->ana->id, '2026-11-09')->assertOk()
             ->assertJsonCount(1, 'requests')
-            ->assertJsonPath('requests.0', ['id' => $rejected->id, 'markId' => null, 'type' => 'end', 'date' => '2026-11-10', 'time' => '18:00', 'status' => 'rejected', 'note' => 'Saliste a las 17:00.']);
+            ->assertJsonPath('requests.0', ['id' => $rejected->id, 'markId' => null, 'type' => 'end', 'day' => '2026-11-10', 'date' => '2026-11-10', 'time' => '18:00', 'previous' => null, 'status' => 'rejected', 'superseded' => false, 'note' => 'Saliste a las 17:00.']);
 
         expect($response->getContent())->not->toContain($bob->id);
+    });
+
+    it('says the day each request was asked for, and the hour its mark had, a night shift in the week it began', function (): void {
+        correctionPunch($this->ana, MarkType::Start, '2026-11-08 22:00');
+        anaAsks(null, MarkType::End, '2026-11-09 06:00', 'Olvidé marcar la salida del turno.');
+        anaAsks($this->start->id, MarkType::Start, '2026-11-10 09:00');
+
+        weekReadBy($this->phone, $this->ana->id, '2026-11-09')->assertOk()
+            ->assertJsonPath('requests.1.day', '2026-11-10')->assertJsonPath('requests.1.previous', '09:20');
+        weekReadBy($this->phone, $this->ana->id, '2026-11-02')->assertOk()
+            ->assertJsonCount(1, 'requests')
+            ->assertJsonPath('requests.0.day', '2026-11-08')->assertJsonPath('requests.0.date', '2026-11-09');
+    });
+
+    it('marks a rejected request as superseded once the same mark is asked again and approved', function (): void {
+        $hr = memberOf($this->tenant, App\Modules\Tenancy\Enums\TenantRole::Hr)->id;
+        $rejected = anaAsks($this->start->id, MarkType::Start, '2026-11-10 08:00');
+        $rejected->update(['status' => CorrectionStatus::Rejected, 'resolved_by' => $hr, 'resolved_at' => now(), 'note' => 'No fue a las 8.']);
+        weekReadBy($this->phone, $this->ana->id, '2026-11-09')->assertJsonPath('requests.0.superseded', false);
+
+        $this->travel(1)->minutes();
+        $again = anaAsks($this->start->id, MarkType::Start, '2026-11-10 09:00');
+        weekReadBy($this->phone, $this->ana->id, '2026-11-09')->assertJsonPath('requests.0.superseded', false);
+
+        resolve(App\Modules\Attendance\Actions\ResolveCorrection::class)->handle([$again->id => true], $hr, null);
+        weekReadBy($this->phone, $this->ana->id, '2026-11-09')
+            ->assertJsonPath('requests.0.superseded', true)->assertJsonPath('requests.1.superseded', false)
+            // The hour the mark had, also once it is replaced.
+            ->assertJsonPath('requests.1.previous', '09:20');
     });
 
     it('gives each mark its id, and a corrected one the reason of its correction (criterio 8.1)', function (): void {
