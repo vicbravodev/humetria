@@ -104,7 +104,8 @@ final readonly class CorrectionPages
     }
 
     /**
-     * All the requests of each day, by its key and in the order of the keys, each day in order of the time proposed. One query.
+     * All the requests of each day, by its key and in the order of the keys, each day in the order the record has its marks (the
+     * time proposed for one added): a time asked that does not fit never reorders the day. One query.
      *
      * @param  list<array{employeeId: string, day: string}>  $keys
      * @return array<string, non-empty-list<CorrectionRequest>>
@@ -119,7 +120,8 @@ final readonly class CorrectionPages
             foreach ($keys as $key) {
                 $query->orWhere(fn (EloquentBuilder $day) => $day->where('employee_id', $key['employeeId'])->whereRaw(CorrectionDays::DAY.' = ?', [$key['day']]));
             }
-        })->orderBy('proposed_at')->orderBy('id')->get();
+        })->orderByRaw('coalesce((select marked_at from attendance_marks where attendance_marks.id = attendance_correction_requests.mark_id), proposed_at)')
+            ->orderBy('proposed_at')->orderBy('id')->get();
         $found = [];
 
         foreach ($requests as $request) {

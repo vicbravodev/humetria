@@ -32,6 +32,15 @@ describe('requestDays', () => {
         expect(days[0]?.lines).toEqual([]);
     });
 
+    it('keeps the order of the record when a time asked does not fit', () => {
+        const [day] = requestDays([
+            request({ id: '2', type: 'end', time: '06:58', previous: '00:43' }),
+            request({ id: '1', time: '08:56', previous: '00:36' }),
+        ]);
+
+        expect(day?.waiting.map((one) => one.id)).toEqual(['1', '2']);
+    });
+
     it('says what was approved and what was not, with what RH wrote', () => {
         const [day] = requestDays([
             request({

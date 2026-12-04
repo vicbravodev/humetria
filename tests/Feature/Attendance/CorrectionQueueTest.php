@@ -88,6 +88,18 @@ describe('the queue', function (): void {
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain('accuracy')->not->toContain('distance')->not->toContain('credential_id');
     });
 
+    it('lists the marks of a day in the order the record has them, also when a time asked does not fit', function (): void {
+        $end = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::End, 'marked_at' => CarbonImmutable::parse('2026-11-10 09:30', 'America/Mexico_City')->utc()]);
+        // Asked 06:58 meaning 18:58: by the time asked it would read before the start.
+        queued($this->ana, $end, MarkType::End, '2026-11-10 06:58');
+        queued($this->ana, $this->start, MarkType::Start, '2026-11-10 08:56');
+        $this->actingAs($this->hr);
+
+        $this->get(queueUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('requests.data.0.items.0.type', 'start')
+            ->where('requests.data.0.items.1.type', 'end'));
+    });
+
     it('keeps a day with something waiting among the pending, showing only what waits', function (): void {
         $start = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
         $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $start->id, 'approve' => true]]]);

@@ -8,7 +8,7 @@ export type RequestDay = {
     /** «Miércoles 2 · 4 marcas». */
     title: string;
     status: 'pending' | 'approved' | 'partial' | 'rejected';
-    /** What still waits for RH, in order of time. */
+    /** What still waits for RH, in the order of the record. */
     waiting: WeekRequest[];
     /** What is resolved, in words. */
     lines: string[];
@@ -31,8 +31,9 @@ export const REQUEST_DAY_BADGES = {
     rejected: { variant: 'secondary', label: 'No aprobada' },
 } as const;
 
+/** Where the record has it: a time asked that does not fit never reorders the day. */
 const moment = (request: WeekRequest): string =>
-    `${request.date} ${request.time}`;
+    `${request.date} ${request.previous ?? request.time} ${request.time}`;
 
 const listed = (requests: readonly WeekRequest[]): string =>
     requests
