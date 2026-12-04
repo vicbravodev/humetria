@@ -23,7 +23,7 @@ const FAQS = [
     },
     {
         question: '¿Quién puede ver las respuestas?',
-        answer: 'Nadie ve una respuesta anónima individual. RH ve resultados de grupos de 5 o más. Lo que la norma pide identificado solo lo ven los roles autorizados.',
+        answer: 'En una encuesta anónima, nadie ve una respuesta individual: RH ve grupos que llegan al mínimo de tu empresa, 5 por omisión. Lo que lleva nombre (la Guía I, las listas de la NOM-037 y las encuestas que creas identificadas) solo lo ven los roles autorizados.',
     },
     {
         question: '¿Funciona para un consultor con varias empresas?',

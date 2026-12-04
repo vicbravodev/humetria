@@ -34,7 +34,7 @@ export const FAMILIES: readonly LandingFamily[] = [
         key: 'listening',
         name: 'Escucha a tu gente',
         short: 'Escucha',
-        hint: 'Confidencial por diseño',
+        hint: 'Anónimo o con nombre, avisado de antemano',
         icon: EyeOff,
         tools: ['complaints', 'engagement', 'surveys'],
     },

@@ -548,10 +548,28 @@ it('never promises anonymity for identified records', function (): void {
         ->assertScript('() => document.querySelector("meta[name=description]").content.includes("de forma confidencial")', false);
 });
 
+it('names the identified records beside the anonymous ones, and the minimum of the company', function (): void {
+    $privacy = 'document.querySelector("[data-test=compliance-privacy]").textContent';
+    $answers = '[...document.querySelectorAll("#preguntas details")].find((faq) => faq.querySelector("summary").textContent.includes("ver las respuestas")).textContent';
+
+    visitPage('landing', '/')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'En las encuestas anónimas, RH nunca ve respuestas individuales.')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'En una encuesta anónima, RH nunca ve una respuesta individual')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Guías II y III, Ley Silla, clima y pulso y las encuestas que creas anónimas.')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Un grupo aparece solo con el mínimo de tu empresa')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Con mínimo 1, la pantalla advierte que un grupo muy pequeño podría identificar respuestas.')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Lo que lleva nombre no es anónimo')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'las encuestas que creas identificadas')
+        ->assertScript("() => {$privacy}.includes('RH nunca ve respuestas individualesSolo')", false)
+        ->assertScript("() => {$answers}.includes('RH ve grupos que llegan al mínimo de tu empresa, 5 por omisión.')")
+        ->assertScript("() => {$answers}.includes('(la Guía I, las listas de la NOM-037 y las encuestas que creas identificadas)')")
+        ->assertSeeIn('[data-test=family-listening]', 'Anónimo o con nombre, avisado de antemano');
+});
+
 it('states its legal and privacy claims exactly', function (): void {
     visitPage('landing', '/')
         ->assertSee('Elige las guías según el tamaño de cada centro')
-        ->assertSee('solo con 5 o más respuestas')
+        ->assertSee('5 respuestas por omisión')
         ->assertSee('con la confidencialidad que requiere cada herramienta')
         ->assertDontSee('(elige al menos una)')
         ->assertDontSee('confidencialidad que pide cada norma');
