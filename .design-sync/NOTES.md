@@ -155,10 +155,10 @@
   subagent per part (a reader given several parts falls back to grep and does not read them whole); one more each for `bundle.css`,
   for `index.d.ts` + `_ds_sync.json` + the previews, and for the READMEs and guidelines.
 
-## Preparada 2026-12-03 (rama asistencia-ui-ux-review, con main hasta #246; SIN publicar)
+## Re-sync 2026-12-03 (rama asistencia-ui-ux-review, con main hasta #246; publicado `1796360822-3875`)
 
-- `/design-sync` no se puede invocar desde un agente (la skill es solo para el usuario): esta vez se dejaron listas las vistas
-  previas y el dueño corre `/design-sync` él mismo. Nada se construyó, renderizó ni publicó.
+- `/design-sync` no se puede invocar desde un agente (la skill es solo para el usuario): las vistas previas se prepararon
+  antes y el dueño corrió la skill. Se publicaron 30 archivos, sin borrar nada; `check` quedó `CLEAN` (500 de 500).
 - Piezas desde la versión 14 (`c7a1de84b`): nuevas con preview escrita `SettingOverride` (heredada, propia, bloqueada, solo
   lectura), `SlashAddress` (caja angosta: corta solo tras una diagonal) y `PosterCompany` (lee `brand` de la página: cada
   celda lo pone antes, como `CompanyMark`; el logo es un SVG inventado en línea). `WeekRibbonBar` es la barra de un día de
@@ -171,8 +171,11 @@
 - Props compartidas nuevas de main: `filmsUrl` (ningún marco la lee), `conversations` y `conversationNotices` (opcionales;
   `useConversationsUnread` lee `deferredProps?.…`, que el shim deja `undefined`: el menú no muestra la entrada). No hizo falta
   tocar los marcos ni el snippet de `conventions.md`. `FRAMES` no cambió de ruta.
-- La versión viva (`1796230402-f013`, solo el dueño la lee) trae piezas que no están en el código: `CampaignCard`, `Cover`,
-  `EncuestaEscritorio`, `EncuestaMovil`, `Field`, `Icon`, `PanelRH`, `Progress`, `RadioGroup`, `ReportHeader`, `RiskScale`,
-  `SurveyQuestion`, `SurveyShell`, `Tabs`, `Toast`, además de `project/decisiones.md`, `design-system.json`, `tokens-shadcn.md`
-  y los README de `assets/`. Antes de publicar, confirmar con el dueño que la sincronización las conserva (modo patch) o que
-  se pueden ir.
+- Las piezas hechas a mano en claude.ai que no están en el código (`CampaignCard`, `Cover`, `EncuestaEscritorio`,
+  `EncuestaMovil`, `Field`, `Icon`, `PanelRH`, `Progress`, `RadioGroup`, `ReportHeader`, los README de `assets/`, etc.) se
+  quedan: el plan en modo patch las deja como están (`leftAloneNotFromThisBuild`), no hace falta preguntar mientras
+  `remove` sea 0.
+- `InputOTP` y `FileDropZone` van con `cardMode: column` (`[GRID_OVERFLOW]`).
+- Lectura previa a publicar: `bundle.js` en partes de `split -b 460000` + `fold -w 400`, un lector por parte. Hay tramos
+  densos (banderas y SVG en base64): decirle al lector que lea en bloques de 200 líneas (100 si Read lo rechaza) y que la
+  parte entera cabe en su contexto.
