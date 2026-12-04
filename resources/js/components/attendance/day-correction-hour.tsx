@@ -37,7 +37,7 @@ export default function DayCorrectionHour({
                     required
                     invalid={invalid}
                     describedBy={invalid ? 'correction-day-problem' : undefined}
-                    className="w-32 shrink-0"
+                    className="w-36 shrink-0"
                     value={row.time}
                     onChange={(time) => onChange({ time })}
                 />

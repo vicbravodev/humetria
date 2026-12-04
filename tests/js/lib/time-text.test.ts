@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { maskTimeText, parseTimeText, stepTime } from '@/lib/time-text';
+import {
+    maskTimeText,
+    parseTimeText,
+    sayTime,
+    stepTime,
+} from '@/lib/time-text';
 
 describe('parseTimeText', () => {
     it.each([
@@ -62,4 +67,31 @@ describe('stepTime', () => {
         expect(stepTime('', 15)).toBe('08:00');
         expect(stepTime('25:00', -15)).toBe('08:00');
     });
+});
+
+describe('sayTime', () => {
+    it.each([
+        ['00:00', '12:00 de la noche'],
+        ['00:59', '12:59 de la noche'],
+        ['01:00', '1:00 de la madrugada'],
+        ['05:59', '5:59 de la madrugada'],
+        ['06:58', '6:58 de la mañana'],
+        ['11:59', '11:59 de la mañana'],
+        ['12:00', '12:00 del mediodía'],
+        ['12:58', '12:58 del mediodía'],
+        ['13:00', '1:00 de la tarde'],
+        ['18:58', '6:58 de la tarde'],
+        ['19:59', '7:59 de la tarde'],
+        ['20:00', '8:00 de la noche'],
+        ['23:59', '11:59 de la noche'],
+    ])('says %s as %s', (value, said) => {
+        expect(sayTime(value)).toBe(said);
+    });
+
+    it.each(['', '7:30', '24:00', '12:60'])(
+        'says nothing of %j, which is no HH:mm',
+        (value) => {
+            expect(sayTime(value)).toBeUndefined();
+        },
+    );
 });

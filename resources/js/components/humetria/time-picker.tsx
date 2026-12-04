@@ -3,6 +3,7 @@ import { InputGroup } from '@/components/ui/input-group';
 import { PickerProblem, PickerText } from '@/components/ui/picker';
 import { useTimeField } from '@/hooks/use-time-field';
 import type { TimeFieldProps } from '@/hooks/use-time-field';
+import { sayTime } from '@/lib/time-text';
 import { cn } from '@/lib/utils';
 
 type Props = TimeFieldProps & {
@@ -31,8 +32,10 @@ export default function TimePicker({
     className,
     ...props
 }: Props) {
-    const { field, problem, keys } = useTimeField(props);
+    const { value, field, problem, keys } = useTimeField(props);
     const problemId = `${id}-problem`;
+    const said = sayTime(value);
+    const readingId = `${id}-reading`;
 
     return (
         <div
@@ -52,13 +55,22 @@ export default function TimePicker({
                     inputMode="numeric"
                     required={required}
                     invalid={invalid || problem !== undefined}
-                    describedBy={[describedBy, problem && problemId]
+                    describedBy={[
+                        describedBy,
+                        said && readingId,
+                        problem && problemId,
+                    ]
                         .filter(Boolean)
                         .join(' ')}
                     onKeyDown={keys}
                     className="pl-2"
                 />
             </InputGroup>
+            {said !== undefined && (
+                <p id={readingId} className="text-sm text-muted-foreground">
+                    {said}
+                </p>
+            )}
             <PickerProblem id={problemId} message={problem} />
         </div>
     );

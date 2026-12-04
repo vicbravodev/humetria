@@ -73,6 +73,24 @@ it('says when the text is no time, once the field is left', function (): void {
         ->assertAttribute('#schedule-start-4', 'aria-invalid', 'true');
 });
 
+it('says under the field what time of day it holds, so 6:58 is not taken for the evening', function (): void {
+    $url = timePanel();
+
+    visit("{$url}/attendance/schedules")
+        ->click('[aria-label="Acciones de Bob Díaz"]')
+        ->click('Fijar horario')
+        ->click('Personalizar días')
+        ->assertMissing('#schedule-start-1-reading')
+        ->fill('#schedule-start-1', '658')
+        ->assertSeeIn('#schedule-start-1-reading', '6:58 de la mañana')
+        ->assertAttributeContains('#schedule-start-1', 'aria-describedby', 'schedule-start-1-reading')
+        ->fill('#schedule-start-1', '18:58')
+        ->assertSeeIn('#schedule-start-1-reading', '6:58 de la tarde')
+        ->fill('#schedule-start-1', '25:00')
+        ->assertMissing('#schedule-start-1-reading')
+        ->assertNoJavaScriptErrors();
+});
+
 it('fits the time fields on a phone, with a numeric keyboard and 44 px to touch', function (bool $dark): void {
     $url = timePanel();
 

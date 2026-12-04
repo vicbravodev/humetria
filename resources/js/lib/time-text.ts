@@ -63,20 +63,56 @@ export function maskTimeText(text: string): string {
     return text;
 }
 
+/** The part of the day an hour falls in, as it is said in Mexico. */
+function partOfDay(hours: number): string {
+    if (hours === 0 || hours >= 20) {
+        return 'de la noche';
+    }
+
+    if (hours === 12) {
+        return 'del mediodía';
+    }
+
+    if (hours < 6) {
+        return 'de la madrugada';
+    }
+
+    return hours < 12 ? 'de la mañana' : 'de la tarde';
+}
+
+/** The hours and minutes of an HH:mm; nothing for a text that is none. */
+export function timeParts(
+    value: string,
+): { hours: number; minutes: number } | undefined {
+    const parts = /^(\d{2}):(\d{2})$/.exec(value);
+    const hours = Number(parts?.[1]);
+    const minutes = Number(parts?.[2]);
+
+    return parts === null || clock(hours, minutes) === undefined
+        ? undefined
+        : { hours, minutes };
+}
+
+/** An HH:mm in words, so a morning hour is not taken for the evening's: "06:58" → "6:58 de la mañana". */
+export function sayTime(value: string): string | undefined {
+    const time = timeParts(value);
+
+    return time === undefined
+        ? undefined
+        : `${time.hours % 12 || 12}:${pad(time.minutes)} ${partOfDay(time.hours)}`;
+}
+
 /** The time some minutes later (or earlier), around the clock; a field without a time starts at 08:00. */
 export function stepTime(value: string, minutes: number): string {
-    const parts = /^(\d{2}):(\d{2})$/.exec(value);
-    const start =
-        parts === null ? undefined : clock(Number(parts[1]), Number(parts[2]));
+    const time = timeParts(value);
 
-    if (parts === null || start === undefined) {
+    if (time === undefined) {
         return '08:00';
     }
 
     const day = 24 * 60;
     const moved =
-        (((Number(parts[1]) * 60 + Number(parts[2]) + minutes) % day) + day) %
-        day;
+        (((time.hours * 60 + time.minutes + minutes) % day) + day) % day;
 
     return `${pad(Math.floor(moved / 60))}:${pad(moved % 60)}`;
 }
