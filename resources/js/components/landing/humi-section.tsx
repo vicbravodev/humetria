@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 const facts = [
     'Explica las normas con los datos de tu empresa',
     'Cada respuesta dice de dónde sale',
-    'Nunca ve respuestas individuales ni grupos de menos de 5',
+    'En lo anónimo, nunca ve respuestas individuales ni grupos por debajo del mínimo de tu empresa',
 ];
 
 /** Humi in the panel: its film first and wide (it is the proof), then what it answers, in three plain lines. */

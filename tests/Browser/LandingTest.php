@@ -340,6 +340,8 @@ it('shows Humi at work in a looping film, with its conversation for screen reade
 
     visitPage('landing', '/')
         ->assertSeeIn('#humi', 'Pregúntale a Humi')
+        // The group minimum is the company's own, and it guards only the anonymous results.
+        ->assertSeeIn('#seccion-humi', 'En lo anónimo, nunca ve respuestas individuales ni grupos por debajo del mínimo de tu empresa')
         ->assertScript("() => {$video}.muted && {$video}.loop && {$video}.playsInline")
         ->assertScript("() => {$video}.hasAttribute('muted')")
         ->assertScript("() => {$video}.poster.endsWith('/video/humetria-humi-light.jpg')")
