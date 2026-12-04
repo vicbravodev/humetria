@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\DecideAsManager;
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -13,7 +14,6 @@ use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;

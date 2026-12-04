@@ -54,7 +54,7 @@ interface Roster
     public function find(string $employeeId): ?RosterEntry;
 
     /**
-     * People by id, deactivated ones included; ids outside the company are left out.
+     * People by id, in the order of their names, deactivated ones included; ids outside the company are left out.
      *
      * @param  list<string>  $employeeIds
      * @return array<string, RosterEntry> by id

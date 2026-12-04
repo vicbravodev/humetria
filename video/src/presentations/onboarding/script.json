@@ -1,0 +1,14 @@
+{
+  "outro": 75,
+  "frame": {
+    "tool": "Ingreso de personal",
+    "chapters": ["Expediente", "Documentos", "Revisión", "Contrato"],
+    "headlines": ["Un expediente para cada ingreso", "Cada documento desde su portal", "Aceptado, o regresado con motivo", "Contrato listo para firmar"]
+  },
+  "lines": [
+    { "id": "file", "text": "Cuando alguien entra, se abre su expediente con los documentos que pide tu empresa." },
+    { "id": "upload", "text": "La persona sube cada uno desde su portal." },
+    { "id": "review", "text": "Recursos Humanos los acepta, o los regresa con su motivo." },
+    { "id": "contract", "text": "Y el contrato se arma con la oferta aceptada, listo para imprimir y firmar." }
+  ]
+}

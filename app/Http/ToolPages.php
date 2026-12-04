@@ -8,11 +8,15 @@ use App\Http\ToolContent\Attendance;
 use App\Http\ToolContent\Compensation;
 use App\Http\ToolContent\Complaints;
 use App\Http\ToolContent\Engagement;
+use App\Http\ToolContent\Expenses;
 use App\Http\ToolContent\Leave;
 use App\Http\ToolContent\LeySilla;
 use App\Http\ToolContent\Nom035;
 use App\Http\ToolContent\Nom037;
+use App\Http\ToolContent\Onboarding;
 use App\Http\ToolContent\OrgChart;
+use App\Http\ToolContent\Recruitment;
+use App\Http\ToolContent\Surveys;
 use App\Http\ToolContent\WorkdayGuide;
 use InvalidArgumentException;
 
@@ -50,6 +54,10 @@ final class ToolPages
         'leave' => 'vacaciones-y-permisos', // @pest-mutate-ignore: RemoveArrayItem
         'org_chart' => 'organigrama', // @pest-mutate-ignore: RemoveArrayItem
         'engagement' => 'clima-laboral', // @pest-mutate-ignore: RemoveArrayItem
+        'recruitment' => 'reclutamiento-y-seleccion', // @pest-mutate-ignore: RemoveArrayItem
+        'onboarding' => 'ingreso-de-personal', // @pest-mutate-ignore: RemoveArrayItem
+        'expenses' => 'gastos-y-viaticos', // @pest-mutate-ignore: RemoveArrayItem
+        'surveys' => 'encuestas', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public const string GUIDE_ROUTE = 'guides.workday-2027';
@@ -67,6 +75,10 @@ final class ToolPages
         'leave' => Leave::class, // @pest-mutate-ignore: RemoveArrayItem
         'org_chart' => OrgChart::class, // @pest-mutate-ignore: RemoveArrayItem
         'engagement' => Engagement::class, // @pest-mutate-ignore: RemoveArrayItem
+        'recruitment' => Recruitment::class, // @pest-mutate-ignore: RemoveArrayItem
+        'onboarding' => Onboarding::class, // @pest-mutate-ignore: RemoveArrayItem
+        'expenses' => Expenses::class, // @pest-mutate-ignore: RemoveArrayItem
+        'surveys' => Surveys::class, // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public static function route(string $key): string

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Http\Requests;
 
+use App\Modules\Recruitment\Data\InterviewData;
+use App\Modules\Recruitment\Data\InterviewSlot;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Interview;
-use App\Modules\Recruitment\Support\InterviewData;
-use App\Modules\Recruitment\Support\InterviewSlot;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;

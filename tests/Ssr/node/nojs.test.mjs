@@ -50,7 +50,7 @@ void test('without JavaScript the headline and the main text are visible and the
 
         const text = await page.evaluate(() => document.body.innerText);
 
-        assert.equal(toolNames.length, 9);
+        assert.equal(toolNames.length, 13);
 
         for (const name of toolNames) {
             assert.ok(text.includes(name), `${name} is readable`);
@@ -58,8 +58,8 @@ void test('without JavaScript the headline and the main text are visible and the
     });
 });
 
-// Each tool is a card that links to its own page: without JavaScript the nine are there, visible, each with its name.
-void test('without JavaScript the nine tool cards are visible, each with its name and its page', async () => {
+// Each tool is a card that links to its own page: without JavaScript all thirteen are there, visible, each with its name.
+void test('without JavaScript the thirteen tool cards are visible, each with its name and its page', async () => {
     await withContext({ javaScriptEnabled: false }, async (context) => {
         const page = await context.newPage();
         await page.goto(baseUrl);
@@ -75,7 +75,7 @@ void test('without JavaScript the nine tool cards are visible, each with its nam
             ),
         );
 
-        assert.equal(cards.length, 9);
+        assert.equal(cards.length, 13);
         assert.ok(cards.every(({ display }) => display !== 'none'));
         assert.ok(cards.every(({ height }) => height > 0));
         assert.ok(

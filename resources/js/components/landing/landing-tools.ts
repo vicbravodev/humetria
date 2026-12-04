@@ -1,36 +1,10 @@
-import type { FilmTiming } from '@/lib/film-chapters';
+import type { LandingTool } from '@/components/landing/landing-tool-types';
 
-/** The tools Humetría offers, keyed as the demo form sends them (App\Modules\Demos\Enums\Tool). */
-export type ToolKey =
-    | 'nom_035'
-    | 'nom_037'
-    | 'ley_silla'
-    | 'complaints'
-    | 'compensation'
-    | 'attendance'
-    | 'leave'
-    | 'org_chart'
-    | 'engagement';
-
-/** A tool's narrated film under the shared `filmsUrl` (R2) (`{name}.webm`, `.mp4`, `.jpg`, and `-light` for the light theme): one chapter per label. */
-export type ToolFilm = {
-    name: string;
-    /** When each chapter starts (the voice sets it) and how long the film runs; from video/voice/chapters.<id>.json. */
-    timing: FilmTiming;
-    chapters: readonly string[];
-    /** What the film shows, for screen readers. */
-    description: string;
-};
-
-export type LandingTool = {
-    key: ToolKey;
-    film: ToolFilm;
-    name: string;
-    /** What the tool is about, in two or three words. */
-    hint: string;
-    appliesTo: string;
-    points: readonly string[];
-};
+export type {
+    LandingTool,
+    ToolFilm,
+    ToolKey,
+} from '@/components/landing/landing-tool-types';
 
 export const TOOLS: readonly LandingTool[] = [
     {
@@ -220,6 +194,75 @@ export const TOOLS: readonly LandingTool[] = [
             'Preguntas rápidas para ver si las acciones están funcionando',
             'Nadie ve una respuesta individual: los grupos pequeños se ocultan',
             'Compara contra la medición anterior y un centro con otro',
+        ],
+    },
+    {
+        key: 'recruitment',
+        isNew: true,
+        film: {
+            name: 'humetria-recruitment',
+            timing: { starts: [0, 8.1, 14, 18.93], duration: 27.33 },
+            chapters: ['Requisición', 'Etapas', 'Entrevista', 'Contratación'],
+            description:
+                'El jefe pide la plaza desde su portal y Recursos Humanos publica la vacante en la página de empleos de la empresa; cada candidato avanza de etapa solo cuando alguien de RH lo mueve, cada entrevista se califica de 1 a 4 con su kit y, al contratar, la persona entra a la plantilla sin capturarla otra vez.',
+        },
+        name: 'Reclutamiento',
+        hint: 'Vacantes, candidatos y entrevistas',
+        appliesTo: 'Toda vacante, de la requisición a la contratación',
+        points: [
+            'Publica tus vacantes en tu página de empleos y lleva a cada candidato por su proceso',
+        ],
+    },
+    {
+        key: 'onboarding',
+        isNew: true,
+        film: {
+            name: 'humetria-onboarding',
+            timing: { starts: [0, 5.83, 9.83, 14.97], duration: 23.63 },
+            chapters: ['Expediente', 'Documentos', 'Revisión', 'Contrato'],
+            description:
+                'Cuando alguien entra se abre su expediente con los documentos que pide la empresa; la persona sube cada uno desde su portal, Recursos Humanos lo acepta o lo regresa con su motivo, y el contrato del artículo 25 se arma con la oferta aceptada, listo para imprimir y firmar en papel.',
+        },
+        name: 'Ingreso de personal',
+        hint: 'Expediente y contrato de quien entra',
+        appliesTo: 'Toda persona que entra, de la oferta a su primer día',
+        points: [
+            'La persona sube sus documentos desde su celular y el contrato del artículo 25 no se imprime con una fracción vacía',
+        ],
+    },
+    {
+        key: 'expenses',
+        isNew: true,
+        film: {
+            name: 'humetria-expenses',
+            timing: { starts: [0, 5.37, 9.47, 16.03], duration: 24.2 },
+            chapters: ['Solicitud', 'Aprobación', 'Comprobante', 'Pago'],
+            description:
+                'La persona pide un anticipo o un reembolso desde su celular y su jefe lo aprueba según el organigrama; contabilidad revisa cada comprobante, con la factura leída en cuanto se sube, y queda registrado lo entregado, lo aceptado y lo que sobró o faltó de cada anticipo. La plataforma no mueve dinero.',
+        },
+        name: 'Gastos y viáticos',
+        hint: 'Anticipos, reembolsos y CFDI',
+        appliesTo:
+            'Quien gasta en nombre de la empresa, su jefe y contabilidad',
+        points: [
+            'Anticipos y reembolsos que aprueba el jefe y revisa contabilidad, con la factura leída al subirla',
+        ],
+    },
+    {
+        key: 'surveys',
+        isNew: true,
+        film: {
+            name: 'humetria-surveys',
+            timing: { starts: [0, 7.27, 12.47, 17.17], duration: 25.67 },
+            chapters: ['Constructor', 'Canales', 'Aviso', 'Resultados'],
+            description:
+                'RH arma una encuesta con sus propias preguntas y la aplica por enlace, código QR o tableta; quien contesta lee antes si su respuesta lleva nombre, y en una encuesta anónima RH ve solo los grupos que llegan al mínimo de su empresa.',
+        },
+        name: 'Encuestas',
+        hint: 'Encuestas propias, anónimas o identificadas',
+        appliesTo: 'Toda la plantilla, con tus propias preguntas',
+        points: [
+            'Arma tus propias preguntas y aplícalas por enlace, QR o tableta',
         ],
     },
 ];

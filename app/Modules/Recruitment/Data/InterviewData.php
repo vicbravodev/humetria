@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Recruitment\Support;
+namespace App\Modules\Recruitment\Data;
 
 /**
  * A new interview: the stage of the vacancy it belongs to, when and where, and who interviews, each by the key of the team

@@ -1,0 +1,22 @@
+{
+  "id": "surveys",
+  "durationSec": 25.67,
+  "chapters": [
+    {
+      "label": "Constructor",
+      "at": 0
+    },
+    {
+      "label": "Canales",
+      "at": 7.27
+    },
+    {
+      "label": "Aviso",
+      "at": 12.47
+    },
+    {
+      "label": "Resultados",
+      "at": 17.17
+    }
+  ]
+}

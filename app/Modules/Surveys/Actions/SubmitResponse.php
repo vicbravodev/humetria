@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Surveys\Actions;
 
+use App\Modules\Surveys\Data\Respondent;
 use App\Modules\Surveys\Enums\SurveyMode;
 use App\Modules\Surveys\Enums\UnavailableReason;
 use App\Modules\Surveys\Exceptions\ApplicationUnavailable;
@@ -18,7 +19,6 @@ use App\Modules\Surveys\Support\AnswerGate;
 use App\Modules\Surveys\Support\AnswerSheet;
 use App\Modules\Surveys\Support\CheckedAnswers;
 use App\Modules\Surveys\Support\Definition\SurveyDefinition;
-use App\Modules\Surveys\Support\Respondent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;

@@ -4,5 +4,6 @@ import type { BlogFamily } from '@/types/blog';
 export const FAMILY_CLASS: Record<BlogFamily, string> = {
     compliance: 'family-compliance',
     listening: 'family-listening',
+    talent: 'family-talent',
     operations: 'family-operations',
 };

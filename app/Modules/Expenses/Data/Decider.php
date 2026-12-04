@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Expenses\Support;
+namespace App\Modules\Expenses\Data;
 
 /**
  * Who answers a request: a manager from their portal, someone of accounting or the owner in its place from the panel, the

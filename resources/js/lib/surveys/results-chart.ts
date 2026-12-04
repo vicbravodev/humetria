@@ -94,6 +94,62 @@ export function matrixScales(
     };
 }
 
+/** The line of a point's name in the matrix (its 17 px type), and the width of one of its letters, both in drawing units. */
+const LABEL_LINE = 20;
+const LABEL_CHAR = 9.4;
+
+type PointLabel = {
+    x: number;
+    y: number;
+    anchor: 'start' | 'end';
+    text: string;
+};
+
+/** Where a name runs across the drawing, from its anchor. */
+function across({ x, anchor, text }: PointLabel): [number, number] {
+    const width = text.length * LABEL_CHAR;
+
+    return anchor === 'start' ? [x, x + width] : [x - width, x];
+}
+
+type Placed = { from: number; to: number; y: number };
+
+/** The name already placed that `name` would run over: beside it across, and less than a line away. */
+function clashWith(name: Placed, placed: Placed[]): Placed | undefined {
+    return placed.find(
+        (other) =>
+            other.from < name.to &&
+            name.from < other.to &&
+            Math.abs(other.y - name.y) < LABEL_LINE,
+    );
+}
+
+/**
+ * The line of each point's name (in the order given): from the top down, a name that would run over one already placed
+ * beside it moves down until a whole line separates them. Names that do not meet across stay where they are.
+ */
+export function pointLabelsY(labels: PointLabel[]): number[] {
+    const names: Placed[] = labels.map((label) => {
+        const [from, to] = across(label);
+
+        return { from, to, y: label.y };
+    });
+    const placed: Placed[] = [];
+
+    for (const name of names.toSorted((a, b) => a.y - b.y)) {
+        for (
+            let clash = clashWith(name, placed);
+            clash !== undefined;
+            clash = clashWith(name, placed)
+        ) {
+            name.y = clash.y + LABEL_LINE;
+        }
+        placed.push(name);
+    }
+
+    return names.map((name) => name.y);
+}
+
 export type ScaleRow = {
     label: string;
     distribution: number[];

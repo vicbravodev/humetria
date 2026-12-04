@@ -1,5 +1,6 @@
 import PriorityAxes from '@/components/surveys/results/priority-axes';
-import { matrixScales, PLOT } from '@/lib/surveys/results-chart';
+import PriorityPoint from '@/components/surveys/results/priority-point';
+import { matrixScales, PLOT, pointLabelsY } from '@/lib/surveys/results-chart';
 import type { SurveyPriorityMatrix } from '@/types';
 
 /**
@@ -18,6 +19,28 @@ export default function PriorityChart({
     const { domain, x, y } = matrixScales(matrix.points, matrix.average);
     const middleX = x(matrix.average);
     const middleY = y(matrix.medianWeight);
+    const marks = matrix.points.map((point) => {
+        const cx = x(point.favorable);
+        const toLeft = cx > (left + right) / 2;
+        const anchor: 'start' | 'end' = toLeft ? 'end' : 'start';
+
+        return {
+            point,
+            cx,
+            cy: y(point.weight),
+            anchor,
+            labelX: toLeft ? cx - 12 : cx + 12,
+        };
+    });
+    // Names close together move apart a line, so none runs over another.
+    const labelY = pointLabelsY(
+        marks.map(({ point, cy, anchor, labelX }) => ({
+            x: labelX,
+            y: cy + 4,
+            anchor,
+            text: point.label,
+        })),
+    );
 
     return (
         <svg
@@ -71,35 +94,20 @@ export default function PriorityChart({
                 middleX={middleX}
                 weighsOn={weighsOn}
             />
-            {matrix.points.map((point) => {
-                const cx = x(point.favorable);
-                const cy = y(point.weight);
-                const toLeft = cx > (left + right) / 2;
-
-                return (
-                    <g key={point.label}>
-                        <circle
-                            cx={cx}
-                            cy={cy}
-                            r={7}
-                            strokeWidth={2}
-                            className={
-                                point.quadrant === 'improve_first'
-                                    ? 'fill-primary'
-                                    : 'fill-card stroke-muted-foreground'
-                            }
-                        />
-                        <text
-                            x={toLeft ? cx - 12 : cx + 12}
-                            y={cy + 4}
-                            textAnchor={toLeft ? 'end' : 'start'}
-                            className="fill-foreground text-lead max-lg:hidden"
-                        >
-                            {point.label}
-                        </text>
-                    </g>
-                );
-            })}
+            {marks.map(({ point, cx, cy, anchor, labelX }, index) => (
+                <PriorityPoint
+                    key={point.label}
+                    cx={cx}
+                    cy={cy}
+                    quadrant={point.quadrant}
+                    label={{
+                        x: labelX,
+                        y: labelY[index] ?? cy + 4,
+                        anchor,
+                        text: point.label,
+                    }}
+                />
+            ))}
         </svg>
     );
 }

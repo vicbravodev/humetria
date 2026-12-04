@@ -1,0 +1,47 @@
+{
+  "presentation": "expenses",
+  "voice": "angie",
+  "masteredAt": "2026-12-04T04:56:51.424Z",
+  "lines": [
+    {
+      "id": "request",
+      "file": "audio/expenses/angie/l1.mp3",
+      "durationSec": 4.284082,
+      "fingerprint": "959605aa042a",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "approve",
+      "file": "audio/expenses/angie/l2.mp3",
+      "durationSec": 3.004082,
+      "fingerprint": "73158af8f4ae",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "receipt",
+      "file": "audio/expenses/angie/l3.mp3",
+      "durationSec": 5.485714,
+      "fingerprint": "c33202a28bb3",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "pay",
+      "file": "audio/expenses/angie/l4.mp3",
+      "durationSec": 4.597551,
+      "fingerprint": "3b2778917a99",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    }
+  ]
+}

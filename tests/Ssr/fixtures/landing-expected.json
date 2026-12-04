@@ -45,6 +45,26 @@
             "key": "engagement",
             "name": "Clima y pulso",
             "hint": "Clima laboral y pulso"
+        },
+        {
+            "key": "recruitment",
+            "name": "Reclutamiento",
+            "hint": "Vacantes, candidatos y entrevistas"
+        },
+        {
+            "key": "onboarding",
+            "name": "Ingreso de personal",
+            "hint": "Expediente y contrato de quien entra"
+        },
+        {
+            "key": "expenses",
+            "name": "Gastos y viáticos",
+            "hint": "Anticipos, reembolsos y CFDI"
+        },
+        {
+            "key": "surveys",
+            "name": "Encuestas",
+            "hint": "Encuestas propias, anónimas o identificadas"
         }
     ]
 }

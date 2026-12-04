@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Surveys\Support;
+namespace App\Modules\Surveys\Data;
 
 use App\Modules\Surveys\Models\Invitation;
 use Illuminate\Validation\ValidationException;
