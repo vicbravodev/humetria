@@ -28,6 +28,6 @@ final readonly class ComplaintsWorkerSection implements WorkerSection
             return null;
         }
 
-        return new WorkerSectionLink('complaints', 'Quejas y denuncias', 'Con confidencialidad', $url);
+        return new WorkerSectionLink('complaints', 'Quejas y denuncias', 'Con confidencialidad', $url, external: true);
     }
 }

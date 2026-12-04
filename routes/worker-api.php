@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
 use App\Modules\WorkerAccess\Http\Controllers\Api\DeviceController;
+use App\Modules\WorkerAccess\Http\Controllers\Api\HomeController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\InvitationController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\RegistrationController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\SessionController;
@@ -28,6 +29,7 @@ Route::prefix('api/worker/v1')->name('worker.api.')->middleware([AssignRequestId
         });
 
         Route::middleware(['throttle:worker-api-session', ResolveWorkerTenant::class, RequireAppSession::class])->group(function (): void {
+            Route::get('home', HomeController::class)->name('home');
             Route::delete('session', [SessionController::class, 'destroy'])->name('session.destroy');
             Route::delete('device', [DeviceController::class, 'destroy'])->middleware(RequireAppProof::class)->name('device.destroy');
         });
