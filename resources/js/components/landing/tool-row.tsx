@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { FAMILY_CLASS, familyOf } from '@/components/landing/landing-families';
 import type { LandingTool } from '@/components/landing/landing-tools';
+import ToolNewBadge from '@/components/landing/tool-new-badge';
 import { toolPageUrl } from '@/components/landing/tool-page-links';
 import { cn } from '@/lib/utils';
 
@@ -57,8 +58,9 @@ export default function ToolRow({ tool, thumb, index }: Props) {
                 >
                     {tool.hint}
                 </span>
-                <span className="flex items-center gap-2 text-lg leading-tight font-semibold transition-colors duration-fast group-hover:text-family md:text-xl">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg leading-tight font-semibold transition-colors duration-fast group-hover:text-family md:text-xl">
                     {tool.name}
+                    {tool.isNew && <ToolNewBadge />}
                     <ArrowRight
                         aria-hidden
                         className="size-5 shrink-0 text-muted-foreground transition-transform duration-base ease-out group-hover:translate-x-0.5 group-hover:text-family motion-reduce:transition-none"

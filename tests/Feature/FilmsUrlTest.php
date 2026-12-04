@@ -22,3 +22,17 @@ test('the error page is told where the films are too', function () {
 
     expect(app(HandleInertiaRequests::class)->safeShare(request()))->toHaveKey('filmsUrl', 'https://files.example.com/films/1');
 });
+
+/** Without FILMS_URL, the app asks for the latest render in R2: the folder that holds every film a page names. */
+test('by default the films come from the latest render folder in R2', function () {
+    [$env, $server] = [$_ENV, $_SERVER];
+    unset($_ENV['FILMS_URL'], $_SERVER['FILMS_URL']);
+    putenv('FILMS_URL');
+
+    try {
+        expect((require config_path('app.php'))['films_url'])->toBe('https://files.humetria.com.mx/films/2');
+    } finally {
+        [$_ENV, $_SERVER] = [$env, $server];
+        putenv('FILMS_URL=/video');
+    }
+});

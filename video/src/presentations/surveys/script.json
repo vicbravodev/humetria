@@ -1,0 +1,14 @@
+{
+  "outro": 75,
+  "frame": {
+    "tool": "Encuestas",
+    "chapters": ["Constructor", "Canales", "Aviso", "Resultados"],
+    "headlines": ["Tus propias preguntas", "Enlace, QR o tableta", "Sabe antes si lleva nombre", "Solo grupos que llegan al mínimo"]
+  },
+  "lines": [
+    { "id": "build", "text": "Arma una encuesta con tus propias preguntas: una capacitación, el comedor o un cambio." },
+    { "id": "channels", "text": "Aplícala con un enlace, un código QR o una tableta." },
+    { "id": "notice", "text": "Quien contesta sabe antes si su respuesta lleva nombre." },
+    { "id": "results", "text": "En una encuesta anónima ves solo los grupos que llegan al mínimo de tu empresa." }
+  ]
+}

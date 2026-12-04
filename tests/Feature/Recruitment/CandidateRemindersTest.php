@@ -7,6 +7,7 @@ use App\Modules\Recruitment\Actions\EnsureRecruitmentDefaults;
 use App\Modules\Recruitment\Actions\RemindExpiringOffers;
 use App\Modules\Recruitment\Actions\RemindInterviews;
 use App\Modules\Recruitment\Actions\RescheduleInterview;
+use App\Modules\Recruitment\Data\InterviewSlot;
 use App\Modules\Recruitment\Enums\ConsentPurpose;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\OfferStatus;
@@ -21,7 +22,6 @@ use App\Modules\Recruitment\Models\SentCandidateNotice;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Modules\Recruitment\Notifications\InterviewReminder;
 use App\Modules\Recruitment\Notifications\OfferExpiring;
-use App\Modules\Recruitment\Support\InterviewSlot;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
@@ -78,8 +78,8 @@ function reminderNotices(): array
 }
 
 beforeEach(function (): void {
-    // A clock of its own: every interview and offer here is dated from December 2026 on.
-    $this->travelTo(recruitmentMexico('2026-12-01 08:00'));
+    // The interviews and offers below have fixed dates: «now» is fixed too, before any of them.
+    $this->travelTo(recruitmentMexico('2026-12-01 07:00'));
     workIn($this->tenant = whatsAppFirstCompany(['trade_name' => 'Acme', 'slug' => 'acme']));
     config(['whatsapp.templates.enabled' => ['interview_reminder_v1', 'offer_expiring_v1']]);
     resolve(EnsureRecruitmentDefaults::class)->handle();

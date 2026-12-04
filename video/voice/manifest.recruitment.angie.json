@@ -1,0 +1,47 @@
+{
+  "presentation": "recruitment",
+  "voice": "angie",
+  "masteredAt": "2026-12-04T04:46:01.338Z",
+  "lines": [
+    {
+      "id": "requisition",
+      "file": "audio/recruitment/angie/l1.mp3",
+      "durationSec": 7.000816,
+      "fingerprint": "b6d76a3bdff9",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "stages",
+      "file": "audio/recruitment/angie/l2.mp3",
+      "durationSec": 4.832653,
+      "fingerprint": "9237a9ae59a0",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "interview",
+      "file": "audio/recruitment/angie/l3.mp3",
+      "durationSec": 3.866122,
+      "fingerprint": "33857cc7ef6e",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "hire",
+      "file": "audio/recruitment/angie/l4.mp3",
+      "durationSec": 4.832653,
+      "fingerprint": "206546261cd4",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    }
+  ]
+}

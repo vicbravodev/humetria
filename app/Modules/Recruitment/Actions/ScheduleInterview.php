@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Actions;
 
+use App\Modules\Recruitment\Data\InterviewData;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Jobs\SendInterviewInvitation;
@@ -12,7 +13,6 @@ use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\InterviewInterviewer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\VacancyInterviewer;
-use App\Modules\Recruitment\Support\InterviewData;
 use App\Modules\Recruitment\Support\VacancyTeam;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

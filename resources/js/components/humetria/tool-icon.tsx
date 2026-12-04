@@ -10,7 +10,11 @@ export type ToolIconName =
     | 'engagement'
     | 'leave'
     | 'org_chart'
-    | 'compensation';
+    | 'compensation'
+    | 'recruitment'
+    | 'onboarding'
+    | 'expenses'
+    | 'surveys';
 
 /**
  * Humetría's own icon for each tool: one family of 24 px line drawings (1.75 stroke, round ends) so a tool is recognised
@@ -75,6 +79,36 @@ const PATHS: Record<ToolIconName, string[]> = {
         'M3.5 12v4c0 1.1 2.7 2 6 2s6-.9 6-2v-1',
         'M15.5 11.5l5-5',
         'M17 6.5h3.5V10',
+    ],
+    // A person and a magnifier over another: looking for who joins (recruitment).
+    recruitment: [
+        'M9.5 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+        'M3.5 20v-1.5a6 6 0 0 1 8.5-5.45',
+        'M16.5 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+        'M18.7 18.7l2 2',
+    ],
+    // A file with its check: the papers of whoever joins (onboarding).
+    onboarding: [
+        'M6.5 3.5h7l4 4v13h-11z',
+        'M13.5 3.5v4h4',
+        'M9 11.5h6',
+        'M9 16l1.6 1.6 3.2-3.2',
+    ],
+    // A receipt with its torn edge: what was spent (expenses).
+    expenses: [
+        'M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z',
+        'M9 8h6',
+        'M9 11.5h6',
+        'M9 15h3',
+    ],
+    // A clipboard with two questions, one checked: your own survey (surveys).
+    surveys: [
+        'M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V6A1.5 1.5 0 0 1 7 4.5z',
+        'M9.5 3h5v3h-5z',
+        'M8.5 11l1.2 1.2 2.3-2.3',
+        'M13.5 11h2',
+        'M9.75 14.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5z',
+        'M13.5 15.5h2',
     ],
 };
 

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 use App\Modules\Demos\Models\DemoRequest;
 
-/** The tools section groups the nine tools in three families, in this order. */
+/** The tools section groups the tools in four families, in this order. */
 const LANDING_FAMILIES = [
     'compliance' => ['nom_035', 'nom_037', 'ley_silla', 'attendance'],
-    'listening' => ['complaints', 'engagement'],
-    'operations' => ['leave', 'org_chart', 'compensation'],
+    'listening' => ['complaints', 'engagement', 'surveys'],
+    'talent' => ['recruitment', 'onboarding'],
+    'operations' => ['leave', 'org_chart', 'compensation', 'expenses'],
 ];
 
 /*
@@ -198,9 +199,9 @@ it('presents Humetría as an HR platform with all its tools', function (): void 
     visitPage('landing', '/')
         ->assertTitleContains('NOM-035, NOM-037 y Ley Silla')
         ->assertSeeIn('#hero-title', 'Cumple la ley y cuida a tu gente desde un solo lugar.')
-        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "quejas", "Compensación", "jornada", "Vacaciones", "Organigrama", "Clima"].every((tool) => document.querySelector("meta[name=description]").content.includes(tool))')
-        ->assertScript('() => [...document.querySelectorAll("[data-test=hero-families] a b")].map((family) => family.textContent).join(" · ")', 'Cumple la norma · Escucha a tu gente · Personas y sueldos')
-        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
+        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "jornada", "vacaciones", "reclutamiento", "gastos", "clima", "encuestas"].every((tool) => document.querySelector("meta[name=description]").content.includes(tool))')
+        ->assertScript('() => [...document.querySelectorAll("[data-test=hero-families] a b")].map((family) => family.textContent).join(" · ")', 'Cumple la norma · Escucha a tu gente · Talento · Personas y sueldos')
+        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación", "Reclutamiento", "Ingreso de personal", "Gastos y viáticos", "Encuestas"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
         ->assertDontSeeIn('#hero-title', 'NOM-035');
 });
 
@@ -272,7 +273,16 @@ it('keeps the hero film still when the visitor asks for reduced motion', functio
         ->assertNoJavaScriptErrors();
 });
 
-it('opens the tools from the header pill and takes «Ver las nueve herramientas» to the tools section', function (): void {
+it('counts the tools it sells in letters, in the section title and in the menu', function (): void {
+    visitPage('landing', '/')
+        ->assertSeeIn('#herramientas-title', 'Trece herramientas, una sola plantilla')
+        ->assertSeeIn('[data-test=family-operations]', 'Vacaciones, estructura, compensación y gastos')
+        ->click('@tools-menu')
+        ->assertSeeIn('@tools-menu-all', 'Ver las trece herramientas')
+        ->assertScript('() => /nueve|trece/.test(document.querySelector("[data-test=hero-video]").textContent)', false);
+});
+
+it('opens the tools from the header pill and takes «Ver las trece herramientas» to the tools section', function (): void {
     // The link shows from the md breakpoint up: on a phone the header only fits the logo and the two calls to action.
     // The page glides until the section lands right under the 64 px sticky header (`scroll-mt-16`).
     $sectionTop = '() => Math.abs(document.getElementById("herramientas").getBoundingClientRect().top - 64) < 2';
@@ -330,6 +340,8 @@ it('shows Humi at work in a looping film, with its conversation for screen reade
 
     visitPage('landing', '/')
         ->assertSeeIn('#humi', 'Pregúntale a Humi')
+        // The group minimum is the company's own, and it guards only the anonymous results.
+        ->assertSeeIn('#seccion-humi', 'En lo anónimo, nunca ve respuestas individuales ni grupos por debajo del mínimo de tu empresa')
         ->assertScript("() => {$video}.muted && {$video}.loop && {$video}.playsInline")
         ->assertScript("() => {$video}.hasAttribute('muted')")
         ->assertScript("() => {$video}.poster.endsWith('/video/humetria-humi-light.jpg')")
@@ -363,9 +375,9 @@ it('shows each audience as a plain row, with no icon and no card around it, sepa
         ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=para-quien] article")].map((article) => getComputedStyle(article.parentElement).borderBottomWidth + "|" + article.querySelectorAll("svg").length + "|" + getComputedStyle(article).borderBottomWidth).join()', '1px|0|0px,1px|0|0px,0px|0|0px');
 });
 
-it('shows the nine tools as cards by family, each one to its own page', function (string $tool, string $hint, string $path): void {
+it('shows every tool as a card by family, each one to its own page', function (string $tool, string $hint, string $path): void {
     visitPage('landing', '/')
-        ->assertScript('() => document.querySelectorAll("#herramientas [data-test^=tool-card-]").length', 9)
+        ->assertScript('() => document.querySelectorAll("#herramientas [data-test^=tool-card-]").length', 13)
         ->assertScript('() => document.querySelectorAll("#herramientas [role=tab], #herramientas [role=tabpanel]").length', 0)
         ->assertAttribute("@tool-card-{$tool}", 'href', $path)
         ->assertAttribute("@tool-card-{$tool}", 'id', "herramienta-{$tool}")
@@ -381,6 +393,24 @@ it('shows the nine tools as cards by family, each one to its own page', function
     'leave' => ['leave', 'Vacaciones, permisos y saldos', '/vacaciones-y-permisos'],
     'org chart' => ['org_chart', 'Quién reporta a quién', '/organigrama'],
     'engagement' => ['engagement', 'Clima laboral y pulso', '/clima-laboral'],
+    'recruitment' => ['recruitment', 'Vacantes, candidatos y entrevistas', '/reclutamiento-y-seleccion'],
+    'onboarding' => ['onboarding', 'Expediente y contrato de quien entra', '/ingreso-de-personal'],
+    'expenses' => ['expenses', 'Anticipos, reembolsos y CFDI', '/gastos-y-viaticos'],
+    'surveys' => ['surveys', 'Encuestas propias, anónimas o identificadas', '/encuestas'],
+]);
+
+it('marks the new tools as new in their cards and in the tools menu, and only them', function (string $tool, string $path): void {
+    visitPage('landing', '/')
+        ->assertSeeIn("[data-test=tool-card-{$tool}] [data-test=tool-new]", 'nueva')
+        ->assertScript('() => document.querySelector("[data-test=tool-card-nom_035] [data-test=tool-new]")', null)
+        ->click('@tools-menu')
+        ->assertSeeIn("#tools-menu a[href='{$path}'] [data-test=tool-new]", 'nueva')
+        ->assertScript('() => document.querySelector("#tools-menu a[href=\'/nom-035\'] [data-test=tool-new]")', null);
+})->with([
+    'recruitment' => ['recruitment', '/reclutamiento-y-seleccion'],
+    'onboarding' => ['onboarding', '/ingreso-de-personal'],
+    'expenses' => ['expenses', '/gastos-y-viaticos'],
+    'surveys' => ['surveys', '/encuestas'],
 ]);
 
 it('takes a card to the page of its tool', function (): void {
@@ -402,7 +432,16 @@ it('jumps to the cards of the family a hero link names', function (string $famil
         ->assertScript('() => window.location.hash', "#familia-{$family}")
         ->assertScript("() => [...document.querySelectorAll('#familia-{$family} [data-test^=tool-card-]')].map((card) => card.id.replace('herramienta-', '')).join()", implode(',', LANDING_FAMILIES[$family]))
         ->assertScript("() => new Promise((resolve) => setTimeout(() => { const box = document.getElementById('familia-{$family}').getBoundingClientRect(); resolve(box.top < window.innerHeight && box.bottom > 0); }, 1000))");
-})->with(['compliance', 'listening', 'operations']);
+})->with(['compliance', 'listening', 'talent', 'operations']);
+
+it('names every tool of each family under the hero, none cut off, from a phone to a wide screen', function (): void {
+    $page = visitPage('landing', '/');
+    $whole = '() => [...document.querySelectorAll("[data-test^=hero-family-] small")].every((names) => names.scrollHeight <= names.clientHeight + 1)';
+
+    foreach ([320, 1024, 1350, 2000] as $width) {
+        resizeTo($page, $width)->assertScript($whole, true);
+    }
+});
 
 it('shows what the law already asks and what comes, with 2027 marked as next', function (): void {
     $page = visitPage('landing', '/');
@@ -456,18 +495,71 @@ it('reaches the blog and the roadmap from the phone menu, with room to tap them'
         ->assertScript("() => document.querySelector('#tools-menu [data-test=\"menu-blog\"]').getBoundingClientRect().height >= 44");
 });
 
-it('lists the nine tools in the footer, each to its page', function (): void {
+it('opens the four families of the tools menu whole inside the screen, from 1,024 px up', function (int $width): void {
+    resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), $width, 900)
+        ->click('@tools-menu')
+        ->assertVisible('#tools-menu')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => { const box = document.getElementById("tools-menu").getBoundingClientRect(); resolve(box.left >= 0 && box.right <= document.documentElement.clientWidth); }, 400))', true);
+})->with([1024, 1350, 2000]);
+
+it('the tools menu reaches all thirteen tools and the guide on a phone', function (): void {
+    $page = resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640);
+
+    $page->click('@tools-menu-mobile')
+        ->assertScript(<<<'JS'
+            () => {
+                const menu = document.getElementById('tools-menu');
+                const tools = [...menu.querySelectorAll('a')].filter((link) => link.querySelector('.bg-family-soft'));
+                const guide = [...menu.querySelectorAll('a')].filter((link) => link.textContent.startsWith('Guía: qué cambia'));
+                const links = [...tools, ...guide];
+                return links.length === 14 && links.every((link) => {
+                    link.scrollIntoView({ block: 'nearest' });
+                    const box = link.getBoundingClientRect();
+                    const frame = menu.getBoundingClientRect();
+                    return box.height >= 44 && box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1 && box.bottom <= window.innerHeight;
+                });
+            }
+            JS)
+        ->assertScript('() => document.getElementById("tools-menu").getBoundingClientRect().right <= window.innerWidth');
+});
+
+it('keeps the name of a new tool and its «nueva» inside its card on a phone', function (): void {
+    resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640)
+        ->assertScript('() => [...document.querySelectorAll("#herramientas [data-test^=tool-card-]")].every((card) => [...card.querySelectorAll("*")].every((part) => part.getBoundingClientRect().right <= window.innerWidth))');
+});
+
+it('lists the tools in the footer, each to its page', function (): void {
     visitPage('landing', '/')
         ->assertScript('() => document.querySelectorAll("footer a[href=\'/nom-035\'], footer a[href=\'/registro-de-jornada\'], footer a[href=\'/clima-laboral\']").length', 3);
 });
 
-it('states its four promises right under the hero', function (): void {
+it('answers which plan brings each tool as the billing catalog says', function (): void {
+    $plans = '[...document.querySelectorAll("#preguntas details")].find((faq) => faq.querySelector("summary").textContent.includes("contratar")).textContent';
+
+    visitPage('landing', '/')
+        ->assertScript("() => {$plans}.includes('¿Tengo que contratar todas las herramientas?')")
+        ->assertScript("() => {$plans}.includes('Jornada (asistencia, vacaciones, organigrama, reclutamiento e ingreso)')")
+        ->assertScript("() => {$plans}.includes('Cumplimiento (normas, quejas, clima y pulso, reclutamiento e ingreso)')")
+        ->assertScript("() => {$plans}.includes('Integral (todo lo anterior, más Compensación, Gastos e inicio de sesión único)')")
+        ->assertScript("() => {$plans}.includes('Encuestas se cotiza aparte')");
+});
+
+it('states its four promises right under the hero, never more anonymity nor a smaller group than each tool gives', function (): void {
     $page = visitPage('landing', '/');
 
-    foreach (['Enlace de un solo uso', 'RH no ve respuestas individuales', 'Grupos de 5 o más', 'No certifica el cumplimiento.'] as $promise) {
+    foreach (['Enlace de un solo uso', 'En lo anónimo, RH no ve respuestas individuales', 'Lo que lleva nombre solo lo ven los roles autorizados.', 'Grupos con el mínimo de tu empresa', '5 por omisión; los más chicos se ocultan.', 'No certifica el cumplimiento.'] as $promise) {
         $page->assertSeeIn('[data-test=trust]', $promise);
     }
+
+    $page->assertDontSeeIn('[data-test=trust]', 'Grupos de 5 o más');
 });
+
+it('fits the header in a 320 px phone, on the landing and on a tool page', function (string $url): void {
+    resizeTo(visit($url, ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640)
+        ->assertScript('() => [...document.querySelectorAll("header *")].filter((part) => part.offsetParent !== null).every((part) => part.getBoundingClientRect().right <= window.innerWidth)', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript('() => [...document.querySelectorAll("header a, header button")].filter((target) => target.offsetParent !== null).every((target) => target.getBoundingClientRect().height >= 44)', true);
+})->with(['/', '/reclutamiento-y-seleccion']);
 
 it('only names NOM-035 next to NOM-037', function (): void {
     visitPage('landing', '/')
@@ -483,10 +575,28 @@ it('never promises anonymity for identified records', function (): void {
         ->assertScript('() => document.querySelector("meta[name=description]").content.includes("de forma confidencial")', false);
 });
 
+it('names the identified records beside the anonymous ones, and the minimum of the company', function (): void {
+    $privacy = 'document.querySelector("[data-test=compliance-privacy]").textContent';
+    $answers = '[...document.querySelectorAll("#preguntas details")].find((faq) => faq.querySelector("summary").textContent.includes("ver las respuestas")).textContent';
+
+    visitPage('landing', '/')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'En las encuestas anónimas, RH nunca ve respuestas individuales.')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'En una encuesta anónima, RH nunca ve una respuesta individual')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Guías II y III, Ley Silla, clima y pulso y las encuestas que creas anónimas.')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Un grupo aparece solo con el mínimo de tu empresa')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Con mínimo 1, la pantalla advierte que un grupo muy pequeño podría identificar respuestas.')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'Lo que lleva nombre no es anónimo')
+        ->assertSeeIn('[data-test=compliance-privacy]', 'las encuestas que creas identificadas')
+        ->assertScript("() => {$privacy}.includes('RH nunca ve respuestas individualesSolo')", false)
+        ->assertScript("() => {$answers}.includes('RH ve grupos que llegan al mínimo de tu empresa, 5 por omisión.')")
+        ->assertScript("() => {$answers}.includes('(la Guía I, las listas de la NOM-037 y las encuestas que creas identificadas)')")
+        ->assertSeeIn('[data-test=family-listening]', 'Anónimo o con nombre, avisado de antemano');
+});
+
 it('states its legal and privacy claims exactly', function (): void {
     visitPage('landing', '/')
         ->assertSee('Elige las guías según el tamaño de cada centro')
-        ->assertSee('solo con 5 o más respuestas')
+        ->assertSee('5 respuestas por omisión')
         ->assertSee('con la confidencialidad que requiere cada herramienta')
         ->assertDontSee('(elige al menos una)')
         ->assertDontSee('confidencialidad que pide cada norma');

@@ -1,4 +1,4 @@
-// A stand-in for the bundle: answers /health and renders what the landing must have (h1 and the nine tools).
+// A stand-in for the bundle: answers /health and renders what the landing must have (h1 and every tool).
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 /** Fades the parts under the headline in once it has landed (CSS, `enter-after`): the class that holds each one back. */
 const after = (delay: number) => cn('enter-after', enterDelay(delay));
 
-/** The promise and the film beside it; under both, the nine tools as three families. */
+/** The promise and the film beside it; under both, the tools as families. */
 export default function LandingHero() {
     return (
         <section

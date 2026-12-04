@@ -1,0 +1,22 @@
+{
+  "id": "recruitment",
+  "durationSec": 27.33,
+  "chapters": [
+    {
+      "label": "Requisición",
+      "at": 0
+    },
+    {
+      "label": "Etapas",
+      "at": 8.1
+    },
+    {
+      "label": "Entrevista",
+      "at": 14
+    },
+    {
+      "label": "Contratación",
+      "at": 18.93
+    }
+  ]
+}

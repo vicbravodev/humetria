@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Recruitment\Support;
+namespace App\Modules\Recruitment\Data;
 
 use App\Modules\Recruitment\Enums\Recommendation;
 

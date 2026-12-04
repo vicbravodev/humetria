@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Actions;
 
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
@@ -11,7 +12,6 @@ use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ApprovalChain;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\RequestLock;
 use Carbon\CarbonImmutable;

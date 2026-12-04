@@ -134,6 +134,21 @@ it('takes a phone to the request chosen, below the list', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
+it('takes a phone to the start of the request even when the panel was out of sight', function (): void {
+    signInAsSuperadmin();
+    DemoRequest::factory()->create(['name' => 'Ana López', 'created_at' => now()]);
+    DemoRequest::factory()->count(6)->create(['created_at' => now()->subDays(2)]);
+    DemoRequest::factory()->create(['name' => 'Rosa Medina', 'message' => 'Después', 'created_at' => now()->subDays(3)]);
+
+    // The page stays at the top and the choice is made from there: the panel, taller than the phone, is wholly below.
+    visit('/admin/demo-requests')->on()->mobile()
+        ->assertSee('Rosa Medina')
+        ->assertScript('() => { window.scrollTo(0, 0); [...document.querySelectorAll(\'[aria-label="Solicitudes"] button\')].find((button) => button.textContent.includes("Rosa Medina")).click(); return true; }', true)
+        ->assertSeeIn('@demo-request-detail', 'Rosa Medina')
+        ->assertScript(eventually('() => { const box = document.querySelector(\'[data-test="demo-request-detail"]\').getBoundingClientRect(); return box.top >= document.querySelector("header").getBoundingClientRect().bottom && box.top < window.innerHeight / 2; }'), true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens the newest request and shows another one when chosen from the list', function (): void {
     signInAsSuperadmin();
     DemoRequest::factory()->create(['name' => 'Ana López', 'company' => 'Empresa Ejemplo', 'message' => 'Primero', 'created_at' => now()]);

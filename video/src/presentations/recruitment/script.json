@@ -1,0 +1,14 @@
+{
+  "outro": 75,
+  "frame": {
+    "tool": "Reclutamiento",
+    "chapters": ["Requisición", "Etapas", "Entrevista", "Contratación"],
+    "headlines": ["Del jefe a tu página de empleos", "Avanza cuando alguien lo mueve", "Misma guía, cada quien califica", "Contratada sin capturarla otra vez"]
+  },
+  "lines": [
+    { "id": "requisition", "text": "El jefe pide la plaza desde su portal, y Recursos Humanos publica la vacante en la página de empleos de tu empresa." },
+    { "id": "stages", "text": "Cada candidato avanza por etapas, y solo cuando una persona lo mueve." },
+    { "id": "interview", "text": "Cada entrevista tiene su guía de preguntas y su calificación." },
+    { "id": "hire", "text": "Al contratar, la persona entra a tu plantilla sin capturarla otra vez." }
+  ]
+}

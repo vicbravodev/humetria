@@ -1,7 +1,7 @@
 import type { Seo } from '@/types/seo';
 
 /** The families whose color dresses a tool (`.family-*` in app.css). */
-export type BlogFamily = 'compliance' | 'listening' | 'operations';
+export type BlogFamily = 'compliance' | 'listening' | 'talent' | 'operations';
 
 /** An article as the list and the suggestions show it. */
 export type BlogCardData = {

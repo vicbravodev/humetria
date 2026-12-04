@@ -13,18 +13,18 @@ import { cn } from '@/lib/utils';
 const rules = [
     {
         icon: EyeOff,
-        title: 'RH nunca ve respuestas individuales',
-        text: 'Solo ve resultados agrupados.',
+        title: 'En una encuesta anónima, RH nunca ve una respuesta individual',
+        text: 'Solo resultados agrupados: Guías II y III, Ley Silla, clima y pulso y las encuestas que creas anónimas.',
     },
     {
         icon: Users,
-        title: 'Los grupos aparecen solo con 5 o más respuestas',
-        text: 'Si un grupo es más chico, se oculta.',
+        title: 'Un grupo aparece solo con el mínimo de tu empresa',
+        text: '5 respuestas por omisión; debajo, se oculta. Con mínimo 1, la pantalla advierte que un grupo muy pequeño podría identificar respuestas.',
     },
     {
         icon: Lock,
-        title: 'La Guía I de la NOM-035 y las listas de la NOM-037 llevan nombre',
-        text: 'Porque la norma lo pide. Solo las ven los roles autorizados.',
+        title: 'Lo que lleva nombre no es anónimo',
+        text: 'La Guía I y las listas de la NOM-037, porque la norma lo pide, y las encuestas que creas identificadas. Solo lo ven los roles autorizados.',
     },
 ];
 
@@ -57,9 +57,9 @@ export default function ComplianceSection() {
                             puede ver lo que contesta
                         </h2>
                         <p className={LEAD}>
-                            En las encuestas confidenciales, RH nunca ve
-                            respuestas individuales. Probar la regla es más
-                            rápido que leerla: filtra los resultados en la demo.
+                            En las encuestas anónimas, RH nunca ve respuestas
+                            individuales. Probar la regla es más rápido que
+                            leerla: filtra los resultados en la demo.
                         </p>
                         <ul className="mt-2">
                             {rules.map(({ icon: Icon, title, text }) => (

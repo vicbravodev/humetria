@@ -6,12 +6,12 @@ const promises = [
         text: 'Cada persona contesta desde su celular.',
     },
     {
-        title: 'RH no ve respuestas individuales',
-        text: 'Solo resultados por grupo.',
+        title: 'En lo anónimo, RH no ve respuestas individuales',
+        text: 'Lo que lleva nombre solo lo ven los roles autorizados.',
     },
     {
-        title: 'Grupos de 5 o más',
-        text: 'Los grupos más chicos se ocultan.',
+        title: 'Grupos con el mínimo de tu empresa',
+        text: '5 por omisión; los más chicos se ocultan.',
     },
     {
         title: 'Reúne tus comprobantes',

@@ -10,7 +10,7 @@ Qué escribir y en qué orden: [`plan-editorial.md`](plan-editorial.md).
 ---
 title: "Jornada de 40 horas: el calendario 2026-2030"   # 60 caracteres o menos
 description: "…"                                        # de 120 a 160 caracteres
-tool: attendance                                        # de qué herramienta habla: nom_035, nom_037, ley_silla, attendance, complaints, engagement, leave, org_chart o compensation
+tool: attendance                                        # de qué herramienta habla: nom_035, nom_037, ley_silla, attendance, complaints, engagement, surveys, recruitment, onboarding, leave, org_chart, compensation o expenses
 published_at: 2026-11-18                                # no sale antes de este día
 updated_at: 2026-11-18                                  # opcional; sale como «Actualizado» y como dateModified
 reviewed_by: "Equipo Humetría"                          # quién lo revisó

@@ -254,7 +254,7 @@ it('writes by WhatsApp of a rescheduled interview only when its time changed', f
     $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $this->tenant->id, 'application_id' => candidateApplication($this->candidate)->id,
         'starts_at' => '2026-12-01 15:05:00', 'ends_at' => '2026-12-01 16:05:00', 'location' => 'Planta', 'meeting_url' => null]);
 
-    resolve(App\Modules\Recruitment\Actions\RescheduleInterview::class)->handle($interview, new App\Modules\Recruitment\Support\InterviewSlot(
+    resolve(App\Modules\Recruitment\Actions\RescheduleInterview::class)->handle($interview, new App\Modules\Recruitment\Data\InterviewSlot(
         CarbonImmutable::parse($starts), CarbonImmutable::parse('2026-12-01 16:05:00'), $location, null), 1);
     Queue::assertPushed(App\Modules\Recruitment\Jobs\SendInterviewInvitation::class, 1);
     Queue::pushed(App\Modules\Recruitment\Jobs\SendInterviewInvitation::class)->each(fn (App\Modules\Recruitment\Jobs\SendInterviewInvitation $job): mixed => app()->call([$job, 'handle']));

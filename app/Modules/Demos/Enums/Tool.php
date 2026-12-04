@@ -18,6 +18,10 @@ enum Tool: string
     case Leave = 'leave';
     case OrgChart = 'org_chart';
     case Engagement = 'engagement';
+    case Recruitment = 'recruitment';
+    case Onboarding = 'onboarding';
+    case Expenses = 'expenses';
+    case Surveys = 'surveys';
 
     public function label(): string
     {
@@ -31,6 +35,10 @@ enum Tool: string
             self::Leave => 'Vacaciones y permisos',
             self::OrgChart => 'Organigrama',
             self::Engagement => 'Clima y pulso',
+            self::Recruitment => 'Reclutamiento',
+            self::Onboarding => 'Ingreso de personal',
+            self::Expenses => 'Gastos y viáticos',
+            self::Surveys => 'Encuestas',
         };
     }
 }
