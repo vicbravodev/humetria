@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     lineTodo,
+    lineWarns,
     scheduleAction,
     scheduleCaption,
     scheduleRows,
@@ -272,5 +273,13 @@ describe('scheduleCaption', () => {
         expect(scheduleCaption({ ...base, days: null })).toBe(
             'Sin horario pactado.',
         );
+    });
+});
+
+describe('lineWarns', () => {
+    it('warns of what RH can act on; days left uncovered of a week with no marks are only said', () => {
+        expect(lineWarns({ missingEnds: 1, toVerify: 0 })).toBe(true);
+        expect(lineWarns({ missingEnds: 0, toVerify: 2 })).toBe(true);
+        expect(lineWarns({ missingEnds: 0, toVerify: 0 })).toBe(false);
     });
 });

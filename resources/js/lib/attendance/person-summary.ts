@@ -57,6 +57,11 @@ export function weekToResolve(
     };
 }
 
+/** Whether a week of the list holds something RH can act on; days left uncovered with no marks are only said. */
+export const lineWarns = (
+    line: Pick<PersonWeekLine, 'missingEnds' | 'toVerify'>,
+): boolean => line.missingEnds + line.toVerify > 0;
+
 /** «Falta 1 salida · 3 por verificar», the days left uncovered of a week with no marks, or a dash for nothing left. */
 export function lineTodo(
     line: Pick<PersonWeekLine, 'missingEnds' | 'toVerify'> & {

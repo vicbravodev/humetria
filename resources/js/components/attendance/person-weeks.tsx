@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { hoursSplit, weekBadge } from '@/lib/attendance/overview';
-import { lineTodo } from '@/lib/attendance/person-summary';
+import { lineTodo, lineWarns } from '@/lib/attendance/person-summary';
 import { weekCaption } from '@/lib/attendance/report-week';
 import { dayTitle } from '@/lib/attendance/week-text';
 import { ribbonTips } from '@/lib/attendance/week-ribbon';
@@ -93,9 +93,9 @@ export default function PersonWeeks({
                                     <TableCell
                                         className={cn(
                                             'whitespace-normal',
-                                            todo === '—'
-                                                ? 'text-muted-foreground'
-                                                : 'text-warning-foreground',
+                                            lineWarns(line)
+                                                ? 'text-warning-foreground'
+                                                : 'text-muted-foreground',
                                         )}
                                     >
                                         {todo}
