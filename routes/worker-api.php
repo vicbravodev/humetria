@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
 use App\Modules\WorkerAccess\Http\Controllers\Api\InvitationController;
+use App\Modules\WorkerAccess\Http\Controllers\Api\RegistrationController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireAppVersion;
 use Illuminate\Support\Facades\Route;
 
@@ -13,4 +14,5 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('api/worker/v1')->name('worker.api.')->middleware([AssignRequestId::class, RequireAppVersion::class])->group(function (): void {
     Route::post('invitations/preview', [InvitationController::class, 'preview'])->middleware('throttle:worker-api-invitation')->name('invitations.preview');
+    Route::post('registrations', [RegistrationController::class, 'store'])->middleware('throttle:worker-api-invitation')->name('registrations.store');
 });

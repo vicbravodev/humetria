@@ -38,7 +38,7 @@ function invitationFor(object $test, array $attributes = []): WorkerAccessLink
 
 function registerPhone(WorkerAccessLink $link, ?string $id = null, string $key = 'SPKI-OF-THE-PHONE'): ?WorkerCredential
 {
-    return resolve(RegisterAppPhone::class)->handle($link, $id ?? (string) Str::uuid(), $key, PhonePlatform::Android, 'Pixel 9');
+    return resolve(RegisterAppPhone::class)->handle($link, $id ?? (string) Str::uuid(), $key, PhonePlatform::Android, 'Pixel 9')?->key;
 }
 
 it('saves the phone as a key of the person, spends the invitation and tells the person, to the audit trail and the log', function (): void {

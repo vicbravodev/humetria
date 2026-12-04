@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * A person's key: a WebAuthn key (passkey) or the key of their phone with the app (`kind`), with which they sign (spec «Identidad única de la persona trabajadora»). A synced passkey (backup_eligible) lives in the person's passkey account, not on one device only. `credential_id` and `public_key` are base64url; the phone's is `device:{id}` and its SPKI key. They identify the key and never reach a page, a log
@@ -47,6 +49,9 @@ final class WorkerCredential extends Model
 {
     /** @use HasFactory<WorkerCredentialFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids, MatchesManyIds;
+
+    /** @use HasApiTokens<PersonalAccessToken> */
+    use HasApiTokens;
 
     /** @var array<string, string> */
     protected $attributes = ['kind' => 'passkey'];
