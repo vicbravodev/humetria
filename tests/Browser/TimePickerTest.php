@@ -91,6 +91,69 @@ it('says under the field what time of day it holds, so 6:58 is not taken for the
         ->assertNoJavaScriptErrors();
 });
 
+/** RH's panel on Bob's schedule, day by day. */
+function timeSheet(): mixed
+{
+    $url = timePanel();
+
+    return visit("{$url}/attendance/schedules")
+        ->click('[aria-label="Acciones de Bob Díaz"]')
+        ->click('Fijar horario')
+        ->click('Personalizar días');
+}
+
+const GRID = '[data-slot="time-grid"]';
+
+function choice(string $pick): string
+{
+    return GRID." [data-pick=\"{$pick}\"]";
+}
+
+it('lets the hour be picked from a grid that says a.m. or p.m., and the minutes after it, to the minute', function (): void {
+    timeSheet()
+        ->click('#schedule-start-1')
+        ->assertSeeIn(choice('hour-18'), '6 p.m.')
+        ->assertSeeIn(choice('hour-6'), '6 a.m.')
+        ->assertDisabled(choice('minute-55'))
+        ->assertDisabled(GRID.' button:has-text("Un minuto más")')
+        ->click(choice('hour-18'))
+        ->assertValue('#schedule-start-1', '18:00')
+        ->click(choice('minute-55'))
+        ->click(GRID.' button:has-text("Un minuto más")')
+        ->assertValue('#schedule-start-1', '18:56')
+        ->assertSeeIn('#schedule-start-1-reading', '6:56 de la tarde')
+        ->assertAttribute(choice('hour-18'), 'aria-pressed', 'true')
+        ->keys(choice('hour-18'), 'Escape')
+        ->assertMissing(GRID)
+        ->assertPresent('#schedule-start-1:focus')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+});
+
+it('keeps the typing: a click opens the grid and leaves the cursor in the field', function (): void {
+    timeSheet()
+        ->click('#schedule-start-1')
+        ->assertPresent(GRID)
+        ->assertPresent('#schedule-start-1:focus')
+        ->type('#schedule-start-1', '1858')
+        ->keys('#schedule-start-1', 'Tab')
+        ->assertValue('#schedule-start-1', '18:58');
+});
+
+it('reaches the grid with the keyboard, from its button or Alt and the arrow down, and the arrows walk it', function (): void {
+    timeSheet()
+        ->keys('#schedule-start-1', 'Alt+ArrowDown')
+        ->assertPresent(choice('hour-8').':focus')
+        ->keys(choice('hour-8'), 'ArrowRight')
+        ->keys(choice('hour-9'), 'ArrowDown')
+        ->assertPresent(choice('hour-15').':focus')
+        ->keys(choice('hour-15'), 'Enter')
+        ->assertValue('#schedule-start-1', '15:00')
+        ->keys(choice('hour-15'), 'Escape')
+        ->click('[data-slot="time-picker"]:has(#schedule-start-2) button')
+        ->assertPresent(choice('hour-8').':focus');
+});
+
 it('fits the time fields on a phone, with a numeric keyboard and 44 px to touch', function (bool $dark): void {
     $url = timePanel();
 
