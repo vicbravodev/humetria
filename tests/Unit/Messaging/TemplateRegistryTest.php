@@ -34,7 +34,7 @@ it('enables every registered template but the ones that wait for Meta, and nothi
     $registered = array_keys((new TemplateRegistry)->all());
     $enabled = config()->array('whatsapp.templates.enabled');
 
-    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1', 'demo_followup_v1', 'demo_resume_v1', 'team_new_message_v1'])
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1'])
         ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
 });
 
@@ -189,12 +189,13 @@ function unaccented(): array
 
 /**
  * The templates Meta took as MARKETING: the seven that are sent (decision 3 of the design) and the three invitations v1 that v2
- * replaced (Meta, 2026-12-01), plus demo_resume_v1, submitted as MARKETING on 2026-12-02. The rest stay UTILITY.
+ * replaced (Meta, 2026-12-01), plus demo_resume_v1, submitted as MARKETING on 2026-12-02, and team_new_message_v1, submitted
+ * as UTILITY and taken as MARKETING (checked 2026-12-03). The rest stay UTILITY.
  */
 function marketing(): array
 {
     return ['trauma_invite_v1', 'leave_days_granted_v1', 'support_waiting_v1', 'telework_reminder_v1', 'telework_invite_v1', 'seating_questions_v1', 'engagement_feedback_v1',
-        'seating_invite_v1', 'engagement_invite_v1', 'worker_invite_v1', 'demo_resume_v1'];
+        'seating_invite_v1', 'engagement_invite_v1', 'worker_invite_v1', 'demo_resume_v1', 'team_new_message_v1'];
 }
 
 /** The notices whose button opens the short address of a page of the portal (`/m/{code}`). */
@@ -362,7 +363,7 @@ it('marks the templates Meta took as MARKETING, and the rest as UTILITY but the 
 
     expect(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Marketing)))->toEqualCanonicalizing(marketing())
         ->and(array_keys(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Authentication)))->toBe(['proof_code_v1'])
-        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 12);
+        ->and(count(array_filter($categories, fn (TemplateCategory $category): bool => $category === TemplateCategory::Utility)))->toBe(count($categories) - 13);
 });
 
 it('names the category of a template by its key, UTILITY when there is no key or it is unknown', function (?string $key, TemplateCategory $category): void {
