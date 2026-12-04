@@ -432,6 +432,15 @@ it('jumps to the cards of the family a hero link names', function (string $famil
         ->assertScript("() => new Promise((resolve) => setTimeout(() => { const box = document.getElementById('familia-{$family}').getBoundingClientRect(); resolve(box.top < window.innerHeight && box.bottom > 0); }, 1000))");
 })->with(['compliance', 'listening', 'talent', 'operations']);
 
+it('names every tool of each family under the hero, none cut off, from a phone to a wide screen', function (): void {
+    $page = visitPage('landing', '/');
+    $whole = '() => [...document.querySelectorAll("[data-test^=hero-family-] small")].every((names) => names.scrollHeight <= names.clientHeight + 1)';
+
+    foreach ([320, 1024, 1350, 2000] as $width) {
+        resizeTo($page, $width)->assertScript($whole, true);
+    }
+});
+
 it('shows what the law already asks and what comes, with 2027 marked as next', function (): void {
     $page = visitPage('landing', '/');
 

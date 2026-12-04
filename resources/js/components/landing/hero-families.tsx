@@ -32,7 +32,7 @@ export default function HeroFamilies() {
                                     className="size-4 transition-transform duration-base ease-out group-hover:translate-x-0.5"
                                 />
                             </span>
-                            <small className="line-clamp-2 min-h-[2lh] text-sm leading-snug text-muted-foreground">
+                            <small className="min-h-[2lh] text-sm leading-snug text-muted-foreground">
                                 {family.tools.map(toolName).join(' · ')}
                             </small>
                         </a>
