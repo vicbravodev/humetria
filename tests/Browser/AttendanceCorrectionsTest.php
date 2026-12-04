@@ -108,13 +108,14 @@ it('shows RH the queue of corrections with its states and each request', functio
 
     $page->assertSee('Ana pide agregar su entrada')
         ->assertSee('Olvidé marcar mi entrada, el QR no cargaba.')
-        ->assertSee('Ana olvidó marcarla')
+        ->assertSee('Sin entrada')
+        ->assertSee('Entrada a las 09:00')
         ->assertSee('antes y después en la misma escala')
-        ->assertSee('Hoy en el registro')
-        ->assertSee('Si la apruebas')
-        ->assertSee('Su semana aún no tiene respuesta: no se reabre nada.')
-        ->assertSee('Ana no tiene horario')
-        ->assertSee('Si la rechazas')
+        ->assertSee('En el registro')
+        ->assertSee('Cómo queda')
+        ->assertSee('Si lo resuelves así')
+        ->assertSee('No se reabre ninguna semana')
+        ->assertSee('Ese día no tenía horario fijado')
         ->assertSee('Aprobar solicitud')
         ->assertSee('Rechazar')
         ->assertNoJavaScriptErrors();
@@ -129,11 +130,11 @@ it('shows an empty queue with what will appear in it', function (bool $dark): vo
     [$url] = correctionsPanel();
 
     visitPage('attendance/corrections', "{$url}/attendance/corrections", $dark)
-        ->assertSee('Nada por resolver')
-        ->assertSee('Cuando una persona pida corregir una marca')
-        ->assertDontSee('resuelta')
+        ->assertSee('No hay correcciones pendientes')
+        ->assertSee('Cuando alguien pida cambiar una marca, aparece aquí agrupada por día.')
+        ->assertSee('Ver el resumen')
         // With no request to show there is no detail beside it: the empty queue takes the whole width, leaving no hole.
-        ->assertScript('() => { const empty = [...document.querySelectorAll("h2, h3")].find((title) => title.textContent === "Nada por resolver").closest("section").getBoundingClientRect(); const header = document.querySelector("h1").closest("[data-slot=page-body] > div").getBoundingClientRect(); return empty.width > header.width * 0.8; }', true);
+        ->assertScript('() => { const empty = [...document.querySelectorAll("h2, h3")].find((title) => title.textContent === "No hay correcciones pendientes").closest("section").getBoundingClientRect(); const header = document.querySelector("h1").closest("[data-slot=page-body] > div").getBoundingClientRect(); return empty.width > header.width * 0.8; }', true);
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('lets RH approve a request with its effect in view, adding the mark', function (): void {
@@ -142,14 +143,13 @@ it('lets RH approve a request with its effect in view, adding the mark', functio
 
     // Nothing is asked before deciding: approving is one click, and the queue moves on to the next one.
     accessible(visit("{$url}/attendance/corrections")
-        ->assertSee('Se agrega la marca de entrada de las 09:00 con evidencia Corregida'), 1)
+        ->assertSee('Entrada a las 09:00'), 1)
         ->click('#approve-correction')
         ->waitForText('Solicitud aprobada')
-        ->assertSee('Nada por resolver')
-        ->assertSee('Ver la resuelta')
-        ->click('a:has-text("Ver la resuelta")')
-        ->waitForText('Corrección aprobada.')
-        ->assertDontSee('Nada por resolver')
+        ->assertSee('No hay correcciones pendientes')
+        ->click('nav[aria-label="Estado de las solicitudes"] a[href$="status=approved"]')
+        ->waitForText('1 marca corregida: 09:00.')
+        ->assertDontSee('No hay correcciones pendientes')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -175,7 +175,7 @@ it('asks RH for a note to reject, and keeps it with the request', function (): v
 
     $page->click('nav[aria-label="Estado de las solicitudes"] a[href$="status=rejected"]')
         ->waitForText('La cámara dice que llegaste a las 9:20.')
-        ->assertSee('Corrección rechazada.')
+        ->assertSee('Rechazada: entrada 09:00; no se agregó.')
         ->assertNoJavaScriptErrors();
     expect($request->fresh()?->status)->toBe(CorrectionStatus::Rejected);
 });
@@ -213,7 +213,7 @@ it('warns before RH approves what the server would refuse, and keeps the approva
     ]);
 
     visit("{$url}/attendance/corrections")
-        ->assertSee('no se podrá aprobar')
+        ->assertSee('Así el día no queda en orden')
         ->assertScript('() => document.querySelector("#approve-correction").disabled', true)
         ->assertSee('Rechazar')
         ->assertNoJavaScriptErrors();
@@ -232,8 +232,8 @@ it('shows each request of the queue in its turn, with its own effect, without le
         ->assertSee('Ana pide agregar su entrada')
         ->click('Bob Díaz')
         ->waitForText('Bob pide agregar su entrada')
-        ->assertSee('Se agrega la marca de entrada de las 10:00')
-        ->assertSee('El día seguiría sin marca de salida hasta que Bob agregue la suya.')
+        ->assertSee('Entrada a las 10:00')
+        ->assertSee('Seguiría sin salida')
         ->assertNoJavaScriptErrors();
 });
 
@@ -243,11 +243,63 @@ it('shows a viewer the request and its effect, without the decision', function (
     $this->actingAs(memberOf(Tenant::query()->where('slug', 'acme')->sole(), TenantRole::Viewer));
 
     visitPage('attendance/corrections', "{$url}/attendance/corrections")
-        ->assertSee('Si la apruebas')
+        ->assertSee('Si lo resuelves así')
         ->assertSee('Solo el dueño y RH resuelven las solicitudes')
         ->assertSee('Solo lectura')
         ->assertSee('Tu rol puede ver esta pantalla, pero no modificar nada. Pide al dueño o a RH que te den permiso de edición.')
         ->assertDontSee('Aprobar solicitud');
+});
+
+/** Ana marked yesterday at 00:36–00:43 by mistake and asks for the day as it was, leaving at `$leaving`. */
+function wholeDay(Employee $ana, CarbonImmutable $day, string $leaving): void
+{
+    // The day after has its start, so the record around the day asked is in order.
+    AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => MarkType::Start, 'marked_at' => $day->setTime(9, 0)->utc()]);
+    $day = $day->subDays(2);
+
+    foreach ([[MarkType::Start, '00:36', '08:56'], [MarkType::BreakStart, '00:37', '12:58'], [MarkType::BreakEnd, '00:39', '14:06'], [MarkType::End, '00:43', $leaving]] as [$type, $was, $asked]) {
+        $mark = AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => $type, 'marked_at' => $day->setTimeFromTimeString($was)->utc()]);
+        CorrectionRequest::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'mark_id' => $mark->id, 'type' => $type, 'proposed_at' => $day->setTimeFromTimeString($asked)->utc(), 'day' => $day->toDateString(), 'reason' => 'Me equivoqué']);
+    }
+}
+
+it('lets RH resolve a whole day, mark by mark, seeing how it stays', function (bool $dark, bool $mobile): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    wholeDay($ana, $yesterday, '18:58');
+
+    $page = visitPage('attendance/corrections', "{$url}/attendance/corrections", $dark, $mobile)
+        ->assertSee('4 marcas')
+        ->assertSee('00:36–00:43 → 08:56–18:58');
+
+    if ($mobile) {
+        $page->click('Ana López')->waitForText('Ana pide corregir su');
+    }
+
+    $page->assertSee('8 h 54 min')
+        ->assertSee('Comida de 12:58 a 14:06')
+        ->assertSee('Aprobar las 4 marcas')
+        ->click('#correction-detail ul > li:last-child label:has-text("Rechazar")')
+        ->assertSee('Aprobar 3 y rechazar 1')
+        ->assertSee('Así el día no queda en orden');
+    pageIsHealthy($page, $mobile);
+})->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
+
+it('lets RH reject only the mark that does not fit, and the rest keep waiting', function (): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    wholeDay($ana, $yesterday, '06:58');
+
+    visit("{$url}/attendance/corrections")
+        ->assertSee('La salida pedida (06:58) no cuadra con el resto del día')
+        ->assertScript('() => document.querySelector("#approve-correction").disabled', true)
+        ->click('button:has-text("Rechazar solo la salida")')
+        ->waitForText('Nota para Ana')
+        ->fill('note', 'La salida fue a las 6:58 de la tarde: 18:58.')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->waitForText('Solicitud rechazada')
+        ->assertSee('3 marcas')
+        ->assertNoJavaScriptErrors();
+
+    expect(CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count())->toBe(3);
 });
 
 /** A mark Ana made without a connection yesterday at a local time, in the queue to verify. */

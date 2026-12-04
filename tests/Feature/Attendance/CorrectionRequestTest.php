@@ -11,6 +11,7 @@ use App\Modules\Attendance\Http\Controllers\CorrectionRequestController;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Support\CorrectionDay;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -29,7 +30,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\OfflineTickets;
 use Tests\Support\SoftAuthenticator;
 
-mutates(RequestCorrection::class, CorrectionRequestController::class);
+mutates(RequestCorrection::class, CorrectionRequestController::class, CorrectionDay::class);
 
 beforeEach(function (): void {
     config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
@@ -328,6 +329,7 @@ describe('a whole day', function (): void {
     it('gives the day to the rows asked before it was kept', function (): void {
         [$start, $out, $back, $end] = anaMarkedAtNight();
         $nightStart = correctionPunch($this->ana, MarkType::Start, '2026-11-06 22:00');
+        correctionPunch($this->ana, MarkType::Start, '2026-10-27 09:20');
         $rows = [
             [$start->id, MarkType::Start, '2026-11-09 08:56', '2026-11-09'],
             [$out->id, MarkType::BreakStart, '2026-11-09 12:58', '2026-11-09'],
@@ -336,6 +338,9 @@ describe('a whole day', function (): void {
             [null, MarkType::End, '2026-11-07 06:00', '2026-11-06'],
             [null, MarkType::Start, '2026-11-04 23:30', '2026-11-04'],
             [null, MarkType::End, '2026-11-02 18:00', '2026-11-02'],
+            // A start pulls an end up to a minute short of a day after it, not a whole day.
+            [null, MarkType::End, '2026-10-28 09:19', '2026-10-27'],
+            [null, MarkType::End, '2026-10-28 09:20', '2026-10-28'],
         ];
         foreach ($rows as [$markId, $type, $local]) {
             CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'mark_id' => $markId, 'type' => $type, 'proposed_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);

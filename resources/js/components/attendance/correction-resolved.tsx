@@ -1,45 +1,53 @@
 import { Link } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
+import Notice from '@/components/humetria/notice';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { resolvedText } from '@/lib/attendance/correction-blocks';
 import { correctionsQuery } from '@/lib/attendance/corrections';
-import { firstName } from '@/lib/attendance/correction-effects';
 import { index } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
-import Notice from '@/components/humetria/notice';
 
-/** How a request ended, with RH's note, and the way on: the next one waiting, or the approved ones when none is. */
+/** How a day ended, what was approved and rejected, RH's note and who resolved it; and the way on. */
 export default function CorrectionResolved({
     detail,
     pending,
     q,
 }: {
     detail: CorrectionDetail;
-    /** How many requests still wait. */
+    /** How many days still wait. */
     pending: number;
     q: string;
 }) {
     const tenantSlug = useTenantSlug();
-    const approved = detail.status === 'approved';
-    const first = firstName(detail.person.name);
+    const text = resolvedText(detail);
 
     return (
         <Notice tone="info" icon={ShieldCheck} role="status">
-            <p className="min-w-56 flex-1 text-pretty">
-                <strong className="font-semibold">
-                    {approved
-                        ? 'Corrección aprobada.'
-                        : 'Corrección rechazada.'}
-                </strong>{' '}
-                {approved
-                    ? `La marca quedó en el registro de ${first} y su semana se reabre si estaba confirmada.`
-                    : `${first} verá tu nota y podrá pedirla de nuevo.`}
-                {detail.note !== null && (
-                    <span className="mt-1 block text-muted-foreground">
-                        “{detail.note}”
-                    </span>
-                )}
+            <p className="flex flex-wrap items-center gap-2">
+                <strong className="font-semibold">{text.title}</strong>
+                <Badge
+                    variant={
+                        detail.status === 'approved'
+                            ? 'success'
+                            : detail.status === 'partial'
+                              ? 'warning'
+                              : 'secondary'
+                    }
+                >
+                    {text.badge}
+                </Badge>
             </p>
+            <p className="text-pretty tabular-nums">{text.summary}</p>
+            {text.note !== null && (
+                <p className="ph-mask text-pretty">
+                    Tu nota para la persona: «{text.note}»
+                </p>
+            )}
+            {text.who !== null && (
+                <p className="text-muted-foreground">{text.who}</p>
+            )}
             <Button asChild variant="outline">
                 <Link
                     href={index(tenantSlug, {

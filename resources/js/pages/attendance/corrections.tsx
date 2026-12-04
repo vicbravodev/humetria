@@ -9,7 +9,6 @@ import { useChosenRequest } from '@/hooks/use-chosen-request';
 import { useCorrectionFilters } from '@/hooks/use-correction-filters';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { attendanceTrail } from '@/lib/attendance/trail';
-import { URGENT_AFTER_DAYS } from '@/lib/attendance/correction-queue';
 import { correctionsQuery } from '@/lib/attendance/corrections';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/tenant/attendance/corrections';
@@ -56,7 +55,7 @@ export default function Corrections(props: CorrectionsProps) {
                 >
                     <PageHeader
                         title="Correcciones"
-                        description={`Lo que las personas piden cambiar en su registro y las marcas sin conexión por verificar. Lo que espera más de ${URGENT_AFTER_DAYS} días queda al principio.`}
+                        description="Lo que tu gente pide cambiar en su registro."
                     />
                     {!canResolve && <ReadOnlyNotice />}
                     <div className="flex flex-wrap items-center justify-between gap-4">

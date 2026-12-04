@@ -17,6 +17,7 @@ import type { CorrectionRow } from '@/types';
 
 const RESOLVED = {
     approved: { label: 'Aprobada', variant: 'success' },
+    partial: { label: 'Aprobada en parte', variant: 'warning' },
     rejected: { label: 'Rechazada', variant: 'secondary' },
 } as const;
 
@@ -28,7 +29,7 @@ function showRequest(): void {
 }
 
 /**
- * One request of the queue, the whole row a link: who, what they ask from what to what, and how long it waits with what
+ * One person's day of the queue, the whole row a link: who, what they ask from what to what, and how long it waits with what
  * that wait means (new, waiting, more than three days); once resolved, how it ended.
  */
 export default function CorrectionListItem({

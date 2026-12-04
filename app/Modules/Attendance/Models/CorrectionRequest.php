@@ -25,7 +25,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $mark_id
  * @property MarkType $type
  * @property CarbonImmutable $proposed_at
- * @property-read int $marks how many requests wait that day: only in a row of CorrectionDays::waiting()
  * @property CarbonImmutable|null $day the day of the shift it belongs to; none in a row written before it was kept
  * @property string $reason
  * @property string|null $credential_id
@@ -43,6 +42,9 @@ final class CorrectionRequest extends Model
 {
     /** @use HasFactory<CorrectionRequestFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /** The zone a row with no day is read in: what the spec of the day of a correction fixed for those written before it. */
+    public const string UNDATED_ZONE = 'America/Mexico_City';
 
     protected $table = 'attendance_correction_requests';
 
@@ -66,6 +68,6 @@ final class CorrectionRequest extends Model
     /** The day of the shift the request belongs to (Y-m-d); the date of the time proposed in a row written before it was kept. */
     public function dayDate(): string
     {
-        return ($this->day ?? $this->proposed_at->setTimezone(config()->string('app.display_timezone')))->toDateString();
+        return ($this->day ?? $this->proposed_at->setTimezone(self::UNDATED_ZONE))->toDateString();
     }
 }

@@ -4,59 +4,82 @@ import { useState } from 'react';
 import CorrectionRejectDialog from '@/components/attendance/correction-reject-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { isBlocked } from '@/lib/attendance/correction-effects';
+import {
+    decisionLabels,
+    decisionsOf,
+    type Approvals,
+    type Verdict,
+} from '@/lib/attendance/correction-day';
 import { resolve } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
 
 /**
- * The decision at the foot of the request: nothing is asked before deciding. Approving is one click, held back while the
- * server would refuse it; rejecting opens its dialog with the note the person reads. Resolved once, for good; the server
- * then shows the next one waiting, or this one resolved when it was opened by its address.
+ * The decision at the foot of the day. Sending what is all approved is one click, held back while it would not stay in
+ * order; whatever rejects a mark opens the dialog with the note the person reads. Resolved once, for good.
  */
 export default function CorrectionDecision({
     detail,
+    approvals,
+    verdict,
 }: {
     detail: CorrectionDetail;
+    approvals: Approvals;
+    verdict: Verdict;
 }) {
     const tenantSlug = useTenantSlug();
-    const form = useForm({ decisions: [{ id: detail.id, approve: true }] });
-    const [rejecting, setRejecting] = useState(false);
+    const chosen = decisionsOf(detail, approvals);
+    const form = useForm({ decisions: chosen });
+    const [rejecting, setRejecting] = useState<typeof chosen | null>(null);
+    const total = detail.items.length;
+    const labels = decisionLabels(total, verdict.approved);
+    const send = () => {
+        if (verdict.approved < total) {
+            setRejecting(chosen);
+
+            return;
+        }
+
+        form.transform(() => ({ decisions: chosen }));
+        form.post(resolve.url({ tenant: tenantSlug }), {
+            preserveScroll: true,
+        });
+    };
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-            <p className="text-sm text-muted-foreground">
-                Se resuelve una sola vez. No se puede deshacer.
+            <p className="min-w-56 flex-1 text-sm text-pretty text-muted-foreground">
+                Se resuelve una sola vez. Cada marca queda en el registro con tu
+                nombre; la original no se borra.
             </p>
-            <div className="flex gap-2.5">
-                <Button
-                    id="reject-correction"
-                    type="button"
-                    variant="outline"
-                    disabled={form.processing}
-                    onClick={() => setRejecting(true)}
-                >
-                    <X aria-hidden />
-                    Rechazar
-                </Button>
+            <div className="flex flex-wrap gap-2.5">
+                {labels.reject !== null && (
+                    <Button
+                        id="reject-correction"
+                        type="button"
+                        variant="outline"
+                        disabled={form.processing}
+                        onClick={() => setRejecting(decisionsOf(detail, {}))}
+                    >
+                        <X aria-hidden />
+                        {labels.reject}
+                    </Button>
+                )}
                 <Button
                     id="approve-correction"
                     type="button"
                     loading={form.processing}
-                    disabled={isBlocked(detail)}
-                    onClick={() =>
-                        form.post(resolve.url({ tenant: tenantSlug }), {
-                            preserveScroll: true,
-                        })
-                    }
+                    disabled={verdict.problem !== null}
+                    onClick={send}
                 >
                     <Check aria-hidden />
-                    Aprobar solicitud
+                    {labels.confirm}
                 </Button>
             </div>
             <CorrectionRejectDialog
                 detail={detail}
-                open={rejecting}
-                onOpenChange={setRejecting}
+                decisions={rejecting ?? []}
+                open={rejecting !== null}
+                onOpenChange={(open) => !open && setRejecting(null)}
             />
         </div>
     );

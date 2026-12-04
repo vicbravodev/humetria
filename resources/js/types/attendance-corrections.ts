@@ -3,21 +3,37 @@ import type { Paginated } from './demos';
 /** Where a person's request to correct their record stands. */
 export type CorrectionStatus = 'pending' | 'approved' | 'rejected';
 
-/** A row of RH's queue of correction requests: who, what they ask, why, and RH's note once resolved. Never a position. */
-export type CorrectionRow = {
+/** How a person's day of requests stands: `partial`, resolved with something approved and something rejected. */
+export type CorrectionDayStatus = CorrectionStatus | 'partial';
+
+/** One mark a person asks to change or add. Never a position. */
+export type CorrectionItem = {
     id: string;
-    person: { name: string; jobTitle: string };
+    /** The mark it corrects; null for a mark the person forgot. */
+    markId: string | null;
     type: string;
     /** The time asked, local («Y-m-d H:i»). */
     requestedAt: string;
-    /** The mark's time before the correction, local; null for a mark the person forgot. */
+    /** The mark's time before the correction, local; null for a mark added. */
     previousAt: string | null;
-    /** What the person wrote; null for whoever only views (it may be medical). */
-    reason: string | null;
-    /** Days the request waits since it was asked. */
-    ageDays: number;
     status: CorrectionStatus;
+    /** What the person wrote and what RH answered; null for whoever only views (it may be medical). */
+    reason: string | null;
     note: string | null;
+};
+
+/** A row of RH's queue: one person's day, with each mark it asks. */
+export type CorrectionRow = {
+    /** The request that has waited longest of the day. */
+    id: string;
+    person: { name: string; jobTitle: string };
+    /** The day of the shift («Y-m-d»). */
+    day: string;
+    askedAt: string;
+    /** Days it waits since it was asked. */
+    ageDays: number;
+    status: CorrectionDayStatus;
+    items: CorrectionItem[];
 };
 
 /** The tabs of the queue: the requests by state, the marks made without a connection to verify and the deliveries not accepted. */
@@ -25,15 +41,19 @@ export type CorrectionView = CorrectionStatus | 'offline' | 'not_accepted';
 
 export type CorrectionCounts = Record<CorrectionView, number>;
 
-/** A mark of the day as local «H:i», and whether it falls after midnight (the day it belongs to began before). */
-export type CorrectionMark = { type: string; time: string; nextDay: boolean };
+/** A mark of the day as it counts, local «H:i», and whether it falls after midnight (the day it belongs to began before). */
+export type CorrectionMark = {
+    id: string;
+    type: string;
+    time: string;
+    nextDay: boolean;
+};
 
-/** What approving a pending request would do (CorrectionPreview): said before RH decides. */
+/** What approving all that a day asks would do (CorrectionPreview): said before RH decides. */
 export type CorrectionEffect = {
-    /** False when the approval would be refused for leaving the day out of order. */
+    /** False when approving all of it would leave the record out of order. */
     sequenceOk: boolean;
-    afterApproval: 'complete' | 'missing_end';
-    /** The Mondays of the confirmed weeks that would reopen. */
+    /** The Mondays of the answered weeks that would reopen. */
     reopensWeeks: string[];
     noSchedule: boolean;
     restDay: boolean;
@@ -58,15 +78,15 @@ export type CorrectionSupport = {
     askedAfterHours: number;
 };
 
-/** The request in view: its row and, while pending, its day in the record, what approving it would do and what backs it. */
+/** The day in view: its row, its marks in the record, while pending what approving would do and what backs it, and who resolved it. */
 export type CorrectionDetail = CorrectionRow & {
-    day: {
-        date: string;
-        marks: CorrectionMark[];
-        asked: CorrectionMark;
-    } | null;
+    record: CorrectionMark[];
     effect: CorrectionEffect | null;
     support: CorrectionSupport | null;
+    resolvedBy: string | null;
+    resolvedAt: string | null;
+    /** Whether all of it was resolved at once: the person got one notice. */
+    oneNotice: boolean;
 };
 
 /** What RH is warned of in a mark made without a connection (ReviewFlag). */

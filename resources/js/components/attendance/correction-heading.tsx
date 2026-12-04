@@ -1,11 +1,13 @@
 import Initials from '@/components/humetria/initials';
 import CorrectionStep from '@/components/attendance/correction-step';
-import { requestTitle } from '@/lib/attendance/correction-blocks';
+import {
+    requestSubtitle,
+    requestTitle,
+} from '@/lib/attendance/correction-blocks';
 import type { QueuePlace } from '@/lib/attendance/correction-queue';
-import { waitingFor } from '@/lib/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
 
-/** «Abigail pide agregar su salida del martes 24», who she is and how long it waits; at its right, «2 de 12» and the arrows. */
+/** «Víctor pide corregir su miércoles 2 · 4 marcas», their post, when and why; at its right, «2 de 12» and the arrows. */
 export default function CorrectionHeading({
     detail,
     place,
@@ -23,10 +25,8 @@ export default function CorrectionHeading({
                     <h2 className="text-h3 text-balance">
                         {requestTitle(detail)}
                     </h2>
-                    <span className="text-sm text-muted-foreground">
-                        {detail.person.name} · {detail.person.jobTitle}
-                        {detail.status === 'pending' &&
-                            ` · espera desde ${waitingFor(detail.ageDays)}`}
+                    <span className="ph-mask text-sm text-pretty text-muted-foreground">
+                        {requestSubtitle(detail)}
                     </span>
                 </div>
             </div>

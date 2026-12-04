@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { firstName } from '@/lib/attendance/correction-effects';
+import { firstName } from '@/lib/attendance/punch-view';
 import { correctedAt } from '@/lib/attendance/offline-marks';
 import { reject } from '@/routes/tenant/attendance/offline';
 import type { OfflineMarkDetail } from '@/types';

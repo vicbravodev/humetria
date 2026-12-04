@@ -9,6 +9,7 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\CorrectionDays;
 use App\Modules\Attendance\Support\CorrectionPages;
 use App\Modules\Attendance\Support\CorrectionPreview;
 use App\Modules\Attendance\Support\TouchedWeeks;
@@ -20,10 +21,10 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Inertia\Testing\AssertableInertia;
 
-mutates(CorrectionController::class, CorrectionPages::class, CorrectionPreview::class, TouchedWeeks::class);
+mutates(CorrectionController::class, CorrectionDays::class, CorrectionPages::class, CorrectionPreview::class, TouchedWeeks::class);
 
-/** The queries of the queue, whatever its rows: the counts (two of them of the marks made without a connection), the page, its people and marks, the zones of their centers, and the request in view with its day, weeks and schedule, and what backs it (its last 4 same weekdays in two, the deliveries not accepted that day and the requests before). */
-const QUEUE_QUERIES = 32;
+/** The queries of the queue, whatever its rows: the counts (two of them of the marks made without a connection), the page of days, their requests, people and marks, the zones of their centers, and the request in view with its day, weeks and schedule, and what backs it (its last 4 same weekdays in two, the deliveries not accepted that day and the requests before). */
+const QUEUE_QUERIES = 33;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
@@ -55,9 +56,10 @@ function queueUrl(array $query = []): string
 }
 
 describe('the queue', function (): void {
-    it('shows RH the pending requests, oldest first, with the person, the times in local time, the reason and its age', function (): void {
-        $request = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
-        queued($this->ana, null, MarkType::End, '2026-11-10 23:50', 0, 'Olvidé marcar mi salida.');
+    it('shows RH one row for each person and day with something waiting, oldest first, with each mark asked and its reason', function (): void {
+        $start = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
+        $end = queued($this->ana, null, MarkType::End, '2026-11-10 23:50', 0, 'Olvidé marcar mi salida.');
+        $before = queued($this->ana, null, MarkType::Start, '2026-11-09 09:00', 3);
         $this->actingAs($this->hr);
 
         $response = $this->get(queueUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -68,22 +70,67 @@ describe('the queue', function (): void {
             ->where('canResolve', true)
             ->where('requests.total', 2)
             ->where('requests.per_page', 25)
-            ->where('requests.data.0', [
-                'id' => $request->id,
+            ->where('requests.data.0.id', $before->id)
+            ->where('requests.data.1', [
+                'id' => $start->id,
                 'person' => ['name' => 'Ana López', 'jobTitle' => 'Operadora'],
-                'type' => 'start',
-                'requestedAt' => '2026-11-10 09:00',
-                'previousAt' => '2026-11-10 09:20',
-                'reason' => 'Llegué a las 9, el QR no cargaba.',
+                'day' => '2026-11-10',
+                'askedAt' => '2026-11-10 12:00',
                 'ageDays' => 1,
                 'status' => 'pending',
-                'note' => null,
-            ])
-            // 23:50 local is 05:50 of the next day in UTC: shown on its local day.
-            ->where('requests.data.1.requestedAt', '2026-11-10 23:50')
-            ->where('requests.data.1.previousAt', null));
+                'items' => [
+                    ['id' => $start->id, 'markId' => $this->start->id, 'type' => 'start', 'requestedAt' => '2026-11-10 09:00', 'previousAt' => '2026-11-10 09:20', 'status' => 'pending', 'reason' => 'Llegué a las 9, el QR no cargaba.', 'note' => null],
+                    // 23:50 local is 05:50 of the next day in UTC: shown on its local day.
+                    ['id' => $end->id, 'markId' => null, 'type' => 'end', 'requestedAt' => '2026-11-10 23:50', 'previousAt' => null, 'status' => 'pending', 'reason' => 'Olvidé marcar mi salida.', 'note' => null],
+                ],
+            ]));
 
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain('accuracy')->not->toContain('distance')->not->toContain('credential_id');
+    });
+
+    it('keeps a day with something waiting among the pending, showing only what waits', function (): void {
+        $start = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
+        $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $start->id, 'approve' => true]]]);
+        $end = queued($this->ana, null, MarkType::End, '2026-11-10 18:00');
+
+        $this->get(queueUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('counts.pending', 1)->where('counts.approved', 0)
+            ->where('requests.data.0.id', $end->id)->has('requests.data.0.items', 1));
+        $this->get(queueUrl(['status' => 'approved']))->assertInertia(fn (AssertableInertia $page) => $page->where('requests.total', 0));
+    });
+
+    it('lists a resolved day with something approved among the approved, in part when something was rejected', function (): void {
+        $start = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 07:00', 1);
+        $end = queued($this->ana, null, MarkType::End, '2026-11-10 16:30', 1);
+        $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $start->id, 'approve' => false], ['id' => $end->id, 'approve' => true]], 'note' => 'Llegaste a las 9:20.']);
+
+        $this->get(queueUrl(['status' => 'rejected']))->assertInertia(fn (AssertableInertia $page) => $page->where('requests.total', 0)->where('counts.rejected', 0)->where('counts.approved', 1));
+        $this->get(queueUrl(['status' => 'approved']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('requests.data.0.status', 'partial')
+            ->where('requests.data.0.items.0.status', 'rejected')->where('requests.data.0.items.0.note', 'Llegaste a las 9:20.')
+            ->where('requests.data.0.items.1.status', 'approved'));
+        // Both resolved at once, so one notice went out.
+        openRequest($end->id)->assertInertia(fn (AssertableInertia $page) => $page->where('detail.oneNotice', true));
+    });
+
+    it('says a day resolved at two moments sent more than one notice', function (): void {
+        $start = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
+        $end = queued($this->ana, null, MarkType::End, '2026-11-10 18:00', 1);
+        $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $start->id, 'approve' => true]]]);
+        $this->travel(5)->minutes();
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $end->id, 'approve' => true]]]);
+
+        openRequest($end->id)->assertInertia(fn (AssertableInertia $page) => $page->where('detail.oneNotice', false)->where('detail.resolvedAt', '2026-11-11 12:05'));
+    });
+
+    it('forgets a rejected request once its mark was asked again and approved: the day reads approved', function (): void {
+        $wrong = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 07:00', 1);
+        $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $wrong->id, 'approve' => false]], 'note' => 'Esa hora no es.']);
+        $right = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00');
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $right->id, 'approve' => true]]]);
+
+        $this->get(queueUrl(['status' => 'approved']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('requests.data.0.status', 'approved')->has('requests.data.0.items', 1)->where('requests.data.0.items.0.id', $right->id));
     });
 
     it('shows the requests of a state, its RH note with them', function (): void {
@@ -96,7 +143,7 @@ describe('the queue', function (): void {
             ->where('status', 'rejected')
             ->where('counts', ['pending' => 1, 'approved' => 0, 'rejected' => 1, 'offline' => 0, 'not_accepted' => 0])
             ->where('requests.total', 1)
-            ->where('requests.data.0.note', 'Llegaste a las 9:20.'));
+            ->where('requests.data.0.items.0.note', 'Llegaste a las 9:20.'));
         $this->get(queueUrl(['status' => 'everything']))->assertInertia(fn (AssertableInertia $page) => $page->where('status', 'pending')->where('requests.total', 1));
     });
 
@@ -106,14 +153,15 @@ describe('the queue', function (): void {
 
         $this->get(queueUrl(['status' => 'approved']))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('requests.data.0.status', 'approved')
-            ->where('requests.data.0.previousAt', '2026-11-10 09:20')
-            ->where('requests.data.0.requestedAt', '2026-11-10 09:00')
-            ->missing('requests.data.0.currentAt'));
+            ->where('requests.data.0.items.0.previousAt', '2026-11-10 09:20')
+            ->where('requests.data.0.items.0.requestedAt', '2026-11-10 09:00')
+            ->missing('requests.data.0.items.0.currentAt'));
     });
 
-    it('pages the queue 25 at a time', function (): void {
+    it('pages the queue 25 days at a time', function (): void {
         foreach (range(1, 26) as $day) {
-            queued($this->ana, null, MarkType::Start, '2026-11-10 09:00', $day);
+            queued($this->ana, null, MarkType::Start, sprintf('2026-10-%02d 09:00', $day), $day);
+            queued($this->ana, null, MarkType::End, sprintf('2026-10-%02d 18:00', $day), $day);
         }
         $this->actingAs($this->hr);
 
@@ -153,23 +201,23 @@ describe('the queue', function (): void {
     it('hides from a viewer the reason a person wrote and the note of who resolved it: free text that may be medical', function (): void {
         $pending = queued($this->ana, null, MarkType::Start, '2026-11-10 09:00');
         $pending->update(['reason' => 'Fui a una cita con el cardiólogo']);
-        $resolved = queued($this->ana, null, MarkType::End, '2026-11-10 18:00');
+        $resolved = queued($this->ana, null, MarkType::End, '2026-11-09 18:00');
         $resolved->update(['status' => CorrectionStatus::Rejected, 'note' => 'Me avisó que estuvo en urgencias', 'resolved_at' => now(), 'resolved_by' => $this->hr->id]);
 
         $props = fn (string $status): array => $this->get(queueUrl(['status' => $status]))->assertOk()->inertiaProps();
 
         $this->actingAs($this->hr);
-        expect($props('pending')['requests']['data'][0])->toMatchArray(['reason' => 'Fui a una cita con el cardiólogo'])
-            ->and($props('rejected')['requests']['data'][0])->toMatchArray(['note' => 'Me avisó que estuvo en urgencias']);
+        expect($props('pending')['requests']['data'][0]['items'][0])->toMatchArray(['reason' => 'Fui a una cita con el cardiólogo'])
+            ->and($props('rejected')['requests']['data'][0]['items'][0])->toMatchArray(['note' => 'Me avisó que estuvo en urgencias']);
 
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
         $pendingProps = $props('pending');
         $approvedProps = $props('rejected');
 
-        expect($pendingProps['requests']['data'][0]['reason'])->toBeNull()
-            ->and($pendingProps['detail']['reason'])->toBeNull()
-            ->and($approvedProps['requests']['data'][0]['note'])->toBeNull()
-            ->and($approvedProps['detail']['note'])->toBeNull()
+        expect($pendingProps['requests']['data'][0]['items'][0]['reason'])->toBeNull()
+            ->and($pendingProps['detail']['items'][0]['reason'])->toBeNull()
+            ->and($approvedProps['requests']['data'][0]['items'][0]['note'])->toBeNull()
+            ->and($approvedProps['detail']['items'][0]['note'])->toBeNull()
             ->and(json_encode([$pendingProps, $approvedProps]))->not->toContain('cardiólogo')->not->toContain('urgencias');
     });
 
@@ -209,27 +257,35 @@ describe('the request in view', function (): void {
         $this->actingAs($this->hr);
 
         openRequest()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('requests.data.0.requestedAt', '2026-11-10 17:50')
-            ->where('requests.data.0.previousAt', '2026-11-10 18:00')
-            ->where('detail.day.asked', ['type' => 'end', 'time' => '17:50', 'nextDay' => false]));
+            ->where('requests.data.0.items.0.requestedAt', '2026-11-10 17:50')
+            ->where('requests.data.0.items.0.previousAt', '2026-11-10 18:00')
+            ->where('detail.items.0.requestedAt', '2026-11-10 17:50'));
     });
 
-    it('opens the oldest request of the page, with its person, what they ask and why', function (): void {
+    it('opens the day that has waited longest, with its person, what they ask and why', function (): void {
         $first = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 2);
-        queued($this->ana, null, MarkType::End, '2026-11-10 18:00', 0, 'Olvidé mi salida.');
+        queued($this->ana, null, MarkType::End, '2026-11-09 18:00', 0, 'Olvidé mi salida.');
         $this->actingAs($this->hr);
 
         openRequest()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('selectedId', $first->id)
             ->where('detail.id', $first->id)
             ->where('detail.person', ['name' => 'Ana López', 'jobTitle' => 'Operadora'])
-            ->where('detail.type', 'start')
-            ->where('detail.requestedAt', '2026-11-10 09:00')
-            ->where('detail.previousAt', '2026-11-10 09:20')
-            ->where('detail.reason', 'Llegué a las 9, el QR no cargaba.')
+            ->where('detail.day', '2026-11-10')
+            ->where('detail.items.0.reason', 'Llegué a las 9, el QR no cargaba.')
             ->where('detail.ageDays', 2)
             ->where('detail.status', 'pending')
-            ->where('detail.note', null));
+            ->where('detail.resolvedBy', null)->where('detail.resolvedAt', null));
+    });
+
+    it('opens the day of any of its requests', function (): void {
+        queued($this->ana, null, MarkType::Start, '2026-11-09 09:00', 3);
+        $start = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
+        $end = queued($this->ana, null, MarkType::End, '2026-11-10 18:00');
+        $this->actingAs($this->hr);
+
+        openRequest($end->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('selectedId', $start->id)->where('detail.id', $start->id)->has('detail.items', 2));
     });
 
     it('opens the one asked for, whatever its state, and the first one when it is unknown, of another company or not an id', function (): void {
@@ -248,7 +304,8 @@ describe('the request in view', function (): void {
         $second->update(['status' => CorrectionStatus::Rejected, 'resolved_by' => $this->hr->id, 'resolved_at' => now(), 'note' => 'Llegaste a las 9:20.']);
         // Resolved a moment ago, still in view: it is not on the tab of what is pending, yet it is the one shown.
         openRequest($second->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('selectedId', $second->id)->where('detail.status', 'rejected')->where('detail.note', 'Llegaste a las 9:20.')->where('detail.effect', null));
+            ->where('selectedId', $second->id)->where('detail.status', 'rejected')->where('detail.items.0.note', 'Llegaste a las 9:20.')->where('detail.effect', null)->where('detail.support', null)
+            ->where('detail.resolvedBy', $this->hr->name)->where('detail.resolvedAt', '2026-11-11 12:00'));
     });
 
     it('has nothing in view when there is nothing to resolve', function (): void {
@@ -257,61 +314,44 @@ describe('the request in view', function (): void {
         openRequest()->assertInertia(fn (AssertableInertia $page) => $page->where('selectedId', null)->where('detail', null));
     });
 
-    it('shows that day in the record: its marks and the one asked, in local time', function (): void {
+    it('shows that day in the record: its marks, in local time', function (): void {
         $request = queued($this->ana, null, MarkType::End, '2026-11-10 18:00', 0, 'Olvidé mi salida.');
         $this->actingAs($this->hr);
 
         openRequest()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('detail.day', [
-                'date' => '2026-11-10',
-                'marks' => [['type' => 'start', 'time' => '09:20', 'nextDay' => false]],
-                'asked' => ['type' => 'end', 'time' => '18:00', 'nextDay' => false],
-            ])
+            ->where('detail.day', '2026-11-10')
+            ->where('detail.record', [['id' => $this->start->id, 'type' => 'start', 'time' => '09:20', 'nextDay' => false]])
             ->where('detail.id', $request->id));
     });
 
-    it('puts a night that ends after midnight on the day it began', function (): void {
-        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-11-09 22:00', 'America/Mexico_City')->utc()]);
-        queued($this->ana, null, MarkType::End, '2026-11-10 02:00', 0, 'Olvidé mi salida.');
+    it('shows a night that ends after midnight on the day kept with the request, the one it began', function (): void {
+        $night = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-11-09 22:00', 'America/Mexico_City')->utc()]);
+        queued($this->ana, null, MarkType::End, '2026-11-10 02:00', 0, 'Olvidé mi salida.')->update(['day' => '2026-11-09']);
         $this->actingAs($this->hr);
 
         openRequest()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('detail.day.date', '2026-11-09')
-            ->where('detail.day.marks', [['type' => 'start', 'time' => '22:00', 'nextDay' => false]])
-            ->where('detail.day.asked', ['type' => 'end', 'time' => '02:00', 'nextDay' => true])
-            ->where('detail.effect.afterApproval', 'complete')
+            ->where('detail.day', '2026-11-09')
+            ->where('detail.record', [['id' => $night->id, 'type' => 'start', 'time' => '22:00', 'nextDay' => false]])
+            ->where('detail.items.0.requestedAt', '2026-11-10 02:00')
             ->where('detail.effect.sequenceOk', true));
     });
 
-    it('does not pull an end to a start more than a day before it: it belongs to its own date', function (): void {
-        // Ana\'s start is Tuesday 09:20; this end is Wednesday 15:00, almost 30 hours later.
-        queued($this->ana, null, MarkType::End, '2026-11-11 15:00', 0, 'Olvidé mi salida.');
+    it('judges all that the day asks at once, not each mark alone', function (string $leaving, bool $fits): void {
+        // Monday was marked at 00:36 and 00:43 by mistake: neither new time fits without the other.
+        $mark = fn (MarkType $type, string $local): AttendanceMark => AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+        queued($this->ana, $mark(MarkType::Start, '2026-11-09 00:36'), MarkType::Start, '2026-11-09 08:56');
+        queued($this->ana, $mark(MarkType::End, '2026-11-09 00:43'), MarkType::End, $leaving);
         $this->actingAs($this->hr);
 
-        openRequest()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('detail.day.date', '2026-11-11')->where('detail.day.marks', [])->where('detail.day.asked', ['type' => 'end', 'time' => '15:00', 'nextDay' => false]));
-    });
+        openRequest()->assertInertia(fn (AssertableInertia $page) => $page->where('detail.effect.sequenceOk', $fits));
+    })->with(['leaving at 18:58' => ['2026-11-09 18:58', true], 'leaving at 06:58' => ['2026-11-09 06:58', false]]);
 
-    it('pulls an end to a start up to a minute short of a day before it, not a whole day', function (string $local, string $date): void {
-        queued($this->ana, null, MarkType::End, $local, 0, 'Olvidé mi salida.');
+    it('says the day would stay in order with one mark added or moved', function (string $type, string $local, bool $correcting): void {
+        queued($this->ana, $correcting ? $this->start : null, MarkType::from($type), $local);
         $this->actingAs($this->hr);
 
-        openRequest()->assertInertia(fn (AssertableInertia $page) => $page->where('detail.day.date', $date));
-    })->with([
-        '23 hours and 59 minutes after the start' => ['2026-11-11 09:19', '2026-11-10'],
-        '24 hours after the start' => ['2026-11-11 09:20', '2026-11-11'],
-    ]);
-
-    it('tells whether the day ends complete once approved: with its end, or a start still open', function (string $type, string $local, ?bool $correcting, string $after): void {
-        queued($this->ana, $correcting === true ? $this->start : null, MarkType::from($type), $local);
-        $this->actingAs($this->hr);
-
-        openRequest()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('detail.effect.sequenceOk', true)->where('detail.effect.afterApproval', $after));
-    })->with([
-        'the end that was forgotten' => ['end', '2026-11-10 18:00', false, 'complete'],
-        'a start moved, still with no end' => ['start', '2026-11-10 09:00', true, 'missing_end'],
-    ]);
+        openRequest()->assertInertia(fn (AssertableInertia $page) => $page->where('detail.effect.sequenceOk', true));
+    })->with(['the end that was forgotten' => ['end', '2026-11-10 18:00', false], 'a start moved' => ['start', '2026-11-10 09:00', true]]);
 
     it('says the approval would be refused when it leaves the day out of order', function (): void {
         // An end before the start of the same day, and an end with no start at all.
@@ -385,6 +425,18 @@ describe('the request in view', function (): void {
         $this->actingAs($this->hr);
 
         $this->expectsDatabaseQueryCount(QUEUE_QUERIES);
+        openRequest();
+    });
+
+    it('reads a day of several marks in the same queries, two more only for correcting any: their marks, to preview and to judge', function (): void {
+        $out = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::BreakStart, 'marked_at' => CarbonImmutable::parse('2026-11-10 13:00', 'America/Mexico_City')->utc()]);
+        queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00', 1);
+        queued($this->ana, $out, MarkType::BreakStart, '2026-11-10 13:30', 1);
+        queued($this->ana, null, MarkType::BreakEnd, '2026-11-10 14:00', 1);
+        queued($this->ana, null, MarkType::End, '2026-11-10 18:00');
+        $this->actingAs($this->hr);
+
+        $this->expectsDatabaseQueryCount(QUEUE_QUERIES + 2);
         openRequest();
     });
 });

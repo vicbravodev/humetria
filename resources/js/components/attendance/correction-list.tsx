@@ -6,23 +6,14 @@ import Pagination from '@/components/humetria/pagination';
 import { Button } from '@/components/ui/button';
 import { CORRECTION_GRID } from '@/lib/attendance/correction-queue';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import {
-    correctionsQuery,
-    resolvedShortcut,
-} from '@/lib/attendance/corrections';
 import { cn } from '@/lib/utils';
-import { index } from '@/routes/tenant/attendance/corrections';
-import type {
-    CorrectionCounts,
-    CorrectionRow,
-    CorrectionStatus,
-    Paginated,
-} from '@/types';
+import { index as overview } from '@/routes/tenant/attendance';
+import type { CorrectionRow, CorrectionStatus, Paginated } from '@/types';
 
 const EMPTY: Record<CorrectionStatus, { title: string; text: string }> = {
     pending: {
-        title: 'Nada por resolver',
-        text: 'Cuando una persona pida corregir una marca desde «Mi semana» o desde Marcar, aparecerá aquí con su motivo.',
+        title: 'No hay correcciones pendientes',
+        text: 'Cuando alguien pida cambiar una marca, aparece aquí agrupada por día.',
     },
     approved: {
         title: 'Sin solicitudes aprobadas',
@@ -44,33 +35,23 @@ export default function CorrectionList({
     selectedId,
     status,
     q,
-    counts,
 }: {
     requests: Paginated<CorrectionRow>;
     selectedId: string | null;
     status: CorrectionStatus;
     q: string;
-    counts: CorrectionCounts;
 }) {
     const tenantSlug = useTenantSlug();
-    const resolved = resolvedShortcut(counts);
 
     if (requests.total === 0) {
         return (
             <EmptyState
                 icon={ClipboardCheck}
                 action={
-                    status === 'pending' && q === '' && resolved !== null ? (
+                    status === 'pending' && q === '' ? (
                         <Button asChild variant="outline">
-                            <Link
-                                href={index(tenantSlug, {
-                                    query: correctionsQuery({
-                                        q: '',
-                                        status: resolved.status,
-                                    }),
-                                })}
-                            >
-                                {resolved.label}
+                            <Link href={overview(tenantSlug)}>
+                                Ver el resumen
                             </Link>
                         </Button>
                     ) : undefined
@@ -95,7 +76,7 @@ export default function CorrectionList({
                     )}
                 >
                     <span>Persona</span>
-                    <span>Qué pide</span>
+                    <span>Pide</span>
                     <span>
                         {status === 'pending' ? 'Espera' : 'Cómo terminó'}
                     </span>

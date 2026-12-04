@@ -7,8 +7,8 @@ namespace App\Modules\Attendance\Support;
 use App\Contracts\PendingWork;
 use App\Data\PendingItem;
 use App\Models\User;
+use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
-use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -43,7 +43,7 @@ final readonly class AttendancePendingWork implements PendingWork
             return 0;
         }
 
-        $days = DB::query()->fromSub(CorrectionDays::waiting()->toBase(), 'days')->select('id');
+        $days = CorrectionDays::inTab(CorrectionStatus::Pending)->select('id');
 
         return DB::query()->fromSub($days->unionAll(OfflineMarkPages::pending()->toBase()->select('id')), 'pending')->count();
     }
@@ -54,9 +54,9 @@ final readonly class AttendancePendingWork implements PendingWork
             return [];
         }
 
-        $corrections = CorrectionDays::waiting()->orderBy('created_at')->orderBy('id')->limit($limit)->get();
+        $corrections = array_values(array_map(CorrectionDays::row(...), CorrectionDays::inTab(CorrectionStatus::Pending)->orderBy('since')->orderBy('id')->limit($limit)->get()->all()));
         $marks = OfflineMarkPages::pending()->orderBy('received_at')->orderBy('id')->limit($limit)->get();
-        $people = $this->roster->findMany(array_values(array_unique([...$corrections->map(fn (CorrectionRequest $request): string => $request->employee_id)->all(), ...$marks->map(fn (AttendanceOfflineMark $mark): string => $mark->employee_id)->all()])));
+        $people = $this->roster->findMany(array_values(array_unique([...array_column($corrections, 'employeeId'), ...$marks->map(fn (AttendanceOfflineMark $mark): string => $mark->employee_id)->all()])));
         $centers = array_column(array_map(fn (WorkCenterSummary $center): array => ['id' => $center->id, 'name' => $center->name], $this->centers->all()), 'name', 'id');
         $slug = $this->companies->current()->slug;
         // The company's own zone for the day each one arrived (Asistencia reads zones from Tenancy, never the display one).
@@ -72,12 +72,12 @@ final readonly class AttendancePendingWork implements PendingWork
             'Revisar',
         )];
         $rows = [
-            ...$corrections->map(fn (CorrectionRequest $request): array => $item(
-                $request->employee_id,
-                'Corrección del '.str_replace('.', '', CarbonImmutable::parse($request->dayDate())->isoFormat('D MMM')).' · '.trans_choice('{1} :count marca|[2,*] :count marcas', $request->marks),
-                $request->created_at,
-                ['status' => 'pending', 'request' => $request->id],
-            ))->all(),
+            ...array_map(fn (array $day): array => $item(
+                $day['employeeId'],
+                'Corrección del '.str_replace('.', '', CarbonImmutable::parse($day['day'])->isoFormat('D MMM')).' · '.trans_choice('{1} :count marca|[2,*] :count marcas', $day['marks']),
+                $day['since'],
+                ['status' => 'pending', 'request' => $day['id']],
+            ), $corrections),
             ...$marks->map(fn (AttendanceOfflineMark $mark): array => $item($mark->employee_id, 'Marca sin conexión por revisar', $mark->received_at, ['status' => 'offline', 'request' => $mark->mark_id]))->all(),
         ];
         usort($rows, fn (array $a, array $b): int => $a[0] <=> $b[0]);

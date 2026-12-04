@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Data\WeekSummary;
 use App\Modules\Attendance\Enums\CenterMode;
+use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\OverLimit;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
@@ -98,7 +99,7 @@ final readonly class AttendancePages
                 self::AWAY => count(array_keys($states, self::AWAY, true)),
                 'at_risk' => count($atRisk),
             ],
-            'pendingCorrections' => CorrectionDays::waitingCount(),
+            'pendingCorrections' => CorrectionDays::inTab(CorrectionStatus::Pending)->count(),
             // Marks made without a connection with flags or waiting over a week: a number, no person (criterio 5.4).
             'offlineNeedsReview' => OfflineMarkPages::needsReviewCount(),
             'centersWithoutZones' => count(array_diff($scope, array_keys($zones), array_keys($field))),

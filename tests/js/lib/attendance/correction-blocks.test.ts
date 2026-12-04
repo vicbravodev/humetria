@@ -1,149 +1,205 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
+
 import {
     compareTitle,
     correctionBlocks,
+    requestSubtitle,
     requestTitle,
+    resolvedText,
 } from '@/lib/attendance/correction-blocks';
-import type { CorrectionDetail } from '@/types';
+import { approveAll, judge } from '@/lib/attendance/correction-day';
+import { item, wednesday } from './correction-fixture';
 
-const detail = (
-    overrides: Partial<CorrectionDetail> = {},
-): CorrectionDetail => ({
-    id: 'r1',
-    person: { name: 'Abigail Ramos Vargas', jobTitle: 'Auxiliar de almacén' },
-    type: 'end',
-    requestedAt: '2026-11-24 16:30',
-    previousAt: null,
-    reason: 'Se me acabó la batería y no pude marcar',
-    ageDays: 2,
-    status: 'pending',
-    note: null,
-    day: null,
-    effect: {
-        sequenceOk: true,
-        afterApproval: 'complete',
-        reopensWeeks: [],
-        noSchedule: false,
-        restDay: false,
-    },
-    support: null,
-    ...overrides,
+const blocks = (detail = wednesday(), approvals = approveAll(detail)) =>
+    correctionBlocks(detail, judge(detail, approvals));
+
+describe('requestTitle', () => {
+    it('names the day and how many marks, or the one mark', () => {
+        expect(requestTitle(wednesday())).toBe(
+            'Víctor pide corregir su miércoles 2 · 4 marcas',
+        );
+        expect(
+            requestTitle(
+                wednesday('18:58', { items: [item('x', 'end', '16:30')] }),
+            ),
+        ).toBe('Víctor pide agregar su salida del miércoles 2');
+    });
+});
+
+describe('requestSubtitle', () => {
+    it('says the post, when it was asked and why, each reason once', () => {
+        expect(requestSubtitle(wednesday())).toBe(
+            'Operaciones · pidió el 4 de diciembre a las 09:24 · «Me equivoqué»',
+        );
+    });
+
+    it('leaves the reason out for whoever only views', () => {
+        const detail = wednesday('18:58', {
+            items: [item('x', 'end', '16:30', null, { reason: null })],
+        });
+
+        expect(requestSubtitle(detail)).toBe(
+            'Operaciones · pidió el 4 de diciembre a las 09:24',
+        );
+    });
 });
 
 describe('correctionBlocks', () => {
-    it('says a forgotten mark: nothing in the record, the time asked with its reason, and the day complete', () => {
-        expect(correctionBlocks(detail())).toEqual({
-            record: { value: 'Sin salida', note: 'Abigail olvidó marcarla' },
-            asks: {
-                value: 'Salida a las 16:30',
-                quote: 'Se me acabó la batería y no pude marcar',
+    it('says what the record has, what is asked and how it ends', () => {
+        expect(blocks()).toEqual([
+            {
+                title: 'El registro dice',
+                value: '5 min trabajados',
+                note: 'Entrada 00:36 y salida 00:43',
             },
-            approve: {
-                value: 'El día queda completo',
+            {
+                title: 'Pide',
+                value: '08:56 a 18:58',
+                note: 'Comida de 12:58 a 14:06',
+            },
+            {
+                title: 'Si lo resuelves así',
+                value: '8 h 54 min',
+                note: 'Su semana se reabre para que la responda',
+            },
+        ]);
+    });
+
+    it('says it cannot be approved, or that it stays as it is', () => {
+        expect(blocks(wednesday('06:58'))[2]).toEqual({
+            title: 'Si lo resuelves así',
+            value: 'No se puede aprobar',
+            note: 'Mira abajo qué marca lo impide',
+        });
+        expect(
+            blocks(wednesday(), {
+                s: false,
+                bs: false,
+                be: false,
+                e: false,
+            })[2],
+        ).toEqual({
+            title: 'Si lo resuelves así',
+            value: 'Queda como está',
+            note: 'Se rechazan las 4',
+        });
+    });
+
+    it('reads one forgotten mark: nothing in the record, the day without its end or complete', () => {
+        const detail = wednesday('18:58', {
+            items: [item('x', 'end', '16:30')],
+            record: [{ id: 'a', type: 'start', time: '07:55', nextDay: false }],
+            effect: {
+                sequenceOk: true,
+                reopensWeeks: [],
+                noSchedule: false,
+                restDay: false,
+            },
+        });
+
+        expect(blocks(detail)).toEqual([
+            {
+                title: 'El registro dice',
+                value: 'Sin salida',
+                note: 'Entrada 07:55',
+            },
+            {
+                title: 'Pide',
+                value: 'Salida a las 16:30',
+                note: 'No está en su registro',
+            },
+            {
+                title: 'Si lo resuelves así',
+                value: '8 h 35 min',
                 note: 'No se reabre ninguna semana',
             },
+        ]);
+        expect(blocks({ ...detail, record: [] })[0]).toEqual({
+            title: 'El registro dice',
+            value: 'Sin marcas',
+            note: 'Ese día no hay nada en su registro',
         });
-    });
-
-    it('says a changed hour from the one the record has', () => {
-        expect(
-            correctionBlocks(detail({ previousAt: '2026-11-24 17:00' })).record,
-        ).toEqual({
-            value: 'Salida 17:00',
-            note: 'Así cuenta hoy en su registro',
-        });
-    });
-
-    it('leaves out the reason for whoever only views', () => {
-        expect(
-            correctionBlocks(detail({ reason: null })).asks.quote,
-        ).toBeNull();
-    });
-
-    it('says the approval would not go through before what it would do', () => {
-        const blocks = correctionBlocks(
-            detail({
-                effect: {
-                    sequenceOk: false,
-                    afterApproval: 'complete',
-                    reopensWeeks: [],
-                    noSchedule: false,
-                    restDay: false,
-                },
-            }),
-        );
-
-        expect(blocks.approve?.value).toBe('No se podrá aprobar');
-    });
-
-    it('says the day would still lack its end, and the weeks it reopens', () => {
-        const effect = {
-            sequenceOk: true,
-            afterApproval: 'missing_end' as const,
-            noSchedule: false,
-            restDay: false,
-        };
-
-        expect(
-            correctionBlocks(
-                detail({ effect: { ...effect, reopensWeeks: ['2026-11-23'] } }),
-            ).approve,
-        ).toEqual({
-            value: 'Seguiría sin salida',
-            note: 'Su semana se reabre para que la responda',
-        });
-        expect(
-            correctionBlocks(
-                detail({
-                    effect: {
-                        ...effect,
-                        reopensWeeks: ['2026-11-16', '2026-11-23'],
-                    },
-                }),
-            ).approve?.note,
-        ).toBe('Se reabren 2 semanas para que las responda');
-    });
-
-    it('has nothing to say of approving a request already resolved', () => {
-        expect(
-            correctionBlocks(detail({ status: 'approved', effect: null }))
-                .approve,
-        ).toBeNull();
-    });
-});
-
-describe('requestTitle', () => {
-    it('says who asks what of which day, by the first name', () => {
-        expect(requestTitle(detail())).toBe(
-            'Abigail pide agregar su salida del martes 24',
-        );
-        expect(
-            requestTitle(
-                detail({ type: 'start', previousAt: '2026-11-24 08:40' }),
-            ),
-        ).toBe('Abigail pide corregir su entrada del martes 24');
-    });
-
-    it('names the day the shift began, when the server sends it', () => {
-        expect(
-            requestTitle(
-                detail({
-                    requestedAt: '2026-11-25 02:00',
-                    day: {
-                        date: '2026-11-24',
-                        marks: [],
-                        asked: { type: 'end', time: '02:00', nextDay: true },
-                    },
-                }),
-            ),
-        ).toBe('Abigail pide agregar su salida del martes 24');
     });
 });
 
 describe('compareTitle', () => {
-    it('names the day both rows draw', () => {
-        expect(compareTitle('2026-11-24')).toBe(
-            'El martes 24, antes y después en la misma escala',
+    it('names the day on the same scale', () => {
+        expect(compareTitle('2026-12-02')).toBe(
+            'El miércoles 2, antes y después en la misma escala',
         );
+    });
+});
+
+describe('resolvedText', () => {
+    const done = (status: 'approved' | 'rejected') => ({ status });
+    const record = [
+        { id: 'a', type: 'start', time: '07:55', nextDay: false },
+        { id: 'b', type: 'end', time: '16:30', nextDay: false },
+    ];
+
+    it('says the marks corrected, what the day counts and who resolved it with one notice', () => {
+        const detail = wednesday('18:58', {
+            status: 'approved',
+            resolvedBy: 'Rosa Gil',
+            resolvedAt: '2026-12-04 10:05',
+            oneNotice: true,
+            record,
+            items: [
+                item('s', 'start', '07:55', '00:36', done('approved')),
+                item('e', 'end', '16:30', null, done('approved')),
+            ],
+        });
+
+        expect(resolvedText(detail)).toEqual({
+            title: 'Miércoles 2 · resuelto',
+            badge: 'Aprobada',
+            summary:
+                '2 marcas corregidas: 07:55 y 16:30. El día queda en 8 h 35 min.',
+            note: null,
+            who: 'Aprobó Rosa Gil, 4 de diciembre a las 10:05. Se envió un solo aviso.',
+        });
+    });
+
+    it('says what was approved and what was rejected, with the note', () => {
+        const detail = wednesday('18:58', {
+            status: 'partial',
+            resolvedBy: 'Rosa Gil',
+            resolvedAt: '2026-12-04 10:05',
+            record,
+            items: [
+                item('s', 'start', '07:00', '07:55', {
+                    status: 'rejected',
+                    note: 'Llegaste a las 7:55.',
+                }),
+                item('e', 'end', '16:30', null, done('approved')),
+            ],
+        });
+
+        expect(resolvedText(detail)).toEqual({
+            title: 'Miércoles 2 · resuelto',
+            badge: 'Aprobada en parte',
+            summary:
+                'Aprobada: salida 16:30. Rechazada: entrada 07:00; sigue la registrada, 07:55.',
+            note: 'Llegaste a las 7:55.',
+            who: 'Resolvió Rosa Gil, 4 de diciembre a las 10:05.',
+        });
+    });
+
+    it('says a rejected mark that was never added', () => {
+        const detail = wednesday('18:58', {
+            status: 'rejected',
+            items: [
+                item('e', 'end', '16:30', null, {
+                    status: 'rejected',
+                    note: null,
+                }),
+            ],
+        });
+
+        expect(resolvedText(detail)).toMatchObject({
+            badge: 'Rechazada',
+            summary: 'Rechazada: salida 16:30; no se agregó.',
+            who: null,
+        });
     });
 });

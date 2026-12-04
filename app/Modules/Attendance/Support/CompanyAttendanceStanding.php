@@ -8,6 +8,7 @@ use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Data\AttendanceSetup;
 use App\Modules\Attendance\Data\WeekSummary;
 use App\Modules\Attendance\Enums\CenterMode;
+use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
@@ -53,7 +54,7 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
         return new AttendanceSetup(
             $policy->exists,
             count($people) - ($people === [] ? 0 : AttendanceSchedule::query()->among('employee_id', $people)->startedBy(CarbonImmutable::now($timezone)->toDateString())->distinct()->count('employee_id')),
-            CorrectionDays::waitingCount(),
+            CorrectionDays::inTab(CorrectionStatus::Pending)->count(),
             WeeklyConfirmation::query()->where('status', WeekStatus::Disputed)->count(),
             OfflineMarkPages::needsReviewCount(),
             // A center in the field needs no zone.
