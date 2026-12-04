@@ -3,7 +3,7 @@
 **Este es el contrato que manda** (diseño `docs/superpowers/specs/2026-12-03-worker-native-app-design.md`, §7). Parte de la
 propuesta de la app (`humetria-app`, rama `feat/worker-app-simulated`) revisada contra el código el 2026-12-04. Los puntos
 marcados **(cambio)** difieren de aquella propuesta y se aprueban junto con el plan
-`docs/superpowers/plans/2026-12-04-worker-app-api-access.md`. Nada está construido.
+`docs/superpowers/plans/2026-12-04-worker-app-api-access.md`.
 
 Decisiones del dueño (2026-12-04): «Crear llave» no nombra a la persona; se aprueba Sanctum; un teléfono activo por persona;
 la API entrega logo y colores. **Pendiente:** dónde guarda la app el token de sesión (asunto de la app; no cambia este contrato).
@@ -91,6 +91,7 @@ mala) es `signature_invalid`.
 - **(cambio)** `deviceKeyId` lo genera la app antes de enviar. Si la respuesta se pierde, la app prueba entrar con él (§3): si
   entra, quedó registrado; si da `signature_invalid`, no quedó y repite el registro (con un reto nuevo). Sin esto, una
   respuesta perdida deja el enlace gastado y a la persona fuera hasta que Recursos Humanos reemita.
+- `deviceKeyId` se guarda y se devuelve en minúsculas (iOS escribe sus UUID en mayúsculas).
 - `platform`: `ios` o `android`. `label`: 1 a 60 caracteres, letras, números, espacio y `.-_()`.
 - En una transacción: verifica firma y llave, gasta el enlace, revoca el teléfono anterior de la persona (`replaced`), guarda la
   llave nueva y abre sesión. Si algo falla, **el enlace sigue sirviendo**.
