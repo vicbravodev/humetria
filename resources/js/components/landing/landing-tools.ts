@@ -251,13 +251,12 @@ export const TOOLS: readonly LandingTool[] = [
     {
         key: 'surveys',
         isNew: true,
-        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
         film: {
             name: 'humetria-surveys',
-            timing: { starts: [0, 7, 14, 21], duration: 28 },
-            chapters: ['Constructor', 'Modo', 'Canales', 'Resultados'],
+            timing: { starts: [0, 7.27, 12.47, 17.17], duration: 25.67 },
+            chapters: ['Constructor', 'Canales', 'Aviso', 'Resultados'],
             description:
-                'RH arma una encuesta con sus propias preguntas y elige si es anónima o identificada, la aplica por enlace, QR o tableta, la persona contesta desde su celular sabiendo quién verá su respuesta y RH lee los resultados por grupo.',
+                'RH arma una encuesta con sus propias preguntas y la aplica por enlace, código QR o tableta; quien contesta lee antes si su respuesta lleva nombre, y en una encuesta anónima RH ve solo los grupos que llegan al mínimo de su empresa.',
         },
         name: 'Encuestas',
         hint: 'Encuestas propias, anónimas o identificadas',

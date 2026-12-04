@@ -1,0 +1,47 @@
+{
+  "presentation": "surveys",
+  "voice": "angie",
+  "masteredAt": "2026-12-04T05:04:09.591Z",
+  "lines": [
+    {
+      "id": "build",
+      "file": "audio/surveys/angie/l1.mp3",
+      "durationSec": 6.19102,
+      "fingerprint": "e1f4ffcbcd68",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "channels",
+      "file": "audio/surveys/angie/l2.mp3",
+      "durationSec": 4.127347,
+      "fingerprint": "1b9df201c88d",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "notice",
+      "file": "audio/surveys/angie/l3.mp3",
+      "durationSec": 3.63102,
+      "fingerprint": "44ffb94bc73f",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "results",
+      "file": "audio/surveys/angie/l4.mp3",
+      "durationSec": 4.91102,
+      "fingerprint": "b3ec64853796",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    }
+  ]
+}

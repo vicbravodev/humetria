@@ -198,8 +198,8 @@ final class Surveys
             'film' => [
                 'name' => 'humetria-surveys',
                 'title' => 'Encuestas en Humetría',
-                'description' => 'RH arma una encuesta con sus propias preguntas y elige si es anónima o identificada, la aplica por enlace, QR o tableta, la persona contesta desde su celular sabiendo quién verá su respuesta y RH lee los resultados por grupo.',
-                'duration' => 28,
+                'description' => 'RH arma una encuesta con sus propias preguntas y la aplica por enlace, código QR o tableta; quien contesta lee antes si su respuesta lleva nombre, y en una encuesta anónima RH ve solo los grupos que llegan al mínimo de su empresa.',
+                'duration' => 26,
                 'uploaded' => '2026-12-03',
             ],
         ];

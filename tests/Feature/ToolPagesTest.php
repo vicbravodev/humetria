@@ -263,7 +263,7 @@ it('jumps to each chapter where the recorded voice starts it, with its title', f
         ->and(array_map(floatval(...), explode(',', $match[1])))->toBe(array_map(floatval(...), array_column($recorded['chapters'], 'at')))
         ->and((float) $match[2])->toBe((float) $recorded['durationSec'])
         ->and(array_map(fn (string $label): string => trim($label, " \n'"), explode(',', trim($match[3], " \n,"))))->toBe(array_column($recorded['chapters'], 'label'));
-})->with(['nom_035', 'nom_037', 'ley_silla', 'complaints', 'compensation', 'attendance', 'leave', 'org_chart', 'engagement', 'recruitment', 'onboarding', 'expenses']);
+})->with(['nom_035', 'nom_037', 'ley_silla', 'complaints', 'compensation', 'attendance', 'leave', 'org_chart', 'engagement', 'recruitment', 'onboarding', 'expenses', 'surveys']);
 
 it('shows the guide on the workday of 2027 at its address, linked from the attendance page', function (): void {
     config(['app.url' => 'https://humetria.example']);
