@@ -93,6 +93,14 @@ it('opens the last eight weeks, the person\'s requests and the schedule against 
         ->assertScript(cspViolations(), '[]');
 });
 
+it('fits «Últimas semanas» without a side scroll, each week named in full', function (int $width): void {
+    visit(personPanel())->resize($width, 900)
+        ->click('Últimas semanas')
+        ->assertSee('Cada barra es un día')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"], [data-slot="table-cell"]\')].filter((box) => box.scrollWidth > box.clientWidth + 1).map((box) => `${box.dataset.slot} ${box.scrollWidth}>${box.clientWidth} ${box.textContent.slice(0, 30)}`).join(" | ")', '')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with(['320 px' => 320, '375 px' => 375, '768 px' => 768, '1024 px' => 1024, '1350 px' => 1350, '2000 px' => 2000]);
+
 it('names apart, in each of the last eight weeks, the hours worked on a rest day (criterio 2.9)', function (): void {
     $url = personPanel();
     $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();

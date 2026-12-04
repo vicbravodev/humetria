@@ -36,7 +36,7 @@ export default function PersonWeeks({
     return (
         <div className="flex flex-col gap-3">
             <div className="overflow-hidden card">
-                <StackedTable>
+                <StackedTable below="xl">
                     <TableHeader className="bg-muted">
                         <TableRow>
                             <TableHead>Semana</TableHead>
@@ -61,7 +61,7 @@ export default function PersonWeeks({
 
                             return (
                                 <TableRow key={line.start}>
-                                    <TableCell className="font-medium max-md:w-full">
+                                    <TableCell className="font-medium whitespace-normal max-xl:w-full">
                                         <Link
                                             href={show(
                                                 {
@@ -82,7 +82,7 @@ export default function PersonWeeks({
                                             tips={ribbonTips(line.days)}
                                         />
                                     </TableCell>
-                                    <TableCell className="tabular-nums md:text-right">
+                                    <TableCell className="tabular-nums xl:text-right">
                                         <span className="block font-semibold">
                                             {hours.total}
                                         </span>
@@ -92,6 +92,7 @@ export default function PersonWeeks({
                                     </TableCell>
                                     <TableCell
                                         className={cn(
+                                            'whitespace-normal',
                                             todo === '—'
                                                 ? 'text-muted-foreground'
                                                 : 'text-warning-foreground',
