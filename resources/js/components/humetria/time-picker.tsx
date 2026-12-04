@@ -62,7 +62,10 @@ export default function TimePicker({
                 describedBy={[describedBy, said && readingId, problemId]}
             />
             {said !== undefined && (
-                <p id={readingId} className="text-sm text-muted-foreground">
+                <p
+                    id={readingId}
+                    className="ph-mask text-sm text-muted-foreground"
+                >
                     {said}
                 </p>
             )}
@@ -76,7 +79,7 @@ export default function TimePicker({
                     onOpenChange={popover.setOpen}
                     value={value}
                     onPick={field.pick}
-                    onClear={required ? undefined : () => field.pick('')}
+                    required={required}
                 />
             )}
         </div>

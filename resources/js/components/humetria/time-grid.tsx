@@ -68,7 +68,7 @@ export default function TimeGrid({
                     )}
                 >
                     {nudge('Un minuto menos', -1, Minus)}
-                    <output className="min-w-14 text-center text-lg font-semibold whitespace-nowrap tabular-nums">
+                    <output className="ph-mask min-w-14 text-center text-lg font-semibold whitespace-nowrap tabular-nums">
                         {value.slice(3) || '--'} min
                     </output>
                     {nudge('Un minuto más', 1, Plus)}

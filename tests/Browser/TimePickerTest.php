@@ -216,6 +216,49 @@ it('takes the time typed in the phone sheet too, says why a text is none, and cl
         ->assertValue('#schedule-start-1', '');
 });
 
+it('drops a text it could not read once the hour is tapped in the grid of the phone sheet', function (): void {
+    timePhone()
+        ->click('#schedule-start-1')
+        ->fill('#schedule-start-1-typed', '25:00')
+        ->click(choice('hour-18'))
+        ->assertValue('#schedule-start-1-typed', '18:00')
+        ->assertDontSee('No es una hora')
+        ->press('Listo')
+        ->assertValue('#schedule-start-1', '18:00');
+});
+
+it('drops it too with «Borrar», so the sheet opens empty again', function (): void {
+    timePhone()
+        ->click('#schedule-start-1')
+        ->fill('#schedule-start-1-typed', '25:00')
+        ->press('Borrar')
+        ->assertMissing(PHONE_SHEET)
+        ->click('#schedule-start-1')
+        ->assertValue('#schedule-start-1-typed', '')
+        ->assertDontSee('No es una hora');
+});
+
+it('ties the phone sheet text to why it is not taken', function (): void {
+    timePhone()
+        ->click('#schedule-start-1')
+        ->fill('#schedule-start-1-typed', '25:00')
+        ->keys('#schedule-start-1-typed', 'Tab')
+        ->assertAttributeContains('#schedule-start-1-typed', 'aria-describedby', 'schedule-start-1-typed-problem');
+});
+
+it('hides the time it says in words and counts in minutes from the recording of the panel', function (): void {
+    timeSheet()
+        ->fill('#schedule-start-1', '658')
+        ->assertAttributeContains('#schedule-start-1-reading', 'class', 'ph-mask')
+        ->click('#schedule-start-1')
+        ->assertAttributeContains(GRID.' output', 'class', 'ph-mask')
+        ->keys('#schedule-start-1', 'Escape')
+        ->assertMissing(GRID)
+        ->resize(375, 812)
+        ->click('#schedule-start-1')
+        ->assertAttributeContains('#schedule-start-1-typed-reading', 'class', 'ph-mask');
+});
+
 it('fits the phone sheet on a 320 px screen, with every choice 44 px to touch', function (): void {
     $page = timePhone()->resize(320, 568);
 

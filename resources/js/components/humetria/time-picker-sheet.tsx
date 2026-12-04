@@ -13,7 +13,8 @@ type Props = {
     onOpenChange: (open: boolean) => void;
     value: string;
     onPick: (value: string) => void;
-    onClear: (() => void) | undefined;
+    /** A required time offers no «Borrar». */
+    required: boolean;
 };
 
 /** A time field on a phone: the time large, to type in and read in words, and the grid under it. «Listo» closes it. */
@@ -23,6 +24,7 @@ export default function TimePickerSheet({
     voice,
     value,
     onPick,
+    required,
     ...sheet
 }: Props) {
     const { field, problem } = useTimeField({ value, onChange: onPick, voice });
@@ -34,7 +36,13 @@ export default function TimePickerSheet({
             : 'Toca la hora y después los minutos.';
 
     return (
-        <PickerSheet {...sheet} title={title} hint={hint}>
+        <PickerSheet
+            {...sheet}
+            title={title}
+            hint={hint}
+            // The grid and «Borrar» go through the sheet's own text, so one that could not be read does not stay.
+            onClear={required ? undefined : () => field.pick('')}
+        >
             <div className="grid w-full max-w-80 gap-1.5">
                 <PickerText
                     id={typedId}
@@ -43,17 +51,22 @@ export default function TimePickerSheet({
                     placeholder="hh:mm"
                     inputMode="numeric"
                     invalid={problem !== undefined}
-                    describedBy={said && `${typedId}-reading`}
+                    describedBy={[
+                        said && `${typedId}-reading`,
+                        problem && `${typedId}-problem`,
+                    ]
+                        .filter(Boolean)
+                        .join(' ')}
                     className="text-2xl font-semibold"
                 />
                 {said !== undefined && (
-                    <p id={`${typedId}-reading`} className="text-base">
+                    <p id={`${typedId}-reading`} className="ph-mask text-base">
                         {said}
                     </p>
                 )}
                 <PickerProblem id={`${typedId}-problem`} message={problem} />
             </div>
-            <TimeGrid value={value} onPick={onPick} />
+            <TimeGrid value={value} onPick={field.pick} />
         </PickerSheet>
     );
 }
