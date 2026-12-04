@@ -13,11 +13,17 @@ use Carbon\CarbonImmutable;
  */
 final class AppSessions
 {
+    /** Closes the session of the phone, if it has one. */
+    public static function close(WorkerCredential $key): void
+    {
+        $key->tokens()->delete();
+    }
+
     /** @return array{token: string, idleMinutes: int, expiresAt: string} */
     public static function open(WorkerCredential $key): array
     {
         $expiresAt = CarbonImmutable::now()->addHours(config()->integer('worker_access.session.absolute_hours'));
-        $key->tokens()->delete();
+        self::close($key);
 
         return [
             'token' => $key->createToken('app', ['*'], $expiresAt)->plainTextToken,
