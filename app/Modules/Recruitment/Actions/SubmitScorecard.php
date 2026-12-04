@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Actions;
 
+use App\Modules\Recruitment\Data\ScorecardData;
 use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\InterviewInterviewer;
 use App\Modules\Recruitment\Models\InterviewKit;
 use App\Modules\Recruitment\Models\KitQuestion;
 use App\Modules\Recruitment\Models\Scorecard;
-use App\Modules\Recruitment\Support\ScorecardData;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
