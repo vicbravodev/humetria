@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $mark_id
  * @property MarkType $type
  * @property CarbonImmutable $proposed_at
+ * @property CarbonImmutable|null $day the day of the shift it belongs to; none in a row written before it was kept
  * @property string $reason
  * @property string|null $credential_id
  * @property CorrectionStatus $status
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'mark_id', 'type', 'proposed_at', 'reason', 'credential_id', 'status', 'resolved_by', 'resolved_at', 'note', 'resulting_mark_id'])]
+#[Fillable(['tenant_id', 'employee_id', 'mark_id', 'type', 'proposed_at', 'day', 'reason', 'credential_id', 'status', 'resolved_by', 'resolved_at', 'note', 'resulting_mark_id'])]
 #[UseFactory(CorrectionRequestFactory::class)]
 final class CorrectionRequest extends Model
 {
@@ -55,8 +56,15 @@ final class CorrectionRequest extends Model
             'type' => MarkType::class,
             'status' => CorrectionStatus::class,
             'proposed_at' => 'immutable_datetime',
+            'day' => 'immutable_date',
             'resolved_at' => 'immutable_datetime',
             'resolved_by' => 'integer',
         ];
+    }
+
+    /** The day of the shift the request belongs to (Y-m-d); the date of the time proposed in a row written before it was kept. */
+    public function dayDate(): string
+    {
+        return ($this->day ?? $this->proposed_at->setTimezone(config()->string('app.display_timezone')))->toDateString();
     }
 }

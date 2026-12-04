@@ -116,7 +116,7 @@ it('logs no position, credential, screen code, access link or kiosk token along 
     privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => WeekDigest::of($ana->id, $week)])->assertOk();
     $start = AttendanceMark::query()->orderBy('marked_at')->firstOrFail();
     privacySigned($phone, $ana->id, $session, 'attendance.device.correction.options', route('attendance.device.correction.store', 'acme'), [
-        'mark_id' => $start->id, 'mark_type' => 'start', 'proposed_at' => '2026-11-02 07:55', 'reason' => 'Llegué antes, el QR no cargaba.', 'start' => '2026-11-02',
+        'changes' => [['mark_id' => $start->id, 'mark_type' => 'start', 'proposed_at' => '2026-11-02 07:55']], 'reason' => 'Llegué antes, el QR no cargaba.', 'start' => '2026-11-02',
     ])->assertOk();
 
     // RH approves it and downloads the report.

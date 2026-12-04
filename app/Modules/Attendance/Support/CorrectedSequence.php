@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Data\CorrectionChange;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use Carbon\CarbonImmutable;
@@ -38,37 +39,61 @@ final class CorrectedSequence
 
     public static function follows(string $employeeId, ?AttendanceMark $original, MarkType $type, CarbonImmutable $at): bool
     {
-        $was = $original->marked_at ?? $at;
-        $from = $at->min($was)->utc();
-        $to = $at->max($was)->utc();
-        $others = fn (): Builder => EffectiveMarks::of($employeeId)->when($original, fn (Builder $query, AttendanceMark $mark) => $query->whereKeyNot($mark->id));
+        return self::check($employeeId, [new CorrectionChange($original?->id, $type, $at)], $original === null ? [] : [$original]) === null;
+    }
+
+    /**
+     * The first mark that would not follow the one before it once all the changes are made at once; null when the record
+     * stays in order.
+     *
+     * @param  non-empty-list<CorrectionChange>  $changes
+     * @return array{type: MarkType, at: CarbonImmutable, previousType: MarkType|null, previousAt: CarbonImmutable|null}|null
+     */
+    public static function misfit(string $employeeId, array $changes): ?array
+    {
+        $ids = array_values(array_filter(array_map(fn (CorrectionChange $change): ?string => $change->markId, $changes)));
+        $originals = $ids === [] ? [] : array_values(AttendanceMark::query()->where('employee_id', $employeeId)->whereIn('id', $ids)->get(['id', 'marked_at'])->all());
+
+        return self::check($employeeId, $changes, $originals);
+    }
+
+    /**
+     * @param  non-empty-list<CorrectionChange>  $changes
+     * @param  list<AttendanceMark>  $originals  the marks the changes move
+     * @return array{type: MarkType, at: CarbonImmutable, previousType: MarkType|null, previousAt: CarbonImmutable|null}|null
+     */
+    private static function check(string $employeeId, array $changes, array $originals): ?array
+    {
+        $times = [
+            ...array_map(fn (CorrectionChange $change): CarbonImmutable => $change->at, $changes),
+            ...array_values(array_filter(array_map(fn (AttendanceMark $mark): ?CarbonImmutable => $mark->marked_at, $originals))),
+        ];
+        $from = min($times)->utc();
+        $to = max($times)->utc();
+        $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $originals);
+        $others = fn (): Builder => EffectiveMarks::of($employeeId)->when($ids !== [], fn (Builder $query) => $query->whereKeyNot($ids));
         $before = $others()->where('type', MarkType::Start)->where('marked_at', '<=', $from)->latest('marked_at')->first(['marked_at'])?->marked_at;
         $after = $others()->where('type', MarkType::Start)->where('marked_at', '>', $to)->oldest('marked_at')->first(['marked_at'])?->marked_at;
 
-        $marks = $others()
+        $sequence = array_values($others()
             ->when($before, fn (Builder $query, CarbonImmutable $start) => $query->where('marked_at', '>=', $start->utc()))
             ->when($after, fn (Builder $query, CarbonImmutable $start) => $query->where('marked_at', '<=', $start->utc()))
             ->orderBy('marked_at')
-            ->get(['type', 'marked_at']);
+            ->get(['type', 'marked_at'])
+            ->map(fn (AttendanceMark $mark): array => [$mark->type, $mark->marked_at ?? throw new LogicException('An effective mark has no time.')])
+            ->all());
+        $sequence = [...$sequence, ...array_map(fn (CorrectionChange $change): array => [$change->type, $change->at], $changes)];
+        // Stable: at the same instant the record's own mark goes first.
+        usort($sequence, fn (array $a, array $b): int => $a[1] <=> $b[1]);
 
-        $sequence = [];
-        $placed = false;
+        $place = MarkSequence::misfit($sequence, correcting: true);
 
-        foreach ($marks as $mark) {
-            $markedAt = $mark->marked_at ?? throw new LogicException('An effective mark has no time.');
-
-            if (! $placed && $markedAt->greaterThan($at)) {
-                $sequence[] = [$type, $at];
-                $placed = true;
-            }
-
-            $sequence[] = [$mark->type, $markedAt];
+        if ($place === null) {
+            return null;
         }
 
-        if (! $placed) {
-            $sequence[] = [$type, $at];
-        }
+        $previous = $sequence[$place - 1] ?? null;
 
-        return MarkSequence::follows($sequence, correcting: true);
+        return ['type' => $sequence[$place][0], 'at' => $sequence[$place][1], 'previousType' => $previous[0] ?? null, 'previousAt' => $previous[1] ?? null];
     }
 }

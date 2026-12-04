@@ -31,9 +31,13 @@ describe('correctionBody', () => {
 
     it('sends the local time of the day, the reason trimmed and the week read', () => {
         expect(correctionBody(draft, '2026-11-02')).toEqual({
-            mark_id: 'm1',
-            mark_type: 'end',
-            proposed_at: '2026-11-08 06:00',
+            changes: [
+                {
+                    mark_id: 'm1',
+                    mark_type: 'end',
+                    proposed_at: '2026-11-08 06:00',
+                },
+            ],
             reason: 'Salí a las 6, el QR no cargaba.',
             start: '2026-11-02',
         });
@@ -43,9 +47,13 @@ describe('correctionBody', () => {
         expect(
             correctionBody({ ...draft, markId: null, nextDay: true }, null),
         ).toEqual({
-            mark_id: null,
-            mark_type: 'end',
-            proposed_at: '2026-11-09 06:00',
+            changes: [
+                {
+                    mark_id: null,
+                    mark_type: 'end',
+                    proposed_at: '2026-11-09 06:00',
+                },
+            ],
             reason: 'Salí a las 6, el QR no cargaba.',
         });
     });

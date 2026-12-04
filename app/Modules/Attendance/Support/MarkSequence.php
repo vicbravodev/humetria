@@ -37,19 +37,31 @@ final class MarkSequence
      */
     public static function follows(iterable $marks, bool $correcting = false): bool
     {
+        return self::misfit($marks, $correcting) === null;
+    }
+
+    /**
+     * The place of the first mark that does not follow the ones before it; null when they all do.
+     *
+     * @param  iterable<array{MarkType, CarbonImmutable}>  $marks  in order of time
+     */
+    public static function misfit(iterable $marks, bool $correcting = false): ?int
+    {
         $last = null;
         $openedAt = null;
+        $place = 0;
 
         foreach ($marks as [$type, $at]) {
             if (! in_array($type, self::allowed($last, $openedAt, $at, $correcting), true)) {
-                return false;
+                return $place;
             }
 
             $last = $type;
             $openedAt = $type === MarkType::Start ? $at : $openedAt;
+            $place++;
         }
 
-        return true;
+        return null;
     }
 
     private static function forgotten(CarbonImmutable $openedAt, CarbonImmutable $at): bool

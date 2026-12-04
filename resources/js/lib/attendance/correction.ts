@@ -49,9 +49,13 @@ export function correctionBody(
     const date = draft.nextDay ? dayAfter(draft.date) : draft.date;
 
     return {
-        mark_id: draft.markId,
-        mark_type: draft.type,
-        proposed_at: `${date} ${draft.time}`,
+        changes: [
+            {
+                mark_id: draft.markId,
+                mark_type: draft.type,
+                proposed_at: `${date} ${draft.time}`,
+            },
+        ],
         reason: draft.reason.trim(),
         ...(start === null ? {} : { start }),
     };

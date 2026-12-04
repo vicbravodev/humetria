@@ -211,6 +211,17 @@ final class EffectiveMarks
     }
 
     /**
+     * One person's marks, in order of time, by the local date of their day.
+     *
+     * @param  list<AttendanceMark>  $marks
+     * @return array<string, list<AttendanceMark>>
+     */
+    public static function days(array $marks, ?ScheduleTimeline $schedules): array
+    {
+        return self::group($marks, '0000-00-00', '9999-99-99', $schedules);
+    }
+
+    /**
      * @param  list<AttendanceMark>  $marks  one person's, in order of time
      * @param  string  $first  the period's first local date, Y-m-d
      * @param  string  $last  its last, Y-m-d
