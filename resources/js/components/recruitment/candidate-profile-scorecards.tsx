@@ -20,8 +20,8 @@ import type {
 } from '@/types';
 
 /**
- * The scorecards of the interviews: who, at which stage, their call and their average; those still to send, and those
- * sent that stay hidden until the viewer sends theirs. «Dar mi evaluación» when the viewer has one to give.
+ * The scorecards of the interviews: who, with the stage under the name, their call and their average; those still to
+ * send, and those sent that stay hidden until the viewer sends theirs. «Dar mi evaluación» when the viewer has one to give.
  */
 export default function CandidateProfileScorecards({
     scorecards,
@@ -45,64 +45,61 @@ export default function CandidateProfileScorecards({
             title="Evaluaciones de quienes entrevistan"
             description="Cada quien manda la suya sin ver las demás. Calificación de 1 a 4 por criterio, sin punto medio."
         >
-            <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                    <TableHeader className="bg-muted">
-                        <TableRow>
-                            <TableHead>Quién</TableHead>
-                            <TableHead>Etapa</TableHead>
-                            <TableHead>Recomendación</TableHead>
-                            <TableHead className="text-right">
-                                Promedio
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.map((row) => (
-                            <Fragment key={row.key}>
-                                <TableRow
-                                    className={
-                                        row.notes === null
-                                            ? undefined
-                                            : 'border-b-0'
-                                    }
-                                >
-                                    <TableCell>
-                                        <span className="flex items-center gap-2.5">
-                                            <Initials name={row.who} />
+            <Table>
+                <TableHeader className="bg-muted">
+                    <TableRow>
+                        <TableHead>Quién</TableHead>
+                        <TableHead>Recomendación</TableHead>
+                        <TableHead className="text-right">Promedio</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rows.map((row) => (
+                        <Fragment key={row.key}>
+                            <TableRow
+                                className={
+                                    row.notes === null
+                                        ? undefined
+                                        : 'border-b-0'
+                                }
+                            >
+                                {/* The stage goes under the name and both wrap, so the call and the average fit beside them in the left column. */}
+                                <TableCell className="whitespace-normal">
+                                    <span className="flex items-center gap-2.5">
+                                        <Initials name={row.who} />
+                                        <span className="flex flex-col">
                                             <span className="font-medium">
                                                 {row.who}
                                             </span>
+                                            <span className="text-sm text-muted-foreground">
+                                                {row.stage}
+                                            </span>
                                         </span>
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">
-                                        {row.stage}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge variant={row.tag.variant}>
-                                            {row.tag.label}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {row.score}
+                                    </span>
+                                </TableCell>
+                                <TableCell>
+                                    <Badge variant={row.tag.variant}>
+                                        {row.tag.label}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right tabular-nums">
+                                    {row.score}
+                                </TableCell>
+                            </TableRow>
+                            {row.notes !== null && (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={3}
+                                        className="pt-0 text-sm whitespace-normal text-muted-foreground"
+                                    >
+                                        Notas para Recursos Humanos: {row.notes}
                                     </TableCell>
                                 </TableRow>
-                                {row.notes !== null && (
-                                    <TableRow>
-                                        <TableCell
-                                            colSpan={4}
-                                            className="pt-0 text-sm whitespace-normal text-muted-foreground"
-                                        >
-                                            Notas para Recursos Humanos:{' '}
-                                            {row.notes}
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </Fragment>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
+                            )}
+                        </Fragment>
+                    ))}
+                </TableBody>
+            </Table>
             {evaluation !== null && (
                 <>
                     <Button
