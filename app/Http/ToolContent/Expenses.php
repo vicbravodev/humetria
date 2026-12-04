@@ -237,8 +237,8 @@ final class Expenses
             'film' => [
                 'name' => 'humetria-expenses',
                 'title' => 'Gastos y viáticos en Humetría',
-                'description' => 'La persona pide un anticipo desde su celular, su jefe lo aprueba según el organigrama, contabilidad lo libera, revisa cada comprobante con lo que se leyó de su factura y registra el pago.',
-                'duration' => 28,
+                'description' => 'La persona pide un anticipo o un reembolso desde su celular y su jefe lo aprueba según el organigrama; contabilidad revisa cada comprobante, con la factura leída en cuanto se sube, y queda registrado lo entregado, lo aceptado y lo que sobró o faltó de cada anticipo. La plataforma no mueve dinero.',
+                'duration' => 24,
                 'uploaded' => '2026-12-03',
             ],
         ];

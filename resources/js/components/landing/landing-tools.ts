@@ -233,13 +233,12 @@ export const TOOLS: readonly LandingTool[] = [
     {
         key: 'expenses',
         isNew: true,
-        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
         film: {
             name: 'humetria-expenses',
-            timing: { starts: [0, 7, 14, 21], duration: 28 },
+            timing: { starts: [0, 5.37, 9.47, 16.03], duration: 24.2 },
             chapters: ['Solicitud', 'Aprobación', 'Comprobante', 'Pago'],
             description:
-                'La persona pide un anticipo desde su celular, su jefe lo aprueba según el organigrama, contabilidad lo libera, revisa cada comprobante con lo que se leyó de su factura y registra el pago.',
+                'La persona pide un anticipo o un reembolso desde su celular y su jefe lo aprueba según el organigrama; contabilidad revisa cada comprobante, con la factura leída en cuanto se sube, y queda registrado lo entregado, lo aceptado y lo que sobró o faltó de cada anticipo. La plataforma no mueve dinero.',
         },
         name: 'Gastos y viáticos',
         hint: 'Anticipos, reembolsos y CFDI',

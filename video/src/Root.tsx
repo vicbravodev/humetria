@@ -14,6 +14,7 @@ import { BlogCoverStills } from './presentations/blog-cover';
 import { HumiFilm, humi, humiTimeline } from './presentations/humi';
 import { RecruitmentFilm, recruitment, recruitmentTimeline } from './presentations/recruitment';
 import { OnboardingFilm, onboarding, onboardingTimeline } from './presentations/onboarding';
+import { ExpensesFilm, expenses, expensesTimeline } from './presentations/expenses';
 
 export const Root = () => (
     <>
@@ -31,6 +32,7 @@ export const Root = () => (
         <Composition id={humi.id} component={HumiFilm} durationInFrames={humiTimeline.total} fps={humi.fps} width={humi.width} height={humi.height} defaultProps={{ theme: 'dark' as const }} />
         <Composition id={recruitment.id} component={RecruitmentFilm} durationInFrames={recruitmentTimeline.total} fps={recruitment.fps} width={recruitment.width} height={recruitment.height} defaultProps={{ theme: 'dark' as const }} />
         <Composition id={onboarding.id} component={OnboardingFilm} durationInFrames={onboardingTimeline.total} fps={onboarding.fps} width={onboarding.width} height={onboarding.height} defaultProps={{ theme: 'dark' as const }} />
+        <Composition id={expenses.id} component={ExpensesFilm} durationInFrames={expensesTimeline.total} fps={expenses.fps} width={expenses.width} height={expenses.height} defaultProps={{ theme: 'dark' as const }} />
         <BlogCoverStills />
     </>
 );
