@@ -264,8 +264,8 @@ final class Recruitment
             'film' => [
                 'name' => 'humetria-recruitment',
                 'title' => 'Reclutamiento en Humetría',
-                'description' => 'El jefe pide la plaza desde su portal, RH publica la vacante en la página de empleos de la empresa, cada entrevistador califica con el mismo kit y el candidato acepta la oferta desde su seguimiento.',
-                'duration' => 28,
+                'description' => 'El jefe pide la plaza desde su portal y Recursos Humanos publica la vacante en la página de empleos de la empresa; cada candidato avanza de etapa solo cuando alguien de RH lo mueve, cada entrevista se califica de 1 a 4 con su kit y, al contratar, la persona entra a la plantilla sin capturarla otra vez.',
+                'duration' => 27,
                 'uploaded' => '2026-12-03',
             ],
         ];

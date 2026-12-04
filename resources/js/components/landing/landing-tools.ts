@@ -199,13 +199,12 @@ export const TOOLS: readonly LandingTool[] = [
     {
         key: 'recruitment',
         isNew: true,
-        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
         film: {
             name: 'humetria-recruitment',
-            timing: { starts: [0, 7, 14, 21], duration: 28 },
-            chapters: ['Requisición', 'Vacante', 'Entrevista', 'Contratación'],
+            timing: { starts: [0, 8.1, 14, 18.93], duration: 27.33 },
+            chapters: ['Requisición', 'Etapas', 'Entrevista', 'Contratación'],
             description:
-                'El jefe pide la plaza desde su portal, RH publica la vacante en la página de empleos de la empresa, cada entrevistador califica con el mismo kit y el candidato acepta la oferta desde su seguimiento.',
+                'El jefe pide la plaza desde su portal y Recursos Humanos publica la vacante en la página de empleos de la empresa; cada candidato avanza de etapa solo cuando alguien de RH lo mueve, cada entrevista se califica de 1 a 4 con su kit y, al contratar, la persona entra a la plantilla sin capturarla otra vez.',
         },
         name: 'Reclutamiento',
         hint: 'Vacantes, candidatos y entrevistas',

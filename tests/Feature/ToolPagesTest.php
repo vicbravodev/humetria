@@ -253,6 +253,18 @@ it('names the film the landing plays, with its duration', function (string $key)
         ->and($film['duration'])->toBe((int) round((float) $match[1]));
 })->with(array_keys(ToolPages::SLUGS));
 
+it('jumps to each chapter where the recorded voice starts it, with its title', function (string $key): void {
+    $film = ToolPages::page($key)['film'];
+    $id = substr($film['name'], strlen('humetria-'));
+    $recorded = json_decode((string) file_get_contents(base_path("video/voice/chapters.{$id}.json")), true, flags: JSON_THROW_ON_ERROR);
+    $tools = (string) file_get_contents(resource_path('js/components/landing/landing-tools.ts'));
+
+    expect(preg_match("/name: '{$film['name']}',\\s*timing: \\{ starts: \\[([^\\]]*)\\], duration: ([0-9.]+) \\},\\s*chapters: \\[([^\\]]*)\\]/", $tools, $match))->toBe(1)
+        ->and(array_map(floatval(...), explode(',', $match[1])))->toBe(array_map(floatval(...), array_column($recorded['chapters'], 'at')))
+        ->and((float) $match[2])->toBe((float) $recorded['durationSec'])
+        ->and(array_map(fn (string $label): string => trim($label, " \n'"), explode(',', trim($match[3], " \n,"))))->toBe(array_column($recorded['chapters'], 'label'));
+})->with(['nom_035', 'nom_037', 'ley_silla', 'complaints', 'compensation', 'attendance', 'leave', 'org_chart', 'engagement', 'recruitment']);
+
 it('shows the guide on the workday of 2027 at its address, linked from the attendance page', function (): void {
     config(['app.url' => 'https://humetria.example']);
 

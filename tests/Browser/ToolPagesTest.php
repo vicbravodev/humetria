@@ -125,7 +125,7 @@ it('shows each tool as a narrated film with chapters, and a chapter jumps to the
     'leave' => ['vacaciones-y-permisos', 'humetria-leave', 11.8, 17.33],
     'org chart' => ['organigrama', 'humetria-org-chart', 11.67, 17.33],
     'engagement' => ['clima-laboral', 'humetria-engagement', 14.37, 21.57],
-    'recruitment' => ['reclutamiento-y-seleccion', 'humetria-recruitment', 14, 21],
+    'recruitment' => ['reclutamiento-y-seleccion', 'humetria-recruitment', 14, 18.93],
     'onboarding' => ['ingreso-de-personal', 'humetria-onboarding', 14, 21],
     'expenses' => ['gastos-y-viaticos', 'humetria-expenses', 14, 21],
     'surveys' => ['encuestas', 'humetria-surveys', 14, 21],
