@@ -236,7 +236,7 @@ final readonly class MarkController
     }
 
     /**
-     * The person who marked in this browser in the last 10 minutes, while they are active and have a device in use;
+     * The person who marked in this browser in the last 10 minutes, while they are active and have a passkey in use;
      * forgotten otherwise.
      */
     private function remembered(Request $request): ?RosterEntry
@@ -247,7 +247,7 @@ final readonly class MarkController
             : null;
         $person = is_string($id) ? $this->roster->find($id) : null;
 
-        if ($person === null || ! $person->active || ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) === 0) {
+        if ($person === null || ! $person->active || ! $this->credentials->hasPasskey($person->id)) {
             $request->session()->forget(self::SESSION_KEY);
 
             return null;
