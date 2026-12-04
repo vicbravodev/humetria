@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.14 · 2 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.15 · 4 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -318,6 +318,30 @@ en su siguiente marca):
 pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado lea esta vía antes del primer cliente que la
 use.
 
+*Llave del teléfono (app)* · Humetría · decisión del dueño, 2026-12-04 · en la app de la persona, su llave es una **llave del
+teléfono**: ECDSA P-256 que la app crea en el hardware seguro (Secure Enclave o Android Keystore), no se puede extraer y solo
+firma tras su huella, su rostro o el código del teléfono. **Sustituye a la llave de acceso (passkey)** en todo lo que este
+criterio y el 5.2 firman «con su propia llave», y cuenta como **identidad fuerte** (5.3). Se registra **solo con una
+invitación que Recursos Humanos emite** (un solo uso, 48 h), nunca con un enlace que la persona pide; la persona tiene **un
+teléfono activo**: registrar otro revoca el anterior. Cada registro queda en la bitácora; quien tiene correo recibe un aviso
+con «No fui yo» y Recursos Humanos ve el teléfono registrado. Sin conexión firma esa misma llave: la app no tiene plan B. El
+plan B del portal web (arriba) sigue igual hasta que el portal se retire. Las filas firmadas con una passkey conservan su
+referencia, y esas llaves se conservan con el registro (7.1). *Justificación:* firma sin depender del proveedor de
+contraseñas (en la prueba del 2026-11-20 la passkey no firmó de forma confiable sin conexión), no se sincroniza a otro
+aparato y deja un solo camino de firma; la invitación es la que dice de quién es el teléfono. *Límite:* en esta primera
+versión no hay atestación de la tienda (App Attest, Play Integrity): el servidor **no puede comprobar** que la llave vive en
+el hardware del teléfono y confía en la app.
+
+*Texto del acuerdo para la llave del teléfono* · Humetría · decisión del dueño, 2026-12-04 · se publica como **versión
+nueva** del acuerdo cuando la app permita marcar (quien aceptó la anterior vuelve a aceptar en su siguiente marca); hasta
+entonces el texto no cambia. En *Cómo se registra*:
+
+- la frase que dice que se registra con el dispositivo y la huella, el rostro o el PIN del teléfono queda: «Usted registra el
+  inicio y el fin de su jornada, y el inicio y el fin de sus pausas, con la aplicación de Humetría en su teléfono y su huella,
+  su rostro o el código de ese teléfono.»;
+- se agrega a continuación: «Su teléfono se registra con la invitación de Recursos Humanos y guarda una llave propia con la
+  que usted firma. Solo puede tener un teléfono registrado a la vez. No preste su teléfono ni diga su código.»
+
 **5.2 Conformidad semanal** · Humetría · cada semana la persona revisa su registro y lo **confirma** u **objeta** con
 motivo. Lo confirmado es contenido «acordado» (1.3). Lo objetado queda a la vista de RH hasta resolverse: RH ve el
 motivo, recibe un aviso y la resuelve con una nota que la persona lee; la semana vuelve a pendiente para que la persona la
@@ -353,9 +377,17 @@ modo**: QR más geocerca en un centro presencial; en un centro en campo, una ubi
 la política (método `field`). En campo sin ubicación utilizable (ninguna, o menos precisa que el máximo, que igual se
 guarda) es «Media» (método `field_unlocated`), o «solo QR» si escaneó un QR válido. El reporte señala esos días con
 «Marcó en campo», como información y no como aviso. Las marcas sin conexión usan el método `offline_qr` («Media») o
-`offline_declared` («Básica»): la evidencia es el mínimo entre la base de tiempo y la identidad (llave de acceso fuerte,
-llave del teléfono media), y la revisión de Recursos Humanos no la sube. *Pendiente de revisión del usuario: el plan B con
-evidencia media.*
+`offline_declared` («Básica»): la evidencia es el mínimo entre la base de tiempo y la identidad (llave de acceso o llave del
+teléfono de la app: fuerte; plan B del portal web: media), y la revisión de Recursos Humanos no la sube. *Pendiente de
+revisión del usuario: el plan B con evidencia media.*
+
+*Llave del teléfono (app)* · Humetría · decisión del dueño, 2026-12-04 · la llave del teléfono registrada con invitación de
+Recursos Humanos (5.1) cuenta como **identidad fuerte**, igual que una llave de acceso. No sube nada por sí sola: una marca
+en línea es «Fuerte» solo si está completa para su modo, y una sin conexión no pasa de lo que da su base de tiempo («Media» o
+«Básica»). El plan B del portal web (una llave que crea el navegador tras una prueba reciente) **no** es esta llave y sigue
+siendo identidad media. *Justificación:* la ligan a la persona una invitación de un solo uso que solo emite Recursos
+Humanos y el desbloqueo del teléfono en cada firma; sin atestación de la tienda, que la llave viva en el hardware no se puede
+comprobar (5.1).
 
 *Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · la marca en la tableta del centro (4.2) tiene el método
 «Tableta del centro (gafete y PIN)», con evidencia **Media**, nunca Fuerte: un gafete y un PIN se pueden prestar. La
@@ -620,3 +652,11 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   habilitado se mide con el reloj del centro visitado. Antes se medía con el del centro base, y quien vive en la Ciudad de
   México y llegaba puntual a Tijuana aparecía con dos horas de retardo. Los días, las semanas y las horas siguen en la zona
   del centro base; «Sin llegar» en «Hoy» sigue con el reloj del centro base.
+- 2026-12-04 · v0.15 · **llave del teléfono de la app** (decisión del dueño; diseño
+  `docs/superpowers/specs/2026-12-03-worker-native-app-design.md`):
+  - **5.1**: la llave del teléfono, registrada solo con invitación de Recursos Humanos y una activa por persona, sustituye a
+    la passkey en la app; queda escrito el texto del acuerdo que se publica cuando la app permita marcar.
+  - **5.3**: cuenta como identidad fuerte; el plan B del portal web sigue siendo media. Sin atestación de la tienda en la
+    primera versión.
+  - Pendiente: **4.3 y 4.4** (nadie marcará desde computadora ni navegador) se enmiendan con la etapa de asistencia de la
+    app; hasta el corte rigen como están.
