@@ -171,6 +171,11 @@ final class RedactSensitiveData implements ProcessorInterface
         'endpoint', // @pest-mutate-ignore: RemoveArrayItem
         'p256dh', // @pest-mutate-ignore: RemoveArrayItem
         'auth', // @pest-mutate-ignore: RemoveArrayItem
+        // La app de la persona: its key, the app's id of it and the addresses that open the web (a credential while they live).
+        'publickey', // @pest-mutate-ignore: RemoveArrayItem
+        'devicekeyid', // @pest-mutate-ignore: RemoveArrayItem
+        'externalurl', // @pest-mutate-ignore: RemoveArrayItem
+        'external_url', // @pest-mutate-ignore: RemoveArrayItem
         // Organización: identidad: a person's CURP and NSS identify them (the RFC is above), and so do their hashes.
         'curp', // @pest-mutate-ignore: RemoveArrayItem
         'nss', // @pest-mutate-ignore: RemoveArrayItem

@@ -136,6 +136,7 @@ function publicRouteNames(): array
         'surveys.kiosk.show', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; no-store y sin referrer
         'surveys.kiosk.submit', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; bajo el candado de la aplicación
         'surveys.open.submit', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; bajo el candado de la aplicación
+        'worker.api.invitations.preview', // guest: la app sin sesión muestra la empresa de una invitación; el token del cuerpo es la credencial, no se gasta ni nombra a la persona; sin sesión, cookies ni CSRF; throttle por dirección y por invitación
         'operations.status', // guest: el monitor externo (Cloudflare) sin cuenta; solo dice si las colas procesan y el scheduler late, sin nombres, conteos, empresas ni personas; throttle por dirección y no-store
     ];
 }
@@ -209,7 +210,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.status.pool.leave', 'careers.status.whatsapp', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.status.pool.leave', 'careers.status.whatsapp', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link', 'worker.api.invitations.preview']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));

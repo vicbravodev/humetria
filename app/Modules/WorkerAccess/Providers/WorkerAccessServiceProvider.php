@@ -100,6 +100,17 @@ final class WorkerAccessServiceProvider extends ServiceProvider
             ];
         });
 
+        // The app, opening and spending an invitation: per address 30 a minute; per invitation 10, whatever the address. Only
+        // the token's hash names its counter.
+        RateLimiter::for('worker-api-invitation', function (Request $request): array {
+            $token = $request->input('token');
+
+            return [
+                Limit::perMinute(30)->by('worker-api-invitation-ip:'.$request->ip()),
+                ...(is_string($token) ? [Limit::perMinute(10)->by('worker-api-invitation-token:'.hash('sha256', $token))] : []),
+            ];
+        });
+
         // Asking for a link: per address 10 a minute; per email 5 an hour, whatever the address. Only the hash of the email
         // (as it is compared: trimmed and in lower case) names its counter.
         RateLimiter::for('worker-link-request', function (Request $request): array {
