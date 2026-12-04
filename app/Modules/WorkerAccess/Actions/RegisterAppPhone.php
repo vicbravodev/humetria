@@ -13,6 +13,8 @@ use App\Modules\WorkerAccess\Exceptions\WorkerApiError;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\AppPhoneRegistered;
+use App\Modules\WorkerAccess\Support\AppRegistration;
+use App\Modules\WorkerAccess\Support\AppSessions;
 use App\Modules\WorkerAccess\Support\NotMeLink;
 use App\Modules\WorkerAccess\Support\PortalPeople;
 use Carbon\CarbonImmutable;
@@ -26,6 +28,7 @@ use InvalidArgumentException;
  * Registers the phone of the app with an invitation RH issued (criterio 5.1): it spends the invitation, revokes the phone the
  * person had (one in use) and saves the new key, all or nothing. The person is told by email, with «No fui yo». Null, changing
  * nothing, when the invitation can no longer be spent.
+ * The session opens inside the same transaction: if it cannot, the invitation stays pending.
  */
 final readonly class RegisterAppPhone
 {
@@ -37,7 +40,7 @@ final readonly class RegisterAppPhone
      * @throws WorkerApiError `invalid_request` when the app's id of the phone is already saved; the invitation stays pending
      * @throws InvalidArgumentException for a link the person asked for
      */
-    public function handle(WorkerAccessLink $link, string $deviceKeyId, string $publicKey, PhonePlatform $platform, string $label): ?WorkerCredential
+    public function handle(WorkerAccessLink $link, string $deviceKeyId, string $publicKey, PhonePlatform $platform, string $label): ?AppRegistration
     {
         if ($link->kind !== LinkKind::Issued) {
             throw new InvalidArgumentException('Only an invitation RH issued registers a phone.');
@@ -72,7 +75,7 @@ final readonly class RegisterAppPhone
                 $context = ['employee_id' => $link->employee_id, 'phones_replaced' => $replaced];
                 $this->audit->handle('worker_access.app_phone_registered', $key, $context);
 
-                return [$key, $context];
+                return [new AppRegistration($key, AppSessions::open($key)), $context];
             });
         } catch (UniqueConstraintViolationException) {
             throw new WorkerApiError('invalid_request', 422);
@@ -82,12 +85,13 @@ final readonly class RegisterAppPhone
             return null;
         }
 
-        [$key, $context] = $registered;
+        [$registration, $context] = $registered;
+        $key = $registration->key;
         Log::info('worker_access.app_phone_registered', ['key_id' => $key->id, ...$context]);
         // The phone is registered: an email that cannot be queued is reported, never failed back to the person.
         rescue(fn () => $this->tell($key));
 
-        return $key;
+        return $registration;
     }
 
     private function tell(WorkerCredential $key): void
