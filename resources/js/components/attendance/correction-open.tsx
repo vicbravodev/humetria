@@ -30,14 +30,11 @@ export default function CorrectionOpen({
             <CorrectionMarks
                 detail={detail}
                 approvals={approvals}
+                misfit={verdict.problem?.culprit?.id ?? null}
                 onChange={canResolve ? setApprovals : null}
             />
             {verdict.problem !== null && (
-                <CorrectionProblem
-                    detail={detail}
-                    problem={verdict.problem}
-                    canResolve={canResolve}
-                />
+                <CorrectionProblem problem={verdict.problem} />
             )}
             {detail.support !== null && anchor !== undefined && (
                 <CorrectionSupport

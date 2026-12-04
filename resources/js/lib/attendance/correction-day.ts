@@ -65,7 +65,7 @@ export function recordMarks(detail: CorrectionDetail): DayMark[] {
 }
 
 /** The day with these requests made: each one in place of the mark it corrects, or added; in order of time. */
-function dayWith(
+export function dayWith(
     detail: CorrectionDetail,
     made: readonly CorrectionItem[],
 ): DayMark[] {
@@ -89,7 +89,8 @@ export const clock = (minutes: number): string => {
     return `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
 };
 
-const article = (type: string): string => (type === 'break_end' ? 'el' : 'la');
+export const article = (type: string): string =>
+    type === 'break_end' ? 'el' : 'la';
 
 const named = (mark: DayPoint): string =>
     `${article(mark.type)} ${markName(mark.type).toLowerCase()} (${clock(mark.at)})`;
@@ -98,7 +99,7 @@ const named = (mark: DayPoint): string =>
 export const contracted = (text: string): string =>
     text.replace(/\bde el\b/gu, 'del');
 
-const capital = (text: string): string =>
+export const capital = (text: string): string =>
     text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The one request without whose mark (neither the old time nor the new) the rest of the day follows. */

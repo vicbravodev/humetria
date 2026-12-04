@@ -5,8 +5,8 @@ import {
     correctionBlocks,
     requestSubtitle,
     requestTitle,
-    resolvedText,
 } from '@/lib/attendance/correction-blocks';
+import { resolvedText } from '@/lib/attendance/correction-resolved-text';
 import { approveAll, judge } from '@/lib/attendance/correction-day';
 import { item, wednesday } from './correction-fixture';
 
@@ -66,11 +66,18 @@ describe('correctionBlocks', () => {
     });
 
     it('says it cannot be approved, or that it stays as it is', () => {
-        expect(blocks(wednesday('06:58'))[2]).toEqual({
-            title: 'Si lo resuelves así',
-            value: 'No se puede aprobar',
-            note: 'Mira abajo qué marca lo impide',
-        });
+        expect(blocks(wednesday('06:58')).slice(1)).toEqual([
+            {
+                title: 'Pide',
+                value: 'Salida a las 06:58',
+                note: 'Antes del regreso de comer, 14:06',
+            },
+            {
+                title: 'Si lo resuelves así',
+                value: 'No se puede aprobar',
+                note: 'La salida queda antes del regreso de comer',
+            },
+        ]);
         expect(
             blocks(wednesday(), {
                 s: false,

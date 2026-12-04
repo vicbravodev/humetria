@@ -290,8 +290,14 @@ it('lets RH reject only the mark that does not fit, and the rest keep waiting', 
 
     visit("{$url}/attendance/corrections")
         ->assertSee('La salida pedida (06:58) no cuadra con el resto del día')
-        ->assertScript('() => document.querySelector("#approve-correction").disabled', true)
-        ->click('button:has-text("Rechazar solo la salida")')
+        ->assertSee('Salida a las 06:58')
+        ->assertSee('Antes del regreso de comer, 14:06')
+        ->assertSee('La salida queda antes del regreso de comer')
+        ->assertSeeIn('#correction-detail ul > li:last-child', 'No cuadra')
+        // Nothing to approve while it does not fit: the foot offers rejecting that mark alone, or the whole day.
+        ->assertMissing('#approve-correction')
+        ->assertSeeIn('#reject-correction', 'Rechazar todo')
+        ->click('#reject-alone')
         ->waitForText('Nota para Ana')
         ->fill('note', 'La salida fue a las 6:58 de la tarde: 18:58.')
         ->click('[role="dialog"] button[type="submit"]')

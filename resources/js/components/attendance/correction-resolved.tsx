@@ -4,7 +4,7 @@ import Notice from '@/components/humetria/notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { resolvedText } from '@/lib/attendance/correction-blocks';
+import { resolvedText } from '@/lib/attendance/correction-resolved-text';
 import { correctionsQuery } from '@/lib/attendance/corrections';
 import { index } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';

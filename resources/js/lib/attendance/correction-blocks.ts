@@ -1,3 +1,4 @@
+import { clashOf } from '@/lib/attendance/correction-clash';
 import {
     clock,
     minutesOf,
@@ -10,17 +11,9 @@ import { firstName } from '@/lib/attendance/punch-view';
 import { dayTitle, duration } from '@/lib/attendance/week-text';
 import type { CorrectionDetail, CorrectionItem, CorrectionRow } from '@/types';
 
-/** The words of a person's day of corrections: its title, the three blocks that say it at a glance, and how it ended. */
+/** The words of a person's day of corrections: its title, the three blocks that say it at a glance, as it waits. */
 
 export type CorrectionBlock = { title: string; value: string; note: string };
-
-export type ResolvedText = {
-    title: string;
-    badge: string;
-    summary: string;
-    note: string | null;
-    who: string | null;
-};
 
 /** «16:30» of the server's local «Y-m-d H:i». */
 export const clockOf = (local: string): string => local.split(' ')[1] ?? '';
@@ -31,7 +24,7 @@ export function dayName(date: string): string {
 }
 
 /** «4 de diciembre a las 09:24», of «Y-m-d H:i». */
-function moment(local: string): string {
+export function moment(local: string): string {
     const date = dayTitle(local.split(' ')[0] ?? '')
         .split(' ')
         .slice(1)
@@ -47,7 +40,7 @@ export function list(parts: readonly string[]): string {
         : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1) ?? ''}`;
 }
 
-const lower = (type: string): string => markName(type).toLowerCase();
+export const lower = (type: string): string => markName(type).toLowerCase();
 
 /** «Víctor pide corregir su miércoles 2 · 4 marcas». */
 export function requestTitle(row: CorrectionRow): string {
@@ -122,6 +115,25 @@ const find = (
     return item === undefined ? null : clockOf(item.requestedAt);
 };
 
+/** The one mark that does not fit and where it falls; null with none, or when the record cannot say where. */
+function clashed(detail: CorrectionDetail, verdict: Verdict) {
+    const culprit = verdict.problem?.culprit ?? null;
+    const clash = culprit === null ? null : clashOf(detail, culprit);
+
+    return culprit === null || clash === null ? null : { culprit, ...clash };
+}
+
+function clashAsks({
+    culprit,
+    asks,
+}: NonNullable<ReturnType<typeof clashed>>): CorrectionBlock {
+    return {
+        title: 'Pide',
+        value: `${markName(culprit.type)} a las ${clockOf(culprit.requestedAt)}`,
+        note: asks,
+    };
+}
+
 function asksBlock(detail: CorrectionDetail): CorrectionBlock {
     const title = 'Pide';
     const { items } = detail;
@@ -192,7 +204,9 @@ function resultBlock(
         return {
             title,
             value: 'No se puede aprobar',
-            note: 'Mira abajo qué marca lo impide',
+            note:
+                clashed(detail, verdict)?.result ??
+                'Mira abajo qué marca lo impide',
         };
     }
 
@@ -210,9 +224,11 @@ export function correctionBlocks(
     detail: CorrectionDetail,
     verdict: Verdict,
 ): CorrectionBlock[] {
+    const clash = clashed(detail, verdict);
+
     return [
         recordBlock(detail),
-        asksBlock(detail),
+        clash === null ? asksBlock(detail) : clashAsks(clash),
         resultBlock(detail, verdict),
     ];
 }
@@ -220,79 +236,4 @@ export function correctionBlocks(
 /** «El miércoles 2, antes y después en la misma escala». */
 export function compareTitle(date: string): string {
     return `El ${dayName(date)}, antes y después en la misma escala`;
-}
-
-const BADGES = {
-    pending: 'Pendiente',
-    approved: 'Aprobada',
-    partial: 'Aprobada en parte',
-    rejected: 'Rechazada',
-} as const;
-
-const ACTORS = {
-    pending: 'Resolvió',
-    approved: 'Aprobó',
-    partial: 'Resolvió',
-    rejected: 'Rechazó',
-} as const;
-
-const asked = (item: CorrectionItem): string =>
-    `${lower(item.type)} ${clockOf(item.requestedAt)}`;
-
-const refused = (item: CorrectionItem): string =>
-    item.previousAt === null
-        ? `${asked(item)}; no se agregó`
-        : `${asked(item)}; sigue la registrada, ${clockOf(item.previousAt)}`;
-
-function summaryOf(detail: CorrectionDetail): string {
-    const approved = detail.items.filter((item) => item.status === 'approved');
-    const rejected = detail.items.filter((item) => item.status === 'rejected');
-
-    if (detail.status !== 'approved') {
-        return [
-            ...(approved.length === 0
-                ? []
-                : [`Aprobada: ${list(approved.map(asked))}.`]),
-            ...rejected.map((item) => `Rechazada: ${refused(item)}.`),
-        ].join(' ');
-    }
-
-    const times = list(approved.map((item) => clockOf(item.requestedAt)));
-    const count =
-        approved.length === 1
-            ? '1 marca corregida'
-            : `${approved.length} marcas corregidas`;
-    const record = recordMarks(detail);
-    const total =
-        daySpan(record) === null
-            ? ''
-            : ` El día queda en ${duration(workedMinutes(record))}.`;
-
-    return `${count}: ${times}.${total}`;
-}
-
-function whoResolved(detail: CorrectionDetail): string | null {
-    if (detail.resolvedBy === null || detail.resolvedAt === null) {
-        return null;
-    }
-
-    const once =
-        detail.oneNotice && detail.items.length > 1
-            ? ' Se envió un solo aviso.'
-            : '';
-
-    return `${ACTORS[detail.status]} ${detail.resolvedBy}, ${moment(detail.resolvedAt)}.${once}`;
-}
-
-/** How a resolved day ended. */
-export function resolvedText(detail: CorrectionDetail): ResolvedText {
-    const name = dayName(detail.day);
-
-    return {
-        title: `${name.charAt(0).toUpperCase()}${name.slice(1)} · resuelto`,
-        badge: BADGES[detail.status],
-        summary: summaryOf(detail),
-        note: detail.items.find((item) => item.note !== null)?.note ?? null,
-        who: whoResolved(detail),
-    };
 }

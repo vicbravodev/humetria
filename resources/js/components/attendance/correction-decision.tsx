@@ -4,6 +4,7 @@ import { useState } from 'react';
 import CorrectionRejectDialog from '@/components/attendance/correction-reject-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { rejectAloneLabel } from '@/lib/attendance/correction-clash';
 import {
     decisionLabels,
     decisionsOf,
@@ -32,6 +33,8 @@ export default function CorrectionDecision({
     const [rejecting, setRejecting] = useState<typeof chosen | null>(null);
     const total = detail.items.length;
     const labels = decisionLabels(total, verdict.approved);
+    // The one mark that does not fit: rejecting it alone is the way on, and the rest keep waiting.
+    const alone = verdict.problem?.culprit ?? null;
     const send = () => {
         if (verdict.approved < total) {
             setRejecting(chosen);
@@ -64,16 +67,28 @@ export default function CorrectionDecision({
                         {labels.reject}
                     </Button>
                 )}
-                <Button
-                    id="approve-correction"
-                    type="button"
-                    loading={form.processing}
-                    disabled={verdict.problem !== null}
-                    onClick={send}
-                >
-                    <Check aria-hidden />
-                    {labels.confirm}
-                </Button>
+                {alone === null ? (
+                    <Button
+                        id="approve-correction"
+                        type="button"
+                        loading={form.processing}
+                        disabled={verdict.problem !== null}
+                        onClick={send}
+                    >
+                        <Check aria-hidden />
+                        {labels.confirm}
+                    </Button>
+                ) : (
+                    <Button
+                        id="reject-alone"
+                        type="button"
+                        onClick={() =>
+                            setRejecting([{ id: alone.id, approve: false }])
+                        }
+                    >
+                        {rejectAloneLabel(alone.type)}
+                    </Button>
+                )}
             </div>
             <CorrectionRejectDialog
                 detail={detail}

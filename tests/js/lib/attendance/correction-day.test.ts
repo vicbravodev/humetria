@@ -8,6 +8,7 @@ import {
     judge,
     minutesOf,
 } from '@/lib/attendance/correction-day';
+import { clashOf } from '@/lib/attendance/correction-clash';
 import { item, wednesday } from './correction-fixture';
 
 describe('minutesOf', () => {
@@ -191,5 +192,35 @@ describe('what is sent', () => {
             description:
                 'Lo rechazado queda como está en su registro. Víctor verá tu nota en «Mi semana» y podrá pedirla de nuevo.',
         });
+    });
+});
+
+describe('clashOf', () => {
+    it('says before which mark the one that does not fit falls', () => {
+        const detail = wednesday('06:58');
+        const { culprit } = judge(detail, approveAll(detail)).problem ?? {};
+
+        expect(culprit && clashOf(detail, culprit)).toEqual({
+            asks: 'Antes del regreso de comer, 14:06',
+            result: 'La salida queda antes del regreso de comer',
+        });
+    });
+
+    it('says after which mark it falls when it is too late', () => {
+        const detail = wednesday();
+        const late = item('s', 'start', '00:36 13:30');
+        const moved = { ...detail, items: [late, ...detail.items.slice(1)] };
+
+        expect(clashOf(moved, late)).toEqual({
+            asks: 'Después de la salida a comer, 12:58',
+            result: 'La entrada queda después de la salida a comer',
+        });
+    });
+
+    it('says nothing of a mark that is added: the record gives it no neighbours', () => {
+        const detail = wednesday('06:58');
+        const added = item('e', 'end', '06:58');
+
+        expect(clashOf(detail, added)).toBeNull();
     });
 });

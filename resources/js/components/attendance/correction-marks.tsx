@@ -6,10 +6,13 @@ import type { CorrectionDetail } from '@/types';
 export default function CorrectionMarks({
     detail,
     approvals,
+    misfit,
     onChange,
 }: {
     detail: CorrectionDetail;
     approvals: Approvals;
+    /** The request whose mark does not fit with the rest; null with none. */
+    misfit: string | null;
     onChange: ((approvals: Approvals) => void) | null;
 }) {
     return (
@@ -34,6 +37,7 @@ export default function CorrectionMarks({
                     <CorrectionMarkRow
                         key={item.id}
                         item={item}
+                        misfit={item.id === misfit}
                         approved={approvals[item.id] === true}
                         onChange={
                             onChange === null

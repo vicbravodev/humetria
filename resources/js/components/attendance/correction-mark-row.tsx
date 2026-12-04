@@ -6,10 +6,12 @@ import type { CorrectionItem } from '@/types';
 /** One mark asked: its name, the time it has, the time asked and, for whoever resolves, approve or reject. */
 export default function CorrectionMarkRow({
     item,
+    misfit,
     approved,
     onChange,
 }: {
     item: CorrectionItem;
+    misfit: boolean;
     approved: boolean;
     onChange: ((approved: boolean) => void) | null;
 }) {
@@ -30,6 +32,11 @@ export default function CorrectionMarkRow({
                         : `${clockOf(item.previousAt)} → `}
                 </span>
                 {clockOf(item.requestedAt)}
+                {misfit && (
+                    <span className="block text-caption text-warning-foreground">
+                        No cuadra
+                    </span>
+                )}
             </span>
             {onChange !== null && (
                 <div className="col-span-2 @2xl:col-span-1">
