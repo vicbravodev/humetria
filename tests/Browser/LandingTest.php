@@ -536,6 +536,13 @@ it('states its four promises right under the hero, never more anonymity nor a sm
     $page->assertDontSeeIn('[data-test=trust]', 'Grupos de 5 o más');
 });
 
+it('fits the header in a 320 px phone, on the landing and on a tool page', function (string $url): void {
+    resizeTo(visit($url, ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640)
+        ->assertScript('() => [...document.querySelectorAll("header *")].filter((part) => part.offsetParent !== null).every((part) => part.getBoundingClientRect().right <= window.innerWidth)', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript('() => [...document.querySelectorAll("header a, header button")].filter((target) => target.offsetParent !== null).every((target) => target.getBoundingClientRect().height >= 44)', true);
+})->with(['/', '/reclutamiento-y-seleccion']);
+
 it('only names NOM-035 next to NOM-037', function (): void {
     visitPage('landing', '/')
         ->assertScript('() => [...document.querySelectorAll("main section")].every((section) => !section.textContent.includes("NOM-035") || section.textContent.includes("NOM-037"))')
