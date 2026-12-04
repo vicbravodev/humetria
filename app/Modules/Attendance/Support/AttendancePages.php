@@ -13,7 +13,6 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
-use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\KioskDevice;
@@ -76,11 +75,8 @@ final readonly class AttendancePages
             'at_risk' => $atRisk,
             default => array_keys($states, $view, true),
         }, search: $search), self::PER_PAGE);
-        // Who of the page has an agreed schedule: without one they are held to 8 h a day with no rest day. One query.
-        $scheduled = array_flip(AttendanceSchedule::query()
-            ->among('employee_id', array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())))
-            ->startedBy($period->end()->toDateString())
-            ->get(['employee_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id)->all());
+        // The schedules of the page's people: without one in the week they are held to 8 h a day with no rest day. One query.
+        $schedules = ScheduleTimeline::of(array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())));
 
         return [
             'week' => [
@@ -121,7 +117,8 @@ final readonly class AttendancePages
                 'flags' => array_map(fn (OverLimit $flag): string => $flag->value, $summaries[$person->id]->flags ?? []),
                 'status' => $states[$person->id] ?? WeekStatus::Pending->value,
                 'atRisk' => in_array($person->id, $atRisk, true),
-                'hasSchedule' => isset($scheduled[$person->id]),
+                'hasSchedule' => $schedules->on($person->id, $period->end()) !== null,
+                'scheduleStartsOn' => $schedules->startsAfter($person->id, $period->end()),
                 'days' => $this->ribbon($worked[$person->id] ?? [], $summaries[$person->id]->overtimeByDay ?? [], $period),
                 'absentDays' => array_keys($away[$person->id] ?? []),
                 'active' => $person->active,

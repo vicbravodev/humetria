@@ -88,6 +88,8 @@ export type PersonSchedule = {
     validFrom: string | null;
     remote: boolean;
     real: { start: number | null; end: number | null; days: number }[];
+    /** With none in effect the week shown, when their first starts if it is already there. */
+    startsOn: string | null;
 };
 
 /** The badge in use for the center's tablet (criterio 5.5): since when, whether the PIN was chosen, its lock; never its code. */

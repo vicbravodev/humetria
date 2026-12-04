@@ -85,6 +85,8 @@ final readonly class PersonPages
                 // A schedule in force since always has no date worth saying.
                 'validFrom' => $agreed === null || $agreed->valid_from->toDateString() === AttendanceSchedule::SINCE_ALWAYS ? null : $agreed->valid_from->toDateString(),
                 'remote' => $agreed?->work_mode->value === 'remote',
+                // None in effect that week, but one starts later: not a person without a schedule.
+                'startsOn' => $schedules->startsAfter($person->id, $period->end()),
                 'real' => $recent['real'],
             ],
             'device' => ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) > 0,

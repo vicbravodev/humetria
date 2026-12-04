@@ -4,6 +4,7 @@ import {
     flagLabel,
     hoursSplit,
     rowHours,
+    scheduleSearch,
     hoursText,
     overviewQuery,
     overviewRibbon,
@@ -194,5 +195,16 @@ describe('rowHours', () => {
             total: '8 h',
             extra: null,
         });
+    });
+});
+
+describe('scheduleSearch', () => {
+    it('looks among the unscheduled only for whoever has no schedule at all', () => {
+        expect(scheduleSearch({ name: 'Ana', scheduleStartsOn: null })).toEqual(
+            { q: 'Ana', status: 'unscheduled' },
+        );
+        expect(
+            scheduleSearch({ name: 'Ana', scheduleStartsOn: '2026-12-04' }),
+        ).toEqual({ q: 'Ana' });
     });
 });

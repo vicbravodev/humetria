@@ -501,6 +501,15 @@ describe('the requests and the schedule', function (): void {
             ->where('corrections.data.0.askedAt', '2026-11-08'));
     });
 
+    it('says when the schedule starts, seen from a week before it', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        // Ana's only schedule starts on 1 October.
+        $this->get(personUrl(['week' => '2026-09-14']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('schedule.days', null)->where('schedule.startsOn', '2026-10-01'));
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('schedule.startsOn', null));
+    });
+
     it('sets the agreed schedule beside what the person did on average in the last four weeks', function (): void {
         foreach (['2026-10-12', '2026-10-19', '2026-10-26', '2026-11-02'] as $index => $monday) {
             personMark($this->ana, MarkType::Start, "{$monday} 08:0{$index}");

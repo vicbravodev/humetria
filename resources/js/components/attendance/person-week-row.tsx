@@ -1,14 +1,16 @@
 import { Link } from '@inertiajs/react';
+import PersonWeekAnswer from '@/components/attendance/person-week-answer';
 import PersonWeekNotes from '@/components/attendance/person-week-notes';
-import ResolveDisputeSheet from '@/components/attendance/resolve-dispute-sheet';
 import Initials from '@/components/humetria/initials';
 import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import WeekRibbon from '@/components/humetria/week-ribbon';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { overviewRibbon, rowHours, weekBadge } from '@/lib/attendance/overview';
+import {
+    overviewRibbon,
+    rowHours,
+    scheduleSearch,
+} from '@/lib/attendance/overview';
 import { show } from '@/routes/tenant/attendance/people';
 import { index as schedules } from '@/routes/tenant/attendance/schedules';
 import type { OverviewPerson } from '@/types';
@@ -31,10 +33,9 @@ export default function PersonWeekRow({
     weekStart: string;
 }) {
     const tenantSlug = useTenantSlug();
-    const badge = weekBadge(person.status, over);
     const hours = rowHours(person, over);
     const toSchedule = schedules(tenantSlug, {
-        query: { status: 'unscheduled', q: person.name },
+        query: scheduleSearch(person),
     });
 
     return (
@@ -89,22 +90,12 @@ export default function PersonWeekRow({
                 />
             </TableCell>
             <TableCell>
-                <div className="flex flex-col items-start gap-2">
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                    {canManage &&
-                        person.status === 'disputed' &&
-                        person.dispute !== null && (
-                            <ResolveDisputeSheet
-                                name={person.name}
-                                dispute={person.dispute}
-                            />
-                        )}
-                    {!person.hasSchedule && person.status !== 'disputed' && (
-                        <Button asChild size="sm" variant="outline">
-                            <Link href={toSchedule}>Fijar horario</Link>
-                        </Button>
-                    )}
-                </div>
+                <PersonWeekAnswer
+                    person={person}
+                    over={over}
+                    canManage={canManage}
+                    scheduleHref={toSchedule.url}
+                />
             </TableCell>
         </TableRow>
     );

@@ -23,6 +23,9 @@ const SHORT_MONTHS = [
     'dic',
 ];
 
+/** «9 nov». */
+export const dayMonth = (date: string): string => shortDate(date, false);
+
 /** «9 nov 2026», with the year only when asked. */
 function shortDate(date: string, year: boolean): string {
     const at = parts(date);

@@ -5,6 +5,7 @@
 
 import type { WeekRequest } from '@/lib/attendance/correction';
 import { clock } from '@/lib/attendance/day-track';
+import { dayMonth } from '@/lib/attendance/week-fold';
 import { dayTitle, duration } from '@/lib/attendance/week-text';
 import type { PersonDay, PersonSchedule, PersonWeekLine } from '@/types';
 
@@ -144,12 +145,37 @@ export function scheduleRows(schedule: PersonSchedule): {
     });
 }
 
+/** Of a week before the person's first schedule, when one is already there. */
+export const startsText = (date: string): string =>
+    `Su horario empieza el ${dayMonth(date)}`;
+
+/** The way to the person's schedule: to fix one only when they have none at all. */
+export function scheduleAction(
+    schedule: Pick<PersonSchedule, 'days' | 'startsOn'>,
+    canManage: boolean,
+): string {
+    if (!canManage) {
+        return 'Ver en Horarios';
+    }
+
+    if (schedule.startsOn !== null) {
+        return 'Ver horario';
+    }
+
+    return schedule.days === null ? 'Fijar horario' : 'Cambiar horario';
+}
+
 /** Since when the agreed schedule applies (none said for one since always), and whether it is remote. */
 export function scheduleCaption(
-    schedule: Pick<PersonSchedule, 'days' | 'validFrom' | 'remote'>,
+    schedule: Pick<
+        PersonSchedule,
+        'days' | 'validFrom' | 'remote' | 'startsOn'
+    >,
 ): string {
     if (schedule.days === null) {
-        return 'Sin horario pactado.';
+        return schedule.startsOn === null
+            ? 'Sin horario pactado.'
+            : `${startsText(schedule.startsOn)}.`;
     }
 
     const since =

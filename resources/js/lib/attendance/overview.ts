@@ -90,6 +90,16 @@ export function rowHours(
         : hoursSplit(ordinaryMinutes, overtimeMinutes, restDayMinutes);
 }
 
+/** The search of a person in Horarios: among the unscheduled, unless theirs is already there to start. */
+export function scheduleSearch(person: {
+    name: string;
+    scheduleStartsOn: string | null;
+}): { q: string; status?: 'unscheduled' } {
+    return person.scheduleStartsOn === null
+        ? { q: person.name, status: 'unscheduled' }
+        : { q: person.name };
+}
+
 export type WeekBadge = {
     label: string;
     variant: 'success' | 'destructive' | 'warning' | 'secondary';

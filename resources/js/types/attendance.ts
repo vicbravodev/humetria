@@ -37,6 +37,8 @@ export type OverviewPerson = {
     atRisk: boolean;
     /** Without an agreed schedule they are held to 8 h a day with no rest day, until RH sets one. */
     hasSchedule: boolean;
+    /** Without one in the week, when their first starts if it is already there. */
+    scheduleStartsOn: string | null;
     /** Minutes worked each day, Monday to Sunday, and of them the overtime: what the week ribbon draws. */
     days: { worked: number; overtime: number }[];
     /** The days of the week they were away with vacations or a leave (0 Monday to 6 Sunday): not days they missed. */

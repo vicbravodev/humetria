@@ -117,21 +117,21 @@ describe('the summary', function (): void {
             ->where('people.per_page', 25)
             ->where('people.data.0', [
                 'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte',
-                'ordinaryMinutes' => 480, 'overtimeMinutes' => 120, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'confirmed', 'atRisk' => false, 'hasSchedule' => false,
+                'ordinaryMinutes' => 480, 'overtimeMinutes' => 120, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'confirmed', 'atRisk' => false, 'hasSchedule' => false, 'scheduleStartsOn' => null,
                 'days' => [['worked' => 0, 'overtime' => 0], ['worked' => 600, 'overtime' => 120], ...array_fill(0, 5, ['worked' => 0, 'overtime' => 0])],
                 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
             ->where('people.data.1.status', 'disputed')
             ->where('people.data.2', [
                 'id' => $this->carla->id, 'name' => 'Carla Ruiz', 'jobTitle' => 'Analista', 'center' => 'Oficinas',
-                'ordinaryMinutes' => 480, 'overtimeMinutes' => 300, 'restDayMinutes' => 0, 'flags' => ['day_over_12_hours', 'daily_overtime_over_4'], 'status' => 'pending', 'atRisk' => true, 'hasSchedule' => false,
+                'ordinaryMinutes' => 480, 'overtimeMinutes' => 300, 'restDayMinutes' => 0, 'flags' => ['day_over_12_hours', 'daily_overtime_over_4'], 'status' => 'pending', 'atRisk' => true, 'hasSchedule' => false, 'scheduleStartsOn' => null,
                 'days' => [['worked' => 0, 'overtime' => 0], ['worked' => 780, 'overtime' => 300], ...array_fill(0, 5, ['worked' => 0, 'overtime' => 0])],
                 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
             // Dan has no marks and a week still pending.
             ->where('people.data.3', [
                 'id' => $this->dan->id, 'name' => 'Dan Soto', 'jobTitle' => 'Contador', 'center' => 'Oficinas',
-                'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'pending', 'atRisk' => false, 'hasSchedule' => true,
+                'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'pending', 'atRisk' => false, 'hasSchedule' => true, 'scheduleStartsOn' => null,
                 'days' => array_fill(0, 7, ['worked' => 0, 'overtime' => 0]), 'absentDays' => [], 'active' => true, 'dispute' => null,
             ])
             ->where('hasCenters', true)
@@ -338,6 +338,20 @@ describe('the summary', function (): void {
         $this->expectsDatabaseQueryCount(OVERVIEW_QUERIES + LAST_CLOSED_QUERIES);
         $this->get(route('tenant.attendance.index', 'acme'))->assertOk();
     })->with(['a few' => [0], 'many more' => [30]]);
+});
+
+describe('a schedule that starts after the week shown', function (): void {
+    it('says when it starts instead of that the person has none', function (): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'valid_from' => '2026-11-16']);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'valid_from' => '2026-11-09']);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl(['q' => 'Ana']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.hasSchedule', false)->where('people.data.0.scheduleStartsOn', '2026-11-09'));
+        // The week it starts in is a week with it.
+        $this->get(overviewUrl(['q' => 'Ana', 'week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.hasSchedule', true)->where('people.data.0.scheduleStartsOn', null));
+    });
 });
 
 describe('a disputed week', function (): void {
