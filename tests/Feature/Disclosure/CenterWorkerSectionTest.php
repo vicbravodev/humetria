@@ -30,7 +30,9 @@ it('opens the page of the center of the person who comes from their start, while
 
     expect($section()?->key)->toBe('center')
         ->and($section()?->label)->toBe('Avisos y resultados de su centro')
-        ->and($section()?->href)->toBe(route('workers.center', [(string) $link->token(), $mine->id]));
+        ->and($section()?->href)->toBe(route('workers.center', [(string) $link->token(), $mine->id]))
+        // A page of the web, which the app opens outside itself.
+        ->and($section()?->external)->toBeTrue();
 
     $link->forceFill(['disabled_at' => now()])->save();
     expect($section())->toBeNull();

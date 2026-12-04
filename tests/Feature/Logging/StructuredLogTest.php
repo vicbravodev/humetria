@@ -99,7 +99,7 @@ it('redacts each sensitive key', function (string $key): void {
     // NOM-035 policy and disclosure: the link of the page and of a person, the words of the policy and the note of a paper acknowledgment.
     'page_url', 'worker_page_link', 'personal_link', 'acknowledgment_note', 'sections', 'policy_text',
     // Registro de jornada: the key of a person's linked device, and where they stood when they marked.
-    'credential_id', 'public_key', 'latitude', 'longitude',
+    'credential_id', 'public_key', 'publicKey', 'deviceKeyId', 'externalUrl', 'external_url', 'latitude', 'longitude',
     // Registro de jornada, marks made without a connection: the tickets a phone keeps.
     'tickets',
     // ...and what the Marcar page sends: the signed assertion, the position, the screen's code; and a stored token's hash.

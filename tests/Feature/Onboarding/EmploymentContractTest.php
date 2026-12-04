@@ -562,6 +562,16 @@ it('points a person without a key to create one, since the acknowledgement needs
         ->assertInertia(fn (Assert $page) => $page->where('contractSheet.hasKey', true)->etc());
 });
 
+it('points a person who only has the phone of the app to create a key: the portal cannot sign with the phone', function (): void {
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(payDay: 'Por quincena', payPlace: 'por transferencia'));
+    WorkerCredential::factory()->appPhone()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->person->id]);
+    enteredAs($this->person->id);
+    resolve(WorkerSessionStore::class)->prove();
+
+    $this->get(route('portal.onboarding.show', 'acme'))
+        ->assertInertia(fn (Assert $page) => $page->where('contractSheet.hasKey', false)->where('contractSheet.keyUrl', route('worker.key.show', 'acme'))->etc());
+});
+
 it('asks the person for the acknowledgement in their portal, by email in usted with their company', function (): void {
     Illuminate\Support\Facades\Notification::fake();
     $this->person->update(['email' => 'gerardo@example.com']);

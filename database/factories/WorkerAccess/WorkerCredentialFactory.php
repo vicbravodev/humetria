@@ -8,6 +8,7 @@ use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Database\Factories\Organization\EmployeeFactory;
 use Database\Factories\Tenancy\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * A key in use, of a key nobody holds.
@@ -35,5 +36,11 @@ final class WorkerCredentialFactory extends Factory
             'registered_via' => 'issued_link',
             'registered_at' => now(),
         ];
+    }
+
+    /** The key of the phone with the app: SPKI and an id of its own, never a WebAuthn one. */
+    public function appPhone(): self
+    {
+        return $this->state(['kind' => 'device', 'platform' => 'ios', 'credential_id' => 'device:'.Str::uuid()->toString()]);
     }
 }

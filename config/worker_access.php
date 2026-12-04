@@ -49,6 +49,13 @@ return [
     'max_keys' => (int) env('WORKER_ACCESS_MAX_KEYS', 1),
 
     /*
+    | The native app: the lowest version the server still answers (426 below it).
+    */
+    'app' => [
+        'min_version' => (string) env('WORKER_APP_MIN_VERSION', '1.0.0'),
+    ],
+
+    /*
     | Switches the installed app's service worker off in every phone (/me/{slug}/sw.js then answers a worker that deletes its
     | caches and unregisters, and the pages stop registering it). It never switches off the delivery of offline marks.
     */

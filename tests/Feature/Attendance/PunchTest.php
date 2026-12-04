@@ -337,6 +337,17 @@ describe('the page', function (): void {
             ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
     });
 
+    it('forgets who marked once the only key left is the phone of the app: the browser cannot sign with it', function (): void {
+        $session = punchSession();
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
+        workIn($this->tenant);
+        WorkerCredential::query()->where('employee_id', $this->ana->id)->update(['revoked_at' => now(), 'revoked_reason' => 'revoked_by_hr']);
+        WorkerCredential::factory()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+        $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
+    });
+
     it('remembers the person for the minutes of config/attendance.php (10 by default)', function (): void {
         expect(config('attendance.punch.remember_minutes'))->toBe(10);
         config(['attendance.punch.remember_minutes' => 1]);
