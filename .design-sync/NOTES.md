@@ -154,3 +154,25 @@
 - Publishing needs every sent file read in full. `bundle.js` (~4.35 MB): `split -b 460000`, `fold -w 400` each part, one reader
   subagent per part (a reader given several parts falls back to grep and does not read them whole); one more each for `bundle.css`,
   for `index.d.ts` + `_ds_sync.json` + the previews, and for the READMEs and guidelines.
+
+## Preparada 2026-12-03 (rama asistencia-ui-ux-review, con main hasta #246; SIN publicar)
+
+- `/design-sync` no se puede invocar desde un agente (la skill es solo para el usuario): esta vez se dejaron listas las vistas
+  previas y el dueño corre `/design-sync` él mismo. Nada se construyó, renderizó ni publicó.
+- Piezas desde la versión 14 (`c7a1de84b`): nuevas con preview escrita `SettingOverride` (heredada, propia, bloqueada, solo
+  lectura), `SlashAddress` (caja angosta: corta solo tras una diagonal) y `PosterCompany` (lee `brand` de la página: cada
+  celda lo pone antes, como `CompanyMark`; el logo es un SVG inventado en línea). `WeekRibbonBar` es la barra de un día de
+  `WeekRibbon` y va en la tarjeta del piso a propósito (su preview es la de `WeekRibbon`).
+- Cambiadas, con celda nueva: `StackedTable` (`CardsBelowXl`, `below="xl"`: tarjetas hasta 1280 px, así que la captura de
+  escritorio sí las muestra), `FileDropZone` (`look="outline"` junto al principal), `PrintButton` (`href`: abre el documento
+  impreso). Cambiadas que sus previews ya muestran sin tocarlas: `InputOTP` (casillas separadas con `gap-2`), `FormDialog` y
+  `FormSheet` (no cierran si el servidor rechaza con aviso: `@/lib/flash-toast` entra al bundle), `ConfirmDialog` (regresa el
+  foco), `DialogFooter` (`max-sm:-bottom-6`), `SwitchField` (`onCheckedChange`), `PosterQr` (usa `SlashAddress`), `WeekRibbon`.
+- Props compartidas nuevas de main: `filmsUrl` (ningún marco la lee), `conversations` y `conversationNotices` (opcionales;
+  `useConversationsUnread` lee `deferredProps?.…`, que el shim deja `undefined`: el menú no muestra la entrada). No hizo falta
+  tocar los marcos ni el snippet de `conventions.md`. `FRAMES` no cambió de ruta.
+- La versión viva (`1796230402-f013`, solo el dueño la lee) trae piezas que no están en el código: `CampaignCard`, `Cover`,
+  `EncuestaEscritorio`, `EncuestaMovil`, `Field`, `Icon`, `PanelRH`, `Progress`, `RadioGroup`, `ReportHeader`, `RiskScale`,
+  `SurveyQuestion`, `SurveyShell`, `Tabs`, `Toast`, además de `project/decisiones.md`, `design-system.json`, `tokens-shadcn.md`
+  y los README de `assets/`. Antes de publicar, confirmar con el dueño que la sincronización las conserva (modo patch) o que
+  se pueden ir.
