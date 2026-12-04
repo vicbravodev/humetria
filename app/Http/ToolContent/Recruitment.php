@@ -137,9 +137,9 @@ final class Recruitment
                         'Recordatorio al candidato la víspera',
                         'El jefe que contrata califica desde su portal',
                     ],
-                    'shot' => 'recruitment-03-pipeline',
-                    'alt' => 'Los candidatos de una vacante por etapa, con la entrevista con RH y con el área',
-                    'caption' => 'Las etapas de la vacante, con sus dos entrevistas',
+                    'shot' => 'recruitment-05-scorecard',
+                    'alt' => 'La calificación de una entrevista con su kit',
+                    'caption' => 'La calificación de una entrevista con su kit',
                 ],
                 [
                     'kicker' => 'IA de apoyo',

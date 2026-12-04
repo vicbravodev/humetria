@@ -70,6 +70,16 @@ it('links Reclutamiento and Ingreso de personal to each other: a hire from outsi
         ->and(array_column(ToolPages::page('onboarding')['related'], 'key'))->toContain('recruitment');
 });
 
+it('shows the structured interview of Reclutamiento with a real scorecard of the demo', function (): void {
+    $interview = collect(ToolPages::page('recruitment')['features'])->firstWhere('kicker', 'Entrevista estructurada');
+
+    expect($interview)->toMatchArray([
+        'shot' => 'recruitment-05-scorecard',
+        'alt' => 'La calificación de una entrevista con su kit',
+        'caption' => 'La calificación de una entrevista con su kit',
+    ]);
+});
+
 it('says Gastos y viáticos moves no money and that the SAT informs without blocking', function (): void {
     $faqs = array_column(ToolPages::page('expenses')['faqs'], 'answer');
 
