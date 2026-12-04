@@ -33,7 +33,7 @@ final readonly class AttendanceReader implements ComplianceReader
             $setup->policyReviewed ? null : 'Aún no revisas la política del registro de jornada.',
             $setup->centersWithoutZones === 0 ? null : trans_choice('{1} :count centro no tiene zona para marcar|[2,*] :count centros no tienen zona para marcar', $setup->centersWithoutZones).'.',
             $setup->unscheduled === 0 ? null : trans_choice('{1} :count persona no tiene horario|[2,*] :count personas no tienen horario', $setup->unscheduled).'.',
-            $setup->pendingCorrections === 0 ? null : 'Hay '.trans_choice('{1} :count solicitud|[2,*] :count solicitudes', $setup->pendingCorrections).' de corrección por atender.',
+            $setup->pendingCorrections === 0 ? null : 'Hay '.trans_choice('{1} :count corrección de día|[2,*] :count correcciones de día', $setup->pendingCorrections).' por atender.',
             $setup->disputedWeeks === 0 ? null : 'Hay '.trans_choice('{1} :count semana objetada|[2,*] :count semanas objetadas', $setup->disputedWeeks).' por resolver.',
             $setup->offlineNeedsReview === 0 ? null : 'Hay '.trans_choice('{1} :count marca sin conexión|[2,*] :count marcas sin conexión', $setup->offlineNeedsReview).' por verificar con banderas o con más de '.config()->integer('attendance.offline.review_age_days').' días.',
             $setup->overLimits === 0 ? null : 'La semana pasada '.trans_choice('{1} :count persona rebasó|[2,*] :count personas rebasaron', $setup->overLimits).' un tope de los arts. 66 y 68.',

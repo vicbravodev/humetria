@@ -60,7 +60,7 @@ it('brings a pending correction: the day of the mark in the person\'s center, wh
 
     expect($this->source->items($this->hr, 10))->toEqual([new PendingItem(
         'attendance',
-        'Corrección de marca del 2 nov',
+        'Corrección del 2 nov · 1 marca',
         'Ana Solís',
         'Planta Apodaca',
         '2026-11-03',
@@ -68,6 +68,20 @@ it('brings a pending correction: the day of the mark in the person\'s center, wh
         "/admin/acme/attendance/corrections?status=pending&request={$request->id}",
         'Revisar',
     )])->and($this->source->count($this->hr))->toBe(1);
+});
+
+it('brings the corrections of one day of a person as one row, with how many marks, that of the one waiting longest', function (): void {
+    $first = correctionOf($this->ana, ['proposed_at' => '2026-11-02 15:00:00', 'day' => '2026-11-02', 'created_at' => '2026-11-03 18:00:00']);
+    foreach (['2026-11-02 19:00:00', '2026-11-03 01:00:00', '2026-11-03 07:00:00'] as $at) {
+        correctionOf($this->ana, ['proposed_at' => $at, 'day' => '2026-11-02', 'created_at' => '2026-11-04 03:00:00']);
+    }
+    correctionOf($this->ana, ['proposed_at' => '2026-11-03 18:00:00', 'day' => '2026-11-03', 'created_at' => '2026-11-04 04:00:00']);
+
+    $items = $this->source->items($this->hr, 10);
+
+    expect($this->source->count($this->hr))->toBe(2)
+        ->and(array_map(fn (PendingItem $item): string => $item->title, $items))->toBe(['Corrección del 2 nov · 4 marcas', 'Corrección del 3 nov · 1 marca'])
+        ->and($items[0]->href)->toBe("/admin/acme/attendance/corrections?status=pending&request={$first->id}");
 });
 
 it('brings a mark made without a connection that nobody reviewed, opened in its queue, not a reviewed nor a rejected one', function (): void {
@@ -91,7 +105,8 @@ it('hands the one that has waited longest first, of both kinds, up to the limit,
     offlineMarkOf($this->ana, '2026-11-03 18:00:00');
     correctionOf($this->ana, ['created_at' => '2026-11-01 18:00:00']);
     offlineMarkOf($this->ana, '2026-11-02 18:00:00');
-    correctionOf($this->ana, ['created_at' => '2026-11-04 17:00:00']);
+    // Of another day: two requests of one day are one row.
+    correctionOf($this->ana, ['created_at' => '2026-11-04 17:00:00', 'proposed_at' => '2026-11-02 18:00:00']);
 
     $since = fn (int $limit): array => array_map(fn (PendingItem $item): string => $item->since, $this->source->items($this->hr, $limit));
 
@@ -133,7 +148,7 @@ it('reads its rows in the same queries whatever their number', function (): void
     $this->source->appliesTo($this->hr);
 
     // The corrections, the marks, the people and their areas, the work centers, their zones, the company's zone and its slug.
-    $this->expectsDatabaseQueryCount(8);
+    $this->expectsDatabaseQueryCount(7);
     expect($this->source->items($this->hr, 10))->toHaveCount(6);
 });
 

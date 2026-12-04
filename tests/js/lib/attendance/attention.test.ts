@@ -85,7 +85,7 @@ describe('attentionItems: what asks for RH', () => {
         });
 
         expect(items[0]).toMatchObject({
-            title: '2 correcciones por resolver',
+            title: '2 correcciones de día por resolver',
             action: 'Revisar correcciones',
             href: '/admin/acme/attendance/corrections',
         });
@@ -127,7 +127,7 @@ describe('attentionItems: wording', () => {
         });
 
         expect(items.map((item) => item.title)).toEqual([
-            '1 corrección por resolver',
+            '1 corrección de día por resolver',
             '1 persona objetó su semana',
             '1 persona cerca o por encima de un tope legal',
             '1 persona no ha confirmado su semana',

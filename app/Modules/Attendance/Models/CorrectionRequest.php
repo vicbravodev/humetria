@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $mark_id
  * @property MarkType $type
  * @property CarbonImmutable $proposed_at
+ * @property-read int $marks how many requests wait that day: only in a row of CorrectionDays::waiting()
  * @property CarbonImmutable|null $day the day of the shift it belongs to; none in a row written before it was kept
  * @property string $reason
  * @property string|null $credential_id

@@ -63,8 +63,8 @@ export function attentionItems(
             ? {
                   key: 'corrections',
                   tone: 'alert',
-                  title: `${plural(input.pendingCorrections, 'corrección', 'correcciones')} por resolver`,
-                  text: 'Esperan una decisión tuya: aprueba o rechaza cada una.',
+                  title: `${plural(input.pendingCorrections, 'corrección de día', 'correcciones de día')} por resolver`,
+                  text: 'Esperan una decisión tuya: cada una trae las marcas de un día.',
                   action: 'Revisar correcciones',
                   href: corrections(tenantSlug).url,
               }
