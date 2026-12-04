@@ -69,7 +69,7 @@ final class Recruitment
             'guideLink' => false,
             'pick' => [
                 'title' => '¿Qué pasa con los datos de quien no contratas?',
-                'lead' => 'Cada candidato tiene fecha de salida. Los plazos son de tu empresa; estos son los que trae por omisión.',
+                'lead' => 'Cada candidato tiene fecha de salida. Tu empresa fija el plazo de conservación y el de la bolsa de talento; estos son los que trae por omisión. El bloqueo dura 30 días fijos.',
                 'question' => 'Momento',
                 'options' => [
                     [
@@ -236,7 +236,7 @@ final class Recruitment
                 ],
                 [
                     'question' => '¿Cuánto tiempo guardo los datos de un candidato?',
-                    'answer' => 'Lo fija tu empresa en su aviso. Por omisión, 6 meses después de su proceso y 30 días bloqueado; luego se borra. Bloquear antes de suprimir lo pide la LFPDPPP (art. 10).',
+                    'answer' => 'El plazo de conservación lo fija tu empresa en su aviso; por omisión, 6 meses después de su proceso. Siguen 30 días fijos de bloqueo y luego se borran. Bloquear antes de suprimir lo pide la LFPDPPP (art. 10).',
                 ],
                 [
                     'question' => '¿El candidato necesita crear una cuenta?',

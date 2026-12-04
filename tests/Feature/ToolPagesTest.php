@@ -381,3 +381,12 @@ it('does not promise server time for marks made without connection', function ()
     expect($text)->not->toContain('El reloj del teléfono no cuenta')->not->toContain('nadie adelanta')
         ->toContain('por verificar');
 });
+
+it('says which candidate data periods the company sets, and that the thirty day block is fixed', function (): void {
+    $recruitment = ToolPages::page('recruitment');
+    $answer = collect($recruitment['faqs'])->firstWhere('question', '¿Cuánto tiempo guardo los datos de un candidato?')['answer'];
+
+    // docs/normas/reclutamiento C-07: the retention period is the company's; the block lasts 30 days and it cannot change it.
+    expect($recruitment['pick']['lead'])->not->toContain('Los plazos son de tu empresa')->toContain('El bloqueo dura 30 días fijos')
+        ->and($answer)->toContain('30 días fijos de bloqueo')->not->toContain('Por omisión, 6 meses después de su proceso y 30 días bloqueado');
+});
