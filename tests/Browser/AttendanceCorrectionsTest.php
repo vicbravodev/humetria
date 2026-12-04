@@ -501,3 +501,15 @@ it('fits the queue and the request in view at 1024, 1350 and 2000 px: no row cut
             : '() => document.querySelector("#correction-detail, #offline-mark-detail").getClientRects().length === 0 && [...document.querySelectorAll("main [aria-hidden=true]")].some((head) => head.textContent.startsWith("Persona") && head.getClientRects().length > 0)', true);
     }
 })->with(['pending', 'offline', 'not_accepted'])->with([1024, 1350, 2000]);
+
+it('keeps a whole day with a mark that does not fit inside the page at the widths RH uses, in both themes', function (int $width, bool $dark): void {
+    [$url, $ana, $yesterday] = correctionsPanel();
+    wholeDay($ana, $yesterday, '06:58');
+    $asked = CorrectionRequest::query()->where('employee_id', $ana->id)->value('id');
+
+    $page = visitPage('attendance/corrections', "{$url}/attendance/corrections?request={$asked}", $dark)->assertSee('Ana pide corregir su');
+
+    resizeTo($page, $width)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('() => [...document.querySelectorAll("#correction-detail, #correction-detail *")].filter((box) => box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).overflowX === "visible" && box.getBoundingClientRect().right > document.getElementById("correction-detail").getBoundingClientRect().right + 1).length', 0);
+})->with([320, 375, 768, 1024, 1350, 2000])->with(['light' => false, 'dark' => true]);

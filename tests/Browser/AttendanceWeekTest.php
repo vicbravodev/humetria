@@ -333,6 +333,15 @@ it('does not let Ana send hours that do not fit, says why and takes them once th
     expect(CorrectionRequest::query()->sole()->proposed_at->setTimezone('America/Mexico_City')->format('N H:i'))->toBe('3 06:00');
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('keeps the sheet of a day with hours that do not fit inside the screen, from a small phone to a computer', function (int $width): void {
+    $page = opensTuesday(anaSeesHerWeek())->fill('[role="dialog"] li:last-child input', '06:00');
+    $page->resize($width, 800);
+
+    $page->assertSee('Estas horas no cuadran')
+        ->assertScript(eventually('() => [...document.querySelectorAll(\'[role="dialog"], [role="dialog"] *\')].every((box) => box.getBoundingClientRect().right <= window.innerWidth + 1)'), true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([320, 375, 768, 1024]);
+
 it('lets a person whose mark was refused ask RH from Marcar to add it', function (): void {
     $enroll = accessLinkPath($this->ana->id);
     $page = visitPage('worker-access/link', $enroll, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
