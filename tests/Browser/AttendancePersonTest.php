@@ -72,6 +72,15 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     'dark, phone' => [true, true],
 ]);
 
+it('says on its day that a correction waits, with the hours asked, from a phone to a computer', function (int $width): void {
+    $page = resizeTo(visitPage('attendance/person', personPanel()), $width, 900)->assertSee('Corrección pendiente');
+
+    $page->click('[aria-label^="Abrir el martes"]')
+        ->assertSee('Corrección pendiente: pide 16:30')
+        ->assertNoJavaScriptErrors()
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([375, 1350]);
+
 it('keeps each day\'s start and end on one line beside the menu of a tablet, without squeezing them into a column', function (): void {
     $page = resizeTo(visitPage('attendance/person', personPanel()), 768, 1024)->assertSee('07:58 – 16:40');
 

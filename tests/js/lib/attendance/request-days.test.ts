@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { requestDays, sheetTitle } from '@/lib/attendance/request-days';
+import {
+    pendingSaid,
+    requestDays,
+    sheetTitle,
+} from '@/lib/attendance/request-days';
 import type { WeekRequest } from '@/lib/attendance/correction';
 
 const request = (over: Partial<WeekRequest>): WeekRequest => ({
@@ -127,5 +131,20 @@ describe('sheetTitle', () => {
     it('names the day the sheet corrects', () => {
         expect(sheetTitle('2026-12-02')).toBe('Corregir el miércoles 2');
         expect(sheetTitle('2026-11-08')).toBe('Corregir el domingo 8');
+    });
+});
+
+describe('pendingSaid', () => {
+    it('says the hours that wait on a day, in the order of the record; nothing for another day', () => {
+        const requests = [
+            request({ id: '2', type: 'end', time: '18:58', previous: '00:43' }),
+            request({ id: '1', time: '08:56', previous: '00:36' }),
+            request({ id: '3', status: 'approved', time: '10:00' }),
+        ];
+
+        expect(pendingSaid(requests, '2026-12-02')).toBe(
+            'Corrección pendiente: pide 08:56 y 18:58',
+        );
+        expect(pendingSaid(requests, '2026-12-01')).toBeNull();
     });
 });

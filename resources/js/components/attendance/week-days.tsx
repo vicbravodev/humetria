@@ -1,12 +1,16 @@
 import WeekDay from '@/components/attendance/week-day';
+import type { WeekRequest } from '@/lib/attendance/correction';
+import { pendingSaid } from '@/lib/attendance/request-days';
 import type { WeekDay as Day } from '@/lib/attendance/week';
 
 /** The seven days of the week, folded, each with its marks and the way to correct it (board «Asistencia: su semana»). */
 export default function WeekDays({
     days,
+    requests,
     onAsk,
 }: {
     days: Day[];
+    requests: WeekRequest[];
     /** Opens the correction of a day. */
     onAsk: (date: string) => void;
 }) {
@@ -23,6 +27,7 @@ export default function WeekDays({
                     <WeekDay
                         key={day.date}
                         day={day}
+                        waits={pendingSaid(requests, day.date) !== null}
                         onAsk={() => onAsk(day.date)}
                     />
                 ))}

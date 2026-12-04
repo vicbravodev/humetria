@@ -29,7 +29,7 @@ export default function WeekRead({
             />
             <WeekTotal week={week} />
             <WeekUncoveredDays dates={week.uncoveredDays} onAsk={onAsk} />
-            <WeekDays days={week.days} onAsk={onAsk} />
+            <WeekDays days={week.days} requests={week.requests} onAsk={onAsk} />
             <WeekRequests requests={week.requests} />
         </>
     );

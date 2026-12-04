@@ -1,5 +1,6 @@
 /** «Sus solicitudes de corrección» of the portal, read by day: asked together and resolved together. */
 import type { WeekRequest } from '@/lib/attendance/correction';
+import { list } from '@/lib/attendance/correction-blocks';
 import { markName } from '@/lib/attendance/next-step';
 import { dayTitle } from '@/lib/attendance/week-text';
 
@@ -94,4 +95,17 @@ export function requestDays(requests: readonly WeekRequest[]): RequestDay[] {
                 lines: resolvedLines(ordered),
             };
         });
+}
+
+/** «Corrección pendiente: pide 08:56 y 18:58», in the order of the record; null with nothing waiting that day. */
+export function pendingSaid(
+    requests: readonly WeekRequest[],
+    date: string,
+): string | null {
+    const waiting =
+        requestDays(requests).find((one) => one.day === date)?.waiting ?? [];
+
+    return waiting.length === 0
+        ? null
+        : `Corrección pendiente: pide ${list(waiting.map((one) => one.time))}`;
 }

@@ -332,7 +332,9 @@ it('does not let Ana send hours that do not fit, says why and takes them once th
         ->assertMissing('[role="dialog"] input[aria-invalid="true"]')
         ->press('Enviar la corrección del día')
         ->waitForText('Su solicitud llegó a Recursos Humanos')
-        ->assertMissing('[role="dialog"]'), 1);
+        ->assertMissing('[role="dialog"]')
+        // The day says it waits, open.
+        ->assertSee('Corrección pendiente'), 1);
 
     expect(CorrectionRequest::query()->sole()->proposed_at->setTimezone('America/Mexico_City')->format('N H:i'))->toBe('3 06:00');
 })->with(['light' => [false], 'dark' => [true]]);

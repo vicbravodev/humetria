@@ -1,7 +1,6 @@
 import { ChevronRight, Pencil } from 'lucide-react';
+import WeekDayFlags from '@/components/attendance/week-day-flags';
 import WeekMark from '@/components/attendance/week-mark';
-import { Badge } from '@/components/ui/badge';
-import { lateLabel } from '@/lib/attendance/late';
 import type { WeekDay as Day } from '@/lib/attendance/week';
 import { dayNeedsLook, dayRange, dayShort } from '@/lib/attendance/week-fold';
 import { duration } from '@/lib/attendance/week-text';
@@ -13,17 +12,18 @@ import { duration } from '@/lib/attendance/week-text';
  */
 export default function WeekDay({
     day,
+    waits,
     onAsk,
 }: {
     day: Day;
+    /** A correction of the day waits for RH. */
+    waits: boolean;
     /** Opens the correction of this day. */
     onAsk: () => void;
 }) {
-    const late = lateLabel(day.lateMinutes);
-
     return (
         <li className="border-t first:border-t-0">
-            <details className="group" open={dayNeedsLook(day)}>
+            <details className="group" open={waits || dayNeedsLook(day)}>
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                     <span className="w-16 shrink-0 font-semibold whitespace-nowrap">
                         {dayShort(day.date)}
@@ -40,21 +40,7 @@ export default function WeekDay({
                     />
                 </summary>
                 <div className="flex flex-col gap-0.5 pt-1 pb-3.5 pl-1">
-                    {(late !== null || day.missingEnd || day.uncovered) && (
-                        <div className="flex flex-wrap gap-2 pb-1 pl-6">
-                            {late !== null && (
-                                <Badge variant="warning">{late}</Badge>
-                            )}
-                            {day.missingEnd && (
-                                <Badge variant="warning">
-                                    Sin salida marcada
-                                </Badge>
-                            )}
-                            {day.uncovered && (
-                                <Badge variant="warning">Día sin cubrir</Badge>
-                            )}
-                        </div>
-                    )}
+                    <WeekDayFlags day={day} waits={waits} />
                     {day.marks.length > 0 && (
                         <ul className="flex flex-col">
                             {day.marks.map((mark) => (
