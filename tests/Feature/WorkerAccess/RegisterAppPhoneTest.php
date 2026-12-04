@@ -13,13 +13,14 @@ use App\Modules\WorkerAccess\Exceptions\WorkerApiError;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\AppPhoneRegistered;
+use App\Modules\WorkerAccess\Support\NotMeLink;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
-mutates(RegisterAppPhone::class);
+mutates(RegisterAppPhone::class, NotMeLink::class);
 
 /* RH's invitation registers the phone of the app (criterio 5.1): one phone in use, and the person is told. */
 beforeEach(function (): void {
