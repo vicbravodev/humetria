@@ -9,13 +9,19 @@ import {
     pickMinute,
 } from '@/lib/time-grid';
 import { timeParts } from '@/lib/time-text';
+import { cn } from '@/lib/utils';
 
-/** An hour and then its minutes, by touch or with the keyboard, on the 24-hour clock with a.m. and p.m. said. */
+/**
+ * An hour and then its minutes, by touch or with the keyboard, on the 24-hour clock with am and pm said. `wide`, for a
+ * computer, sets the minutes beside the hours so the whole of it shows without scrolling.
+ */
 export default function TimeGrid({
     value,
+    wide = false,
     onPick,
 }: {
     value: string;
+    wide?: boolean;
     onPick: (value: string) => void;
 }) {
     const time = timeParts(value);
@@ -31,7 +37,13 @@ export default function TimeGrid({
     );
 
     return (
-        <div data-slot="time-grid" className="grid w-full max-w-80 gap-3">
+        <div
+            data-slot="time-grid"
+            className={cn(
+                'grid gap-3',
+                wide ? 'w-[28rem] grid-cols-[17.5rem_1fr]' : 'w-full max-w-80',
+            )}
+        >
             <TimeChoices
                 kind="hour"
                 groups={hourGroups}
@@ -39,20 +51,28 @@ export default function TimeGrid({
                 start={8}
                 onPick={(hours) => onPick(pickHour(value, hours))}
             />
-            <TimeChoices
-                kind="minute"
-                groups={minuteGroups}
-                selected={time?.minutes}
-                start={0}
-                disabled={waiting}
-                onPick={(minutes) => onPick(pickMinute(value, minutes))}
-            />
-            <div className="flex items-center justify-center gap-3">
-                {nudge('Un minuto menos', -1, Minus)}
-                <output className="min-w-16 text-center text-lg font-semibold tabular-nums">
-                    {value.slice(3) || '--'} min
-                </output>
-                {nudge('Un minuto más', 1, Plus)}
+            <div className="grid content-start gap-3">
+                <TimeChoices
+                    kind="minute"
+                    columns={wide ? 3 : 6}
+                    groups={minuteGroups}
+                    selected={time?.minutes}
+                    start={0}
+                    disabled={waiting}
+                    onPick={(minutes) => onPick(pickMinute(value, minutes))}
+                />
+                <div
+                    className={cn(
+                        'flex items-center justify-center',
+                        wide ? 'gap-0.5' : 'gap-3',
+                    )}
+                >
+                    {nudge('Un minuto menos', -1, Minus)}
+                    <output className="min-w-14 text-center text-lg font-semibold whitespace-nowrap tabular-nums">
+                        {value.slice(3) || '--'} min
+                    </output>
+                    {nudge('Un minuto más', 1, Plus)}
+                </div>
             </div>
         </div>
     );

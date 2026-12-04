@@ -3,13 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { TimeChoice, TimeChoiceGroup } from '@/lib/time-grid';
 import { cn } from '@/lib/utils';
 
-const columns = 6;
-const steps: Record<string, number> = {
-    ArrowLeft: -1,
-    ArrowRight: 1,
-    ArrowUp: -columns,
-    ArrowDown: columns,
-};
+const rows = { 3: 'grid-cols-3', 6: 'grid-cols-6' };
 
 type Props = {
     /** Names the choices in `data-pick`: `hour-18`, `minute-55`. */
@@ -19,16 +13,18 @@ type Props = {
     /** The choice the keyboard lands on when none is selected. */
     start: number;
     disabled?: boolean;
+    columns?: keyof typeof rows;
     onPick: (value: number) => void;
 };
 
-/** The hours or the minutes of a time field as buttons of 44 px or more, six to a row: one tab stop, the arrows walk. */
+/** The hours or the minutes of a time field as buttons of 44 px or more, in rows: one tab stop, the arrows walk. */
 export default function TimeChoices({
     kind,
     groups,
     selected,
     start,
     disabled = false,
+    columns = 6,
     onPick,
 }: Props) {
     const [active, setActive] = useState<number | undefined>(undefined);
@@ -40,6 +36,12 @@ export default function TimeChoices({
             (value) => value !== undefined && values.includes(value),
         ) ?? start;
     const walk = (event: KeyboardEvent<HTMLDivElement>) => {
+        const steps: Record<string, number> = {
+            ArrowLeft: -1,
+            ArrowRight: 1,
+            ArrowUp: -columns,
+            ArrowDown: columns,
+        };
         const step = steps[event.key];
 
         if (step === undefined) {
@@ -74,7 +76,7 @@ export default function TimeChoices({
         >
             {text}{' '}
             {note !== undefined && (
-                <span className="text-xs font-normal text-muted-foreground group-aria-pressed:text-primary-foreground">
+                <span className="text-caption whitespace-nowrap text-muted-foreground group-aria-pressed:text-primary-foreground">
                     {note}
                 </span>
             )}
@@ -82,13 +84,13 @@ export default function TimeChoices({
     );
 
     return (
-        <div className="grid gap-3" onKeyDown={walk}>
+        <div className="grid content-start gap-3" onKeyDown={walk}>
             {groups.map(({ title, choices }) => (
                 <div key={title} role="group" aria-label={title}>
                     <p aria-hidden className="mb-1.5 text-sm font-medium">
                         {title}
                     </p>
-                    <div className="grid grid-cols-6 gap-1">
+                    <div className={cn('grid gap-1', rows[columns])}>
                         {choices.map(button)}
                     </div>
                 </div>

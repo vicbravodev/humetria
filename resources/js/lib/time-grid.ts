@@ -1,13 +1,13 @@
 /*
  * What the grid of a time field offers and what a touch in it leaves in the field (HH:mm): the hours in two halves, each
- * said in the 24-hour clock the field keeps and in a.m. or p.m.; the minutes five by five, and one by one to the exact.
+ * said in the 24-hour clock the field keeps and in am or pm; the minutes five by five, and one by one to the exact.
  */
 import { timeParts } from '@/lib/time-text';
 
 export type TimeChoice = {
     value: number;
     text: string;
-    /** The same hour on a 12-hour clock ("6 p.m."). */
+    /** The same hour on a 12-hour clock ("6 pm"). */
     note?: string;
 };
 
@@ -18,7 +18,7 @@ const pad = (part: number): string => String(part).padStart(2, '0');
 const hour = (value: number): TimeChoice => ({
     value,
     text: pad(value),
-    note: `${value % 12 || 12} ${value < 12 ? 'a.m.' : 'p.m.'}`,
+    note: `${value % 12 || 12} ${value < 12 ? 'am' : 'pm'}`,
 });
 
 const run = (length: number, at: (index: number) => TimeChoice): TimeChoice[] =>

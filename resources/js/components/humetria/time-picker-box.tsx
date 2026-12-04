@@ -64,7 +64,7 @@ export default function TimePickerBox({
                 className="max-h-(--radix-popover-content-available-height) w-fit overflow-y-auto"
                 {...popover.contentProps}
             >
-                <TimeGrid value={value} onPick={field.pick} />
+                <TimeGrid value={value} onPick={field.pick} wide />
             </PopoverContent>
         </Popover>
     );

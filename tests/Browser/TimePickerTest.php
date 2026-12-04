@@ -112,8 +112,8 @@ function choice(string $pick): string
 it('lets the hour be picked from a grid that says a.m. or p.m., and the minutes after it, to the minute', function (): void {
     timeSheet()
         ->click('#schedule-start-1')
-        ->assertSeeIn(choice('hour-18'), '6 p.m.')
-        ->assertSeeIn(choice('hour-6'), '6 a.m.')
+        ->assertSeeIn(choice('hour-18'), '6 pm')
+        ->assertSeeIn(choice('hour-6'), '6 am')
         ->assertDisabled(choice('minute-55'))
         ->assertDisabled(GRID.' button:has-text("Un minuto más")')
         ->click(choice('hour-18'))
@@ -128,6 +128,24 @@ it('lets the hour be picked from a grid that says a.m. or p.m., and the minutes 
         ->assertPresent('#schedule-start-1:focus')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
+});
+
+it('shows the whole grid on a computer without scrolling, minutes beside the hours', function (int $width, int $height): void {
+    timeSheet()
+        ->resize($width, $height)
+        ->click('#schedule-start-3')
+        ->assertScript(eventually('() => { const box = document.querySelector("[data-slot=popover-content]"); const edge = box.getBoundingClientRect(); return box.scrollHeight <= box.clientHeight + 1 && edge.top >= 0 && edge.left >= 0 && edge.bottom <= window.innerHeight && edge.right <= window.innerWidth; }'), true)
+        ->click(choice('hour-10'))
+        ->click(choice('minute-30'))
+        // «30 min» reads in one line, beside its two buttons.
+        ->assertScript('() => { const [less, more] = [...document.querySelectorAll("[data-slot=time-grid] output ~ button, [data-slot=time-grid] button:has(+ output)")]; const said = document.querySelector("[data-slot=time-grid] output").getBoundingClientRect(); return said.height < 36 && said.left >= less.getBoundingClientRect().right && said.right <= more.getBoundingClientRect().left; }', true);
+})->with([[768, 768], [1350, 800]]);
+
+it('keeps the hours and the start of a day level, with the time in words under its field only', function (): void {
+    timeSheet()
+        ->fill('#schedule-start-1', '0900')
+        ->assertSeeIn('#schedule-start-1-reading', '9:00 de la mañana')
+        ->assertScript('() => Math.abs(document.querySelector("#schedule-day-1").getBoundingClientRect().top - document.querySelector("#schedule-start-1").closest("[data-slot=input-group]").getBoundingClientRect().top) <= 1', true);
 });
 
 it('keeps the typing: a click opens the grid and leaves the cursor in the field', function (): void {
@@ -204,6 +222,8 @@ it('fits the phone sheet on a 320 px screen, with every choice 44 px to touch', 
     $page->click('#schedule-start-1')
         ->assertScript(eventually('() => [...document.querySelectorAll("[data-slot=time-grid] button")].every((b) => { const box = b.getBoundingClientRect(); return box.width >= 44 && box.height >= 44 && box.right <= window.innerWidth; })'), true)
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        // «12 pm» stays inside its button, with air at both sides.
+        ->assertScript('() => [...document.querySelectorAll("[data-slot=time-grid] button span")].every((note) => note.getBoundingClientRect().width <= note.parentElement.clientWidth - 2)', true)
         ->press('Listo')
         ->assertMissing(PHONE_SHEET);
 });

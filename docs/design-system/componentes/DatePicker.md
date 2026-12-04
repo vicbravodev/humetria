@@ -68,7 +68,7 @@ hoja; sin él, «Elige una hora») y `voice` (el portal pasa `usted`).
   «12:30 de la noche»), unida al campo con `aria-describedby`. Así una hora de la mañana no pasa por la de la tarde. Sin
   una hora válida no se dice nada.
 - **La rejilla** (`TimeGrid`): las 24 horas en dos mitades, «Antes del mediodía» y «Del mediodía en adelante», cada una
-  con su hora de 24 y debajo en a.m./p.m.; los minutos de cinco en cinco y «Un minuto menos / más» para el exacto. Sin
+  con su hora de 24 y debajo en am/pm (sin puntos: «12 pm» tiene que caber en 44 px); los minutos de cinco en cinco y «Un minuto menos / más» para el exacto. Sin
   hora elegida los minutos esperan. Nada la cierra al elegir. Botones de 44 px o más, seis por renglón; cada bloque (horas,
   minutos) es una sola parada de `Tab` y las flechas lo recorren.
 - **En escritorio** un clic en el campo abre la rejilla en un popover sin quitarle el foco, para seguir escribiendo; el

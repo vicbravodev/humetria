@@ -34,7 +34,7 @@ export default function ScheduleDayRow({
     return (
         <div
             data-rest={rest || undefined}
-            className="grid grid-cols-[minmax(0,1fr)_4rem_7.5rem] items-center gap-x-2 border-t py-2 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_4.5rem_7.5rem] sm:gap-x-3"
+            className="grid grid-cols-[minmax(0,1fr)_4rem_7.5rem] items-start gap-x-2 border-t py-2 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_4.5rem_7.5rem] sm:gap-x-3"
         >
             <div className="grid gap-1">
                 <span
@@ -61,7 +61,7 @@ export default function ScheduleDayRow({
                 </div>
             </div>
             {rest ? (
-                <span className="col-span-2 text-sm text-muted-foreground">
+                <span className="col-span-2 self-center text-sm text-muted-foreground">
                     Día de descanso
                 </span>
             ) : (
