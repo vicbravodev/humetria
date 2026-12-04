@@ -6,8 +6,10 @@ import {
     familyTools,
 } from '@/components/landing/landing-families';
 import { EASE_OUT } from '@/components/landing/landing-motion';
+import { TOOLS } from '@/components/landing/landing-tools';
 import ToolNewBadge from '@/components/landing/tool-new-badge';
 import { toolPageUrl } from '@/components/landing/tool-page-links';
+import { countWord } from '@/lib/count-word';
 import { PUBLIC_LINKS } from '@/lib/public-nav';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
@@ -25,7 +27,7 @@ type Props = {
     onPick: () => void;
 };
 
-/** The nine tools by family, each to its own page, the section that shows them all and the guide. */
+/** The tools by family, each to its own page, the section that shows them all and the guide. */
 export default function ToolsMenuPanel({ floating, onPick }: Props) {
     return (
         <m.nav
@@ -93,7 +95,7 @@ export default function ToolsMenuPanel({ floating, onPick }: Props) {
                     data-test="tools-menu-all"
                     className="inline-flex min-h-11 items-center rounded-xl px-2.5 font-semibold text-primary"
                 >
-                    Ver las nueve herramientas
+                    Ver las {countWord(TOOLS.length)} herramientas
                 </a>
                 {!floating &&
                     PAGES.map((page) => (

@@ -5,7 +5,7 @@ import { TOOLS } from '@/components/landing/landing-tools';
 const toolName = (key: string): string =>
     TOOLS.find((tool) => tool.key === key)?.name ?? key;
 
-/** The nine tools as three families: each link jumps to the family's cards in the tools section. */
+/** The tools as families: each link jumps to the family's cards in the tools section. */
 export default function HeroFamilies() {
     return (
         <nav aria-label="Herramientas por familia" data-test="hero-families">

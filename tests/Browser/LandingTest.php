@@ -273,7 +273,16 @@ it('keeps the hero film still when the visitor asks for reduced motion', functio
         ->assertNoJavaScriptErrors();
 });
 
-it('opens the tools from the header pill and takes «Ver las nueve herramientas» to the tools section', function (): void {
+it('counts the tools it sells in letters, in the section title and in the menu', function (): void {
+    visitPage('landing', '/')
+        ->assertSeeIn('#herramientas-title', 'Trece herramientas, una sola plantilla')
+        ->assertSeeIn('[data-test=family-operations]', 'Vacaciones, estructura, compensación y gastos')
+        ->click('@tools-menu')
+        ->assertSeeIn('@tools-menu-all', 'Ver las trece herramientas')
+        ->assertScript('() => /nueve|trece/.test(document.querySelector("[data-test=hero-video]").textContent)', false);
+});
+
+it('opens the tools from the header pill and takes «Ver las trece herramientas» to the tools section', function (): void {
     // The link shows from the md breakpoint up: on a phone the header only fits the logo and the two calls to action.
     // The page glides until the section lands right under the 64 px sticky header (`scroll-mt-16`).
     $sectionTop = '() => Math.abs(document.getElementById("herramientas").getBoundingClientRect().top - 64) < 2';

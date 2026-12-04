@@ -50,7 +50,7 @@ export const FAMILIES: readonly LandingFamily[] = [
         key: 'operations',
         name: 'Personas y sueldos',
         short: 'Operación',
-        hint: 'Vacaciones, estructura y compensación',
+        hint: 'Vacaciones, estructura, compensación y gastos',
         icon: Layers,
         tools: ['leave', 'org_chart', 'compensation', 'expenses'],
     },

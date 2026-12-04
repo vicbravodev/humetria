@@ -13,7 +13,7 @@ type Props = {
     triggerClassName?: string;
 };
 
-/** The nine tools by family, each to its own page: a disclosure that glides in, and closes with Escape or a click outside. */
+/** The tools by family, each to its own page: a disclosure that glides in, and closes with Escape or a click outside. */
 export default function ToolsMenu({
     variant,
     className,

@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 const linkClass =
     'inline-flex min-h-11 items-center rounded-md text-meta text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-/** The nine tools at the foot of every public page, by family and in its color. */
+/** The tools at the foot of every public page, by family and in its color. */
 export default function FooterTools() {
     return (
         <nav
