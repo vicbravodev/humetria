@@ -257,10 +257,11 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
     $page = anaSeesHerWeek();
     $page->press('Confirmar mi semana')->waitForText('La confirmó el');
 
-    accessible(opensTuesday($page)
+    $sheet = accessible(opensTuesday($page)
         ->assertSee('Cambie solo lo que esté mal. Hora de 24 horas.')
-        ->assertSee('Registrada 21:00'), 1)
-        ->fill('[role="dialog"] li:last-child input', '20:00')
+        ->assertSee('Registrada 21:00'), 1);
+
+    typeTime($sheet, '[role="dialog"] li:last-child input', '20:00')
         ->fill('reason', 'El martes salí a las 20:00, el QR no cargaba.')
         ->assertSee('07:00 a 20:00: 13 h.')
         ->press('Enviar la corrección del día')
@@ -305,8 +306,7 @@ function opensTuesday(AwaitableWebpage $page): AwaitableWebpage
 }
 
 it('does not let Ana send hours that do not fit, says why and takes them once they do', function (bool $dark): void {
-    $page = opensTuesday(anaSeesHerWeek($dark))
-        ->fill('[role="dialog"] li:last-child input', '06:00')
+    $page = typeTime(opensTuesday(anaSeesHerWeek($dark)), '[role="dialog"] li:last-child input', '06:00')
         ->fill('reason', 'Marqué mi salida a la hora equivocada.');
 
     accessible($page->assertSee('Estas horas no cuadran')
@@ -340,7 +340,7 @@ it('does not let Ana send hours that do not fit, says why and takes them once th
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('keeps the sheet of a day with hours that do not fit inside the screen, from a small phone to a computer', function (int $width): void {
-    $page = opensTuesday(anaSeesHerWeek())->fill('[role="dialog"] li:last-child input', '06:00');
+    $page = typeTime(opensTuesday(anaSeesHerWeek()), '[role="dialog"] li:last-child input', '06:00');
     $page->resize($width, 800);
 
     $page->assertSee('Estas horas no cuadran')
@@ -358,14 +358,17 @@ it('lets Ana ask for a forgotten night shift: every mark past midnight said as o
         ->click('details:has(summary:has-text("22:00")) button:has-text("Corregir este día")')
         ->waitForText('Corregir el miércoles')
         ->press('Me faltó una marca')
-        ->click($row(2, 'label:has(input[value="break_start"])'))
-        ->fill($row(2, $hour), '02:00')
+        ->click($row(2, 'label:has(input[value="break_start"])'));
+
+    typeTime($page, $row(2, $hour), '02:00')
         ->press('Me faltó otra marca')
-        ->click($row(2, '[role="checkbox"]'))
-        ->fill($row(3, $hour), '02:30')
+        ->click($row(2, '[role="checkbox"]'));
+
+    typeTime($page, $row(3, $hour), '02:30')
         ->click($row(3, '[role="checkbox"]'))
-        ->press('Me faltó otra marca')
-        ->fill($row(4, $hour), '06:00')
+        ->press('Me faltó otra marca');
+
+    typeTime($page, $row(4, $hour), '06:00')
         ->fill('reason', 'Olvidé marcar toda mi noche después de entrar.')
         ->click($row(4, '[role="checkbox"]'));
 

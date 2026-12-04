@@ -778,6 +778,22 @@ function openOnAppClock(PendingAwaitablePage $pending): AwaitableWebpage
 }
 
 /**
+ * Types a time in a TimePicker: on a computer in the field itself; on a phone the field opens its sheet, where the time
+ * is typed and «Listo» closes it.
+ */
+function typeTime(mixed $page, string $field, string $time, bool $mobile = true): mixed
+{
+    if (! $mobile) {
+        return $page->fill($field, $time);
+    }
+
+    return $page->click($field)
+        ->fill('input[id$="-typed"]', $time)
+        ->press('Listo')
+        ->assertMissing('input[id$="-typed"]');
+}
+
+/**
  * Opens a page in the browser and checks it is healthy: the rendered Inertia component is exactly
  * `$component`, with no JavaScript errors, no CSP violations, no accessibility issues (axe, level 1)
  * and no English left in what it shows (see ENGLISH_STOPLIST).

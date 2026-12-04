@@ -65,7 +65,7 @@ export default function TimeChoices({
             onFocus={() => setActive(value)}
             onClick={() => onPick(value)}
             className={cn(
-                'flex min-h-11 flex-col items-center justify-center rounded-md border text-base leading-tight font-medium tabular-nums',
+                'group flex min-h-11 flex-col items-center justify-center rounded-md border text-base leading-tight font-medium tabular-nums',
                 'transition-[color,background-color] duration-fast ease-out hover:bg-accent disabled:pointer-events-none disabled:opacity-50',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 'aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary',
@@ -74,7 +74,9 @@ export default function TimeChoices({
         >
             {text}{' '}
             {note !== undefined && (
-                <span className="text-xs font-normal opacity-80">{note}</span>
+                <span className="text-xs font-normal text-muted-foreground group-aria-pressed:text-primary-foreground">
+                    {note}
+                </span>
             )}
         </button>
     );

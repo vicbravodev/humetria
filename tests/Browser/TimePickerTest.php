@@ -154,6 +154,60 @@ it('reaches the grid with the keyboard, from its button or Alt and the arrow dow
         ->assertPresent(choice('hour-8').':focus');
 });
 
+/** The same sheet of Bob's schedule on a phone. */
+function timePhone(bool $dark = false): mixed
+{
+    $url = timePanel();
+
+    return visitPage('attendance/schedules', "{$url}/attendance/schedules", $dark, true)
+        ->click('[aria-label="Acciones de Bob Díaz"]')
+        ->click('Fijar horario')
+        ->click('Personalizar días');
+}
+
+const PHONE_SHEET = '[role="dialog"]:has(#schedule-start-1-typed)';
+
+it('opens a sheet on a phone, where the hour and the minutes are tapped and «Listo» closes it', function (bool $dark): void {
+    $page = timePhone($dark)
+        ->assertAttribute('#schedule-start-1', 'readonly', '')
+        ->click('#schedule-start-1')
+        ->assertSeeIn(PHONE_SHEET, 'Elige una hora')
+        ->assertSeeIn(PHONE_SHEET, 'Toca la hora y después los minutos.')
+        ->click(choice('hour-18'))
+        ->click(choice('minute-55'))
+        ->assertSeeIn('#schedule-start-1-typed-reading', '6:55 de la tarde')
+        ->assertScript('() => [...document.querySelectorAll("[data-slot=time-grid] button")].every((b) => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44)', true);
+
+    pageIsHealthy($page, true)
+        ->press('Listo')
+        ->assertMissing(PHONE_SHEET)
+        ->assertValue('#schedule-start-1', '18:55')
+        ->assertSeeIn('#schedule-start-1-reading', '6:55 de la tarde');
+})->with(['light' => false, 'dark' => true]);
+
+it('takes the time typed in the phone sheet too, says why a text is none, and clears an optional time', function (): void {
+    timePhone()
+        ->click('#schedule-start-1')
+        ->fill('#schedule-start-1-typed', '658')
+        ->assertSeeIn('#schedule-start-1-typed-reading', '6:58 de la mañana')
+        ->fill('#schedule-start-1-typed', '25:00')
+        ->keys('#schedule-start-1-typed', 'Tab')
+        ->assertSeeIn(PHONE_SHEET, 'No es una hora: escríbela como 07:30.')
+        ->press('Borrar')
+        ->assertMissing(PHONE_SHEET)
+        ->assertValue('#schedule-start-1', '');
+});
+
+it('fits the phone sheet on a 320 px screen, with every choice 44 px to touch', function (): void {
+    $page = timePhone()->resize(320, 568);
+
+    $page->click('#schedule-start-1')
+        ->assertScript(eventually('() => [...document.querySelectorAll("[data-slot=time-grid] button")].every((b) => { const box = b.getBoundingClientRect(); return box.width >= 44 && box.height >= 44 && box.right <= window.innerWidth; })'), true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->press('Listo')
+        ->assertMissing(PHONE_SHEET);
+});
+
 it('fits the time fields on a phone, with a numeric keyboard and 44 px to touch', function (bool $dark): void {
     $url = timePanel();
 
