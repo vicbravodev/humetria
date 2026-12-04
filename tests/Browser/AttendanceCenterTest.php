@@ -404,7 +404,9 @@ it('lets RH allow a screen to take marks with a badge and a PIN when issuing it,
         ->click('[role="dialog"] button[type="submit"]')
         ->waitForText('Abre «Comedor» en la tableta')
         ->click('Listo')
-        ->assertSee('Marca con gafete y PIN');
+        ->assertSee('Marca con gafete y PIN')
+        // The dialog is still fading out: axe judges colors as painted.
+        ->assertScript(settled(), true);
     expect(KioskDevice::query()->sole()->may_punch)->toBeTrue();
     accessible($page, 1);
 

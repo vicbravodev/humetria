@@ -316,7 +316,9 @@ it('lets RH correct a mark of a day with no request first, from a phone too', fu
         // Correcting is rare: it waits in the menu of the day.
         ->click('button[aria-label^="Acciones del"] >> nth=0')
         ->click('Corregir una marca')
-        ->waitForText('¿Qué marca corriges?'), 1)
+        ->waitForText('¿Qué marca corriges?')
+        // The menu that opened the dialog is still fading out: axe judges colors as painted.
+        ->assertScript(settled(), true), 1)
         ->fill('#mark-time', '07:30')
         ->type('#mark-note', 'Llegó a las 7:30; el lector de QR falló ese día.')
         ->click('Corregir marca')
