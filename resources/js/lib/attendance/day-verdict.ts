@@ -125,6 +125,19 @@ function changedOf(pair: readonly [Point, ...Point[]]): SheetRow {
     return (touched ?? pair[0]).row;
 }
 
+/** The way to be able to send: a locked hour is not theirs to change; only RH can take it back (criterio 5.4). */
+export function misfitHelp(rows: readonly SheetRow[]): string | null {
+    const misfit = dayMisfit(rows);
+
+    if (misfit === null) {
+        return null;
+    }
+
+    return rows.some((row) => row.key === misfit.key && row.asked !== null)
+        ? 'Esa hora ya está pedida: para poder enviar, pida a Recursos Humanos que la rechace.'
+        : 'Corrija la hora marcada o agregue la marca que falta para poder enviar.';
+}
+
 export const judgeDay = (rows: readonly SheetRow[]): string | null =>
     dayMisfit(rows)?.why ?? null;
 

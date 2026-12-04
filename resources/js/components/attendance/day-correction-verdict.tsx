@@ -3,9 +3,12 @@ import Notice from '@/components/humetria/notice';
 /** How the day would read with what is asked, or why its hours do not fit; it changes as the person types. */
 export default function DayCorrectionVerdict({
     problem,
+    help,
     preview,
 }: {
     problem: string | null;
+    /** The way to be able to send. */
+    help: string | null;
     preview: string | null;
 }) {
     return (
@@ -16,10 +19,7 @@ export default function DayCorrectionVerdict({
                         <strong>Estas horas no cuadran</strong>
                     </p>
                     <p>{problem}</p>
-                    <p>
-                        Corrija la hora marcada o agregue la marca que falta
-                        para poder enviar.
-                    </p>
+                    <p>{help}</p>
                 </Notice>
             )}
             {preview !== null && (

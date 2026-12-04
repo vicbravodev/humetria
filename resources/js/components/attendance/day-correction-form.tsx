@@ -8,6 +8,7 @@ import type { DayDraft } from '@/lib/attendance/correction';
 import { dayChanges } from '@/lib/attendance/day-correction';
 import {
     dayMisfit,
+    misfitHelp,
     previewText,
     sendBlocked,
 } from '@/lib/attendance/day-verdict';
@@ -56,6 +57,7 @@ export default function DayCorrectionForm({
             {read && (
                 <DayCorrectionVerdict
                     problem={misfit?.why ?? null}
+                    help={misfit === null ? null : misfitHelp(day.rows)}
                     preview={previewText(day.rows)}
                 />
             )}

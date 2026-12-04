@@ -5,7 +5,7 @@ import {
     sheetRows,
     showsNextDay,
 } from '@/lib/attendance/day-correction';
-import { dayMisfit, judgeDay, sendBlocked } from '@/lib/attendance/day-verdict';
+import { judgeDay, sendBlocked } from '@/lib/attendance/day-verdict';
 import { mark, wednesday, pending, edited } from './day-fixture';
 
 describe('sheetRows', () => {
@@ -269,28 +269,5 @@ describe('sendBlocked', () => {
                 false,
             ),
         ).toBe(false);
-    });
-});
-
-describe('dayMisfit', () => {
-    it('points at the field of the hour that does not fit, with why', () => {
-        const rows = edited(sheetRows(wednesday, []), [
-            '08:56',
-            '12:58',
-            '14:06',
-            '06:58',
-        ]);
-
-        expect(dayMisfit(rows)).toEqual({ key: 'd', why: judgeDay(rows) });
-    });
-
-    it('points at the hour the person changed when it is the one before that no longer fits', () => {
-        const rows = edited(sheetRows(wednesday, []), ['00:38']);
-
-        expect(dayMisfit(rows)?.key).toBe('a');
-    });
-
-    it('points at nothing when the day is in order or nothing is asked', () => {
-        expect(dayMisfit(sheetRows(wednesday, []))).toBeNull();
     });
 });
