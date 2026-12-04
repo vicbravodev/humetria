@@ -20,9 +20,9 @@ Humetría ayuda a las empresas y a los consultores de RH a cumplir con la STPS s
 
 Cargas a tu gente, la plataforma invita a cada persona a contestar desde el celular, de forma confidencial, y RH recibe un diagnóstico listo para actuar y para presentar ante la STPS.
 
-Hoy: registro de jornada (el checador electrónico que será obligatorio desde enero de 2027), NOM-035 (factores de riesgo psicosocial), NOM-037 (teletrabajo) y Ley Silla, además de buzón de quejas, vacaciones, organigrama y clima laboral.
+Hoy: registro de jornada (el checador electrónico que será obligatorio desde enero de 2027), NOM-035 (factores de riesgo psicosocial), NOM-037 (teletrabajo) y Ley Silla; buzón de quejas, clima y pulso y encuestas; reclutamiento e ingreso de personal; vacaciones, organigrama, compensación y gastos y viáticos.
 
-Las respuestas son anónimas: ninguna persona de RH ve quién contestó qué, y los resultados solo se muestran en grupos de 5 personas o más.
+En una encuesta anónima, RH nunca ve una respuesta individual, y un grupo aparece solo si llega al mínimo de tu empresa (5 por omisión). Lo que lleva nombre (la Guía I, las listas de la NOM-037 y las encuestas que creas identificadas) solo lo ven los roles autorizados.
 
 Te ayudamos a reunir tus comprobantes; no certificamos cumplimiento.
 
@@ -237,7 +237,7 @@ Una empresa con varios centros puede tener combinaciones distintas. En Humetría
 **Instagram**
 Una encuesta de riesgo psicosocial solo sirve si la gente contesta con confianza.
 
-En Humetría las respuestas no se pueden ligar a ninguna persona: RH no ve quién contestó qué, y los resultados solo aparecen en grupos de 5 personas o más. Si un grupo es más chico, simplemente no se muestra.
+En Humetría las respuestas de las Guías II y III no se pueden ligar a ninguna persona: RH no ve quién contestó qué, y un grupo aparece solo si llega al mínimo de tu empresa (5 personas por omisión). Si es más chico, simplemente no se muestra.
 
 Confidencialidad no es una promesa; es cómo está construido.
 
@@ -246,14 +246,14 @@ Confidencialidad no es una promesa; es cómo está construido.
 **LinkedIn**
 Si tu gente sospecha que RH puede ver sus respuestas, contestará lo que cree que quieres leer. Y entonces la encuesta no mide nada.
 
-Por eso en Humetría el anonimato es parte del diseño: las respuestas no tienen ninguna llave hacia la persona, y todo resultado se muestra solo en grupos de 5 personas o más. Debajo de ese mínimo, el grupo no aparece, aunque RH filtre por área o centro.
+Por eso en Humetría el anonimato es parte del diseño: las respuestas anónimas no tienen ninguna llave hacia la persona, y todo resultado se muestra solo en grupos que llegan al mínimo de tu empresa (5 personas por omisión). Debajo de ese mínimo, el grupo no aparece, aunque RH filtre por área o centro.
 
 ¿Cómo cuidan la confianza en las encuestas de tu empresa?
 
 #NOM035 #RecursosHumanos #Confidencialidad
 
 **Facebook**
-En Humetría nadie en RH ve qué contestó cada persona, y los resultados solo se muestran en grupos de 5 personas o más. Así tu gente contesta con confianza.
+En las encuestas anónimas de Humetría nadie en RH ve qué contestó cada persona, y un grupo solo se muestra si llega al mínimo de tu empresa (5 personas por omisión). Así tu gente contesta con confianza.
 
 ---
 
@@ -390,7 +390,7 @@ Portadas: `reel-1-portada.png`, `reel-2-portada.png` (el texto queda dentro de l
 |---|---|---|
 | 0–3 | Portada | "¿Y si RH no pudiera ver quién contestó qué?" |
 | 3–10 | Captura del celular contestando (de `public/video`) | "Cada persona recibe un enlace de un solo uso y contesta desde su celular." |
-| 10–17 | Captura de resultados con un grupo oculto | "Los resultados solo aparecen en grupos de 5 personas o más." |
+| 10–17 | Captura de resultados con un grupo oculto | "Los resultados solo aparecen en grupos que llegan al mínimo de tu empresa: 5 personas por omisión." |
 | 17–23 | Texto: "Sin llaves hacia la persona" | "Las respuestas no se pueden ligar a nadie." |
 | 23–28 | Logo + humetria.com.mx | "Confidencial por diseño. Conoce Humetría." |
 

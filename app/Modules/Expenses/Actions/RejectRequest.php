@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Actions;
 
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\ExpenseNotifier;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

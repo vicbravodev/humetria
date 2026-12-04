@@ -223,6 +223,18 @@ Para la puerta sin sesión guiada. Con una sesión no hace falta: empezarla ya r
   rechazar en vivo) y dos sin entregar; su contrato está completo y sin acuse. Es el único: Ingreso abre expediente solo a
   quien entra en los últimos 30 días (o a quien se reactiva), y a ella RH se lo abrió a mano, porque un movimiento interno
   no abre ninguno. Contratar en vivo a alguien de fuera sí abre uno, porque entra en la fecha de la oferta.
+- **Gastos:** los cuatro centros lo tienen, con una política para toda la empresa, y cada pestaña de Solicitudes tiene
+  algo: un reembolso pagado y un anticipo liquidado al centavo, un reembolso por pagar, un anticipo en revisión con un
+  comprobante aceptado y dos por revisar (se pueden aceptar o rechazar en vivo), uno entregado para un viaje que viene,
+  uno por liberar y dos con su jefe. En el paso de contabilidad decide el director, como dueño: la demo no tiene a nadie
+  de Contabilidad. Las facturas son CFDI inventados al RFC de la empresa, con un UUID nuevo en cada preparación, y quedan
+  «no consultado»: preparar la demo apaga la consulta al SAT mientras adjunta y la deja como estaba.
+- **Encuestas:** no viene en ningún plan, así que cada preparación se la concede a la demo, como la consola (queda en la
+  bitácora como `tenant.module_granted`). RH tiene tres: «Curso de seguridad en prensas» (anónima, por enlace personal a
+  toda la Planta, cerrada con 48 respuestas, sus comentarios y la recomendación: todos los mínimos se cumplen), «Bienvenida
+  del personal eventual» (identificada, por enlace abierto: seis eventuales que no están en la plantilla escribieron su
+  nombre) y «Satisfacción del comedor de planta» (anónima, abierta por su QR, con las primeras 26 respuestas; sus
+  resultados se ven al cerrarla).
 - **Acuses de la política: 77 %.** No es un error: las 40 personas de la puerta quedan pendientes.
 - **Asistencia, «Teléfonos vinculados 0 de 180».** No es un error: una llave no se puede sembrar (la crea cada teléfono),
   así que la puesta en marcha queda en 3 de 4 pasos y sube con cada persona del público que crea la suya.

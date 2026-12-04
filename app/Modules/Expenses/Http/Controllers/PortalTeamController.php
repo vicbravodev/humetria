@@ -6,9 +6,9 @@ namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Expenses\Actions\DecideAsManager;
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Http\Requests\PortalDecisionRequest;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Expenses\Support\PortalTeamPages;
 use App\Modules\Expenses\Support\PortalVisitor;
 use Illuminate\Http\RedirectResponse;

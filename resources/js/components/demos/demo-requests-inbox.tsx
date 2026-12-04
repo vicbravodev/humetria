@@ -24,8 +24,10 @@ export default function DemoRequestsInbox({
     const choose = (id: string) => {
         setChosenId(id);
 
+        // The focus alone centers a panel that was out of sight, and one taller than the phone then starts above it.
         if (stacked) {
-            detail.current?.focus();
+            detail.current?.focus({ preventScroll: true });
+            detail.current?.scrollIntoView({ block: 'start' });
         }
     };
 

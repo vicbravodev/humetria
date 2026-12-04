@@ -1,0 +1,14 @@
+{
+  "outro": 75,
+  "frame": {
+    "tool": "Gastos y viáticos",
+    "chapters": ["Solicitud", "Aprobación", "Comprobante", "Pago"],
+    "headlines": ["Pide desde su celular", "Aprueba su jefe", "La factura se lee al subirla", "Pagado y cuadrado"]
+  },
+  "lines": [
+    { "id": "request", "text": "La persona pide un anticipo o un reembolso desde su celular." },
+    { "id": "approve", "text": "Su jefe aprueba, según el organigrama." },
+    { "id": "receipt", "text": "Contabilidad revisa cada comprobante. La factura se lee en cuanto se sube." },
+    { "id": "pay", "text": "Y el pago queda registrado, con lo que sobra o falta de cada anticipo." }
+  ]
+}

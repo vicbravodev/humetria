@@ -44,6 +44,8 @@
     --family-listening-soft: #fbebf3;
     --family-operations: #5b3fc4;
     --family-operations-soft: #efebfd;
+    --family-talent: #a4480c;
+    --family-talent-soft: #fdeee3;
     --sidebar-foreground: #14211f;
     --sidebar-primary: #0b7a6f;
     --sidebar-primary-foreground: #ffffff;
@@ -115,6 +117,8 @@
     --family-listening-soft: #321a29;
     --family-operations: #b7a6ff;
     --family-operations-soft: #221d3b;
+    --family-talent: #f2a56b;
+    --family-talent-soft: #35241a;
     --sidebar-foreground: #f1faf8;
     --sidebar-primary: #3ccfbd;
     --sidebar-primary-foreground: #0f1716;
@@ -250,7 +254,7 @@
     --color-chart-5: var(--chart-5);
     --color-sidebar: var(--sidebar);
     --color-band: var(--band);
-    /* The color of the family a tool belongs to (Cumple la norma, Escucha a tu gente, Personas y sueldos), set by .family-*. */
+    /* The color of the family a tool belongs to (Cumple la norma, Escucha a tu gente, Talento, Personas y sueldos), set by .family-*. */
     --color-family: var(--family, var(--primary));
     --color-family-soft: var(--family-soft, var(--accent));
     --color-sidebar-foreground: var(--sidebar-foreground);
@@ -1490,6 +1494,11 @@ html:has([data-smooth-scroll]) {
 .family-operations {
     --family: var(--family-operations);
     --family-soft: var(--family-operations-soft);
+}
+
+.family-talent {
+    --family: var(--family-talent);
+    --family-soft: var(--family-talent-soft);
 }
 
 /* The body of a blog article (resources/views/blog): rendered Markdown, so its elements carry no classes of their own. */

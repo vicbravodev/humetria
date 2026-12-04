@@ -50,6 +50,7 @@ it('rejects a row the form would reject', function (string $column, mixed $value
     'unknown workforce' => ['workforce', '1_50'],
     'message too long' => ['message', str_repeat('a', 2001)],
     'unknown tool' => ['tools', '["nom_036"]'],
+    'a tool no module has yet' => ['tools', '["payroll"]'],
     'missing tools' => ['tools', null],
 ]);
 
@@ -90,6 +91,12 @@ it('accepts a union and every tool inserted directly', function (): void {
 
     expect(DemoRequest::query()->count())->toBe(1);
 });
+
+it('accepts each tool of the modules added in December 2026, already before the code offers it', function (string $tool): void {
+    DB::table('demo_requests')->insert([...DemoRequest::factory()->raw(), 'id' => (string) Str::uuid(), 'tools' => json_encode([$tool], JSON_THROW_ON_ERROR)]);
+
+    expect(DB::table('demo_requests')->count())->toBe(1);
+})->with(['recruitment', 'onboarding', 'expenses', 'surveys']);
 
 /** The eight columns of where a request came from, and the longest text each one holds. */
 const ATTRIBUTION_COLUMNS = [

@@ -341,6 +341,26 @@ it('says in one line at the foot that the AI is off, instead of a card on top', 
         ->assertNoJavaScriptErrors();
 });
 
+it('shows every column of the scorecards, notes to their end, from a tablet to a wide screen', function (): void {
+    $candidate = candidateForBrowser();
+    $vacancy = Vacancy::query()->where('title', 'Técnico de mantenimiento eléctrico')->sole();
+    $stage = PipelineStage::query()->where('vacancy_id', $vacancy->id)->where('type', StageType::Interview)->sole();
+    $interview = App\Modules\Recruitment\Models\Interview::factory()->create(['tenant_id' => $vacancy->tenant_id, 'application_id' => Application::query()->where('candidate_id', $candidate->id)->where('vacancy_id', $vacancy->id)->valueOrFail('id'), 'pipeline_stage_id' => $stage->id]);
+
+    foreach (['Mariana Ochoa Villaseñor', 'Arturo Núñez Salinas'] as $name) {
+        $person = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $vacancy->tenant_id, 'name' => $name]);
+        App\Modules\Recruitment\Models\InterviewInterviewer::factory()->create(['tenant_id' => $vacancy->tenant_id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:{$person->id}"]);
+        App\Modules\Recruitment\Models\Scorecard::factory()->create(['tenant_id' => $vacancy->tenant_id, 'interview_id' => $interview->id, 'interviewer_key' => "employee:{$person->id}", 'recommendation' => App\Modules\Recruitment\Enums\Recommendation::StrongYes, 'notes' => 'Ya trabajó en prensas como las nuestras. Detendría la línea ante una pieza mala y avisaría al supervisor.']);
+    }
+
+    $page = visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}")->assertSee('Definitivamente sí');
+    $whole = '() => { const frame = document.querySelector(\'[aria-labelledby="scorecards"] [data-slot="table-container"]\'); return frame.scrollWidth <= frame.clientWidth; }';
+
+    foreach ([1024, 1280, 1350, 1440, 2000] as $width) {
+        resizeTo($page, $width)->assertScript($whole, true);
+    }
+});
+
 it('keeps one column up to 1280 px, so the history reads in whole lines', function (): void {
     $candidate = candidateForBrowser();
     $page = visitPage('recruitment/candidate', "/admin/acme/recruitment/candidates/{$candidate->id}");

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Recruitment\Actions;
 
+use App\Modules\Recruitment\Data\InterviewSlot;
 use App\Modules\Recruitment\Enums\Disposition;
 use App\Modules\Recruitment\Jobs\SendInterviewInvitation;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Interview;
 use App\Modules\Recruitment\Models\InterviewInterviewer;
 use App\Modules\Recruitment\Models\Scorecard;
-use App\Modules\Recruitment\Support\InterviewSlot;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 

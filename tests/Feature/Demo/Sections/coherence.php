@@ -444,8 +444,9 @@ return [
 
         // Measured on the demo's 84 people of the plant: a fixed count, nothing read per person or per answer (the same pages
         // with a handful of people: tests/Feature/Campaigns/CampaignPagesTest.php, tests/Feature/Results/ResultsPageTest.php).
-        expect($count(route('tenant.campaigns.show', [$tenant, $evaluation(CampaignStatus::Active)])))->toBe(31)
-            ->and($count(route('tenant.campaigns.results', [$tenant, $evaluation(CampaignStatus::Closed)])))->toBe(24);
+        // The panel's permissions of custom surveys, granted to the demo, are read once more on every page than those of a module it lacks.
+        expect($count(route('tenant.campaigns.show', [$tenant, $evaluation(CampaignStatus::Active)])))->toBe(32)
+            ->and($count(route('tenant.campaigns.results', [$tenant, $evaluation(CampaignStatus::Closed)])))->toBe(25);
 
         auth()->logout();
     },

@@ -102,6 +102,7 @@ it('prepares the same story over itself on the same company, resets it to nothin
     $tenantId = DB::table('tenants')->where('is_demo', true)->value('id');
     $before = demoKeepsakes();
     $rows = demoRows($tenantId);
+    $invoices = DB::table('expense_lines')->where('tenant_id', $tenantId)->whereNotNull('cfdi_uuid')->pluck('cfdi_uuid')->all();
     // The queue runs in sync, as the workers would: invitations, reminders and digests all reach the real mailer. One
     // with any real address would go through BlockDemoMail and be delivered: none was. Nor is any of it counted.
     expect($sending)->toBeGreaterThan(0)
@@ -139,6 +140,11 @@ it('prepares the same story over itself on the same company, resets it to nothin
         ->and(demoRows($tenantId))->toBe($rows)
         ->and(DB::table('tenants')->where('is_demo', true)->count())->toBe(1)
         ->and(DB::table('disclosure_documents')->where('tenant_id', $tenantId)->max('version'))->toBe(1);
+    // The same receipts, each invoice with a UUID of its own: one kept from before would be a stamp issued twice.
+    $again = DB::table('expense_lines')->where('tenant_id', $tenantId)->whereNotNull('cfdi_uuid')->pluck('cfdi_uuid')->all();
+    expect($invoices)->not->toBe([])
+        ->and($again)->toHaveCount(count($invoices))
+        ->and(array_intersect($again, $invoices))->toBe([]);
 
     $workspace->reset();
 

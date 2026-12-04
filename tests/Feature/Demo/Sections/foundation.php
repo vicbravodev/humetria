@@ -114,10 +114,11 @@ return [
         }
     },
 
-    'creates the company flagged as demo, active and with every module' => function (): void {
+    'creates the company flagged as demo, active and with every module, custom surveys granted' => function (): void {
         $tenant = Tenant::query()->findOrFail(resolve(DemoCompanies::class)->id());
         $members = collect(resolve(Members::class)->all());
-        $everyModule = array_values(array_map(fn (Module $module): string => $module->value, array_filter(Module::cases(), fn (Module $module): bool => $module->keptWithoutPlan())));
+        // Every module a company without a plan keeps, and the custom surveys the demo gets granted (single sign-on stays off).
+        $everyModule = array_values(array_map(fn (Module $module): string => $module->value, array_filter(Module::cases(), fn (Module $module): bool => $module->keptWithoutPlan() || $module === Module::CustomSurveys)));
 
         expect($tenant->is_demo)->toBeTrue()
             ->and($tenant->legal_name)->toBe('Manufacturas Alba del Bajío, S.A. de C.V.')

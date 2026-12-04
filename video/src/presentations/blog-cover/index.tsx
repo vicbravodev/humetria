@@ -6,6 +6,7 @@ import { TOOL_PATHS } from './icons';
 const FAMILY = {
     compliance: { solid: '#1F5FC4', deep: '#17489A', soft: '#E8EFFC' },
     listening: { solid: '#A02F6E', deep: '#7A2354', soft: '#FBEBF3' },
+    talent: { solid: '#A4480C', deep: '#7D3709', soft: '#FDEEE3' },
     operations: { solid: '#5B3FC4', deep: '#432E99', soft: '#EFEBFD' },
 } as const;
 
@@ -19,6 +20,10 @@ export const BLOG_TOOLS = {
     leave: { name: 'Vacaciones y permisos', family: 'operations' },
     org_chart: { name: 'Organigrama', family: 'operations' },
     compensation: { name: 'Compensación', family: 'operations' },
+    recruitment: { name: 'Reclutamiento', family: 'talent' },
+    onboarding: { name: 'Ingreso de personal', family: 'talent' },
+    expenses: { name: 'Gastos y viáticos', family: 'operations' },
+    surveys: { name: 'Encuestas', family: 'listening' },
 } as const;
 
 export type CoverProps = { tool: keyof typeof BLOG_TOOLS; title: string; withTitle: boolean; variant: number };

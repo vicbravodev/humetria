@@ -45,13 +45,54 @@ function nodeOfType(array $graph, string $type): array
     return $nodes[0];
 }
 
-it('has a page for each of the nine tools the demo form offers, and nothing else', function (): void {
+it('has a page for each tool the demo form offers, and nothing else', function (): void {
     $keys = array_keys(ToolPages::SLUGS);
     $tools = array_map(fn (Tool $tool): string => $tool->value, Tool::cases());
     sort($keys);
     sort($tools);
 
     expect($keys)->toBe($tools);
+});
+
+it('sells the tools added in December 2026 at their own address, in their family', function (string $key, string $slug, string $family): void {
+    expect(Tool::tryFrom($key))->not->toBeNull()
+        ->and(ToolPages::SLUGS[$key] ?? null)->toBe($slug)
+        ->and(ToolPages::page($key)['family'])->toBe($family);
+})->with([
+    'recruitment' => ['recruitment', 'reclutamiento-y-seleccion', 'Talento'],
+    'onboarding' => ['onboarding', 'ingreso-de-personal', 'Talento'],
+    'expenses' => ['expenses', 'gastos-y-viaticos', 'Personas y sueldos'],
+    'surveys' => ['surveys', 'encuestas', 'Escucha a tu gente'],
+]);
+
+it('links Reclutamiento and Ingreso de personal to each other: a hire from outside opens its file', function (): void {
+    expect(array_column(ToolPages::page('recruitment')['related'], 'key'))->toContain('onboarding')
+        ->and(array_column(ToolPages::page('onboarding')['related'], 'key'))->toContain('recruitment');
+});
+
+it('shows the structured interview of Reclutamiento with a real scorecard of the demo', function (): void {
+    $interview = collect(ToolPages::page('recruitment')['features'])->firstWhere('kicker', 'Entrevista estructurada');
+
+    expect($interview)->toMatchArray([
+        'shot' => 'recruitment-05-scorecard',
+        'alt' => 'La calificación de una entrevista con su kit',
+        'caption' => 'La calificación de una entrevista con su kit',
+    ]);
+});
+
+it('says Gastos y viáticos moves no money and that the SAT informs without blocking', function (): void {
+    $faqs = array_column(ToolPages::page('expenses')['faqs'], 'answer');
+
+    expect(ToolPages::page('expenses')['proof'])->toContain('Humetría no mueve dinero')
+        ->and(implode(' ', $faqs))->toContain('nunca impide comprobar ni aprobar');
+});
+
+it('never calls Encuestas anonymous without naming the identified mode, and leaves the climate to Clima y pulso', function (): void {
+    $page = ToolPages::page('surveys');
+    $text = mb_strtolower(json_encode($page, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+    expect($text)->toContain('anónima')->toContain('identificada')
+        ->and(mb_strtolower($page['title'].' '.$page['h1']))->not->toContain('clima');
 });
 
 it('shows each tool at its own address, with its seo and its content', function (string $key, string $slug): void {
@@ -212,6 +253,18 @@ it('names the film the landing plays, with its duration', function (string $key)
         ->and($film['duration'])->toBe((int) round((float) $match[1]));
 })->with(array_keys(ToolPages::SLUGS));
 
+it('jumps to each chapter where the recorded voice starts it, with its title', function (string $key): void {
+    $film = ToolPages::page($key)['film'];
+    $id = substr($film['name'], strlen('humetria-'));
+    $recorded = json_decode((string) file_get_contents(base_path("video/voice/chapters.{$id}.json")), true, flags: JSON_THROW_ON_ERROR);
+    $tools = (string) file_get_contents(resource_path('js/components/landing/landing-tools.ts'));
+
+    expect(preg_match("/name: '{$film['name']}',\\s*timing: \\{ starts: \\[([^\\]]*)\\], duration: ([0-9.]+) \\},\\s*chapters: \\[([^\\]]*)\\]/", $tools, $match))->toBe(1)
+        ->and(array_map(floatval(...), explode(',', $match[1])))->toBe(array_map(floatval(...), array_column($recorded['chapters'], 'at')))
+        ->and((float) $match[2])->toBe((float) $recorded['durationSec'])
+        ->and(array_map(fn (string $label): string => trim($label, " \n'"), explode(',', trim($match[3], " \n,"))))->toBe(array_column($recorded['chapters'], 'label'));
+})->with(['nom_035', 'nom_037', 'ley_silla', 'complaints', 'compensation', 'attendance', 'leave', 'org_chart', 'engagement', 'recruitment', 'onboarding', 'expenses', 'surveys']);
+
 it('shows the guide on the workday of 2027 at its address, linked from the attendance page', function (): void {
     config(['app.url' => 'https://humetria.example']);
 
@@ -327,4 +380,28 @@ it('does not promise server time for marks made without connection', function ()
 
     expect($text)->not->toContain('El reloj del teléfono no cuenta')->not->toContain('nadie adelanta')
         ->toContain('por verificar');
+});
+
+it('says which candidate data periods the company sets, and that the thirty day block is fixed', function (): void {
+    $recruitment = ToolPages::page('recruitment');
+    $answer = collect($recruitment['faqs'])->firstWhere('question', '¿Cuánto tiempo guardo los datos de un candidato?')['answer'];
+
+    // docs/normas/reclutamiento C-07: the retention period is the company's; the block lasts 30 days and it cannot change it.
+    expect($recruitment['pick']['lead'])->not->toContain('Los plazos son de tu empresa')->toContain('El bloqueo dura 30 días fijos')
+        ->and($answer)->toContain('30 días fijos de bloqueo')->not->toContain('Por omisión, 6 meses después de su proceso y 30 días bloqueado');
+});
+
+it('ties the anonymity of a custom survey to the minimum of the company', function (): void {
+    $text = json_encode(ToolPages::page('surveys'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+    // CLAUDE.md, privacy: with a minimum of 1 no text promises to hide anyone.
+    expect($text)->not->toContain('Nadie sabe qué contestó cada quien')->not->toContain('puede saber qué contestó una persona')
+        ->toContain('La respuesta no se liga a la persona');
+});
+
+it('says an import opens a file only for a recent hire', function (): void {
+    $answer = collect(ToolPages::page('onboarding')['faqs'])->firstWhere('question', '¿Se abre un expediente para quien ya trabajaba en la empresa?')['answer'];
+
+    // Onboarding\Listeners\OpenOnHire::RECENT_DAYS.
+    expect($answer)->toContain('últimos 30 días')->not->toContain('No al importar tu plantilla.');
 });

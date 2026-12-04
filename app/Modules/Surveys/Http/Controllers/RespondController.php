@@ -6,12 +6,12 @@ namespace App\Modules\Surveys\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Surveys\Actions\SubmitResponse;
+use App\Modules\Surveys\Data\Respondent;
 use App\Modules\Surveys\Exceptions\ApplicationUnavailable;
 use App\Modules\Surveys\Http\Requests\SubmitPersonalLinkRequest;
 use App\Modules\Surveys\Models\Application;
 use App\Modules\Surveys\Models\Invitation;
 use App\Modules\Surveys\Support\AnswerGate;
-use App\Modules\Surveys\Support\Respondent;
 use App\Modules\Surveys\Support\RespondPage;
 use App\Modules\Tenancy\Contracts\Companies;
 use Illuminate\Validation\ValidationException;

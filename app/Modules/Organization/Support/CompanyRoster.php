@@ -66,7 +66,7 @@ final class CompanyRoster implements Roster
 
     public function findMany(array $employeeIds): array
     {
-        return $this->query()->among('employees.id', $employeeIds)->get()->mapWithKeys(fn (Employee $employee): array => [$employee->id => $this->entry($employee)])->all();
+        return $this->query()->among('employees.id', $employeeIds)->orderBy('employees.name')->get()->mapWithKeys(fn (Employee $employee): array => [$employee->id => $this->entry($employee)])->all();
     }
 
     public function page(RosterQuery $query, int $perPage = 25, string $pageName = 'page'): LengthAwarePaginator

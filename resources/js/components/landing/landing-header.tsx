@@ -81,7 +81,11 @@ export default function LandingHeader({
                             href={dashboard().url}
                             data-test="sign-in"
                         >
-                            Iniciar sesión
+                            {/* Under 360 px the long label pushes the menu button off the screen. */}
+                            <span className="min-[360px]:hidden">Entrar</span>
+                            <span className="max-[359px]:hidden">
+                                Iniciar sesión
+                            </span>
                         </a>
                     </Button>
                     <Button

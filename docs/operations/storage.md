@@ -20,7 +20,7 @@ Dos buckets, los dos en la misma cuenta de Cloudflare:
   cargan el logo y la página de empleos se lee sin sesión. La CSP (`App\Http\Middleware\SecurityHeaders`) deja pintar
   imágenes de ese origen y de nada más. Sus nombres llevan un UUID v4: no se adivinan.
 - **Las películas de la landing** también viven en `humetria-public`, bajo `films/<n>/` (una carpeta por render), y no en el
-  repositorio. La app las pide a `FILMS_URL` (por omisión `https://files.humetria.com.mx/films/1`, en `config/app.php`); la
+  repositorio. La app las pide a `FILMS_URL` (por omisión `https://files.humetria.com.mx/films/2`, en `config/app.php`); la
   CSP abre ese origen solo para imágenes (`img-src`, el póster) y medios (`media-src`). Se suben con
   `Cache-Control: public, max-age=31536000, immutable`: un render nuevo va a otra carpeta, nunca se purga. Cómo se suben:
   `video/README.md`.

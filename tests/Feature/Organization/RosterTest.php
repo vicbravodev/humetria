@@ -113,6 +113,14 @@ it('finds several people at once, by id', function (): void {
         ->and($found[$second->id]->active)->toBeFalse();
 });
 
+it('returns the people found by name, not in the order they were registered', function (): void {
+    $zoe = rosterEmployee($this->tenant, $this->plant, $this->production, ['name' => 'Zoé Ruiz']);
+    $ana = rosterEmployee($this->tenant, $this->plant, $this->production, ['name' => 'Ana López']);
+    workIn($this->tenant);
+
+    expect(array_keys(resolve(Roster::class)->findMany([$zoe->id, $ana->id])))->toBe([$ana->id, $zoe->id]);
+});
+
 it('pages the given people by name, deactivated ones too, inside the company only', function (): void {
     $zoe = rosterEmployee($this->tenant, $this->plant, $this->production, ['name' => 'Zoé Ruiz']);
     $ana = rosterEmployee($this->tenant, $this->plant, $this->production, ['name' => 'Ana López', 'deactivated_at' => now()]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\CancelRequest;
 use App\Modules\Expenses\Actions\RouteRequests;
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -14,7 +15,6 @@ use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Notifications\ExpenseDecided as ExpenseDecidedMail;
-use App\Modules\Expenses\Support\Decider;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Models\SentNotice;

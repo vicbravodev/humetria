@@ -15,9 +15,15 @@ use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\VacancyStatus;
 use App\Modules\Recruitment\Models\Application;
 use App\Modules\Recruitment\Models\Candidate;
+use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\InterviewInterviewer;
+use App\Modules\Recruitment\Models\InterviewKit;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\KitQuestion;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\Requisition;
+use App\Modules\Recruitment\Models\Scorecard;
 use App\Modules\Recruitment\Models\Vacancy;
 use App\Support\DemoMail;
 use Database\Seeders\Demo\DemoRoster;
@@ -80,5 +86,42 @@ return [
             ->and($contract->contract_type)->not->toBeNull()
             ->and($contract->salary_cents)->not->toBeNull()
             ->and($contract->acknowledged_at)->toBeNull();
+    },
+    'demo has an interview past with its kit and both scorecards sent' => function (): void {
+        // one interview, already held, of a candidate who went past it to the assessment and is still in the process
+        $interview = Interview::query()->sole();
+        $application = Application::query()->findOrFail($interview->application_id);
+        $stage = PipelineStage::query()->findOrFail($interview->pipeline_stage_id);
+        $open = Vacancy::query()->where('status', VacancyStatus::Open)->sole();
+
+        expect($interview->cancelled_at)->toBeNull()
+            ->and($interview->ends_at->isPast())->toBeTrue()
+            ->and($application->vacancy_id)->toBe($open->id)
+            ->and($application->disposition)->toBe(Disposition::Active)
+            ->and(PipelineStage::query()->findOrFail($application->pipeline_stage_id)->type)->toBe(StageType::Assessment)
+            ->and($stage->type)->toBe(StageType::Interview);
+
+        // its stage has a kit, every question tied to a criterion of the vacancy
+        $kit = InterviewKit::query()->where('pipeline_stage_id', $stage->id)->sole();
+        $questions = KitQuestion::query()->where('interview_kit_id', $kit->id)->pluck('job_criterion_id', 'id');
+        $criteria = JobCriterion::query()->where('vacancy_id', $open->id)->pluck('id')->all();
+
+        expect($questions->count())->toBeGreaterThanOrEqual(2)
+            ->and($questions->every(fn (string $criterion): bool => in_array($criterion, $criteria, true)))->toBeTrue();
+
+        // RH and the hiring manager, from their portal, each sent theirs, scoring every question of the kit from 1 to 4
+        $panel = InterviewInterviewer::query()->where('interview_id', $interview->id)->pluck('interviewer_key')->all();
+        $cards = Scorecard::query()->where('interview_id', $interview->id)->get();
+
+        expect($panel)->toContain('employee:'.$open->hiring_manager_employee_id)
+            ->and($cards->pluck('interviewer_key')->all())->toEqualCanonicalizing($panel)
+            ->and($cards)->toHaveCount(2);
+
+        foreach ($cards as $card) {
+            expect($card->submitted_at)->not->toBeNull()
+                ->and(array_keys($card->scores))->toEqualCanonicalizing($questions->keys()->all())
+                ->and(collect($card->scores)->every(fn (int $score): bool => $score >= 1 && $score <= 4))->toBeTrue()
+                ->and($card->notes)->not->toBeNull();
+        }
     },
 ];

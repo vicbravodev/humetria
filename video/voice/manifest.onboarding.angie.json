@@ -1,0 +1,47 @@
+{
+  "presentation": "onboarding",
+  "voice": "angie",
+  "masteredAt": "2026-12-04T04:55:04.573Z",
+  "lines": [
+    {
+      "id": "file",
+      "file": "audio/onboarding/angie/l1.mp3",
+      "durationSec": 4.754286,
+      "fingerprint": "fcf8af2bf3cc",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "upload",
+      "file": "audio/onboarding/angie/l2.mp3",
+      "durationSec": 2.925714,
+      "fingerprint": "45922a8144cb",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "review",
+      "file": "audio/onboarding/angie/l3.mp3",
+      "durationSec": 4.04898,
+      "fingerprint": "d13f4d0b5a39",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    },
+    {
+      "id": "contract",
+      "file": "audio/onboarding/angie/l4.mp3",
+      "durationSec": 5.067755,
+      "fingerprint": "f33bfe273d38",
+      "generatedWith": {
+        "voiceId": "eeTcHFmLuUzCOHvnwvdr",
+        "modelId": "eleven_v4"
+      }
+    }
+  ]
+}

@@ -132,7 +132,7 @@ Para comprobarlo: `curl -sI https://humetria.com.mx/ | grep -i x-rendered-by`, s
 Un `connection` además abre el cortacircuitos (`ssr:circuit-open` en el caché, 30 segundos): en ese lapso no hay intentos ni líneas, y
 `X-Rendered-By` es `csr`. Un `ssr.rendered` con `status` 4xx o 5xx tampoco trae render.
 
-**Healthcheck de `ssr`**: `docker ps` o Dokploy muestran `healthy` cuando Node renderiza de verdad la landing (el `<h1>` y las nueve
+**Healthcheck de `ssr`**: `docker ps` o Dokploy muestran `healthy` cuando Node renderiza de verdad la landing (el `<h1>` y todas las
 herramientas), no solo cuando el puerto está abierto. Docker no reinicia un contenedor solo por estar `unhealthy`: lo hace el
 vigilante de la imagen (`scripts/ssr/supervisor.mjs`), que repite el render cada 30 segundos y, tras tres fallos seguidos, sale con
 código 1 para que `restart: unless-stopped` lo levante. Sus líneas (`ssr probe failed…`, `ssr bundle exited…`) salen en los logs de `ssr`.
@@ -142,7 +142,7 @@ código 1 para que `restart: unless-stopped` lo levante. Sus líneas (`ssr probe
 - `deploy.yml` la corre después de cada despliegue con `--expect-revision <commit> --wait 600` (reintenta hasta 10 minutos).
 - `synthetic.yml` la corre cada 15 minutos. Es la única alarma del SSR: Node fallando no se nota en el sitio por diseño. Si falla,
   GitHub manda correo, con una línea por problema.
-- Comprueba: 200, `X-Rendered-By: ssr`, sin `X-Robots-Tag` en `/`, el `<h1>`, las nueve herramientas en el HTML, canonical, `og:*`, y que
+- Comprueba: 200, `X-Rendered-By: ssr`, sin `X-Robots-Tag` en `/`, el `<h1>`, todas las herramientas en el HTML, canonical, `og:*`, y que
   `build-revision` y `app-revision` sean iguales (y el commit esperado).
 - A mano: `node scripts/synthetic/check-landing.mjs --url https://humetria.com.mx/`.
 
@@ -322,7 +322,7 @@ tras cada cambio de `compose.production.yaml`:
    Redirigir `www` invalida las llaves de acceso (passkeys) registradas en ese host: confírmalo antes.
 9. **Logs del proxy**: antes de activar PostHog, revisa que los logs de nginx y de Traefik no guarden la cookie `humetria_acq`.
 10. **Vistas previas**: depurador de LinkedIn, el de Meta y WhatsApp con `https://humetria.com.mx/`.
-11. **Sin JavaScript**: `lynx -dump https://humetria.com.mx/` lee el título, la descripción y las nueve herramientas.
+11. **Sin JavaScript**: `lynx -dump https://humetria.com.mx/` lee el título, la descripción y todas las herramientas.
 12. **Search Console**: inspecciona la URL, confirma que es indexable y envía `https://humetria.com.mx/sitemap.xml`. Es la única comprobación de que Google
     indexa; nada de lo anterior la sustituye.
 13. **Alerta**: dispara `synthetic.yml` a mano (Actions, Run workflow) y confirma que corre en verde; con el SSR apagado de prueba, que falla y llega el correo.

@@ -5,11 +5,11 @@ import { TOOLS } from '@/components/landing/landing-tools';
 const toolName = (key: string): string =>
     TOOLS.find((tool) => tool.key === key)?.name ?? key;
 
-/** The nine tools as three families: each link jumps to the family's cards in the tools section. */
+/** The tools as families: each link jumps to the family's cards in the tools section. */
 export default function HeroFamilies() {
     return (
         <nav aria-label="Herramientas por familia" data-test="hero-families">
-            <ul className="grid border-t lg:grid-cols-3 lg:gap-x-10">
+            <ul className="grid border-t lg:grid-cols-4 lg:gap-x-10">
                 {FAMILIES.map((family) => (
                     <li
                         key={family.key}
@@ -32,7 +32,7 @@ export default function HeroFamilies() {
                                     className="size-4 transition-transform duration-base ease-out group-hover:translate-x-0.5"
                                 />
                             </span>
-                            <small className="line-clamp-2 min-h-[2lh] text-sm leading-snug text-muted-foreground">
+                            <small className="min-h-[2lh] text-sm leading-snug text-muted-foreground">
                                 {family.tools.map(toolName).join(' · ')}
                             </small>
                         </a>
