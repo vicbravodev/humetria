@@ -10,8 +10,8 @@ const FAQS = [
         answer: 'Se aplican por centro de trabajo. En la NOM-035, hasta 15 trabajadores solo la Guía I; de 16 a 50, las Guías I y II; más de 50, las Guías I y III. La NOM-037 aplica a quien teletrabaja más del 40 % de su jornada, y el registro de jornada, a todo patrón desde el 1 de enero de 2027.',
     },
     {
-        question: '¿Tengo que contratar las nueve herramientas?',
-        answer: 'No. Eliges un plan: Jornada (asistencia, vacaciones y organigrama), Cumplimiento (normas, quejas, clima y pulso) o Integral (todo, con Compensación). Compensación también se contrata sola. Tu plantilla se carga una vez y sirve para todo.',
+        question: '¿Tengo que contratar todas las herramientas?',
+        answer: 'No. Eliges un plan: Jornada (asistencia, vacaciones, organigrama, reclutamiento e ingreso), Cumplimiento (normas, quejas, clima y pulso, reclutamiento e ingreso) o Integral (todo lo anterior, más Compensación, Gastos e inicio de sesión único). Compensación también se contrata sola y Encuestas se cotiza aparte. Tu plantilla se carga una vez y sirve para todo.',
     },
     {
         question: '¿Mi gente necesita instalar algo o crear una cuenta?',

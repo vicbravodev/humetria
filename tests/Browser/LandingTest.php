@@ -515,6 +515,17 @@ it('lists the nine tools in the footer, each to its page', function (): void {
         ->assertScript('() => document.querySelectorAll("footer a[href=\'/nom-035\'], footer a[href=\'/registro-de-jornada\'], footer a[href=\'/clima-laboral\']").length', 3);
 });
 
+it('answers which plan brings each tool as the billing catalog says', function (): void {
+    $plans = '[...document.querySelectorAll("#preguntas details")].find((faq) => faq.querySelector("summary").textContent.includes("contratar")).textContent';
+
+    visitPage('landing', '/')
+        ->assertScript("() => {$plans}.includes('¿Tengo que contratar todas las herramientas?')")
+        ->assertScript("() => {$plans}.includes('Jornada (asistencia, vacaciones, organigrama, reclutamiento e ingreso)')")
+        ->assertScript("() => {$plans}.includes('Cumplimiento (normas, quejas, clima y pulso, reclutamiento e ingreso)')")
+        ->assertScript("() => {$plans}.includes('Integral (todo lo anterior, más Compensación, Gastos e inicio de sesión único)')")
+        ->assertScript("() => {$plans}.includes('Encuestas se cotiza aparte')");
+});
+
 it('states its four promises right under the hero', function (): void {
     $page = visitPage('landing', '/');
 
