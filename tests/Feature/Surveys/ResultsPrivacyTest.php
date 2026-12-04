@@ -24,6 +24,9 @@ use Illuminate\Support\Facades\DB;
 
 mutates(ResultsBuilder::class, ApplicationAnswers::class, ApplicationPool::class, CutAttribute::class);
 
+// The applications below close on fixed dates and the factory opens them relative to «now»: «now» is fixed too.
+beforeEach(fn () => $this->travelTo('2026-12-01 12:00:00'));
+
 /**
  * A course evaluation: a yes/no that opens a section about the lab, a recommendation and an open text, with an info block.
  *
