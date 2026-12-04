@@ -5,6 +5,7 @@ import {
     matrixScales,
     PLOT,
     PLOT_INSET,
+    pointLabelsY,
     project,
     scaleRows,
     trendDomain,
@@ -131,5 +132,42 @@ describe('where the points of the priority matrix land', () => {
         expect(y(0)).toBe(PLOT.bottom - 44);
         expect(y(1)).toBe(PLOT.top + 44);
         expect(x(70)).toBe((PLOT.left + PLOT.right) / 2);
+    });
+});
+
+describe('the names of the points of the matrix', () => {
+    it('moves a name down a line when it would run over a name beside it', () => {
+        expect(
+            pointLabelsY([
+                { x: 739, y: 522, anchor: 'start', text: 'Resolvió las dudas' },
+                {
+                    x: 871,
+                    y: 535,
+                    anchor: 'end',
+                    text: 'El contenido del curso es útil para mi trabajo',
+                },
+            ]),
+        ).toEqual([522, 542]);
+    });
+
+    it('keeps them where they are when they are a line apart or do not meet across', () => {
+        expect(
+            pointLabelsY([
+                { x: 100, y: 200, anchor: 'start', text: 'Explicó' },
+                { x: 100, y: 220, anchor: 'start', text: 'Dominaba' },
+                { x: 400, y: 205, anchor: 'start', text: 'Lejos' },
+                { x: 390, y: 205, anchor: 'end', text: 'Cerca' },
+            ]),
+        ).toEqual([200, 220, 205, 205]);
+    });
+
+    it('moves each name past all the ones already placed, in order from the top', () => {
+        expect(
+            pointLabelsY([
+                { x: 100, y: 230, anchor: 'start', text: 'Tercera' },
+                { x: 100, y: 210, anchor: 'start', text: 'Segunda' },
+                { x: 100, y: 200, anchor: 'start', text: 'Primera' },
+            ]),
+        ).toEqual([240, 220, 200]);
     });
 });
