@@ -526,12 +526,14 @@ it('answers which plan brings each tool as the billing catalog says', function (
         ->assertScript("() => {$plans}.includes('Encuestas se cotiza aparte')");
 });
 
-it('states its four promises right under the hero', function (): void {
+it('states its four promises right under the hero, never more anonymity nor a smaller group than each tool gives', function (): void {
     $page = visitPage('landing', '/');
 
-    foreach (['Enlace de un solo uso', 'RH no ve respuestas individuales', 'Grupos de 5 o más', 'No certifica el cumplimiento.'] as $promise) {
+    foreach (['Enlace de un solo uso', 'En lo anónimo, RH no ve respuestas individuales', 'Lo que lleva nombre solo lo ven los roles autorizados.', 'Grupos con el mínimo de tu empresa', '5 por omisión; los más chicos se ocultan.', 'No certifica el cumplimiento.'] as $promise) {
         $page->assertSeeIn('[data-test=trust]', $promise);
     }
+
+    $page->assertDontSeeIn('[data-test=trust]', 'Grupos de 5 o más');
 });
 
 it('only names NOM-035 next to NOM-037', function (): void {
