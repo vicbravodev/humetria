@@ -71,54 +71,61 @@ export const PeopleScene = ({ f, audioAt }: SceneProps) => {
 };
 
 // ───────────────────────── 2. Elige qué aplicar ─────────────────────────
-const TOOLS = [
-    { name: 'NOM-035', hint: 'Riesgo psicosocial' },
-    { name: 'NOM-037', hint: 'Teletrabajo' },
-    { name: 'Ley Silla', hint: 'Asientos y descansos' },
-    { name: 'Buzón de quejas', hint: 'Quejas y denuncias' },
-    { name: 'Compensación', hint: 'Revisión salarial' },
-    { name: 'Registro de jornada', hint: 'Reloj checador' },
-    { name: 'Vacaciones y permisos', hint: 'Saldos y permisos' },
-    { name: 'Organigrama', hint: 'Quién reporta a quién' },
-    { name: 'Clima y pulso', hint: 'Clima laboral' },
-] as const;
-const TW = 548;
-const TH = 150;
-const TGAP = 28;
-const tileAt = (i: number): { x: number; y: number } => ({ x: 110 + (i % 3) * (TW + TGAP), y: 250 + Math.floor(i / 3) * (TH + TGAP) });
+// Las herramientas de la landing en sus cuatro familias (resources/js/components/landing/landing-families.ts). Cada clic
+// cae cuando la voz nombra su herramienta: `at` es la fracción de la línea en que la dice (pausas medidas con
+// silencedetect sobre l2.mp3 y el resto repartido por sílabas).
+const FAMILIES: readonly { name: string; tools: readonly string[] }[] = [
+    { name: 'Cumple la norma', tools: ['NOM-035', 'NOM-037', 'Ley Silla', 'Registro de jornada'] },
+    { name: 'Escucha a tu gente', tools: ['Buzón de quejas', 'Clima y pulso', 'Encuestas'] },
+    { name: 'Talento', tools: ['Reclutamiento', 'Ingreso de personal'] },
+    { name: 'Personas y sueldos', tools: ['Vacaciones y permisos', 'Organigrama', 'Compensación', 'Gastos y viáticos'] },
+];
+const PICKS: readonly { tool: string; at: number }[] = [
+    { tool: 'NOM-035', at: 0.243 },
+    { tool: 'Buzón de quejas', at: 0.394 },
+    { tool: 'Registro de jornada', at: 0.444 },
+    { tool: 'Vacaciones y permisos', at: 0.519 },
+    { tool: 'Reclutamiento', at: 0.619 },
+    { tool: 'Gastos y viáticos', at: 0.745 },
+    { tool: 'Encuestas', at: 0.795 },
+];
+const TW = 407;
+const TGAP = 24;
+const TH = 104;
+const tileAt = (col: number, row: number): { x: number; y: number } => ({ x: 110 + col * (TW + TGAP), y: 304 + row * (TH + 16) });
 
-export const ToolsScene = ({ f, audioAt }: SceneProps) => {
+export const ToolsScene = ({ f, audioAt, audioDur }: SceneProps) => {
     const c = useTheme();
-    const picks: readonly { i: number; at: number }[] = [
-        { i: 1, at: audioAt + 112 },
-        { i: 3, at: audioAt + 152 },
-        { i: 5, at: audioAt + 180 },
-        { i: 6, at: audioAt + 210 },
-        { i: 7, at: audioAt + 238 },
-        { i: 8, at: audioAt + 262 },
-    ];
-    const center = (i: number): { x: number; y: number } => ({ x: tileAt(i).x + 300, y: tileAt(i).y + 95 });
+    const where = (tool: string): { x: number; y: number } => {
+        const col = FAMILIES.findIndex((fam) => fam.tools.includes(tool));
+        const row = FAMILIES[col]?.tools.findIndex((t) => t === tool) ?? 0;
+        const p = tileAt(col, row);
+        return { x: p.x + TW - 50, y: p.y + TH / 2 };
+    };
+    const picks = PICKS.map((p) => ({ ...p, frame: Math.round(audioAt + 6 + p.at * audioDur) }));
     const route = picks.flatMap((p) => [
-        { at: p.at - 6, x: center(p.i).x, y: center(p.i).y },
-        { at: p.at + 3, x: center(p.i).x, y: center(p.i).y },
+        { at: p.frame - 6, x: where(p.tool).x, y: where(p.tool).y },
+        { at: p.frame + 3, x: where(p.tool).x, y: where(p.tool).y },
     ]);
     return (
         <>
-            {TOOLS.map((t, i) => {
-                const pick = picks.find((p) => p.i === i);
-                const on = pick ? tween(f, pick.at, dur.micro + 6, easeBack) : 0;
-                const pos = tileAt(i);
-                return (
-                    <div key={t.name} style={{ position: 'absolute', left: pos.x, top: pos.y, width: TW, height: TH, boxSizing: 'border-box', borderRadius: radius.card, padding: '0 28px', display: 'flex', alignItems: 'center', gap: 16, border: `${on > 0.5 ? 2 : 1}px solid ${on > 0.5 ? c.primary : c.border}`, background: `color-mix(in srgb, ${c.accent} ${on * 100}%, ${c.card})`, ...enter(f, 4 + i * 4, { dur: dur.scene, y: 18 }) }}>
-                        <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 32, fontWeight: 600, lineHeight: 1.2 }}>{t.name}</div>
-                            <div style={{ marginTop: 6, fontSize: 26, lineHeight: 1.2, color: c.mutedFg }}>{t.hint}</div>
-                        </div>
-                        {on > 0.01 ? <CheckBadge size={44} style={{ transform: `scale(${lerp(0.5, 1, on)})`, opacity: on }} /> : <div style={{ width: 44, height: 44, boxSizing: 'border-box', borderRadius: 99, border: `2px solid ${c.border}`, flexShrink: 0 }} />}
-                    </div>
-                );
-            })}
-            <Cursor f={f} path={[{ at: audioAt + 50, x: 960, y: 560 }, ...route]} clicks={picks.map((p) => p.at)} />
+            {FAMILIES.map((fam, col) => (
+                <div key={fam.name}>
+                    <div style={{ position: 'absolute', left: tileAt(col, 0).x + 4, top: 250, fontSize: 28, fontWeight: 600, color: c.primary, whiteSpace: 'nowrap', ...enter(f, 2 + col * 4, { dur: dur.scene, y: 12 }) }}>{fam.name}</div>
+                    {fam.tools.map((tool, row) => {
+                        const pick = picks.find((p) => p.tool === tool);
+                        const on = pick ? tween(f, pick.frame, dur.micro + 6, easeBack) : 0;
+                        const pos = tileAt(col, row);
+                        return (
+                            <div key={tool} style={{ position: 'absolute', left: pos.x, top: pos.y, width: TW, height: TH, boxSizing: 'border-box', borderRadius: radius.card, padding: '0 20px 0 24px', display: 'flex', alignItems: 'center', gap: 12, border: `${on > 0.5 ? 2 : 1}px solid ${on > 0.5 ? c.primary : c.border}`, background: `color-mix(in srgb, ${c.accent} ${on * 100}%, ${c.card})`, ...enter(f, 4 + col * 4 + row * 3, { dur: dur.scene, y: 18 }) }}>
+                                <div style={{ flex: 1, fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>{tool}</div>
+                                {on > 0.01 ? <CheckBadge size={40} style={{ transform: `scale(${lerp(0.5, 1, on)})`, opacity: on }} /> : <div style={{ width: 40, height: 40, boxSizing: 'border-box', borderRadius: 99, border: `2px solid ${c.border}`, flexShrink: 0 }} />}
+                            </div>
+                        );
+                    })}
+                </div>
+            ))}
+            <Cursor f={f} path={[{ at: audioAt + 20, x: 960, y: 820 }, ...route]} clicks={picks.map((p) => p.frame)} />
         </>
     );
 };

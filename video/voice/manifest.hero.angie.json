@@ -1,7 +1,7 @@
 {
   "presentation": "hero",
   "voice": "angie",
-  "masteredAt": "2026-11-11T04:00:52.590Z",
+  "masteredAt": "2026-12-04T05:10:14.792Z",
   "lines": [
     {
       "id": "people",
@@ -16,8 +16,8 @@
     {
       "id": "tools",
       "file": "audio/hero/angie/l2.mp3",
-      "durationSec": 9.325714,
-      "fingerprint": "0704d260b1fb",
+      "durationSec": 9.795918,
+      "fingerprint": "ffd75dea4660",
       "generatedWith": {
         "voiceId": "eeTcHFmLuUzCOHvnwvdr",
         "modelId": "eleven_v4"
