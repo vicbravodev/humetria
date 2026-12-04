@@ -44,7 +44,8 @@ function personPanel(TenantRole $role = TenantRole::Owner): string
     $mark(MarkType::Start, $monday->addDay()->setTime(8, 12), ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 230.4]);
     CorrectionRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'type' => MarkType::End, 'proposed_at' => $monday->addDay()->setTime(16, 30)->utc(), 'reason' => 'Se me acabó la batería.']);
 
-    return "{$url}/attendance/people/{$ana->id}";
+    // On the week that is filled: the page opens on the one going.
+    return "{$url}/attendance/people/{$ana->id}?week={$monday->toDateString()}";
 }
 
 it('shows RH a person\'s week day by day, a day opened under its row with how each mark was taken', function (bool $dark, bool $mobile): void {
