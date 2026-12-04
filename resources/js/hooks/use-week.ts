@@ -4,7 +4,7 @@ import { keepAnswer } from '@/hooks/use-offline-store';
 import { getKey } from '@/hooks/use-punch';
 import { xsrfToken } from '@/lib/assistant/xsrf';
 import { correctionBody, correctionReason } from '@/lib/attendance/correction';
-import type { CorrectionDraft } from '@/lib/attendance/correction';
+import type { DayDraft } from '@/lib/attendance/correction';
 import { sendWeek } from '@/lib/attendance/week';
 import { weekMessage } from '@/lib/attendance/week-messages';
 import type { WeekView } from '@/lib/attendance/week';
@@ -109,7 +109,7 @@ export function useWeek({
         dispute: (url: string, reason: string) =>
             send('dispute', url, { reason, digest: week?.digest }),
         // The answer is the week with the request in it.
-        correct: (draft: CorrectionDraft) =>
+        correct: (draft: DayDraft) =>
             send(
                 'correct',
                 correctionUrl,

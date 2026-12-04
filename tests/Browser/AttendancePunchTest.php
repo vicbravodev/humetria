@@ -216,9 +216,9 @@ it('says which day the correction asked from Marcar is about', function (): void
     $page->press('button:has-text("Entrada")')
         ->waitForText('Está fuera de la zona')
         ->press('Pedir una corrección')
-        ->waitForText('Pedir a Recursos Humanos que agregue su marca')
-        // «Día: jueves 12 de noviembre»: the day of the mark refused, in the company's time.
-        ->assertScript('() => /Día: [a-záéíóúñ]+ \\d{1,2} de [a-záéíóúñ]+/.test(document.body.innerText)', true)
+        // «Corregir el jueves 12»: the day of the mark refused, in the company's time.
+        ->waitForText('¿Qué marca le faltó?')
+        ->assertScript('() => /Corregir el [a-záéíóúñ]+ \\d{1,2}/.test(document.body.innerText)', true)
         ->assertNoJavaScriptErrors();
 });
 

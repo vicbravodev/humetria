@@ -18,7 +18,7 @@ export default function CorrectionMarkRow({
     return (
         <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_14rem]">
             <strong className="font-medium">{name}</strong>
-            <span className="hidden @2xl:inline text-muted-foreground tabular-nums">
+            <span className="hidden text-muted-foreground tabular-nums @2xl:inline">
                 {item.previousAt === null
                     ? `Sin ${name.toLowerCase()}`
                     : clockOf(item.previousAt)}

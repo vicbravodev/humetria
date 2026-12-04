@@ -4,7 +4,7 @@ import WeekNav from '@/components/attendance/week-nav';
 import WeekRequests from '@/components/attendance/week-requests';
 import WeekTotal from '@/components/attendance/week-total';
 import WeekUncoveredDays from '@/components/attendance/week-uncovered-days';
-import type { WeekView, WeekMark } from '@/lib/attendance/week';
+import type { WeekView } from '@/lib/attendance/week';
 
 /**
  * The week the signature opened (board «Asistencia: su semana»): where it stands beside the title, the bar of the week,
@@ -15,7 +15,8 @@ export default function WeekRead({
     onAsk,
 }: {
     week: WeekView;
-    onAsk: (date: string, mark: WeekMark | null) => void;
+    /** Opens the correction of a day. */
+    onAsk: (date: string) => void;
 }) {
     return (
         <>
@@ -27,11 +28,8 @@ export default function WeekRead({
                 nextUrl={week.nextUrl}
             />
             <WeekTotal week={week} />
-            <WeekUncoveredDays
-                dates={week.uncoveredDays}
-                onAsk={(date) => onAsk(date, null)}
-            />
-            <WeekDays days={week.days} requests={week.requests} onAsk={onAsk} />
+            <WeekUncoveredDays dates={week.uncoveredDays} onAsk={onAsk} />
+            <WeekDays days={week.days} onAsk={onAsk} />
             <WeekRequests requests={week.requests} />
         </>
     );

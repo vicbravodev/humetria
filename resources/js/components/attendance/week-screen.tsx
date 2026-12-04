@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import CorrectionSheet from '@/components/attendance/correction-sheet';
+import DayCorrectionSheet from '@/components/attendance/day-correction-sheet';
 import WorkerFrame from '@/components/worker-frame';
 import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import PunchFeedback from '@/components/attendance/punch-feedback';
@@ -9,8 +9,8 @@ import WeekGate from '@/components/attendance/week-gate';
 import WeekQueue from '@/components/attendance/week-queue';
 import WeekRead from '@/components/attendance/week-read';
 import type { useWeek } from '@/hooks/use-week';
-import { correctionTarget } from '@/lib/attendance/correction';
-import type { CorrectionAsk } from '@/lib/attendance/correction';
+import { weekAsk } from '@/lib/attendance/day-ask';
+import type { DayAsk } from '@/lib/attendance/day-ask';
 import { weekActions, weekFeedback } from '@/lib/attendance/week-text';
 
 /**
@@ -27,7 +27,7 @@ export default function WeekScreen({
     punchUrl: string;
     state: ReturnType<typeof useWeek>;
 }) {
-    const [asking, setAsking] = useState<CorrectionAsk | null>(null);
+    const [asking, setAsking] = useState<DayAsk | null>(null);
     const [disputing, setDisputing] = useState(false);
     const { week, working } = state;
     const disputeUrl = week?.disputeUrl ?? null;
@@ -62,9 +62,7 @@ export default function WeekScreen({
                     <div className="flex w-full flex-col gap-4">
                         <WeekRead
                             week={week}
-                            onAsk={(date, mark) =>
-                                setAsking({ ...correctionTarget(mark), date })
-                            }
+                            onAsk={(date) => setAsking(weekAsk(week, date))}
                         />
                     </div>
                 )}
@@ -74,7 +72,7 @@ export default function WeekScreen({
                     />
                 </div>
             </div>
-            <CorrectionSheet
+            <DayCorrectionSheet
                 ask={asking}
                 working={working !== null}
                 onSend={(draft) =>

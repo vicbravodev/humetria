@@ -1,30 +1,21 @@
-import { isMarkType, markName } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
-import { dayTitle } from '@/lib/attendance/week-text';
 
-/** What a person asks RH to correct: a mark of theirs (`markId`) or one they forgot, the time on their clock and why. */
-export type CorrectionDraft = {
+/** One change a person asks of a day: a mark of theirs (`markId`) or one they forgot, and the time on their clock. */
+export type DayChange = {
     markId: string | null;
     type: MarkType;
-    /** The local day the time is on (Y-m-d) before `nextDay`. */
-    date: string;
     /** HH:MM, as the person's clock reads it. */
     time: string;
-    /** The time fell after midnight, on the day after `date`. */
+    /** The time fell after midnight, on the day after the one corrected. */
     nextDay: boolean;
-    reason: string;
 };
 
-/**
- * What a correction is asked about, before the person says the rest: its title, the mark (none for one that is missing),
- * its type when it is known, the local day (Y-m-d) and the time to propose.
- */
-export type CorrectionAsk = {
-    title: string;
-    markId: string | null;
-    type: MarkType | null;
+/** What a person asks RH to correct of one day: every change of it and why, signed once. */
+export type DayDraft = {
+    /** The local day (Y-m-d). */
     date: string;
-    time: string;
+    changes: DayChange[];
+    reason: string;
 };
 
 /** The calendar day after a date (Y-m-d), whatever the browser's time zone. */
@@ -36,26 +27,17 @@ export function dayAfter(date: string): string {
         .slice(0, 10);
 }
 
-/** «Día: jueves 12 de noviembre»: the day a correction is about, said as the person reads it. */
-export function correctionDay(date: string): string {
-    return `Día: ${dayTitle(date).toLowerCase()}`;
-}
-
-/** The body the server takes: the local time as «Y-m-d H:i», and the week to give back when there is one. */
+/** The body the server takes: each local time as «Y-m-d H:i», and the week to give back when there is one. */
 export function correctionBody(
-    draft: CorrectionDraft,
+    draft: DayDraft,
     start: string | null,
 ): Record<string, unknown> {
-    const date = draft.nextDay ? dayAfter(draft.date) : draft.date;
-
     return {
-        changes: [
-            {
-                mark_id: draft.markId,
-                mark_type: draft.type,
-                proposed_at: `${date} ${draft.time}`,
-            },
-        ],
+        changes: draft.changes.map((change) => ({
+            mark_id: change.markId,
+            mark_type: change.type,
+            proposed_at: `${change.nextDay ? dayAfter(draft.date) : draft.date} ${change.time}`,
+        })),
         reason: draft.reason.trim(),
         ...(start === null ? {} : { start }),
     };
@@ -64,17 +46,6 @@ export function correctionBody(
 /** A validation error has no reason of its own: tell the person what the form needs. */
 export function correctionReason(reason: string): string {
     return reason === 'invalid' ? 'invalid_request' : reason;
-}
-
-const STATUS: Record<string, string> = {
-    pending: 'En revisión',
-    approved: 'Aprobada',
-    rejected: 'Rechazada',
-};
-
-/** Where a request stands, in a word. */
-export function requestStatus(status: string): string {
-    return STATUS[status] ?? 'En revisión';
 }
 
 /**
@@ -162,32 +133,4 @@ function request(json: unknown): WeekRequest[] {
 /** The person's requests in a server's answer; those it cannot read are left out, and none is no list. */
 export function weekRequests(json: unknown): WeekRequest[] {
     return Array.isArray(json) ? json.flatMap(request) : [];
-}
-
-/**
- * What the form asks about: a mark of the day (its type is known, its time to start from) or one the person forgot (none).
- */
-export function correctionTarget(
-    mark: { id: string; type: string; time: string } | null,
-): {
-    title: string;
-    markId: string | null;
-    type: MarkType | null;
-    time: string;
-} {
-    if (mark === null) {
-        return {
-            title: 'Agregar una marca que faltó',
-            markId: null,
-            type: null,
-            time: '',
-        };
-    }
-
-    return {
-        title: `Corregir ${markName(mark.type).toLowerCase()} de las ${mark.time}`,
-        markId: mark.id,
-        type: isMarkType(mark.type) ? mark.type : null,
-        time: mark.time,
-    };
 }

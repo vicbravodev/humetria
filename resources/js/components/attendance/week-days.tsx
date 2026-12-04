@@ -1,24 +1,15 @@
 import WeekDay from '@/components/attendance/week-day';
-import type { WeekRequest } from '@/lib/attendance/correction';
-import type { WeekDay as Day, WeekMark } from '@/lib/attendance/week';
+import type { WeekDay as Day } from '@/lib/attendance/week';
 
-/** The seven days of the week, folded, each with its marks and the way to ask for a correction (board «Asistencia: su semana»). */
+/** The seven days of the week, folded, each with its marks and the way to correct it (board «Asistencia: su semana»). */
 export default function WeekDays({
     days,
-    requests,
     onAsk,
 }: {
     days: Day[];
-    requests: WeekRequest[];
-    /** Asks for the correction of a mark of a day, or of one missing (null). */
-    onAsk: (date: string, mark: WeekMark | null) => void;
+    /** Opens the correction of a day. */
+    onAsk: (date: string) => void;
 }) {
-    const pending = requests.flatMap((request) =>
-        request.status === 'pending' && request.markId !== null
-            ? [request.markId]
-            : [],
-    );
-
     return (
         <section aria-labelledby="week-days-title">
             <h2
@@ -32,14 +23,13 @@ export default function WeekDays({
                     <WeekDay
                         key={day.date}
                         day={day}
-                        pending={pending}
-                        onAsk={(mark) => onAsk(day.date, mark)}
+                        onAsk={() => onAsk(day.date)}
                     />
                 ))}
             </ol>
             <p className="mt-3 text-base text-muted-foreground">
-                Si una marca está mal, toque el lápiz y Recursos Humanos la
-                revisa.
+                Si una marca está mal o le faltó una, abra el día y toque
+                «Corregir este día». Recursos Humanos lo revisa.
             </p>
         </section>
     );
