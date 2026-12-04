@@ -18,20 +18,31 @@ use App\Modules\Recruitment\Actions\RecordOfferAnswer;
 use App\Modules\Recruitment\Actions\RejectApplications;
 use App\Modules\Recruitment\Actions\RequestRequisition;
 use App\Modules\Recruitment\Actions\SaveCriteria;
+use App\Modules\Recruitment\Actions\SaveInterviewKit;
+use App\Modules\Recruitment\Actions\ScheduleInterview;
 use App\Modules\Recruitment\Actions\SendOffer;
 use App\Modules\Recruitment\Actions\SubmitOfferForApproval;
+use App\Modules\Recruitment\Actions\SubmitScorecard;
+use App\Modules\Recruitment\Data\InterviewData;
+use App\Modules\Recruitment\Data\InterviewSlot;
 use App\Modules\Recruitment\Data\ManualApplicantData;
 use App\Modules\Recruitment\Data\OfferAnswerData;
 use App\Modules\Recruitment\Data\OfferTerms;
 use App\Modules\Recruitment\Data\RequisitionData;
+use App\Modules\Recruitment\Data\ScorecardData;
 use App\Modules\Recruitment\Data\VacancyData;
 use App\Modules\Recruitment\Enums\CriterionKind;
 use App\Modules\Recruitment\Enums\EmploymentType;
 use App\Modules\Recruitment\Enums\OfferStatus;
+use App\Modules\Recruitment\Enums\Recommendation;
 use App\Modules\Recruitment\Enums\StageType;
 use App\Modules\Recruitment\Enums\VacancyAudience;
 use App\Modules\Recruitment\Enums\WorkMode;
 use App\Modules\Recruitment\Models\Application;
+use App\Modules\Recruitment\Models\Interview;
+use App\Modules\Recruitment\Models\InterviewKit;
+use App\Modules\Recruitment\Models\JobCriterion;
+use App\Modules\Recruitment\Models\KitQuestion;
 use App\Modules\Recruitment\Models\Offer;
 use App\Modules\Recruitment\Models\PipelineStage;
 use App\Modules\Recruitment\Models\RejectionReason;
@@ -48,7 +59,8 @@ use Illuminate\Support\Str;
 
 /**
  * Reclutamiento: an open vacancy of production operators with someone in every stage before the hire (the one at the offer
- * stage has it sent, waiting for their answer), a vacancy of drivers closed when its route was cancelled, and a requisition
+ * stage has it sent, waiting for their answer; one now in the assessment was interviewed with the kit of the interview with
+ * RH, and RH and the hiring manager each sent their scorecard), a vacancy of drivers closed when its route was cancelled, and a requisition
  * the head of quality asked for, still waiting for RH. Every candidate is fictitious, writes from the demo's domain (their
  * mail never leaves) and has no mobile; no vacancy asks the AI for anything.
  */
@@ -70,6 +82,9 @@ final readonly class RecruitmentStory implements DemoStory
         ['Leonel Barragán Esquivel', 'Recomendación de empleado', StageType::Assessment, false],
         ['Itzel Zamudio Cárdenas', 'Computrabajo', StageType::Assessment, false],
     ];
+
+    /** The candidate interviewed with the kit, now in the assessment. */
+    private const string INTERVIEWED = 'Leonel Barragán Esquivel';
 
     /** @var list<array{string, string}> the closed vacancy's candidates: name and source */
     private const array DRIVERS = [
@@ -94,6 +109,9 @@ final readonly class RecruitmentStory implements DemoStory
         private HireApplicant $hire,
         private CloseVacancy $closeVacancy,
         private RequestRequisition $requestRequisition,
+        private SaveInterviewKit $saveKit,
+        private ScheduleInterview $scheduleInterview,
+        private SubmitScorecard $submitScorecard,
     ) {}
 
     public function tell(DemoContext $context): void
@@ -146,6 +164,10 @@ final readonly class RecruitmentStory implements DemoStory
         foreach (self::OPERATORS as $index => [$name, $source, $reached, $rejected]) {
             $application = DemoClock::at('-'.(21 - 2 * $index).' days', fn (): Application => $this->candidate($vacancy, $name, $source, $by, $index === 7));
 
+            if ($name === self::INTERVIEWED) {
+                $this->interview($vacancy, $stage(StageType::Interview), $application, $by);
+            }
+
             if ($reached !== null) {
                 DemoClock::at('-'.(14 - $index).' days', fn () => $this->move->handle($application, $stage($reached), $by));
             }
@@ -162,6 +184,43 @@ final readonly class RecruitmentStory implements DemoStory
         DemoClock::at('-2 days', fn (): Offer => $this->offer(
             Application::query()->where('vacancy_id', $vacancy->id)->whereNull('employee_id')->latest('applied_at')->firstOrFail(), 'initial_training', 16, 9, $by,
         ));
+    }
+
+    /**
+     * The interview with RH has its kit, tied to the profile, since the vacancy opened. He applied in the morning and was
+     * interviewed at noon by RH and the supervisor who asked for the openings; both sent their scorecard that afternoon, and
+     * the next day he went on to the assessment.
+     */
+    private function interview(Vacancy $vacancy, PipelineStage $stage, Application $application, int $by): void
+    {
+        $criterion = fn (string $text): string => JobCriterion::query()->where('vacancy_id', $vacancy->id)->where('text', $text)->firstOrFail()->id;
+        $experience = $criterion('Experiencia en líneas de estampado o ensamble');
+
+        $kit = DemoClock::at('-24 days', fn (): InterviewKit => $this->saveKit->handle($stage, [
+            ['id' => null, 'criterionId' => $experience, 'text' => 'Cuénteme de la última línea en la que trabajó: qué pieza salía y qué revisaba usted antes de pasarla.', 'anchors' => null],
+            ['id' => null, 'criterionId' => $experience, 'text' => 'A media corrida, una pieza no coincide con el plano. ¿Qué hace?', 'anchors' => null],
+            ['id' => null, 'criterionId' => $criterion('Disponibilidad para el turno de 6:00 a 14:00'), 'text' => '¿Cómo llegaría a la planta para entrar a las 6:00, y qué haría el día que no pudiera?', 'anchors' => null],
+        ]), 10 * 60);
+
+        $hr = "user:{$by}";
+        $manager = 'employee:'.DemoRoster::employeeId('shift-1-supervisor');
+        $interview = DemoClock::at('-9 days', function () use ($application, $stage, $hr, $manager, $by): Interview {
+            $noon = CarbonImmutable::now(DemoClock::TIMEZONE)->setTime(12, 0);
+
+            return $this->scheduleInterview->handle($application, new InterviewData(
+                stageId: $stage->id,
+                slot: new InterviewSlot($noon->utc(), $noon->addMinutes(45)->utc(), 'Sala de juntas de la planta', null),
+                interviewerKeys: [$hr, $manager],
+            ), $by);
+        }, 9 * 60 + 30);
+        $questions = KitQuestion::query()->where('interview_kit_id', $kit->id)->orderBy('position')->get()->map(fn (KitQuestion $question): string => $question->id)->all();
+
+        foreach ([
+            [$hr, [3, 3, 4], Recommendation::Yes, 'Conoce el estampado y revisa contra el plano sin que se lo pidan. Vive a veinte minutos, en la ruta de la planta.', 13 * 60],
+            [$manager, [4, 3, 4], Recommendation::StrongYes, 'Ya trabajó en prensas como las nuestras. Detendría la línea ante una pieza mala y avisaría al supervisor.', 13 * 60 + 40],
+        ] as [$key, $scores, $recommendation, $notes, $minute]) {
+            DemoClock::at('-9 days', fn () => $this->submitScorecard->handle($interview, $key, new ScorecardData(array_combine($questions, $scores), $recommendation, $notes)), $minute);
+        }
     }
 
     /**
@@ -253,7 +312,7 @@ final readonly class RecruitmentStory implements DemoStory
             openingsCount: $openings,
             pipelineTemplateId: null,
             hiringManagerEmployeeId: $manager,
-            interviewerIds: ["user:{$context->hr->id}"],
+            interviewerIds: ["user:{$context->hr->id}", ...($manager === null ? [] : ["employee:{$manager}"])],
             aiEnabled: false,
             schedule: 'Lunes a sábado de 6:00 a 14:00',
             contractType: 'indefinite',
