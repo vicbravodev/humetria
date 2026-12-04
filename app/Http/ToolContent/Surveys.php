@@ -35,7 +35,7 @@ final class Surveys
                 'options' => [
                     [
                         'label' => 'Anónima',
-                        'answer' => 'Nadie sabe qué contestó cada quien',
+                        'answer' => 'La respuesta no se liga a la persona',
                         'detail' => 'La respuesta no guarda persona, invitación ni hora; los resultados salen por grupo, con el mínimo de tu empresa, al cerrar.',
                     ],
                     [
@@ -170,7 +170,7 @@ final class Surveys
                 ],
                 [
                     'question' => '¿La encuesta es anónima?',
-                    'answer' => 'Si la creaste anónima, sí: nadie en la empresa puede saber qué contestó una persona. Si la creaste identificada, la persona lo lee antes de empezar.',
+                    'answer' => 'Si la creaste anónima, sí: la respuesta no guarda quién la contestó y los resultados salen por grupo, con el mínimo de tu empresa. Si la creaste identificada, la persona lo lee antes de empezar.',
                 ],
                 [
                     'question' => '¿Alguien puede contestar dos veces?',

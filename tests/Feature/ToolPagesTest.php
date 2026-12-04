@@ -390,3 +390,11 @@ it('says which candidate data periods the company sets, and that the thirty day 
     expect($recruitment['pick']['lead'])->not->toContain('Los plazos son de tu empresa')->toContain('El bloqueo dura 30 días fijos')
         ->and($answer)->toContain('30 días fijos de bloqueo')->not->toContain('Por omisión, 6 meses después de su proceso y 30 días bloqueado');
 });
+
+it('ties the anonymity of a custom survey to the minimum of the company', function (): void {
+    $text = json_encode(ToolPages::page('surveys'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+    // CLAUDE.md, privacy: with a minimum of 1 no text promises to hide anyone.
+    expect($text)->not->toContain('Nadie sabe qué contestó cada quien')->not->toContain('puede saber qué contestó una persona')
+        ->toContain('La respuesta no se liga a la persona');
+});
