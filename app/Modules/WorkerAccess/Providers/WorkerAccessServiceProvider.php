@@ -111,6 +111,23 @@ final class WorkerAccessServiceProvider extends ServiceProvider
             ];
         });
 
+        // The app, entering: per address 300 a minute (a shift behind one router); per phone 12, whatever the address. Only the
+        // hash of the phone's id names its counter.
+        RateLimiter::for('worker-api-enter', function (Request $request): array {
+            $key = $request->input('deviceKeyId');
+
+            return [
+                Limit::perMinute(300)->by('worker-api-enter-ip:'.$request->ip()),
+                ...(is_string($key) ? [Limit::perMinute(12)->by('worker-api-enter-key:'.hash('sha256', mb_strtolower($key)))] : []),
+            ];
+        });
+
+        // The app, with a session: per address 600 a minute, and per session 60. Only the token's hash names its counter.
+        RateLimiter::for('worker-api-session', fn (Request $request): array => [
+            Limit::perMinute(600)->by('worker-api-session-ip:'.$request->ip()),
+            Limit::perMinute(60)->by('worker-api-session:'.hash('sha256', (string) $request->bearerToken())),
+        ]);
+
         // Asking for a link: per address 10 a minute; per email 5 an hour, whatever the address. Only the hash of the email
         // (as it is compared: trimmed and in lower case) names its counter.
         RateLimiter::for('worker-link-request', function (Request $request): array {
