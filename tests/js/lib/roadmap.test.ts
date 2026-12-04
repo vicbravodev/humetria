@@ -102,6 +102,31 @@ describe('the roadmap content', () => {
         ]);
     });
 
+    it('promises nothing Humetría already sells', () => {
+        const items = ROADMAP_LANES.flatMap((lane) => lane.items);
+        const titles = items.map((item) => item.title);
+
+        expect(titles).not.toContain('Reclutamiento');
+        expect(titles).not.toContain('Expediente y onboarding');
+        expect(titles).not.toContain('Jornada de 40 horas');
+        expect(items.find((item) => item.title === 'Integraciones')?.text).toBe(
+            'API y directorio de personas con Microsoft 365 y Google Workspace.',
+        );
+    });
+
+    it('keeps of labor equality only what the recruitment evidence leaves out', () => {
+        const equality = ROADMAP_LANES.flatMap((lane) => lane.items).find(
+            (item) => item.title.startsWith('Igualdad laboral'),
+        );
+
+        expect(equality?.title).toBe(
+            'Igualdad laboral: lo que falta de la norma',
+        );
+        expect(equality?.text).toBe(
+            'Reclutamiento ya arma la evidencia del requisito de reclutamiento de la NMX-R-025. Falta lo demás: la política de igualdad, sus indicadores y la evidencia de los otros requisitos.',
+        );
+    });
+
     it('never repeats a tool and gives every one an area', () => {
         const titles = ROADMAP_LANES.flatMap((lane) =>
             lane.items.map((item) => item.title),

@@ -45,6 +45,12 @@ it('keeps the description of the home within 160 characters and naming the norms
     }
 });
 
+it('describes the roadmap without the tools that already exist', function (): void {
+    expect(PageSeo::for('roadmap')['description'])
+        ->toBe('Lo que estamos construyendo para oficinas y servicios: evaluación de desempeño, capacitación, PTU, comisiones mixtas, integraciones y más.')
+        ->not->toContain('40 horas');
+});
+
 it('builds the canonical from the configured url, whatever its trailing slash', function (string $url): void {
     config(['app.url' => $url]);
 

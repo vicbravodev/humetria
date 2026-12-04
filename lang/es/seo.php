@@ -16,7 +16,7 @@ return [
     ],
     'roadmap' => [
         'title' => 'Lo que viene en Humetría',
-        'description' => 'Lo que estamos construyendo para oficinas y servicios: capacitación, jornada de 40 horas, PTU, comisiones mixtas, integraciones y más.',
+        'description' => 'Lo que estamos construyendo para oficinas y servicios: evaluación de desempeño, capacitación, PTU, comisiones mixtas, integraciones y más.',
         'image_alt' => 'Humetría: tu gente contesta desde el celular, tú llegas listo a la STPS',
     ],
 ];

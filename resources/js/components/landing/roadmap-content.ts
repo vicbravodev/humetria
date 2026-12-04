@@ -2,10 +2,8 @@ import {
     BookOpen,
     Brain,
     CalendarX,
-    Clock3,
     Coins,
     Equal,
-    FolderOpen,
     GraduationCap,
     HardHat,
     LayoutGrid,
@@ -17,7 +15,6 @@ import {
     Smile,
     Sparkles,
     Target,
-    UserSearch,
     UsersRound,
 } from 'lucide-react';
 import type { RoadmapArea, RoadmapLane } from '@/types/roadmap';
@@ -60,12 +57,6 @@ export const ROADMAP_LANES: readonly RoadmapLane[] = [
                 text: 'Detecta necesidades, arma el plan anual, registra los cursos y emite las constancias DC-3 y el reporte anual DC-4.',
                 area: 'compliance',
                 icon: GraduationCap,
-            },
-            {
-                title: 'Jornada de 40 horas',
-                text: 'Registro electrónico de la jornada y alertas de horas extra sobre tu asistencia, listos para la reducción escalonada.',
-                area: 'compliance',
-                icon: Clock3,
             },
             {
                 title: 'Reparto de utilidades (PTU)',
@@ -112,12 +103,6 @@ export const ROADMAP_LANES: readonly RoadmapLane[] = [
                 icon: Scale,
             },
             {
-                title: 'Expediente y onboarding',
-                text: 'Contratos, reglamento interior y avisos con acuse, y un alta guiada para quien entra.',
-                area: 'operation',
-                icon: FolderOpen,
-            },
-            {
                 title: 'Incidencias',
                 text: 'Faltas, retardos, incapacidades y actas administrativas en un solo registro, con un reporte listo para tu nómina.',
                 area: 'operation',
@@ -125,7 +110,7 @@ export const ROADMAP_LANES: readonly RoadmapLane[] = [
             },
             {
                 title: 'Integraciones',
-                text: 'Inicio de sesión único (SSO), API y directorio de personas con Microsoft 365 y Google Workspace.',
+                text: 'API y directorio de personas con Microsoft 365 y Google Workspace.',
                 area: 'operation',
                 icon: PlugZap,
             },
@@ -144,12 +129,6 @@ export const ROADMAP_LANES: readonly RoadmapLane[] = [
                 icon: BookOpen,
             },
             {
-                title: 'Reclutamiento',
-                text: 'Vacantes, candidatos y su avance en un solo tablero, con portal de empleo.',
-                area: 'talent',
-                icon: UserSearch,
-            },
-            {
                 title: 'Felicidad laboral y comunicación interna',
                 text: 'Medición del bienestar de tu gente y avisos de la empresa en un solo lugar.',
                 area: 'talent',
@@ -162,8 +141,8 @@ export const ROADMAP_LANES: readonly RoadmapLane[] = [
                 icon: ShieldCheck,
             },
             {
-                title: 'Igualdad laboral',
-                text: 'Política, indicadores y evidencia para la norma mexicana de igualdad laboral y no discriminación.',
+                title: 'Igualdad laboral: lo que falta de la norma',
+                text: 'Reclutamiento ya arma la evidencia del requisito de reclutamiento de la NMX-R-025. Falta lo demás: la política de igualdad, sus indicadores y la evidencia de los otros requisitos.',
                 area: 'compliance',
                 icon: Equal,
             },

@@ -59,12 +59,12 @@ it('opens the menu of the header on the roadmap from a phone, with Blog and Road
 
 it('filters the public roadmap by area and brings everything back', function (bool $dark, bool $mobile): void {
     visitPage('roadmap', '/roadmap', $dark, $mobile, function ($page): void {
-        $page->assertSee('Jornada de 40 horas')
+        $page->assertSee('Capacitación y constancias DC-3')
             ->click('[data-test="area-evaluation"]')
             ->assertSee('OKRs y KPIs')
-            ->assertDontSee('Jornada de 40 horas')
+            ->assertDontSee('Capacitación y constancias DC-3')
             ->click('[data-test="area-all"]')
-            ->assertSee('Jornada de 40 horas');
+            ->assertSee('Capacitación y constancias DC-3');
     });
 })->with('looks');
 
