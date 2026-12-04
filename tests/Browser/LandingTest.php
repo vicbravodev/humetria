@@ -510,7 +510,7 @@ it('keeps the name of a new tool and its «nueva» inside its card on a phone', 
         ->assertScript('() => [...document.querySelectorAll("#herramientas [data-test^=tool-card-]")].every((card) => [...card.querySelectorAll("*")].every((part) => part.getBoundingClientRect().right <= window.innerWidth))');
 });
 
-it('lists the nine tools in the footer, each to its page', function (): void {
+it('lists the tools in the footer, each to its page', function (): void {
     visitPage('landing', '/')
         ->assertScript('() => document.querySelectorAll("footer a[href=\'/nom-035\'], footer a[href=\'/registro-de-jornada\'], footer a[href=\'/clima-laboral\']").length', 3);
 });
