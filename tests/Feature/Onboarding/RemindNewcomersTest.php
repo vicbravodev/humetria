@@ -47,6 +47,8 @@ function remindNewcomersOn(string $day): int
 }
 
 beforeEach(function (): void {
+    // The files and first days below have fixed dates: «now» is fixed too, before any first day to come.
+    $this->travelTo(onboardingMexico('2026-12-01 07:00'));
     workIn($this->tenant = whatsAppFirstCompany(['trade_name' => 'Aceros del Norte', 'slug' => 'acme']));
     $this->person = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Gerardo Treviño', 'email' => 'gerardo@acme.test', 'mobile' => '+528186875767', 'hired_on' => '2027-01-15']);
     // Opened Monday at 18:00 in Mexico City: already Tuesday in UTC.
