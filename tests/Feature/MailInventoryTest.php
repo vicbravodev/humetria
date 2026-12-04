@@ -98,6 +98,7 @@ function inventory(): array
         'onboarding contract acknowledgement requested' => [fn () => new App\Modules\Onboarding\Notifications\ContractAcknowledgementRequested($company, 'Ana', $url), true],
         'worker access link requested' => [fn () => new App\Modules\WorkerAccess\Notifications\AccessLinkRequested($url, 'Ana', $company), true],
         'worker access key registered' => [fn () => new App\Modules\WorkerAccess\Notifications\KeyRegistered('iPhone', CarbonImmutable::parse('2026-11-16 15:00:00', 'UTC'), 'Ana', $company, $url), true],
+        'worker access app phone registered' => [fn () => new App\Modules\WorkerAccess\Notifications\AppPhoneRegistered('Pixel 9', CarbonImmutable::parse('2026-12-04 15:00:00', 'UTC'), 'Ana', $company, $url), true],
         'worker access invitation' => [fn () => new App\Modules\WorkerAccess\Notifications\WorkerInvitation($url, 'Ana', $company), true],
         'worker access key disowned' => [fn () => new App\Modules\WorkerAccess\Notifications\KeyDisowned('Ana', 'iPhone', $company), true],
         'worker access proof code' => [fn () => new App\Modules\WorkerAccess\Notifications\ProofCode('123456', 'Ana', $company), true],
