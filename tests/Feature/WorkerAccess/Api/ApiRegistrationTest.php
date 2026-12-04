@@ -83,6 +83,18 @@ it('registers the phone with the invitation and opens a session', function (): v
         ->and($token?->expires_at?->toIso8601String())->toBe('2026-12-04T23:00:00+00:00');
 });
 
+it('lets an app that lost the answer enter with the id it chose, and refuses to spend the invitation twice', function (): void {
+    $sent = registration($this->phone);
+    appPost('registrations', $sent)->assertCreated();
+
+    appPost('registrations', $sent)->assertStatus(410)->assertExactJson(['code' => 'invitation_unusable']);
+    $challenge = appPost('companies/aceros/sessions/challenge', ['deviceKeyId' => $sent['deviceKeyId']])->assertOk()->json('challenge');
+    appPost('companies/aceros/sessions', ['deviceKeyId' => $sent['deviceKeyId'], 'challenge' => $challenge, 'signature' => $this->phone->sign('session:'.Base64UrlSafe::decodeNoPadding($challenge))])->assertCreated();
+
+    workIn($this->tenant);
+    expect(WorkerCredential::query()->count())->toBe(1)->and(PersonalAccessToken::query()->count())->toBe(1);
+});
+
 it('keeps the id of the phone in lower case, however the app writes it', function (): void {
     appPost('registrations', registration($this->phone, override: ['deviceKeyId' => '0B8F1F6E-7C1A-4F0E-9A52-3D0C9B1A2E11']))->assertCreated();
 

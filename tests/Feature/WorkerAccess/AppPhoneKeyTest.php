@@ -81,6 +81,14 @@ it('asks a person with only the phone for their key, never a code by email', fun
     Notification::assertNothingSent();
 });
 
+it('shows the proof page of the portal to a person with only the phone, asking for their key', function (): void {
+    phoneOf($this);
+    enteredAs($this->ana->id, App\Modules\WorkerAccess\Enums\EntryVia::RequestedLink);
+
+    $this->get(route('worker.proof.show', 'acme'))->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('worker-access/proof')->where('step.mode', 'key'));
+});
+
 it('never takes the phone for a passkey: neither a signature of the browser nor an offline one verifies against it', function (): void {
     $ceremony = resolve(WebAuthnCeremony::class);
     $browser = new SoftAuthenticator;
