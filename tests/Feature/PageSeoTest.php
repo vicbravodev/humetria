@@ -35,12 +35,12 @@ it('gives each indexable page its own text and path', function (string $route, s
         ->and($seo['description'])->not->toStartWith('seo.');
 })->with([['home', '/'], ['privacy-notice', '/privacy-notice'], ['roadmap', '/roadmap']]);
 
-it('keeps the description of the home within 160 characters and naming the nine tools', function (): void {
+it('keeps the description of the home within 160 characters and naming the norms and the newest tools', function (): void {
     $description = PageSeo::for('home')['description'];
 
     expect(mb_strlen($description))->toBeLessThanOrEqual(160);
 
-    foreach (['NOM-035', 'NOM-037', 'Ley Silla', 'quejas', 'Compensación', 'jornada', 'Vacaciones', 'Organigrama', 'Clima'] as $tool) {
+    foreach (['NOM-035', 'NOM-037', 'Ley Silla', 'jornada', 'vacaciones', 'reclutamiento', 'gastos', 'clima', 'encuestas'] as $tool) {
         expect($description)->toContain($tool);
     }
 });

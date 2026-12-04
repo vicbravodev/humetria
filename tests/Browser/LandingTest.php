@@ -199,7 +199,7 @@ it('presents Humetría as an HR platform with all its tools', function (): void 
     visitPage('landing', '/')
         ->assertTitleContains('NOM-035, NOM-037 y Ley Silla')
         ->assertSeeIn('#hero-title', 'Cumple la ley y cuida a tu gente desde un solo lugar.')
-        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "quejas", "Compensación", "jornada", "Vacaciones", "Organigrama", "Clima"].every((tool) => document.querySelector("meta[name=description]").content.includes(tool))')
+        ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "jornada", "vacaciones", "reclutamiento", "gastos", "clima", "encuestas"].every((tool) => document.querySelector("meta[name=description]").content.includes(tool))')
         ->assertScript('() => [...document.querySelectorAll("[data-test=hero-families] a b")].map((family) => family.textContent).join(" · ")', 'Cumple la norma · Escucha a tu gente · Talento · Personas y sueldos')
         ->assertScript('() => ["NOM-035", "NOM-037", "Ley Silla", "Registro de jornada", "Buzón de quejas", "Clima y pulso", "Vacaciones y permisos", "Organigrama", "Compensación", "Reclutamiento", "Ingreso de personal", "Gastos y viáticos", "Encuestas"].every((tool) => document.querySelector("[data-test=hero-families]").textContent.includes(tool))')
         ->assertDontSeeIn('#hero-title', 'NOM-035');
