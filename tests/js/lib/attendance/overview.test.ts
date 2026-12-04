@@ -61,6 +61,13 @@ describe('hoursText', () => {
 });
 
 describe('weekBadge', () => {
+    it('says Sin marcas of an ended week with none: there is nothing to confirm', () => {
+        expect(weekBadge('no_marks', true)).toEqual({
+            label: 'Sin marcas',
+            variant: 'secondary',
+        });
+    });
+
     it('says where a person stands with the week', () => {
         expect(weekBadge('confirmed', true)).toEqual({
             label: 'Confirmada',

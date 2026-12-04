@@ -215,7 +215,7 @@ it('takes RH from a person\'s name to their page, on the same week', function ()
 
     visit("{$url}/attendance")
         ->click('Carla Ruiz')
-        ->waitForText('Últimas 8 semanas')
+        ->waitForText('Últimas semanas')
         ->assertPathBeginsWith("{$url}/attendance/people/")
         ->assertQueryStringHas('week', $monday)
         ->assertSee('Carla Ruiz')

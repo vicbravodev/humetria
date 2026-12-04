@@ -13,19 +13,24 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { hoursSplit, weekBadge } from '@/lib/attendance/overview';
 import { lineTodo } from '@/lib/attendance/person-summary';
 import { weekCaption } from '@/lib/attendance/report-week';
+import { dayTitle } from '@/lib/attendance/week-text';
 import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/tenant/attendance/people';
 import type { AttendancePersonProps } from '@/types';
 
 /**
- * «Últimas 8 semanas» (board Persona): a payroll's fortnight and a month at a glance, one week per row with the ribbon of
- * its days, its hours, its overtime, what is left to resolve and the person's answer; each week opens in «Semana».
+ * «Últimas semanas» (board Persona): a payroll's fortnight and a month at a glance, up to eight weeks from the one they
+ * were hired in, one per row with the ribbon of its days, its hours, its overtime, what is left to resolve and the
+ * person's answer; each week opens in «Semana».
  */
 export default function PersonWeeks({
     weeks,
+    since,
     person,
-}: Pick<AttendancePersonProps, 'weeks' | 'person'>) {
+}: Pick<AttendancePersonProps, 'weeks' | 'person'> & {
+    since: AttendancePersonProps['weeksSince'];
+}) {
     const tenantSlug = useTenantSlug();
 
     return (
@@ -107,7 +112,13 @@ export default function PersonWeeks({
             </div>
             <p className="text-caption text-muted-foreground">
                 Cada barra es un día, de lunes a domingo; su altura es lo que
-                trabajó, y el color del final, su tiempo extra.
+                trabajó, y el color del final, su tiempo extra. Una semana «Sin
+                marcas» no se puede confirmar.
+                {since !== null && (
+                    <span className="ph-mask">
+                        {` Empieza en la semana de su ingreso (${dayTitle(since).toLowerCase()}).`}
+                    </span>
+                )}
             </p>
         </div>
     );

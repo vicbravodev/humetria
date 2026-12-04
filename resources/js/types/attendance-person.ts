@@ -54,7 +54,7 @@ export type PersonDay = Omit<WeekDay, 'marks'> & {
     visitStart?: { center: string; at: number } | null;
 };
 
-/** One of the person's last eight weeks: its days for the ribbon, its hours, what is left to resolve and their answer. */
+/** One of the person's last weeks: its days for the ribbon, its hours, what is left to resolve and their answer. */
 export type PersonWeekLine = {
     start: string;
     end: string;
@@ -64,6 +64,8 @@ export type PersonWeekLine = {
     restDayMinutes: number;
     missingEnds: number;
     toVerify: number;
+    /** Of a week that ended with no marks, the days of an agreed schedule left without cover. */
+    uncoveredDays: number;
     status: string;
 };
 
@@ -124,6 +126,8 @@ export type AttendancePersonProps = {
         summary: WeekSummary;
     };
     weeks: PersonWeekLine[];
+    /** The hire date, when the weeks start there instead of eight back. */
+    weeksSince: string | null;
     corrections: Paginated<PersonCorrection>;
     pendingCorrections: number;
     schedule: PersonSchedule;

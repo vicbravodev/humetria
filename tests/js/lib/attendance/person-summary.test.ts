@@ -136,6 +136,20 @@ describe('lineTodo', () => {
     });
 });
 
+describe('lineTodo of a week with no marks', () => {
+    const line = { missingEnds: 0, toVerify: 0 };
+
+    it('says how many days of an agreed schedule were left uncovered', () => {
+        expect(lineTodo({ ...line, uncoveredDays: 1 })).toBe(
+            '1 día laborable sin cubrir (había horario)',
+        );
+        expect(lineTodo({ ...line, uncoveredDays: 5 })).toBe(
+            '5 días laborables sin cubrir (había horario)',
+        );
+        expect(lineTodo({ ...line, uncoveredDays: 0 })).toBe('—');
+    });
+});
+
 describe('scheduleRows', () => {
     const schedule = (
         overrides: Partial<PersonSchedule> = {},

@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\PersonPages;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\PersonWeeks;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -36,10 +37,10 @@ mutates(PersonController::class, PersonRequest::class, PersonPages::class, Perso
 
 /**
  * The queries of a person's page, whatever the number of their marks, weeks or requests: the panel's own (session, company,
- * roles), the person, their week as «Mi semana» reads it, their eight weeks, how their marks were taken, their requests in a
+ * roles), the person, their week as «Mi semana» reads it, their last weeks (with the holidays and what the company has, for the days left uncovered), how their marks were taken, their requests in a
  * page, their keys, their badge (criterio 5.5), the agreement and the centers they also mark in (criterio 4.2).
  */
-const PERSON_QUERIES = 48;
+const PERSON_QUERIES = 50;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -429,6 +430,43 @@ describe('the last eight weeks', function (): void {
             ->where('weeks.7.ordinaryMinutes', 0));
     });
 
+    it('starts at the week the person was hired in, keeping an earlier one with marks', function (string $hiredOn): void {
+        $this->ana->update(['hired_on' => $hiredOn]);
+        personMark($this->ana, MarkType::Start, '2026-09-29 08:00');
+        personMark($this->ana, MarkType::End, '2026-09-29 16:00');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('weeks', fn ($weeks) => collect($weeks)->pluck('start')->all() === ['2026-11-02', '2026-10-26', '2026-10-19', '2026-10-12', '2026-09-28'])
+            ->where('weeksSince', $hiredOn));
+    })->with(['the Monday of its week' => ['2026-10-12'], 'the Sunday of its week' => ['2026-10-18']]);
+
+    it('shows eight weeks to whoever has no hire date, and says no start of theirs', function (): void {
+        $this->ana->update(['hired_on' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->has('weeks', 8)->where('weeksSince', null));
+    });
+
+    it('says Sin marcas of a week that ended with none, with the days left uncovered when a schedule was in force', function (): void {
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('weeks.2.start', '2026-10-19')
+            ->where('weeks.2.status', 'no_marks')
+            ->where('weeks.2.uncoveredDays', 5)
+            // Ana's schedule starts on 1 October: nothing was agreed for the weeks before it.
+            ->where('weeks.7.status', 'no_marks')
+            ->where('weeks.7.uncoveredDays', 0));
+    });
+
+    it('counts no uncovered day for a company without Vacaciones y permisos, where nobody can justify one', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config()->string('app.display_timezone')));
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.2.status', 'no_marks')->where('weeks.2.uncoveredDays', 0));
+    });
+
     it('does not count as missing the end of the day still open now', function (): void {
         personMark($this->ana, MarkType::Start, '2026-11-11 08:00');
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
@@ -582,7 +620,7 @@ describe('a week away (#240)', function (): void {
             ->where('week.status', 'away')
             ->where('weeks.0.start', '2026-11-02')
             ->where('weeks.0.status', 'away')
-            ->where('weeks.1.status', 'pending'));
+            ->where('weeks.1.status', 'no_marks'));
     });
 
     it('keeps the week in course open and a week worked while away waiting for its answer', function (): void {

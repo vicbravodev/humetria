@@ -1,5 +1,5 @@
 /**
- * What RH's page of one person sums up: what is left to resolve in the week, what each of the last eight weeks still has,
+ * What RH's page of one person sums up: what is left to resolve in the week, what each of their last weeks still has,
  * and the agreed schedule beside what the person did on average.
  */
 
@@ -56,11 +56,17 @@ export function weekToResolve(
     };
 }
 
-/** «Falta 1 salida · 3 por verificar», or a dash for a week with nothing left. */
+/** «Falta 1 salida · 3 por verificar», the days left uncovered of a week with no marks, or a dash for nothing left. */
 export function lineTodo(
-    line: Pick<PersonWeekLine, 'missingEnds' | 'toVerify'>,
+    line: Pick<PersonWeekLine, 'missingEnds' | 'toVerify'> & {
+        uncoveredDays?: number;
+    },
 ): string {
+    const uncovered = line.uncoveredDays ?? 0;
     const parts = [
+        uncovered === 0
+            ? null
+            : `${plural(uncovered, 'día laborable', 'días laborables')} sin cubrir (había horario)`,
         line.missingEnds === 0
             ? null
             : `${line.missingEnds === 1 ? 'Falta' : 'Faltan'} ${plural(line.missingEnds, 'salida', 'salidas')}`,

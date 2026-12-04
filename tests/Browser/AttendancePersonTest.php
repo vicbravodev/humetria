@@ -51,7 +51,7 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     $page = visitPage('attendance/person', personPanel(), $dark, $mobile)
         ->assertSee('Abigail Ramos Vargas')
         ->assertSee('Auxiliar de almacén · Centro de distribución')
-        ->assertSee('Últimas 8 semanas')
+        ->assertSee('Últimas semanas')
         ->assertSee('Sin salida')
         ->assertSee('Sábado y domingo')
         ->assertSee('Por resolver')
@@ -79,7 +79,7 @@ it('keeps each day\'s start and end on one line beside the menu of a tablet, wit
 
 it('opens the last eight weeks, the person\'s requests and the schedule against what they do', function (): void {
     visitPage('attendance/person', personPanel())
-        ->click('Últimas 8 semanas')
+        ->click('Últimas semanas')
         ->assertSee('Sus días')
         ->assertSee('Falta 1 salida')
         ->click('#person-tab-corrections')
@@ -101,7 +101,7 @@ it('names apart, in each of the last eight weeks, the hours worked on a rest day
     }
 
     visitPage('attendance/person', $url)
-        ->click('Últimas 8 semanas')
+        ->click('Últimas semanas')
         ->assertSee('Sus días')
         ->assertSee('4 h en descanso')
         ->assertNoJavaScriptErrors();

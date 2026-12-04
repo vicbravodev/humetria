@@ -99,6 +99,7 @@ const BADGES: Record<string, WeekBadge> = {
     confirmed: { label: 'Confirmada', variant: 'success' },
     disputed: { label: 'Objetada', variant: 'destructive' },
     away: { label: 'Ausente', variant: 'secondary' },
+    no_marks: { label: 'Sin marcas', variant: 'secondary' },
 };
 
 /** Where a person stands with the week: silence is not conformity, and nobody answers a week still in course. */
