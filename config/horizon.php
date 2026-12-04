@@ -99,6 +99,7 @@ return [
     'waits' => [
         'redis:default' => 60,
         'redis:whatsapp' => 60,
+        'redis-long:conversations' => 600,
     ],
 
     /*
@@ -238,6 +239,19 @@ return [
             'timeout' => 630,
             'nice' => 0,
         ],
+        // The files of up to 100 MB the people of the conversations send, downloaded one at a time (their replies go on whatsapp).
+        'supervisor-conversations' => [
+            'connection' => 'redis-long',
+            'queue' => ['conversations'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 300,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -249,6 +263,7 @@ return [
             ],
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
+            'supervisor-conversations' => [],
         ],
 
         // The same supervisors as production, smaller: staging shares the server with it.
@@ -258,6 +273,7 @@ return [
             ],
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
+            'supervisor-conversations' => [],
         ],
 
         'local' => [
@@ -266,6 +282,7 @@ return [
             ],
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
+            'supervisor-conversations' => [],
         ],
     ],
 

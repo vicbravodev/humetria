@@ -58,6 +58,7 @@ it('gives every empty state of these lists its next step', function (string $fil
  * says what will fill it and goes without a button. Each file says how many of its empty states are such, and why.
  */
 const WAITING_EMPTY_STATES = [
+    'components/conversations/conversations-empty.tsx' => [1, 'While WhatsApp is off in this deployment no conversation can start: nothing to do until it is on.'],
     'components/leave/portal-balance.tsx' => [1, 'The person waits for their anniversary: the days are granted, not asked for.'],
     'components/interventions/program-actions-empty.tsx' => [1, 'Whoever only reads the Programa waits for RH to record its actions; a filter and whoever manages have their way on.'],
     'components/leave/summary-details.tsx' => [1, 'Who is out today or this week: nothing to do about who is not.'],

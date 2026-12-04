@@ -116,6 +116,9 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
 - `Campaigns`: evaluaciones NOM-035: campañas, participantes e invitaciones, la encuesta del empleado.
 - `Compensation`: compensación y contrato colectivo: prestaciones, salarios por nivel, escenarios y su costo.
 - `Complaints`: canal de denuncias: público, seguimiento anónimo, gestores de casos.
+- `Conversations`: la bandeja de WhatsApp del equipo de Humetría con quien pidió una demo: conversaciones,
+  archivos, plantillas de seguimiento y avisos al equipo; datos de plataforma, sin tenant, borrados a los 12 meses
+  (ver su README).
 - `Demos`: solicitudes de demo de la landing y su consola (el alta de empresas es solo por demo); la empresa demo: sala
   (`/admin/demo`), puerta y reinicio (`docs/operations/demo.md`).
 - `Disclosure`: difusión: documentos y políticas, acuses, publicación de resultados, página de trabajadores.

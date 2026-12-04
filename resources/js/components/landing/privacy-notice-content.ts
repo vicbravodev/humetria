@@ -45,6 +45,7 @@ const DEMO_DATA: PrivacySection = {
     paragraphs: ['Cuando pides una demo, nos das estos datos:'],
     closing: [
         'Los usamos para contactarte por WhatsApp o por correo electrónico, agendar la llamada, mostrarte Humetría con un caso parecido al tuyo y acordar la prueba gratis. También nos sirven para saber qué herramientas interesan más y atender mejor a cada tipo de empresa.',
+        'Si pides una demo, podemos escribirte por WhatsApp desde el número de Humetría. Guardamos esa conversación, con tu número y los archivos que nos mandes, para atenderte; la ven solo las personas del equipo de Humetría encargadas de las demos. La borramos 12 meses después del último mensaje. Responde STOP para que dejemos de escribirte.',
         'No pedimos datos sensibles ni usamos tus datos para algo distinto de lo que dice este aviso. Este formulario no incluye respuestas de ninguna evaluación: esas viven en la plataforma y nunca se ligan con una persona.',
     ],
     items: [
@@ -117,7 +118,7 @@ const MESSAGING: PrivacySection = {
         'Las empresas que usan Humetría pueden mandarte por correo electrónico o por WhatsApp el enlace de una encuesta. Tu empresa nos da tu correo o tu celular, y solo los usamos para mandarte ese mensaje: son invitaciones, nunca publicidad.',
         'Los mensajes de WhatsApp salen del número de Humetría y los entrega Meta (WhatsApp), en Estados Unidos. A Meta le llegan tu número de celular y la plantilla del mensaje con tu enlace, y nos avisa si el mensaje salió, llegó o se leyó.',
         'Los correos los entrega Resend, también en Estados Unidos. A Resend le llegan tu correo y el mensaje, y nos avisa si el correo llegó, se retrasó o rebotó.',
-        'De cada mensaje guardamos cómo le fue (enviado, entregado, leído o fallido) y cuándo, no su contenido, y de tu celular solo una huella que no se puede convertir en tu número. Tu empresa nunca ve esos datos de cada persona: solo cuántos mensajes llegaron en total, y solo cuando son suficientes para que nadie pueda identificarse. Tus respuestas a una encuesta anónima nunca se ligan con el canal, con tu celular ni con tu correo.',
+        'De cada mensaje que manda una empresa guardamos cómo le fue (enviado, entregado, leído o fallido) y cuándo, no su contenido, y de tu celular solo una huella que no se puede convertir en tu número. Tu empresa nunca ve esos datos de cada persona: solo cuántos mensajes llegaron en total, y solo cuando son suficientes para que nadie pueda identificarse. Tus respuestas a una encuesta anónima nunca se ligan con el canal, con tu celular ni con tu correo.',
         'Si no quieres recibir mensajes por WhatsApp, respóndenos STOP (o BAJA, ALTO o CANCELAR): dejamos de escribirte las empresas que te han mandado mensajes, sin contestarte nada.',
         `El texto de esta sección está ${REVIEW}.`,
     ],

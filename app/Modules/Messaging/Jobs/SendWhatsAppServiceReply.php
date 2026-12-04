@@ -15,7 +15,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The answer to a STOP or an ALTA: one free text, inside the 24 hours that the person's own message opened. It is no delivery of
+ * The answer to a STOP or an ALTA (of the notices, or of a conversation): one free text, inside the 24 hours that the person's own message opened. It is no delivery of
  * any company: it is not metered and nobody is charged. It carries the phone, so the payload is encrypted; the phone and the text
  * never reach a log. The emergency pause and WHATSAPP_ENABLED stop it like any other send.
  */
@@ -25,7 +25,7 @@ final class SendWhatsAppServiceReply implements ShouldBeEncrypted, ShouldQueue
 
     public int $tries = 3;
 
-    /** @param 'opted_out'|'opted_in' $kind the key of `whatsapp.replies` that holds the text */
+    /** @param 'opted_out'|'opted_in'|'chat_closed'|'chat_reopened' $kind the key of `whatsapp.replies` that holds the text */
     public function __construct(public readonly string $to, public readonly string $kind)
     {
         $this->onQueue('whatsapp');

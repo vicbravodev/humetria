@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
- * «Cancelar sus datos» (C-09; LFPDPPP art. 25, decided 2026-11-30): the request is answered first (the email still reaches
+ * «Cancelar sus datos» (C-09; LFPDPPP art. 24, decided 2026-11-30): the request is answered first (the email still reaches
  * them, blocked or not), what was still in process is withdrawn as theirs, and the person is blocked today: nobody sees them
  * anymore and the retention erases them after the block (C-07). Someone hired keeps their data while they work there. The
  * bitácora says it happened, by which request and how many applications it withdrew.

@@ -445,6 +445,13 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('demo-requests.index');
     }, ['demoRequests']],
+    'the WhatsApp conversations and the messages of the one open' => ['conversations/index', function () {
+        $conversation = App\Modules\Conversations\Models\Conversation::factory()->create();
+        App\Modules\Conversations\Models\ConversationMessage::factory()->for($conversation)->create();
+        signInAsSuperadmin();
+
+        return route('conversations.index', ['c' => $conversation->id]);
+    }, ['inbox', 'messages']],
     'passkeys' => ['settings/security', function () {
         test()->actingAs(App\Models\User::factory()->create())->withSession(['auth.password_confirmed_at' => now()->timestamp]);
 

@@ -682,7 +682,8 @@ function cspViolations(): string
 }
 
 // A browser script that holds every request of the page 400 ms before it leaves, so a test can see the page mid-request.
-const SLOW_REQUESTS = '() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { setTimeout(() => send.apply(this, args), 400); }; }';
+// One cancelled while held never leaves, as on a real network: the browser drops its headers without saying so.
+const SLOW_REQUESTS = '() => { const send = XMLHttpRequest.prototype.send; const abort = XMLHttpRequest.prototype.abort; XMLHttpRequest.prototype.abort = function () { this.abortedBeforeSend = true; return abort.call(this); }; XMLHttpRequest.prototype.send = function (...args) { setTimeout(() => this.abortedBeforeSend ? this.dispatchEvent(new Event("abort")) : send.apply(this, args), 400); }; }';
 
 // English words the starter kit showed and that never appear in Spanish UI text: any of them on a page means untranslated text.
 const ENGLISH_STOPLIST = [

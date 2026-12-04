@@ -30,7 +30,7 @@ mutates(RectifyCandidateData::class, CancelCandidateData::class, RectifyCandidat
 
 // «Corregir datos» and «Cancelar sus datos» (C-09, decided 2026-11-30): RH attends a rectification by correcting the name and
 // the phone, never the email (the key of the person's link); an erasure, or an opposition to everything, blocks the person
-// at once and the retention erases them after the block (LFPDPPP art. 25). Someone hired keeps their data while they work.
+// at once and the retention erases them after the block (LFPDPPP art. 24). Someone hired keeps their data while they work.
 // The bitácora says what happened and to which fields, never a value nor what the person wrote.
 
 beforeEach(function (): void {

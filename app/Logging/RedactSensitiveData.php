@@ -52,6 +52,8 @@ final class RedactSensitiveData implements ProcessorInterface
         'recipient_hash', // @pest-mutate-ignore: RemoveArrayItem
         'verify_token', // @pest-mutate-ignore: RemoveArrayItem
         'wa_id', // @pest-mutate-ignore: RemoveArrayItem
+        // Conversaciones: the phone a person of the staff hears of new messages on.
+        'whatsapp_phone', // @pest-mutate-ignore: RemoveArrayItem
         // NOM-037: a person's home, marital status, free-text notes and the address they answered from.
         'action_plan', // @pest-mutate-ignore: RemoveArrayItem
         'confirmed_ip', // @pest-mutate-ignore: RemoveArrayItem
@@ -175,6 +177,12 @@ final class RedactSensitiveData implements ProcessorInterface
         'curp_hash', // @pest-mutate-ignore: RemoveArrayItem
         'rfc_hash', // @pest-mutate-ignore: RemoveArrayItem
         'nss_hash', // @pest-mutate-ignore: RemoveArrayItem
+        // Conversaciones de WhatsApp: what the staff writes under a file, the file's name and where it lies, and Meta's id of a
+        // message (the text itself is `body`, above).
+        'caption', // @pest-mutate-ignore: RemoveArrayItem
+        'file_name', // @pest-mutate-ignore: RemoveArrayItem
+        'file_path', // @pest-mutate-ignore: RemoveArrayItem
+        'provider_message_id', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __invoke(LogRecord $record): LogRecord

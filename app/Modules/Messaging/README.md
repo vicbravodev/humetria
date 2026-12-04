@@ -20,6 +20,8 @@ mensaje. El módulo que manda un aviso (Campaigns, Engagement, Surveys…) sigue
 | `DeliverySummary`    | agregados por canal de una campaña o encuesta (mínimo de 5); aceptados por tema de aviso y categoría (costo de «Avisos»)                                                                                                            |
 | `DeliveryOutcomes`   | cuáles mensajes no se entregaron, para la conciliación de Billing                                                                                                                                                                   |
 | `PlatformDeliveries` | la consola de la plataforma: conteos por canal y por plantilla, empresas con 5 o más rechazos, último webhook, conexión y bajas                                                                                                     |
+| `WhatsAppChat`       | WhatsApp como conversación (lo usa Conversations): plantilla, texto, archivo, leído, descarga, encendido (`enabled`: `WHATSAPP_ENABLED`), pausa y baja (`optedOut` ve las dos clases de baja)                                       |
+| `ChatInbox`          | lo implementa Conversations (Messaging liga uno nulo con `bindIf`): recibe entrantes y estados, cuenta su tráfico para la pausa y olvida un teléfono                                                                                |
 
 Los contratos se agregan en el commit que los usa; el diseño fija sus firmas.
 
@@ -49,6 +51,18 @@ alta; RH nunca reactiva. Sin baja previa, ALTA no cambia nada. Cada una recibe u
 texto libre dentro de la ventana de 24 h que abre su mensaje) por `SendWhatsAppServiceReply`: cola `whatsapp`, 3 intentos, payload
 cifrado (lleva el teléfono), sin medidor ni cobro, y con la pausa y `WHATSAPP_ENABLED`. Un mensaje se procesa una sola vez
 (`message:{id}`). El alta deja `messaging.opt_out_lifted` en logs y en la bitácora, sin teléfono ni hash.
+
+**Conversaciones** (`docs/superpowers/specs/2026-12-02-whatsapp-inbox-design.md`): todo entrante con id y teléfono (menos las
+reacciones) se ofrece primero a `ChatInbox::receive`, síncrono y en la misma transacción que la baja o el alta y el despacho de
+la respuesta. `NotMine` (sin conversación) sigue el camino de arriba, salvo que un ALTA borra además la baja `chat` que dejó una
+conversación ya purgada u olvidada (`whatsapp.chat_reopened`); `Duplicate` no hace nada; `Stored` no deja nada en Messaging
+salvo esto: un STOP crea la baja de alcance `chat` (`messaging_opt_outs.scope`, sin empresa, solo la huella) y las bajas de las
+empresas que le escribieron, **nunca una global**, y responde `opted_out` si escribió alguna de empresa o `chat_closed`; un ALTA
+borra la `chat`, levanta las de empresa y responde `opted_in` o `chat_reopened`. La baja `chat` no frena avisos ni cuenta en la
+consola, `LiftOptOut` no la toca (solo un ALTA, con o sin conversación) y sobrevive a la purga de los dos módulos y a
+`messaging:forget`. Un estado sin entrega se ofrece a `ChatInbox::status` (también al reprocesar huérfanos); si es suyo no se
+guarda. Los estados con `callbackId` `team:{uuid}` (avisos al equipo) se ignoran sin guardar. La pausa automática suma
+`trafficSince` y `messaging:forget` suma `forget`.
 
 ## Encuestas personalizadas (Surveys)
 
