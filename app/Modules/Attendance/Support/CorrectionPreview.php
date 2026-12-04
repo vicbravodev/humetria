@@ -17,7 +17,8 @@ use Carbon\CarbonImmutable;
  * runs: that day of the person in the record and the time asked; whether the approval would be refused for leaving the day
  * out of order (CorrectedSequence), whether the day would still miss its end (WorkedDay::missingEnd), the confirmed weeks it
  * would reopen (TouchedWeeks, ReopenWeeks), and how the day counts (no schedule, or a rest day of it). Marks as local times
- * and types only: never a position or a device. A request already resolved has nothing to preview.
+ * and types only: never a position or a device. And what backs it or not in the person's own record (CorrectionSupport).
+ * A request already resolved has nothing to preview.
  *
  * The day is the one the mark belongs to: its own date for a start; for the rest, the date of the last start within the
  * 24 h before it (a night that ends after midnight belongs to the day it began, art. 68 puts no day above 12 h).
@@ -27,7 +28,7 @@ final class CorrectionPreview
     private const int NIGHT_REACH_HOURS = 24; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
-     * @return array{day: array{date: string, marks: list<array{type: string, time: string, nextDay: bool}>, asked: array{type: string, time: string, nextDay: bool}}, effect: array{sequenceOk: bool, afterApproval: string, reopensWeeks: list<string>, noSchedule: bool, restDay: bool}}|null
+     * @return array{day: array{date: string, marks: list<array{type: string, time: string, nextDay: bool}>, asked: array{type: string, time: string, nextDay: bool}}, effect: array{sequenceOk: bool, afterApproval: string, reopensWeeks: list<string>, noSchedule: bool, restDay: bool}, support: array<string, mixed>}|null
      */
     public static function of(CorrectionRequest $request, string $timezone): ?array
     {
@@ -57,6 +58,7 @@ final class CorrectionPreview
                 'noSchedule' => $schedule === null,
                 'restDay' => WorkedDay::hours($date, [], $schedule)->restDay,
             ],
+            'support' => CorrectionSupport::of($request, $date, $schedules, $timezone),
         ];
     }
 

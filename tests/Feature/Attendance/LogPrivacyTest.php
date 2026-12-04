@@ -7,6 +7,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\QrToken;
@@ -71,7 +72,7 @@ it('logs no position, credential, screen code, access link or kiosk token along 
     $phone = new SoftAuthenticator;
 
     // RH puts a screen at the plant and invites Ana.
-    $this->actingAs($hr)->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $plant->id])->assertRedirect();
+    $this->actingAs($hr)->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $plant->id, 'name' => 'Entrada'])->assertRedirect();
     $kioskLink = (string) session('inertia.flash_data.kioskLink');
     $this->from(route('tenant.worker-access.index', 'acme'))->post(route('tenant.worker-access.invite', 'acme'), ['employee_id' => $ana->id])->assertRedirect();
     $accessUrl = '';
@@ -135,6 +136,66 @@ it('logs no position, credential, screen code, access link or kiosk token along 
         ->not->toContain($qr)->not->toContain($qrLater)->not->toContain($badQr)
         ->not->toContain($accessToken)
         ->not->toContain(basename($kioskLink))->not->toContain($kioskSecret);
+});
+
+it('logs no code of a new screen nor its hash, typed right or wrong, from issuing it to opening the screen', function (): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Norte']);
+
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))->post(route('tenant.attendance.kiosks.store', 'acme'), ['work_center_id' => $plant->id, 'name' => 'Entrada'])->assertRedirect();
+    $code = (string) session('inertia.flash_data.kioskHandoff.code');
+    $hash = (string) KioskDevice::query()->sole()->code_hash;
+    $wrong = sprintf('%06d', ((int) $code + 1) % 1_000_000);
+    auth()->logout();
+    $this->post(route('attendance.device.kiosk.redeem', 'acme'), ['activation_code' => $wrong])->assertRedirect();
+    $this->post(route('attendance.device.kiosk.redeem', 'acme'), ['activation_code' => $code])->assertRedirect(route('attendance.device.kiosk.show', 'acme'));
+
+    $log = File::get($this->logPath);
+    foreach (['attendance.kiosk_code_issued', 'attendance.kiosk_code_refused', 'attendance.kiosk_activated'] as $event) {
+        expect($log)->toContain("\"{$event}\"");
+    }
+    expect($code)->toMatch('/^\d{6}$/')
+        ->and($log)->not->toContain($code)->not->toContain($wrong)->not->toContain($hash)
+        ->and(AuditEntry::query()->get()->toJson())->not->toContain($code)->not->toContain($hash);
+});
+
+it('logs and audits no badge code, PIN, ticket nor screen secret along the tablet\'s flow, from issuing the badge to answering the week, refusals and a lock included', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create();
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+    $secret = 'the-secret-of-the-screen-in-its-cookie';
+    KioskDevice::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'token_hash' => KioskDevice::hashToken($secret), 'activated_at' => now(), 'may_punch' => true]);
+    memberOf($tenant, TenantRole::Owner);
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))->post(route('tenant.attendance.people.badge.issue', ['acme', $ana->id]))->assertRedirect();
+    $code = (string) session('inertia.flash_data.badge.code');
+    auth()->logout();
+    $tablet = fn (string $step, array $body): TestResponse => $this->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/kiosk/{$step}", $body);
+
+    $first = $tablet('first', ['badge' => $code, 'pin' => '482913', 'pin_confirmation' => '482913'])->assertOk();
+    $accepted = $tablet('accept', ['ticket' => $first->json('ticket'), 'version' => $first->json('agreement.version')])->assertOk();
+    $refused = $tablet('mark', ['ticket' => $accepted->json('ticket'), 'type' => 'end'])->assertStatus(422);
+    $marked = $tablet('mark', ['ticket' => $refused->json('ticket'), 'type' => 'start'])->assertOk();
+    $week = $tablet('week', ['ticket' => $marked->json('ticket')])->assertOk();
+    $tablet('week/dispute', ['ticket' => $week->json('ticket'), 'which' => 'previous', 'digest' => $week->json('digest'), 'reason' => 'No vine el lunes y dice que sí.'])->assertOk();
+    foreach (range(1, 5) as $try) {
+        $tablet('identify', ['badge' => $code, 'pin' => '111111'])->assertStatus(422);
+    }
+
+    $log = File::get($this->logPath);
+    foreach (['worker_access.badge_issued', 'attendance.badge_issued', 'attendance.agreement_accepted', 'attendance.kiosk_mark_rejected', 'attendance.mark_recorded', 'attendance.week_disputed', 'attendance.kiosk_badge_refused', 'worker_access.badge_locked'] as $event) {
+        expect($log)->toContain("\"{$event}\"");
+    }
+    $tickets = [$first->json('ticket'), $accepted->json('ticket'), $refused->json('ticket'), $marked->json('ticket'), $week->json('ticket')];
+    // A PIN as a value of its own (quoted): six digits alone could turn up inside an id or a time by chance.
+    expect($code)->toMatch('/^[0-9A-Z]{12}$/')
+        ->and($log)->not->toContain($code)->not->toContain('"482913"')->not->toContain('"111111"')->not->toContain($secret)->not->toContain(KioskDevice::hashToken($secret));
+    expect(AuditEntry::query()->get()->toJson())->not->toContain($code);
+    foreach ($tickets as $ticket) {
+        expect($ticket)->toBeString()->and($log)->not->toContain((string) $ticket);
+    }
 });
 
 it('logs no ticket, screen code, position, note, pass, signature or credential along a delivery of offline marks, refusals included', function (): void {
@@ -226,5 +287,23 @@ it('logs and audits nothing of what RH writes when it reviews the marks made wit
     foreach ([$log, $audit] as $text) {
         expect($text)->not->toContain('urgencias')->not->toContain('Marisol')->not->toContain('cámara')->not->toContain('07:41')->not->toContain('08:13')
             ->not->toContain('13:41')->not->toContain('14:13');
+    }
+});
+
+it('logs and audits who looked at where a person marked with ids only, never the point', function (): void {
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create();
+    $zone = AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'latitude' => 19.432712, 'longitude' => -99.133298]);
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+    $mark = AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'zone_id' => $zone->id, 'latitude' => '19.432791', 'longitude' => '-99.133377', 'accuracy_m' => 7.6, 'distance_m' => 11.25]);
+
+    $this->actingAs(memberOf($tenant, TenantRole::Hr))->getJson(route('tenant.attendance.marks.location', ['acme', $mark->id]))->assertOk();
+
+    $log = File::get($this->logPath);
+    $audit = json_encode(AuditEntry::query()->get(), JSON_THROW_ON_ERROR);
+    expect($log)->toContain('"attendance.location_viewed"')->toContain($mark->id);
+    foreach ([$log, $audit] as $text) {
+        expect($text)->not->toContain('19.43')->not->toContain('99.13')->not->toContain('latitude')->not->toContain('longitude')->not->toContain('11.25');
     }
 });

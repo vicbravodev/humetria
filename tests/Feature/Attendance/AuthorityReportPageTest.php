@@ -26,8 +26,8 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(ReportController::class, ReportPages::class);
 
-/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), and the zone of the center, read once; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01). */
-const REPORT_PAGE_QUERIES = 40;
+/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), who accepted the agreement with a badge and a PIN once for each pass (criterio 6.1), and the zone of the center, read once; one more: how each mark of the page's days was taken; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01). */
+const REPORT_PAGE_QUERIES = 43;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.
@@ -173,6 +173,19 @@ describe('the page', function (): void {
             ->where('people.data.0.days.0.flags', ['Trabajó en domingo (prima dominical, art. 71)']));
     });
 
+    it('says on each day that the person accepted the agreement with a badge and a PIN, only informing, never the badge (criterio 6.1)', function (): void {
+        $badge = agreementAcceptedWithBadge($this->ana->id);
+        pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 16:00');
+        $this->actingAs($this->hr);
+
+        $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']));
+
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.flaggedPeople', 0)
+            ->where('people.data.0.days.0.flags', ['Acuerdo aceptado con gafete y PIN en la tableta del centro']));
+        expect($response->getContent())->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id);
+    });
+
     it('says who left the company, so RH knows only it can close their last day', function (): void {
         pageDay($this->ana, '2027-01-26 08:00', null);
         pageDay($this->bob, '2027-01-26 08:00', '2027-01-26 16:00');
@@ -208,6 +221,23 @@ describe('the page', function (): void {
             ->where('people.data.0.days.0.evidence', 'Fuerte'));
     });
 
+    it('does not count a person who only visited another center as one with warnings, and names the center on each mark of the visit', function (): void {
+        $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
+        foreach ([[MarkType::Start, '2027-01-26 08:00', $tijuana->id], [MarkType::End, '2027-01-26 16:00', null]] as [$type, $local, $visit]) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type,
+                'visit_center_id' => $visit, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+            ]);
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.flaggedPeople', 0)
+            ->where('people.data.0.days.0.flags', ['De visita en Oficinas Tijuana'])
+            ->where('people.data.0.days.0.marks.0.visit', 'Oficinas Tijuana')
+            ->missing('people.data.0.days.0.marks.1.visit'));
+    });
+
     it('shows the center\'s period: its figures, the people page by page with their days, and the link to the CSV', function (): void {
         $first = pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 18:00');
         $corrected = pageDay($this->ana, '2027-01-27 08:20', '2027-01-27 16:00');
@@ -232,8 +262,8 @@ describe('the page', function (): void {
                 'ordinaryMinutes' => 480, 'doubleMinutes' => 120, 'tripleMinutes' => 0, 'restDayMinutes' => 0, 'evidence' => 'Fuerte',
                 'corrections' => [], 'confirmation' => 'confirmado', 'flags' => [], 'lateMinutes' => null, 'timezone' => 'UTC−06:00 · America/Mexico_City', 'absence' => null,
                 'marks' => [
-                    ['id' => $first->id, 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00'],
-                    ['id' => AttendanceMark::query()->where('employee_id', $this->ana->id)->where('type', MarkType::End)->orderBy('marked_at')->value('id'), 'type' => 'end', 'date' => '2027-01-26', 'time' => '18:00'],
+                    ['id' => $first->id, 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
+                    ['id' => AttendanceMark::query()->where('employee_id', $this->ana->id)->where('type', MarkType::End)->orderBy('marked_at')->value('id'), 'type' => 'end', 'date' => '2027-01-26', 'time' => '18:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
                 ],
                 'reviews' => [],
             ])
@@ -250,6 +280,32 @@ describe('the page', function (): void {
         expect($response->getContent())->not->toContain('19.4327')->not->toContain('latitude')->not->toContain('longitude')
             ->not->toContain('accuracy')->not->toContain('distance')->not->toContain('credential_id')->not->toContain('credentialId');
     });
+
+    it('says of each mark how it was taken (online, without a connection or corrected), whether it read the code and where it fell against the zones, never the point, the meters nor the zone', function (bool $manager): void {
+        $zone = App\Modules\Attendance\Models\AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Andén Escondido', 'latitude' => 19.432712, 'longitude' => -99.133298]);
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-26 08:00', 'America/Mexico_City')->utc(),
+            'zone_id' => $zone->id, 'latitude' => '19.876543', 'longitude' => '-99.765432', 'accuracy_m' => 7.6, 'distance_m' => 4321987.5]);
+        $break = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::BreakStart, 'method' => MarkMethod::Qr, 'marked_at' => CarbonImmutable::parse('2027-01-26 12:00', 'America/Mexico_City')->utc()]);
+        AttendanceMark::factory()->correcting($break)->create(['marked_at' => CarbonImmutable::parse('2027-01-26 12:10', 'America/Mexico_City')->utc()]);
+        // Its phone had no position to send: flagged, as RecordOfflineMark flags it (criterio 3.3.1).
+        OfflineDeliveries::accepted($this->ana, '2027-01-26 13:00', type: MarkType::BreakEnd, flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
+        // Trusted staff by the browser, and without a connection on a day of work from home: no position is taken (3.3.1, 4.4).
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::BreakStart, 'method' => MarkMethod::TrustedBrowser, 'marked_at' => CarbonImmutable::parse('2027-01-26 15:00', 'America/Mexico_City')->utc()]);
+        OfflineDeliveries::accepted($this->ana, '2027-01-26 15:30', type: MarkType::BreakEnd);
+        $this->actingAs($manager ? memberOf($this->tenant, TenantRole::Owner) : $this->hr);
+
+        $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.days.0.marks', fn ($marks): bool => collect($marks)->map(fn (array $mark): array => [$mark['time'], $mark['kind'], $mark['qr'], $mark['location']])->all() === [
+                ['08:00', 'online', 'read', 'in_zone'],
+                ['12:10', 'correction', null, null],
+                ['13:00', 'offline', 'without', 'unlocated'],
+                ['15:00', 'online', 'not_asked', 'not_asked'],
+                ['15:30', 'offline', 'without', 'not_asked'],
+            ]));
+
+        expect($response->getContent())->not->toContain('Andén Escondido')->not->toContain('19.8765')->not->toContain('4321987')->not->toContain('"zone"')
+            ->not->toContain('meters')->not->toContain('accuracy')->not->toContain('"located"');
+    })->with(['who only reads' => [false], 'who manages the registro' => [true]]);
 
     it('counts the days with marks made without a connection that wait for RH, and points at the person; a verified one only informs', function (): void {
         OfflineDeliveries::accepted($this->ana, '2027-01-26 08:00', qr: true);

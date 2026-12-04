@@ -1,3 +1,4 @@
+import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -35,9 +36,14 @@ export default function ScheduleWeekCell({
         );
     }
 
+    // Under 1280 px, beside the menu, the days go under the bars: the person's name keeps the width.
     return (
-        <div className="flex items-center gap-3">
-            <WeekRibbon days={scheduleRibbon(schedule.minutes)} />
+        <div className="flex flex-col items-start gap-1.5 xl:flex-row xl:items-center xl:gap-3">
+            <WeekRibbon
+                days={scheduleRibbon(schedule.minutes)}
+                tips={ribbonTips(scheduleRibbon(schedule.minutes), 'pactadas')}
+                labeled
+            />
             <div className="flex flex-col">
                 <span className="tabular-nums">
                     {scheduleDays(schedule.minutes)}

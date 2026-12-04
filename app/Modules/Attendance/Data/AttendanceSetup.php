@@ -11,7 +11,14 @@ namespace App\Modules\Attendance\Data;
  * connection that nobody reviewed and have flags or arrived over a week ago (a count, never whose); `centersWithoutZones`
  * the centers in use, not in the field, with no zone to mark in; and, of the week that last ended, `unconfirmedWeeks` the
  * active people whose week still waits for their answer and `overLimits` the people whose week broke a limit of arts. 66
- * or 68 (criterios 2.3, 2.4 and 5.2).
+ * or 68 (criterios 2.3, 2.4 and 5.2). Of today, in each center's zone: `notArrivedToday` whose start time and tolerance
+ * passed with no start, `lateToday` who started past them, `openYesterday` yesterday's days left with no end (TodayAtWork).
+ * Of this week: `nearOvertimeCap` the people from 80 % of the year's weekly cap of overtime, `overOvertimeCap` those over
+ * it (criterio 2.3). Of the last 4 weeks: `driftedSchedules` the people whose average day is more than 30 min away from
+ * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules out of zone or of
+ * the QR apply (criterio 4.1: the company lets them, not in the field). `peopleInMoreCenters` the active people who may also
+ * mark in another center besides their own (criterio 4.2). `peopleWithBadge` the active people with a badge in use for the
+ * center's tablet, and `tabletMarksThisWeek` the marks made there this week (criterios 4.2 and 5.5). Built with named arguments.
  */
 final readonly class AttendanceSetup
 {
@@ -24,5 +31,15 @@ final readonly class AttendanceSetup
         public int $centersWithoutZones = 0,
         public int $unconfirmedWeeks = 0,
         public int $overLimits = 0,
+        public int $notArrivedToday = 0,
+        public int $lateToday = 0,
+        public int $openYesterday = 0,
+        public int $nearOvertimeCap = 0,
+        public int $overOvertimeCap = 0,
+        public int $driftedSchedules = 0,
+        public int $centersWithOwnRules = 0,
+        public int $peopleInMoreCenters = 0,
+        public int $peopleWithBadge = 0,
+        public int $tabletMarksThisWeek = 0,
     ) {}
 }

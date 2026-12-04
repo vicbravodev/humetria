@@ -1,6 +1,6 @@
 import ReportFindings from '@/components/attendance/report-findings';
 import ReportLongPeriod from '@/components/attendance/report-long-period';
-import ReportPeople from '@/components/attendance/report-people';
+import ReportList from '@/components/attendance/report-list';
 import ReportStart from '@/components/attendance/report-start';
 import ReportSummary from '@/components/attendance/report-summary';
 import type { AttendanceReportProps } from '@/types';
@@ -29,7 +29,7 @@ export default function ReportBody(props: AttendanceReportProps) {
         <>
             <ReportSummary summary={summary} />
             <ReportFindings summary={summary} center={center} period={period} />
-            <ReportPeople
+            <ReportList
                 people={people}
                 summary={summary}
                 filters={{ ...period, center: center.id, ...props.filters }}

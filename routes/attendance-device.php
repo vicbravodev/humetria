@@ -14,6 +14,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RejectCrossSiteRequests;
 use App\Modules\Attendance\Http\Controllers\AgreementController;
 use App\Modules\Attendance\Http\Controllers\CorrectionRequestController;
+use App\Modules\Attendance\Http\Controllers\KioskBadgeController;
 use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Http\Controllers\MarkController;
 use App\Modules\Attendance\Http\Controllers\OfflineController;
@@ -33,8 +34,30 @@ Route::middleware(['throttle:attendance-device', ResolveDeviceTenant::class])->g
     // The QR screen of a center: its link (shown once to RH) opens once, swapping its token for a secret kept only in an
     // httpOnly cookie; the link dies.
     Route::get('a/{tenant:slug}/kiosk/{token}', [KioskController::class, 'activate'])->name('attendance.device.kiosk.activate');
+    // A tablet without a camera opens its new screen by typing a code of six digits instead: here it types it.
+    Route::get('a/{tenant:slug}/screen', [KioskController::class, 'code'])->name('attendance.device.kiosk.code');
     Route::get('a/{tenant:slug}/kiosk', [KioskController::class, 'show'])->name('attendance.device.kiosk.show');
     Route::get('a/{tenant:slug}/qr', [KioskController::class, 'qr'])->name('attendance.device.kiosk.qr');
+});
+
+// The code typed: one use, 10 minutes and 5 tries in its company (ActivateKioskByCode); on top of that, its own strict
+// limiter, per address and per company, read before anything else. Whatever fails gets the same answer.
+Route::middleware(['throttle:attendance-kiosk-code', ResolveDeviceTenant::class])->group(function (): void {
+    Route::post('a/{tenant:slug}/screen', [KioskController::class, 'redeem'])->name('attendance.device.kiosk.redeem');
+});
+
+// The center's tablet with a badge and a PIN (criterio 4.2, enmienda C): JSON steps of a screen RH allowed to take marks, authorized
+// by its httpOnly cookie (any other cause, the same 404). The badge and the PIN name the person; after them each step spends a ticket
+// of one use bound to the screen and the badge (KioskTicket): the screen remembers nobody. Its own limiter: per screen, per address
+// and per badge typed.
+Route::middleware(['throttle:attendance-kiosk-badge', ResolveDeviceTenant::class])->group(function (): void {
+    Route::post('a/{tenant:slug}/kiosk/identify', [KioskBadgeController::class, 'identify'])->name('attendance.device.kiosk.badge.identify');
+    Route::post('a/{tenant:slug}/kiosk/first', [KioskBadgeController::class, 'first'])->name('attendance.device.kiosk.badge.first');
+    Route::post('a/{tenant:slug}/kiosk/accept', [KioskBadgeController::class, 'accept'])->name('attendance.device.kiosk.badge.accept');
+    Route::post('a/{tenant:slug}/kiosk/mark', [KioskBadgeController::class, 'mark'])->name('attendance.device.kiosk.badge.mark');
+    Route::post('a/{tenant:slug}/kiosk/week', [KioskBadgeController::class, 'week'])->name('attendance.device.kiosk.badge.week');
+    Route::post('a/{tenant:slug}/kiosk/week/confirm', [KioskBadgeController::class, 'confirm'])->name('attendance.device.kiosk.badge.confirm');
+    Route::post('a/{tenant:slug}/kiosk/week/dispute', [KioskBadgeController::class, 'dispute'])->name('attendance.device.kiosk.badge.dispute');
 });
 
 // A person marks with their key (no account): the key it signs with names the person, inside the company of the

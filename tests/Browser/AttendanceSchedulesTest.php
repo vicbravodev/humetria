@@ -57,6 +57,15 @@ it('fits the table in the window without scrolling sideways, and opens a person\
         ->assertNoJavaScriptErrors();
 })->with([1024, 1440, 1920]);
 
+it('puts the days of a schedule under its bars beside the menu of a laptop, and beside them from 1280 px', function (): void {
+    $url = schedulesPanel();
+    $under = '() => { const days = [...document.querySelectorAll("td span")].find((span) => span.textContent === "L–V 8 h"); const bars = days.closest("td").querySelector("[role=group]").getBoundingClientRect(); return days.getBoundingClientRect().top >= bars.bottom; }';
+
+    $page = resizeTo(visitPage('attendance/schedules', "{$url}/attendance/schedules"), 1024, 900)->assertSee('L–V 8 h');
+    $page->assertScript($under, true);
+    resizeTo($page, 1350, 900)->assertScript($under, false);
+});
+
 it('opens the schedule from the row\'s «…», with time fields that are not cut off', function (): void {
     $url = schedulesPanel();
 
@@ -340,3 +349,43 @@ it('fixes a schedule on a phone, for one person and for several', function (bool
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with(['light' => false, 'dark' => true]);
+
+it('says whom each weekday expects and lists, on «Desfasados», whose average day is far from their schedule', function (bool $dark, bool $mobile, int $width): void {
+    $url = schedulesPanel();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
+    $weekStart = Carbon\CarbonImmutable::now('America/Mexico_City')->startOfWeek();
+    // Ana worked 9 h 10 min each weekday of the last 4 whole weeks, with 8 h agreed.
+    foreach (range(1, 28) as $back) {
+        $day = $weekStart->subDays($back);
+
+        if (! $day->isWeekend()) {
+            App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => App\Modules\Attendance\Enums\MarkType::Start, 'marked_at' => $day->setTime(8, 0)->utc()]);
+            App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => App\Modules\Attendance\Enums\MarkType::End, 'marked_at' => $day->setTime(17, 10)->utc()]);
+        }
+    }
+
+    $page = visitPage('attendance/schedules', "{$url}/attendance/schedules", $dark, $mobile)
+        ->resize($width, 900)
+        ->assertSee('Con horario cada día')
+        ->assertSee('Cuántas personas esperas')
+        ->assertPresent('[aria-label="Lunes: 1 persona con horario ese día. Es la que esperas que marque."]')
+        ->assertPresent('[aria-label="Domingo: nadie tiene horario ese día."]')
+        ->assertPresent('a[href*="status=drifted"]');
+    $page = openPath($page, "{$url}/attendance/schedules?status=drifted")
+        ->waitForText('Trabaja en promedio')
+        // Both averages count the same days measured: a schedule with days of different length averages between them.
+        ->assertSee('Pactado en promedio')
+        ->assertSee('si su horario tiene días de distinta duración')
+        // This table has no ribbon of days: its guide is not shown.
+        ->assertDontSee('Cada barra es un día')
+        ->assertSee('+1 h 10 min al día')
+        ->assertSee('En 20 días medidos')
+        ->assertSee('9 h 10 min')
+        ->assertSee('Revisar horario')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+    pageIsHealthy($page, $mobile);
+})->with([
+    'light, 1350 px' => [false, false, 1350],
+    'dark, 2000 px' => [true, false, 2000],
+    'light, phone' => [false, true, 375],
+]);

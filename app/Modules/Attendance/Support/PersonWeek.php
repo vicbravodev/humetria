@@ -17,6 +17,7 @@ use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
@@ -29,7 +30,8 @@ use LogicException;
  * last day still open, or days without cover; those days are also listed in `uncoveredDays`, and each day says whether a
  * mark is `required` of it and `uncovered`: WeekCompleteness). Never where a mark was taken, nor the device. Counted from the marks every time. The week is
  * read in the zone of the person's center (the week's own); each mark shows the time of the place it was taken, with
- * that zone when it is another, and whether it was taken at another center (a trip: no lateness that day). Each day is
+ * that zone when it is another, and whether it was taken at another center (a trip: no lateness that day; on a visit to a
+ * center enabled for the person, the lateness reads that center's clock, criterio 2.6). Each day is
  * read with the schedule in effect that day (ScheduleTimeline), so a change in the middle of the week splits it.
  */
 final class PersonWeek
@@ -38,6 +40,35 @@ final class PersonWeek
      * @return array<string, mixed>
      */
     public static function of(string $employeeId, string $name, WeekPeriod $week, string $slug): array
+    {
+        $view = self::view($employeeId, $name, $week);
+        $start = $week->start()->toDateString();
+        $blocked = $view['status'] === 'pending' && $view['blocked'] === null;
+
+        return [
+            // The person reads their own words: whether they disputed is said by them.
+            ...array_diff_key($view, ['disputed' => true]),
+            'confirmUrl' => $blocked ? route('attendance.device.week.confirm', [$slug, $start]) : null,
+            'disputeUrl' => in_array($view['status'], ['pending', 'confirmed'], true) ? route('attendance.device.week.dispute', [$slug, $start]) : null,
+            'previousUrl' => route('attendance.device.week.show', [$slug, $week->start()->subWeek()->toDateString()]),
+            'nextUrl' => $week->isOver() ? route('attendance.device.week.show', [$slug, $week->start()->addWeek()->toDateString()]) : null,
+        ];
+    }
+
+    /**
+     * The same week with no address of the person's device: what RH's panel reads of it. `$extra` adds to each mark what
+     * the caller reads of all the week's marks at once (by mark id).
+     *
+     * `$words` false leaves out what the person and RH wrote (their reason to dispute, RH's notes, the reason of a correction):
+     * whoever only reads the registro on RH's panel learns that it was written, never the words (criterio v0.12, M4).
+     *
+     * `$visitStarts` adds to each day, for la línea del día of RH's page, its start agreed at the clock of the center it began a
+     * visit at, told at the week's clock (WorkedDay::visitStart), or null.
+     *
+     * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
+     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
+     */
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false): array
     {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
@@ -53,18 +84,22 @@ final class PersonWeek
         $completeness = resolve(Companies::class)->current()->allows('vacations') ? $completeness : $completeness->withoutUncovered();
         // The tolerance is read only when a schedule has start times: a week without them costs no query more.
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // A start on a visit is measured at the visited center's clock (criterio 2.6): its zone, none read without visits.
+        $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_values($byDay))) : [];
         $reviews = self::reviews($byDay);
+        $added = $extra === null ? [] : $extra(array_merge([], ...array_values($byDay)));
         $days = [];
         $hours = [];
 
         foreach (range(0, 6) as $offset) {
             $date = $week->start()->addDays($offset);
             $marks = $byDay[$date->toDateString()] ?? [];
-            $hours[] = $day = WorkedDay::hours($date, $marks, $schedules->on($employeeId, $date), $tolerance, isset($away[$offset]));
+            $schedule = $schedules->on($employeeId, $date);
+            $hours[] = $day = WorkedDay::hours($date, $marks, $schedule, $tolerance, isset($away[$offset]), $visitZones);
 
             $days[] = [
                 'date' => $date->toDateString(),
-                'marks' => array_map(fn (AttendanceMark $mark): array => self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null), $marks),
+                'marks' => array_map(fn (AttendanceMark $mark): array => [...self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null, $words), ...$added[$mark->id] ?? []], $marks),
                 'workedMinutes' => $day->workedMinutes,
                 'scheduledMinutes' => $day->scheduledMinutes,
                 'restDay' => $day->restDay,
@@ -74,6 +109,7 @@ final class PersonWeek
                 'absence' => $away[$offset] ?? null,
                 // Whether a mark is asked of this day (criterio 5.2) and it is still missing; a rest day, a holiday, a day away or one not over is not.
                 ...$completeness->day($offset),
+                ...$visitStarts ? ['visitStart' => WorkedDay::visitStart($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $visitZones)] : [],
             ];
         }
 
@@ -91,15 +127,18 @@ final class PersonWeek
             'week' => ['start' => $start, 'end' => $week->end()->toDateString()],
             'status' => $status,
             'answeredAt' => $answer === null ? null : ($answer->confirmed_at ?? $answer->disputed_at)?->setTimezone($timezone)->format('Y-m-d H:i'),
-            'disputeReason' => $answer?->reason,
+            // Answered with a badge and a PIN at the center's tablet instead of a key (criterio 6.1); never the badge.
+            'answeredWithBadge' => $answer?->badge_id !== null,
+            'disputed' => $answer?->reason !== null,
+            'disputeReason' => $words ? $answer?->reason : null,
             // RH's answer to their dispute, with the week back to them (criterio 5.2).
-            'resolution' => $answer?->resolution_note,
+            'resolution' => $words ? $answer?->resolution_note : null,
             'digest' => WeekDigest::ofMarks($marks, $absences),
             'blocked' => $blocked,
             // The days to cover, also with the block off: the person sees what is missing even if they can confirm.
             'uncoveredDays' => $completeness->uncoveredDays(),
             'days' => $days,
-            'requests' => self::requests($employeeId, $week, $marks, $timezone),
+            'requests' => self::requests($employeeId, $week, $marks, $timezone, $words),
             'summary' => [
                 'ordinaryMinutes' => $summary->ordinaryMinutes,
                 'overtimeMinutes' => $summary->overtimeMinutes,
@@ -108,10 +147,6 @@ final class PersonWeek
                 'restDayMinutes' => $summary->restDayMinutes,
                 'flags' => array_map(fn (OverLimit $flag): string => $flag->value, $summary->flags),
             ],
-            'confirmUrl' => $status === 'pending' && $blocked === null ? route('attendance.device.week.confirm', [$slug, $start]) : null,
-            'disputeUrl' => in_array($status, ['pending', 'confirmed'], true) ? route('attendance.device.week.dispute', [$slug, $start]) : null,
-            'previousUrl' => route('attendance.device.week.show', [$slug, $week->start()->subWeek()->toDateString()]),
-            'nextUrl' => $week->isOver() ? route('attendance.device.week.show', [$slug, $week->start()->addWeek()->toDateString()]) : null,
         ];
     }
 
@@ -137,7 +172,7 @@ final class PersonWeek
     /**
      * @return array{id: string, type: string, time: string, clock: string|null, away: bool, nextDay: bool, corrected: bool, reason: string|null, evidence: string, offline: bool, review: string|null, reviewNote: string|null}
      */
-    private static function mark(AttendanceMark $mark, CarbonImmutable $date, string $timezone, ?MarkReview $review): array
+    private static function mark(AttendanceMark $mark, CarbonImmutable $date, string $timezone, ?MarkReview $review, bool $words): array
     {
         $at = ($mark->marked_at ?? throw new LogicException("Mark [{$mark->id}] has no time."))->setTimezone($mark->timezone);
         $corrected = $mark->method === MarkMethod::Correction;
@@ -152,14 +187,14 @@ final class PersonWeek
             'nextDay' => $at->toDateString() !== $date->toDateString(),
             'corrected' => $corrected,
             // Why it was corrected (criterio 8.1): the person sees the reason of every correction of their record.
-            'reason' => $corrected ? $mark->reason : null,
+            'reason' => $corrected && $words ? $mark->reason : null,
             // How much the mark proves, to say it in words (criterio 5.3).
             'evidence' => $mark->method->evidence()->value,
             // Made without a connection, and where RH's review of it stands (criterio 5.4): every one waits for it, with a QR or
             // without; the note is shown with `incorrect`, the way RH told the person what was wrong.
             'offline' => self::offline($mark),
             'review' => self::offline($mark) ? ($review?->decision->value ?? 'pending') : null,
-            'reviewNote' => $review?->decision === ReviewDecision::Incorrect ? $review->note : null,
+            'reviewNote' => $words && $review?->decision === ReviewDecision::Incorrect ? $review->note : null,
         ];
     }
 
@@ -169,7 +204,7 @@ final class PersonWeek
      * @param  list<AttendanceMark>  $marks
      * @return list<array{id: string, markId: string|null, type: string, date: string, time: string, status: string, note: string|null}>
      */
-    private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone): array
+    private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone, bool $words): array
     {
         $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $marks);
         // A request of a mark is shown at the hour where the mark was taken, as it was asked; one of a mark added, the week's.
@@ -189,7 +224,7 @@ final class PersonWeek
                 'date' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->toDateString(),
                 'time' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->format('H:i'),
                 'status' => $request->status->value,
-                'note' => $request->note,
+                'note' => $words ? $request->note : null,
             ])->all());
     }
 }

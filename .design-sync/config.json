@@ -20,6 +20,12 @@
         "RowMenu": "../../resources/js/components/humetria/row-menu.tsx"
     },
     "overrides": {
+        "InputOTP": {
+            "cardMode": "column"
+        },
+        "FileDropZone": {
+            "cardMode": "column"
+        },
         "ConfirmDialog": {
             "cardMode": "single",
             "viewport": "720x420"

@@ -22,8 +22,8 @@ use Inertia\Testing\AssertableInertia;
 
 mutates(CorrectionController::class, CorrectionPages::class, CorrectionPreview::class, TouchedWeeks::class);
 
-/** The queries of the queue, whatever its rows: the counts (two of them of the marks made without a connection), the page, its people and marks, the zones of their centers, and the request in view with its day, weeks and schedule. */
-const QUEUE_QUERIES = 28;
+/** The queries of the queue, whatever its rows: the counts (two of them of the marks made without a connection), the page, its people and marks, the zones of their centers, and the request in view with its day, weeks and schedule, and what backs it (its last 4 same weekdays in two, the deliveries not accepted that day and the requests before). */
+const QUEUE_QUERIES = 32;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.

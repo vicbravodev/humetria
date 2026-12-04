@@ -24,3 +24,26 @@ export function flashToastOptions(
         action: { label: 'Deshacer', onClick: () => undo(url) },
     };
 }
+
+/**
+ * Whether the server refused what a form sent and said why in an error notice (a decision on one's own record of attendance,
+ * criterio 5.4): the form stays open, with what was written, while the notice says why.
+ */
+export function refused(flash: { toast?: FlashToast } | undefined): boolean {
+    return flash?.toast?.type === 'error';
+}
+
+/**
+ * Closes a form once the server accepted it, then does what else follows; refused with its reason in a notice, it stays
+ * open with what was written.
+ */
+export function closeOnAccept(
+    flash: { toast?: FlashToast } | undefined,
+    onOpenChange: (open: boolean) => void,
+    then?: () => void,
+): void {
+    if (!refused(flash)) {
+        onOpenChange(false);
+        then?.();
+    }
+}

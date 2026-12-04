@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/table';
 import type { KioskScreen } from '@/types';
 
-/** A page of a center's QR screens: state, when issued and last seen, and for whoever may, the way to issue again or revoke. */
+/** A page of a center's QR screens: state, with when issued and last seen under it, and for whoever may, the way to issue again or revoke. */
 export default function KiosksTable({
     kiosks,
     canManage,
@@ -22,9 +22,7 @@ export default function KiosksTable({
         <StackedTable>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Emitida</TableHead>
-                    <TableHead>Última señal</TableHead>
+                    <TableHead>Pantalla</TableHead>
                     {canManage && (
                         <TableHead>
                             <span className="sr-only">Acciones</span>

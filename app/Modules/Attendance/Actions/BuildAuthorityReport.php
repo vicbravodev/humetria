@@ -17,11 +17,13 @@ use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CompanyPolicy;
 use App\Modules\Attendance\Support\CorrectionHistory;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\HoursCalculator;
 use App\Modules\Attendance\Support\LegalLimits;
+use App\Modules\Attendance\Support\OfflineOrigins;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Attendance\Support\WorkedDay;
@@ -30,13 +32,13 @@ use App\Modules\Leave\Data\AbsenceData;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
-use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\Timezones;
+use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 use LogicException;
 
@@ -59,7 +61,9 @@ use LogicException;
  *
  * Streamed: the people go in chunks, each read in the same nine queries (marks in two, what was corrected, the origin of the
  * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk. Who is in the report is read once,
- * before the chunks: who started a day in the center, and who of the company was away in the period.
+ * before the chunks: who started a day in the center, and who of the company was away in the period; and, once for all the
+ * chunks, the company's holidays and who accepted the agreement with a badge and a PIN at the center's tablet (criterio
+ * 6.1: every day of theirs says so, never the badge).
  */
 final readonly class BuildAuthorityReport
 {
@@ -68,6 +72,9 @@ final readonly class BuildAuthorityReport
 
     /** A day with a mark taken in a field center. */
     public const string FIELD = 'Marcó en campo';
+
+    /** A day with a mark taken at a center enabled for the person, followed by its name (criterio 6.1): information, not a warning. */
+    public const string VISIT = 'De visita en ';
 
     /** The flag of today's day with its start and no end yet: information, not a warning. */
     public const string IN_PROGRESS = 'En curso';
@@ -80,6 +87,18 @@ final readonly class BuildAuthorityReport
 
     /** A Sunday worked, rest day or not: its prima dominical of at least 25 % (art. 71, criterio 2.5). */
     public const string SUNDAY_WORKED = 'Trabajó en domingo (prima dominical, art. 71)';
+
+    /** A day with a mark taken at the center's tablet with a badge and a PIN (criterio 4.2): information, not a warning. */
+    public const string KIOSK = 'Marcó en la tableta del centro';
+
+    /** A day of a week the person confirmed at the center's tablet, signed with their badge and PIN (criterio 6.1). */
+    public const string CONFIRMED_WITH_BADGE = 'Semana confirmada con gafete y PIN';
+
+    /** A day of a week the person disputed at the center's tablet, signed with their badge and PIN (criterio 6.1). */
+    public const string DISPUTED_WITH_BADGE = 'Semana objetada con gafete y PIN';
+
+    /** A day of a person who accepted the current agreement at the center's tablet, signed with their badge and PIN (criterio 6.1). */
+    public const string ACCEPTED_WITH_BADGE = 'Acuerdo aceptado con gafete y PIN en la tableta del centro';
 
     /** A day with a mark made without a connection, or one RH corrected that was; the key that signed it goes after. */
     public const string OFFLINE = 'Marcó sin conexión';
@@ -116,7 +135,30 @@ final readonly class BuildAuthorityReport
     /** Said of a reviewer who is no longer a member of the company. */
     public const string REVIEWER_GONE = 'Persona de RH (ya no tiene acceso)';
 
-    public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members) {}
+    public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members, private WorkCenters $workCenters, private AgreementStatus $agreements) {}
+
+    /**
+     * How each of these marks was made, by its id: online, offline or correction. For the line of the day on paper.
+     *
+     * @param  list<string>  $markIds
+     * @return array<string, string>
+     */
+    public function markKinds(array $markIds): array
+    {
+        $kinds = [];
+
+        foreach (array_chunk($markIds, 1000) as $chunk) {
+            foreach (AttendanceMark::query()->whereIn('id', $chunk)->get(['id', 'method']) as $mark) {
+                $kinds[$mark->id] = match ($mark->method) {
+                    MarkMethod::Correction => 'correction',
+                    MarkMethod::OfflineQr, MarkMethod::OfflineDeclared => 'offline',
+                    default => 'online',
+                };
+            }
+        }
+
+        return $kinds;
+    }
 
     /**
      * @return LazyCollection<int, AuthorityRow> by person (by name) and date
@@ -181,9 +223,11 @@ final readonly class BuildAuthorityReport
             // The company's holidays of the weeks, once for every chunk: a day worked on one is flagged (art. 75).
             // One day past the last week: a shift of its Sunday night may run into a holiday.
             $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()->addDay()));
+            // Who accepted the agreement with a badge and a PIN (criterio 6.1), once for every chunk: never the badge.
+            $withBadge = $employeeIds === [] ? [] : $this->agreements->acceptedWithBadge($employeeIds);
 
             foreach (array_chunk($employeeIds, $size) as $chunk) {
-                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays) as $row) {
+                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays, $withBadge) as $row) {
                     yield $row;
                 }
             }
@@ -195,9 +239,10 @@ final readonly class BuildAuthorityReport
      * @param  array{string, string}  $period  its first and last local dates
      * @param  array{WeekPeriod, WeekPeriod}  $weeks  the weeks of those dates
      * @param  array<string, int>  $holidays  the company's holidays of the weeks, by Y-m-d
+     * @param  array<string, true>  $withBadge  who accepted the agreement with a badge and a PIN, by employee id
      * @return list<AuthorityRow>
      */
-    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays): array
+    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays, array $withBadge): array
     {
         $schedules = ScheduleTimeline::of($employeeIds);
         $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
@@ -205,13 +250,18 @@ final readonly class BuildAuthorityReport
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // A start on a visit is measured at the visited center's clock (criterio 2.6): their zones, only when there was a visit.
+        $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_merge([], ...array_map(array_values(...), array_values($byPerson))))) : [];
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
             ->whereBetween('week_start', [$weeks[0]->start()->toDateString(), $weeks[1]->start()->toDateString()])
-            ->get(['employee_id', 'week_start', 'status', 'digest'])
+            ->get(['employee_id', 'week_start', 'status', 'digest', 'badge_id'])
             ->keyBy(fn (WeeklyConfirmation $answer): string => $answer->employee_id.' '.$answer->week_start->toDateString());
         $away = $this->away($employeeIds, $weeks[0]->start(), $weeks[1]->end());
         $people = $this->roster->findMany($employeeIds);
         $latest = self::latestOfOpen($byPerson);
+        // The name of each center of the company, archived too, only when a mark of the chunk was a visit (criterio 6.1).
+        $visited = array_any($byPerson, fn (array $days): bool => array_any($days, fn (array $marks): bool => array_any($marks, fn (AttendanceMark $mark): bool => $mark->visit_center_id !== null)));
+        $names = $visited ? array_column(array_map(fn (WorkCenterSummary $center): array => [$center->id, $center->name], $this->workCenters->all()), 1, 0) : [];
         $rows = [];
 
         foreach ($employeeIds as $id) {
@@ -228,7 +278,7 @@ final readonly class BuildAuthorityReport
 
             foreach (self::byWeek($days) as $monday => $days) {
                 $hours = array_map(
-                    fn (int $offset): DayHours => WorkedDay::hours($date = CarbonImmutable::parse($monday)->addDays($offset), $days[$date->toDateString()] ?? [], $schedules->on($id, $date), $tolerance, isset($away[$id][$date->toDateString()])),
+                    fn (int $offset): DayHours => WorkedDay::hours($date = CarbonImmutable::parse($monday)->addDays($offset), $days[$date->toDateString()] ?? [], $schedules->on($id, $date), $tolerance, isset($away[$id][$date->toDateString()]), $visitZones),
                     range(0, 6),
                 );
                 $year = LegalLimits::yearOfWeek(CarbonImmutable::parse($monday));
@@ -249,13 +299,29 @@ final readonly class BuildAuthorityReport
                     if ($date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null);
+                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]));
                     }
                 }
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * «De visita en <centro>» when one of the day's marks was taken at a center enabled for the person, naming each center once,
+     * in the order of the marks (criterio 6.1); nothing otherwise.
+     *
+     * @param  list<AttendanceMark>  $marks
+     * @param  array<string, string>  $names
+     * @return list<string>
+     */
+    private static function visits(array $marks, array $names): array
+    {
+        $visits = array_values(array_unique(array_filter(array_map(fn (AttendanceMark $mark): ?string => $mark->visit_center_id === null ? null : $names[$mark->visit_center_id] ?? null, $marks))));
+        $last = array_pop($visits);
+
+        return $last === null ? [] : [self::VISIT.($visits === [] ? $last : implode(', ', $visits).' y '.$last)];
     }
 
     /**
@@ -367,8 +433,10 @@ final readonly class BuildAuthorityReport
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline  by mark id: see offlineMarks()
      * @param  array<string, int>  $holidays  the company's holidays, by Y-m-d
      * @param  string|null  $latestId  the person's last effective mark, when a day of theirs may still be going
+     * @param  list<string>  $visits  «De visita en <centro>», when the day had a visit (visits())
+     * @param  bool  $acceptedWithBadge  the person accepted the agreement with a badge and a PIN at the center's tablet
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false): AuthorityRow
     {
         // The natural days it was worked on: a shift from Saturday night into Sunday worked on Sunday (arts. 71 and 75).
         $worked = WorkedDay::naturalDates($marks);
@@ -410,6 +478,11 @@ final readonly class BuildAuthorityReport
                 // What the law pays apart, for RH to pay it (criterios 2.5 and 2.9): the hours stay where 2.9 counts them.
                 ...(array_intersect_key($holidays, array_flip($worked)) !== [] ? [self::HOLIDAY_WORKED] : []),
                 ...(array_filter($worked, fn (string $date): bool => CarbonImmutable::parse($date)->isSunday()) !== [] ? [self::SUNDAY_WORKED] : []),
+                ...$visits,
+                // How the week was answered, when it was at the center's tablet: never the badge.
+                ...($answer?->badge_id === null ? [] : [$confirmed ? self::CONFIRMED_WITH_BADGE : self::DISPUTED_WITH_BADGE]),
+                // How the agreement was accepted, when it was at the center's tablet (criterio 6.1): never the badge.
+                ...($acceptedWithBadge ? [self::ACCEPTED_WITH_BADGE] : []),
             ],
             lateMinutes: $day->lateMinutes,
             timezone: self::zoneOf($first, $ended ? $last : null),
@@ -473,42 +546,15 @@ final readonly class BuildAuthorityReport
             }
         }
 
-        if ($ids === []) {
-            return [];
-        }
-
-        $tenant = resolve(CurrentTenant::class)->id();
-        $rows = DB::select(
-            'with recursive chain (mark_id, current_id, corrects_id) as (
-                select id, id, corrects_mark_id from attendance_marks where tenant_id = ? and id = any(?::uuid[])
-                union all
-                select chain.mark_id, marks.id, marks.corrects_mark_id from chain
-                    join attendance_marks marks on marks.tenant_id = ? and marks.id = chain.corrects_id
-            )
-            select chain.mark_id, deliveries.signer_type, (chain.mark_id = chain.current_id)::int as untouched,
-                roots.marked_at, roots.timezone, review.decision, review.reviewer_id, review.created_at
-            from chain
-                join attendance_offline_marks deliveries on deliveries.tenant_id = ? and deliveries.mark_id = chain.current_id
-                join attendance_marks roots on roots.tenant_id = ? and roots.id = chain.current_id
-                left join lateral (
-                    select reviews.decision, reviews.reviewer_id, reviews.created_at from attendance_mark_reviews reviews
-                    where reviews.tenant_id = ? and reviews.mark_id = chain.current_id order by reviews.seq desc limit 1
-                ) review on true
-            where chain.corrects_id is null',
-            [$tenant, '{'.implode(',', $ids).'}', $tenant, $tenant, $tenant, $tenant],
-        );
         $marks = [];
 
-        foreach ($rows as $row) {
-            if (is_object($row) && property_exists($row, 'mark_id') && is_string($row->mark_id) && property_exists($row, 'signer_type') && is_string($row->signer_type)) {
-                $decision = property_exists($row, 'decision') && is_string($row->decision) ? $row->decision : null;
-                $untouched = property_exists($row, 'untouched') && $row->untouched === 1;
-                $marks[$row->mark_id] = [
-                    'signer' => $row->signer_type,
-                    'decision' => $untouched ? $decision : null,
-                    'review' => $decision !== null && ($untouched || $decision === ReviewDecision::Incorrect->value) ? $this->review($row, $decision) : null,
-                ];
-            }
+        foreach (OfflineOrigins::of($ids) as $id => $origin) {
+            $decision = $origin['decision'];
+            $marks[$id] = [
+                'signer' => $origin['signer'],
+                'decision' => $origin['untouched'] ? $decision : null,
+                'review' => $decision !== null && ($origin['untouched'] || $decision === ReviewDecision::Incorrect->value) ? $this->review($origin, $decision) : null,
+            ];
         }
 
         return $marks;
@@ -530,21 +576,23 @@ final readonly class BuildAuthorityReport
     }
 
     /**
+     * @param  array{markedAt: string|null, timezone: string|null, reviewerId: int|null, reviewedAt: string|null}  $origin
      * @return array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null
      */
-    private function review(object $row, string $decision): ?array
+    private function review(array $origin, string $decision): ?array
     {
-        if (! (property_exists($row, 'marked_at') && is_string($row->marked_at) && property_exists($row, 'timezone') && is_string($row->timezone)
-            && property_exists($row, 'created_at') && is_string($row->created_at) && property_exists($row, 'reviewer_id') && is_int($row->reviewer_id))) {
+        ['markedAt' => $markedAt, 'timezone' => $timezone, 'reviewerId' => $reviewerId, 'reviewedAt' => $reviewedAt] = $origin;
+
+        if ($markedAt === null || $timezone === null || $reviewerId === null || $reviewedAt === null) {
             return null;
         }
 
         return [
-            'at' => CarbonImmutable::parse($row->marked_at)->getTimestamp(),
-            'time' => CarbonImmutable::parse($row->marked_at)->setTimezone($row->timezone)->format('H:i'),
+            'at' => CarbonImmutable::parse($markedAt)->getTimestamp(),
+            'time' => CarbonImmutable::parse($markedAt)->setTimezone($timezone)->format('H:i'),
             'decision' => $decision,
-            'reviewer' => $this->members->find($row->reviewer_id)->name ?? self::REVIEWER_GONE,
-            'reviewedAt' => CarbonImmutable::parse($row->created_at)->setTimezone($row->timezone)->format('Y-m-d H:i'),
+            'reviewer' => $this->members->find($reviewerId)->name ?? self::REVIEWER_GONE,
+            'reviewedAt' => CarbonImmutable::parse($reviewedAt)->setTimezone($timezone)->format('Y-m-d H:i'),
         ];
     }
 
@@ -585,6 +633,7 @@ final readonly class BuildAuthorityReport
         return array_keys(array_filter([
             // Its own method (criterio 4.5): no zone nor QR was asked, the position proves where.
             self::FIELD => array_filter($marks, fn (AttendanceMark $mark): bool => in_array($mark->method, [MarkMethod::Field, MarkMethod::FieldUnlocated], true)) !== [],
+            self::KIOSK => array_filter($marks, fn (AttendanceMark $mark): bool => $mark->method === MarkMethod::KioskBadge) !== [],
             self::offlineFlag($fromOffline) => $fromOffline !== [],
             self::TO_VERIFY => array_filter($waiting, fn (AttendanceMark $mark): bool => ($offline[$mark->id]['decision'] ?? null) === null) !== [],
             self::VERIFIED => array_filter($waiting, fn (AttendanceMark $mark): bool => ($offline[$mark->id]['decision'] ?? null) === ReviewDecision::Verified->value) !== [],

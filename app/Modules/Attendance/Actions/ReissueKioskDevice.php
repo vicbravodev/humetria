@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * A new link for a QR screen that never showed its code: the link before dies, and so does the cookie of whoever opened it
- * (a chat's or a mail's link preview opens a link before the tablet does). Returns the new token, the only time it exists in
+ * A new link for a QR screen that never showed its code: the link before dies, with its code of six digits, and so does the
+ * cookie of whoever opened it (a chat's or a mail's link preview opens a link before the tablet does). Returns the new token, the only time it exists in
  * clear; null, changing nothing, for a screen revoked or already showing the code (revoke it and issue another).
  */
 final readonly class ReissueKioskDevice
@@ -32,7 +32,7 @@ final readonly class ReissueKioskDevice
                 return null;
             }
 
-            $kiosk->update(['token_hash' => KioskDevice::hashToken($token), 'activated_at' => null]);
+            $kiosk->update(['token_hash' => KioskDevice::hashToken($token), 'activated_at' => null, 'code_hash' => null, 'code_expires_at' => null]);
             $this->audit->handle('attendance.kiosk_reissued', $kiosk, ['work_center_id' => $kiosk->work_center_id]);
 
             return $kiosk;

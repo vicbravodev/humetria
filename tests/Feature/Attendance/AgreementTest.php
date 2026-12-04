@@ -59,6 +59,15 @@ it('tells that a mark made with a connection takes the server\'s time and one ma
         ->toContain('En una marca hecha sin conexión, la hora que usted indica se acota con lo que el servidor sí puede comprobar y la revisa Recursos Humanos.');
 });
 
+it('tells the way to mark at the center\'s tablet with a badge and a PIN, what it keeps and how its week is answered there (criterio 5.1, enmienda D)', function (): void {
+    expect(resolve(CurrentAgreement::class)->get()->body)
+        ->toContain('Cómo se registra. Usted registra el inicio y el fin de su jornada, y el inicio y el fin de sus pausas, con su dispositivo y su huella, su rostro o el PIN de su teléfono.')
+        ->not->toContain('con este dispositivo')
+        ->toContain('Si no usa teléfono, puede registrar en la tableta de su centro de trabajo con su gafete y un PIN de seis números que usted elige. No preste su gafete ni diga su PIN.')
+        ->toContain('En la tableta no se toma su ubicación; se guarda en qué pantalla marcó.')
+        ->toContain('Cada semana usted revisa su registro y lo confirma u objeta. Quien registra en la tableta confirma u objeta ahí su semana.');
+});
+
 it('publishes a new version when the text changes, and whoever accepted the old one has to accept again', function (): void {
     $ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
     $old = AttendanceAgreement::query()->create([

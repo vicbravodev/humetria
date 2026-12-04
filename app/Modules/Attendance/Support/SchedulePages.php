@@ -30,9 +30,9 @@ final readonly class SchedulePages
 
     private const int COPIES = 20; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    private const array VIEWS = ['all', 'scheduled', 'unscheduled']; // @pest-mutate-ignore: RemoveArrayItem
+    private const array VIEWS = ['all', 'scheduled', 'unscheduled', 'drifted']; // @pest-mutate-ignore: RemoveArrayItem
 
-    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones) {}
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones, private ScheduleDrift $drift) {}
 
     /**
      * @return array<string, mixed>
@@ -43,14 +43,17 @@ final readonly class SchedulePages
         $now = CarbonImmutable::now($this->timezones->forTenant());
         $today = $now->toDateString();
         $scope = PanelScope::of($this->workCenters, $this->roster, $center);
-        $scheduled = AttendanceSchedule::query()->among('employee_id', $scope->people)->startedBy($today)->get(['employee_id'])
-            ->map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id)->all();
+        $timeline = ScheduleTimeline::of($scope->people);
+        $inEffect = array_filter(array_map(fn (string $id): ?AttendanceSchedule => $timeline->on($id, $now), $scope->people));
+        $scheduled = array_values(array_map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id, $inEffect));
         $unscheduled = array_values(array_diff($scope->people, $scheduled));
+        $drifted = $this->drift->of($scope->people, $timeline);
         $view = in_array($view, self::VIEWS, true) ? $view : 'all';
         $page = $this->roster->page(new RosterQuery(
             employeeIds: match ($view) {
                 'scheduled' => array_values(array_intersect($scope->people, $scheduled)),
                 'unscheduled' => $unscheduled,
+                'drifted' => array_keys($drifted),
                 default => $scope->people,
             },
             search: $search,
@@ -65,7 +68,9 @@ final readonly class SchedulePages
             'center' => $center === null ? null : ['id' => $center->id, 'name' => $center->name],
             'today' => $today,
             'filters' => ['q' => $search, 'status' => $view],
-            'counts' => ['all' => count($scope->people), 'scheduled' => count($scope->people) - count($unscheduled), 'unscheduled' => count($unscheduled)],
+            'counts' => ['all' => count($scope->people), 'scheduled' => count($scope->people) - count($unscheduled), 'unscheduled' => count($unscheduled), 'drifted' => count($drifted)],
+            // How many people with a schedule in effect today work each weekday, Monday first: whom to expect.
+            'coverage' => array_map(fn (int $weekday): int => count(array_filter($inEffect, fn (AttendanceSchedule $schedule): bool => ($schedule->minutes_by_weekday[$weekday] ?? 0) > 0)), range(1, 7)),
             'weeklyMaximum' => [
                 'year' => $year,
                 'minutes' => LegalLimits::weeklyOrdinaryMinutes($year),
@@ -75,10 +80,12 @@ final readonly class SchedulePages
                     array_map(LegalLimits::dailyOrdinaryMinutes(...), ShiftType::cases()),
                 ),
             ],
-            'people' => $page->through(function (RosterEntry $person) use ($scope, $schedules, $today): array {
+            'people' => $page->through(function (RosterEntry $person) use ($scope, $schedules, $today, $view, $drifted): array {
                 [$current, $upcoming, $history] = self::timeline($schedules->get($person->id), $today);
 
                 return [
+                    // On «Desfasados», how far from their schedule they work: the averages of the last 4 weeks.
+                    ...($view === 'drifted' ? ['drift' => $drifted[$person->id] ?? null] : []),
                     'id' => $person->id,
                     'name' => $person->name,
                     'jobTitle' => $person->jobTitle,

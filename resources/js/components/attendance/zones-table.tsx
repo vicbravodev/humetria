@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/table';
 import type { AttendanceZone } from '@/types';
 
-/** A page of a center's zones: name and radius, and for whoever may change them, where each is and the way to change it. */
+/** A page of a center's zones: name and radius, and for whoever may change them, where each is (under its name) and the way to change it. */
 export default function ZonesTable({
     zones,
     centerId,
@@ -27,12 +27,9 @@ export default function ZonesTable({
                     <TableHead>Zona</TableHead>
                     <TableHead>Radio</TableHead>
                     {canManage && (
-                        <>
-                            <TableHead>Centro del círculo</TableHead>
-                            <TableHead>
-                                <span className="sr-only">Acciones</span>
-                            </TableHead>
-                        </>
+                        <TableHead>
+                            <span className="sr-only">Acciones</span>
+                        </TableHead>
                     )}
                 </TableRow>
             </TableHeader>

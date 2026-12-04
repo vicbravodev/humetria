@@ -103,12 +103,13 @@ final readonly class ResolveCorrection
 
         $person = $this->roster->find($request->employee_id) ?? throw new InvalidArgumentException('The person is not of the company.');
         // The center the person had that day, never the one they moved to since.
-        [$center, $timezone] = $this->place->of($person, $request->type, $request->proposed_at);
+        [$center, $timezone, $visit] = $this->place->of($person, $request->type, $request->proposed_at);
         $mark = AttendanceMark::query()->create([
             'tenant_id' => $request->tenant_id,
             'employee_id' => $person->id,
             'work_center_id' => $center,
             'timezone' => $timezone,
+            'visit_center_id' => $visit,
             'type' => $request->type,
             'marked_at' => $request->proposed_at->utc(),
             'method' => MarkMethod::Correction,

@@ -273,7 +273,9 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
         ->assertScript(cspViolations(), '[]')
         ->assertScript(smallTouchTargets(), '');
 
+    // On a phone the list is the page: the row opens the request.
     openPath($page, '/admin/acme/attendance/corrections')
+        ->click('Ana López')
         ->waitForText('El martes salí a las 20:00, el QR no cargaba.')
         // The panel says first that her confirmed week reopens.
         ->waitForText('ya tenía respuesta: se reabre y le pedimos responderla otra vez')

@@ -29,6 +29,7 @@ use App\Modules\Attendance\Support\MarkSequence;
 use App\Modules\Attendance\Support\OfflineChallenge;
 use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\OfflineTime;
+use App\Modules\Attendance\Support\PersonCenters;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\VerifiedOfflineMark;
@@ -185,8 +186,16 @@ final readonly class RecordOfflineMark
     private function judge(VerifiedOfflineMark $v): AttendanceOfflineMark|OfflineOutcome
     {
         $s = $v->submission;
-        [$windowStart, $awayCenterId] = $this->window($v);
-        $reading = $this->reading($v, $awayCenterId ?? $v->person->workCenterId, $windowStart);
+        [$windowStart, $otherCenterId] = $this->window($v);
+        // A center enabled for the person (criterio 4.2): by its QR, or with none by its zones; it is read in the base's zone.
+        $visits = PersonCenters::of($v->person->id, $v->person->workCenterId);
+        $reading = $this->reading($v, $otherCenterId ?? $v->person->workCenterId, $windowStart);
+        $visitCenterId = $otherCenterId !== null && in_array($otherCenterId, $visits, true) ? $otherCenterId : null;
+        $awayCenterId = $visitCenterId === null ? $otherCenterId : null;
+
+        if ($otherCenterId === null && $reading['kept'] !== null && $reading['zoneId'] === null) {
+            [$visitCenterId, $reading] = $this->visitedZone($v, $visits, $windowStart, $reading);
+        }
         $reference = OfflineTime::reference($s->declaredAt, $v->ticketIssuedAt, $v->receivedAt)->utc()->format('Y-m-d H:i:s.uP');
         $previous = EffectiveMarks::of($v->person->id)->where('marked_at', '<=', $reference)->orderByDesc('marked_at')->first();
         $next = EffectiveMarks::of($v->person->id)->where('marked_at', '>', $reference)->orderBy('marked_at')->first();
@@ -203,7 +212,8 @@ final readonly class RecordOfflineMark
             return $this->conflict($v, [$previous, $next]);
         }
 
-        // The sequence is read where the mark is counted: past 72 hours that is the proven bound, not the time declared.
+        // The sequence is read where the mark is counted: the time declared brought into its proven interval, however long the
+        // ticket waited (criterio 3.3.1).
         $at = $decision->countedAt;
         $follows = in_array($s->type, MarkSequence::allowed($previous?->type, $openedAt, $at), true)
             && ($next?->marked_at === null || in_array($next->type, MarkSequence::allowed($s->type, $s->type === MarkType::Start ? $at : $openedAt, $next->marked_at), true));
@@ -227,12 +237,14 @@ final readonly class RecordOfflineMark
             'credential_id' => $v->credentialId(),
             'timezone' => $this->timezones->forCenter($awayCenterId ?? $v->person->workCenterId),
             'away_center_id' => $awayCenterId,
+            'visit_center_id' => $visitCenterId,
         ]);
         $row = AttendanceOfflineMark::query()->create([
             ...$this->attributes($v),
             'outcome' => 'accepted',
             'mark_id' => $mark->id,
             'away_center_id' => $awayCenterId,
+            'visit_center_id' => $visitCenterId,
             'time_basis' => $decision->basis,
             'counted_at' => $decision->countedAt,
             'window_start' => $windowStart,
@@ -360,6 +372,27 @@ final readonly class RecordOfflineMark
         $reading = Geofence::evaluate($zones, $position->latitude, $position->longitude, $position->accuracyM, CompanyPolicy::current()->max_accuracy_m);
 
         return ['position' => OfflinePosition::fromReading($reading), 'kept' => $position, 'zoneId' => $reading->inside ? $reading->zoneId : null, 'distance' => $reading->distanceM];
+    }
+
+    /**
+     * With no QR and a position in none of the base's zones, the first center enabled for the person whose zones hold it, with
+     * the reading against them; none (and the base's reading) otherwise.
+     *
+     * @param  list<string>  $centerIds
+     * @param  array{position: OfflinePosition, kept: Position|null, zoneId: string|null, distance: float|null}  $base
+     * @return array{0: string|null, 1: array{position: OfflinePosition, kept: Position|null, zoneId: string|null, distance: float|null}}
+     */
+    private function visitedZone(VerifiedOfflineMark $v, array $centerIds, ?CarbonImmutable $windowStart, array $base): array
+    {
+        foreach ($centerIds as $id) {
+            $reading = $this->reading($v, $id, $windowStart);
+
+            if ($reading['zoneId'] !== null) {
+                return [$id, $reading];
+            }
+        }
+
+        return [null, $base];
     }
 
     /**

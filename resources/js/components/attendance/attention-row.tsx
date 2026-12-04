@@ -16,7 +16,7 @@ export default function AttentionRow({
     const variant = first ? 'default' : 'outline';
 
     return (
-        <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 max-sm:grid-cols-[auto_minmax(0,1fr)]">
+        <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 @max-xl:grid-cols-[auto_minmax(0,1fr)]">
             <span
                 aria-hidden
                 className={cn(
@@ -34,7 +34,7 @@ export default function AttentionRow({
                     {item.text}
                 </p>
             </div>
-            <Button asChild variant={variant} className="max-sm:col-span-full">
+            <Button asChild variant={variant} className="@max-xl:col-span-full">
                 {item.href.startsWith('#') ? (
                     <a href={item.href}>{item.action}</a>
                 ) : (

@@ -1,3 +1,4 @@
+import type { KioskHandoff } from '@/types/attendance';
 import type { Auth } from '@/types/auth';
 import type { SalaryImportSummary } from '@/types/compensation';
 import type { DemoGuide } from '@/types/demo-guide';
@@ -82,10 +83,16 @@ declare module '@inertiajs/core' {
             reportLink?: ReportLink;
             /** The link of a QR screen just issued, shown once: only its hash is kept, and it opens once. */
             kioskLink?: string;
+            /** How to take that screen to the tablet: its link's QR, and the code to type without a camera. */
+            kioskHandoff?: KioskHandoff;
             /** The demo room's door, just opened: its address and QR, shown once (only its hash is kept). */
             doorLink?: DemoShareLink;
             /** The links of the demo's time-clock screens, one per center, just issued from the demo room, with their QR: shown once. */
             demoKioskLinks?: (DemoShareLink & { center: string })[];
+            /** A badge for the center's tablet just issued, shown once to print it (criterio 5.5): only its hash is kept. */
+            badge?: { code: string; name: string };
+            /** The QR of that badge's plain code, drawn by the server, for the print. */
+            badgeQr?: string;
             /** A person's link to enter and create their key, shown once to RH only when the person has no email; it works once, 48 h. */
             accessLink?: { name: string; url: string };
             /** A delicate form of the person was not taken: they prove it is them (this step) and it is sent again. */

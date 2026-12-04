@@ -10,7 +10,8 @@ export function useOfflineSelection(onPage: string[]) {
 
     return {
         ids,
-        all: ids.length === onPage.length,
+        // Nothing to choose is not everything chosen.
+        all: onPage.length > 0 && ids.length === onPage.length,
         toggle: (id: string, checked: boolean) =>
             setChosen(
                 checked ? [...ids, id] : ids.filter((each) => each !== id),

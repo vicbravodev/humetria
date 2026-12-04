@@ -1,25 +1,51 @@
 import { Clock, TriangleAlert } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { lateLabel } from '@/lib/attendance/late';
 import { reviewText } from '@/lib/attendance/report';
 import { isWarning } from '@/lib/attendance/report-person';
+import { absenceLabel } from '@/lib/attendance/week-text';
 import type { ReportDay } from '@/types';
 
-/** What a day says besides its hours: its corrections, what an inspector should notice and who reviewed its marks made without a connection. */
+/**
+ * What a day says besides its hours, in one line under it and only when there is something: away or late, its corrections,
+ * what an inspector should notice and who reviewed its marks made without a connection.
+ */
 export default function ReportDayNotes({ day }: { day: ReportDay }) {
     const reviews = day.reviews ?? [];
+    const late = lateLabel(day.lateMinutes);
+    const away = absenceLabel(day.absence ?? null);
+    const count =
+        day.corrections.length +
+        day.flags.length +
+        reviews.length +
+        (late === null ? 0 : 1) +
+        (away === null ? 0 : 1);
 
-    if (day.corrections.length + day.flags.length + reviews.length === 0) {
-        return <span className="text-muted-foreground">Sin notas</span>;
+    if (count === 0) {
+        return null;
     }
 
     return (
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground lg:col-start-2">
+            {away !== null && (
+                <li>
+                    <Badge variant="secondary">{away}</Badge>
+                </li>
+            )}
+            {late !== null && (
+                <li>
+                    <Badge variant="warning">{late}</Badge>
+                </li>
+            )}
             {day.corrections.map((correction) => (
-                <li key={correction}>{correction}</li>
+                <li key={correction} className="text-foreground">
+                    {correction}
+                </li>
             ))}
             {day.flags.map((flag) => (
                 <li
                     key={flag}
-                    className={`flex items-start gap-1.5 ${isWarning(flag) ? 'text-destructive' : 'text-muted-foreground'}`}
+                    className={`flex items-start gap-1.5 ${isWarning(flag) ? 'text-destructive' : ''}`}
                 >
                     {isWarning(flag) ? (
                         <TriangleAlert
@@ -33,9 +59,7 @@ export default function ReportDayNotes({ day }: { day: ReportDay }) {
                 </li>
             ))}
             {reviews.map((review) => (
-                <li key={reviewText(review)} className="text-muted-foreground">
-                    {reviewText(review)}
-                </li>
+                <li key={reviewText(review)}>{reviewText(review)}</li>
             ))}
         </ul>
     );

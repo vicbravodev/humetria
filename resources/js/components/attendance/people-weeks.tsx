@@ -16,7 +16,7 @@ const TABS: { status: OverviewView; label: string }[] = [
     { status: 'at_risk', label: 'Topes en riesgo' },
 ];
 
-/** The people of the week person by person: a tab per answer and for the weeks at risk, searched by name. */
+/** The people of the week person by person: a tab per answer, for whoever was away and for the weeks at risk, searched by name. */
 export default function PeopleWeeks({
     week,
     center,
@@ -44,7 +44,13 @@ export default function PeopleWeeks({
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <CountTabs
                     label="Estado de la semana"
-                    tabs={TABS.map((tab) => ({
+                    tabs={TABS.filter(
+                        // Whoever was away all week only has a tab when there is someone, or it is the one open.
+                        (tab) =>
+                            tab.status !== 'away' ||
+                            counts.away > 0 ||
+                            filters.status === 'away',
+                    ).map((tab) => ({
                         label: tab.label,
                         count: counts[tab.status],
                         href: index(tenantSlug, {
@@ -69,6 +75,7 @@ export default function PeopleWeeks({
                 searching={filters.q !== ''}
                 over={week.over}
                 canManage={canManage}
+                weekStart={week.start}
             />
         </section>
     );

@@ -39,7 +39,26 @@ export type CorrectionEffect = {
     restDay: boolean;
 };
 
-/** The request in view: its row and, while pending, its day in the record and what approving it would do. */
+/** «Qué la respalda»: what the person's own record says around a pending request (CorrectionSupport). Times and counts only. */
+export type CorrectionSupport = {
+    /** Their schedule that day: start time («08:00») and minutes; null without a schedule. */
+    schedule: { start: string | null; minutes: number } | null;
+    /** On how many of the last `weeks` same weekdays they took a mark of the type asked, and between which times. */
+    pattern: {
+        weeks: number;
+        days: number;
+        earliest: string | null;
+        latest: string | null;
+    };
+    /** The deliveries of their phone declared that day that were not accepted. */
+    notAccepted: { type: string; time: string; reason: string | null }[];
+    /** The requests they asked before this one in the same month («Y-m»), and of the same type. */
+    previous: { month: string; total: number; sameType: number };
+    /** Whole hours between the time asked and when they asked. */
+    askedAfterHours: number;
+};
+
+/** The request in view: its row and, while pending, its day in the record, what approving it would do and what backs it. */
 export type CorrectionDetail = CorrectionRow & {
     day: {
         date: string;
@@ -47,6 +66,7 @@ export type CorrectionDetail = CorrectionRow & {
         asked: CorrectionMark;
     } | null;
     effect: CorrectionEffect | null;
+    support: CorrectionSupport | null;
 };
 
 /** What RH is warned of in a mark made without a connection (ReviewFlag). */

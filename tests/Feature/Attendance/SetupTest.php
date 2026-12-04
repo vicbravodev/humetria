@@ -114,6 +114,19 @@ describe('the road to the first mark', function (): void {
             ->and($props['policy'])->toBe(['done' => 1, 'total' => 1]);
     });
 
+    it('asks a screen only of the centers whose own rules ask for the QR, while the company lets them (criterio 4.1, v0.13)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'require_qr_onsite' => false, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'company', 'require_qr_breaks' => true]);
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+
+        expect(setupProps()['centers']['pending'])->toBe([['id' => $this->plant->id, 'name' => 'Planta Norte', 'needs' => ['screen']]]);
+
+        AttendancePolicy::query()->update(['centers_may_override' => false]);
+
+        expect(setupProps()['centers']['pending'])->toBe([]);
+    });
+
     it('counts the people with a schedule, naming a few of those without', function (): void {
         AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
 

@@ -46,7 +46,6 @@ it('writes the operation screens with the scale of the design system', function 
     'kiosk code card with a shadow' => ['attendance/kiosk-code-panel.tsx', 'shadow-raised'],
     'kiosk status pulsing on its own' => ['attendance/kiosk-status.tsx', 'animate-pulse'],
     'week gate radius of 16' => ['attendance/week-gate.tsx', 'rounded-2xl'],
-    'week panel padding of 22' => ['attendance/week-panel.tsx', 'p-[22px]'],
     'week heading note on muted at 50 %' => ['attendance/week-heading.tsx', 'bg-muted/50'],
     'punch done radius of 14 by hand' => ['attendance/punch-done.tsx', 'rounded-[14px]'],
     'punch offline radius of 14 by hand' => ['attendance/punch-offline-saved.tsx', 'rounded-[14px]'],
@@ -102,10 +101,30 @@ it('marks the proposal of the scenario table with a bar on paper only', function
 });
 
 it('gives RH an example answer to a correction that treats the person as usted', function (): void {
-    expect(operationSource('attendance/correction-decision.tsx'))
+    expect(operationSource('attendance/correction-reject-dialog.tsx'))
         ->toContain('avise a su supervisor')
         ->not->toContain('avisa a tu supervisor');
 });
+
+// Every note RH writes to a person is read by them in the portal, which treats them as «usted» (design-system.md, «Voz y
+// texto»): its example says it so, with no fixed hour that would read wrong on a case of another one.
+it('gives RH example notes in «usted» and with no fixed hour', function (string $path): void {
+    preg_match_all('/placeholder="(Por ejemplo:[^"]*)"/', operationSource($path), $found);
+
+    expect($found[1])->not->toBeEmpty();
+
+    foreach ($found[1] as $example) {
+        expect($example)->not->toMatch('/\b\d{1,2}:\d{2}\b/')
+            ->not->toMatch('/\b(tu|tus|te|tú|avisa|confirma|entraste|olvidaste)\b/iu')
+            ->toMatch('/\b(su|sus|usted|avise|confirme|olvidó)\b/iu');
+    }
+})->with([
+    'attendance/correction-reject-dialog.tsx',
+    'attendance/offline-incorrect-dialog.tsx',
+    'attendance/report-correct-sheet.tsx',
+    'attendance/report-end-note-field.tsx',
+    'attendance/resolve-dispute-sheet.tsx',
+]);
 
 // The chosen row of a list beside its detail is marked by the accent and aria-current, without a stripe of its own
 // (design-system.md, «Espacio, forma y profundidad»: tarjetas y filas sin franja de acento).

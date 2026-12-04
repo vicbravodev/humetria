@@ -36,12 +36,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $credential_id
  * @property string $timezone The IANA zone of the place it was taken: its local day and time never move.
  * @property string|null $away_center_id Another center of the company where it was taken («fuera de su centro»).
+ * @property string|null $visit_center_id A center enabled for the person where it was taken («De visita», criterio 4.2): read at the base center's zone.
+ * @property string|null $badge_id The badge and PIN that signed a mark at the center's tablet (criterio 5.5); never with a key.
+ * @property string|null $kiosk_id The screen of the center's tablet the mark was made at (criterio 3.4): no position is taken there.
  * @property string|null $corrects_mark_id
  * @property int|null $corrected_by
  * @property string|null $reason
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'work_center_id', 'type', 'marked_at', 'method', 'zone_id', 'latitude', 'longitude', 'accuracy_m', 'distance_m', 'credential_id', 'timezone', 'away_center_id', 'corrects_mark_id', 'corrected_by', 'reason'])]
+#[Fillable(['tenant_id', 'employee_id', 'work_center_id', 'type', 'marked_at', 'method', 'zone_id', 'latitude', 'longitude', 'accuracy_m', 'distance_m', 'credential_id', 'timezone', 'away_center_id', 'visit_center_id', 'badge_id', 'kiosk_id', 'corrects_mark_id', 'corrected_by', 'reason'])]
 #[UseFactory(AttendanceMarkFactory::class)]
 final class AttendanceMark extends Model
 {

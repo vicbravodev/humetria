@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Actions;
 
 use App\Actions\RecordAudit;
+use App\Models\AuditEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Who saw or took the report for the authority (criterio 6.1, a sensitive action): to the audit trail and the log as
- * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV).
+ * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV, `print` as the sheet).
  * Never a name, a search, a reason or a position. The page is written whatever page, search or filter opens it, once per
  * person, center and period every 30 minutes (ReportController): turning its pages or filtering it writes nothing more. A
  * download is written before its first row and its row count logged at its end.
@@ -24,13 +25,15 @@ final readonly class AuditReport
      * download cut off halfway is still on the trail. How many rows went out is only known at its end, so it goes to the
      * log then (completed()), not to a second audit entry.
      *
-     * @param  'view'|'export'  $action
+     * @param  'view'|'export'|'print'  $action
      */
-    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null): void
+    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null, ?string $employeeId = null): AuditEntry
     {
-        $this->record($action === 'view'
+        $person = $employeeId === null ? [] : ['employee_id' => $employeeId];
+
+        return $this->record($action === 'view'
             ? [...self::ids('view', $workCenterId, $from, $to), 'rows' => $rows ?? 0, 'format' => 'page']
-            : [...self::ids('export', $workCenterId, $from, $to), 'format' => 'csv']);
+            : [...self::ids($action, $workCenterId, $from, $to), ...$person, 'format' => $action === 'print' ? 'print' : 'csv']);
     }
 
     /** The download's end: the same ids with the rows that went out. */
@@ -42,10 +45,11 @@ final readonly class AuditReport
     /**
      * @param  array<string, mixed>  $metadata
      */
-    private function record(array $metadata): void
+    private function record(array $metadata): AuditEntry
     {
-        $this->audit->handle('attendance.report_exported', metadata: $metadata);
         Log::info('attendance.report_exported', $metadata);
+
+        return $this->audit->handle('attendance.report_exported', metadata: $metadata);
     }
 
     /**

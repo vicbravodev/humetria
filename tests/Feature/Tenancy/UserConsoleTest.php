@@ -349,10 +349,13 @@ it('opens on the team, also for a view it does not know', function (?string $tab
 })->with(['none' => null, 'unknown' => 'everyone']);
 
 it('shows everyone with an account in their own view, keeping the search', function (): void {
-    User::factory()->create(['name' => 'Ana Cliente']);
-    support()->forceFill(['name' => 'Ana Soporte'])->save();
+    // Names and addresses of its own: one Faker draws («Mariana», «juana@…») would match «ana» too.
+    User::factory()->create(['name' => 'Ana Cliente', 'email' => 'cliente1@example.com']);
+    support()->forceFill(['name' => 'Ana Soporte', 'email' => 'soporte@example.com'])->save();
+    $admin = superadmin();
+    $admin->forceFill(['name' => 'Luis Dueño', 'email' => 'dueno@example.com'])->save();
 
-    $this->actingAs(superadmin())->get(route('platform-users.index', ['tab' => 'people', 'q' => 'ana']))
+    $this->actingAs($admin)->get(route('platform-users.index', ['tab' => 'people', 'q' => 'ana']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('filters.tab', 'people')
             ->where('counts', ['team' => 2, 'people' => 2])

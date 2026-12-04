@@ -40,6 +40,14 @@ function reportPanel(): array
     return [$url, $plant];
 }
 
+it('draws the three figures of the period alike, each a key figure with its label in capitals', function (): void {
+    [$url, $plant] = reportPanel();
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}")
+        ->assertSee('Días confirmados')
+        ->assertScript('() => [...document.querySelectorAll(\'[aria-label="El periodo en cifras"] [data-slot="kpi-card"]\')].map((card) => card.firstElementChild.textContent)', ['Personas', 'Horas trabajadas', 'Días confirmados']);
+});
+
 it('shows RH the report of a center\'s week: its figures, each person\'s days and the download', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 
@@ -47,11 +55,16 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
         ->assertSee('Reporte para la autoridad')
         ->assertSee('Descargar CSV')
         ->assertSee('Ana López')
+        // Persona → semana → día: everyone arrives folded; each person opens with a click on their row.
+        ->click('button:has-text("Ana López")')
+        ->click('button:has-text("Bob Díaz")')
         ->assertSee('8 h · 2 h doble')
         ->assertSee('Sin marca de fin')
         ->assertSee('Confirmada')
         ->assertSee('Cómo leer este reporte')
-        ->assertSee('los días de vacaciones o permiso aprobado, estos sin horas')
+        ->assertSee('Un día sin marcas ni ausencia no aparece')
+        ->assertSee('cada descarga e impresión también')
+        ->assertSee('sin horas ni evidencia, cada día de vacaciones o permiso aprobado es una fila')
         ->assertSee('con cualquier página, búsqueda o filtro')
         ->assertDontSee('Solo aparecen los días con marcas')
         ->assertDontSee('pasar a las siguientes no se vuelve a anotar')
@@ -67,7 +80,8 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
         ->assertSee('La evidencia de un día es la de su marca más débil')
         ->assertSee('en un centro en campo, con su ubicación dentro de la precisión de la política')
         ->assertSee('marcó en campo sin una ubicación precisa')
-        ->assertScript('() => document.querySelectorAll(\'[role="img"][aria-label^="Horas por día"]\').length', 2);
+        // The ribbon of each week, with what each bar says on hover and on focus: a group of bars.
+        ->assertScript('() => document.querySelectorAll(\'[role="group"][aria-label^="Horas por día"]\').length', 2);
 })->with([
     'light, desktop' => [false, false],
     'dark, desktop' => [true, false],
@@ -90,6 +104,7 @@ it('shows RH the lateness of a day and the count of each person, apart from the 
     AttendanceSchedule::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => Employee::query()->where('name', 'Ana López')->sole()->id, 'starts_by_weekday' => [1 => 450, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]]);
 
     visit("{$url}/attendance/report?center={$plant->id}")
+        ->click('button:has-text("Ana López")')
         ->assertSee('Retardo de 30 min')
         ->assertSee('1 retardo')
         ->assertDontSee('2 retardos')
@@ -108,6 +123,7 @@ it('shows RH who reviewed a mark made without a connection and when, on its day'
     MarkReviewFactory::new()->createOne(['tenant_id' => $plant->tenant_id, 'mark_id' => $delivery->mark_id, 'reviewer_id' => $reviewer->id, 'created_at' => $monday->addDays(4)->setTime(10, 30)->utc()]);
 
     visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+        ->click('button:has-text("Ana López")')
         ->assertSee('Marca sin conexión de las 08:00: verificada por Rosa Revisora el '.$monday->addDays(4)->format('Y-m-d').' 10:30');
 })->with([
     'light, desktop' => [false, false],
@@ -115,6 +131,62 @@ it('shows RH who reviewed a mark made without a connection and when, on its day'
     'light, phone' => [false, true],
     'dark, phone' => [true, true],
 ]);
+
+it('counts on each day the marks that read the code and fell in a zone, draws the one made without a connection hollow and explains it, with no side scroll', function (int $width): void {
+    [$url, $plant] = reportPanel();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    OfflineDeliveries::accepted($ana, $monday->addDays(3)->setTime(8, 0)->format('Y-m-d H:i'));
+    AttendanceMark::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => MarkType::End, 'marked_at' => $monday->addDays(3)->setTime(16, 0)->utc()]);
+
+    $page = resizeTo(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}"), $width)
+        ->click('button:has-text("Ana López")')
+        ->assertSee('Código 1 de 2')
+        ->assertSee('Código 2 de 2')
+        ->assertSee('En zona 0 de 2')
+        ->click('Cómo leer la línea del día')
+        ->assertSee('Punto vacío: marca sin conexión')
+        ->assertDontSee('Rombo: corrección de RH')
+        ->assertNoJavaScriptErrors();
+
+    $page->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true);
+})->with([1350, 2000]);
+
+it('labels the hours above the days of a person so that no two labels touch, at every width', function (int $width): void {
+    [$url, $plant] = reportPanel();
+    $ana = Employee::query()->where('name', 'Ana López')->sole();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+    // A day from 05:10 to 19:40 widens the window to fifteen hours.
+    foreach ([[MarkType::Start, $monday->addDays(3)->setTime(5, 10)], [MarkType::End, $monday->addDays(3)->setTime(19, 40)]] as [$type, $at]) {
+        AttendanceMark::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $at->utc()]);
+    }
+
+    resizeTo(visit("{$url}/attendance/report?center={$plant->id}")->assertSee('Ana López'), $width)
+        ->click('button:has-text("Ana López")')
+        ->assertSee('05:10')
+        ->assertScript(axisLabelsApart(), true);
+})->with([1280, 1350, 1600, 2000]);
+
+it('fits a person with a long name and long notices on a phone: the download, the name in whole words and every notice whole', function (bool $dark): void {
+    [$url, $plant] = reportPanel();
+    $juan = EmployeeFactory::new()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'name' => 'Juan Carlos Garza Villarreal', 'job_title' => 'Supervisor de producción']);
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek();
+
+    foreach (range(0, 4) as $day) {
+        foreach ([[MarkType::Start, 6], [MarkType::End, 19]] as [$type, $hour]) {
+            AttendanceMark::factory()->create(['tenant_id' => $plant->tenant_id, 'employee_id' => $juan->id, 'work_center_id' => $plant->id, 'type' => $type, 'marked_at' => $monday->addDays($day)->setTime($hour, 0)->utc()]);
+        }
+    }
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, true)
+        ->assertSee('Juan Carlos Garza Villarreal')
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript('() => { const csv = [...document.querySelectorAll("a")].find((link) => link.textContent.includes("Descargar CSV")).getBoundingClientRect(); return csv.left >= 0 && csv.right <= window.innerWidth; }', true)
+        // The name breaks between words at most once: two lines, never one word a line.
+        ->assertScript('() => { const name = [...document.querySelectorAll("button span")].find((span) => span.textContent === "Juan Carlos Garza Villarreal"); return name.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(name).lineHeight) + 1; }', true)
+        // Every notice of the row shows whole: nothing cut by its box.
+        ->assertScript('() => { const row = [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Juan Carlos Garza Villarreal")).parentElement; const notices = [...row.querySelectorAll("*")].filter((box) => box.textContent.includes("(art.") && ![...box.children].some((child) => child.textContent.includes("(art."))); return notices.length >= 2 && notices.every((box) => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1); }', true);
+})->with(['light' => [false], 'dark' => [true]]);
 
 it('offers only the CSV for a period too long for the screen, saying why', function (): void {
     [$url, $plant] = reportPanel();
@@ -215,7 +287,8 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
     [$url, $plant] = reportPanel();
 
     accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
-        ->click('Agregar salida')
+        ->click('button:has-text("Bob Díaz")')
+        ->click('Agregar la salida')
         ->waitForText('¿Qué día salió?'), 1)
         ->fill('#end-time', '08:00')
         ->type('#end-note', 'Salió a las 18:00; olvidó marcar su salida.')
@@ -225,7 +298,7 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
         ->click('button[type="submit"]:has-text("Agregar salida")')
         ->waitForText('Marca agregada')
         ->assertSee('marca agregada (fin 18:00')
-        ->assertDontSee('Agregar salida')
+        ->assertDontSee('Agregar la salida')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
@@ -239,8 +312,13 @@ it('lets RH correct a mark of a day with no request first, from a phone too', fu
     [$url, $plant] = reportPanel();
 
     accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
-        ->click('Corregir')
-        ->waitForText('¿Qué marca corriges?'), 1)
+        ->click('button:has-text("Ana López")')
+        // Correcting is rare: it waits in the menu of the day.
+        ->click('button[aria-label^="Acciones del"] >> nth=0')
+        ->click('Corregir una marca')
+        ->waitForText('¿Qué marca corriges?')
+        // The menu that opened the dialog is still fading out: axe judges colors as painted.
+        ->assertScript(settled(), true), 1)
         ->fill('#mark-time', '07:30')
         ->type('#mark-note', 'Llegó a las 7:30; el lector de QR falló ese día.')
         ->click('Corregir marca')
@@ -275,37 +353,42 @@ it('reads a day away as its absence alone, with no empty columns around it', fun
     $url = crowdedReportPanel();
 
     visitPage('attendance/report', $url, false, $mobile)
+        ->click('button:has-text("Carla Domínguez")')
         ->assertSee('Vacaciones')
-        ->assertScript('() => { const days = [...document.querySelectorAll("tbody tr")].filter((row) => row.innerText.includes("Vacaciones")); return days.length === 5 && days.every((row) => !/Sin horas|Sin notas|Pausas|—/.test(row.innerText)); }', true);
+        ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')].filter((row) => row.innerText.includes("Vacaciones")); return days.length === 5 && days.every((row) => !/Sin horas|Sin notas|Pausa|—/.test(row.innerText)); }', true);
 })->with(['desktop' => [false], 'phone' => [true]]);
 
 it('fits the days in the window without scrolling sideways, whatever the sidebar leaves them', function (int $width): void {
     $url = crowdedReportPanel();
 
     visit($url)->resize($width, 900)
-        ->assertSee('Carla Domínguez')
-        ->assertScript('() => { const frame = document.querySelector(\'[data-slot="table-container"]\'); return frame.scrollWidth <= frame.clientWidth; }', true)
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Vacaciones')
+        ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')]; return days.length > 0 && days.every((day) => day.scrollWidth <= day.clientWidth); }', true)
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
         // A date never breaks into more than two lines.
-        ->assertScript('() => [...document.querySelectorAll("tbody tr td:first-child")].filter((cell) => / de /.test(cell.innerText) && !cell.querySelector("div")).every((cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size <= 2; })', true)
+        ->assertScript('() => { const dates = [...document.querySelectorAll(\'[data-slot="report-day"] > :first-child > :first-child\')]; return dates.length > 0 && dates.every((date) => { const range = document.createRange(); range.selectNodeContents(date); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size <= 2; }); }', true)
         ->assertNoJavaScriptErrors();
 })->with([375, 768, 1024, 1280, 1350, 2000]);
 
 it('lets no date nor time of a day break when the table has room to spare, however long its notes', function (): void {
     visit(crowdedReportPanel())->resize(2000, 900)
-        ->assertSee('Carla Domínguez')
-        ->assertScript('() => [...document.querySelectorAll("tbody tr td:first-child:not(:has(div)), tbody tr td:nth-child(2):not([colspan]):not(:has(div)), tbody tr td:nth-child(4):not([colspan]):not(:has(div))")].every((cell) => getComputedStyle(cell).whiteSpace === "nowrap")', true);
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Trabajó en domingo')
+        // The date, the start and end, and the hours of each day with marks: each on a single line.
+        ->assertScript('() => { const cells = [...document.querySelectorAll(\'[data-slot="report-day"]\')].filter((day) => !day.innerText.includes("Vacaciones")).flatMap((day) => [day.children[0].firstElementChild, day.children[1].firstElementChild, ...day.querySelectorAll(":scope > :nth-child(4) > *")]); return cells.length >= 4 && cells.every((cell) => { const range = document.createRange(); range.selectNodeContents(cell); return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size === 1; }); }', true);
 });
 
 it('shows a long warning of a person whole, not cut by its chip', function (int $width): void {
     visit(crowdedReportPanel())->resize($width, 900)
         ->assertSee('Trabajó en domingo')
-        ->assertScript('() => [...document.querySelectorAll(\'tbody [data-slot="badge"]\')].every((badge) => badge.scrollHeight <= badge.clientHeight + 1 && badge.scrollWidth <= badge.clientWidth + 1)', true);
+        ->assertScript('() => { const warnings = [...document.querySelectorAll("main *")].filter((box) => box.textContent.includes("Trabajó en domingo") && ![...box.children].some((child) => child.textContent.includes("Trabajó en domingo"))); return warnings.length > 0 && warnings.every((box) => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1); }', true);
 })->with([375, 1350]);
 
 // CI draws the type a little wider than a Mac: the table needs air to spare, not a fit to the pixel.
 it('leaves the days some room to spare beside the sidebar', function (): void {
     visit(crowdedReportPanel())->resize(1280, 900)
-        ->assertSee('Carla Domínguez')
-        ->assertScript('() => { const table = document.querySelector("main table"); const frame = table.parentElement.clientWidth; table.style.width = "1px"; return frame - table.scrollWidth >= 20; }', true);
+        ->click('button:has-text("Carla Domínguez")')
+        ->assertSee('Vacaciones')
+        ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')]; return days.length > 0 && days.every((day) => { const frame = day.clientWidth; day.style.width = "min-content"; const room = frame - day.scrollWidth; day.style.width = ""; return room >= 20; }); }', true);
 });

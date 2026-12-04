@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * Opens the link of a new QR screen, once: the link's token is swapped for a fresh secret that only the screen's cookie
- * keeps, so the link (which may sit in a log, a browser's history or a chat) dies on first use. Null, changing nothing,
+ * keeps, so the link (which may sit in a log, a browser's history or a chat) dies on first use, and its code with it. Null, changing nothing,
  * for a link already opened, revoked, unknown, of another company or of an archived center.
  */
 final readonly class ActivateKioskDevice
@@ -31,7 +31,7 @@ final readonly class ActivateKioskDevice
         $secret = Str::random(48);
 
         // One conditional UPDATE: of two requests opening the same link at once, only one finds it still pending.
-        if ($pending->update(['token_hash' => KioskDevice::hashToken($secret), 'activated_at' => CarbonImmutable::now()]) !== 1) {
+        if ($pending->update(['token_hash' => KioskDevice::hashToken($secret), 'activated_at' => CarbonImmutable::now(), 'code_hash' => null, 'code_expires_at' => null]) !== 1) {
             return null;
         }
 

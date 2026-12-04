@@ -35,7 +35,7 @@ it('writes every screen with the radii, paddings and depth of the design system'
     'rejected offline mark padding of 18' => ['attendance/offline-rejected-item.tsx', 'px-[18px]'],
     'offline mark row padding of 18' => ['attendance/offline-mark-list-item.tsx', 'pr-[18px]'],
     'offline mark row padding of 15 left by the stripe' => ['attendance/offline-mark-list-item.tsx', 'pl-[15px]'],
-    'attendance setup step padding of 18' => ['attendance/setup-step-card.tsx', 'p-[18px]'],
+    'attendance setup step padding of 18' => ['attendance/setup-step-row.tsx', 'p-[18px]'],
     'employee import instructions padding of 18' => ['organization/import-instructions.tsx', 'py-[18px]'],
     'union import instructions padding of 18' => ['organization/union-import-instructions.tsx', 'py-[18px]'],
     'employee import stats padding of 18' => ['organization/import-stats.tsx', 'py-[18px]'],

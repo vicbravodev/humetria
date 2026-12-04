@@ -1,6 +1,7 @@
 import { overviewQuery } from '@/lib/attendance/overview';
+import { deadlineText } from '@/lib/attendance/setup';
 import type { OverviewFilters } from '@/lib/attendance/overview';
-import { centers, index, center } from '@/routes/tenant/attendance';
+import { centers, index, center, setup } from '@/routes/tenant/attendance';
 import { index as corrections } from '@/routes/tenant/attendance/corrections';
 import type { AttendanceOverviewProps, OverviewView } from '@/types';
 
@@ -17,6 +18,8 @@ export type AttentionInput = {
     offlineNeedsReview: number;
     centersWithoutZones: number;
     findings: AttendanceOverviewProps['setup']['findings'];
+    /** How many of the steps of the puesta en marcha are done and the days left to the day it is mandatory. */
+    setup: { done: number; total: number; daysLeft: number };
 };
 
 /** A thing that asks for RH: how loud it is, what it says and the way to settle it. */
@@ -116,6 +119,31 @@ export function attentionItems(
     return [
         ...items.filter((item) => item !== null),
         ...zoneItems(tenantSlug, input),
+        ...setupItems(tenantSlug, input.setup),
+    ];
+}
+
+/** While the registro is not ready, the last row: how far the puesta en marcha is and the way to it. */
+function setupItems(
+    tenantSlug: string,
+    progress: AttentionInput['setup'],
+): AttentionItem[] {
+    if (progress.done >= progress.total) {
+        return [];
+    }
+
+    return [
+        {
+            key: 'setup',
+            tone: 'warn',
+            title: `Puesta en marcha: ${progress.done} de ${progress.total} pasos listos`,
+            text:
+                progress.daysLeft === 0
+                    ? 'El registro de jornada ya es obligatorio: termina los pasos para que todos puedan marcar.'
+                    : `El registro de jornada es obligatorio desde el 1 de enero de 2027: ${deadlineText(progress.daysLeft).toLowerCase()}.`,
+            action: 'Seguir con la puesta en marcha',
+            href: setup(tenantSlug).url,
+        },
     ];
 }
 

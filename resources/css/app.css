@@ -598,6 +598,19 @@ html:has([data-slot='app-topbar']) {
 html:has([data-slot='worker-tab-bar']) {
     scroll-padding-bottom: var(--tab-bar-clearance);
 }
+/*
+ * Humi's bubble floats at the bottom right of the panel (48 px, 16 px from the edge; on a phone, above the tab bar): while
+ * it is there, the end of every page leaves it room, so the last card or button is never under it. Humi's own page fills
+ * the screen to its composer and needs none.
+ */
+html:has([data-tour='humi-launcher']):not(:has([data-slot='humi-page']))
+    [data-slot='page-body'] {
+    padding-bottom: calc(var(--tab-bar-clearance) + 3rem);
+
+    @media (width >= 48rem) {
+        padding-bottom: 3rem;
+    }
+}
 html:has([data-slot='portal-actions']) {
     scroll-padding-bottom: 8rem;
 }
@@ -1071,6 +1084,23 @@ html:has([data-smooth-scroll]) {
         content: 'Página ' counter(page) ' de ' counter(pages);
         font-size: 9pt;
         color: var(--muted-foreground);
+    }
+}
+
+/* A badge for the center's tablet prints alone on a letter sheet: the page and the dialog that show it stay off the paper. */
+@page badge {
+    size: letter portrait;
+    margin: 2cm;
+}
+
+@media print {
+    html:has([data-badge-sheet]),
+    html:has([data-badge-sheet]) body {
+        background: white;
+    }
+
+    html:has([data-badge-sheet]) body > :not([data-badge-sheet]) {
+        display: none !important;
     }
 }
 

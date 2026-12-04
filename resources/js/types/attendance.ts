@@ -1,6 +1,9 @@
 import type { Paginated } from './demos';
 
-/** The tabs of RH's overview: every person, each answer to the week, and the weeks near the year's limits. */
+/**
+ * The tabs of RH's overview: every person, each answer to the week, whoever was away with nothing to answer (#240), and the
+ * weeks near the year's limits.
+ */
 export type OverviewView =
     | 'all'
     | 'pending'
@@ -114,9 +117,30 @@ export type AttendanceOverviewProps = {
         restDayMinutes: number;
     };
     people: Paginated<OverviewPerson>;
+    /** Of everyone in scope this week: near the year's weekly cap of overtime (80 % of it or more), and over it. */
+    overtimeCap: { near: number; over: number };
+    /** «Hoy», whatever week is shown: each center in its own zone. */
+    today: OverviewToday;
+    /** Of them, how many marked today on a visit at a center enabled for them (criterio 4.2). */
+    visitingToday: number;
     /** Whether the company has a center in use: without one the next step is to add it. */
     hasCenters: boolean;
     canManage: boolean;
+};
+
+/**
+ * «Hoy» of the overview, counts only: who has a start time today (and is not resting nor away), who of them arrived, who
+ * has not though their start and the tolerance passed, who started late, who works today with no start time, and
+ * yesterday's days left with no end; the company's tolerance in minutes.
+ */
+export type OverviewToday = {
+    expected: number;
+    arrived: number;
+    notArrived: number;
+    late: number;
+    withoutStart: number;
+    openYesterday: number;
+    tolerance: number;
 };
 
 /** A zone of a center: where it is (its center) only for whoever may change it. */
@@ -138,6 +162,16 @@ export type AttendanceCenterProps = {
     people: number;
     zones: Paginated<AttendanceZone>;
     kiosks: Paginated<KioskScreen>;
+    /** «Hoy de visita» (criterio 4.2): the active people of other centers who may mark here, and who did today. */
+    visitors: {
+        enabled: number;
+        today: Paginated<{
+            id: string;
+            name: string;
+            center: string;
+            since: string;
+        }>;
+    };
     canManage: boolean;
     /** Seconds each code of its screens lasts (config/attendance.php). */
     qrSeconds: number;
@@ -149,120 +183,26 @@ export type AttendanceCenterProps = {
 };
 
 /** A QR screen of a center: issued until it shows the code, active once seen, revoked. Local times; never its token. */
+/** A QR screen just issued (or issued again), shown once: how to open it on the tablet. */
+export type KioskHandoff = {
+    name: string;
+    /** The QR of its link, for the tablet's camera. */
+    qr: string;
+    /** Six digits to type where there is no camera; null when none could be given. */
+    code: string | null;
+    /** Where the tablet types it. */
+    codeUrl: string;
+    codeMinutes: number;
+};
+
 export type KioskScreen = {
     id: string;
+    /** What RH calls it («Entrada principal»). */
+    name: string;
     state: 'issued' | 'active' | 'revoked';
     issuedAt: string;
     lastSeenAt: string | null;
     revokedAt: string | null;
-};
-
-/** One day of a person in the report for the authority: local dates and times, minutes as criterio 2.9 splits them. */
-export type ReportDay = {
-    date: string;
-    start: string | null;
-    end: string | null;
-    endDate: string | null;
-    breakMinutes: number;
-    workedMinutes: number;
-    ordinaryMinutes: number;
-    doubleMinutes: number;
-    tripleMinutes: number;
-    restDayMinutes: number;
-    /** Fuerte, Media, Básica or Corregida: the weakest of the day's marks; empty for a day away with no marks. */
-    evidence: string;
-    corrections: string[];
-    /** Empty only for a day away in a week with no mark: nobody had to answer it. */
-    confirmation: 'confirmado' | 'objetada' | 'sin confirmar' | '';
-    flags: string[];
-    /** Minutes late against the schedule's start time and the tolerance; null when there is none to compare. Informational. */
-    lateMinutes?: number | null;
-    /** The zone the day was read in, with its offset: «UTC−06:00 · America/Mexico_City»; empty with no marks left. */
-    timezone?: string;
-    /** Away that day with approved vacations or a leave, never its type; null when not. */
-    absence?: 'vacation' | 'leave' | null;
-    /** The day's marks in force, for RH to correct one. */
-    marks?: ReportMark[];
-    /** Who reviewed each of the day's marks made without a connection, and when: one per reviewed mark. */
-    reviews?: ReportReview[];
-};
-
-/** The review in force of a mark made without a connection: the mark's time, the decision, who made it and when (local). */
-export type ReportReview = {
-    time: string;
-    decision: 'verified' | 'incorrect';
-    reviewer: string;
-    reviewedAt: string;
-};
-
-/** A mark in force of a day of the report, at the local time of where it was taken. */
-export type ReportMark = {
-    id: string;
-    type: string;
-    date: string;
-    time: string;
-};
-
-/** A person with days in the report's period, each of them. */
-export type ReportPerson = {
-    id: string;
-    name: string;
-    jobTitle: string;
-    /** False for a person who left: they can no longer ask for a correction. */
-    active: boolean;
-    days: ReportDay[];
-};
-
-/** The report's figures over every person-day of the period. */
-export type ReportSummary = {
-    people: number;
-    days: number;
-    workedMinutes: number;
-    confirmedPercent: number;
-    withCorrections: number;
-    unconfirmed: number;
-    /** Days whose week the person confirmed. */
-    confirmedDays: number;
-    ordinaryMinutes: number;
-    /** The double and triple minutes: what is paid beyond the ordinary. */
-    overtimeMinutes: number;
-    overTwelveDays: number;
-    withoutEndDays: number;
-    /** People with at least one flagged day / at least one day of a week no one answered. */
-    flaggedPeople: number;
-    unconfirmedPeople: number;
-    /** Days with a mark made without a connection that RH has not reviewed. */
-    toVerify: number;
-    /** Days away with approved vacations / leave, worked or not: a day away with no marks is not among `days`. */
-    vacationDays: number;
-    leaveDays: number;
-};
-
-/** Which people the report lists: all, those with a flagged day or those with a week no one answered. */
-export type ReportShow = 'all' | 'flagged' | 'unconfirmed';
-
-/** A usual period the report offers: its first and last local day. */
-export type ReportPreset = {
-    key: 'this-week' | 'last-week' | 'last-month';
-    label: string;
-    from: string;
-    to: string;
-};
-
-export type AttendanceReportProps = {
-    center: { id: string; name: string } | null;
-    period: { from: string; to: string };
-    presets: ReportPreset[];
-    /** How many days the screen shows and how many the CSV takes. */
-    limits: { screenDays: number; exportDays: number };
-    filters: { q: string; show: ReportShow };
-    summary: ReportSummary | null;
-    people: Paginated<ReportPerson> | null;
-    /** The zone the center's days are read in, named with its offset: «Hora del Noroeste, UTC−8 · Tijuana». */
-    timezone: { value: string; label: string };
-    /** When the report was put together, as «Y-m-d H:i» in UTC and in the center's zone. */
-    generatedAt: { utc: string; local: string } | null;
-    exportUrl: string | null;
-    /** A period too long for the screen: how many days it has and how many the screen shows; only its CSV is offered. */
-    longPeriod: { days: number; maxOnScreen: number } | null;
+    /** Whether RH allowed it to take marks with a badge and a PIN (criterio 4.2). */
+    mayPunch: boolean;
 };

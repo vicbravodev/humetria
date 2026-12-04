@@ -2,11 +2,13 @@ import { CircleCheck } from 'lucide-react';
 import AttentionRow from '@/components/attendance/attention-row';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { attentionItems } from '@/lib/attendance/attention';
+import { setupProgress } from '@/lib/attendance/setup';
 import type { AttendanceOverviewProps } from '@/types';
 
 /**
- * «Necesita tu atención» (board A1): what waits for RH, ordered by what blocks most, before any detail. Each row says what
- * it is and has the button that settles it; with nothing pending it says so.
+ * «Necesita tu atención» (board Resumen): what waits for RH, ordered by what blocks most, the puesta en marcha last. Each
+ * row says what it is and has the button that settles it, the first one the only primary of the page; with nothing pending
+ * it says so.
  */
 export default function AttentionList({
     week,
@@ -35,6 +37,7 @@ export default function AttentionList({
         offlineNeedsReview,
         centersWithoutZones,
         findings: setup.findings,
+        setup: { ...setupProgress(setup), daysLeft: setup.daysLeft },
     });
 
     return (
@@ -57,7 +60,7 @@ export default function AttentionList({
                     Nada requiere tu atención por ahora.
                 </p>
             ) : (
-                <ul className="divide-y overflow-hidden card">
+                <ul className="@container divide-y overflow-hidden card">
                     {items.map((item, index) => (
                         <AttentionRow
                             key={item.key}

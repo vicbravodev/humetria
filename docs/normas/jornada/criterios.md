@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.12 · 1 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.14 · 2 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -41,8 +41,9 @@ no publique las reglas, Humetría no excluye a nadie. El sistema guarda, por emp
 > trabajadora y empleadora.»
 
 Es la frase que más pesa en el diseño. El registro solo vale como prueba plena si se puede **demostrar el acuerdo**.
-Humetría lo hace con dos evidencias (criterio 5): la **aceptación** de la persona al vincular su dispositivo, con el
-texto aceptado y su versión, y la **conformidad semanal** del registro.
+Humetría lo hace con dos evidencias (criterio 5): la **aceptación** de la persona antes de su primera marca (5.1), firmada
+con su llave o, en la tableta del centro, con su gafete y su PIN, con el texto aceptado y su versión, y la **conformidad
+semanal** del registro (5.2).
 
 **1.4 Multa** · Norma · art. 994-IV Bis: de 250 a 5,000 UMA a la persona empleadora que incumpla el 132-XXXIV.
 
@@ -80,7 +81,8 @@ de descanso con goce de salario íntegro») y art. 71 (prima dominical de «un v
 Un horario se guarda solo con **al menos un día de descanso** (0 horas) a la semana: el formulario rechaza uno de siete días
 de trabajo. Humetría no calcula montos: el reporte para la autoridad (6.1) y su CSV señalan cada **domingo trabajado** («Trabajó en
 domingo (prima dominical, art. 71)»), sea o no su día de descanso, para que RH pague la prima. Se juzga por los minutos
-trabajados en cada **día natural** (en la zona donde empezó cada tramo), no por el día en que empezó la jornada: un turno del
+trabajados en cada **día natural** (en la zona en que se lee cada tramo: la de su centro, o la del centro donde marcó fuera de
+su centro; en un centro habilitado, la de su centro base, 2.6), no por el día en que empezó la jornada: un turno del
 sábado a las 22:00 al domingo a las 06:00 trabajó en domingo y su fila lo señala; uno que termina a las 00:00 en punto o una
 pausa que cruza la medianoche no. Lo mismo vale para el festivo trabajado (2.9). Las horas de ese día se cuentan como dice 2.9.
 
@@ -100,6 +102,11 @@ cambio pertenece al día en que empezó, y se lee con el horario de ese día. **
 tolerancia de retardo y la política de la empresa (4.1), que se leen siempre con su valor de hoy. El tipo de turno de una
 semana con cambio a mitad se toma del horario vigente su domingo, y fija el máximo ordinario de cada día de esa semana (2.9).
 
+*Quien marca en varios centros* · Humetría · decisión del dueño, 2026-12-02 · el horario es de la persona, no del centro:
+marcar en otro centro (4.2, «Personas que marcan en varios centros») no cambia lo programado. Sus días y semanas se cuentan
+**en la zona horaria de su centro base**. *Justificación:* una sola zona para sus días evita que una visita parta un día o
+una semana en dos relojes, y el centro base es el que su expediente ya dice.
+
 *Hora de entrada y retardo* · Interpretación · la LFT no fija una tolerancia de retardo ni obliga a registrar la hora de
 entrada. Humetría deja que RH escriba, si quiere, la hora de entrada de cada día del horario y que la empresa fije una
 **tolerancia** (por omisión 10 minutos, de 0 a 120). El retardo es la diferencia entre esa hora y la **primera marca de
@@ -107,6 +114,20 @@ entrada** del día, cuando pasa de la tolerancia (con la tolerancia exacta no ha
 descuenta minutos, no genera faltas y no cambia lo trabajado ni lo programado. Una marca de entrada sin conexión cuenta para
 el retardo con su hora contada (3.3.1), también mientras está por verificar. Un día de descanso, con una ausencia
 aprobada, sin marca o sin hora de entrada no tiene retardo. La tolerancia es de la empresa porque la ley no la fija.
+
+*Retardo de un día de visita* · Humetría · decisión del dueño, 2026-12-02 · cuando la **primera marca de entrada** del día se
+hizo de visita en un centro habilitado (4.2), el retardo compara la hora local **del centro visitado** contra la hora de
+entrada de su horario: quien vive en la Ciudad de México y entra a las 09:00 de Tijuana en un horario de las 09:00 llega
+puntual, aunque en su centro base fueran las 11:00. Lo decide solo la marca de entrada: si entró en su centro base y salió de
+visita, se mide con el reloj de su base; si el centro visitado tiene la misma zona, no cambia nada; una entrada en un centro
+no habilitado («fuera de su centro», 4.2) sigue sin retardo. Una entrada sin conexión de visita se mide igual, con su hora
+contada (3.3.1). Cada fecha toma la diferencia de horario de ese día, así que el cambio de horario de verano en la frontera
+(Tijuana lo sigue, la Ciudad de México no) mueve la diferencia de dos horas a una. Una entrada que Recursos Humanos agrega
+(5.4) no es de visita y se mide con el reloj de su base. Lo demás no cambia: el día, la semana, las horas y la hora que
+muestran el reporte y Mi semana siguen en la zona del centro base (arriba), así que el día puede decir «11:00» sin retardo,
+y su «De visita en <centro>» lo explica. «Sin llegar» en «Hoy», antes de que haya una marca, se sigue midiendo con el reloj
+del centro base: todavía no se sabe a qué centro irá. *Justificación:* la persona cumple el horario donde está; medirla con
+el reloj de un centro donde no está le cargaría un retardo que no existe.
 
 **2.7 Sin merma salarial** · Norma · transitorio séptimo: la reducción no baja sueldos, salarios ni prestaciones. Para
 el costo en vivo de horas extra, la base del cálculo no cambia por la reducción.
@@ -175,6 +196,14 @@ marca no aceptada queda en el teléfono como «No aceptada» con su motivo; si t
 registrada para Recursos Humanos. Nada aceptable se pierde en silencio (salvo que se borren los datos del teléfono antes de
 entregarla). *Pendiente de revisión del usuario: los umbrales de 240 minutos, 30 minutos y 35 días.*
 
+*Reglas del centro sin conexión* · Humetría · decisión del dueño, 2026-12-02 · sin conexión no cambia nada con las reglas
+por centro (4.1): la marca se señala según las reglas de **su** centro, no se bloquea.
+
+*Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · la tableta del centro (4.2, «Tableta del centro con
+gafete y PIN») marca **solo con conexión**: la hora la pone el servidor (3.3). Sin señal, avisa y la marca se pide después
+como corrección. *Justificación:* guardar marcas en la tableta guardaría el PIN o la firma de varias personas en un aparato
+compartido.
+
 **3.4 Ubicación** · Humetría · se guardan **las coordenadas, su precisión y la zona de la geocerca** donde se marcó, para
 poder demostrar dónde se hizo dentro de un centro grande. En un centro que marca **en campo** (4.5) se guardan las
 coordenadas y su precisión aunque la marca caiga fuera de toda zona. Es un dato personal; por eso se informa en la aceptación
@@ -183,17 +212,53 @@ la marca y se guarda igual, salvo en teletrabajo y para el personal de confianza
 autorizados, y se conserva por el plazo de la empresa (criterio 7.1): al cumplirlo se borra (7.2). Base: LFPDPPP (copia en
 `../nom-037/fuentes/lfpdppp-extracto.txt`: arts. 3-VI, 7, 8 y 9).
 
+*Marca en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · en una marca hecha en la tableta del centro
+(4.2) **no se captura ubicación**; se guarda en qué pantalla se hizo. No hay nada que borrar al cumplir el plazo (7.2).
+*Justificación:* el lugar lo prueba la pantalla emparejada con el centro, no la persona; tomar su ubicación sería un dato
+personal que no hace falta.
+
 ## 4. A quién le toca registrar, y cómo
 
 **4.1 Todas las personas empleadas, por defecto** · Interpretación (1.2). Una **política por empresa** define por grupo
-(`StaffGroup`) y por modalidad (presencial / teletrabajo) qué métodos de marcaje son válidos. Es la base de todos los
-centros; un centro solo puede cambiar **cómo se marca** en él (4.5). La conservación, la tolerancia de retardo y el
-personal de confianza siguen siendo de la empresa.
+(`StaffGroup`) y por modalidad (presencial / teletrabajo) qué métodos de marcaje son válidos.
+
+*Reglas por centro* · Humetría · decisión del dueño, 2026-12-02 · la política de la empresa es la base de todos los
+centros. Un centro puede cambiar **cómo marca** (4.5) y, solo si la empresa lo permite («Los centros pueden cambiarla»,
+apagado por omisión y que solo el dueño enciende), tres reglas: qué pasa fuera de zona (4.2), el QR en la entrada y la
+salida, y el QR en la comida (4.2.1). Cada regla se hereda o es propia del centro. Si la empresa apaga el permiso, todos
+los centros vuelven a su política; lo que tenían propio se conserva sin aplicar. La conservación, la tolerancia de retardo
+y el personal de confianza siguen siendo de la empresa. Quien cambia las reglas de un centro es quien administra
+Asistencia, cuando el dueño lo permite. *Justificación:* un centro grande y uno sin señal no se marcan igual; dejar que
+cada centro ajuste solo esas tres reglas, con el permiso del dueño, evita una política que no le queda a ninguno, sin
+soltar lo que da valor al registro (la conservación) ni lo que debe ser parejo para todos (la tolerancia y el personal de
+confianza).
 
 **4.2 Presencial** · el método fuerte es **QR rotativo del centro + geocerca** a la vez; solo uno de los dos es evidencia
 más débil (criterio 5.3). **Por defecto se bloquea marcar fuera de toda zona**; la empresa puede cambiar su política a
 «permitir y señalar» (la marca queda como evidencia media y señalada). Aun bloqueando, la persona puede pedir una corrección. Sin conexión **no se bloquea** fuera de zona: la marca se señala
 (3.3.1; en un centro sin zonas, como «sin zonas configuradas»), porque la persona no puede saber si la zona la aceptaría.
+
+*Regla propia del centro* · Humetría · decisión del dueño, 2026-12-02 · un centro con regla propia (4.1) usa la suya en
+lugar de la de la empresa. **Aflojar** una regla (de bloquear a permitir y señalar, o dejar de exigir un QR) pide un motivo
+escrito y queda en la bitácora con su antes y su después; endurecerla solo queda en la bitácora. Sin conexión no cambia nada
+(3.3.1): la marca se señala según las reglas de su centro, no se bloquea. *Justificación:* aflojar baja la evidencia de las
+marcas de ese centro (5.3); el motivo escrito y la bitácora dicen quién lo decidió y por qué.
+
+*Personas que marcan en varios centros* · Humetría · decisión del dueño, 2026-12-02 · cada persona tiene su **centro
+base** (el de su expediente) y Recursos Humanos puede habilitarle hasta **3 centros más**. En un centro habilitado valen el
+QR, la zona y las reglas de ese centro. Una marca fuera del centro base se señala «De visita», como información y no como
+aviso. No hay calendario de qué día le toca cada centro. Su horario y su reporte siguen al centro base (2.6 y 6.1). En un
+centro habilitado la persona marca con su QR o, donde ese centro no lo pide, dentro de una de sus zonas. Un centro que no le
+habilitaron sigue como siempre: su QR se toma solo donde la regla de fuera de zona del centro base es «permitir y señalar», y
+la marca queda «fuera de su centro», leída a la hora de ese centro. Si la persona pasa a tener como base uno de sus centros
+habilitados, ese deja de estar en la lista; un centro archivado deja de valer. Quien administra Asistencia los habilita;
+quien solo consulta los ve; nadie cambia los suyos (5.4).
+
+*Tableta del centro con gafete y PIN* · Humetría · decisión del dueño, 2026-12-02 · quien no usa teléfono marca en una
+**pantalla del centro a la que Recursos Humanos le permitió marcar**, con su **gafete** (un código al azar que se lee con
+la cámara o se escribe) y un **PIN de 6 números** (5.5). No pide QR ni geocerca: el lugar lo prueba la pantalla emparejada
+con el centro, que se puede revocar al instante. Marca solo con conexión (3.3.1) y sin ubicación (3.4); su evidencia es
+Media (5.3).
 
 **4.2.1 QR por tipo de marca** · Humetría · la política dice en qué marcas el QR es obligatorio estando en el centro: en la
 **entrada y la salida** (`require_qr_onsite`, por omisión sí) y en la **salida a comer y el regreso** (`require_qr_breaks`,
@@ -202,11 +267,18 @@ no verifica se rechaza). En un centro **sin zonas** el QR sigue siendo obligator
 está la persona. En campo, en teletrabajo y para personal de confianza no cambia nada (4.3, 4.4 y 4.5). Sin conexión no cambia
 (3.3.1): la marca se señala, no se bloquea.
 
+*QR propio del centro* · Humetría · decisión del dueño, 2026-12-02 · con el permiso de la empresa (4.1), un centro puede
+tener su propia regla del QR en la entrada y la salida y en la comida; dejar de exigirlo es aflojar (4.2: motivo escrito y
+bitácora). Un centro **sin zonas** no puede dejar de exigir el QR: nada más prueba dónde está la persona.
+
 **4.3 Teletrabajo (NOM-037)** · sin geocerca; marca desde su dispositivo con la confirmación del dispositivo vinculado.
 
 **4.4 Personal de confianza** · son empleados (`Employee`) como todos; **no necesitan cuenta de usuario**. Registran desde
 el navegador de la computadora con el mismo dispositivo vinculado o con una llave de acceso en esa computadora. Si luego
 la STPS los exceptúa, basta cambiar la política.
+
+*Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · el personal de confianza también puede marcar en la
+tableta del centro con gafete y PIN (4.2).
 
 **4.5 Centro en campo** · Humetría · cada centro marca **igual que la empresa** (por omisión) o **en campo** (una obra,
 rutas, visitas). En campo no se pide zona ni QR: la persona marca desde su celular donde esté y se guarda su ubicación
@@ -214,6 +286,9 @@ rutas, visitas). En campo no se pide zona ni QR: la persona marca desde su celul
 no necesita zonas ni pantalla para que su gente marque, y una persona nueva en él hereda el modo sin tocar su horario; la
 modalidad remota por persona (4.3) queda para quien teletrabaja en un centro presencial y manda sobre el modo del
 centro. La hora sigue siendo la del servidor (3.3). Cambiar el modo de un centro va a la bitácora.
+
+*Reglas por centro en campo* · Humetría · decisión del dueño, 2026-12-02 · en un centro en campo las reglas de zona y de
+QR (4.1, 4.2 y 4.2.1), de la empresa o propias, no aplican.
 
 ## 5. Acuerdo y evidencia
 
@@ -225,6 +300,23 @@ siguiente marca pide aceptar la versión nueva. Se guarda el texto, su versión,
 hasta entregarse; la hora la declara la persona y el servidor la acota (3.3.1); la posición se captura en el teléfono; y existe
 un plan B con una llave propia del teléfono para quien su llave de acceso no firma sin conexión. Una versión del acuerdo
 publicada mientras la persona estaba sin conexión no rechaza una marca anterior.
+
+*Aceptación en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro
+(4.2) acepta el acuerdo ahí, firmado con su gafete y su PIN (5.5) en lugar de la llave del teléfono; se guarda el gafete
+con que se firmó. El texto del acuerdo dice entonces, en una **versión nueva** (quien aceptó la anterior vuelve a aceptar
+en su siguiente marca):
+
+- en *Cómo se registra*, se agrega: «Si no usa teléfono, puede registrar en la tableta de su centro de trabajo con su gafete
+  y un PIN de seis números que usted elige. No preste su gafete ni diga su PIN.»;
+- en *Cómo se registra*, «con este dispositivo y su huella, su rostro o el PIN de su teléfono» pasa a «con su dispositivo y
+  su huella, su rostro o el PIN de su teléfono», porque en la tableta no es «este dispositivo» suyo;
+- en *Qué se guarda*, se agrega: «En la tableta no se toma su ubicación; se guarda en qué pantalla marcó.»;
+- en *Cómo se corrige*, se agrega: «Quien registra en la tableta confirma u objeta ahí su semana.»
+
+*Justificación:* sin esa vía, quien no tiene teléfono no podría aceptar el registro y su registro no sería «acordado»
+(1.3). Una aceptación con gafete y PIN prueba el acuerdo **con menos fuerza** que una llave de acceso: un gafete y un PIN se
+pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado lea esta vía antes del primer cliente que la
+use.
 
 **5.2 Conformidad semanal** · Humetría · cada semana la persona revisa su registro y lo **confirma** u **objeta** con
 motivo. Lo confirmado es contenido «acordado» (1.3). Lo objetado queda a la vista de RH hasta resolverse: RH ve el
@@ -241,6 +333,10 @@ abierto», `day_open`: la última jornada sin marca de fin): «Día abierto» ha
 día sin ninguna marca. Aplica a las empresas con el módulo de Vacaciones y permisos (sin él nadie puede justificar el día, y no aplica); la plataforma puede apagar el bloqueo (`attendance.week.block_uncovered_days`)
 y entonces solo lo registra. La persona puede objetar la semana, pedir una corrección (agregar la marca que falta) o pedir a
 Recursos Humanos que registre la ausencia como permiso. *Decisión del dueño, 2026-11-24: solo con Vacaciones y permisos.*
+
+*Conformidad en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro
+confirma u objeta su semana ahí, firmado con su gafete y su PIN (5.5) en lugar de la llave del teléfono; se guarda el
+gafete con que se firmó. Valen los mismos bloqueos para confirmar: días sin cubrir y «Día abierto».
 
 *Salida olvidada* · Humetría · decisión del dueño, 2026-11-30 (D1) · una jornada abierta **16 horas o más**
 (`attendance.punch.forgotten_end_hours`) perdió su salida: la persona ya puede marcar una **entrada nueva**, y Marcar solo le
@@ -261,11 +357,16 @@ guarda) es «Media» (método `field_unlocated`), o «solo QR» si escaneó un Q
 llave del teléfono media), y la revisión de Recursos Humanos no la sube. *Pendiente de revisión del usuario: el plan B con
 evidencia media.*
 
+*Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · la marca en la tableta del centro (4.2) tiene el método
+«Tableta del centro (gafete y PIN)», con evidencia **Media**, nunca Fuerte: un gafete y un PIN se pueden prestar. La
+revisión de Recursos Humanos no la sube.
+
 **5.4 Registro inalterable** · Humetría · las marcas son de **solo inserción** (trigger de Postgres, como `audit_entries`).
 Una corrección es una **marca nueva** con autor, motivo y referencia a la original; la original nunca se edita ni se
 borra. Una marca que falta, agregada por Recursos Humanos o al aprobar la solicitud de la persona, va al centro y la zona
 de su día (donde empezó la jornada que cierra; si no cierra ninguna, el de las marcas vecinas o el que la persona tenía ese
-día), nunca al centro al que se cambió después. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
+día), nunca al centro al que se cambió después. La que cierra una jornada que empezó de visita (4.2) queda de visita en ese
+mismo centro, en la zona de su centro base (2.6); una corrección conserva la visita de la marca que corrige. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
 alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
@@ -279,12 +380,23 @@ no hay correo.
 *Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
 también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
 corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
-objeción de la semana ni cambia su propio horario: lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
+objeción de la semana ni cambia su propio horario ni sus centros habilitados (4.2): lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
 registro no puede ser la persona registrada: si no, el control que da valor probatorio a la corrección (quién la hizo y por
 qué) no controla nada. Al intentarlo, el panel le dice por qué y no se escribe nada; al verificar varias marcas sin conexión
 a la vez, las propias se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
 la asistencia, sí decide sobre lo suyo (si no, la empresa se quedaría sin salida), y la bitácora lo marca como autoaprobado
 (`attendance.self_approved`, solo con la acción y la persona). Un horario que guarda el sistema (la empresa demo) no es de nadie.
+*Gafete y PIN* (decisión del dueño, 2026-12-02): nadie se emite ni se repone su propio gafete, ni borra su propio PIN (5.5):
+lo hace otra persona de Recursos Humanos o el dueño, con la misma excepción y la misma marca en la bitácora.
+
+**5.5 Gafete y PIN** · Humetría · decisión del dueño, 2026-12-02 · Recursos Humanos emite el gafete de quien marca en la
+tableta del centro (4.2) y lo entrega en mano. La persona **elige su PIN en la tableta** la primera vez; Recursos Humanos
+nunca lo ve: solo puede borrarlo (la persona elige otro) o revocar el gafete. Cinco PIN equivocados bloquean el gafete **15
+minutos**. Un gafete desconocido, un PIN equivocado, un bloqueo o una persona dada de baja reciben la misma respuesta. La
+pantalla no muestra nombres antes del PIN y no recuerda a nadie. *Justificación:* dos factores (lo que se tiene y lo que se
+sabe), el bloqueo y la revocación inmediata acotan el préstamo y el robo; la misma respuesta ante todo error no le dice a
+quien prueba qué gafetes existen. Como la persona elige su PIN la primera vez, quien reciba un gafete antes que su dueño
+podría elegirlo: por eso se entrega en mano.
 
 ## 6. Reporte para la autoridad
 
@@ -314,6 +426,15 @@ de permiso se cuentan aparte (trabajados o no); un día sin marcas no cuenta ent
 esperan conformidad. Un día con marcas estando ausente sigue diciendo «Marcó durante una ausencia»; no se bloquea ni se
 avisa al marcar (decisión del dueño, 2026-12-01).
 
+*Quien marca en varios centros* (decisión del dueño, 2026-12-02): la semana completa de la persona va en el reporte de su
+**centro base** (4.2), y cada marca de visita dice en qué centro se hizo. No aparece en el reporte del centro visitado, para
+que sus horas no se cuenten dos veces. Sus días de vacaciones y permiso siguen la misma regla: van en el centro base. Lo
+marcado en un centro no habilitado («fuera de su centro», 4.2) ya iba al reporte del centro base y sigue igual. «De visita en
+<centro>» informa, no avisa: no cuenta a la persona entre las que tienen avisos.
+
+*Tableta del centro* (decisión del dueño, 2026-12-02): el reporte nombra esas marcas «Tableta del centro» y dice cuándo una
+aceptación (5.1) o una conformidad (5.2) se firmó con gafete y PIN. El código del gafete nunca aparece.
+
 ## 7. Conservación
 
 **7.1** · Interpretación · el art. 804 de la LFT obliga a conservar los registros de asistencia durante la relación
@@ -327,7 +448,7 @@ como las marcas, sin poda en esta versión.
 precisión, distancia a la zona y zona de la geocerca, 3.4) se borra cuando han pasado los meses del plazo de conservación de
 **su** empresa (`retention_months`, 12 mientras no guarde su política) desde que se recibió la marca (`created_at`): una
 marca recibida hace exactamente el plazo ya lo cumplió; un día antes, no. La hora, el tipo, el método (la fuerza de la
-evidencia, 5.3), el centro, la marca «fuera de su centro» y las correcciones se conservan: son la prueba del registro (5.4).
+evidencia, 5.3), el centro, la marca «fuera de su centro», la de visita con su centro y las correcciones se conservan: son la prueba del registro (5.4).
 Es un dato personal que, pasado el plazo, deja de hacer falta para el fin que se informó (LFPDPPP; el extracto de `../nom-037/fuentes/` no trae el artículo de conservación: **falta cotejarlo**). Las marcas siguen
 siendo de solo inserción: la base de datos solo deja pasar el cambio que **vacía** las cinco columnas de la ubicación de una
 marca que ya cumplió el plazo de su empresa, sin tocar ninguna otra; cualquier otro cambio, uno antes del plazo o el borrado
@@ -339,6 +460,10 @@ marca. Humi no necesita saber más: nunca lee ubicaciones. *Decisión del dueño
 **8.1** · Humetría · la persona ve siempre su propio registro, el detalle de cada marca y sus correcciones. La ley no lo
 exige, pero sin esto no se puede hablar de «acuerdo». La persona ve en su teléfono y en Mi semana el estado de cada marca sin conexión:
 guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recursos Humanos) o no aceptada (con su motivo).
+
+*Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro ve ahí su semana en
+curso y la anterior, y confirma u objeta (5.2). Para corregir una marca **objeta con el motivo**, y Recursos Humanos la
+agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
 
 ## Historial
 
@@ -471,3 +596,27 @@ guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recur
   - **Cierre nocturno** (bajos): un cierre que la cola rechaza o que falla todos sus intentos devuelve su turno y el siguiente
     tic de ese día lo vuelve a encolar; antes el día quedaba sin cerrar (sin el aviso de salida olvidada). Y para encontrar las
     empresas por cerrar se leen solo las marcas de los últimos 15 días, no la tabla entera cada 15 minutos.
+- 2026-12-02 · v0.13 · enmiendas A, B, C y D, aprobadas por el dueño una por una (2026-12-02):
+  - **A. Reglas por centro** (4.1, 4.2, 4.2.1, 4.5, 3.3.1): con el permiso «Los centros pueden cambiarla», que solo el dueño
+    enciende, un centro hereda o tiene propias tres reglas: fuera de zona, QR al entrar y salir, QR en la comida. Aflojar pide
+    motivo y va a la bitácora con su antes y su después; un centro sin zonas no deja de exigir el QR; en campo no aplican; sin
+    conexión la marca se señala según su centro. Antes, «un centro solo puede cambiar cómo se marca en él».
+  - **B. Personas que marcan en varios centros** (2.6, 4.2, 6.1): centro base más hasta 3 centros habilitados, marca «De
+    visita» informativa, días y semanas en la zona del centro base, la semana completa en el reporte del centro base.
+    Como consecuencia, al construirla (2026-12-02): **2.5** decía que cada día natural se lee «en la zona donde empezó cada
+    tramo», y el código leía una marca de otro centro a la hora de ese centro; para una visita a un centro habilitado manda
+    2.6 (la zona del centro base) y 2.5 lo dice. Lo marcado en un centro no habilitado sigue a la hora de ese centro. **4.2**
+    dice cómo se reconoce el centro de la visita (su QR o su zona) y qué pasa al cambiar de base o archivar un centro; **5.4**,
+    que la marca agregada y la corrección conservan la visita y que nadie cambia sus propios centros habilitados; **7.2**, que
+    la visita se conserva al borrar la ubicación; **6.1**, que lo «fuera de su centro» no cambia y que «De visita» informa.
+  - **C. Tableta del centro con gafete y PIN** (3.3.1, 3.4, 4.2, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5 nuevo, 6.1, 8.1): quien no usa
+    teléfono marca, acepta el acuerdo y confirma u objeta su semana en la tableta, con gafete y PIN de 6 números; solo con
+    conexión, sin ubicación, evidencia Media.
+  - **D. Texto nuevo del acuerdo** (5.1): las frases de la tableta y «con su dispositivo»; se publica como versión nueva
+    junto con la tableta.
+  - **1.3** (redacción, sin regla nueva): la aceptación se da antes de la primera marca, con la llave o con gafete y PIN, como
+    ya dicen 5.1 y la enmienda C. Decía «al vincular su dispositivo», que no era así desde que se acepta al marcar.
+- 2026-12-02 · v0.14 · **2.6** (decisión del dueño, 2026-12-02): el retardo de un día cuya entrada fue de visita en un centro
+  habilitado se mide con el reloj del centro visitado. Antes se medía con el del centro base, y quien vive en la Ciudad de
+  México y llegaba puntual a Tijuana aparecía con dos horas de retardo. Los días, las semanas y las horas siguen en la zona
+  del centro base; «Sin llegar» en «Hoy» sigue con el reloj del centro base.

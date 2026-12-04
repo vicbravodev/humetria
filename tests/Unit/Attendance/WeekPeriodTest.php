@@ -94,3 +94,17 @@ describe('in the zone of each work center (design of time zones, §5)', function
         expect($cancun->isOver())->toBeTrue()->and($mexico->isOver())->toBeFalse();
     });
 });
+
+it('takes the week a page asks for by a date, the last that ended when it asks none or an invalid one, and never one to come', function (string $asked, string $monday): void {
+    test()->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+
+    expect(WeekPeriod::asked($asked, 'America/Mexico_City')->start()->format('Y-m-d e'))->toBe("{$monday} America/Mexico_City");
+})->with([
+    'none' => ['', '2026-11-02'],
+    'a Sunday' => ['2026-10-25', '2026-10-19'],
+    'the week under way' => ['2026-11-12', '2026-11-09'],
+    'a week to come' => ['2026-11-16', '2026-11-09'],
+    'a date that rolls over' => ['2026-02-30', '2026-11-02'],
+    'not a date' => ['2026-11', '2026-11-02'],
+    'a date with more after it' => ['2026-11-04x', '2026-11-02'],
+]);

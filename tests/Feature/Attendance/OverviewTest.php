@@ -27,8 +27,8 @@ use Tests\Support\OfflineDeliveries;
 mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
 
 /** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH; three more: the people of the week, by their hire date
- * and the centers where they marked in it). */
-const OVERVIEW_QUERIES = 39;
+ * and the centers where they marked in it; six more: «Hoy», see TodayAtWork; one more: who marked on a visit today). */
+const OVERVIEW_QUERIES = 46;
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the last week that ended is 2 to 8 November.
@@ -167,6 +167,63 @@ describe('the summary', function (): void {
         'at risk' => ['at_risk', ['Carla Ruiz']],
         'unknown, all of them' => ['everything', ['Ana López', 'Bob Díaz', 'Carla Ruiz', 'Dan Soto']],
     ]);
+
+    it('tells apart who is near the year\'s weekly cap of overtime and who went over it, of everyone in scope', function (): void {
+        // Ana: 7 h 30 min of overtime, 80 % of the 9 h of 2026 or more. Bob: 10 h, over them. Carla: 5 h, a day of 13 h, at risk for that alone.
+        foreach (['04', '05'] as $day) {
+            overviewDay($this->ana, "2026-11-{$day} 08:00", "2026-11-{$day} 18:00");
+        }
+        overviewDay($this->ana, '2026-11-06 08:00', '2026-11-06 17:30');
+        foreach (['02', '03', '04', '05'] as $day) {
+            overviewDay($this->bob, "2026-11-{$day} 07:00", "2026-11-{$day} 17:30");
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overtimeCap', ['near' => 1, 'over' => 1])
+            ->where('counts.at_risk', 3));
+        $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overtimeCap', ['near' => 0, 'over' => 0]));
+    });
+
+    it('tells RH today, in each center\'s zone: who has not arrived, who came late and yesterday\'s days left with no end; of one center when narrowed, never of another company', function (): void {
+        $starts = [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null];
+        foreach ([$this->ana, $this->bob, $this->carla] as $person) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'starts_by_weekday' => $starts]);
+        }
+        // Wednesday 11 November at 12:00: Bob started at 08:30; Ana and Carla have not; Dan's schedule has no start time.
+        // Carla forgot to end Tuesday.
+        foreach ([[$this->bob, '2026-11-11 08:30'], [$this->carla, '2026-11-10 08:00']] as [$person, $local]) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+        }
+        $globex = Tenant::factory()->create();
+        $stranger = EmployeeFactory::new()->create(['tenant_id' => $globex->id, 'work_center_id' => WorkCenter::factory()->for($globex)->create()->id]);
+        AttendanceSchedule::factory()->create(['tenant_id' => $globex->id, 'employee_id' => $stranger->id, 'starts_by_weekday' => $starts]);
+        workIn($this->tenant);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', ['expected' => 3, 'arrived' => 1, 'notArrived' => 2, 'late' => 1, 'withoutStart' => 1, 'openYesterday' => 1, 'tolerance' => 10]));
+        $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', ['expected' => 1, 'arrived' => 0, 'notArrived' => 1, 'late' => 0, 'withoutStart' => 1, 'openYesterday' => 1, 'tolerance' => 10]));
+    });
+
+    it('tells RH how many of their people marked today on a visit at a center enabled for them, by where they are based, counts only (criterio 4.2)', function (): void {
+        $visit = fn (Employee $person, string $local, ?string $center) => AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'visit_center_id' => $center,
+        ]);
+        // Wednesday 11 November: Ana (Planta Norte) and Carla (Oficinas) started on a visit; Bob at his own center; Dan
+        // visited yesterday, not today.
+        $visit($this->ana, '2026-11-11 08:00', $this->office->id);
+        $visit($this->carla, '2026-11-11 09:00', $this->plant->id);
+        $visit($this->bob, '2026-11-11 08:30', null);
+        $visit($this->dan, '2026-11-10 08:00', $this->plant->id);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('visitingToday', 2));
+        $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page->where('visitingToday', 1));
+    });
 
     it('does not count a center that marks in the field as missing its zones', function (): void {
         AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
@@ -308,6 +365,16 @@ describe('the people of a week gone by', function (): void {
         $this->get(overviewUrl(['week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 5));
     });
 
+    it('tells «Hoy» of today\'s people whatever week is shown, the one hired after it included', function (): void {
+        $fede = overviewPerson($this->plant, 'Fede Gil', 'Operador');
+        $fede->update(['hired_on' => '2026-11-09']);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $fede->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('counts.all', 4)->where('today.expected', 1)->where('today.notArrived', 1));
+        $this->get(overviewUrl(['week' => '2026-10-26']))->assertInertia(fn (AssertableInertia $page) => $page->where('today.expected', 1));
+    });
+
     it('counts whoever was hired on the last day of the week in it', function (): void {
         overviewPerson($this->plant, 'Fede Gil', 'Operador')->update(['hired_on' => '2026-11-08']);
         $this->actingAs($this->hr);
@@ -386,7 +453,7 @@ describe('who sees it', function (): void {
     it('lets a viewer read it, without changing anything', function (): void {
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 
-        $this->get(overviewUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canManage', false)->where('people.total', 4));
+        $this->get(overviewUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canManage', false)->where('people.total', 4)->has('today')->has('overtimeCap'));
     });
 
     it('keeps the committee out', function (): void {

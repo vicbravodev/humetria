@@ -27,6 +27,7 @@ final class KioskDeviceFactory extends Factory
         return [
             'tenant_id' => TenantFactory::new(),
             'work_center_id' => fn (array $attributes) => WorkCenterFactory::new()->createOne(['tenant_id' => $attributes['tenant_id']])->id,
+            'name' => 'Entrada principal',
             'token_hash' => KioskDevice::hashToken(Str::random(48)),
         ];
     }

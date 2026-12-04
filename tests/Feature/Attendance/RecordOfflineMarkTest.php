@@ -19,6 +19,7 @@ use App\Modules\Attendance\Events\OfflineMarkAccepted;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
@@ -255,6 +256,32 @@ describe('what is accepted', function (): void {
             ->and(AttendanceOfflineMark::query()->sole())->away_center_id->toBe($other->id);
     });
 
+    it('keeps a visit to a center enabled for the person by its QR, in the base center\'s zone, and reads the position against its zones (criterio 4.2)', function (): void {
+        $other = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $other->id, 'latitude' => 32.5149, 'longitude' => -117.0382, 'radius_m' => 50]);
+        AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana['employee']->id, 'work_center_id' => $other->id]);
+        $qr = QrToken::issue($this->tenant->id, $other->id, romAt('13:50:00'));
+
+        // About 230 m north of its zone: flagged outside it, never refused.
+        romDeliver(romMark(['qr' => $qr, 'declared' => '14:00:00', 'position' => [3251700, -11703820, 10]]));
+        $mark = AttendanceMark::query()->sole();
+
+        expect($mark)->visit_center_id->toBe($other->id)->away_center_id->toBeNull()->work_center_id->toBe($this->plant->id)->timezone->toBe('America/Mexico_City')
+            ->and(AttendanceOfflineMark::query()->sole())->visit_center_id->toBe($other->id)->away_center_id->toBeNull()
+            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['outside_zone']);
+    });
+
+    it('keeps a visit with no QR when the position falls in a zone of a center enabled for the person, unflagged', function (): void {
+        $other = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+        $zone = AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $other->id, 'latitude' => 32.5149, 'longitude' => -117.0382, 'radius_m' => 50]);
+        AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana['employee']->id, 'work_center_id' => $other->id]);
+
+        romDeliver(romMark(['position' => [3251490, -11703820, 10]]));
+
+        expect(AttendanceMark::query()->sole())->visit_center_id->toBe($other->id)->zone_id->toBe($zone->id)->timezone->toBe('America/Mexico_City')
+            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe([]);
+    });
+
     it('flags a mark with no position and keeps no zone for it', function (): void {
         romDeliver(romMark(['position' => null]));
 
@@ -291,6 +318,16 @@ describe('what is accepted', function (): void {
 
     it('flags a position outside the zone and still takes the mark under a policy that blocks out of zone', function (): void {
         // The policy is the company's default: block.
+        romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
+
+        expect(AttendanceMark::query()->sole())->zone_id->toBeNull()
+            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['outside_zone']);
+    });
+
+    it('flags it and still takes it where the center keeps its own rule to block and its own QR (criterio 4.1, v0.13)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'out_of_zone' => 'allow_and_flag', 'require_qr_onsite' => false]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'out_of_zone' => 'block', 'require_qr_onsite' => true]);
+
         romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
 
         expect(AttendanceMark::query()->sole())->zone_id->toBeNull()

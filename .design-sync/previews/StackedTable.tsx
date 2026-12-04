@@ -32,3 +32,31 @@ export const Zones = () => (
         </StackedTable>
     </div>
 );
+
+// With below="xl" the rows stay cards up to 1280 px: four wide columns beside the sidebar would squeeze the names.
+export const CardsBelowXl = () => (
+    <div className="max-w-[720px] rounded-lg border">
+        <StackedTable below="xl">
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Zona</TableHead>
+                    <TableHead>Radio</TableHead>
+                    <TableHead>Centro del círculo</TableHead>
+                    <TableHead>Estado</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {zones.map((z) => (
+                    <TableRow key={z.name}>
+                        <TableCell className="font-medium max-xl:w-full">{z.name}</TableCell>
+                        <TableCell className="tabular-nums">{z.radius}</TableCell>
+                        <TableCell className="text-muted-foreground tabular-nums">{z.center}</TableCell>
+                        <TableCell>
+                            <Badge variant={z.status === 'Activa' ? 'secondary' : 'outline'}>{z.status}</Badge>
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </StackedTable>
+    </div>
+);

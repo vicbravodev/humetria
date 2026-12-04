@@ -36,6 +36,7 @@ use Illuminate\Support\Collection;
  * @property string|null $mark_id
  * @property string $work_center_id
  * @property string|null $away_center_id Another center of the company where the QR proved the person stood.
+ * @property string|null $visit_center_id A center enabled for the person where the QR proved they stood («De visita», criterio 4.2).
  * @property MarkType $mark_type
  * @property TimeBasis|null $time_basis
  * @property CarbonImmutable $declared_at
@@ -56,7 +57,7 @@ use Illuminate\Support\Collection;
  * @property CarbonImmutable $created_at
  * @property-read AttendanceMark|null $mark
  */
-#[Fillable(['tenant_id', 'employee_id', 'outcome', 'reason', 'mark_id', 'work_center_id', 'away_center_id', 'mark_type', 'time_basis', 'declared_at', 'counted_at', 'window_start', 'ticket_nonce', 'ticket_issued_at', 'received_at', 'review_flags', 'device_clock_at', 'signer_type', 'signer_id', 'seq', 'justification', 'agreement_version', 'challenge_hash', 'assertion_hash'])]
+#[Fillable(['tenant_id', 'employee_id', 'outcome', 'reason', 'mark_id', 'work_center_id', 'away_center_id', 'visit_center_id', 'mark_type', 'time_basis', 'declared_at', 'counted_at', 'window_start', 'ticket_nonce', 'ticket_issued_at', 'received_at', 'review_flags', 'device_clock_at', 'signer_type', 'signer_id', 'seq', 'justification', 'agreement_version', 'challenge_hash', 'assertion_hash'])]
 #[Table('attendance_offline_marks')]
 #[UseFactory(AttendanceOfflineMarkFactory::class)]
 final class AttendanceOfflineMark extends Model

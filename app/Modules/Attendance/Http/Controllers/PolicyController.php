@@ -26,6 +26,8 @@ final readonly class PolicyController
         Gate::authorize('view-attendance');
         $policy = CompanyPolicy::current();
         $field = AttendanceCenterMode::fieldCenters();
+        $own = AttendanceCenterMode::withOwnRules();
+        $inUse = array_filter($workCenters->all(), fn (WorkCenterSummary $center): bool => ! $center->archived);
 
         return Inertia::render('attendance/policy', [
             'policy' => [
@@ -39,7 +41,13 @@ final readonly class PolicyController
             ],
             'saved' => $policy->exists,
             // The centers in use that mark in the field instead of by this policy.
-            'fieldCenters' => count(array_filter($workCenters->all(), fn (WorkCenterSummary $center): bool => ! $center->archived && isset($field[$center->id]))),
+            'fieldCenters' => count(array_filter($inUse, fn (WorkCenterSummary $center): bool => isset($field[$center->id]))),
+            // «Los centros pueden cambiarla» (criterio 4.1): the owner moves it; the centers in use that keep a rule of their own.
+            'centerRules' => [
+                'allowed' => $policy->centers_may_override,
+                'canChange' => Gate::allows('manage-members'),
+                'centers' => count(array_filter($inUse, fn (WorkCenterSummary $center): bool => isset($own[$center->id]))),
+            ],
             'canManage' => Gate::allows('manage-attendance'),
         ]);
     }

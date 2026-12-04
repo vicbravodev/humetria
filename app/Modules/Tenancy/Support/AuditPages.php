@@ -93,6 +93,8 @@ final class AuditPages
      */
     public const array VALUES = [
         'not_started' => 'Sin iniciar', // @pest-mutate-ignore: RemoveArrayItem
+        'block' => 'Bloquear la marca', // @pest-mutate-ignore: RemoveArrayItem
+        'allow_and_flag' => 'Permitir y señalar', // @pest-mutate-ignore: RemoveArrayItem
         'day' => 'Diurna', // @pest-mutate-ignore: RemoveArrayItem
         'night' => 'Nocturna', // @pest-mutate-ignore: RemoveArrayItem
         'mixed' => 'Mixta', // @pest-mutate-ignore: RemoveArrayItem
@@ -214,6 +216,10 @@ final class AuditPages
         'with_link' => 'Con enlace', // @pest-mutate-ignore: RemoveArrayItem
         'keys_revoked' => 'Llaves revocadas', // @pest-mutate-ignore: RemoveArrayItem
         'device_keys_revoked' => 'Llaves del teléfono revocadas', // @pest-mutate-ignore: RemoveArrayItem
+        'badge_id' => 'Gafete', // @pest-mutate-ignore: RemoveArrayItem
+        'replaced_badge_id' => 'Gafete reemplazado', // @pest-mutate-ignore: RemoveArrayItem
+        'badges_revoked' => 'Gafetes revocados', // @pest-mutate-ignore: RemoveArrayItem
+        'may_punch' => 'Marca con gafete y PIN', // @pest-mutate-ignore: RemoveArrayItem
         'replaced_id' => 'Llave reemplazada', // @pest-mutate-ignore: RemoveArrayItem
         'with_key' => 'Con llave', // @pest-mutate-ignore: RemoveArrayItem
         'from_manager_id' => 'Jefe anterior', // @pest-mutate-ignore: RemoveArrayItem
@@ -397,6 +403,12 @@ final class AuditPages
         'valid_from' => 'Empieza el', // @pest-mutate-ignore: RemoveArrayItem
         'before' => 'Antes', // @pest-mutate-ignore: RemoveArrayItem
         'after' => 'Después', // @pest-mutate-ignore: RemoveArrayItem
+        // Rules by center of Asistencia (criterio 4.1): what it does out of zone and whether it asks the QR, and who lets it.
+        'out_of_zone' => 'Fuera de zona', // @pest-mutate-ignore: RemoveArrayItem
+        'require_qr_onsite' => 'QR al entrar y al salir', // @pest-mutate-ignore: RemoveArrayItem
+        'require_qr_breaks' => 'QR en la comida', // @pest-mutate-ignore: RemoveArrayItem
+        'loosened' => 'Afloja la regla', // @pest-mutate-ignore: RemoveArrayItem
+        'centers_may_override' => 'Los centros pueden cambiarla', // @pest-mutate-ignore: RemoveArrayItem
         'shift_type' => 'Tipo de jornada', // @pest-mutate-ignore: RemoveArrayItem
         'work_mode' => 'Modalidad', // @pest-mutate-ignore: RemoveArrayItem
         'starts' => 'Hora de entrada', // @pest-mutate-ignore: RemoveArrayItem

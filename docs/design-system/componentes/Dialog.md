@@ -23,7 +23,8 @@ servidor lo aceptó, antes de cerrarse: así quien lo abrió desde otra ventana 
 
 - El título pregunta lo que va a pasar (“¿Cerrar la campaña Planta Apodaca?”) y la descripción dice la consecuencia con datos.
 - La acción segura va primero y en `outline`; la destructiva, a la derecha.
-- Un `FormDialog` con cambios pregunta «¿Descartar los cambios?» antes de cerrarse, como `FormSheet` (`Sheet.md`).
+- Un `FormDialog` con cambios pregunta «¿Descartar los cambios?» antes de cerrarse, como `FormSheet` (`Sheet.md`); y como
+  él, se queda abierto con lo escrito si el servidor lo rechaza con su motivo en un aviso de error.
 - Fondo `popover`, radio `radius-xl`, `shadow-float`, velo oscuro al 48 % con la página desenfocada 4 px detrás (`backdrop-blur-[4px]`). Título en 20/28 y 600. El botón de
   cerrar, a 8 px del borde, redondea 6 px (14 − 1 − 8).
 - Las acciones van en una franja a todo lo ancho (`DialogFooter`), sobre `muted` y bajo un divisor. En el celular la franja

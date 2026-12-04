@@ -72,6 +72,8 @@ export type * from './complaints';
 export type * from './attendance';
 export type * from './attendance-corrections';
 export type * from './attendance-panel';
+export type * from './attendance-person';
+export type * from './attendance-report';
 export type * from './worker-access';
 export type * from './worker-access-panel';
 export type * from './engagement-panel';

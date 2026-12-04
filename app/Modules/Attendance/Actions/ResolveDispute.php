@@ -54,7 +54,7 @@ final readonly class ResolveDispute
             $this->own->check($userId, $week->employee_id, 'resolve_dispute');
 
             $week->update([
-                'status' => WeekStatus::Pending, 'credential_id' => null, 'digest' => null,
+                'status' => WeekStatus::Pending, ...WeeklyConfirmation::NO_SIGNER, 'digest' => null,
                 'resolution_note' => $note, 'resolved_by' => $userId, 'resolved_at' => CarbonImmutable::now()->utc(),
             ]);
             $this->audit->handle('attendance.week_dispute_resolved', $week, $this->ids($week));

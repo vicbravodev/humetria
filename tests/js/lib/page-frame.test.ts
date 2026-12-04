@@ -26,6 +26,7 @@ describe('isStandalone', () => {
         'telework/portal-checklist',
         'results/shared-report',
         'attendance/kiosk',
+        'attendance/kiosk-code',
         'attendance/punch',
         'attendance/week',
         'compensation/shared-report',

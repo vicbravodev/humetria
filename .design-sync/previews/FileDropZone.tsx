@@ -43,3 +43,25 @@ export const WithError = () => (
         <InputError id="employees-file-bad-error" message="El archivo debe ser un CSV." />
     </div>
 );
+
+// The quiet outline button beside the main action (on a phone, only its icon).
+export const OutlineBesideMain = () => (
+    <div className="flex gap-2">
+        <FileDropZone
+            id="receipt-pdf"
+            name="pdf"
+            accept="application/pdf"
+            icon={FileUp}
+            title="Agregar PDF"
+            look="outline"
+        />
+        <FileDropZone
+            id="receipt-photo"
+            name="photo"
+            accept="image/jpeg,image/png"
+            icon={Camera}
+            title="Tomar foto del comprobante"
+            look="button"
+        />
+    </div>
+);

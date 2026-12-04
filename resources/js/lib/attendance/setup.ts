@@ -1,4 +1,4 @@
-import { center } from '@/routes/tenant/attendance';
+import { center, centers } from '@/routes/tenant/attendance';
 import { show as policy } from '@/routes/tenant/attendance/policy';
 import { index as schedules } from '@/routes/tenant/attendance/schedules';
 import { index as access } from '@/routes/tenant/worker-access';
@@ -192,5 +192,42 @@ export function setupHref(
             return access(tenantSlug, { query: { status: 'not_invited' } }).url;
         case 'policy':
             return policy(tenantSlug).url;
+    }
+}
+
+/** A step's chip: ready or how far it is, with its count («Listo · 5 de 5», «4 de 6»); a step of one, just ready or missing. */
+export function stepBadge(step: SetupStep): {
+    label: string;
+    variant: 'success' | 'warning' | 'secondary';
+} {
+    const count = step.total > 1 ? `${step.done} de ${step.total}` : null;
+
+    if (step.complete) {
+        return {
+            label: count === null ? 'Listo' : `Listo · ${count}`,
+            variant: 'success',
+        };
+    }
+
+    return {
+        label: count ?? 'Falta',
+        variant: step.done > 0 ? 'warning' : 'secondary',
+    };
+}
+
+/** The whole page of a step already done, unfiltered, to look it over. */
+export function setupReview(
+    tenantSlug: string,
+    key: SetupStep['key'],
+): { label: string; href: string } {
+    switch (key) {
+        case 'centers':
+            return { label: 'Ver los centros', href: centers(tenantSlug).url };
+        case 'schedules':
+            return { label: 'Ver horarios', href: schedules(tenantSlug).url };
+        case 'devices':
+            return { label: 'Ver accesos', href: access(tenantSlug).url };
+        case 'policy':
+            return { label: 'Ver la política', href: policy(tenantSlug).url };
     }
 }

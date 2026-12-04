@@ -10,6 +10,7 @@ use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Events\WorkerAccessRevoked;
 use App\Modules\WorkerAccess\Listeners\RevokeOnDeactivation;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Models\WorkerDeviceKey;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
@@ -134,6 +135,30 @@ it('revokes the device keys of the person who left, with left_company, and not t
         ->and($theirs->refresh()->revoked_at)->toBeNull()
         ->and(AuditEntry::query()->where('event', 'worker_access.access_revoked_on_leaving')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'keys_revoked' => 2, 'device_keys_revoked' => 1]);
     Log::shouldHaveReceived('info')->with('worker_access.access_revoked_on_leaving', ['employee_id' => $this->ana->id, 'keys_revoked' => 2, 'device_keys_revoked' => 1])->once();
+});
+
+it('revokes the badge of the center\'s tablet of the person who left, with left_company, and not those of other people (criterio 5.5)', function (): void {
+    $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $earlier = WorkerBadge::factory()->revoked('reissued')->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $theirs = WorkerBadge::factory()->create(['tenant_id' => $this->tenant->id]);
+    Log::spy();
+
+    resolve(DeactivateEmployee::class)->handle($this->ana);
+
+    expect($badge->refresh())->revoked_reason->toBe('left_company')->revoked_at->toIso8601String()->toBe('2026-11-16T15:00:00+00:00')
+        ->and($earlier->refresh()->revoked_reason)->toBe('reissued')
+        ->and($theirs->refresh()->revoked_at)->toBeNull()
+        ->and(AuditEntry::query()->where('event', 'worker_access.access_revoked_on_leaving')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'keys_revoked' => 2, 'badges_revoked' => 1]);
+    Log::shouldHaveReceived('info')->with('worker_access.access_revoked_on_leaving', ['employee_id' => $this->ana->id, 'keys_revoked' => 2, 'badges_revoked' => 1])->once();
+});
+
+it('leaves an entry in the audit trail for someone whose only access was a badge', function (): void {
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'hired_on' => '2025-01-01']);
+    WorkerBadge::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id]);
+
+    resolve(DeactivateEmployee::class)->handle($beto);
+
+    expect(AuditEntry::query()->where('event', 'worker_access.access_revoked_on_leaving')->sole()->metadata)->toEqual(['employee_id' => $beto->id, 'keys_revoked' => 0, 'badges_revoked' => 1]);
 });
 
 it('leaves an entry in the audit trail for someone whose only access was a device key', function (): void {

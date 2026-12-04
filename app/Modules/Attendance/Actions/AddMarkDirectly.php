@@ -56,13 +56,15 @@ final readonly class AddMarkDirectly
         $guess = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $this->timezones->forCenter($person->workCenterId)) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
         $center = $this->centerOf($person, $type, $local, $guess);
         $timezone = $this->zoneOf($person->id, $center, $local);
+        // A mark that closes a day started on a visit (criterio 5.4) is of that visit too.
+        $visit = $type === MarkType::Start ? null : $this->lastStart($person->id, $local)?->visit_center_id;
         $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', $local, $timezone) ?: throw new InvalidArgumentException('A local time is Y-m-d H:i.');
 
         if ($at->isFuture()) {
             throw new CorrectionRejected('future_time');
         }
 
-        $mark = DB::transaction(function () use ($person, $center, $type, $at, $timezone, $note, $userId): AttendanceMark {
+        $mark = DB::transaction(function () use ($person, $center, $visit, $type, $at, $timezone, $note, $userId): AttendanceMark {
             // The person's marks hold still while the day is checked and changed.
             MarkLock::of($person->id);
             $this->own->check($userId, $person->id, 'add_mark');
@@ -76,6 +78,7 @@ final readonly class AddMarkDirectly
                 'employee_id' => $person->id,
                 'work_center_id' => $center,
                 'timezone' => $timezone,
+                'visit_center_id' => $visit,
                 'type' => $type,
                 'marked_at' => $at->utc(),
                 'method' => MarkMethod::Correction,

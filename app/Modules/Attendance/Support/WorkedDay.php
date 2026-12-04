@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Tenancy\Contracts\Timezones;
 use Carbon\CarbonImmutable;
 use LogicException;
 
@@ -23,14 +24,17 @@ use LogicException;
  * mark, a rest day or an approved absence. It never changes the minutes worked or scheduled. The start time is wall
  * time of the person's center, read in the zone the start was taken (a center that later changes zone keeps its old
  * days right); a start taken at another center (a trip, «fuera de su centro») is not measured against the shift: null.
+ * A start on a visit to a center enabled for the person is read at the visited center's clock (decision of the owner,
+ * 2026-12-02): its zone comes in `$visitZones` (visitZones()), as the mark keeps the base's for its day.
  * The minutes worked always come from the instants, never from the clock: a day of 23 or 25 hours counts what passed.
  */
 final class WorkedDay
 {
     /**
      * @param  list<AttendanceMark>  $marks  the day's marks, in order of time
+     * @param  array<string, string>  $visitZones  the zone of each visited center, by its id (visitZones())
      */
-    public static function hours(CarbonImmutable $date, array $marks, ?AttendanceSchedule $schedule, int $lateTolerance = 0, bool $away = false): DayHours
+    public static function hours(CarbonImmutable $date, array $marks, ?AttendanceSchedule $schedule, int $lateTolerance = 0, bool $away = false, array $visitZones = []): DayHours
     {
         // With no schedule: the legal day shift, and Sunday as the rest day (art. 69; decision of the owner, 2026-11-30).
         $scheduled = match (true) {
@@ -39,15 +43,55 @@ final class WorkedDay
             default => LegalLimits::dailyOrdinaryMinutes(ShiftType::Day),
         };
         $rest = $scheduled === 0;
-        $late = $schedule === null || $rest || $away ? null : self::lateMinutes($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $lateTolerance);
+        $late = $schedule === null || $rest || $away ? null : self::lateMinutes($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $lateTolerance, $visitZones);
 
         return new DayHours($date, self::minutes($marks), $scheduled, $rest, $late);
     }
 
     /**
+     * The zones of the centers visited by the starts among these marks, by center id: what hours() reads a visit's lateness
+     * with. One query for all of them, and none when no start was a visit (or the zones were already read).
+     *
      * @param  list<AttendanceMark>  $marks
+     * @return array<string, string>
      */
-    private static function lateMinutes(CarbonImmutable $date, array $marks, ?int $start, int $tolerance): ?int
+    public static function visitZones(array $marks): array
+    {
+        $centers = array_values(array_unique(array_filter(array_map(fn (AttendanceMark $mark): ?string => $mark->type === MarkType::Start ? $mark->visit_center_id : null, $marks))));
+
+        return $centers === [] ? [] : resolve(Timezones::class)->forCenters($centers);
+    }
+
+    /**
+     * The start agreed for a day begun on a visit to a center on another clock, as lateness reads it there (criterio 2.6), told
+     * at the base's clock in minutes from the day's midnight, past 1440 on the next day: where la línea del día, drawn at the
+     * base's clock, puts it. 09:00 of Tijuana is 660 in Mexico City in winter. Null when nothing moves: the day did not start on
+     * a visit, has no start agreed, or the visited center keeps the base's clock (or its zone is not known).
+     *
+     * @param  list<AttendanceMark>  $marks
+     * @param  array<string, string>  $visitZones  the zone of each visited center, by its id (visitZones())
+     */
+    public static function visitStart(CarbonImmutable $date, array $marks, ?int $start, array $visitZones): ?int
+    {
+        $first = array_find($marks, fn (AttendanceMark $mark): bool => $mark->type === MarkType::Start);
+        $zone = $visitZones[$first->visit_center_id ?? ''] ?? null;
+
+        if ($start === null || $first === null || $zone === null) {
+            return null;
+        }
+
+        $day = $date->toDateString();
+        $due = CarbonImmutable::parse($day, $zone)->setTime(intdiv($start, 60), $start % 60)->setTimezone($first->timezone);
+        $at = $due->hour * 60 + $due->minute + ($due->toDateString() <=> $day) * 1440;
+
+        return $at === $start ? null : $at;
+    }
+
+    /**
+     * @param  list<AttendanceMark>  $marks
+     * @param  array<string, string>  $visitZones
+     */
+    private static function lateMinutes(CarbonImmutable $date, array $marks, ?int $start, int $tolerance, array $visitZones): ?int
     {
         $first = array_find($marks, fn (AttendanceMark $mark): bool => $mark->type === MarkType::Start);
 
@@ -57,7 +101,9 @@ final class WorkedDay
 
         $at = $first->marked_at ?? throw new LogicException("Mark [{$first->id}] has no time.");
         // Local midnight plus the minutes: the day's own start, even when the mark falls after midnight (a night shift).
-        $due = CarbonImmutable::parse($date->toDateString(), $first->timezone)->setTime(intdiv($start, 60), $start % 60);
+        // On a visit, the visited center's clock: the person keeps the schedule where they are (criterio 2.6).
+        $zone = $visitZones[$first->visit_center_id ?? ''] ?? $first->timezone;
+        $due = CarbonImmutable::parse($date->toDateString(), $zone)->setTime(intdiv($start, 60), $start % 60);
         $minutes = intdiv($at->getTimestamp() - $due->getTimestamp(), 60);
 
         return $minutes > $tolerance ? $minutes : 0;

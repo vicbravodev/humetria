@@ -27,6 +27,7 @@ use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 /**
  * A person confirms their week (criterio 5.2) with their verified device: what they confirm is «acordado» (1.3), so it
@@ -46,17 +47,21 @@ final readonly class ConfirmWeek
     public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones, private Absences $absences, private Roster $roster, private Companies $companies) {}
 
     /**
+     * `$credentialId` is the key that signed, or `$badgeId` the badge and PIN at the center's tablet: exactly one.
+     *
      * @throws WeekRejected
+     * @throws InvalidArgumentException unless exactly one of a key or a badge signed it
      */
-    public function handle(string $employeeId, CarbonImmutable $weekStart, string $credentialId, string $digest): WeeklyConfirmation
+    public function handle(string $employeeId, CarbonImmutable $weekStart, ?string $credentialId, string $digest, ?string $badgeId = null): WeeklyConfirmation
     {
+        $signer = WeeklyConfirmation::signer($credentialId, $badgeId);
         $week = WeekPeriod::ofDate($weekStart, $this->timezones->of($employeeId));
 
         if (! $week->isOver()) {
             throw new WeekRejected('week_not_over');
         }
 
-        return DB::transaction(function () use ($employeeId, $week, $credentialId, $digest): WeeklyConfirmation {
+        return DB::transaction(function () use ($employeeId, $week, $signer, $digest): WeeklyConfirmation {
             // Before the row (a correction takes this lock, then the row): a correction in flight commits first, and the
             // marks read below are the ones after it.
             MarkLock::of($employeeId);
@@ -91,8 +96,8 @@ final readonly class ConfirmWeek
                 Log::info('attendance.week_uncovered_days_computed', ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), 'uncovered_days' => count($completeness->uncoveredDays())]);
             }
 
-            $confirmation->update(['status' => WeekStatus::Confirmed, 'confirmed_at' => CarbonImmutable::now()->utc(), 'disputed_at' => null, 'reason' => null, 'credential_id' => $credentialId, 'digest' => $digest, ...WeeklyConfirmation::NO_RESOLUTION]);
-            $ids = ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), 'key_id' => $credentialId];
+            $confirmation->update(['status' => WeekStatus::Confirmed, 'confirmed_at' => CarbonImmutable::now()->utc(), 'disputed_at' => null, 'reason' => null, ...$signer['columns'], 'digest' => $digest, ...WeeklyConfirmation::NO_RESOLUTION]);
+            $ids = ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), ...$signer['ids']];
             $this->audit->handle('attendance.week_confirmed', $confirmation, [...$ids, 'digest' => $digest]);
             Log::info('attendance.week_confirmed', ['confirmation_id' => $confirmation->id, ...$ids]);
             event(new WeekConfirmed($confirmation->id, $employeeId, $ids['week_start']));

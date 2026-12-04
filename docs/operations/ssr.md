@@ -188,7 +188,7 @@ El servidor reporta sus errores con solo el token (ver "Errores").
 - Excepción: la grabación anónima del panel de una empresa (`resources/js/lib/session-recording.ts`), solo con
   `POSTHOG_SESSION_RECORDING=true`. Una segunda instancia de PostHog (`posthog-js/full/no-external`, el grabador dentro del
   bundle) que se descarga en la primera pantalla grabable: hay empresa, sesión propia y nadie suplanta, y la pantalla no está
-  en `UNRECORDED` (quejas, Guía I por acontecimiento, lista de Guía I, Humi, cuenta personal, Gastos, proceso de una vacante, ficha del candidato, ofertas, privacidad de candidatos, páginas públicas y portal del candidato, Ingreso, Pendientes); el dock de Humi lleva
+  en `UNRECORDED` (quejas, Guía I por acontecimiento, lista de Guía I, Humi, cuenta personal, Gastos, proceso de una vacante, ficha del candidato, ofertas, privacidad de candidatos, páginas públicas y portal del candidato, Ingreso, Pendientes, la pantalla del QR de un centro con su tableta de gafete y PIN); el dock de Humi lleva
   `ph-no-capture`. Muestra la interfaz y oculta los datos de la empresa (`resources/js/lib/recording-mask.ts`): todo texto que
   contenga un valor de las props de la página (nombres, empresa, quien inició sesión), lo que tenga forma de correo, teléfono,
   CURP, RFC o monto, las opciones de búsqueda y lo marcado `ph-mask` (las iniciales); además todos los campos y todo atributo

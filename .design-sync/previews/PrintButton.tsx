@@ -14,3 +14,8 @@ export const BesideDownload = () => (
         </Button>
     </div>
 );
+
+// With href it opens the page's printed document, which carries everything, in a tab of its own.
+export const OpensPrintedDocument = () => (
+    <PrintButton variant="outline" label="Imprimir reporte" href="/admin/aceros-del-norte/attendance/report/print" />
+);
