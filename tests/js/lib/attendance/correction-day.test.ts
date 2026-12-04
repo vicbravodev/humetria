@@ -102,6 +102,21 @@ describe('judge', () => {
         );
     });
 
+    it('says «del regreso», never «de el»', () => {
+        const detail = wednesday('18:58', {
+            items: [item('x', 'start', '08:00')],
+            record: [
+                { id: 'a', type: 'start', time: '07:00', nextDay: false },
+                { id: 'b', type: 'break_start', time: '07:10', nextDay: false },
+                { id: 'c', type: 'break_end', time: '07:20', nextDay: false },
+            ],
+        });
+
+        expect(judge(detail, { x: true }).problem?.text).toBe(
+            'La entrada (08:00) no puede ir después del regreso de comer (07:20). Aprueba esa marca o rechaza las demás.',
+        );
+    });
+
     it('believes the server when it refuses what the day alone would allow', () => {
         const detail = wednesday('18:58', {
             effect: {

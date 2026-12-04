@@ -216,6 +216,38 @@ describe('showsNextDay', () => {
     });
 });
 
+describe('a forgotten night shift', () => {
+    const [start] = sheetRows(
+        { date: '2026-12-02', marks: [mark('a', 'start', '22:00')] },
+        [],
+    );
+    const added = (type: 'break_start' | 'break_end', time: string) => ({
+        ...addedRow([], type, time),
+        type,
+    });
+
+    it('offers «al día siguiente» to every mark after the first one past midnight', () => {
+        const rows = [
+            ...(start === undefined ? [] : [start]),
+            { ...added('break_start', '02:00'), nextDay: true },
+            added('break_end', '02:30'),
+        ];
+
+        expect(showsNextDay(rows, 2)).toBe(true);
+    });
+
+    it('says «del regreso», never «de el»', () => {
+        const rows = [
+            ...(start === undefined ? [] : [start]),
+            added('break_end', '02:30'),
+        ];
+
+        expect(judgeDay(rows)).toBe(
+            'Su día quedaría sin una entrada antes del regreso de comer (02:30).',
+        );
+    });
+});
+
 describe('sendBlocked', () => {
     const rows = edited(sheetRows(wednesday, []), [
         '08:56',

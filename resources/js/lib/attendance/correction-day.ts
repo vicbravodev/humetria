@@ -94,6 +94,10 @@ const article = (type: string): string => (type === 'break_end' ? 'el' : 'la');
 const named = (mark: DayPoint): string =>
     `${article(mark.type)} ${markName(mark.type).toLowerCase()} (${clock(mark.at)})`;
 
+/** «de el regreso» is said «del regreso». */
+export const contracted = (text: string): string =>
+    text.replace(/\bde el\b/gu, 'del');
+
 const capital = (text: string): string =>
     text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -142,7 +146,9 @@ function outOfOrder(
 
     return {
         title: 'Así el día no queda en orden',
-        text: `${capital(named(mark))} ${why}. Aprueba esa marca o rechaza las demás.`,
+        text: contracted(
+            `${capital(named(mark))} ${why}. Aprueba esa marca o rechaza las demás.`,
+        ),
         culprit: null,
     };
 }

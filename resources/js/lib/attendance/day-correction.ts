@@ -3,7 +3,7 @@
  * it cannot be sent. Said before signing; the server decides.
  */
 import type { DayChange, WeekRequest } from '@/lib/attendance/correction';
-import { minutesOf } from '@/lib/attendance/correction-day';
+import { contracted, minutesOf } from '@/lib/attendance/correction-day';
 import {
     daySpan,
     misfitIndex,
@@ -211,9 +211,11 @@ export function judgeDay(rows: readonly SheetRow[]): string | null {
 
     const before = points[points.indexOf(point) - 1];
 
-    return before === undefined
-        ? `Su día quedaría sin una entrada antes de ${named(point)}.`
-        : `Con esas horas, ${named(point)} no puede ir después de ${named(before)}.`;
+    return contracted(
+        before === undefined
+            ? `Su día quedaría sin una entrada antes de ${named(point)}.`
+            : `Con esas horas, ${named(point)} no puede ir después de ${named(before)}.`,
+    );
 }
 
 function span(points: readonly Point[]): string {
@@ -272,6 +274,8 @@ export function showsNextDay(
     return (
         row !== undefined &&
         (row.nextDay ||
+            // Past midnight once, every mark after it may be too: a forgotten night shift.
+            before?.nextDay === true ||
             (before !== undefined && row.time !== '' && row.time < before.time))
     );
 }
