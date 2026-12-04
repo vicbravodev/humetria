@@ -56,7 +56,7 @@ describe('askText', () => {
     });
 
     it('says one changed hour from the one it had to the one asked', () => {
-        expect(ask(item('a', 'end', '18:05', '17:00'))).toEqual({
+        expect(ask(item('a', 'end', '17:00 18:05'))).toEqual({
             title: 'Corregir su salida del miércoles 2',
             change: '17:00 → 18:05',
         });
@@ -65,9 +65,9 @@ describe('askText', () => {
     it('says a whole day by its stretch, before and asked', () => {
         expect(
             ask(
-                item('a', 'start', '08:56', '00:36'),
-                item('b', 'break_start', '12:58', '00:37'),
-                item('c', 'end', '18:58', '00:43'),
+                item('a', 'start', '00:36 08:56'),
+                item('b', 'break_start', '00:37 12:58'),
+                item('c', 'end', '00:43 18:58'),
             ),
         ).toEqual({
             title: 'Corregir el miércoles 2 · 3 marcas',
@@ -77,10 +77,7 @@ describe('askText', () => {
 
     it('says what changes and what is added apart, and a day of marks added as such', () => {
         expect(
-            ask(
-                item('a', 'start', '07:50', '07:55'),
-                item('b', 'end', '16:30'),
-            ),
+            ask(item('a', 'start', '07:55 07:50'), item('b', 'end', '16:30')),
         ).toEqual({
             title: 'Corregir el miércoles 2 · 2 marcas',
             change: '07:55 → 07:50 · agrega salida 16:30',

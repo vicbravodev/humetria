@@ -1,22 +1,25 @@
 import type { CorrectionDetail, CorrectionItem } from '@/types';
 
+/** A request of the day: `times` is the hour asked, after the one it corrects when it corrects one («00:36 08:56»). */
 export const item = (
     id: string,
     type: string,
-    requested: string,
-    previous: string | null = null,
-    extra: Partial<CorrectionItem> = {},
-): CorrectionItem => ({
-    id,
-    markId: previous === null ? null : `mark-${type}`,
-    type,
-    requestedAt: `2026-12-02 ${requested}`,
-    previousAt: previous === null ? null : `2026-12-02 ${previous}`,
-    status: 'pending',
-    reason: 'Me equivoqué',
-    note: null,
-    ...extra,
-});
+    times: string,
+): CorrectionItem => {
+    const [first = '', second] = times.split(' ');
+    const previous = second === undefined ? null : first;
+
+    return {
+        id,
+        markId: previous === null ? null : `mark-${type}`,
+        type,
+        requestedAt: `2026-12-02 ${second ?? first}`,
+        previousAt: previous === null ? null : `2026-12-02 ${previous}`,
+        status: 'pending',
+        reason: 'Me equivoqué',
+        note: null,
+    };
+};
 
 const mark = (type: string, time: string) => ({
     id: `mark-${type}`,
@@ -38,10 +41,10 @@ export function wednesday(
         ageDays: 0,
         status: 'pending',
         items: [
-            item('s', 'start', '08:56', '00:36'),
-            item('bs', 'break_start', '12:58', '00:37'),
-            item('be', 'break_end', '14:06', '00:39'),
-            item('e', 'end', leaving, '00:43'),
+            item('s', 'start', '00:36 08:56'),
+            item('bs', 'break_start', '00:37 12:58'),
+            item('be', 'break_end', '00:39 14:06'),
+            item('e', 'end', `00:43 ${leaving}`),
         ],
         record: [
             mark('start', '00:36'),

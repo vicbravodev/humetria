@@ -11,7 +11,7 @@ describe('correctionTrack', () => {
     it('shows the day before as it is and after with what is approved: corrected in place, added dashed', () => {
         const detail = wednesday('18:58', {
             items: [
-                item('s', 'start', '08:00', '08:40'),
+                item('s', 'start', '08:40 08:00'),
                 item('e', 'end', '17:00'),
             ],
             record: [
@@ -36,9 +36,11 @@ describe('correctionTrack', () => {
     it('puts both on one window, and a mark of the next day past 24 h', () => {
         const detail = wednesday('18:58', {
             items: [
-                item('e', 'end', '02:00', null, {
+                {
+                    ...item('e', 'end', '02:00'),
+
                     requestedAt: '2026-12-03 02:00',
-                }),
+                },
             ],
             record: [{ id: 'a', type: 'start', time: '22:00', nextDay: false }],
         });

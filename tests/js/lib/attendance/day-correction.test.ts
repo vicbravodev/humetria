@@ -3,53 +3,11 @@ import {
     addedRow,
     dayChanges,
     judgeDay,
-    previewText,
     sendBlocked,
     sheetRows,
     showsNextDay,
 } from '@/lib/attendance/day-correction';
-import {
-    nextDayLabel,
-    openingRows,
-    refusedAsk,
-    weekAsk,
-} from '@/lib/attendance/day-ask';
-import type { SheetRow } from '@/lib/attendance/day-correction';
-import type { WeekRequest } from '@/lib/attendance/correction';
-
-const mark = (id: string, type: string, time: string, nextDay = false) => ({
-    id,
-    type,
-    time,
-    nextDay,
-});
-
-const wednesday = {
-    date: '2026-12-02',
-    marks: [
-        mark('a', 'start', '00:36'),
-        mark('b', 'break_start', '00:37'),
-        mark('c', 'break_end', '00:39'),
-        mark('d', 'end', '00:43'),
-    ],
-};
-
-const pending = (over: Partial<WeekRequest>): WeekRequest => ({
-    id: 'r1',
-    markId: 'a',
-    type: 'start',
-    day: '2026-12-02',
-    date: '2026-12-02',
-    time: '08:56',
-    previous: '00:36',
-    superseded: false,
-    status: 'pending',
-    note: null,
-    ...over,
-});
-
-const edited = (rows: SheetRow[], times: string[]): SheetRow[] =>
-    rows.map((row, place) => ({ ...row, time: times[place] ?? row.time }));
+import { mark, wednesday, pending, edited } from './day-fixture';
 
 describe('sheetRows', () => {
     it('opens a row per mark of the day at its registered time', () => {
@@ -143,7 +101,10 @@ describe('dayChanges', () => {
 describe('a mark of the next day', () => {
     const night = {
         date: '2026-12-02',
-        marks: [mark('a', 'start', '22:00'), mark('b', 'end', '06:00', true)],
+        marks: [
+            mark('a', 'start', '22:00'),
+            { ...mark('b', 'end', '06:00'), nextDay: true },
+        ],
     };
 
     it('is not a change while it is left as recorded, and is one when moved to the same day', () => {
@@ -234,52 +195,6 @@ describe('judgeDay', () => {
     });
 });
 
-describe('previewText', () => {
-    it('says how the day would read and what it would count', () => {
-        const rows = edited(sheetRows(wednesday, []), [
-            '08:56',
-            '12:58',
-            '14:06',
-            '18:58',
-        ]);
-
-        expect(previewText(rows)).toBe(
-            '08:56 a 18:58 con comida de 12:58 a 14:06: 8 h 54 min. Si Recursos Humanos la aprueba, vuelve a revisar su semana.',
-        );
-    });
-
-    it('says that only the mark added is asked', () => {
-        const day = sheetRows(
-            { date: '2026-12-03', marks: [mark('a', 'start', '08:58')] },
-            [],
-        );
-
-        expect(previewText([...day, addedRow(day, 'n', '18:05')])).toBe(
-            '08:58 a 18:05: 9 h 7 min. Solo se pide la salida; la entrada no cambia.',
-        );
-    });
-
-    it('says a day that stays without its end', () => {
-        expect(previewText([addedRow([], 'n', '09:00')])).toBe(
-            'Su día queda sin salida. Si Recursos Humanos la aprueba, vuelve a revisar su semana.',
-        );
-    });
-
-    it('says nothing with no change or with hours that do not fit', () => {
-        expect(previewText(sheetRows(wednesday, []))).toBeNull();
-        expect(
-            previewText(
-                edited(sheetRows(wednesday, []), [
-                    '08:56',
-                    '12:58',
-                    '14:06',
-                    '06:58',
-                ]),
-            ),
-        ).toBeNull();
-    });
-});
-
 describe('showsNextDay', () => {
     it('offers «al día siguiente» to an hour earlier than the one before, and keeps it once said', () => {
         const rows = edited(sheetRows(wednesday, []), [
@@ -323,40 +238,5 @@ describe('sendBlocked', () => {
                 false,
             ),
         ).toBe(false);
-    });
-});
-
-describe('opening the sheet', () => {
-    const week = {
-        days: [wednesday, { date: '2026-12-03', marks: [] }],
-        requests: [pending({})],
-    };
-
-    it('opens a day of the week with its marks and what waits', () => {
-        expect(openingRows(weekAsk(week, '2026-12-02'))).toHaveLength(4);
-    });
-
-    it('opens a day with no marks on a first one to add', () => {
-        expect(openingRows(weekAsk(week, '2026-12-03'))).toEqual([
-            addedRow([], 'new-0'),
-        ]);
-    });
-
-    it('opens a mark refused on its hour, with a day it has not read', () => {
-        const ask = refusedAsk({ date: '2026-12-04', time: '07:58' });
-
-        expect(ask.read).toBe(false);
-        expect(openingRows(ask)).toEqual([addedRow([], 'new-0', '07:58')]);
-    });
-});
-
-describe('nextDayLabel', () => {
-    it('names the mark that fell after midnight', () => {
-        expect(nextDayLabel('end')).toBe(
-            'La salida fue después de medianoche, al día siguiente',
-        );
-        expect(nextDayLabel('break_end')).toBe(
-            'El regreso de comer fue después de medianoche, al día siguiente',
-        );
     });
 });

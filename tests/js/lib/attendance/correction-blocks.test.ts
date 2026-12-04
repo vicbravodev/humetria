@@ -35,7 +35,7 @@ describe('requestSubtitle', () => {
 
     it('leaves the reason out for whoever only views', () => {
         const detail = wednesday('18:58', {
-            items: [item('x', 'end', '16:30', null, { reason: null })],
+            items: [{ ...item('x', 'end', '16:30'), reason: null }],
         });
 
         expect(requestSubtitle(detail)).toBe(
@@ -145,8 +145,8 @@ describe('resolvedText', () => {
             oneNotice: true,
             record,
             items: [
-                item('s', 'start', '07:55', '00:36', done('approved')),
-                item('e', 'end', '16:30', null, done('approved')),
+                { ...item('s', 'start', '00:36 07:55'), ...done('approved') },
+                { ...item('e', 'end', '16:30'), ...done('approved') },
             ],
         });
 
@@ -167,11 +167,13 @@ describe('resolvedText', () => {
             resolvedAt: '2026-12-04 10:05',
             record,
             items: [
-                item('s', 'start', '07:00', '07:55', {
+                {
+                    ...item('s', 'start', '07:55 07:00'),
+
                     status: 'rejected',
                     note: 'Llegaste a las 7:55.',
-                }),
-                item('e', 'end', '16:30', null, done('approved')),
+                },
+                { ...item('e', 'end', '16:30'), ...done('approved') },
             ],
         });
 
@@ -189,10 +191,12 @@ describe('resolvedText', () => {
         const detail = wednesday('18:58', {
             status: 'rejected',
             items: [
-                item('e', 'end', '16:30', null, {
+                {
+                    ...item('e', 'end', '16:30'),
+
                     status: 'rejected',
                     note: null,
-                }),
+                },
             ],
         });
 
