@@ -342,6 +342,36 @@ it('keeps the sheet of a day with hours that do not fit inside the screen, from 
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
 })->with([320, 375, 768, 1024]);
 
+it('lets Ana ask for a forgotten night shift: every mark past midnight said as of the next day, all of one day', function (): void {
+    $wednesday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->addDays(2);
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => $wednesday->setTime(22, 0)->utc()]);
+    $row = fn (int $place, string $inside): string => "[role=\"dialog\"] ul > li:nth-child({$place}) {$inside}";
+    $hour = 'input[id^="correction-time-"]';
+
+    $page = anaSeesHerWeek()
+        ->click('details:has(summary:has-text("22:00")) button:has-text("Corregir este día")')
+        ->waitForText('Corregir el miércoles')
+        ->press('Me faltó una marca')
+        ->click($row(2, 'label:has(input[value="break_start"])'))
+        ->fill($row(2, $hour), '02:00')
+        ->press('Me faltó otra marca')
+        ->click($row(2, '[role="checkbox"]'))
+        ->fill($row(3, $hour), '02:30')
+        ->click($row(3, '[role="checkbox"]'))
+        ->press('Me faltó otra marca')
+        ->fill($row(4, $hour), '06:00')
+        ->fill('reason', 'Olvidé marcar toda mi noche después de entrar.')
+        ->click($row(4, '[role="checkbox"]'));
+
+    $page->assertSee('22:00 a 06:00 con comida de 02:00 a 02:30: 7 h 30 min.')
+        ->press('Enviar la corrección del día')
+        ->waitForText('Su solicitud llegó a Recursos Humanos')
+        ->assertNoJavaScriptErrors();
+
+    expect(CorrectionRequest::query()->get()->map(fn (CorrectionRequest $request): ?string => $request->day?->toDateString())->all())
+        ->toBe(array_fill(0, 3, $wednesday->toDateString()));
+});
+
 it('lets a person whose mark was refused ask RH from Marcar to add it', function (): void {
     $enroll = accessLinkPath($this->ana->id);
     $page = visitPage('worker-access/link', $enroll, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
