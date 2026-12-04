@@ -102,7 +102,7 @@ describe('the queue', function (): void {
 
     it('keeps the time the mark had before for an approved request, named as such, next to the time approved', function (): void {
         $request = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00');
-        $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.approve', ['acme', $request->id]));
+        $this->actingAs($this->hr)->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $request->id, 'approve' => true]]]);
 
         $this->get(queueUrl(['status' => 'approved']))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('requests.data.0.status', 'approved')
@@ -394,7 +394,7 @@ describe('resolving', function (): void {
         $request = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00');
         $this->actingAs($this->hr);
 
-        $this->from(queueUrl())->post(route('tenant.attendance.corrections.approve', ['acme', $request->id]))
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $request->id, 'approve' => true]]])
             ->assertRedirect(queueUrl())
             ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Solicitud aprobada. La marca quedó corregida.']);
 
@@ -405,10 +405,10 @@ describe('resolving', function (): void {
         $request = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00');
         $this->actingAs($this->hr);
 
-        $this->from(queueUrl())->post(route('tenant.attendance.corrections.reject', ['acme', $request->id]), ['note' => 'No.'])->assertSessionHasErrors(['note' => 'El campo nota debe tener al menos 5 caracteres.']);
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), [...['decisions' => [['id' => $request->id, 'approve' => false]]], 'note' => 'No.'])->assertSessionHasErrors(['note' => 'El campo nota debe tener al menos 5 caracteres.']);
         expect($request->fresh()?->status)->toBe(CorrectionStatus::Pending);
 
-        $this->from(queueUrl())->post(route('tenant.attendance.corrections.reject', ['acme', $request->id]), ['note' => 'Llegaste a las 9:20.'])
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), [...['decisions' => [['id' => $request->id, 'approve' => false]]], 'note' => 'Llegaste a las 9:20.'])
             ->assertRedirect(queueUrl())
             ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Solicitud rechazada. La persona verá tu nota.']);
         expect($request->fresh())->status->toBe(CorrectionStatus::Rejected)->note->toBe('Llegaste a las 9:20.');
@@ -419,7 +419,7 @@ describe('resolving', function (): void {
         AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::End, 'marked_at' => CarbonImmutable::parse('2026-11-10 08:00', 'America/Mexico_City')->utc()]);
         $this->actingAs($this->hr);
 
-        $this->from(queueUrl())->post(route('tenant.attendance.corrections.approve', ['acme', $request->id]))
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $request->id, 'approve' => true]]])
             ->assertRedirect(queueUrl())
             ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Con esa hora el día queda en desorden (una salida antes de su entrada o una entrada con otra abierta). Rechaza la solicitud o pide a la persona otra hora.']);
 
@@ -431,7 +431,7 @@ describe('resolving', function (): void {
         $request->update(['status' => CorrectionStatus::Rejected, 'resolved_by' => $this->hr->id, 'resolved_at' => now(), 'note' => 'Llegaste a las 9:20.']);
         $this->actingAs($this->hr);
 
-        $this->from(queueUrl())->post(route("tenant.attendance.corrections.{$action}", ['acme', $request->id]), ['note' => 'Revisado otra vez.'])
+        $this->from(queueUrl())->post(route('tenant.attendance.corrections.resolve', 'acme'), [...['decisions' => [['id' => $request->id, 'approve' => $action === 'approve']]], 'note' => 'Revisado otra vez.'])
             ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Esta solicitud ya se resolvió.']);
 
         expect($request->fresh()?->status)->toBe(CorrectionStatus::Rejected);
@@ -441,7 +441,7 @@ describe('resolving', function (): void {
         $request = queued($this->ana, $this->start, MarkType::Start, '2026-11-10 09:00');
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 
-        $this->post(route("tenant.attendance.corrections.{$action}", ['acme', $request->id]), ['note' => 'Llegaste a las 9:20.'])->assertForbidden();
+        $this->post(route('tenant.attendance.corrections.resolve', 'acme'), [...['decisions' => [['id' => $request->id, 'approve' => $action === 'approve']]], 'note' => 'Llegaste a las 9:20.'])->assertForbidden();
 
         expect($request->fresh()?->status)->toBe(CorrectionStatus::Pending);
     })->with(['approve', 'reject']);
@@ -452,7 +452,7 @@ describe('resolving', function (): void {
         workIn($this->tenant);
         $this->actingAs($this->hr);
 
-        $this->post(route("tenant.attendance.corrections.{$action}", ['acme', $foreign->id]), ['note' => 'Llegaste a las 9:20.'])->assertNotFound();
+        $this->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => $foreign->id, 'approve' => $action === 'approve']], 'note' => 'Llegaste a las 9:20.'])->assertNotFound();
 
         expect(CorrectionRequest::query()->withoutGlobalScopes()->find($foreign->id)?->status)->toBe(CorrectionStatus::Pending);
     })->with(['approve', 'reject']);

@@ -5,7 +5,7 @@ import CorrectionRejectDialog from '@/components/attendance/correction-reject-di
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { isBlocked } from '@/lib/attendance/correction-effects';
-import { approve } from '@/routes/tenant/attendance/corrections';
+import { resolve } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
 
 /**
@@ -19,7 +19,7 @@ export default function CorrectionDecision({
     detail: CorrectionDetail;
 }) {
     const tenantSlug = useTenantSlug();
-    const form = useForm({});
+    const form = useForm({ decisions: [{ id: detail.id, approve: true }] });
     const [rejecting, setRejecting] = useState(false);
 
     return (
@@ -44,13 +44,9 @@ export default function CorrectionDecision({
                     loading={form.processing}
                     disabled={isBlocked(detail)}
                     onClick={() =>
-                        form.post(
-                            approve.url({
-                                tenant: tenantSlug,
-                                correction: detail.id,
-                            }),
-                            { preserveScroll: true },
-                        )
+                        form.post(resolve.url({ tenant: tenantSlug }), {
+                            preserveScroll: true,
+                        })
                     }
                 >
                     <Check aria-hidden />

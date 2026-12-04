@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { firstName } from '@/lib/attendance/correction-effects';
-import { reject } from '@/routes/tenant/attendance/corrections';
+import { resolve } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
 
 /** «Rechazar»: the note the person reads in «Mi semana», which the server asks for. Her record does not change. */
@@ -26,13 +26,23 @@ export default function CorrectionRejectDialog({
             onOpenChange={onOpenChange}
             title={`Rechazar la solicitud de ${first}`}
             description={`Su registro no cambia. ${first} verá tu nota en «Mi semana» y podrá pedirla de nuevo.`}
-            form={reject.form({ tenant: tenantSlug, correction: detail.id })}
+            form={resolve.form({ tenant: tenantSlug })}
             submit="Rechazar solicitud"
             // It is resolved once and cannot be undone (DESIGN.md, «Destructive»), like revoking a screen.
             tone="destructive"
         >
             {(errors) => (
                 <div className="grid gap-2">
+                    <input
+                        type="hidden"
+                        name="decisions[0][id]"
+                        value={detail.id}
+                    />
+                    <input
+                        type="hidden"
+                        name="decisions[0][approve]"
+                        value="0"
+                    />
                     <Label htmlFor="correction-note">Nota para {first}</Label>
                     <Textarea
                         id="correction-note"

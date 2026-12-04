@@ -121,7 +121,7 @@ it('logs no position, credential, screen code, access link or kiosk token along 
 
     // RH approves it and downloads the report.
     $this->actingAs($hr)->from(route('tenant.attendance.corrections.index', 'acme'))
-        ->post(route('tenant.attendance.corrections.approve', ['acme', CorrectionRequest::query()->sole()->id]))->assertRedirect();
+        ->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => CorrectionRequest::query()->sole()->id, 'approve' => true]]])->assertRedirect();
     $this->get(route('tenant.attendance.report.export', ['acme', 'center' => $plant->id, 'from' => '2026-11-02', 'to' => '2026-11-08']))->assertOk()->streamedContent();
 
     $log = File::get($this->logPath);

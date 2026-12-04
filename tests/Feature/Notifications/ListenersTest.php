@@ -111,7 +111,7 @@ describe('through the real actions', function (): void {
             'proposed_at' => CarbonImmutable::parse('2026-11-04 09:00', 'America/Mexico_City')->utc(), 'reason' => 'Olvidé marcar el miércoles.',
         ]);
 
-        resolve(ResolveCorrection::class)->handle($request->id, false, $this->hr->id, 'No coincide con la cámara.');
+        resolve(ResolveCorrection::class)->handle([$request->id => false], $this->hr->id, 'No coincide con la cámara.');
 
         Queue::assertPushed(DeliverPush::class, 2);
     });
