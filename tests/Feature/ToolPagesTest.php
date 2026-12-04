@@ -398,3 +398,10 @@ it('ties the anonymity of a custom survey to the minimum of the company', functi
     expect($text)->not->toContain('Nadie sabe qué contestó cada quien')->not->toContain('puede saber qué contestó una persona')
         ->toContain('La respuesta no se liga a la persona');
 });
+
+it('says an import opens a file only for a recent hire', function (): void {
+    $answer = collect(ToolPages::page('onboarding')['faqs'])->firstWhere('question', '¿Se abre un expediente para quien ya trabajaba en la empresa?')['answer'];
+
+    // Onboarding\Listeners\OpenOnHire::RECENT_DAYS.
+    expect($answer)->toContain('últimos 30 días')->not->toContain('No al importar tu plantilla.');
+});

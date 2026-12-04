@@ -197,7 +197,7 @@ final class Onboarding
                 ],
                 [
                     'question' => '¿Se abre un expediente para quien ya trabajaba en la empresa?',
-                    'answer' => 'No al importar tu plantilla. RH abre a mano el de quien lo necesite; una reactivación siempre abre uno.',
+                    'answer' => 'Al importar tu plantilla, solo a quien tiene fecha de ingreso en los últimos 30 días o posterior. RH abre a mano el de quien lo necesite; una reactivación siempre abre uno.',
                 ],
             ],
             'related' => [
