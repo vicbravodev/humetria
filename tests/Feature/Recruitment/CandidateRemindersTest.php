@@ -78,6 +78,8 @@ function reminderNotices(): array
 }
 
 beforeEach(function (): void {
+    // A clock of its own: every interview and offer here is dated from December 2026 on.
+    $this->travelTo(recruitmentMexico('2026-12-01 08:00'));
     workIn($this->tenant = whatsAppFirstCompany(['trade_name' => 'Acme', 'slug' => 'acme']));
     config(['whatsapp.templates.enabled' => ['interview_reminder_v1', 'offer_expiring_v1']]);
     resolve(EnsureRecruitmentDefaults::class)->handle();
