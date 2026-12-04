@@ -46,6 +46,7 @@ export default function OfflineIncorrectDialog({
                         </Label>
                         <TimePicker
                             id="offline-correct-time"
+                            prompt="Hora correcta"
                             value={time}
                             onChange={setTime}
                             className="w-36"

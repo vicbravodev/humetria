@@ -171,7 +171,7 @@ it('opens a sheet on a phone, where the hour and the minutes are tapped and «Li
     $page = timePhone($dark)
         ->assertAttribute('#schedule-start-1', 'readonly', '')
         ->click('#schedule-start-1')
-        ->assertSeeIn(PHONE_SHEET, 'Elige una hora')
+        ->assertSeeIn(PHONE_SHEET.' h2', 'Entrada del lunes')
         ->assertSeeIn(PHONE_SHEET, 'Toca la hora y después los minutos.')
         ->click(choice('hour-18'))
         ->click(choice('minute-55'))

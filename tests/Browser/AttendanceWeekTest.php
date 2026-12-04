@@ -339,6 +339,17 @@ it('does not let Ana send hours that do not fit, says why and takes them once th
     expect(CorrectionRequest::query()->sole()->proposed_at->setTimezone('America/Mexico_City')->format('N H:i'))->toBe('3 06:00');
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('speaks to Ana in usted in the time sheet of a mark, headed by the mark it is of', function (): void {
+    opensTuesday(anaSeesHerWeek())
+        ->click('[role="dialog"] li:last-child input')
+        ->assertSeeIn('[role="dialog"]:has(input[id$="-typed"]) h2', 'Salida')
+        ->assertSee('Toque la hora y después los minutos.')
+        ->fill('input[id$="-typed"]', '99')
+        ->keys('input[id$="-typed"]', 'Tab')
+        ->assertSee('No es una hora: escríbala como 07:30.')
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps the sheet of a day with hours that do not fit inside the screen, from a small phone to a computer', function (int $width): void {
     $page = typeTime(opensTuesday(anaSeesHerWeek()), '[role="dialog"] li:last-child input', '06:00');
     $page->resize($width, 800);

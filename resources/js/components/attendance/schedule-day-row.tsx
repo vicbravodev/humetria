@@ -83,6 +83,7 @@ export default function ScheduleDayRow({
                         </Label>
                         <TimePicker
                             id={`schedule-start-${day}`}
+                            prompt={`Entrada del ${lower}`}
                             value={start}
                             onChange={onStart}
                             invalid={invalid.start}

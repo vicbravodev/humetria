@@ -34,6 +34,8 @@ export default function DayCorrectionHour({
                 <TimePicker
                     id={id}
                     name={id}
+                    voice="usted"
+                    prompt={markName(row.type)}
                     required
                     invalid={invalid}
                     describedBy={invalid ? 'correction-day-problem' : undefined}

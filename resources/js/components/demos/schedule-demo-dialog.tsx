@@ -45,6 +45,7 @@ export default function ScheduleDemoDialog({
                         <TimePicker
                             id={`scheduled-time-${request.id}`}
                             name="scheduled_time"
+                            prompt="Hora"
                             required
                             invalid={errors['scheduled_at'] !== undefined}
                         />
