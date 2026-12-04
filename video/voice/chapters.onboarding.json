@@ -1,0 +1,22 @@
+{
+  "id": "onboarding",
+  "durationSec": 23.63,
+  "chapters": [
+    {
+      "label": "Expediente",
+      "at": 0
+    },
+    {
+      "label": "Documentos",
+      "at": 5.83
+    },
+    {
+      "label": "Revisión",
+      "at": 9.83
+    },
+    {
+      "label": "Contrato",
+      "at": 14.97
+    }
+  ]
+}

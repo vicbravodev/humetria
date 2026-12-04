@@ -217,8 +217,8 @@ final class Onboarding
             'film' => [
                 'name' => 'humetria-onboarding',
                 'title' => 'Ingreso de personal en Humetría',
-                'description' => 'Se abre el expediente de la persona nueva, ella sube sus documentos desde su celular, RH acepta o rechaza cada uno con su motivo y arma el contrato del artículo 25, que la persona lee y acusa con su llave.',
-                'duration' => 28,
+                'description' => 'Cuando alguien entra se abre su expediente con los documentos que pide la empresa; la persona sube cada uno desde su portal, Recursos Humanos lo acepta o lo regresa con su motivo, y el contrato del artículo 25 se arma con la oferta aceptada, listo para imprimir y firmar en papel.',
+                'duration' => 24,
                 'uploaded' => '2026-12-03',
             ],
         ];

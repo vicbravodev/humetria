@@ -216,13 +216,12 @@ export const TOOLS: readonly LandingTool[] = [
     {
         key: 'onboarding',
         isNew: true,
-        // Provisional until the film is recorded (plan, task 6): its chapters.<id>.json replaces timing and chapters.
         film: {
             name: 'humetria-onboarding',
-            timing: { starts: [0, 7, 14, 21], duration: 28 },
+            timing: { starts: [0, 5.83, 9.83, 14.97], duration: 23.63 },
             chapters: ['Expediente', 'Documentos', 'Revisión', 'Contrato'],
             description:
-                'Se abre el expediente de la persona nueva, ella sube sus documentos desde su celular, RH acepta o rechaza cada uno con su motivo y arma el contrato del artículo 25, que la persona lee y acusa con su llave.',
+                'Cuando alguien entra se abre su expediente con los documentos que pide la empresa; la persona sube cada uno desde su portal, Recursos Humanos lo acepta o lo regresa con su motivo, y el contrato del artículo 25 se arma con la oferta aceptada, listo para imprimir y firmar en papel.',
         },
         name: 'Ingreso de personal',
         hint: 'Expediente y contrato de quien entra',

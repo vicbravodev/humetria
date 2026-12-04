@@ -126,7 +126,7 @@ it('shows each tool as a narrated film with chapters, and a chapter jumps to the
     'org chart' => ['organigrama', 'humetria-org-chart', 11.67, 17.33],
     'engagement' => ['clima-laboral', 'humetria-engagement', 14.37, 21.57],
     'recruitment' => ['reclutamiento-y-seleccion', 'humetria-recruitment', 14, 18.93],
-    'onboarding' => ['ingreso-de-personal', 'humetria-onboarding', 14, 21],
+    'onboarding' => ['ingreso-de-personal', 'humetria-onboarding', 9.83, 14.97],
     'expenses' => ['gastos-y-viaticos', 'humetria-expenses', 14, 21],
     'surveys' => ['encuestas', 'humetria-surveys', 14, 21],
 ]);
