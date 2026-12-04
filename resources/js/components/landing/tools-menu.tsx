@@ -20,9 +20,22 @@ export default function ToolsMenu({
     triggerClassName,
 }: Props) {
     const [open, setOpen] = useState(false);
+    // How far the screen's center is from the trigger's: the four families open centered on the screen, not on
+    // «Herramientas», which sits left of center and would push a wide panel past the left edge.
+    const [shift, setShift] = useState(0);
     const root = useRef<HTMLDivElement>(null);
     const close = useCallback(() => setOpen(false), []);
     useDismiss(open, root, close);
+    const toggle = () => {
+        const box = root.current?.getBoundingClientRect();
+        if (box !== undefined) {
+            setShift(
+                document.documentElement.clientWidth / 2 -
+                    (box.left + box.width / 2),
+            );
+        }
+        setOpen(!open);
+    };
 
     return (
         <div ref={root} className={cn('relative', className)}>
@@ -31,7 +44,7 @@ export default function ToolsMenu({
                     type="button"
                     aria-expanded={open}
                     aria-controls="tools-menu"
-                    onClick={() => setOpen(!open)}
+                    onClick={toggle}
                     data-test="tools-menu"
                     className={cn(
                         'gap-1.5',
@@ -68,6 +81,7 @@ export default function ToolsMenu({
                     <ToolsMenuPanel
                         key="panel"
                         floating={variant === 'bar'}
+                        shift={shift}
                         onPick={close}
                     />
                 )}

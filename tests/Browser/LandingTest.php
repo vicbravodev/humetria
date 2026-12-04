@@ -493,6 +493,13 @@ it('reaches the blog and the roadmap from the phone menu, with room to tap them'
         ->assertScript("() => document.querySelector('#tools-menu [data-test=\"menu-blog\"]').getBoundingClientRect().height >= 44");
 });
 
+it('opens the four families of the tools menu whole inside the screen, from 1,024 px up', function (int $width): void {
+    resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), $width, 900)
+        ->click('@tools-menu')
+        ->assertVisible('#tools-menu')
+        ->assertScript('() => new Promise((resolve) => setTimeout(() => { const box = document.getElementById("tools-menu").getBoundingClientRect(); resolve(box.left >= 0 && box.right <= document.documentElement.clientWidth); }, 400))', true);
+})->with([1024, 1350, 2000]);
+
 it('the tools menu reaches all thirteen tools and the guide on a phone', function (): void {
     $page = resizeTo(visit('/', ['reducedMotion' => 'reduce'])->assertNoJavaScriptErrors(), 320, 640);
 

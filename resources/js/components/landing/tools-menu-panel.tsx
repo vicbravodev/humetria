@@ -23,12 +23,14 @@ const PAGES = PUBLIC_LINKS.flatMap((link) => link.items ?? []).filter(
 type Props = {
     /** Under the header word (`true`) or over the page on a phone. */
     floating: boolean;
+    /** Floating only: how far right of the trigger's center the panel's center goes (the screen's center). */
+    shift: number;
     /** Closes the menu when a link of this very page is chosen. */
     onPick: () => void;
 };
 
 /** The tools by family, each to its own page, the section that shows them all and the guide. */
-export default function ToolsMenuPanel({ floating, onPick }: Props) {
+export default function ToolsMenuPanel({ floating, shift, onPick }: Props) {
     return (
         <m.nav
             id="tools-menu"
@@ -42,6 +44,7 @@ export default function ToolsMenuPanel({ floating, onPick }: Props) {
                 transition: { duration: 0.15 },
             }}
             transition={{ duration: 0.22, ease: EASE_OUT }}
+            style={{ marginLeft: floating ? shift : 0 }}
             className={cn(
                 'z-20 grid origin-top gap-5 rounded-3xl border bg-card p-5 text-left shadow-raised',
                 floating
