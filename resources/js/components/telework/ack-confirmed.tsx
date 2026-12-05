@@ -1,3 +1,4 @@
+import FolioText from '@/components/humetria/folio-text';
 import ActaLink from '@/components/telework/acta-link';
 import { Badge } from '@/components/ui/badge';
 import { describeDate } from '@/lib/calendar-date';
@@ -21,7 +22,11 @@ export default function AckConfirmed({
         <div className="flex max-w-[60%] shrink-0 flex-col items-end gap-0.5 text-right">
             <Badge variant="success">Confirmó</Badge>
             <span className="text-caption text-muted-foreground">
-                {[label, day].filter((part) => part !== null).join(' · ')}
+                <FolioText
+                    text={[label, day]
+                        .filter((part) => part !== null)
+                        .join(' · ')}
+                />
                 {actaUrl !== null && (
                     <>
                         {' · '}

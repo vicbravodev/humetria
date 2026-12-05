@@ -6,7 +6,7 @@ export default function ActaLink({ url }: { url: string | null }) {
 
     return (
         <a
-            className="touch-hit rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="touch-hit rounded-sm whitespace-nowrap text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             href={url}
             target="_blank"
             rel="noreferrer"

@@ -1,3 +1,4 @@
+import FolioText from '@/components/humetria/folio-text';
 import type { ReactNode } from 'react';
 import { countOf } from '@/lib/plural';
 import type { StatementSheetData } from '@/types';
@@ -59,10 +60,14 @@ export default function StatementSheet({
             )}
             <div className="mt-6 grid gap-1 border-t pt-3 sm:w-80">
                 <p className="text-sm text-muted-foreground">
-                    {signedLine ??
-                        (sheet.acknowledgedOn === null
-                            ? 'Nombre y firma de quien recibe'
-                            : `Recibida por ${sheet.name} el ${sheet.acknowledgedOn}`)}
+                    <FolioText
+                        text={
+                            signedLine ??
+                            (sheet.acknowledgedOn === null
+                                ? 'Nombre y firma de quien recibe'
+                                : `Recibida por ${sheet.name} el ${sheet.acknowledgedOn}`)
+                        }
+                    />
                 </p>
             </div>
         </article>

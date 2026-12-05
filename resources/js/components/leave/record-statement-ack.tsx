@@ -1,3 +1,4 @@
+import FolioText from '@/components/humetria/folio-text';
 import { Badge } from '@/components/ui/badge';
 import { dateSpan } from '@/lib/leave/format';
 
@@ -23,14 +24,16 @@ export default function RecordStatementAck({
         <div className="flex max-w-[60%] shrink-0 flex-col items-end gap-0.5 text-right">
             <Badge variant="success">Recibida</Badge>
             <span className="text-caption text-muted-foreground">
-                {[dateSpan(acknowledgedOn, acknowledgedOn), ackLabel]
-                    .filter((part) => part !== null)
-                    .join(' · ')}
+                <FolioText
+                    text={[dateSpan(acknowledgedOn, acknowledgedOn), ackLabel]
+                        .filter((part) => part !== null)
+                        .join(' · ')}
+                />
                 {actaUrl !== null && (
                     <>
                         {' · '}
                         <a
-                            className="touch-hit rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            className="touch-hit rounded-sm whitespace-nowrap text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             href={actaUrl}
                             target="_blank"
                             rel="noreferrer"
