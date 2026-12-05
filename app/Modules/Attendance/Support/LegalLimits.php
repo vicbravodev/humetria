@@ -41,6 +41,12 @@ final class LegalLimits
         return self::WEEKLY_OVERTIME_HOURS[self::reformYear($year)] * 60;
     }
 
+    /** The same cap in whole hours: the most a company's internal cap may be (criterio 2.3). */
+    public static function weeklyOvertimeCapHours(int $year): int
+    {
+        return self::WEEKLY_OVERTIME_HOURS[self::reformYear($year)];
+    }
+
     /**
      * The year whose limits a week takes (criterio 2.1): its Sunday's. A week that crosses the 1st of January takes the new
      * year's, the lower ordinary maximum, as the reading most favourable to the person (art. 18).

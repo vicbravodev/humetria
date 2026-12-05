@@ -30,7 +30,7 @@ final class PolicyRequest extends FormRequest
      */
     public function rules(Timezones $timezones): array
     {
-        $legalCap = intdiv(LegalLimits::weeklyOvertimeCapMinutes(CarbonImmutable::now($timezones->forTenant())->year), 60);
+        $legalCap = LegalLimits::weeklyOvertimeCapHours(CarbonImmutable::now($timezones->forTenant())->year);
 
         return [
             // Rule::in, not Rule::enum: the enum rule ignores the custom message of lang/es/validation.php.
