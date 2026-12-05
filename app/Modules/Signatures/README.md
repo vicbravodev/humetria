@@ -35,7 +35,7 @@ vigente.
   cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`.
 - `beginWithAccountKey`: lo mismo para una cuenta (la Comisión, quien declara) con una de sus llaves de acceso (laravel/passkeys,
   vía Fortify, `Support\AccountKeys`): el reto es la huella y solo se permiten las llaves de esa cuenta. `null` si la cuenta no
-  tiene llave: la contraseña no basta. El acta copia la llave pública y el *user handle* (un HMAC binario, guardado en base64url),
+  tiene llave: la contraseña no basta. El acta copia la llave pública y el _user handle_ (un HMAC binario, guardado en base64url),
   porque la fila `passkeys` se borra con la cuenta.
 - `signWithBadge`, en la tableta: el PIN ya lo verificó la tableta, así que no hay reto; el gafete debe seguir en uso y ser de esa
   persona (`WorkerBadges::stillValid`), si no (o con un id que no es UUID) es `unverified` y no se escribe nada; el trazo es obligatorio y el documento debe
@@ -47,6 +47,21 @@ vigente.
 - `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con
   llave, la respuesta guardada contra la copia de la llave pública, en el `rp_id` y el origen guardados; nunca pregunta si la llave
   sigue viva ni cuál es el dominio de hoy.
+
+## Las páginas (`Support\SignPages`, `Support\ActaPrint`)
+
+- Panel: `tenant.signatures.show|options|store` en `admin/{tenant}/sign/{kind}/{reference}`. Cualquier miembro (sin permiso del
+  catálogo, `RoutePermissions::EXEMPT`): el módulo dueño decide en `find` a quién se lo pide. Nunca al suplantar
+  (`ForbidWhileImpersonating`, 404). Sin llave en la cuenta, `options` responde 409 `no_key` y la página manda a Seguridad.
+- El `kind` lo reclama un solo `SignableSource` (dos que lo reclaman son `LogicException`; ninguno, 404). `options` empieza la
+  firma y guarda en la sesión qué pendiente es de qué documento y firmante; `store` solo completa ese (si no, 404). Respuesta:
+  `{redirect}` firmado, 409 `changed`, 422 `unverified`; cada rechazo escribe `signatures.refused`.
+- Firmado, `show` muestra el acta recién hecha (o la última de ese documento y firmante) con su enlace a imprimir.
+- El acta imprimible: `tenant.signatures.print` (quien firmó, o quien tiene la habilidad de la fuente) y
+  `signatures.portal.print` (solo las actas de la persona). Va a la bitácora (`signatures.printed`); si el texto ya no se
+  descifra lo dice, nunca imprime un bloque vacío.
+- El lienzo (`components/humetria/signature-pad.tsx`) solo manda coordenadas en una caja de 1000×400 (`lib/signature-stroke.ts`),
+  nunca una imagen; «No puedo trazar» firma solo con la llave. Ninguna página de firmas se graba (`UNRECORDED`).
 
 ## Lo que otros módulos leen (`Contracts\SignatureRecords`)
 
