@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $requested_at
  * @property CarbonImmutable|null $acknowledged_at
  * @property string|null $ip
+ * @property string|null $signature_id the acta the person or the member signed; null for a confirmation without a signature or on paper
  * @property string|null $note
  * @property int|null $recorded_by
  * @property CarbonImmutable $created_at

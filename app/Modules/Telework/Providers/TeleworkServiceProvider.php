@@ -24,6 +24,7 @@ use App\Modules\Telework\Support\CommitteeGate;
 use App\Modules\Telework\Support\CompanyTeleworkApplicability;
 use App\Modules\Telework\Support\CompanyTeleworkRoute;
 use App\Modules\Telework\Support\CompanyTeleworkStanding;
+use App\Modules\Telework\Support\DocumentSignableSource;
 use App\Modules\Telework\Support\TeleworkPendingWork;
 use App\Modules\Telework\Support\TeleworkWorkerSection;
 use Illuminate\Support\Facades\Event;
@@ -43,7 +44,7 @@ final class TeleworkServiceProvider extends ServiceProvider
         $this->app->bind(TeleworkApplicability::class, CompanyTeleworkApplicability::class);
         $this->app->tag([TeleworkWorkerSection::class], 'worker.sections');
         $this->app->tag([TeleworkPendingWork::class], PendingWork::TAG);
-        $this->app->tag([CertificateSignableSource::class], SignableSource::TAG);
+        $this->app->tag([CertificateSignableSource::class, DocumentSignableSource::class], SignableSource::TAG);
     }
 
     public function boot(): void

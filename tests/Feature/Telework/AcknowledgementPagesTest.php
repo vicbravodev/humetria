@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PanelSigning;
 
 const QUERIES_DOCUMENTS = 19;
 const QUERIES_ACKNOWLEDGEMENTS = 22;
@@ -112,7 +113,9 @@ it('acknowledges in the panel as a Comisión member, once, and only what was ask
     $policy = published();
     $this->actingAs($cora);
 
-    $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasNoErrors()->assertRedirect(route('tenant.telework.documents.index', $this->tenant));
+    // The member signs it with the account's key (spec «Firma por documento» §7): confirming opens it to read and sign.
+    $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasNoErrors()->assertRedirect(PanelSigning::urls($this->tenant->slug, 'telework.document', $document->id)['show']);
+    PanelSigning::sign($cora, $this->tenant->slug, 'telework.document', $document->id)->assertOk();
     $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasErrors('document');
     $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $policy->id]))->assertNotFound();
 
@@ -242,6 +245,7 @@ it('seats a Comisión member after publication, who then confirms in the panel a
     expect(resolve(AckProgress::class)->of($document))->toBe(['acknowledged' => 1, 'expected' => 2]);
     Queue::assertPushed(App\Modules\Telework\Jobs\SendPortalReminder::class, fn ($job): bool => $job->userId === $cora->id);
     $this->actingAs($cora)->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasNoErrors();
+    PanelSigning::sign($cora, $this->tenant->slug, 'telework.document', $document->id)->assertOk();
     expect(resolve(AckProgress::class)->of($document))->toBe(['acknowledged' => 2, 'expected' => 2]);
 });
 
@@ -517,8 +521,9 @@ it('confirms in a toast what was recorded', function (): void {
         ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Se registró 1 acuse.']]);
     $this->actingAs($this->hr)->post($url, ['employee_ids' => [$bea->id, $cleo->id], 'date' => '2026-05-10', 'note' => 'Hoja'])
         ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Se registraron 2 acuses.']]);
+    // A member's confirmation is signed with the account's key (spec «Firma por documento» §7): its page says it, not a toast.
     $this->actingAs($cora)->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $risk->id]))
-        ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Listo, quedó tu confirmación.']]);
+        ->assertRedirect(PanelSigning::urls($this->tenant->slug, 'telework.document', $risk->id)['show']);
 });
 
 it('answers 404 for paper acknowledgements of every pending person of a document that does not exist', function (): void {

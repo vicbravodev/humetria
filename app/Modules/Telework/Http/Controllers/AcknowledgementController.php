@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
-use App\Modules\Telework\Actions\Acknowledge;
+use App\Modules\Signatures\Data\Signer;
 use App\Modules\Telework\Actions\RecordManualAcknowledgements;
 use App\Modules\Telework\Http\Requests\ManualAcknowledgementsRequest;
 use App\Modules\Telework\Models\Acknowledgement;
@@ -16,6 +16,7 @@ use App\Modules\Telework\Models\TeleworkDocument;
 use App\Modules\Telework\Support\AckAudience;
 use App\Modules\Telework\Support\AckAudienceIds;
 use App\Modules\Telework\Support\AckProgress;
+use App\Modules\Telework\Support\DocumentSignableSource;
 use App\Modules\Telework\Support\VisibleCenters;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\WorkCenters;
@@ -25,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use LogicException;
@@ -95,15 +97,24 @@ final class AcknowledgementController extends Controller
         ]);
     }
 
-    public function acknowledge(Request $request, mixed $tenant, string $document, Acknowledge $acknowledge): RedirectResponse
+    /**
+     * A Comisión member confirms a document by signing it with the account's key (spec «Firma por documento» §7): this sends
+     * them to read and sign it. One already confirmed says so; one not asked of them, or no longer theirs to confirm, is a 404.
+     */
+    public function acknowledge(Request $request, mixed $tenant, string $document, DocumentSignableSource $source): RedirectResponse
     {
         Gate::authorize('view-telework');
         abort_if($request->user() === null || ! Str::isUuid($document), 404);
+        $userId = $request->user()->id;
+        $asked = Acknowledgement::query()->where('document_id', $document)->where('user_id', $userId)->firstOrFail();
 
-        $acknowledge->inPanel($request->user()->id, $document, $request->ip());
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Listo, quedó tu confirmación.']);
+        if ($asked->acknowledged_at !== null) {
+            throw ValidationException::withMessages(['document' => 'Ya confirmaste este documento.']);
+        }
 
-        return redirect()->route('tenant.telework.documents.index', $tenant);
+        abort_if($source->find(DocumentSignableSource::KIND, $document, Signer::account($userId)) === null, 404);
+
+        return redirect()->route('tenant.signatures.show', ['tenant' => $tenant, 'kind' => DocumentSignableSource::KIND, 'reference' => $document]);
     }
 
     public function store(ManualAcknowledgementsRequest $request, mixed $tenant, string $document, RecordManualAcknowledgements $record): RedirectResponse

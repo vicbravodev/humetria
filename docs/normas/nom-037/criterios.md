@@ -397,6 +397,13 @@ teletrabajan) y registra quién confirmó haberla recibido y leído, con fecha.
 10.3, 5.2]. «la deben conocer todos los trabajadores del centro de trabajo (incluidas las personas trabajadoras bajo
 la modalidad de teletrabajo)» [DOF, 10.3, obs. a 5.2].
 
+**Cómo se firma el acuse de un documento** (diseño «Firma por documento», §7). **Nuestro:** la persona con llave de acceso
+firma que leyó cada versión (la política, la información de riesgos del C-23 y los otros documentos del C-21) con trazo y
+su llave, desde su teléfono o en la tableta de su centro; el integrante de la Comisión firma en el panel con su llave, nunca
+en la tableta. Un PDF se firma por la huella SHA-256 de su archivo, que nunca se reemplaza ni se borra; un texto escrito con
+preguntas, por sus secciones. Sin llave, la persona sigue confirmando sin firma (fecha, hora e IP) y se le invita a firmar.
+El expediente del centro cuenta los acuses por nivel (con su llave, en la tableta, sin firma, en papel), nunca quién.
+
 ### C-21. Los otros documentos que pide la norma · Norma
 
 **Qué hacemos.** El expediente tiene un lugar, con su lista de contenido mínimo, para cada documento:

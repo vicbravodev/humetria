@@ -70,6 +70,7 @@ final readonly class Dossier
         private AckProgress $acknowledgements,
         private TrainingDue $training,
         private Members $members,
+        private DossierSignatures $signatures,
     ) {}
 
     /**
@@ -85,6 +86,7 @@ final readonly class Dossier
         // The foreign key guarantees the employee of every period.
         $nameOf = fn (Teleworker $person): string => $names[$person->employee_id]->name;
         $evidence = $this->evidence($tenant, $profile->id);
+        [$documents, $given] = $this->documents($tenant, $profile->id);
 
         return [
             'workCenterId' => $profile->id,
@@ -106,13 +108,14 @@ final readonly class Dossier
             'roster' => $this->roster($people, $names, $personal),
             'workplaces' => $this->workplaces($people, $nameOf),
             'checklist' => $this->checklist($profile->id),
-            'documents' => $this->documents($tenant, $profile->id),
+            'documents' => $documents,
             'equipment' => $this->equipment($people, $nameOf),
             'trainings' => $this->trainings($profile->id, $now),
             'overdue' => $this->overdue($people, $nameOf, $now),
             'notices' => $this->notices($profile->id),
             'committee' => $this->committee($tenant, $profile->id),
             'evidence' => $evidence,
+            'signatures' => $this->signatures->of($given),
         ];
     }
 
@@ -240,16 +243,17 @@ final readonly class Dossier
     }
 
     /**
-     * The version in force of each document with the incisos it covers and, for the ones people confirm, how many did.
+     * The version in force of each document with the incisos it covers and, for the ones people confirm, how many did; and
+     * those confirmations, to count how they were signed.
      *
-     * @return list<array<string, mixed>>
+     * @return array{list<array<string, mixed>>, list<\App\Modules\Telework\Models\Acknowledgement>}
      */
     private function documents(mixed $tenant, string $workCenterId): array
     {
         $documents = TeleworkDocument::query()->inForce()->where('work_center_id', $workCenterId)->orderBy('kind')->get();
-        $progress = $this->acknowledgements->forDocuments(array_values($documents->filter(fn (TeleworkDocument $document): bool => $document->kind->needsAcknowledgement())->all())); // @pest-mutate-ignore: UnwrapArrayValues
+        ['progress' => $progress, 'given' => $given] = $this->acknowledgements->withGiven(array_values($documents->filter(fn (TeleworkDocument $document): bool => $document->kind->needsAcknowledgement())->all())); // @pest-mutate-ignore: UnwrapArrayValues
 
-        return array_values($documents->map(fn (TeleworkDocument $document): array => [ // @pest-mutate-ignore: UnwrapArrayValues
+        return [array_values($documents->map(fn (TeleworkDocument $document): array => [ // @pest-mutate-ignore: UnwrapArrayValues
             'numeral' => $document->kind->numeral(),
             'kind' => $document->kind->label(),
             'version' => $document->version,
@@ -258,7 +262,7 @@ final readonly class Dossier
             'missingItems' => array_values(array_map(fn (string $item): string => "{$item}) ".($document->kind->items()[$item] ?? ''), array_diff($document->kind->coverableItems(), $document->covered_items))),
             'acknowledgements' => $document->kind->needsAcknowledgement() ? ($progress[$document->id] ?? null) : null,
             'href' => route('tenant.telework.documents.file', [$tenant, $document->id]),
-        ])->all());
+        ])->all()), $given];
     }
 
     /**
