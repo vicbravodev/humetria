@@ -26,7 +26,7 @@ export default function TabletHeader({
                 </div>
                 <p className="text-lg text-muted-foreground">{center}</p>
             </div>
-            <div className="flex flex-col items-end">
+            <div className="ml-auto flex flex-col items-end text-right">
                 <p className="text-4xl font-semibold tabular-nums">{time}</p>
                 <p className="text-lg text-muted-foreground">
                     {dayTitle(date)} · {timezoneLabel}

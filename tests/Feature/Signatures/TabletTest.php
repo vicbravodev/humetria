@@ -56,11 +56,21 @@ function signingScreen(WorkCenter $center, string $secret = SIGN_TABLET_SECRET, 
 }
 
 /** @param  array<string, mixed>  $body */
-function atSigningTablet(string $step, array $body = [], ?string $secret = SIGN_TABLET_SECRET): TestResponse
+function atSigningTablet(string $step, array $body = [], ?string $secret = SIGN_TABLET_SECRET, string $slug = 'acme'): TestResponse
 {
     $test = test()->withCredentials();
 
-    return ($secret === null ? $test : $test->withCookie('attendance_kiosk', $secret))->postJson("/a/acme/sign/{$step}", $body);
+    return ($secret === null ? $test : $test->withCookie('attendance_kiosk', $secret))->postJson("/a/{$slug}/sign/{$step}", $body);
+}
+
+/** Another company, Beta, with its own paired screen and a person with a badge: what Acme's tablet must never take. */
+function betaSigningTablet(): void
+{
+    $beta = Tenant::factory()->create(['slug' => 'beta', 'trade_name' => 'Beta']);
+    $center = WorkCenter::factory()->for($beta)->create();
+    $person = EmployeeFactory::new()->create(['tenant_id' => $beta->id, 'work_center_id' => $center->id]);
+    WorkerBadge::factory()->withCode('B3T4B3T4B3T4')->withPin('246810')->create(['tenant_id' => $beta->id, 'employee_id' => $person->id]);
+    signingScreen($center, 'the-secret-of-the-screen-of-beta-0123456789');
 }
 
 /** Ana identified at the tablet: the ticket of her next step. */
@@ -104,6 +114,7 @@ describe('the screen', function (): void {
         config(['signatures.tablet_idle_seconds' => 45]);
 
         test()->withCookie('attendance_kiosk', SIGN_TABLET_SECRET)->get('/a/acme/sign')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertInertia(fn (Assert $page) => $page->component('signatures/tablet')
                 ->where('company', 'Acme')
                 ->where('center', 'Planta Norte')
@@ -114,9 +125,20 @@ describe('the screen', function (): void {
                 ->missing('ticket'));
     });
 
-    it('closes by itself after 60 s by default', function (): void {
+    it('closes by itself after 60 s by default, and lets a document be read for 10 minutes', function (): void {
         expect(config('signatures.tablet_idle_seconds'))->toBe(60)
+            ->and(config('signatures.tablet_reading_seconds'))->toBe(600)
             ->and(config('signatures.pending_seconds'))->toBe(60);
+    });
+
+    it('a screen of another company is a 404 at this one', function (): void {
+        betaSigningTablet();
+        $beta = 'the-secret-of-the-screen-of-beta-0123456789';
+
+        test()->withCookie('attendance_kiosk', $beta)->get('/a/acme/sign')->assertNotFound();
+        atSigningTablet('identify', ['badge' => 'B3T4B3T4B3T4', 'pin' => '246810'], $beta)->assertNotFound();
+        atSigningTablet('open', [], $beta)->assertNotFound();
+        atSigningTablet('sign', [], $beta)->assertNotFound();
     });
 });
 
@@ -159,6 +181,21 @@ describe('identifying', function (): void {
         'five numbers' => [['badge' => SIGN_TABLET_BADGE, 'pin' => '48291'], 'pin'],
     ]);
 
+    it('never takes the badge of another company', function (): void {
+        betaSigningTablet();
+
+        atSigningTablet('identify', ['badge' => 'B3T4B3T4B3T4', 'pin' => '246810'])->assertStatus(422)->assertExactJson(['reason' => 'not_recognized']);
+    });
+
+    it('wrong PINs here lock the badge everywhere, and then the right one lists nothing', function (): void {
+        foreach (range(1, 5) as $try) {
+            atSigningTablet('identify', ['badge' => SIGN_TABLET_BADGE, 'pin' => '111111'])->assertStatus(422);
+        }
+
+        expect($this->badge->refresh()->locked_until)->not->toBeNull();
+        atSigningTablet('identify', ['badge' => SIGN_TABLET_BADGE, 'pin' => SIGN_TABLET_PIN])->assertStatus(422)->assertExactJson(['reason' => 'not_recognized']);
+    });
+
     it('takes two modules handing out one kind for a wiring error', function (): void {
         app()->instance('second-source', new FakeSignableSource);
         app()->tag(['second-source'], SignableSource::TAG);
@@ -190,11 +227,34 @@ describe('opening', function (): void {
         'no longer asked' => ['policy-1', fn (object $test) => $test->source->askedOf = EmployeeFactory::new()->create(['tenant_id' => $test->tenant->id])->id, []],
     ]);
 
-    it('a ticket older than 60 s starts over', function (): void {
+    it('a ticket lives 10 minutes: at 600 s it still opens', function (): void {
         $ticket = signingIdentified();
-        $this->travel(61)->seconds();
+        $this->travel(600)->seconds();
+
+        atSigningTablet('open', ['ticket' => $ticket, 'kind' => FakeSignableSource::KIND, 'reference' => 'policy-1'])->assertOk();
+    });
+
+    it('a ticket older than 600 s starts over', function (): void {
+        $ticket = signingIdentified();
+        $this->travel(601)->seconds();
 
         atSigningTablet('open', ['ticket' => $ticket, 'kind' => FakeSignableSource::KIND, 'reference' => 'policy-1'])->assertStatus(422)->assertExactJson(['reason' => 'start_over']);
+    });
+
+    it('a ticket of a screen of another company starts over here', function (): void {
+        betaSigningTablet();
+        $ticket = TabletTicket::issue(KioskDevice::query()->withoutGlobalScopes()->where('token_hash', KioskDevice::hashToken('the-secret-of-the-screen-of-beta-0123456789'))->sole()->id, $this->badge->id);
+
+        atSigningTablet('open', ['ticket' => $ticket, 'kind' => FakeSignableSource::KIND, 'reference' => 'policy-1'])->assertStatus(422)->assertExactJson(['reason' => 'start_over']);
+    });
+
+    it('names each field in Spanish when it is missing', function (): void {
+        atSigningTablet('open', [])->assertUnprocessable()->assertJsonValidationErrors([
+            'ticket' => 'El campo boleto es obligatorio.',
+            'kind' => 'El campo tipo de documento es obligatorio.',
+            'reference' => 'El campo referencia del documento es obligatorio.',
+        ]);
+        atSigningTablet('identify', [])->assertUnprocessable()->assertJsonValidationErrors(['badge' => 'El campo gafete es obligatorio.']);
     });
 
     it('a ticket is spent once', function (): void {
@@ -306,9 +366,28 @@ describe('signing', function (): void {
         expect(Signature::query()->count())->toBe(0);
     });
 
-    it('a ticket older than 60 s starts over at the last step', function (): void {
+    it('a document can be read for 10 minutes before signing', function (): void {
         $ticket = signingOpened();
-        $this->travel(61)->seconds();
+        $this->travel(600)->seconds();
+
+        signingSigned($ticket)->assertOk();
+    });
+
+    it('wrong PINs at the last step lock the badge, and then the right one signs nothing', function (): void {
+        $ticket = signingOpened();
+        foreach (range(1, 5) as $try) {
+            $ticket = signingSigned($ticket, ['pin' => '111111'])->assertStatus(422)->json('ticket');
+        }
+
+        expect($this->badge->refresh()->locked_until)->not->toBeNull();
+        signingSigned($ticket)->assertStatus(422);
+        expect(Signature::query()->count())->toBe(0)
+            ->and($this->source->acknowledged)->toBe([]);
+    });
+
+    it('a ticket older than 600 s starts over at the last step', function (): void {
+        $ticket = signingOpened();
+        $this->travel(601)->seconds();
 
         signingSigned($ticket)->assertStatus(422)->assertExactJson(['reason' => 'start_over']);
         expect(Signature::query()->count())->toBe(0);

@@ -405,6 +405,8 @@ return [
         'keys.auth' => 'llave de avisos',
         'credential' => 'llave de acceso',
         'ticket' => 'boleto',
+        'badge' => 'gafete',
+        'reference' => 'referencia',
         'queue.count' => 'marcas en cola',
         'queue.oldest_age_minutes' => 'antigüedad de la cola',
         'public_key' => 'llave del teléfono',

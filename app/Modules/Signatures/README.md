@@ -84,7 +84,8 @@ vigente.
   pantalla, por dirección y por gafete escrito.
 - `identify`: gafete + PIN (`WorkerBadges::verify`); toda falla da `not_recognized` y nada de nadie. Solo entonces lista, de todas las
   fuentes (`SignPages::waitingFor`), los documentos `onTablet` y con trazo de esa persona (nunca contrato, equipo ni visitas).
-- Cada respuesta da un boleto de un solo uso, ligado a la pantalla y al gafete, que vive `signatures.tablet_idle_seconds` (60); uno
+- Cada respuesta da un boleto de un solo uso, ligado a la pantalla y al gafete, que vive `signatures.tablet_reading_seconds` (600, el
+  tiempo para leer un documento largo; la pantalla igual se cierra tras `signatures.tablet_idle_seconds`, 60, sin un toque); uno
   gastado, vencido, de otra pantalla o de un gafete que ya no vale da `start_over`. `open` entrega el texto y un boleto ligado
   además a **lo que se mostró** (tipo, referencia y huella de título, texto y archivo). `sign` solo acepta ese boleto, el trazo
   (obligatorio) y el PIN del mismo gafete otra vez (otro, `not_recognized` con un boleto nuevo para reintentar); si el documento
