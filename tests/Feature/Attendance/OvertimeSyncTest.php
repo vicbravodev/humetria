@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Support\LegalLimits;
+use App\Modules\Attendance\Support\OvertimeStates;
 use App\Modules\Attendance\Support\OvertimeWeeks;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\WeekPeriod;
@@ -13,13 +15,14 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 
 /*
  * The days with overtime of criterio 2.10: counted live as 2.9 counts them (OvertimeWeeks), kept in a table that follows
  * the marks (SyncOvertimeDays), with RH's decisions applied only while their minutes are the day's (OvertimeStates).
  */
-mutates(OvertimeWeeks::class);
+mutates(OvertimeWeeks::class, OvertimeStates::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the week of 2 November is over, the one of the 9th is not.
@@ -130,3 +133,56 @@ it('reads in a fixed number of queries, for one person or thirty', function (int
 
     expect(OvertimeWeeks::of($ids, CarbonImmutable::parse('2026-10-19'), CarbonImmutable::parse('2026-11-11')))->toHaveCount($people);
 })->with([1, 30]);
+
+/** RH decided the day `$date` of `$person` at `$minutes`. */
+function overtimeDecided(Employee $person, string $date, int $minutes, bool $authorized = true, string $reason = 'Cierre de inventario del mes.'): void
+{
+    $factory = OvertimeDecisionFactory::new()->state(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'date' => $date, 'minutes' => $minutes, 'reason' => $reason]);
+    ($authorized ? $factory : $factory->notAuthorized())->createOne();
+}
+
+it('leaves pending a day RH has not decided', function (): void {
+    expect(OvertimeStates::of([$this->ana->id => ['2026-11-02' => 60]]))->toBe([
+        $this->ana->id => ['2026-11-02' => ['status' => OvertimeStatus::Pending, 'reason' => null, 'minutes' => 60]],
+    ]);
+});
+
+it('applies the last decision of a day while its minutes are the day\'s', function (): void {
+    overtimeDecided($this->ana, '2026-11-02', 60, false, 'No se pidió quedarse.');
+    overtimeDecided($this->ana, '2026-11-02', 60, true, 'Sí se pidió: cierre de mes.');
+    overtimeDecided($this->ana, '2026-11-03', 60);
+
+    expect(OvertimeStates::of([$this->ana->id => ['2026-11-02' => 60, '2026-11-03' => 90]]))->toBe([
+        $this->ana->id => [
+            '2026-11-02' => ['status' => OvertimeStatus::Authorized, 'reason' => 'Sí se pidió: cierre de mes.', 'minutes' => 60],
+            // Decided at an hour; it is an hour and a half now: back to pending.
+            '2026-11-03' => ['status' => OvertimeStatus::Pending, 'reason' => null, 'minutes' => 90],
+        ],
+    ]);
+});
+
+it('applies again the last decision of the minutes the day came back to', function (): void {
+    overtimeDecided($this->ana, '2026-11-02', 60, true, 'Cierre de mes.');
+    overtimeDecided($this->ana, '2026-11-02', 90, false, 'La media hora de más no se pidió.');
+
+    expect(OvertimeStates::of([$this->ana->id => ['2026-11-02' => 60]])[$this->ana->id]['2026-11-02'])
+        ->toBe(['status' => OvertimeStatus::Authorized, 'reason' => 'Cierre de mes.', 'minutes' => 60]);
+});
+
+it('orders two decisions of the same second by their sequence, never by their time or id', function (): void {
+    $this->freezeTime();
+    overtimeDecided($this->ana, '2026-11-02', 60, false, 'Primero: no.');
+    overtimeDecided($this->ana, '2026-11-02', 60, true, 'Después: sí.');
+
+    expect(OvertimeStates::of([$this->ana->id => ['2026-11-02' => 60]])[$this->ana->id]['2026-11-02']['reason'])->toBe('Después: sí.');
+});
+
+it('reads the decisions in one query, and none with no days', function (): void {
+    $luis = overtimePerson($this->plant);
+    overtimeDecided($luis, '2026-11-04', 120);
+
+    $this->expectsDatabaseQueryCount(1);
+
+    expect(OvertimeStates::of([]))->toBe([])
+        ->and(OvertimeStates::of([$this->ana->id => [], $luis->id => ['2026-11-04' => 120]])[$luis->id]['2026-11-04']['status'])->toBe(OvertimeStatus::Authorized);
+});
