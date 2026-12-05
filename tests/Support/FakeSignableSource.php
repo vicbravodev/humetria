@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Modules\Signatures\Contracts\SignableSource;
+use App\Modules\Signatures\Data\SignableDocument;
+use App\Modules\Signatures\Data\Signer;
+
+/**
+ * A module that hands documents to be signed, for the tests: one policy, asked of one person (or of anyone), whose text
+ * writes in the answer it is given. Each field can be bent to see the signature refuse a document that changed in between
+ * or a module that no longer takes the acknowledgement.
+ */
+final class FakeSignableSource implements SignableSource
+{
+    public const string KIND = 'test.policy';
+
+    public string $text = 'Recibí la política de prevención de riesgos psicosociales y la leí completa.';
+
+    public bool $withStroke = true;
+
+    /** What `signed` answers: false is a document no longer in force. */
+    public bool $accepts = true;
+
+    /** The only person the document is asked of; null for anyone. */
+    public ?string $askedOf = null;
+
+    /** @var list<array{string, string}> the reference and acta id of each acknowledgement recorded */
+    public array $acknowledged = [];
+
+    public function kinds(): array
+    {
+        return [self::KIND];
+    }
+
+    public function find(string $kind, string $reference, Signer $signer, array $answer = []): ?SignableDocument
+    {
+        if ($kind !== self::KIND || ($this->askedOf !== null && $signer->employeeId !== $this->askedOf)) {
+            return null;
+        }
+
+        $text = $answer === [] ? $this->text : $this->text."\nRespuesta: ".json_encode($answer, JSON_THROW_ON_ERROR);
+
+        return new SignableDocument(self::KIND, $reference, 'Política de prevención', $text, null, $this->withStroke, true, null, '/me', $answer);
+    }
+
+    public function signed(SignableDocument $document, Signer $signer, string $signatureId): bool
+    {
+        $this->acknowledged[] = [$document->reference, $signatureId];
+
+        return $this->accepts;
+    }
+
+    public function pendingFor(Signer $signer): array
+    {
+        return [];
+    }
+
+    public function pendingCount(): int
+    {
+        return 0;
+    }
+
+    public function ability(): string
+    {
+        return 'manage-disclosure';
+    }
+}

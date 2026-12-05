@@ -30,7 +30,8 @@ interface WorkerSignatures
 
     /**
      * The options for `navigator.credentials.get()` around `$challenge`, a challenge the caller built (the fingerprint of
-     * what is signed); like `options`, it lives 60 seconds, is tied to `$context` and is accepted once.
+     * what is signed); like `options`, it lives 60 seconds, is tied to `$context` and is accepted once. The challenge must
+     * carry a fresh nonce: once its single-use entry expires, a repeated challenge could be answered by an old signature.
      *
      * @param  string  $challenge  the 32 raw bytes of the SHA-256 (never hex)
      * @return array<mixed>
