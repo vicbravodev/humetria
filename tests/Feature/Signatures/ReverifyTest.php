@@ -17,6 +17,7 @@ use Database\Factories\Organization\EmployeeFactory;
 use Database\Factories\Signatures\SignatureFactory;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\FakeSignableSource;
 use Tests\Support\SoftAuthenticator;
 
@@ -146,4 +147,17 @@ it('a badge acta verifies its hash only', function (): void {
     $badge->setRawAttributes([...$badge->getAttributes(), 'manifest_sha256' => str_repeat('0', 64)], true);
 
     expect(StoredAssertion::holds($badge))->toBeFalse();
+});
+
+it('does not verify a person\'s acta signed by another person\'s key', function (): void {
+    $signature = ($this->signature)();
+    $bruno = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $brunosPhone = new SoftAuthenticator;
+    $keys = resolve(WorkerKeys::class);
+    $key = $keys->verifyRegistration($bruno->id, $brunosPhone->create($keys->registrationOptions($bruno->id, 'Bruno')));
+    // Bruno's key, with his own user handle, over the manifest that names Ana: every signature check passes but whose key it is.
+    $answer = $brunosPhone->get(['challenge' => Base64UrlSafe::encodeUnpadded(hex2bin($signature->manifest_sha256))], $bruno->id);
+    $signature->setRawAttributes([...$signature->getAttributes(), 'assertion' => json_encode($answer), 'key_credential_id' => $key?->credentialId, 'key_public_key' => $key?->publicKey, 'key_user_handle' => $bruno->id], true);
+
+    expect(StoredAssertion::holds($signature))->toBeFalse();
 });
