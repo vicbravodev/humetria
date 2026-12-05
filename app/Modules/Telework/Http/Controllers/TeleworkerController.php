@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
+use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Telework\Actions\AddWorkplace;
 use App\Modules\Telework\Actions\RegisterAspirant;
 use App\Modules\Telework\Actions\RetireWorkplace;
@@ -24,6 +25,7 @@ use App\Modules\Telework\Models\Workplace;
 use App\Modules\Telework\Models\WorkplaceReview;
 use App\Modules\Telework\Support\WorkplaceAddress;
 use App\Modules\Telework\Support\WorkplaceStanding;
+use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
@@ -41,7 +43,7 @@ use LogicException;
  */
 final class TeleworkerController extends Controller
 {
-    public function __construct(private readonly WorkCenters $workCenters, private readonly Roster $roster, private readonly WorkplaceAddress $address, private readonly WorkplaceStanding $standing) {}
+    public function __construct(private readonly WorkCenters $workCenters, private readonly Roster $roster, private readonly WorkplaceAddress $address, private readonly WorkplaceStanding $standing, private readonly SignatureRecords $records, private readonly Companies $companies) {}
 
     public function create(mixed $tenant, string $workCenter): Response
     {
@@ -167,19 +169,25 @@ final class TeleworkerController extends Controller
      */
     private function equipment(Teleworker $teleworker, string $zone): array
     {
+        $items = EquipmentItem::query()->where('teleworker_id', $teleworker->id)->orderBy('delivered_on')->orderBy('created_at')->orderBy('id')->get();
+        // The actas of the signed answers at once: their level and folio, and where whoever manages telework prints them.
+        $ids = array_values(array_filter($items->pluck('signature_id')->all(), is_string(...)));
+        $actas = $ids === [] ? [] : $this->records->summaries($ids);
+        $slug = $this->companies->current()->slug;
+
         // A fresh get() is already a list, here and in notices().
-        return array_values(EquipmentItem::query() // @pest-mutate-ignore: UnwrapArrayValues
-            ->where('teleworker_id', $teleworker->id)->orderBy('delivered_on')->orderBy('created_at')->orderBy('id')->get()
-            ->map(fn (EquipmentItem $item): array => [
-                'id' => $item->id,
-                'kind' => $item->kind->label(),
-                'description' => $item->description,
-                'deliveredOn' => $item->delivered_on->toDateString(),
-                'status' => $item->status->value,
-                'statusLabel' => $item->status->label(),
-                'refusalReason' => $item->refusal_reason,
-                'respondedOn' => $item->responded_at?->setTimezone($zone)->toDateString(),
-            ])->all());
+        return array_values($items->map(fn (EquipmentItem $item): array => [ // @pest-mutate-ignore: UnwrapArrayValues
+            'id' => $item->id,
+            'kind' => $item->kind->label(),
+            'description' => $item->description,
+            'deliveredOn' => $item->delivered_on->toDateString(),
+            'status' => $item->status->value,
+            'statusLabel' => $item->status->label(),
+            'refusalReason' => $item->refusal_reason,
+            'respondedOn' => $item->responded_at?->setTimezone($zone)->toDateString(),
+            'acta' => ($acta = $actas[$item->signature_id ?? ''] ?? null) === null ? null
+                : ['label' => "{$acta->levelLabel} · folio {$acta->folio}", 'url' => route('tenant.signatures.print', [$slug, $acta->id])],
+        ])->all());
     }
 
     /**
