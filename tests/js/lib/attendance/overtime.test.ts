@@ -55,8 +55,8 @@ describe('«Horas extra»', () => {
     it('asks the reason of one day as the board says', () => {
         expect(decisionWords('not_authorized', [row()])).toEqual({
             title: 'No autorizar el extra',
-            description:
-                'Ana López Garza · lunes 30 nov · 2 h. Las horas quedan registradas y el reporte las marca como no autorizadas. La persona lee tu motivo.',
+            what: 'Ana López Garza · lunes 30 nov · 2 h',
+            rest: '. Las horas quedan registradas y el reporte las marca como no autorizadas. La persona lee tu motivo.',
             submit: 'No autorizar extra',
         });
         expect(decisionWords('authorized', [row()]).title).toBe(
@@ -65,7 +65,7 @@ describe('«Horas extra»', () => {
         expect(decisionWords('authorized', [row()]).submit).toBe(
             'Autorizar extra',
         );
-        expect(decisionWords('authorized', [row()]).description).toContain(
+        expect(decisionWords('authorized', [row()]).rest).toContain(
             'las marca como autorizadas',
         );
     });
@@ -75,8 +75,8 @@ describe('«Horas extra»', () => {
             decisionWords('authorized', [row(), row({ minutes: 70 })]),
         ).toEqual({
             title: 'Autorizar 2 días de extra',
-            description:
-                '2 días elegidos · 3 h 10 min. Las horas quedan registradas y el reporte las marca como autorizadas. Cada persona lee tu motivo.',
+            what: '2 días elegidos · 3 h 10 min',
+            rest: '. Las horas quedan registradas y el reporte las marca como autorizadas. Cada persona lee tu motivo.',
             submit: 'Autorizar extra',
         });
     });

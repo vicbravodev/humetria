@@ -13,6 +13,7 @@ use App\Modules\Organization\Data\RosterQuery;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final readonly class OvertimePages
 {
-    private const int PER_PAGE = 25; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+    private const int PER_PAGE = 25;
 
     public function __construct(private Roster $roster, private WorkCenters $centers) {}
 
@@ -110,9 +111,9 @@ final readonly class OvertimePages
 
         foreach (OvertimeDay::query()
             ->whereIn('employee_id', array_unique(array_map(fn (OvertimeDay $day): string => $day->employee_id, $capped)))
-            ->whereBetween('date', [CarbonImmutable::parse(min($dates))->startOfWeek()->toDateString(), CarbonImmutable::parse(max($dates))->endOfWeek()->toDateString()])
+            ->whereBetween('date', [CarbonImmutable::parse(min($dates))->startOfWeek(CarbonInterface::MONDAY)->toDateString(), CarbonImmutable::parse(max($dates))->endOfWeek(CarbonInterface::SUNDAY)->toDateString()])
             ->get(['employee_id', 'date', 'minutes']) as $day) {
-            $week = $day->employee_id.'|'.CarbonImmutable::parse($day->date)->startOfWeek()->toDateString();
+            $week = $day->employee_id.'|'.CarbonImmutable::parse($day->date)->startOfWeek(CarbonInterface::MONDAY)->toDateString();
             $sums[$week] = ($sums[$week] ?? 0) + $day->minutes;
         }
 
@@ -121,7 +122,7 @@ final readonly class OvertimePages
         foreach ($capped as $day) {
             $cap = $rules[$day->employee_id]->internal_overtime_cap_hours ?? 0;
 
-            if (($sums[$day->employee_id.'|'.CarbonImmutable::parse($day->date)->startOfWeek()->toDateString()] ?? 0) > $cap * 60) {
+            if (($sums[$day->employee_id.'|'.CarbonImmutable::parse($day->date)->startOfWeek(CarbonInterface::MONDAY)->toDateString()] ?? 0) > $cap * 60) {
                 $over[$day->employee_id.'|'.$day->date] = $cap;
             }
         }

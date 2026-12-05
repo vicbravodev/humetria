@@ -146,15 +146,17 @@ it('reads its rows in the same queries whatever their number', function (): void
         $person = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
         correctionOf($person);
         offlineMarkOf($person);
+        pendingOvertimeOf($person, '2026-11-02');
     }
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
 
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->hr);
 
     // The corrections, the marks, the people and their areas, the work centers, their zones, the company's zone and its slug;
-    // the policy and the oldest day with overtime to authorize.
-    $this->expectsDatabaseQueryCount(9);
-    expect($this->source->items($this->hr, 10))->toHaveCount(6);
+    // the policy, the oldest day with overtime to authorize and how many wait.
+    $this->expectsDatabaseQueryCount(10);
+    expect($this->source->items($this->hr, 10))->toHaveCount(7);
 });
 
 it('needs the page it links to: whoever may resolve but not view attendance gets nothing', function (): void {

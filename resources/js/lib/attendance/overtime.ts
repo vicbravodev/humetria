@@ -53,7 +53,9 @@ export function decisionWords(
             days.length === 1
                 ? `${no}utorizar el extra`
                 : `${no}utorizar ${days.length} días de extra`,
-        description: `${what}. Las horas quedan registradas y el reporte las marca como ${verdict === 'not_authorized' ? 'no autorizadas' : 'autorizadas'}. ${days.length === 1 ? 'La persona lee' : 'Cada persona lee'} tu motivo.`,
+        /** What is decided, computed here: the dialog hides it from the recording. */
+        what,
+        rest: `. Las horas quedan registradas y el reporte las marca como ${verdict === 'not_authorized' ? 'no autorizadas' : 'autorizadas'}. ${days.length === 1 ? 'La persona lee' : 'Cada persona lee'} tu motivo.`,
         submit: `${no}utorizar extra`,
     };
 }

@@ -57,6 +57,9 @@ it('asks the reason of the chosen days before deciding them', function (): void 
         ->click('Autorizar días')
         ->waitForText('Autorizar 2 días de extra')
         ->assertSee('Motivo')
+        // The totals the browser adds up are not in the props: the recording hides them (ph-mask), the copy around them stays.
+        ->assertScript('() => [...document.querySelectorAll(".ph-mask")].map((node) => node.textContent).filter((text) => text.includes("6 h 30 min")).length', 2)
+        ->assertScript('() => [...document.querySelectorAll(".ph-mask")].some((node) => node.textContent.includes("Las horas quedan registradas"))', false)
         ->assertNoJavaScriptErrors();
 });
 

@@ -33,7 +33,12 @@ export default function OvertimeDialog({
             open
             onOpenChange={onOpenChange}
             title={words.title}
-            description={words.description}
+            description={
+                <>
+                    <span className="ph-mask">{words.what}</span>
+                    {words.rest}
+                </>
+            }
             form={decide.form({ tenant: tenantSlug })}
             submit={words.submit}
             onAccepted={onAccepted}

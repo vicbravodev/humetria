@@ -49,7 +49,11 @@ export default function OvertimeQueue({ queue }: { queue: OvertimeProps }) {
                             count={chosen.length}
                             one="día elegido"
                             many="días elegidos"
-                            detail={overtimeTotal(chosen)}
+                            detail={
+                                <span className="ph-mask">
+                                    {overtimeTotal(chosen)}
+                                </span>
+                            }
                             onClear={selection.clear}
                         >
                             <Button onClick={() => choose('authorized')}>
