@@ -81,3 +81,54 @@ export function normalizeStroke(
 export function isBlank(lines: Point[][]): boolean {
     return !lines.some((line) => line.length >= 2);
 }
+
+/** Points closer than this (in pixels) to the last one add nothing to the drawing. */
+const STEP = 2;
+
+/**
+ * Takes the point the finger reached into the gesture under way (`current`, its last line the one being drawn), after the
+ * lines already `drawn`; false when it adds nothing (too close to the last point, or the limits the server takes are full). A
+ * line that reaches its 500 points goes on in a new line from its last point, so one long stroke keeps following the finger.
+ */
+export function follow(
+    drawn: Point[][],
+    current: Point[][],
+    point: Point,
+): boolean {
+    const line = current.at(-1);
+    const last = line?.at(-1);
+
+    if (
+        line === undefined ||
+        last === undefined ||
+        Math.hypot(point.x - last.x, point.y - last.y) < STEP
+    ) {
+        return false;
+    }
+
+    const total = [...drawn, ...current].reduce(
+        (sum, each) => sum + each.length,
+        0,
+    );
+
+    if (line.length < MAX_POINTS_PER_LINE) {
+        return total < MAX_POINTS && line.push(point) > 0;
+    }
+
+    return (
+        drawn.length + current.length < MAX_LINES &&
+        total + 2 <= MAX_POINTS &&
+        current.push([last, point]) > 0
+    );
+}
+
+/** Whether the pad measures the same in whole pixels: a fraction (the browser's bar hiding) is no new size. */
+export function sameSize(
+    before: { width: number; height: number },
+    after: { width: number; height: number },
+): boolean {
+    return (
+        Math.round(before.width) === Math.round(after.width) &&
+        Math.round(before.height) === Math.round(after.height)
+    );
+}

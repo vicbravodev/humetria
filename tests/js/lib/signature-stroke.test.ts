@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '@/lib/signature-stroke';
-import { isBlank, normalizeStroke } from '@/lib/signature-stroke';
+import {
+    follow,
+    isBlank,
+    MAX_LINES,
+    MAX_POINTS,
+    normalizeStroke,
+    sameSize,
+} from '@/lib/signature-stroke';
 
 const BOX = { width: 500, height: 200 };
 
@@ -172,5 +179,89 @@ describe('normalizeStroke on a pad of another shape', () => {
                 [1000, 263],
             ],
         ]);
+    });
+});
+
+describe('follow', () => {
+    /** One gesture of `count` points 2 px apart, zigzagging across a 600 × 240 px pad, as `follow` takes them. */
+    function gesture(count: number, drawn: Point[][] = []): Point[][] {
+        const current: Point[][] = [[{ x: 0, y: 120 }]];
+
+        for (let i = 1; i < count; i++) {
+            const lap = Math.floor((i * 2) / 600);
+            const along = (i * 2) % 600;
+            follow(drawn, current, {
+                x: lap % 2 === 0 ? along : 600 - along,
+                y: 100 + lap,
+            });
+        }
+
+        return current;
+    }
+
+    it('keeps following one stroke longer than a line takes, going on in a new line from where it was', () => {
+        const current = gesture(1200);
+        const points = current.reduce((sum, line) => sum + line.length, 0);
+
+        expect(current.length).toBe(3);
+        expect(current[1]?.[0]).toEqual(current[0]?.at(-1));
+        expect(points).toBe(1200 + 2);
+        expect(
+            normalizeStroke(current, { width: 600, height: 240 }),
+        ).not.toBeNull();
+    });
+
+    it('drops a point closer than 2 px to the last one', () => {
+        const current: Point[][] = [[{ x: 10, y: 10 }]];
+
+        expect(follow([], current, { x: 11, y: 10 })).toBe(false);
+        expect(follow([], current, { x: 12, y: 10 })).toBe(true);
+        expect(current).toEqual([
+            [
+                { x: 10, y: 10 },
+                { x: 12, y: 10 },
+            ],
+        ]);
+    });
+
+    it('stops at the limits the server takes: 4 000 points, 40 lines', () => {
+        const full = Array.from({ length: 8 }, () => line(500));
+        const current: Point[][] = [[{ x: 0, y: 0 }]];
+
+        expect(follow(full, current, { x: 5, y: 5 })).toBe(false);
+
+        const many = Array.from({ length: MAX_LINES - 1 }, () => line(2));
+        const long = gesture(500, many);
+
+        expect(follow(many, long, { x: 300, y: 50 })).toBe(false);
+        expect(
+            [...many, ...long].reduce((sum, l) => sum + l.length, 0),
+        ).toBeLessThanOrEqual(MAX_POINTS);
+        expect(
+            normalizeStroke([...many, ...long], { width: 600, height: 240 }),
+        ).not.toBeNull();
+    });
+});
+
+describe('sameSize', () => {
+    it('is the same size when only a fraction of a pixel changed', () => {
+        expect(
+            sameSize(
+                { width: 341, height: 136.4 },
+                { width: 341.2, height: 136.3 },
+            ),
+        ).toBe(true);
+    });
+
+    it('is another size when the pad really grew or shrank', () => {
+        expect(
+            sameSize(
+                { width: 341, height: 136.4 },
+                { width: 446, height: 178.4 },
+            ),
+        ).toBe(false);
+        expect(
+            sameSize({ width: 0, height: 0 }, { width: 341, height: 136 }),
+        ).toBe(false);
     });
 });

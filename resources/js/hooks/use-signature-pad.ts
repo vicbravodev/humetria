@@ -2,16 +2,13 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Point } from '@/lib/signature-stroke';
 import {
+    follow,
     MAX_LINES,
     MAX_POINTS,
-    MAX_POINTS_PER_LINE,
+    sameSize,
 } from '@/lib/signature-stroke';
 
-/** Points closer than this (in pixels) to the last one add nothing to the drawing. */
-const STEP = 2;
-
-function sized(canvas: HTMLCanvasElement) {
-    const rect = canvas.getBoundingClientRect();
+function sized(canvas: HTMLCanvasElement, rect: DOMRect) {
     const ratio = window.devicePixelRatio || 1;
     canvas.width = Math.round(rect.width * ratio);
     canvas.height = Math.round(rect.height * ratio);
@@ -28,12 +25,6 @@ function pointOf(event: ReactPointerEvent<HTMLCanvasElement>): Point {
         x: Math.min(Math.max(event.clientX - rect.left, 0), rect.width),
         y: Math.min(Math.max(event.clientY - rect.top, 0), rect.height),
     };
-}
-
-function far(from: Point | undefined, to: Point) {
-    return (
-        from === undefined || Math.hypot(to.x - from.x, to.y - from.y) >= STEP
-    );
 }
 
 function segment(canvas: HTMLCanvasElement, from: Point, to: Point) {
@@ -55,12 +46,14 @@ function segment(canvas: HTMLCanvasElement, from: Point, to: Point) {
 
 /**
  * Drawing on a canvas with the finger, a pen or the mouse (pointer events): only where it passed, never pressure or time.
- * The lines stay inside the limits the server takes; a tap (a line of one point) is dropped. A pad that changes size starts
- * over, since its points were of the old size.
+ * The lines stay inside the limits the server takes; a tap (a line of one point) is dropped. A pad that really changes size
+ * (turning the phone) starts over, since its points were of the old size; a fraction of a pixel (the browser's bar) does not.
  */
 export function useSignaturePad() {
     const canvas = useRef<HTMLCanvasElement>(null);
-    const drawing = useRef<Point[] | null>(null);
+    // The gesture under way: the line being drawn last, and any it went on from (follow).
+    const drawing = useRef<Point[][] | null>(null);
+    const measured = useRef({ width: 0, height: 0 });
     const [lines, setLines] = useState<Point[][]>([]);
     const [box, setBox] = useState({ width: 0, height: 0 });
 
@@ -73,7 +66,15 @@ export function useSignaturePad() {
         }
 
         const observer = new ResizeObserver(() => {
-            setBox(sized(element));
+            const rect = element.getBoundingClientRect();
+
+            // Resizing the canvas wipes it, even to the same size: only a new size does.
+            if (sameSize(measured.current, rect)) {
+                return;
+            }
+
+            measured.current = sized(element, rect);
+            setBox(measured.current);
             setLines([]);
         });
         observer.observe(element);
@@ -89,34 +90,29 @@ export function useSignaturePad() {
         }
 
         event.currentTarget.setPointerCapture(event.pointerId);
-        drawing.current = [pointOf(event)];
+        drawing.current = [[pointOf(event)]];
     };
 
     const move = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-        const line = drawing.current;
+        const current = drawing.current;
+        const last = current?.at(-1)?.at(-1);
         const point = pointOf(event);
-        const last = line?.at(-1);
 
         if (
-            line === null ||
-            last === undefined ||
-            !far(last, point) ||
-            line.length >= MAX_POINTS_PER_LINE ||
-            total + line.length >= MAX_POINTS
+            current !== null &&
+            last !== undefined &&
+            follow(lines, current, point)
         ) {
-            return;
+            segment(event.currentTarget, last, point);
         }
-
-        line.push(point);
-        segment(event.currentTarget, last, point);
     };
 
     const up = () => {
-        const line = drawing.current;
+        const current = drawing.current?.filter((line) => line.length >= 2);
         drawing.current = null;
 
-        if (line !== null && line.length >= 2) {
-            setLines((drawn) => [...drawn, line]);
+        if (current !== undefined && current.length > 0) {
+            setLines((drawn) => [...drawn, ...current]);
         }
     };
 

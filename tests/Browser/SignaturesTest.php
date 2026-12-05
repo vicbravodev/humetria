@@ -80,6 +80,19 @@ it('lets the person sign with the key alone when they cannot draw, and draw agai
         ->assertButtonDisabled('Confirmar con su llave');
 });
 
+it('keeps the stroke when the phone\'s browser bar hides, and starts over when the phone turns', function (): void {
+    $portal = signingInPortal();
+    $page = visitPage('signatures/portal-sign', $portal['url'], mobile: true, reach: $portal['enter'])->assertButtonDisabled('Confirmar con su llave');
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->assertButtonEnabled('Confirmar con su llave');
+
+    // Only the height of the window changes: the pad measures the same.
+    $page->resize(375, 700)->wait(0.3)->assertButtonEnabled('Confirmar con su llave');
+    // Turned: the pad has another size, and its points were of the old one.
+    $page->resize(812, 375)->wait(0.3)->assertButtonDisabled('Confirmar con su llave');
+});
+
 it('shows a signed document as «Firmado», with its acta and the way back', function (bool $dark): void {
     $portal = signingInPortal();
     // Signed and no longer asked of her: the page shows her acta.
