@@ -28,6 +28,16 @@ interface DisclosureStanding
     public function policySummaries(array $workCenterIds): array;
 
     /**
+     * How the active people of each of those work centers confirmed the policy in force there, as the dossier counts them
+     * (spec «Firma por documento» §6): by the level of their acta («Firmado con su llave», «Firmado en la tableta»), then
+     * «Confirmación sin firma» and «En papel», only the kinds there are. Counts only, never a person.
+     *
+     * @param  list<string>  $workCenterIds
+     * @return array<string, array<string, int>> by work center id; one without policy is left out
+     */
+    public function policyLevels(array $workCenterIds): array;
+
+    /**
      * The day each of those evaluations had its results published (display time zone, «3 nov 2026»); one not published is left out.
      *
      * @param  list<string>  $campaignIds

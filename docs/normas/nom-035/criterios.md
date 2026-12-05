@@ -727,10 +727,21 @@ consultar o se haya puesto por un medio físico. El texto base del inciso f se a
 
 ### C-53. Acuse de lectura de la política · Humetría
 
-**Qué hacemos.** Cada persona activa del centro recibe por correo su enlace personal y puede confirmar «Confirmo que la leí»,
-con fecha y hora, **una sola vez y solo de la versión vigente**. Quien llega después (alta, reactivación, cambio de centro)
-recibe la vigente de su centro. RH ve el avance, registra acuses en papel y recuerda a los pendientes. No se guarda la
-dirección IP. El acuse es de la política (5.7 a), no de los demás bloques.
+**Qué hacemos.** Cada persona activa del centro recibe por correo su enlace personal y da su acuse, con fecha y hora, **una
+sola vez y solo de la versión vigente**. Quien llega después (alta, reactivación, cambio de centro) recibe la vigente de su
+centro. RH ve el avance, registra acuses en papel y recuerda a los pendientes. No se guarda la dirección IP. El acuse es de
+la política (5.7 a), no de los demás bloques.
+
+**Cómo se firma** (diseño «Firma por documento», §6 y §7). El acuse **se firma**: la persona lee la política completa, traza
+su firma y la confirma con su llave («Firmado con su llave»), o la firma en la tableta de su centro con su gafete y su PIN
+(«Firmado en la tableta»). Queda un acta con el texto exacto que leyó (cada sección con su encabezado y su lista), su folio y
+su QR; el acuse guarda el id del acta, en la misma transacción. Quien **no tiene llave** puede seguir confirmando con un
+toque tras el código por correo: es una **«Confirmación sin firma»**, sin acta, y se le invita a crear su llave; a quien
+tiene llave esa ruta le responde 409 y lo manda a firmar. Una versión nueva pide otro acuse, así que una versión ya
+superada no se puede firmar. Los acuses de un toque anteriores a este cambio son, con exactitud, confirmaciones sin firma.
+Los expedientes (el de difusión y el de NOM-035) dan los acuses **por nivel** («Firmado con su llave», «Firmado en la
+tableta», «Confirmación sin firma», «En papel») y dicen que cada acta se verifica con su folio y su código QR; nunca
+nombran a nadie.
 
 **Qué dice la norma.** Nada: 5.7 pide «difundir y proporcionar información», no confirmar la lectura.
 
@@ -867,7 +878,7 @@ están escritas a partir del anexo, no del código: son una segunda transcripci�
 | C-50 | `tests/Feature/Disclosure/PolicyDraftTest.php`, `PublishPolicyTest.php` (versiones 1 y 2, el candado, un UPDATE o DELETE crudo de lo publicado falla, un subconjunto de centros solo sustituye en esos), `SchemaTest.php`, `BoardTest.php` (D1 y D2) |
 | C-51 | `tests/Feature/Instruments/Nom035PolicyTest.php` (cada texto de la Guía IV contra el anexo), `PublishPolicyTest.php` (responsables, recursos y la revisión obligatorios), `PolicyDraftHttpTest.php` |
 | C-52 | `tests/Feature/Disclosure/DisseminationRecordsTest.php`, `ContentsTest.php`, `AdaptersTest.php` (lista blanca del Programa y del canal), `BoardDeliveryTest.php` (D3), `PosterAndDossierTest.php` (expediente sin nombres) |
-| C-53 | `tests/Feature/Disclosure/RequestAcknowledgmentsTest.php` (499, 500 y 501 personas, ingresos), `PortalPolicyTest.php`, `ManualAcknowledgmentsTest.php`, `DisseminationPageTest.php`, `SendPolicyReminderTest.php` |
+| C-53 | `tests/Feature/Disclosure/RequestAcknowledgmentsTest.php` (499, 500 y 501 personas, ingresos), `PortalPolicyTest.php`, `PolicySignatureTest.php`, `ManualAcknowledgmentsTest.php`, `DisseminationPageTest.php`, `SendPolicyReminderTest.php`; `tests/Feature/WorkerAccess/RequireNoKeyTest.php` |
 | C-54 | `tests/Feature/Disclosure/ResultsForPeopleTest.php` (4 contra 5, solo `areaId = null`, publicar y retirar), `BoardResultsTest.php` (D7), `PrivacyTest.php` |
 | C-55 | `tests/Feature/Disclosure/PageLinkTest.php`, `PageLinkPageTest.php`, `WorkersPageTest.php` (el mismo 404 por toda causa, sin sesión ni cookies, encabezados, límites), `PrivacyTest.php`, `tests/Browser/DisclosureTest.php` |
 | C-56 | `tests/Feature/Disclosure/BoardResultsTest.php` (D9) |
