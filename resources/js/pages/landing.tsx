@@ -16,7 +16,15 @@ import { useLandingMeasurement } from '@/hooks/use-landing-measurement';
 import { useScrollReveal } from '@/hooks/use-scroll-reveal';
 import type { Seo } from '@/types';
 
-export default function Landing({ seo }: { seo: Seo }) {
+export default function Landing({
+    seo,
+    legalName,
+    legalAddress,
+}: {
+    seo: Seo;
+    legalName: string | null;
+    legalAddress: string | null;
+}) {
     useScrollReveal();
     useLandingMeasurement();
 
@@ -37,7 +45,7 @@ export default function Landing({ seo }: { seo: Seo }) {
                 <LandingFaq />
                 <DemoSection />
             </main>
-            <LandingFooter />
+            <LandingFooter legalName={legalName} legalAddress={legalAddress} />
         </>
     );
 }

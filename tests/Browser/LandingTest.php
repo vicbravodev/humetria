@@ -804,3 +804,10 @@ it('links the footer to the blog with a plain link, so every page of the site ha
         ->assertScript("() => document.querySelector('[data-test=\"footer-blog\"]')?.tagName === 'A' && document.querySelector('[data-test=\"footer-blog\"]').getAttribute('href') === '/blog'")
         ->assertNoJavaScriptErrors();
 });
+
+it('names who operates Humetría in the footer of the landing', function (bool $mobile): void {
+    config(['mail.legal.name' => 'Mariana Rodriguez Hernandez', 'mail.legal.address' => 'Calle Uno 2, Guadalupe']);
+
+    visitPage('landing', '/', mobile: $mobile)
+        ->assertSee('Humetría es operada por Mariana Rodriguez Hernandez · Calle Uno 2, Guadalupe');
+})->with(['desktop' => false, 'mobile' => true]);
