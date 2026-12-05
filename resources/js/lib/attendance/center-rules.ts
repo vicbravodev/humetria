@@ -25,7 +25,7 @@ const OUT_OF_ZONE_TEXT: Record<OutOfZone, string> = {
     allow_and_flag: 'Permitir y señalar',
 };
 
-const NOT_ALLOWED =
+export const NOT_ALLOWED =
     'La política de la empresa no deja que los centros la cambien.';
 
 /** A value of the rule as RH reads it: «Bloquear la marca», «Pedir el QR». */
@@ -38,7 +38,7 @@ function text(value: OutOfZone | boolean): string {
 }
 
 /** «Bloquear la marca» → «bloquear la marca», to go after a colon or in brackets. */
-function lower(phrase: string): string {
+export function lower(phrase: string): string {
     return phrase.charAt(0).toLowerCase() + phrase.slice(1);
 }
 
