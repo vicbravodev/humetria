@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -111,6 +112,21 @@ it('shows RH the lateness of a day and the count of each person, apart from the 
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
+
+it('shows RH on a day with overtime whether it is authorized, beside its notes and not as a warning (criterio 2.10)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = reportPanel();
+    AttendancePolicy::factory()->create(['tenant_id' => $plant->tenant_id, 'overtime_requires_authorization' => true]);
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+        ->click('button:has-text("Ana López")')
+        ->assertSee('Extra por autorizar')
+        ->assertSee('8 h · 2 h doble');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+]);
 
 it('shows RH who reviewed a mark made without a connection and when, on its day', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();

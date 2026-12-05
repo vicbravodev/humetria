@@ -23,6 +23,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Testing\AssertableInertia;
@@ -189,6 +190,23 @@ describe('the page', function (): void {
         expect($response->getContent())->not->toContain('InternalCap')->not->toContain('tope interno')->not->toContain('Pasó tu tope');
     });
 
+    it('says where each day\'s overtime stands, only informing: no warning, no filter, the same figures and never the reason (criterio 2.10)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 17:00');
+        pageDay($this->ana, '2027-01-27 08:00', '2027-01-27 16:00');
+        OvertimeDecisionFactory::new()->notAuthorized()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2027-01-26', 'minutes' => 60, 'reason' => 'Motivo reservado de RH']);
+        $this->actingAs($this->hr);
+        $period = ['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31'];
+
+        $response = $this->get(authorityReportUrl($period))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.days.0.overtimeApproval', 'not_authorized')->where('people.data.0.days.0.flags', [])
+            ->where('people.data.0.days.1.overtimeApproval', null)
+            ->where('summary.flaggedPeople', 0)->where('summary.overtimeMinutes', 60)->where('summary.ordinaryMinutes', 960));
+
+        expect($response->getContent())->not->toContain('Motivo reservado');
+        $this->get(authorityReportUrl([...$period, 'show' => 'flagged']))->assertInertia(fn (AssertableInertia $page) => $page->where('people.total', 0));
+    });
+
     it('says on each day that the person accepted the agreement with a badge and a PIN, only informing, never the badge (criterio 6.1)', function (): void {
         $badge = agreementAcceptedWithBadge($this->ana->id);
         pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 16:00');
@@ -281,7 +299,7 @@ describe('the page', function (): void {
                     ['id' => $first->id, 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
                     ['id' => AttendanceMark::query()->where('employee_id', $this->ana->id)->where('type', MarkType::End)->orderBy('marked_at')->value('id'), 'type' => 'end', 'date' => '2027-01-26', 'time' => '18:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
                 ],
-                'reviews' => [],
+                'reviews' => [], 'overtimeApproval' => null,
             ])
             // The marks in force: the correction, not the mark it replaced.
             ->where('people.data.0.days.1.marks.0.time', '08:00')
