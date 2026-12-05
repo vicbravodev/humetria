@@ -16,6 +16,7 @@ use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Http\Requests\KioskBadgeRequest;
 use App\Modules\Attendance\Http\Requests\KioskStepRequest;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CurrentAgreement;
@@ -256,7 +257,7 @@ final readonly class KioskBadgeController
     {
         $current = $this->agreement->get();
 
-        return ['version' => $current->version, 'body' => $current->body];
+        return ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)];
     }
 
     /** @param  array<string, mixed>  $body */

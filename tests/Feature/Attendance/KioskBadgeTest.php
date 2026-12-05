@@ -102,7 +102,7 @@ describe('identifying', function (): void {
     it('gives the text of the agreement to a person who has not accepted it', function (): void {
         $agreement = resolve(CurrentAgreement::class)->get();
 
-        expect(atTablet('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk()->json('agreement'))->toBe(['version' => $agreement->version, 'body' => $agreement->body]);
+        expect(atTablet('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk()->json('agreement'))->toBe(['version' => $agreement->version, 'body' => $agreement->body."\n\nFirmo que leí este acuerdo y que lo acepto."]);
     });
 
     it('answers every badge that fails the same, with nothing of anyone (criterio 5.5)', function (Closure $arrange, array $body): void {
@@ -294,7 +294,7 @@ it('refuses the mark of a person who has not accepted the current agreement, wit
     $response = atTablet('mark', ['ticket' => $ticket, 'type' => 'start'])->assertStatus(422);
 
     expect($response->json('reason'))->toBe('agreement_not_accepted')
-        ->and($response->json('agreement.body'))->toBe(resolve(CurrentAgreement::class)->get()->body)
+        ->and($response->json('agreement.body'))->toBe(resolve(CurrentAgreement::class)->get()->body."\n\nFirmo que leí este acuerdo y que lo acepto.")
         ->and($response->json('ticket'))->toBeString()
         ->and(AttendanceMark::query()->count())->toBe(0);
 });

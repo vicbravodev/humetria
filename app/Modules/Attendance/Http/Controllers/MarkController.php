@@ -18,6 +18,7 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CompanyPolicy;
@@ -202,7 +203,7 @@ final readonly class MarkController
                 'name' => $person->name,
                 'next' => PunchDay::of($person->id, $timezone)['next'],
                 // What to read and sign, for the screen to show it.
-                ...($current === null ? [] : ['agreement' => ['version' => $current->version, 'body' => $current->body]]),
+                ...($current === null ? [] : ['agreement' => ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)]]),
                 // Whose code it was, for the screen to send the person to the one of their center.
                 ...($rejected->reason === 'qr_other_center' && $away !== null ? ['center' => $away->name] : []),
             ], 422);

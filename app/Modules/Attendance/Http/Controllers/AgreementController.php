@@ -76,7 +76,7 @@ final readonly class AgreementController
     {
         $current = $this->agreement->get();
 
-        return self::json(['reason' => 'agreement_outdated', 'agreement' => ['version' => $current->version, 'body' => $current->body]], 409);
+        return self::json(['reason' => 'agreement_outdated', 'agreement' => ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)]], 409);
     }
 
     /** @param  array<string, mixed>  $body */

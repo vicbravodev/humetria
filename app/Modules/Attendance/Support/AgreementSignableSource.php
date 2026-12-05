@@ -25,6 +25,9 @@ final readonly class AgreementSignableSource implements SignableSource
 {
     public const string KIND = 'attendance.agreement';
 
+    /** What signing the agreement says, after its text. */
+    private const string SIGNS = 'Firmo que leí este acuerdo y que lo acepto.';
+
     public function __construct(private CurrentAgreement $agreement, private AgreementStatus $status, private Roster $roster, private Companies $companies, private WorkCenters $workCenters, private AcceptAgreement $accept) {}
 
     public function kinds(): array
@@ -101,6 +104,12 @@ final readonly class AgreementSignableSource implements SignableSource
         return $this->companies->current()->allows('attendance') && $this->roster->find($employeeId)?->active === true && ! $this->status->accepted($employeeId);
     }
 
+    /** The agreement as the person reads and signs it, in Marcar, at the tablet and in the acta alike: its body, and what signing says. */
+    public static function text(string $body): string
+    {
+        return $body."\n\n".self::SIGNS;
+    }
+
     /** The current version as a document: the agreement whole, and what signing it says. */
     private function document(): SignableDocument
     {
@@ -111,7 +120,7 @@ final readonly class AgreementSignableSource implements SignableSource
             self::KIND,
             (string) $current->version,
             "Acuerdo de registro de jornada, versión {$current->version}",
-            $current->body."\n\nFirmo que leí este acuerdo y que lo acepto.",
+            self::text($current->body),
             null,
             true,
             true,

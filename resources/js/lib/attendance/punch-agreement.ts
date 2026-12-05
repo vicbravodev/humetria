@@ -1,8 +1,8 @@
-/** The company's current agreement on the electronic record, as the server gives it to read (criterio 5.1). */
+/**
+ * The company's current agreement on the electronic record, as the server gives it to read (criterio 5.1): `body` is the
+ * whole text the acta freezes, what signing says included (AgreementSignableSource::text), so what is read is what is signed.
+ */
 export type Agreement = { version: number; body: string };
-
-/** The line the acta adds after the agreement (AgreementSignableSource): the person reads all of what they sign. */
-export const AGREEMENT_SIGNS = 'Firmo que leí este acuerdo y que lo acepto.';
 
 type Json = Record<string, unknown>;
 

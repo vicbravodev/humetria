@@ -6,7 +6,6 @@ import SignSteps from '@/components/humetria/sign-steps';
 import { Button } from '@/components/ui/button';
 import WorkerFrame from '@/components/worker-frame';
 import { useAgreementSignature } from '@/hooks/use-agreement-signature';
-import { AGREEMENT_SIGNS } from '@/lib/attendance/punch-agreement';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
 import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import type { StrokeInput } from '@/lib/signature-stroke';
@@ -93,7 +92,7 @@ export default function PunchAgreement({
                     current={!traced || stroke !== null ? 2 : 1}
                 />
                 <AgreementCard
-                    body={`${agreement.body}\n\n${AGREEMENT_SIGNS}`}
+                    body={agreement.body}
                 />
                 <PunchAgreementTrace
                     traced={traced}
