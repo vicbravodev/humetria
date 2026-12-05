@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Seating\Support;
 
-use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Contracts\Newcomers;
+use App\Modules\Organization\Data\NewcomerEntry;
 use App\Modules\Seating\Actions\AcknowledgeRisks;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Models\RiskAcknowledgment;
@@ -25,7 +26,7 @@ final readonly class RisksSignableSource implements SignableSource
 {
     public const string KIND = 'seating.risks';
 
-    public function __construct(private CenterAccess $centers, private Roster $roster, private Companies $companies, private AcknowledgeRisks $acknowledge) {}
+    public function __construct(private CenterAccess $centers, private Newcomers $people, private Companies $companies, private AcknowledgeRisks $acknowledge) {}
 
     public function kinds(): array
     {
@@ -75,10 +76,10 @@ final readonly class RisksSignableSource implements SignableSource
 
         // The current (latest) signed assessment of each person, of those still active, that they have not acknowledged.
         $current = RiskAssessment::query()->where('status', AssessmentStatus::Signed)->orderBy('signed_at')->get(['id', 'employee_id'])->keyBy('employee_id');
-        $active = $this->roster->activeAmong(array_values($current->map(fn (RiskAssessment $assessment): string => $assessment->employee_id)->all()));
+        $active = array_filter($this->people->findMany(array_values($current->map(fn (RiskAssessment $assessment): string => $assessment->employee_id)->all())), fn (NewcomerEntry $person): bool => $person->active);
         $acknowledged = RiskAcknowledgment::query()->whereIn('assessment_id', $current->pluck('id'))->pluck('assessment_id')->all();
 
-        return $current->filter(fn (RiskAssessment $assessment): bool => in_array($assessment->employee_id, $active, true) && ! in_array($assessment->id, $acknowledged, true))->count();
+        return $current->filter(fn (RiskAssessment $assessment): bool => isset($active[$assessment->employee_id]) && ! in_array($assessment->id, $acknowledged, true))->count();
     }
 
     public function ability(): string
@@ -94,11 +95,14 @@ final readonly class RisksSignableSource implements SignableSource
         return is_string($center) && $this->centers->visibleTo($userId, $center) !== null;
     }
 
-    /** What the person is asked to acknowledge now, while they are active and the company uses Ley Silla. */
+    /**
+     * What the person is asked to acknowledge now, while they are active and the company uses Ley Silla. The person is read as
+     * their own portal reads them: whoever's profile became incomplete after their assessment still acknowledges it.
+     */
     private function document(string $employeeId): ?SignableDocument
     {
         $company = $this->companies->current();
-        $pending = $company->stopped('seating') || $this->roster->find($employeeId)?->active !== true ? null : (new PortalAssessment($employeeId))->toConfirm();
+        $pending = $company->stopped('seating') || $this->people->find($employeeId)?->active !== true ? null : (new PortalAssessment($employeeId))->toConfirm();
 
         if ($pending === null) {
             return null;

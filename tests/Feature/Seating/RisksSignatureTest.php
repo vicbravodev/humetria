@@ -147,6 +147,19 @@ it('the person signs the risks at the tablet', function (): void {
         ->and(RiskAcknowledgment::query()->sole()->assessment_id)->toBe($assessment->id);
 });
 
+it('a person whose profile became incomplete after their assessment is asked to sign, is counted, and signs', function (): void {
+    $assessment = risksAssessed($this->ana);
+    $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
+    $source = resolve(RisksSignableSource::class);
+
+    expect($source->pendingFor(Signer::person($this->ana->id)))->toHaveCount(1)
+        ->and($source->pendingCount())->toBe(1);
+
+    signRisksFromPhone($this->ana, $assessment, risksPhone($this->ana))->assertOk();
+
+    expect(RiskAcknowledgment::query()->sole()->signature_id)->toBe(Signature::query()->sole()->id);
+});
+
 it('changing measures does not ask the risks again, and a new signed assessment does', function (): void {
     $first = risksAssessed($this->ana, 10);
     signRisksAtTablet($this->ana);
