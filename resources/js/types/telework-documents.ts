@@ -64,7 +64,13 @@ export type AckDocument = {
 };
 
 /** A published document the person has to read and confirm in their portal. */
-export type PortalDocument = { id: string; title: string; publishedOn: string };
+export type PortalDocument = {
+    id: string;
+    title: string;
+    publishedOn: string;
+    /** Where the person reads and signs it with their key (spec «Firma por documento» §7). */
+    signUrl: string;
+};
 
 /** A version of a NOM-037 document written with questions, as people read it. */
 export type WrittenDocument = {

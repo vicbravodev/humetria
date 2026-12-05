@@ -35,6 +35,22 @@ final readonly class FileStore
         return $this->disk()->response($path);
     }
 
+    /** The SHA-256 (hex) of the file's bytes, read as a stream; null when it is not there. */
+    public function sha256(string $path): ?string
+    {
+        $stream = $this->disk()->exists($path) ? $this->disk()->readStream($path) : null;
+
+        if (! is_resource($stream)) {
+            return null;
+        }
+
+        $context = hash_init('sha256');
+        hash_update_stream($context, $stream);
+        fclose($stream);
+
+        return hash_final($context);
+    }
+
     /** Missing paths are fine: deleting twice, or after a rollback, must not fail. */
     public function delete(string ...$paths): void
     {

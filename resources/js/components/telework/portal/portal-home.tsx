@@ -9,10 +9,12 @@ import type { PortalPending } from '@/types';
 export default function PortalHome({
     slug,
     canNotify,
+    hasKey,
     pending,
 }: {
     slug: string;
     canNotify: boolean;
+    hasKey: boolean;
     pending: PortalPending;
 }) {
     return (
@@ -25,7 +27,11 @@ export default function PortalHome({
                 </p>
             </div>
             {canNotify && <PortalNoticesLink slug={slug} />}
-            <PortalDocuments documents={pending.documents} slug={slug} />
+            <PortalDocuments
+                documents={pending.documents}
+                slug={slug}
+                hasKey={hasKey}
+            />
             <PortalEquipmentSection equipment={pending.equipment} slug={slug} />
             <PortalAsked pending={pending} slug={slug} />
             {pending.checklists.length > 0 && (
