@@ -72,7 +72,8 @@ hoja; sin él, «Elige una hora») y `voice` (el portal pasa `usted`).
   con su hora de 24 y debajo en am/pm (sin puntos: «12 pm» tiene que caber en 44 px); los minutos de cinco en cinco
   y «Un minuto menos / más» para el exacto (en escritorio, a un lado de las horas). Sin
   hora elegida los minutos esperan. Nada la cierra al elegir. Botones de 44 px o más, seis por renglón; cada bloque (horas,
-  minutos) es una sola parada de `Tab` y las flechas lo recorren.
+  minutos) es una sola parada de `Tab` y las flechas lo recorren. El lector de pantalla oye cada botón entero:
+  «18 horas, 6 de la tarde», «05 minutos».
 - **En escritorio** un clic en el campo abre la rejilla en un popover sin quitarle el foco, para seguir escribiendo; el
   botón o `Alt+ArrowDown` llevan el foco a la hora elegida (o las 08). `Escape` la cierra y devuelve el foco.
   `ArrowUp`/`ArrowDown` en el campo siguen moviendo un cuarto de hora y dan la vuelta a la medianoche; sin hora, empiezan

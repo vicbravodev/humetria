@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { nudgeMinute, pickHour, pickMinute } from '@/lib/time-grid';
+import {
+    hourGroups,
+    minuteGroups,
+    nudgeMinute,
+    pickHour,
+    pickMinute,
+} from '@/lib/time-grid';
 
 describe('pickHour', () => {
     it('keeps the minutes the field had', () => {
@@ -33,5 +39,18 @@ describe('nudgeMinute', () => {
 
     it('waits for an hour too', () => {
         expect(nudgeMinute('', 1)).toBe('');
+    });
+});
+
+describe('the name of a choice for a screen reader', () => {
+    it('says an hour with its part of the day, and minutes as minutes', () => {
+        const names = hourGroups.flatMap((group) =>
+            group.choices.map((choice) => choice.name),
+        );
+
+        expect(names[0]).toBe('00 horas, 12 de la noche');
+        expect(names[12]).toBe('12 horas, 12 del mediodía');
+        expect(names[18]).toBe('18 horas, 6 de la tarde');
+        expect(minuteGroups[0]?.choices[1]?.name).toBe('05 minutos');
     });
 });

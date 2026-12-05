@@ -64,7 +64,7 @@ export function maskTimeText(text: string): string {
 }
 
 /** The part of the day an hour falls in, as it is said in Mexico. */
-function partOfDay(hours: number): string {
+export function partOfDay(hours: number): string {
     if (hours === 0 || hours >= 20) {
         return 'de la noche';
     }

@@ -55,7 +55,7 @@ export default function TimeChoices({
             .querySelector<HTMLElement>(`[data-pick="${kind}-${next}"]`)
             ?.focus();
     };
-    const button = ({ value, text, note }: TimeChoice) => (
+    const button = ({ value, text, name, note }: TimeChoice) => (
         <button
             key={value}
             type="button"
@@ -63,7 +63,7 @@ export default function TimeChoices({
             tabIndex={value === target ? 0 : -1}
             disabled={disabled}
             aria-pressed={value === selected}
-            aria-label={note === undefined ? `${text} minutos` : undefined}
+            aria-label={name}
             onFocus={() => setActive(value)}
             onClick={() => onPick(value)}
             className={cn(

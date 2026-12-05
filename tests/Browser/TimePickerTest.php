@@ -288,6 +288,14 @@ it('keeps the phone sheet open on «Listo» while its text is no time, and never
         ->assertDontSee('No es una hora');
 });
 
+it('names each hour of the grid for a screen reader with its part of the day', function (): void {
+    timeSheet()
+        ->click('#schedule-start-1')
+        ->assertAttribute(choice('hour-0'), 'aria-label', '00 horas, 12 de la noche')
+        ->assertAttribute(choice('hour-18'), 'aria-label', '18 horas, 6 de la tarde')
+        ->assertAttribute(choice('minute-5'), 'aria-label', '05 minutos');
+});
+
 it('fits the phone sheet on a 320 px screen, with every choice 44 px to touch', function (): void {
     $page = timePhone()->resize(320, 568);
 
