@@ -1,27 +1,33 @@
 import { Link } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
+import PortalSignLink from '@/components/humetria/portal-sign-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useContractAcknowledgement } from '@/hooks/use-contract-acknowledgement';
-import { proofKeyMessage } from '@/lib/worker-access/proof';
 import type { MyContractSheet } from '@/types';
 
 /**
- * The acknowledgement of «4. Su contrato»: signed already, the button to sign it with the key, or, for a person without a
- * key in use, where to create one first (otherwise their file could never complete).
+ * The acknowledgement of «4. Su contrato»: signed already, with its acta; «Leer y firmar» (spec «Firma por documento» §7:
+ * read, draw the signature, confirm with the key); or, for a person without a key in use, where to create one first. It never
+ * takes a confirmation without a signature (otherwise their file could never complete without a key).
  */
 export default function PortalContractSign({
     sheet,
 }: {
     sheet: MyContractSheet;
 }) {
-    const { working, failure, sign } = useContractAcknowledgement(sheet);
-
     if (sheet.acknowledged) {
         return (
             <p className="flex min-h-12 flex-wrap items-center gap-2">
                 <Badge variant="success">Acuse firmado</Badge>
                 Ya firmó el acuse de este contrato.
+                {sheet.actaUrl !== null && (
+                    <a
+                        href={sheet.actaUrl}
+                        className="touch-hit rounded-sm font-medium whitespace-nowrap text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                        Ver mi acta
+                    </a>
+                )}
             </p>
         );
     }
@@ -43,21 +49,7 @@ export default function PortalContractSign({
         );
     }
 
-    return (
-        <>
-            <Button
-                className="h-14 w-full text-lg font-semibold"
-                disabled={working}
-                onClick={() => void sign()}
-            >
-                <KeyRound aria-hidden="true" />
-                Firmar acuse con mi llave
-            </Button>
-            {failure !== null && (
-                <p role="alert" className="text-destructive">
-                    {proofKeyMessage(failure)}
-                </p>
-            )}
-        </>
+    return sheet.signUrl === null ? null : (
+        <PortalSignLink signUrl={sheet.signUrl} primary />
     );
 }
