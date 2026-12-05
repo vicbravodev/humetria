@@ -116,6 +116,13 @@ const NOTICES = new Map<string, { title: string; body: string }>([
         },
     ],
     [
+        'overtime_reviewed',
+        {
+            title: 'Registro de jornada',
+            body: 'Recursos Humanos revisó sus horas extra',
+        },
+    ],
+    [
         'survey_pending',
         { title: 'Encuestas', body: 'Tiene una encuesta pendiente' },
     ],
@@ -150,6 +157,7 @@ export function noticeOf(payload: unknown): { title: string; body: string } {
 const NOTICE_SCREENS = new Map<string, string>([
     ['mark_reviewed', '/week'],
     ['correction_resolved', '/week'],
+    ['overtime_reviewed', '/week'],
     ['survey_pending', ''],
 ]);
 
