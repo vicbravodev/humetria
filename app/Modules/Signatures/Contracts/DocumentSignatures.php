@@ -35,9 +35,11 @@ interface DocumentSignatures
     public function beginWithAccountKey(SignableDocument $document, int $userId, ?Stroke $stroke): ?PendingSignature;
 
     /**
-     * Records at once the acta of a person on the work center's tablet, with their badge (whose PIN the tablet already
-     * checked): no challenge and no key, so the acta is of medium level. The module, asked again, must still give the same
-     * document (else `changed`); `$apply` as in `complete`.
+     * Records at once the acta of a person on the work center's tablet, with their badge: no challenge and no key, so the acta
+     * is of medium level. Precondition: the caller already verified the badge's PIN (`WorkerBadges::verify`). The badge must
+     * still be in use and belong to `$employeeId` (`WorkerBadges::stillValid`); otherwise, or for a malformed badge id, it is
+     * `unverified`, nothing is written and `$apply` is not called. The module, asked again, must still give the same document
+     * (else `changed`); `$apply` as in `complete`.
      *
      * @param  Closure(string, SignableDocument): bool  $apply  given the acta's id and the document signed
      *

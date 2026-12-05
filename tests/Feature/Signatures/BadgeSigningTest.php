@@ -15,6 +15,7 @@ use App\Modules\Signatures\Support\Signing;
 use App\Modules\Signatures\Support\StoredAssertion;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Organization\EmployeeFactory;
+use Database\Factories\WorkerAccess\WorkerBadgeFactory;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Tests\Support\FakeSignableSource;
@@ -25,7 +26,7 @@ beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();
     workIn($this->tenant);
     $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana López']);
-    $this->badgeId = Str::uuid()->toString();
+    $this->badgeId = WorkerBadgeFactory::new()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id;
 
     $this->source = new FakeSignableSource;
     app()->instance(FakeSignableSource::class, $this->source);
@@ -104,4 +105,23 @@ it('refuses on the tablet a document not signed there, one without a stroke, or 
         return $test->ana->id;
     }],
     'outside the company' => [fn (): string => EmployeeFactory::new()->create()->id],
+]);
+
+it('refuses a badge that is not the person\'s, still in use, before asking the module', function (Closure $badge): void {
+    $badgeId = $badge($this);
+
+    $result = $this->signing->signWithBadge($this->document, $badgeId, $this->ana->id, $this->stroke, $this->apply);
+
+    expect($result->status)->toBe('unverified')
+        ->and($result->signatureId)->toBeNull()
+        ->and(Signature::query()->count())->toBe(0)
+        ->and($this->source->acknowledged)->toBe([]);
+})->with([
+    'another person\'s badge' => [fn (object $test): string => WorkerBadgeFactory::new()->withPin()->create([
+        'tenant_id' => $test->tenant->id,
+        'employee_id' => EmployeeFactory::new()->create(['tenant_id' => $test->tenant->id])->id,
+    ])->id],
+    'a revoked badge' => [fn (object $test): string => WorkerBadgeFactory::new()->withPin()->revoked()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->ana->id])->id],
+    'an unknown badge' => [fn (): string => Str::uuid()->toString()],
+    'a malformed badge id' => [fn (): string => 'not-a-badge'],
 ]);
