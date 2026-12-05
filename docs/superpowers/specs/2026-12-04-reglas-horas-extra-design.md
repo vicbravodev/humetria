@@ -78,7 +78,7 @@ Conservación, precisión de la ubicación y personal de confianza siguen siendo
 ### 1. Retardo
 
 La pista de «Tolerancia de retardo» dice: «Retardo a partir del minuto N+1. Solo se muestra: Humetria no descuenta tiempo
-ni marca faltas.» N sigue lo que se está editando. Sin cambio de cálculo ni de datos. Apagar la tolerancia es poner 0.
+ni marca faltas.» N sigue lo que se está editando. El cálculo no cambia; solo puede ser distinta por centro (ver arriba). Apagar la tolerancia es poner 0.
 
 ### 2. Autorización de horas extra
 
@@ -159,7 +159,7 @@ El texto del acuerdo (5.1) no cambia: no cambia lo que se registra.
 
 ## Datos
 
-- Política: `overtime_requires_authorization` (booleano, apagado), `internal_overtime_cap_minutes` (entero, nulo =
+- Política: `overtime_requires_authorization` (booleano, apagado), `internal_overtime_cap_hours` (entero, nulo =
   apagado, con `check` positivo).
 - Reglas del centro (donde hoy viven las de zona y QR): tolerancia (entero, nulo = hereda), autorización (booleano, nulo = hereda) y horas del tope (entero,
   nulo = hereda, 0 = sin tope).
