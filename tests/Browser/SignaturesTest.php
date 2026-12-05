@@ -247,6 +247,34 @@ it('shows a person with a key the way to sign the policy, instead of the confirm
         ->screenshot(fullPage: true, filename: 'signatures-policy-to-sign-'.($dark ? 'dark' : 'light').'-375');
 })->with(['light' => false, 'dark' => true]);
 
+it('leaves a person without a key the confirmation without a signature, and the way to sign', function (): void {
+    $ana = policyPublishedForAna();
+    $ack = App\Modules\Disclosure\Models\Acknowledgment::query()->sole();
+
+    visitPage('disclosure/portal-policy', '/me/acme/policy', mobile: true, reach: enteringTo($ana->id, 'Política de prevención de riesgos psicosociales'))
+        ->assertSee('Confirmar que la leí')
+        ->assertSee('Queda como confirmación sin firma.')
+        ->assertDontSee('Leer y firmar')
+        ->assertSee('Firmar con mi llave')
+        ->assertPresent('a[href$="/me/acme/sign?kind=disclosure.policy&reference='.$ack->id.'"]')
+        ->screenshot(fullPage: true, filename: 'signatures-policy-keyless-375');
+});
+
+it('gives RH, in the dossier of the center, the acknowledgments by how they were given', function (bool $dark): void {
+    $panel = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $plant = App\Modules\Tenancy\Models\WorkCenter::factory()->for($tenant)->create();
+    $policy = App\Modules\Disclosure\Models\Document::factory()->published()->policy()->create(['tenant_id' => $tenant->id]);
+    App\Modules\Disclosure\Models\DocumentCenter::factory()->create(['tenant_id' => $tenant->id, 'document_id' => $policy->id, 'work_center_id' => $plant->id]);
+    $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+    App\Modules\Disclosure\Models\Acknowledgment::factory()->portal()->create(['tenant_id' => $tenant->id, 'document_id' => $policy->id, 'employee_id' => $ana->id]);
+
+    visitPage('disclosure/dossier', $panel.'/disclosure/dossier/'.$plant->id, $dark)
+        ->assertSee('Confirmación sin firma: 1. Cada acta de firma se verifica con su folio y su código QR.')
+        ->screenshot(fullPage: true, filename: 'signatures-policy-dossier-'.($dark ? 'dark' : 'light'));
+})->with(['light' => false, 'dark' => true]);
+
 it('a person signs the policy from the phone end to end', function (): void {
     Pest\Browser\Playwright\Playwright::setHost('localhost');
     Illuminate\Support\Facades\Notification::fake();
