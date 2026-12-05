@@ -29,6 +29,7 @@ use App\Modules\Recruitment\Providers\RecruitmentServiceProvider;
 use App\Modules\Responses\Providers\ResponsesServiceProvider;
 use App\Modules\Results\Providers\ResultsServiceProvider;
 use App\Modules\Seating\Providers\SeatingServiceProvider;
+use App\Modules\Signatures\Providers\SignaturesServiceProvider;
 use App\Modules\Sso\Providers\SsoServiceProvider;
 use App\Modules\Surveys\Providers\SurveysServiceProvider;
 use App\Modules\Telework\Providers\TeleworkServiceProvider;
@@ -63,6 +64,7 @@ return [
     OnboardingServiceProvider::class,
     ComplaintsServiceProvider::class,
     DisclosureServiceProvider::class,
+    SignaturesServiceProvider::class,
     EngagementServiceProvider::class,
     SurveysServiceProvider::class,
     AssistantServiceProvider::class,

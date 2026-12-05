@@ -133,6 +133,8 @@ it('redacts each sensitive key', function (string $key): void {
     'curp', 'nss', 'curp_hash', 'rfc_hash', 'nss_hash',
     // Conversaciones de WhatsApp: what the staff writes under a file, the file's name and where it lies, and Meta's id of a message.
     'caption', 'file_name', 'file_path', 'provider_message_id',
+    // Firmas: the stroke a person drew, the answer of their key and the words they signed.
+    'stroke', 'assertion', 'frozen_text',
 ]);
 
 it('redacts every salary key at any depth', function (): void {
