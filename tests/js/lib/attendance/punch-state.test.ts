@@ -75,7 +75,7 @@ describe('stateAfter', () => {
             }).feedback,
         ).toEqual({
             kind: 'error',
-            text: 'Para marcar, primero acepte el acuerdo de registro electrónico.',
+            text: 'Para marcar, primero firme el acuerdo de registro electrónico.',
             reason: 'agreement_not_accepted',
             agreement: { version: 2, body: 'Texto' },
         });

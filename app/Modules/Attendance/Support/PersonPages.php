@@ -8,6 +8,9 @@ use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Signatures\Contracts\SignatureRecords;
+use App\Modules\Signatures\Data\SignatureSummary;
+use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
@@ -27,7 +30,7 @@ final readonly class PersonPages
 {
     private const int PER_PAGE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones, private WorkerCredentials $credentials, private AgreementStatus $agreements, private WorkerBadges $badges) {}
+    public function __construct(private Roster $roster, private WorkCenters $workCenters, private Timezones $timezones, private WorkerCredentials $credentials, private AgreementStatus $agreements, private WorkerBadges $badges, private SignatureRecords $actas, private Companies $companies) {}
 
     /**
      * @return array<string, mixed>
@@ -44,6 +47,10 @@ final readonly class PersonPages
         $recent = PersonWeeks::of($person->id, $period, $schedules, $person->hiredOn);
         $agreed = $schedules->on($person->id, $period->end());
         $acceptance = $this->agreements->acceptance($person->id);
+        // The actas shown, read at once and only when there is one (spec «Firma por documento» §7): never their stroke nor text.
+        $ids = array_filter([$acceptance['signatureId'] ?? null], is_string(...));
+        $actas = $ids === [] ? [] : $this->actas->summaries($ids);
+        $agreementActa = $actas[$acceptance['signatureId'] ?? ''] ?? null;
 
         return [
             'person' => [
@@ -93,10 +100,18 @@ final readonly class PersonPages
             // The badge in use for the center's tablet (criterio 5.5): since when, its PIN chosen or not, its lock; never its code.
             'badge' => self::badge($this->badges->summaries([$person->id])[$person->id] ?? null),
             'agreementVersion' => $acceptance['version'] ?? null,
-            // Signed with a badge and a PIN at the center's tablet instead of a key (criterio 6.1); never the badge.
-            'agreementWithBadge' => $acceptance['withBadge'] ?? false,
+            // Signed with a badge and a PIN at the center's tablet instead of a key (criterio 6.1), before the actas or in its acta; never the badge.
+            'agreementWithBadge' => ($acceptance['withBadge'] ?? false) || $agreementActa?->levelLabel === AgreementStatus::AT_TABLET,
+            // The acta of the acceptance: its level and folio, and where RH prints it; none for an acceptance from before the actas.
+            'agreementActa' => $this->acta($agreementActa),
             'canManage' => $canManage,
         ];
+    }
+
+    /** @return array{label: string, url: string}|null */
+    private function acta(?SignatureSummary $acta): ?array
+    {
+        return $acta === null ? null : ['label' => "{$acta->levelLabel} · folio {$acta->folio}", 'url' => route('tenant.signatures.print', [$this->companies->current()->slug, $acta->id])];
     }
 
     /** @return array{issuedAt: string, pinChosen: bool, lockedUntil: ?string}|null */

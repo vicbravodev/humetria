@@ -35,6 +35,8 @@ const UNRECORDED = [
     // The QR screen of a center, where a person without a phone marks with their badge and PIN and sees their week. Nobody
     // is signed in there, so it never records; listed so an RH session left open in the tablet's browser cannot change that.
     'attendance/kiosk',
+    // Marcar, where the person signs the agreement before marking: its text, their stroke and their name.
+    'attendance/punch',
     'expenses/',
     // The process of a vacancy names its candidates (the editor of a vacancy shares the prefix and names none).
     'recruitment/vacancy',

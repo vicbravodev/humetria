@@ -16,6 +16,7 @@ export default function PersonMarkingFacts({
         | 'badge'
         | 'agreementVersion'
         | 'agreementWithBadge'
+        | 'agreementActa'
         | 'canManage'
     >;
 }) {
@@ -38,6 +39,14 @@ export default function PersonMarkingFacts({
                         props.agreementWithBadge,
                     )}
                 </p>
+                {props.agreementActa !== null && (
+                    <a
+                        href={props.agreementActa.url}
+                        className="text-sm font-medium break-words text-primary underline-offset-4 hover:underline"
+                    >
+                        {props.agreementActa.label}
+                    </a>
+                )}
             </section>
         </div>
     );

@@ -17,7 +17,7 @@ describe('stepped: a dead ticket and what was written', () => {
         });
     });
 
-    it.each(['mark', 'week', 'week/confirm', 'accept'] as const)(
+    it.each(['mark', 'week', 'week/confirm'] as const)(
         'promises nothing of the kind when %s died',
         (path) => {
             expect(stepped(path, dead, context).view).not.toHaveProperty(

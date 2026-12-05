@@ -37,6 +37,7 @@ export default function PersonSchedule({
         | 'badge'
         | 'agreementVersion'
         | 'agreementWithBadge'
+        | 'agreementActa'
         | 'canManage'
         | 'alsoMarksIn'
     >;

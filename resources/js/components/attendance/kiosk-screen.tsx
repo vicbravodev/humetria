@@ -73,6 +73,7 @@ export default function KioskScreen({
             {tablet !== null && tablet.view.step !== 'rest' ? (
                 <KioskTablet
                     tablet={tablet}
+                    signUrl={signUrl}
                     hour={Number(
                         clockNow(new Date(clock), timezone).time.slice(0, 2),
                     )}

@@ -74,7 +74,7 @@ final class SignPages
             }
 
             foreach ($source->pendingFor($signer) as $document) {
-                if (in_array($document->kind, $source->kinds(), true) && self::source($document->kind) === $source) {
+                if (in_array($document->kind, $source->kinds(), true) && self::source($document->kind)::class === $source::class) {
                     $documents[] = $document;
                 }
             }

@@ -17,12 +17,13 @@ import type {
 } from '@/lib/attendance/punch';
 import { stateAfter } from '@/lib/attendance/punch-state';
 import type { PunchState } from '@/lib/attendance/punch-state';
+import type { Agreement } from '@/lib/attendance/punch-agreement';
 import { PUNCH_TIMEOUTS } from '@/lib/attendance/signed-request';
 import { workerSlug } from '@/lib/pwa/sw-rules';
 import type { SignedKey } from '@/lib/webauthn';
 
-/** What a mark may carry besides its type: the agreement version just accepted, the code the camera just read for it. */
-export type MarkExtra = { agreementVersion?: number; scanned?: string };
+/** What a mark may carry besides its type: the code the camera just read for it. */
+export type MarkExtra = { scanned?: string };
 
 /** `navigator.credentials.get()` for a signature; null when the browser gave something else. */
 export async function getKey(
@@ -41,6 +42,12 @@ export async function getKey(
 }
 
 const NOBODY: PunchState = { person: null, marks: null, feedback: null };
+
+const AGREEMENT_SIGNED =
+    'Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.';
+
+const AGREEMENT_FORGOTTEN =
+    'Pasó demasiado tiempo. Vuelva a marcar para firmar el acuerdo.';
 
 /** The position now, or why there is none; none asked of a remote person, whose position the server drops. */
 async function locate(ask: boolean) {
@@ -121,12 +128,44 @@ async function forgetHere(
     );
 }
 
+/** How signing the agreement apart went, as Marcar shows it after: signed, a newer version to read, or nobody remembered here. */
+function agreementMoves(
+    state: PunchState,
+    setState: (state: PunchState) => void,
+) {
+    return {
+        /** The agreement is signed: back to the screen before marking, saying so. */
+        agreementSigned: () =>
+            setState({
+                ...state,
+                feedback: { kind: 'done', text: AGREEMENT_SIGNED },
+            }),
+        /** The version read is no longer the current one: the new one to read. */
+        agreementOutdated: (agreement: Agreement) =>
+            setState({
+                ...state,
+                feedback: {
+                    kind: 'error',
+                    text: punchMessage('agreement_not_accepted'),
+                    reason: 'agreement_not_accepted',
+                    agreement,
+                },
+            }),
+        /** The browser no longer remembers who marked here: back to Marcar, to mark (and be asked the agreement) again. */
+        agreementForgotten: () =>
+            setState({
+                ...NOBODY,
+                feedback: { kind: 'error', text: AGREEMENT_FORGOTTEN },
+            }),
+    };
+}
+
 /**
  * Marks from this device. The position is asked at every tap (whoever taps may not be who the screen shows) and kept
  * nowhere, except for a remote person, whose position the server drops: theirs is not asked, unless a mark is refused
  * for lack of one (someone else tapped). After each mark the screen shows only what the server said of the person it
  * verified. While it works it says which test it is on (position, the person's fingerprint, face or PIN, the server's
- * check). `accept` accepts the agreement read and marks the step that proceeds with one signature; `retry` marks again
+ * check). The agreement is signed apart (`agreementSigned`, `agreementOutdated`, `agreementForgotten` say how it went); `retry` marks again
  * what was tried, but never spends a signature on a step that the server already said does not proceed; `dismiss` closes
  * the answer. «¿No es usted?» makes the browser forget the person. A code read with the app's own camera wins over the
  * one the page opened with (the screen's QR, scanned outside); a second tap before the screen changes sends no second
@@ -163,7 +202,7 @@ export function usePunch({
     const code = read ?? qr;
 
     const attempt = async (type: MarkType, extra: MarkExtra) => {
-        const { agreementVersion, scanned } = extra;
+        const { scanned } = extra;
         setPhase('locating');
         setState({ ...state, feedback: null });
         const located = await locate(asksPosition);
@@ -175,7 +214,6 @@ export function usePunch({
                 type,
                 qr: scanned ?? code,
                 position: located.position,
-                ...(agreementVersion === undefined ? {} : { agreementVersion }),
             },
             punchDeps(setPhase, onOffline !== null),
         );
@@ -231,15 +269,12 @@ export function usePunch({
         location,
         /** The code the next mark carries: the one read in the app, or the one the page opened with. */
         code,
-        /** The step the agreement is accepted with: the one tapped when it proceeds. */
-        step: proceeds,
         /** The code was read inside the app. */
         readInApp: read !== null,
         /** Keeps the code the app's camera read for the marks that follow. */
         readCode: setRead,
         mark,
-        accept: (version: number) =>
-            void mark(proceeds, { agreementVersion: version }),
+        ...agreementMoves(state, setState),
         forget: () => forgetHere(forgetUrl, () => setState(NOBODY)),
         retry: () =>
             proceeds === tapped
