@@ -395,14 +395,16 @@ it('counts the people without a schedule and the corrections waiting for RH, nev
 
     expect($line)->toMatchArray([
         'state' => 'pending',
-        'summary' => '1 persona no tiene horario. Hay 1 solicitud de corrección por atender.',
+        'summary' => '1 persona no tiene horario. Hay 1 corrección de día por atender.',
         'link' => "/admin/{$this->a->slug}/attendance/corrections",
     ])->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro');
 
     Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id]);
+    // Another request of the same day is the same correction; one of another day is a second.
     App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
+    App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id, 'proposed_at' => now()->subDays(3)]);
 
-    expect(overviewLine($this, 'attendance')['summary'])->toBe('2 personas no tienen horario. Hay 2 solicitudes de corrección por atender.');
+    expect(overviewLine($this, 'attendance')['summary'])->toBe('2 personas no tienen horario. Hay 2 correcciones de día por atender.');
 });
 
 it('counts the disputed weeks waiting for RH and sends to them, never whose they are nor why', function (): void {
@@ -476,7 +478,7 @@ it('tells today and this week\'s overtime against the cap in counts, without mak
 
     expect(overviewLine($this, 'attendance'))->toMatchArray([
         'state' => 'pending',
-        'summary' => 'Hay 1 solicitud de corrección por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana.',
+        'summary' => 'Hay 1 corrección de día por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana.',
         'link' => "/admin/{$this->a->slug}/attendance/corrections",
     ]);
 });
@@ -700,7 +702,7 @@ describe('marks made without a connection', function (): void {
 
         expect(overviewLine($this, 'attendance'))->toMatchArray([
             'link' => "/admin/{$this->a->slug}/attendance/corrections",
-            'summary' => 'Hay 1 solicitud de corrección por atender. Hay 1 semana objetada por resolver. Hay 1 marca sin conexión por verificar con banderas o con más de 7 días.',
+            'summary' => 'Hay 1 corrección de día por atender. Hay 1 semana objetada por resolver. Hay 1 marca sin conexión por verificar con banderas o con más de 7 días.',
         ]);
     });
 

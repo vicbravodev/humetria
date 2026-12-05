@@ -3,36 +3,54 @@ import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { firstName } from '@/lib/attendance/correction-effects';
-import { reject } from '@/routes/tenant/attendance/corrections';
+import { rejectWords, type Decision } from '@/lib/attendance/correction-day';
+import { firstName } from '@/lib/attendance/punch-view';
+import { resolve } from '@/routes/tenant/attendance/corrections';
 import type { CorrectionDetail } from '@/types';
 
-/** «Rechazar»: the note the person reads in «Mi semana», which the server asks for. Her record does not change. */
+/** Whatever rejects a mark: the note the person reads in «Mi semana», which the server asks for. */
 export default function CorrectionRejectDialog({
     detail,
+    decisions,
     open,
     onOpenChange,
 }: {
     detail: CorrectionDetail;
+    decisions: readonly Decision[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
     const tenantSlug = useTenantSlug();
     const first = firstName(detail.person.name);
+    const words = rejectWords(first, decisions);
 
     return (
         <FormDialog
             open={open}
             onOpenChange={onOpenChange}
-            title={`Rechazar la solicitud de ${first}`}
-            description={`Su registro no cambia. ${first} verá tu nota en «Mi semana» y podrá pedirla de nuevo.`}
-            form={reject.form({ tenant: tenantSlug, correction: detail.id })}
-            submit="Rechazar solicitud"
+            title={words.title}
+            description={words.description}
+            form={resolve.form({ tenant: tenantSlug })}
+            submit={words.submit}
             // It is resolved once and cannot be undone (DESIGN.md, «Destructive»), like revoking a screen.
             tone="destructive"
         >
             {(errors) => (
                 <div className="grid gap-2">
+                    {decisions.map((decision, place) => (
+                        <span key={decision.id} className="hidden">
+                            <input
+                                type="hidden"
+                                name={`decisions[${place}][id]`}
+                                value={decision.id}
+                            />
+                            <input
+                                type="hidden"
+                                name={`decisions[${place}][approve]`}
+                                value={decision.approve ? '1' : '0'}
+                            />
+                        </span>
+                    ))}
                     <Label htmlFor="correction-note">Nota para {first}</Label>
                     <Textarea
                         id="correction-note"

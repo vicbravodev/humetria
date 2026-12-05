@@ -18,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 /**
  * What RH's page of one person sends to the browser (board Persona): who they are; one week of their registro, read in the
  * zone of their center as «Mi semana» reads it but with no address of their device, each mark with how it was taken
- * (MarkEvidence), the start agreed for each day and the tolerance; their last eight weeks (PersonWeeks); their requests to
+ * (MarkEvidence), the start agreed for each day and the tolerance; their last weeks, up to eight (PersonWeeks); their requests to
  * correct the record, ten at a time, the newest first, with how many wait; their agreed schedule beside what they did on
  * average; whether they linked a device and accepted the agreement. Never a coordinate: the zone and the meters only for
  * whoever manages the registro, and so what the person and RH wrote (M4). A person who is not of the company is a 404.
@@ -41,7 +41,7 @@ final readonly class PersonPages
         // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
         // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
         $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true);
-        $recent = PersonWeeks::of($person->id, $period, $schedules);
+        $recent = PersonWeeks::of($person->id, $period, $schedules, $person->hiredOn);
         $agreed = $schedules->on($person->id, $period->end());
         $acceptance = $this->agreements->acceptance($person->id);
 
@@ -62,7 +62,7 @@ final readonly class PersonPages
                 'next' => $period->isOver() ? $period->start()->addWeek()->toDateString() : null,
                 ...array_diff_key($view, array_flip(['name', 'week', 'digest'])),
                 // Away all week with nothing marked: nothing to answer, as its line of the eight weeks says (#240).
-                'status' => $recent['weeks'][0]['status'] === 'away' ? 'away' : $view['status'],
+                'status' => $recent['viewed'] === 'away' ? 'away' : $view['status'],
                 'days' => array_map(fn (array $day, int $offset): array => [
                     ...$day,
                     // The start agreed for the day and the minutes of grace after it: la línea del día marks them.
@@ -73,6 +73,8 @@ final readonly class PersonPages
                 ], array_values($view['days']), range(0, 6)),
             ],
             'weeks' => $recent['weeks'],
+            // The hire date, when the list starts there instead of eight weeks back.
+            'weeksSince' => $recent['since'],
             'corrections' => $this->corrections($person->id, $period->timezone(), $canManage),
             'pendingCorrections' => CorrectionRequest::query()->where('employee_id', $person->id)->where('status', CorrectionStatus::Pending)->count(),
             'schedule' => [
@@ -83,6 +85,8 @@ final readonly class PersonPages
                 // A schedule in force since always has no date worth saying.
                 'validFrom' => $agreed === null || $agreed->valid_from->toDateString() === AttendanceSchedule::SINCE_ALWAYS ? null : $agreed->valid_from->toDateString(),
                 'remote' => $agreed?->work_mode->value === 'remote',
+                // None in effect that week, but one starts later: not a person without a schedule.
+                'startsOn' => $schedules->startsAfter($person->id, $period->end()),
                 'real' => $recent['real'],
             ],
             'device' => ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) > 0,

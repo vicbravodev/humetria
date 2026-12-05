@@ -63,6 +63,14 @@ final readonly class ScheduleTimeline
         return $found;
     }
 
+    /** When the person's first schedule starts, with none in effect on the date but one still to come; null otherwise. */
+    public function startsAfter(string $employeeId, CarbonInterface $date): ?string
+    {
+        $first = $this->byPerson[$employeeId][0] ?? null;
+
+        return $first === null || $this->on($employeeId, $date) !== null ? null : $first->valid_from->toDateString();
+    }
+
     /** Whether any schedule, of any date, sets start times: the only case where the company's tolerance is read. */
     public function hasStartTimes(): bool
     {

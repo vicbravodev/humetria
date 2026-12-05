@@ -67,6 +67,19 @@ describe('the rows of the week', () => {
         expect(dayRows([day()])).toHaveLength(1);
     });
 
+    it('gives its own row to a rest day without marks that has a correction waiting', () => {
+        const rest = [
+            day({ date: '2026-11-28', restDay: true, marks: [] }),
+            day({ date: '2026-11-29', restDay: true, marks: [] }),
+        ];
+
+        expect(
+            dayRows(rest, ['2026-11-28']).map((row) =>
+                row.kind === 'day' ? row.day.date : row.days.map((d) => d.date),
+            ),
+        ).toEqual(['2026-11-28', ['2026-11-29']]);
+    });
+
     it('names the rest days together', () => {
         expect(
             restLabel([

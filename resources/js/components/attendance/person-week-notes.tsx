@@ -1,6 +1,6 @@
-import { Link } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import DisputeNote from '@/components/attendance/dispute-note';
+import ScheduleNote from '@/components/attendance/schedule-note';
 import { Badge } from '@/components/ui/badge';
 import { absentNote, weekNotes } from '@/lib/attendance/overview';
 import type { OverviewPerson } from '@/types';
@@ -21,20 +21,7 @@ export default function PersonWeekNotes({
 
     return (
         <div className="flex flex-wrap gap-1.5">
-            {!person.hasSchedule && (
-                <Badge
-                    asChild
-                    variant="warning"
-                    className="relative after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']"
-                >
-                    <Link
-                        href={scheduleHref}
-                        title="Sin horario acordado se cuenta con 8 h al día y domingo de descanso: fija el suyo."
-                    >
-                        Sin horario
-                    </Link>
-                </Badge>
-            )}
+            <ScheduleNote person={person} href={scheduleHref} />
             {/* A notice is a sentence, not a state: it wraps as a line with its sign (ReportDayNotes), never a pill that widens the table. */}
             {notes.length > 0 && (
                 <ul
@@ -63,6 +50,7 @@ export default function PersonWeekNotes({
                 <DisputeNote dispute={person.dispute} />
             )}
             {person.hasSchedule &&
+                person.scheduleStartsOn === null &&
                 notes.length === 0 &&
                 away === null &&
                 person.dispute === null && (

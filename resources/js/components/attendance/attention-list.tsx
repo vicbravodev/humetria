@@ -15,6 +15,7 @@ export default function AttentionList({
     center,
     counts,
     pendingCorrections,
+    lastClosed,
     offlineNeedsReview,
     centersWithoutZones,
     setup,
@@ -24,6 +25,7 @@ export default function AttentionList({
     | 'center'
     | 'counts'
     | 'pendingCorrections'
+    | 'lastClosed'
     | 'offlineNeedsReview'
     | 'centersWithoutZones'
     | 'setup'
@@ -34,6 +36,7 @@ export default function AttentionList({
         center: center?.id ?? '',
         counts,
         pendingCorrections,
+        lastClosed,
         offlineNeedsReview,
         centersWithoutZones,
         findings: setup.findings,

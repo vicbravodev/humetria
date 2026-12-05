@@ -286,15 +286,17 @@ it('offers to shorten a period too long for the screen to what the screen shows'
 it('lets RH add the end a day misses, saying beside the time why it refuses one, from a phone too', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 
-    accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+    $page = accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
         ->click('button:has-text("Bob Díaz")')
         ->click('Agregar la salida')
-        ->waitForText('¿Qué día salió?'), 1)
-        ->fill('#end-time', '08:00')
+        ->waitForText('¿Qué día salió?'), 1);
+
+    typeTime($page, '#end-time', '08:00', $mobile)
         ->type('#end-note', 'Salió a las 18:00; olvidó marcar su salida.')
         ->click('button[type="submit"]:has-text("Agregar salida")')
-        ->waitForText('Con esa hora el día queda en desorden')
-        ->fill('#end-time', '18:00')
+        ->waitForText('Con esa hora el día queda en desorden');
+
+    typeTime($page, '#end-time', '18:00', $mobile)
         ->click('button[type="submit"]:has-text("Agregar salida")')
         ->waitForText('Marca agregada')
         ->assertSee('marca agregada (fin 18:00')
@@ -311,15 +313,16 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
 it('lets RH correct a mark of a day with no request first, from a phone too', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 
-    accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+    $page = accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
         ->click('button:has-text("Ana López")')
         // Correcting is rare: it waits in the menu of the day.
         ->click('button[aria-label^="Acciones del"] >> nth=0')
         ->click('Corregir una marca')
         ->waitForText('¿Qué marca corriges?')
         // The menu that opened the dialog is still fading out: axe judges colors as painted.
-        ->assertScript(settled(), true), 1)
-        ->fill('#mark-time', '07:30')
+        ->assertScript(settled(), true), 1);
+
+    typeTime($page, '#mark-time', '07:30', $mobile)
         ->type('#mark-note', 'Llegó a las 7:30; el lector de QR falló ese día.')
         ->click('Corregir marca')
         ->waitForText('Marca corregida')

@@ -1,4 +1,5 @@
 import DayTrackMark from '@/components/attendance/day-track-mark';
+import DayTrackLabels from '@/components/attendance/day-track-labels';
 import DayTrackSegment from '@/components/attendance/day-track-segment';
 import {
     Tooltip,
@@ -81,25 +82,7 @@ export default function DayTrack({
             {layout.marks.map((mark) => (
                 <DayTrackMark key={`${mark.time}-${mark.label}`} mark={mark} />
             ))}
-            {tall &&
-                layout.marks.map((mark, index) => (
-                    <span
-                        key={`label-${mark.time}-${mark.label}`}
-                        aria-hidden
-                        className={cn(
-                            'absolute -translate-x-1/2 text-center text-sm leading-4 tabular-nums',
-                            index % 2 === 0 ? 'top-0' : 'bottom-0',
-                        )}
-                        style={{ left: `${mark.percent}%` }}
-                    >
-                        <strong className="block font-medium">
-                            {mark.time}
-                        </strong>
-                        <span className="text-muted-foreground">
-                            {mark.label}
-                        </span>
-                    </span>
-                ))}
+            {tall && <DayTrackLabels marks={layout.marks} />}
         </div>
     );
 }

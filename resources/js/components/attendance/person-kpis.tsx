@@ -9,7 +9,7 @@ import type { AttendancePersonProps } from '@/types';
 
 /**
  * The week in three figures (board Persona): the hours worked against those agreed, with the ribbon of its days; the
- * overtime, with its trend over the last eight weeks; and what is left to resolve, said by name.
+ * overtime, with its trend over the last weeks; and what is left to resolve, said by name.
  */
 export default function PersonKpis({
     week,
@@ -62,7 +62,9 @@ export default function PersonKpis({
                             .reverse()}
                     />
                     <span className="text-caption text-muted-foreground">
-                        Minutos extra de las últimas {weeks.length} semanas.
+                        {weeks.length === 1
+                            ? 'Minutos extra de su única semana.'
+                            : `Minutos extra de las últimas ${weeks.length} semanas.`}
                     </span>
                 </KpiCard>
                 <KpiCard

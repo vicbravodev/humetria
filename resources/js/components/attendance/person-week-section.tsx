@@ -93,6 +93,7 @@ export default function PersonWeekSection({
             ) : (
                 <PersonDays
                     days={week.days}
+                    requests={week.requests}
                     person={{ ...person, canManage: props.canManage }}
                 />
             )}

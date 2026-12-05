@@ -67,6 +67,7 @@ export default function ReportAddEndSheet({
                         <Label htmlFor="end-time">Hora de salida</Label>
                         <TimePicker
                             id="end-time"
+                            prompt="Hora de salida"
                             value={time}
                             onChange={(value) => {
                                 setTime(value);

@@ -69,7 +69,7 @@ it('shows who marked at a center today on a visit, with their own center and sin
         ->assertSee('1 persona de otro centro puede marcar aquí con las reglas de este centro; su semana va en el reporte de su centro.')
         ->assertSee('Oficinas Tijuana')
         ->click('Luis Mena')
-        ->waitForText('Últimas 8 semanas')
+        ->waitForText('Últimas semanas')
         ->assertNoJavaScriptErrors();
 })->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
 

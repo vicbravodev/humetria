@@ -1,3 +1,4 @@
+import { recordMarks, type Verdict } from '@/lib/attendance/correction-day';
 import {
     trackWindow,
     type TrackDay,
@@ -5,18 +6,7 @@ import {
     type TrackWindow,
 } from '@/lib/attendance/day-track';
 import { markName } from '@/lib/attendance/next-step';
-import type { CorrectionDetail, CorrectionMark } from '@/types';
-
-const markOf = (mark: CorrectionMark, kind: TrackMark['kind']): TrackMark => {
-    const [hours = 0, minutes = 0] = mark.time.split(':').map(Number);
-
-    return {
-        at: hours * 60 + minutes + (mark.nextDay ? 24 * 60 : 0),
-        kind,
-        label: markName(mark.type),
-        type: mark.type,
-    };
-};
+import type { CorrectionDetail } from '@/types';
 
 const dayOf = (marks: TrackMark[]): TrackDay => ({
     marks,
@@ -28,27 +18,41 @@ const dayOf = (marks: TrackMark[]): TrackDay => ({
 });
 
 /**
- * The day of a request before and after its mark, on one window so the two rows compare by eye. A changed hour
- * (`previousAt`, local «Y-m-d H:i») leaves the original out of the day after: the new hour takes its place, corrected.
+ * The day in the record and as what is chosen would leave it, on one window so the two rows compare by eye: a mark moved is
+ * drawn corrected (the diamond) in its new place, one added dashed. Nothing after when it would not stay in order.
  */
 export function correctionTrack(
-    day: NonNullable<CorrectionDetail['day']>,
-    previousAt: string | null = null,
-): {
-    before: TrackDay;
-    after: TrackDay;
-    window: TrackWindow;
-} {
-    const previous = previousAt?.split(' ')[1];
-    const kept = day.marks.filter(
-        (mark) => mark.type !== day.asked.type || mark.time !== previous,
+    detail: CorrectionDetail,
+    verdict: Verdict,
+): { before: TrackDay; after: TrackDay | null; window: TrackWindow } {
+    const before = dayOf(
+        recordMarks(detail).map((mark) => ({
+            at: mark.at,
+            type: mark.type,
+            label: markName(mark.type),
+            kind: 'online',
+        })),
     );
-    const before = dayOf(day.marks.map((mark) => markOf(mark, 'online')));
-    const after = dayOf([
-        ...kept.map((mark) => markOf(mark, 'online')),
-        // A new mark is what would be added (dashed); a changed hour, a mark corrected by RH (the diamond).
-        markOf(day.asked, previousAt === null ? 'asked' : 'correction'),
-    ]);
+    const after =
+        verdict.problem === null
+            ? dayOf(
+                  verdict.points.map((mark) => ({
+                      at: mark.at,
+                      type: mark.type,
+                      label: markName(mark.type),
+                      kind:
+                          mark.itemId === null
+                              ? 'online'
+                              : mark.moved
+                                ? 'correction'
+                                : 'asked',
+                  })),
+              )
+            : null;
 
-    return { before, after, window: trackWindow([before, after]) };
+    return {
+        before,
+        after,
+        window: trackWindow(after === null ? [before] : [before, after]),
+    };
 }

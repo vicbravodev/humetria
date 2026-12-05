@@ -15,7 +15,6 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
-use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -55,7 +54,7 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
         return new AttendanceSetup(
             $policy->exists,
             count($people) - ($people === [] ? 0 : AttendanceSchedule::query()->among('employee_id', $people)->startedBy(CarbonImmutable::now($timezone)->toDateString())->distinct()->count('employee_id')),
-            CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count(),
+            CorrectionDays::inTab(CorrectionStatus::Pending)->count(),
             WeeklyConfirmation::query()->where('status', WeekStatus::Disputed)->count(),
             OfflineMarkPages::needsReviewCount(),
             // A center in the field needs no zone.

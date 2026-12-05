@@ -1,25 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { attentionItems } from '@/lib/attendance/attention';
-import type { AttentionInput } from '@/lib/attendance/attention';
-
-const none: AttentionInput = {
-    week: '2026-11-02',
-    over: true,
-    center: '',
-    counts: {
-        all: 6,
-        pending: 0,
-        disputed: 0,
-        confirmed: 6,
-        away: 0,
-        at_risk: 0,
-    },
-    pendingCorrections: 0,
-    offlineNeedsReview: 0,
-    centersWithoutZones: 0,
-    findings: [],
-    setup: { done: 4, total: 4, daysLeft: 30 },
-};
+import { none } from './attention-fixture';
 
 describe('attentionItems: what asks for RH', () => {
     it('is empty when nothing waits for RH', () => {
@@ -84,7 +65,7 @@ describe('attentionItems: what asks for RH', () => {
         });
 
         expect(items[0]).toMatchObject({
-            title: '2 correcciones por resolver',
+            title: '2 correcciones de día por resolver',
             action: 'Revisar correcciones',
             href: '/admin/acme/attendance/corrections',
         });
@@ -126,7 +107,7 @@ describe('attentionItems: wording', () => {
         });
 
         expect(items.map((item) => item.title)).toEqual([
-            '1 corrección por resolver',
+            '1 corrección de día por resolver',
             '1 persona objetó su semana',
             '1 persona cerca o por encima de un tope legal',
             '1 persona no ha confirmado su semana',

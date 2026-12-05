@@ -6,9 +6,12 @@ const TYPES: MarkType[] = ['start', 'end', 'break_start', 'break_end'];
 
 /** Which mark is missing (board «Asistencia: pedir una corrección»): four options of 48 px, two per row. */
 export default function CorrectionTypeField({
+    name,
     value,
     onChange,
 }: {
+    /** One per mark added: radios of the same name are one choice. */
+    name: string;
     value: MarkType;
     onChange: (type: MarkType) => void;
 }) {
@@ -20,7 +23,7 @@ export default function CorrectionTypeField({
             {TYPES.map((type) => (
                 <OptionCard
                     key={type}
-                    name="mark_type"
+                    name={name}
                     value={type}
                     checked={value === type}
                     onChange={() => onChange(type)}

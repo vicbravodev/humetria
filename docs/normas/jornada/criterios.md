@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.14 · 2 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.15 · 4 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -369,6 +369,13 @@ día), nunca al centro al que se cambió después. La que cierra una jornada que
 mismo centro, en la zona de su centro base (2.6); una corrección conserva la visita de la marca que corrige. Esto responde a lo que se exige para sostener el valor probatorio: identificar quién registró y cuándo, detectar
 alteraciones, y explicar quién puede modificar y qué controles lo impiden.
 
+*La corrección del día* · Humetría · decisión del dueño, 2026-12-04 · la persona pide en una sola solicitud, con una sola
+firma, todo lo que cambia de un día (mover marcas y agregar las que faltan), y se valida **como quedaría el día**, contando
+lo que ya está pendiente: no se envía una corrección cuyas horas no cuadran, y se dice por qué. Recursos Humanos la resuelve
+junta y recibe la persona un solo aviso; puede aprobar parte, marca por marca, si lo aprobado deja el día en orden, y
+rechazar siempre se puede, con su nota. La persona no retira ni cambia lo pendiente: pide que se lo rechacen. Cada marca
+corregida o agregada sigue siendo **una marca nueva** con su autor, su motivo y su referencia; nada de lo anterior se edita.
+
 *Revisión de una marca sin conexión* · Humetría · la revisión es un registro nuevo enlazado a la marca, de solo inserción; la
 vigente es la última. «Correcta» solo agrega esa revisión y no cambia la hora. «Incorrecta» siempre va con su corrección
 (anular la marca o una marca nueva a la hora que escribe Recursos Humanos), en una sola operación. Como en toda corrección,
@@ -620,3 +627,7 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   habilitado se mide con el reloj del centro visitado. Antes se medía con el del centro base, y quien vive en la Ciudad de
   México y llegaba puntual a Tijuana aparecía con dos horas de retardo. Los días, las semanas y las horas siguen en la zona
   del centro base; «Sin llegar» en «Hoy» sigue con el reloj del centro base.
+- 2026-12-04 · v0.15 · **5.4** (decisión del dueño, 2026-12-04): la corrección se pide y se resuelve por día completo, se
+  valida como quedaría el día y se avisa una sola vez. Cada marca sigue siendo una corrección nueva; el texto del acuerdo no
+  cambia. Se pide así porque, solicitud por solicitud, un día con varias marcas mal no se podía corregir: cada una por
+  separado quedaba en desorden con las otras.
