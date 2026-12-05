@@ -28,7 +28,8 @@ final readonly class ActaPrint
         $entry = $this->audit->handle('signatures.printed', $acta, ['kind' => $acta->kind]);
         Log::info('signatures.printed', ['signature_id' => $acta->id, 'kind' => $acta->kind]);
         $folio = SignatureFolio::of($acta);
-        $sheet = $this->document->sheet('ACT', $entry, $acta->title, $user);
+        // The letterhead names the kind; the title goes once, above the text signed (and in the running head of the pages after).
+        $sheet = $this->document->sheet('ACT', $entry, DocumentKinds::label($acta->kind), $user);
         $verifyUrl = route('signatures.verify', $acta->verification_code);
 
         return view('signatures.acta-print', [

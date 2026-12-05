@@ -247,3 +247,15 @@ it('opens and prints a document whose module page takes no proof without one, as
     $this->get(portalSign('acme', 'policy-2')['show'])->assertOk()->assertInertia(fn (Assert $page) => $page->where('document.title', 'Política de prevención'));
     $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertOk()->assertSee('Recibí la política 7.');
 });
+
+it('prints the title of the document once, and keeps the stroke, its data and the QR together on one sheet', function (): void {
+    $acta = Signature::factory()->create(['tenant_id' => $this->tenant->id, 'signer_employee_id' => $this->ana->id, 'kind' => 'disclosure.policy', 'title' => 'Política de prevención 2026']);
+    $html = (string) $this->get(route('signatures.portal.print', [asPerson($this->ana->id), $acta->id]))->assertOk()->getContent();
+    $page = (string) preg_replace('/<style\b.*?<\/style>/s', '', $html);
+
+    expect(substr_count($page, 'Política de prevención 2026'))->toBe(1)
+        ->and($page)->toContain('<h2>Política de prevención 2026</h2>')
+        ->and($page)->toContain('Acuse de política')
+        ->and($page)->toMatch('/<section class="acta-proof">\s*<div class="acta-stroke">.*<dl class="facts">.*<div class="acta-verify">.*<\/section>/s')
+        ->and($html)->toContain('.acta-proof { break-inside: avoid;');
+});
