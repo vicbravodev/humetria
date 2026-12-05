@@ -77,7 +77,7 @@ function decideWorked(Employee $person, string $date, string $end = '18:00'): vo
 /**
  * @param  list<array{employee_id: string, date: string, minutes: int}>  $days
  */
-function decide(array $days, OvertimeVerdict $verdict = OvertimeVerdict::Authorized, ?User $by = null, string $reason = 'Lo pidió el supervisor.'): OvertimeOutcome
+function decideOvertime(array $days, OvertimeVerdict $verdict = OvertimeVerdict::Authorized, ?User $by = null, string $reason = 'Lo pidió el supervisor.'): OvertimeOutcome
 {
     return resolve(DecideOvertime::class)->handle($days, $verdict, $reason, ($by ?? test()->hr)->id);
 }
@@ -101,7 +101,7 @@ describe('deciding', function (): void {
         decideWorked($this->ana, '2026-11-02');
         Log::spy();
 
-        $outcome = decide([decideDay($this->ana)]);
+        $outcome = decideOvertime([decideDay($this->ana)]);
 
         $decision = OvertimeDecision::query()->sole();
         expect($outcome)->toEqual(new OvertimeOutcome(1, 0, 0))
@@ -118,8 +118,8 @@ describe('deciding', function (): void {
         decideWorked($this->ana, '2026-11-02');
         resolve(SyncOvertimeDays::class)->handle([$this->ana->id], CarbonImmutable::parse('2026-11-02'));
 
-        decide([decideDay($this->ana)]);
-        decide([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);
+        decideOvertime([decideDay($this->ana)]);
+        decideOvertime([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);
 
         expect(OvertimeDay::query()->sole()->status)->toBe(OvertimeStatus::NotAuthorized)
             ->and(OvertimeDecision::query()->count())->toBe(2);
@@ -128,7 +128,7 @@ describe('deciding', function (): void {
     it('refuses a reason shorter than three characters', function (): void {
         decideWorked($this->ana, '2026-11-02');
 
-        expect(fn () => decide([decideDay($this->ana)], reason: '  ab  '))->toThrow(InvalidArgumentException::class)
+        expect(fn () => decideOvertime([decideDay($this->ana)], reason: '  ab  '))->toThrow(InvalidArgumentException::class)
             ->and(OvertimeDecision::query()->count())->toBe(0);
     });
 
@@ -136,7 +136,7 @@ describe('deciding', function (): void {
         decideWorked($this->ana, '2026-11-02');
         $week = WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
 
-        decide([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);
+        decideOvertime([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);
 
         expect($week->fresh()?->status)->toBe(WeekStatus::Confirmed);
     });
@@ -147,7 +147,7 @@ describe('a day that changed', function (): void {
         decideWorked($this->ana, '2026-11-02');
         OvertimeDayFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2026-11-02', 'minutes' => 30]);
 
-        $outcome = decide([decideDay($this->ana, minutes: 30)]);
+        $outcome = decideOvertime([decideDay($this->ana, minutes: 30)]);
 
         expect($outcome)->toEqual(new OvertimeOutcome(0, 0, 1))
             ->and(OvertimeDecision::query()->count())->toBe(0)
@@ -158,7 +158,7 @@ describe('a day that changed', function (): void {
     it('is not decided when it has no overtime left, and its row goes', function (): void {
         OvertimeDayFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2026-11-02', 'minutes' => 60]);
 
-        expect(decide([decideDay($this->ana)]))->toEqual(new OvertimeOutcome(0, 0, 1))
+        expect(decideOvertime([decideDay($this->ana)]))->toEqual(new OvertimeOutcome(0, 0, 1))
             ->and(OvertimeDay::query()->count())->toBe(0);
     });
 
@@ -166,7 +166,7 @@ describe('a day that changed', function (): void {
         AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => false]);
         decideWorked($this->ana, '2026-11-02');
 
-        expect(decide([decideDay($this->ana)]))->toEqual(new OvertimeOutcome(0, 0, 1))
+        expect(decideOvertime([decideDay($this->ana)]))->toEqual(new OvertimeOutcome(0, 0, 1))
             ->and(OvertimeDecision::query()->count())->toBe(0);
     });
 
@@ -178,7 +178,7 @@ describe('a day that changed', function (): void {
         $self = decidePerson(WorkCenter::factory()->for($alone)->create(['timezone' => 'America/Mexico_City']), $owner->email);
         decideWorked($self, '2026-11-02');
 
-        expect(decide([decideDay($self, minutes: 45)], by: $owner))->toEqual(new OvertimeOutcome(0, 0, 1))
+        expect(decideOvertime([decideDay($self, minutes: 45)], by: $owner))->toEqual(new OvertimeOutcome(0, 0, 1))
             ->and(AuditEntry::query()->count())->toBe(0);
     });
 });
@@ -188,7 +188,7 @@ describe('one\'s own day', function (): void {
         $self = decidePerson($this->plant, $this->hr->email);
         decideWorked($self, '2026-11-02');
 
-        expect(decide([decideDay($self)]))->toEqual(new OvertimeOutcome(0, 1, 0))
+        expect(decideOvertime([decideDay($self)]))->toEqual(new OvertimeOutcome(0, 1, 0))
             ->and(OvertimeDecision::query()->count())->toBe(0)
             ->and(AuditEntry::query()->count())->toBe(0);
     });
@@ -201,7 +201,7 @@ describe('one\'s own day', function (): void {
         $self = decidePerson(WorkCenter::factory()->for($alone)->create(['timezone' => 'America/Mexico_City']), $owner->email);
         decideWorked($self, '2026-11-02');
 
-        expect(decide([decideDay($self)], by: $owner))->toEqual(new OvertimeOutcome(1, 0, 0))
+        expect(decideOvertime([decideDay($self)], by: $owner))->toEqual(new OvertimeOutcome(1, 0, 0))
             ->and(AuditEntry::query()->where('event', 'attendance.self_approved')->sole()->metadata)->toEqual(['action' => 'decide_overtime', 'employee_id' => $self->id]);
     });
 
@@ -211,7 +211,7 @@ describe('one\'s own day', function (): void {
         decideWorked($this->ana, '2026-11-02');
         decideWorked($this->ana, '2026-11-03', '19:00');
 
-        $outcome = decide([decideDay($self), decideDay($this->ana), decideDay($this->ana, '2026-11-03', 60)]);
+        $outcome = decideOvertime([decideDay($self), decideDay($this->ana), decideDay($this->ana, '2026-11-03', 60)]);
 
         expect($outcome)->toEqual(new OvertimeOutcome(1, 1, 1))
             ->and(OvertimeDecision::query()->sole())->employee_id->toBe($this->ana->id)->date->toBe('2026-11-02');
@@ -223,7 +223,7 @@ it('decides nothing when a person is not of the company', function (): void {
     $stranger = EmployeeFactory::new()->create(['tenant_id' => $other->id, 'work_center_id' => WorkCenter::factory()->for($other)->create()->id]);
     decideWorked($this->ana, '2026-11-02');
 
-    expect(fn () => decide([decideDay($this->ana), decideDay($stranger)]))->toThrow(ModelNotFoundException::class)
+    expect(fn () => decideOvertime([decideDay($this->ana), decideDay($stranger)]))->toThrow(ModelNotFoundException::class)
         ->and(OvertimeDecision::query()->count())->toBe(0);
 });
 
@@ -236,7 +236,7 @@ describe('the event of a day not authorized', function (): void {
         decideWorked($this->ana, '2026-11-03');
         decideWorked($luis, '2026-11-02');
 
-        decide([decideDay($this->ana), decideDay($this->ana, '2026-11-03'), decideDay($luis)], OvertimeVerdict::NotAuthorized);
+        decideOvertime([decideDay($this->ana), decideDay($this->ana, '2026-11-03'), decideDay($luis)], OvertimeVerdict::NotAuthorized);
 
         $last = OvertimeDecision::query()->where('employee_id', $this->ana->id)->orderByDesc('seq')->firstOrFail();
         Event::assertDispatchedTimes(OvertimeNotAuthorized::class, 2);
@@ -246,10 +246,10 @@ describe('the event of a day not authorized', function (): void {
 
     it('does not go when the day was already not authorized, though the decision is kept', function (): void {
         decideWorked($this->ana, '2026-11-02');
-        decide([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);
+        decideOvertime([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);
         Event::fake([OvertimeNotAuthorized::class]);
 
-        expect(decide([decideDay($this->ana)], OvertimeVerdict::NotAuthorized))->toEqual(new OvertimeOutcome(1, 0, 0));
+        expect(decideOvertime([decideDay($this->ana)], OvertimeVerdict::NotAuthorized))->toEqual(new OvertimeOutcome(1, 0, 0));
 
         Event::assertNotDispatched(OvertimeNotAuthorized::class);
         expect(OvertimeDecision::query()->count())->toBe(2);
@@ -258,8 +258,8 @@ describe('the event of a day not authorized', function (): void {
     it('does not go for an authorized day, nor for a day that changed', function (): void {
         decideWorked($this->ana, '2026-11-02');
 
-        decide([decideDay($this->ana)]);
-        decide([decideDay($this->ana, minutes: 15)], OvertimeVerdict::NotAuthorized);
+        decideOvertime([decideDay($this->ana)]);
+        decideOvertime([decideDay($this->ana, minutes: 15)], OvertimeVerdict::NotAuthorized);
 
         Event::assertNotDispatched(OvertimeNotAuthorized::class);
     });
