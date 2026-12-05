@@ -134,6 +134,30 @@ it('signs end to end and redirects to the page, which shows the acta and the way
         ->where('signed.returnUrl', '/me'));
 });
 
+it('another company\'s reference is a 404 (its document and its acta), and its pages never open with this session', function (): void {
+    $other = Tenant::factory()->create(['slug' => 'globex']);
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $other->id, 'name' => 'Beto Ruiz']);
+    $theirs = Signature::factory()->create(['tenant_id' => $other->id, 'signer_employee_id' => $beto->id, 'signer_name' => 'Beto Ruiz', 'kind' => FakeSignableSource::KIND, 'reference' => 'globex-1']);
+    portalPhone($this->tenant->id, $this->ana->id);
+    $slug = asPerson($this->ana->id);
+
+    // Company B's pages under company A's session open nothing of B: like every page of the person (RequireWorkerSession), the
+    // page goes to B's entrance and a call answers 401; A's session never reaches B's document.
+    $this->get(portalSign('globex', 'globex-1')['show'])->assertRedirect(route('worker.home', 'globex'));
+    $this->postJson(portalSign('globex', 'globex-1')['options'], ['stroke' => PORTAL_STROKE])->assertUnauthorized();
+    $this->postJson(portalSign('globex', 'globex-1')['store'], ['pending' => $theirs->id, 'credential' => ['id' => 'x']])->assertUnauthorized();
+    // B's reference under A's address: the document is no longer asked of anyone, and B's acta is not A's to show.
+    $this->source->askedOf = $beto->id;
+    // A test keeps one app across requests: enter company A again, as a new request would.
+    $slug = asPerson($this->ana->id);
+    $this->get(portalSign($slug, 'globex-1')['show'])->assertNotFound();
+    $this->postJson(portalSign($slug, 'globex-1')['options'], ['stroke' => PORTAL_STROKE])->assertNotFound();
+    // B's acta, printed from A's pages.
+    $this->get(route('signatures.portal.print', [$slug, $theirs->id]))->assertNotFound();
+
+    expect(Signature::query()->withoutGlobalScopes()->count())->toBe(1);
+});
+
 it('refuses an invalid stroke with 422', function (): void {
     portalPhone($this->tenant->id, $this->ana->id);
 
