@@ -181,3 +181,47 @@ it('counts in the dossier how each answer about equipment was signed', function 
     $this->actingAs($this->hr)->get(route('tenant.telework.dossier', ['acme', $center->id]))->assertInertia(fn (Assert $page) => $page
         ->where('signatures', 'Respuestas sobre equipo: Firmado con su llave: 1 · Confirmación sin firma: 1. Cada acta de firma se verifica con su folio y su código QR.'));
 });
+
+it('keeps nothing when the person answered in between: the acta goes with the answer or not at all', function (): void {
+    $phone = PortalSigning::phone($this->ana);
+    $slug = asPerson($this->ana->id);
+    chooseEquipmentAnswer($slug, $this->item, ['received' => true]);
+    $begun = PortalSigning::begin($slug, 'telework.equipment', $this->item->id)->assertOk()->json();
+    resolve(RespondEquipment::class)->byEmployee($this->ana->id, $this->item->id, false, 'No la necesito.', '203.0.113.9');
+
+    PortalSigning::complete($this->ana, $slug, 'telework.equipment', $this->item->id, $phone, $begun)->assertStatus(409);
+
+    $this->item->refresh();
+    expect(Signature::query()->count())->toBe(0)
+        ->and($this->item->signature_id)->toBeNull()
+        ->and($this->item->status)->toBe(EquipmentStatus::Refused)
+        ->and($this->item->refusal_reason)->toBe('No la necesito.');
+});
+
+it('refuses to record an acta once the item can no longer take the answer, and changes nothing', function (string $case): void {
+    $found = equipmentSource()->find('telework.equipment', $this->item->id, Signer::person($this->ana->id), ['received' => true]) ?? throw new LogicException('Not handed out.');
+    match ($case) {
+        'answered' => resolve(RespondEquipment::class)->byEmployee($this->ana->id, $this->item->id, false, 'No la necesito.', '203.0.113.9'),
+        'the period ended' => $this->teleworker->forceFill(['status' => TeleworkerStatus::Ended, 'ended_at' => now(), 'end_reason' => EndReason::Other])->save(),
+    };
+    $before = $this->item->refresh()->only(['status', 'refusal_reason', 'responded_at', 'responded_ip', 'signature_id']);
+
+    expect(equipmentSource()->signed($found, Signer::person($this->ana->id), '00000000-0000-4000-8000-000000000001'))->toBeFalse()
+        ->and($this->item->refresh()->only(['status', 'refusal_reason', 'responded_at', 'responded_ip', 'signature_id']))->toEqual($before);
+})->with(['answered', 'the period ended']);
+
+it('saves the answer that was signed, even if another is chosen while signing', function (): void {
+    $phone = PortalSigning::phone($this->ana);
+    $slug = asPerson($this->ana->id);
+    chooseEquipmentAnswer($slug, $this->item, ['received' => true]);
+    $begun = PortalSigning::begin($slug, 'telework.equipment', $this->item->id)->assertOk()->json();
+    chooseEquipmentAnswer($slug, $this->item, ['received' => false, 'reason' => 'Ya tengo una silla.']);
+
+    PortalSigning::complete($this->ana, $slug, 'telework.equipment', $this->item->id, $phone, $begun)->assertOk();
+
+    $this->item->refresh();
+    expect($this->item->status)->toBe(EquipmentStatus::Received)
+        ->and($this->item->refusal_reason)->toBeNull()
+        ->and($this->item->signature_id)->toBe(Signature::query()->sole()->id)
+        ->and(Signature::query()->sole()->kind)->toBe('telework.equipment');
+});

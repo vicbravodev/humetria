@@ -245,3 +245,32 @@ it('counts the signatures of the documents by level in the dossier, naming nobod
     $props = json_encode($this->get(route('tenant.telework.dossier', ['acme', $this->center->id]))->viewData('page')['props'], JSON_THROW_ON_ERROR);
     expect($props)->not->toContain('strokes')->not->toContain(Signature::query()->sole()->verification_code)->not->toContain(SignatureFolio::of(Signature::query()->sole()));
 });
+
+it('keeps nothing when the person confirmed in between: the acta goes with the acknowledgement or not at all', function (): void {
+    $document = teleworkPdf();
+    $phone = PortalSigning::phone($this->ana);
+    $slug = asPerson($this->ana->id);
+    $begun = PortalSigning::begin($slug, 'telework.document', $document->id)->assertOk()->json();
+    resolve(Acknowledge::class)->byEmployee($this->ana->id, $document->id, '203.0.113.9');
+
+    PortalSigning::complete($this->ana, $slug, 'telework.document', $document->id, $phone, $begun)->assertStatus(409);
+
+    $given = Acknowledgement::query()->where('employee_id', $this->ana->id)->sole();
+    expect(Signature::query()->count())->toBe(0)
+        ->and($given->signature_id)->toBeNull()
+        ->and($given->ip)->toBe('203.0.113.9');
+});
+
+it('refuses to record an acta once the acknowledgement can no longer take it, and changes nothing', function (string $case): void {
+    $document = teleworkPdf();
+    $found = documentSource()->find('telework.document', $document->id, Signer::person($this->ana->id)) ?? throw new LogicException('Not handed out.');
+    match ($case) {
+        'confirmed' => resolve(Acknowledge::class)->byEmployee($this->ana->id, $document->id, '203.0.113.9'),
+        'superseded' => teleworkPdf(),
+        'no longer asked' => Acknowledgement::query()->where('employee_id', $this->ana->id)->delete(),
+    };
+    $before = Acknowledgement::query()->where('document_id', $document->id)->where('employee_id', $this->ana->id)->first()?->only(['acknowledged_at', 'ip', 'signature_id']);
+
+    expect(documentSource()->signed($found, Signer::person($this->ana->id), '00000000-0000-4000-8000-000000000001'))->toBeFalse()
+        ->and(Acknowledgement::query()->where('document_id', $document->id)->where('employee_id', $this->ana->id)->first()?->only(['acknowledged_at', 'ip', 'signature_id']))->toEqual($before);
+})->with(['confirmed', 'superseded', 'no longer asked']);

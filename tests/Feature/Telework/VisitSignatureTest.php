@@ -124,3 +124,29 @@ it('prints the acta only to RH and the Comisión of the workplace\'s center', fu
     $this->actingAs($other)->get(route('tenant.signatures.print', ['acme', $acta->id]))->assertNotFound();
     $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->get(route('tenant.signatures.print', ['acme', $acta->id]))->assertNotFound();
 });
+
+it('keeps nothing when the person authorized in between: the acta goes with the authorization or not at all', function (): void {
+    $phone = PortalSigning::phone($this->ana);
+    $slug = asPerson($this->ana->id);
+    $begun = PortalSigning::begin($slug, 'telework.visit', $this->visit->id)->assertOk()->json();
+    resolve(ConfirmVisitAuthorization::class)->byEmployee($this->ana->id, $this->visit->id, '203.0.113.9');
+
+    PortalSigning::complete($this->ana, $slug, 'telework.visit', $this->visit->id, $phone, $begun)->assertStatus(409);
+
+    $this->visit->refresh();
+    expect(Signature::query()->count())->toBe(0)
+        ->and($this->visit->signature_id)->toBeNull()
+        ->and($this->visit->confirmed_ip)->toBe('203.0.113.9');
+});
+
+it('refuses to record an acta once the authorization can no longer take it, and changes nothing', function (string $case): void {
+    $found = visitSource()->find('telework.visit', $this->visit->id, Signer::person($this->ana->id)) ?? throw new LogicException('Not handed out.');
+    match ($case) {
+        'authorized' => resolve(ConfirmVisitAuthorization::class)->byEmployee($this->ana->id, $this->visit->id, '203.0.113.9'),
+        'cancelled' => $this->visit->forceFill(['cancelled_at' => now(), 'cancelled_by' => $this->hr->id])->save(),
+    };
+    $before = $this->visit->refresh()->only(['confirmed_at', 'confirmed_ip', 'signature_id']);
+
+    expect(visitSource()->signed($found, Signer::person($this->ana->id), '00000000-0000-4000-8000-000000000001'))->toBeFalse()
+        ->and($this->visit->refresh()->only(['confirmed_at', 'confirmed_ip', 'signature_id']))->toEqual($before);
+})->with(['authorized', 'cancelled']);
