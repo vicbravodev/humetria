@@ -30,6 +30,8 @@ vigente.
 - Cada módulo que pide firmas implementa `Contracts\SignableSource` y lo etiqueta con `SignableSource::TAG`: entrega el documento ya
   armado (`find`, que también autoriza: `null` si no se le pidió a ese firmante o la respuesta no vale) y registra su acuse con el id
   del acta (`signed`, dentro de la transacción del acta; `false` = el documento ya no está vigente).
+  La primera fuente real es `Disclosure\Support\PolicySignableSource` (`disclosure.policy`): sirve de modelo para las demás. Su
+  ruta vieja de un toque queda solo para quien no tiene llave (`worker.keyless`, de `WorkerAccess`).
 - `beginWithWorkerKey`, **después del trazo**: sortea el id del acta (el número único del manifiesto), congela el documento, el nombre
   de ese momento (`Roster`) y el trazo en caché, cifrados, por `signatures.pending_seconds` (60), y pide a `WorkerAccess` las opciones
   cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`.

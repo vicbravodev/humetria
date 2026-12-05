@@ -24,6 +24,12 @@ final readonly class PolicyStanding
         return $this->ofKind(DocumentKind::Policy, $workCenterIds);
     }
 
+    /** The version in force in one work center: null without one, or for a person with no center yet. */
+    public function forCenter(?string $workCenterId): ?PolicyFact
+    {
+        return $workCenterId === null ? null : $this->inForce([$workCenterId])[$workCenterId] ?? null;
+    }
+
     /**
      * The same for any kind of text: the version of it in force in each work center.
      *

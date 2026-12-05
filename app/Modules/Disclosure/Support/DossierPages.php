@@ -35,6 +35,7 @@ final readonly class DossierPages
         private Board $board,
         private Requirements $requirements,
         private PolicyStanding $standing,
+        private DeliveryStanding $delivery,
         private ProgramMeasureFeed $program,
         private ComplaintChannelFeed $channel,
         private Companies $companies,
@@ -88,6 +89,7 @@ final readonly class DossierPages
             'requirements' => array_values(array_map(fn (Requirement $requirement): array => $requirement->toArray(), array_filter($this->requirements->for($facts), fn (Requirement $requirement): bool => ! $readyOnly || $requirement->state === RequirementState::Met))),
             'policy' => $facts->policy === null ? null : ['version' => $facts->policy->version, 'publishedOn' => Days::moment($facts->policy->publishedAt), 'covers' => $facts->policy->covers],
             'acknowledgments' => $facts->acknowledgments,
+            'levels' => self::levels($this->delivery->levels($facts->policy === null ? [] : [$center->id => $facts->policy])[$center->id] ?? []),
             'records' => array_values(DisseminationRecord::query()->where('work_center_id', $center->id)->orderByDesc('done_on')->orderByDesc('id')->when($latest, fn (Builder $query, int $limit) => $query->limit($limit))->get()->map(fn (DisseminationRecord $record): array => [
                 'mediumLabel' => $record->medium->label(),
                 'items' => $record->covered_items,
@@ -99,6 +101,17 @@ final readonly class DossierPages
             'results' => $this->results($facts),
             'note' => self::NOTE,
         ];
+    }
+
+    /**
+     * The confirmations by how they were given, in a line («Firmado con su llave: 2 · Confirmación sin firma: 1»); null while
+     * nobody confirmed.
+     *
+     * @param  array<string, int>  $counts
+     */
+    public static function levels(array $counts): ?string
+    {
+        return $counts === [] ? null : implode(' · ', array_map(fn (string $label, int $count): string => "{$label}: {$count}", array_keys($counts), $counts));
     }
 
     /**

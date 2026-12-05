@@ -213,3 +213,80 @@ it('prints the QR that opens the acta\'s public page, drawn on the sheet', funct
         ->assertScript("() => { const qr = document.querySelector('img[alt=\"Código QR de la página que verifica esta acta\"]'); return qr !== null && qr.complete && qr.naturalWidth > 0; }", true)
         ->screenshot(fullPage: true, filename: 'signatures-acta-qr');
 });
+
+/** Ana of Autopartes Demo, at a plant whose policy is published and asked of her. */
+function policyPublishedForAna(): Employee
+{
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Autopartes Demo']);
+    workIn($tenant);
+    $plant = App\Modules\Tenancy\Models\WorkCenter::factory()->for($tenant)->create();
+    $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id, 'name' => 'Ana Solís']);
+    $hr = memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Hr);
+    $draft = resolve(App\Modules\Disclosure\Actions\StartPolicyDraft::class)->handle(null);
+    resolve(App\Modules\Disclosure\Actions\SaveDraft::class)->handle($draft->id, array_map(fn (array $section): array => [
+        'key' => $section['key'],
+        'text' => in_array($section['key'], ['responsibles', 'resources'], true) ? 'La dirección de Recursos Humanos.' : $section['text'],
+        'items' => $section['items'],
+    ], $draft->content));
+    resolve(App\Modules\Disclosure\Actions\PublishPolicy::class)->handle($draft->id, null, ['a', 'b', 'c'], true, $hr->id);
+
+    return $ana;
+}
+
+it('shows a person with a key the way to sign the policy, instead of the confirmation without a signature', function (bool $dark): void {
+    config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
+    $ana = policyPublishedForAna();
+    $keys = resolve(WorkerKeys::class);
+    $key = $keys->verifyRegistration($ana->id, (new SoftAuthenticator)->create($keys->registrationOptions($ana->id, 'Ana')));
+    WorkerCredential::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'credential_id' => $key?->credentialId, 'public_key' => $key?->publicKey]);
+
+    visitPage('disclosure/portal-policy', '/me/acme/policy', $dark, true, enteringTo($ana->id, 'Política de prevención de riesgos psicosociales'))
+        ->assertSee('Leer y firmar')
+        ->assertSee('Va a trazar su firma y confirmarla con su llave.')
+        ->assertDontSee('Confirmar que la leí')
+        ->screenshot(fullPage: true, filename: 'signatures-policy-to-sign-'.($dark ? 'dark' : 'light').'-375');
+})->with(['light' => false, 'dark' => true]);
+
+it('a person signs the policy from the phone end to end', function (): void {
+    Pest\Browser\Playwright\Playwright::setHost('localhost');
+    Illuminate\Support\Facades\Notification::fake();
+    $ana = policyPublishedForAna();
+
+    // Her phone gets its key from RH's link, then she opens the policy.
+    $page = visitPage('worker-access/link', accessLinkPath($ana->id), mobile: true, reach: fn ($page) => withFingerprintReader($page));
+    $page->press('button:has-text("Continuar")')->waitForText('cree su llave de acceso')->press('button:has-text("Crear llave")')->waitForText('Pendientes');
+    openPath($page, '/me/acme/policy')->waitForText('Política de prevención de riesgos psicosociales')
+        ->assertDontSee('Confirmar que la leí')
+        ->click('Leer y firmar')
+        ->waitForText('Firmar documento')
+        // The text she signs is the policy in full.
+        ->assertSee('La dirección de Recursos Humanos.')
+        ->assertButtonDisabled('Confirmar con su llave');
+
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->click('Confirmar con su llave')
+        ->waitForText('Su firma quedó registrada en su acta.')
+        ->assertSee('Firmado con su llave')
+        ->assertSee('Ver mi acta')
+        ->screenshot(fullPage: true, filename: 'signatures-policy-signed-375');
+
+    $acta = Signature::query()->sole();
+    $ack = App\Modules\Disclosure\Models\Acknowledgment::query()->sole();
+    expect($acta->kind)->toBe('disclosure.policy')
+        ->and($acta->stroke)->not->toBeNull()
+        ->and($ack->signature_id)->toBe($acta->id);
+    $page->assertAttribute('a:has-text("Ver mi acta")', 'href', route('signatures.portal.print', ['acme', $acta->id]));
+
+    // Back on the policy: signed, with her acta, and nothing left to confirm.
+    $page->click('Volver')->waitForText('Usted firmó esta política el')
+        ->assertSee('Ver mi acta')
+        ->assertDontSee('Leer y firmar')
+        ->screenshot(fullPage: true, filename: 'signatures-policy-page-signed-375');
+
+    openPath($page, '/me/acme/actas/'.$acta->id.'/print')->assertSee('Acta de firma')->assertSee(App\Modules\Signatures\Support\SignatureFolio::of($acta));
+});
+
+afterEach(function (): void {
+    Pest\Browser\Playwright\Playwright::setHost(null);
+});
