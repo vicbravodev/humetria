@@ -1,6 +1,6 @@
 {{-- The sheet of every printed document: letterhead with the company's brand, folio, running head, page numbers and the
      Humetría seal. A page of its own, apart from the screen, so it always carries everything. No style="" (CSP). --}}
-@props(['sheet', 'title', 'subtitle', 'signed' => false, 'landscape' => false])
+@props(['sheet', 'title', 'subtitle' => null, 'signed' => false, 'landscape' => false])
 <!DOCTYPE html>
 <html lang="es-MX">
     <head>
@@ -80,7 +80,9 @@
                     @endif
                     <div class="muted">{{ $sheet['company'] }} · {{ $sheet['subject'] }}</div>
                     <h1>{{ $title }}</h1>
-                    <div class="muted">{{ $subtitle }}</div>
+                    @if ($subtitle !== null)
+                        <div class="muted">{{ $subtitle }}</div>
+                    @endif
                 </div>
                 <dl class="meta">
                     <dt>Folio</dt><dd>{{ $sheet['folio'] }}</dd>

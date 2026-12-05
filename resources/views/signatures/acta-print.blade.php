@@ -1,11 +1,12 @@
 {{-- The acta of a signed document (spec §9): the document as it was signed, the stroke, who and when, how, the hash and the
      folio. The company's brand of today; the folio is the acta's own. --}}
-<x-print.document :sheet="$sheet" title="Acta de firma" :subtitle="$acta['title']">
+<x-print.document :sheet="$sheet" title="Acta de firma">
     <x-slot:styles>
-        .acta-stroke { border: 0.75pt solid #dce5e2; border-radius: 6pt; padding: 8pt 12pt 10pt; margin-top: 14pt; break-inside: avoid; }
+        .acta-proof { break-inside: avoid; }
+        .acta-stroke { border: 0.75pt solid #dce5e2; border-radius: 6pt; padding: 8pt 12pt 10pt; margin-top: 14pt; }
         .acta-stroke svg { display: block; width: 240pt; height: 96pt; }
         .acta-stroke .signer { border-top: 0.75pt solid #14211f; padding-top: 4pt; margin-top: 4pt; }
-        .acta-verify { display: flex; gap: 12pt; align-items: center; margin-top: 14pt; break-inside: avoid; }
+        .acta-verify { display: flex; gap: 12pt; align-items: center; margin-top: 14pt; }
         .acta-verify img { width: 72pt; height: 72pt; flex-shrink: 0; }
         .hash { font-family: ui-monospace, monospace; font-size: 8pt; overflow-wrap: anywhere; }
     </x-slot:styles>
@@ -22,7 +23,9 @@
         <div class="quote">{{ $acta['text'] }}</div>
     @endif
 
-    <section class="acta-stroke">
+    {{-- The signature and its proof never part: the stroke, how, the hash, the folio and the QR go on one sheet. --}}
+    <section class="acta-proof">
+    <div class="acta-stroke">
         <p class="muted">Firma trazada</p>
         @if ($acta['lines'] === null)
             <p>Sin trazo: firmó solo con su llave.</p>
@@ -34,7 +37,7 @@
             </svg>
         @endif
         <div class="signer"><strong>{{ $acta['signerName'] }}</strong><br>{{ $acta['signedAt'] }} (hora de México)</div>
-    </section>
+    </div>
 
     <dl class="facts">
         <dt>Método</dt><dd>{{ $acta['method'] }}</dd>
@@ -43,9 +46,10 @@
         <dt>Folio</dt><dd>{{ $acta['folio'] }}</dd>
     </dl>
 
-    <section class="acta-verify">
+    <div class="acta-verify">
         <img src="{{ $acta['qr'] }}" alt="Código QR de la página que verifica esta acta">
         <p class="muted">Escanee el código para comprobar esta firma en línea, o abra<br><span class="hash">{{ $acta['verifyUrl'] }}</span></p>
+    </div>
     </section>
 
     <x-slot:close>
