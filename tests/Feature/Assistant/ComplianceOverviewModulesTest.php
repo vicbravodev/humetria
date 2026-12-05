@@ -519,7 +519,7 @@ it('tells how many centers mark by rules of their own, without making attendance
     expect(overviewLine($this, 'attendance'))->toMatchArray([
         'state' => 'up_to_date',
         'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
-            .'2 centros marcan con reglas propias de zona o de QR.',
+            .'2 centros tienen reglas propias de zona, QR, tolerancia u horas extra.',
     ]);
 });
 

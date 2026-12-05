@@ -77,10 +77,10 @@ final readonly class AttendanceReader implements ComplianceReader
             .' en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.';
     }
 
-    /** How many centers mark by rules of their own out of zone or of the QR (criterio 4.1); null with none. */
+    /** How many centers have rules of their own: of zone or QR, or of tolerance or overtime (criterio 4.1); null with none. */
     private static function ownRules(AttendanceSetup $setup): ?string
     {
-        return $setup->centersWithOwnRules === 0 ? null : trans_choice('{1} :count centro marca|[2,*] :count centros marcan', $setup->centersWithOwnRules).' con reglas propias de zona o de QR.';
+        return $setup->centersWithOwnRules === 0 ? null : trans_choice('{1} :count centro tiene|[2,*] :count centros tienen', $setup->centersWithOwnRules).' reglas propias de zona, QR, tolerancia u horas extra.';
     }
 
     /** How many people may also mark in another center besides their own (criterio 4.2); null with nobody. */

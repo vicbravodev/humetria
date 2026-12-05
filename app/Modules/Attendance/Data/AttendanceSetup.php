@@ -15,8 +15,8 @@ namespace App\Modules\Attendance\Data;
  * passed with no start, `lateToday` who started past them, `openYesterday` yesterday's days left with no end (TodayAtWork).
  * Of this week: `nearOvertimeCap` the people from 80 % of the year's weekly cap of overtime, `overOvertimeCap` those over
  * it (criterio 2.3). Of the last 4 weeks: `driftedSchedules` the people whose average day is more than 30 min away from
- * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules out of zone or of
- * the QR apply (criterio 4.1: the company lets them, not in the field). `peopleInMoreCenters` the active people who may also
+ * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules apply, of zone or
+ * QR or of tolerance or overtime (criterio 4.1: the company lets them; in the field only those of tolerance and overtime). `peopleInMoreCenters` the active people who may also
  * mark in another center besides their own (criterio 4.2). `peopleWithBadge` the active people with a badge in use for the
  * center's tablet, and `tabletMarksThisWeek` the marks made there this week (criterios 4.2 and 5.5). `overInternalCap` the
  * people whose overtime this week went past the internal cap of their base center (criterio 2.3: it only warns, never
