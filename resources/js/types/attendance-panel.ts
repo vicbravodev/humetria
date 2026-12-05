@@ -26,6 +26,26 @@ export type CenterRule =
 /** A center's rules and whether the company lets them apply («Los centros pueden cambiarla»). */
 export type CenterRules = { allowed: boolean; items: CenterRule[] };
 
+/**
+ * One rule of time a center may keep of its own (criterio 4.1), that applies also in the field: its own value, null to
+ * inherit, beside the company's. The center's cap 0 is none; the company's null is none.
+ */
+export type TimeRule =
+    | { key: 'late_tolerance_minutes'; own: number | null; company: number }
+    | {
+          key: 'overtime_requires_authorization';
+          own: boolean | null;
+          company: boolean;
+      }
+    | {
+          key: 'internal_overtime_cap_hours';
+          own: number | null;
+          company: number | null;
+      };
+
+/** A center's rules of time and the legal weekly overtime cap of the year in course: the most its own cap may be. */
+export type TimeRules = { legalOvertimeCapHours: number; items: TimeRule[] };
+
 /** What happens to a mark outside every zone. */
 export type OutOfZone = 'block' | 'allow_and_flag';
 
@@ -39,6 +59,7 @@ export type AttendanceCentersPageProps = {
 export type AttendanceCenterPageProps = AttendanceCenterProps & {
     mode: CenterMarkMode;
     rules: CenterRules;
+    timeRules: TimeRules;
 };
 
 /** The company's policy of the registro, as saved or the defaults it starts with. */

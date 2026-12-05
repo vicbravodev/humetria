@@ -308,6 +308,16 @@ final readonly class AttendancePages
                     ['key' => 'require_qr_breaks', 'own' => $row?->require_qr_breaks, 'company' => $company->require_qr_breaks],
                 ],
             ],
+            // Its tolerance and overtime rules (criterio 4.1), that apply also in the field: a center's cap 0 is none, the
+            // company's null is none; the legal cap of the year is the most a center's may be.
+            'timeRules' => [
+                'legalOvertimeCapHours' => LegalLimits::currentWeeklyOvertimeCapHours($this->timezones),
+                'items' => [
+                    ['key' => 'late_tolerance_minutes', 'own' => $row?->late_tolerance_minutes, 'company' => $company->late_tolerance_minutes],
+                    ['key' => 'overtime_requires_authorization', 'own' => $row?->overtime_requires_authorization, 'company' => $company->overtime_requires_authorization],
+                    ['key' => 'internal_overtime_cap_hours', 'own' => $row?->internal_overtime_cap_hours, 'company' => $company->internal_overtime_cap_hours],
+                ],
+            ],
             'canManage' => $manage,
         ];
     }

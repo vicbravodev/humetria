@@ -45,7 +45,8 @@ Route::post('admin/{tenant:slug}/attendance/centers/{workCenter}/zones', [ZoneCo
 Route::put('admin/{tenant:slug}/attendance/centers/{workCenter}/zones/{zone}', [ZoneController::class, 'update'])->where('tenant', $notReserved)->whereUuid(['workCenter', 'zone'])->name('tenant.attendance.zones.update');
 // How a center's people mark: as the company's policy says, or in the field (no zone nor screen needed).
 Route::put('admin/{tenant:slug}/attendance/centers/{workCenter}/mode', CenterModeController::class)->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.attendance.centers.mode');
-// A center's own rules out of zone and of the QR (criterio 4.1): only while the owner lets the centers change them.
+// A center's own rules out of zone, of the QR, of the lateness tolerance and of overtime (authorization and internal cap)
+// (criterio 4.1): only while the owner lets the centers change them.
 Route::put('admin/{tenant:slug}/attendance/centers/{workCenter}/rules', [CenterRulesController::class, 'update'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.attendance.centers.rules');
 // The places that match an address, to drop a zone there from the map; a few a minute, as Nominatim asks.
 Route::get('admin/{tenant:slug}/attendance/places', PlaceController::class)->where('tenant', $notReserved)->middleware('throttle:20,1')->name('tenant.attendance.places');
