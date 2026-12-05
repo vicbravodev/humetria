@@ -40,6 +40,12 @@ a la persona el usuario de la petición). Sin sesión, la página lleva a la ent
 sesión y solo por 10 minutos, nunca en `url.intended` del panel); al entrar con llave, con un enlace pedido o tras crear la llave de un enlace de RH,
 la persona llega ahí una vez. `WorkerSession` se lee una vez por petición (`Support/RequestWorkerSession`).
 
+## Confirmación sin firma
+
+Un acuse que se firma (módulo `Signatures`) conserva su ruta vieja de un toque solo para quien **no tiene llave en uso**: el
+alias **`worker.keyless:{página}`** (`Http/Middleware/RequireNoKey`), después de `RequireWorkerSession`, responde 409 a quien
+tiene una, con la dirección de la página del módulo donde firma (`X-Inertia-Location`, así una visita de Inertia va ahí).
+
 ## Prueba reciente
 
 Lo delicado pide que la persona haya probado que es ella hace menos de 5 minutos (`proof_at` de su sesión,
