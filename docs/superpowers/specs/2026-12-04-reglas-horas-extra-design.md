@@ -18,7 +18,7 @@ desactive y tenga sus horas. Aprobó las tres recomendaciones de abajo.
 
 - Solicitar autorización **antes** de trabajar el extra (queda para después).
 - Un segundo umbral de retardo, sanciones, descuentos o faltas.
-- Reglas por área o turno. La tolerancia de retardo por centro.
+- Reglas por área o turno.
 - Calcular pagos o mandar algo a nómina.
 
 ## Anti-objetivos
@@ -67,7 +67,13 @@ centro no cambia su regla, así que nadie tiene dos en una semana. Se lee con el
 semanas pasadas. Los días con extra se sincronizan cuando la empresa o algún centro exige autorización; la cola, el
 reporte y las páginas muestran el estado solo de quien su centro base la exige hoy.
 
-La tolerancia de retardo sigue siendo de la empresa.
+**La tolerancia de retardo también puede ser del centro** (decisión de Victor, 2026-12-04; cambia la del 2026-12-02 en
+4.1, que la dejaba pareja para todos): De la empresa / propia, de 0 a 120 minutos. Subirla es aflojar y pide motivo. Manda
+el centro base, también en un día de visita (la hora se sigue midiendo con el reloj del centro visitado, 2.6) y en un
+centro en campo. Se lee con su valor de hoy en todo lo que hoy usa la de la empresa: Mi semana, la página de la persona,
+«Hoy» y el reporte para la autoridad. La pista dice el minuto de retardo que resulta.
+
+Conservación, precisión de la ubicación y personal de confianza siguen siendo de la empresa.
 
 ### 1. Retardo
 
@@ -141,7 +147,8 @@ semana pasaron el tope interno (si hay tope). Nunca quiénes ni motivos. Los dí
 - 2.3: los topes **legales** no se configuran; la empresa puede añadir un tope interno, igual o menor, que solo avisa.
 - 2.10 (nuevo, Humetría, decisión del dueño 2026-12-04): la autorización de horas extra como se describe en 2. Todo lo
   trabajado se registra, se muestra y entra al reporte, esté autorizado o no.
-- 4.1: la autorización y el tope interno se suman a las reglas que un centro puede cambiar; manda el centro base.
+- 4.1: la tolerancia, la autorización y el tope interno se suman a las reglas que un centro puede cambiar; manda el
+  centro base. Se retira la tolerancia de lo que «debe ser parejo para todos».
 - 2.6: la pantalla dice el minuto desde el que hay retardo.
 - 6.1: la columna y los avisos de autorización.
 
@@ -151,7 +158,7 @@ El texto del acuerdo (5.1) no cambia: no cambia lo que se registra.
 
 - Política: `overtime_requires_authorization` (booleano, apagado), `internal_overtime_cap_minutes` (entero, nulo =
   apagado, con `check` positivo).
-- Reglas del centro (donde hoy viven las de zona y QR): autorización (booleano, nulo = hereda) y horas del tope (entero,
+- Reglas del centro (donde hoy viven las de zona y QR): tolerancia (entero, nulo = hereda), autorización (booleano, nulo = hereda) y horas del tope (entero,
   nulo = hereda, 0 = sin tope).
 - Días con extra: empresa, empleado, fecha, minutos; único por empresa, empleado y fecha.
 - Decisiones: empresa, empleado, fecha, minutos decididos, decisión, motivo, quién, cuándo; solo inserción (trigger).
