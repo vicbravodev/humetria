@@ -108,6 +108,12 @@ decisión de si en su centro de trabajo se cuenta con las posibilidades y necesi
 el caso, le aplicará la norma» [RC, promovente 68, l. 3533]. Un centro sin personas teletrabajadoras no tiene
 obligaciones de NOM-037.
 
+**Cómo se firma la constancia de que no aplica** (diseño «Firma por documento», §7). **Nuestro:** la declaración surte
+efecto al guardarse, como antes; firmar su constancia es un paso aparte que solo hace quien declaró, en el panel, con trazo
+y su llave de acceso (nunca en la tableta). Se le pide mientras el centro sigue declarado sin teletrabajo, no se registró a
+nadie desde entonces y no está firmada. Declarar de nuevo deja la constancia sin firma. Firmada, la constancia impresa lleva
+el nivel, la fecha y el folio de su acta en lugar de la línea para firmar a mano.
+
 ### C-03. El lugar de trabajo es fijo y privado; una persona puede tener varios · Norma + STPS
 
 **Qué hacemos.** Cada persona registra uno o más **lugares de trabajo** (domicilio u otro lugar fijo, como una oficina
