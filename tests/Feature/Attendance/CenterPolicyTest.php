@@ -6,6 +6,7 @@ use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Support\BaseRules;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -13,7 +14,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-mutates(CenterPolicy::class);
+mutates(CenterPolicy::class, BaseRules::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();
@@ -223,3 +224,16 @@ it('lists a center in the field with only an authorization of its own, asked or 
 
     expect(AttendanceCenterMode::withOwnRules())->toBe([$this->plant->id => true]);
 })->with([true, false]);
+
+it('holds each person to the rules of their base center, in the queries of one center however many people', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'late_tolerance_minutes' => 10]);
+    plantRules($this->plant)->update(['late_tolerance_minutes' => 25]);
+
+    $this->expectsDatabaseQueryCount(2);
+
+    $rules = BaseRules::of(['ana' => $this->plant->id, 'luis' => $this->office->id, 'eva' => $this->plant->id]);
+
+    expect(array_keys($rules))->toBe(['ana', 'luis', 'eva'])
+        ->and(array_map(fn (AttendancePolicy $policy): int => $policy->late_tolerance_minutes, $rules))->toBe(['ana' => 25, 'luis' => 10, 'eva' => 25])
+        ->and(array_map(fn (AttendancePolicy $policy): OutOfZoneRule => $policy->out_of_zone, $rules))->toBe(['ana' => OutOfZoneRule::AllowAndFlag, 'luis' => OutOfZoneRule::Block, 'eva' => OutOfZoneRule::AllowAndFlag]);
+});
