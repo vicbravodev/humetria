@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * The printed acta («Acta de firma»), from its frozen text: the document, the stroke (or that there was none), who signed and
  * when in Mexico's time, how and at what level, the hash and the folio. The sheet carries the company's brand of today (it is
- * not in the hash) and the acta's own folio, not the printing's. Every printing is audited.
+ * not in the hash), the acta's own folio, not the printing's, and the QR of its public page. Every printing is audited.
  */
 final readonly class ActaPrint
 {
@@ -29,6 +29,7 @@ final readonly class ActaPrint
         Log::info('signatures.printed', ['signature_id' => $acta->id, 'kind' => $acta->kind]);
         $folio = SignatureFolio::of($acta);
         $sheet = $this->document->sheet('ACT', $entry, $acta->title, $user);
+        $verifyUrl = route('signatures.verify', $acta->verification_code);
 
         return view('signatures.acta-print', [
             'sheet' => [...$sheet, 'folio' => $folio, 'running' => PrintedDocument::cssText($sheet['company'].' · '.$acta->title.' · '.$folio)],
@@ -47,6 +48,8 @@ final readonly class ActaPrint
                 'level' => ($acta->method->level() === EvidenceLevel::Strong ? 'Fuerte' : 'Media').' · '.$acta->method->label(),
                 'hash' => $acta->manifest_sha256,
                 'folio' => $folio,
+                'verifyUrl' => $verifyUrl,
+                'qr' => VerificationQr::dataUri($verifyUrl),
             ],
         ]);
     }

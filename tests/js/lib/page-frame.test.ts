@@ -20,6 +20,7 @@ describe('isStandalone', () => {
         'organization/portal-team',
         'worker-access/notices',
         'signatures/portal-sign',
+        'signatures/verify',
         'leave/portal',
         'leave/portal-team',
         'leave/portal-statement',

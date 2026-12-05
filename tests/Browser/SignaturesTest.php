@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Contracts\SignableSource;
+use App\Modules\Signatures\Data\Signer;
 use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Contracts\WorkerKeys;
@@ -143,4 +145,71 @@ it('sends an account without a passkey to create one in Seguridad', function ():
         ->assertSee('Ir a Seguridad')
         ->assertDontSee('Confirmar con mi llave')
         ->screenshot(fullPage: true, filename: 'signatures-panel-sign-no-key');
+});
+
+/** An acta Ana of Autopartes Demo really signed with her key, for the public page its QR opens; returns its code. */
+function verifiableActa(): string
+{
+    config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
+    $tenant = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Autopartes Demo']);
+    workIn($tenant);
+    $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Ana Solís Ruiz']);
+    $phone = new SoftAuthenticator;
+    $keys = resolve(WorkerKeys::class);
+    $key = $keys->verifyRegistration($ana->id, $phone->create($keys->registrationOptions($ana->id, 'Ana')));
+    WorkerCredential::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'credential_id' => $key?->credentialId, 'public_key' => $key?->publicKey]);
+    $source = new FakeSignableSource;
+    app()->instance(FakeSignableSource::class, $source);
+    app()->tag([FakeSignableSource::class], SignableSource::TAG);
+    $signing = resolve(DocumentSignatures::class);
+    $pending = $signing->beginWithWorkerKey($source->find(FakeSignableSource::KIND, 'policy-1', Signer::person($ana->id)), $ana->id, null);
+    $result = $signing->complete($pending->id, $phone->get($pending->options, $ana->id), fn (): bool => true);
+
+    return Signature::query()->withoutGlobalScope('tenant')->findOrFail($result->signatureId)->verification_code;
+}
+
+it('shows anyone with the QR that the acta verifies, with its initials and never the name', function (bool $dark, bool $mobile, string $shot): void {
+    $code = verifiableActa();
+
+    $page = visitPage('signatures/verify', '/v/'.$code, $dark, $mobile)
+        ->assertSee('La firma verifica')
+        ->assertSee('Autopartes Demo')
+        ->assertSee('A. S. R.')
+        ->assertDontSee('Ana Solís')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+
+    $page->screenshot(fullPage: true, filename: $shot);
+})->with([
+    'light' => [false, false, 'signatures-verify-light'],
+    'dark' => [true, false, 'signatures-verify-dark'],
+    'phone' => [false, true, 'signatures-verify-375'],
+]);
+
+it('says plainly when an acta does not verify', function (bool $dark, string $shot): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Autopartes Demo']);
+    // The factory's key answer is made up: it signs nothing.
+    Signature::factory()->create(['tenant_id' => $tenant->id, 'verification_code' => 'n0tverif1edn0tverif1ed00']);
+
+    visitPage('signatures/verify', '/v/n0tverif1edn0tverif1ed00', $dark, mobile: true)
+        ->assertSee('La firma no verifica')
+        ->assertSee('No lo tome como válido')
+        ->screenshot(fullPage: true, filename: $shot);
+})->with([
+    'light' => [false, 'signatures-verify-fails-375'],
+    'dark' => [true, 'signatures-verify-fails-dark-375'],
+]);
+
+it('prints the QR that opens the acta\'s public page, drawn on the sheet', function (): void {
+    $user = User::factory()->create();
+    $panel = signInToPanel($user);
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    workIn($tenant);
+    $acta = Signature::factory()->account()->create(['tenant_id' => $tenant->id, 'signer_user_id' => $user->id, 'verification_code' => 'printed00000000000000000']);
+
+    visit($panel.'/actas/'.$acta->id.'/print')
+        ->assertSee('Acta de firma')
+        ->assertSee('/v/printed00000000000000000')
+        ->assertNoJavaScriptErrors()
+        ->assertScript("() => { const qr = document.querySelector('img[alt=\"Código QR de la página que verifica esta acta\"]'); return qr !== null && qr.complete && qr.naturalWidth > 0; }", true)
+        ->screenshot(fullPage: true, filename: 'signatures-acta-qr');
 });

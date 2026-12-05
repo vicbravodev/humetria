@@ -67,6 +67,13 @@ vigente.
   descifra lo dice, nunca imprime un bloque vacío.
 - El lienzo (`components/humetria/signature-pad.tsx`) solo manda coordenadas en una caja de 1000×400 (`lib/signature-stroke.ts`),
   nunca una imagen; «No puedo trazar» firma solo con la llave. Ninguna página de firmas se graba (`UNRECORDED`).
+- La verificación pública (`signatures.verify`, `v/{code}`): el QR del acta impresa (`Support\VerificationQr`) abre esta página sin
+  cuenta, sesión ni cookies (`routes/signatures-public.php`), `no-store`, sin referrer, `noindex`, 30 por minuto por dirección
+  (`signatures-verify`), sin medición ni SSR. Busca el acta de cualquier empresa por su código y entra a esa empresa para su marca.
+  Dice empresa, tipo de documento (`Support\DocumentKinds`, nunca el título), fecha, método, huella, iniciales
+  (`Support\AbbreviatedName`) y si verifica (`StoredAssertion::holds`), con matiz: un acta de tableta solo comprueba su huella (no hay
+  llave), y una cuyo texto ya no se descifra coincide con la huella guardada pero no hay texto que comparar. Nunca el texto, el trazo,
+  el título ni el nombre completo. Un código desconocido da el 404 de cualquier dirección.
 
 ## Lo que otros módulos leen (`Contracts\SignatureRecords`)
 

@@ -50,6 +50,8 @@ const STANDALONE_NAMES = new Set([
     'worker-access/notices',
     // Signing a document in the person's portal: their own session, no account.
     'signatures/portal-sign',
+    // The public page of an acta, opened from its QR: no account, no session.
+    'signatures/verify',
     // The report of a contract scenario opened from a temporary link: nobody signed in.
     'compensation/shared-report',
     // A first-time configuration has its own frame (SetupFrame): one question at a time, nothing else around it.
