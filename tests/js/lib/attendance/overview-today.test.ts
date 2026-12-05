@@ -48,7 +48,7 @@ describe('todayKpis', () => {
             note: 'pasaron su hora de entrada más 10 min de tolerancia',
         });
         expect(todayKpis({ ...today, tolerance: 0 }).late.note).toBe(
-            'pasaron su hora de entrada; la empresa no da tolerancia',
+            'pasaron su hora de entrada, sin tolerancia',
         );
     });
 

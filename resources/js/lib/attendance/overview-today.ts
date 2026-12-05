@@ -19,7 +19,7 @@ function lateNote(tolerance: number | null): string {
     }
 
     return tolerance === 0
-        ? 'pasaron su hora de entrada; la empresa no da tolerancia'
+        ? 'pasaron su hora de entrada, sin tolerancia'
         : `pasaron su hora de entrada más ${tolerance} min de tolerancia`;
 }
 
