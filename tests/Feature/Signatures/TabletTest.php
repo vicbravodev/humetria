@@ -155,6 +155,16 @@ describe('identifying', function (): void {
             ->and(atSigningTablet('identify', ['badge' => 'B7M2Q9XR4T8P', 'pin' => '135790'])->assertOk()->json('documents'))->toBe([]);
     });
 
+    it('a person whose profile is still incomplete is recognized, and one whose roster never gave a name is not', function (): void {
+        $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
+
+        expect(atSigningTablet('identify', ['badge' => SIGN_TABLET_BADGE, 'pin' => SIGN_TABLET_PIN])->assertOk()->json('name'))->toBe('Ana López');
+
+        $this->ana->update(['name' => null, 'employee_number' => 'E-0001']);
+
+        atSigningTablet('identify', ['badge' => SIGN_TABLET_BADGE, 'pin' => SIGN_TABLET_PIN])->assertStatus(422)->assertExactJson(['reason' => 'not_recognized']);
+    });
+
     it('leaves out a document signed without a stroke', function (): void {
         $this->source->withStroke = false;
 
@@ -298,6 +308,15 @@ describe('signing', function (): void {
             ->and($response->json('name'))->toBe('Ana López')
             ->and($response->json('documents'))->toBeArray()
             ->and($response->json('ticket'))->toBeString();
+    });
+
+    it('a person whose profile is still incomplete signs', function (): void {
+        $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
+
+        $response = signingSigned(signingOpened())->assertOk();
+
+        expect(Signature::query()->sole()->signer_name)->toBe('Ana López')
+            ->and($response->json('name'))->toBe('Ana López');
     });
 
     it('a wrong PIN at the last step signs nothing', function (Closure $body): void {
