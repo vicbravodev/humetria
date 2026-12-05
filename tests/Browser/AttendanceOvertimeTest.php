@@ -82,4 +82,16 @@ it('keeps each day\'s state and verdicts in view beside the menu, without a side
     resizeTo(visitPage('attendance/overtime', overtimePanel()), $width, 900)
         ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)
         ->assertScript('() => [...document.querySelectorAll("button")].filter((button) => button.textContent.trim() === "No autorizar").every((button) => button.getBoundingClientRect().right <= document.documentElement.clientWidth)', true);
-})->with([768, 1024, 1350]);
+})->with([768, 1024, 1280, 1350]);
+
+it('lets RH choose every day of the page while the days are cards, from a phone to a laptop', function (bool $mobile, int $width): void {
+    $page = visitPage('attendance/overtime', overtimePanel(), mobile: $mobile);
+    ($mobile ? $page : resizeTo($page, $width, 900))
+        ->click('Elegir todos los días de la página')
+        ->assertSee('2 días elegidos')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'phone' => [true, 375],
+    'tablet' => [false, 768],
+    'laptop' => [false, 1024],
+]);

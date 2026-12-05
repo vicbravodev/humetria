@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import OvertimeChooseAll from '@/components/attendance/overtime-choose-all';
 import OvertimeDialog, {
     type OvertimeChoice,
 } from '@/components/attendance/overtime-dialog';
@@ -23,6 +24,7 @@ export default function OvertimeQueue({ queue }: { queue: OvertimeProps }) {
     const chosen = days.data.filter((day) =>
         selection.ids.includes(overtimeKey(day)),
     );
+    const choosing = canDecide && tab === 'pending';
     const choose = (verdict: OvertimeChoice['verdict']) =>
         setChoice({ verdict, days: chosen });
 
@@ -35,14 +37,16 @@ export default function OvertimeQueue({ queue }: { queue: OvertimeProps }) {
                 <OvertimeEmpty required={required} tab={tab} search={search} />
             ) : (
                 <>
+                    {choosing && (
+                        <OvertimeChooseAll
+                            all={selection.all}
+                            onToggleAll={selection.toggleAll}
+                        />
+                    )}
                     <div className="overflow-hidden card">
                         <OvertimeTable
                             days={days.data}
-                            selection={
-                                canDecide && tab === 'pending'
-                                    ? selection
-                                    : null
-                            }
+                            selection={choosing ? selection : null}
                             onDecide={canDecide ? setChoice : null}
                         />
                         <BulkBar
