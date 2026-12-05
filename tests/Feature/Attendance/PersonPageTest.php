@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Requests\PersonRequest;
 use App\Modules\Attendance\Models\AgreementAcceptance;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -254,6 +257,22 @@ describe('the page', function (): void {
             ->where('week.days.1.lateMinutes', 120));
     });
 
+    it('reads the tolerance of the person\'s base center, also on a visit to a center with none (criterio 4.1)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Centro']);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $offices->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+        personMark($this->ana, MarkType::Start, '2026-11-02 08:15');
+        personMark($this->ana, MarkType::Start, '2026-11-03 08:15', ['visit_center_id' => $offices->id, 'zone_id' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.tolerance', 20)
+            ->where('week.days.0.lateMinutes', 0)
+            ->where('week.days.1.tolerance', 20)
+            ->where('week.days.1.lateMinutes', 0));
+    });
+
     it('places the start agreed of a day started on a visit at the base\'s clock, with the visited center, for la línea del día (criterio 2.6)', function (): void {
         $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
         $twin = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Bodega Centro', 'timezone' => 'America/Mexico_City']);
@@ -376,7 +395,19 @@ describe('the page', function (): void {
         $this->get(personUrl())->assertOk();
     });
 
-    it('costs no more when the person also marks in other centers: their names come with the company\'s centers already read', function (): void {
+    it('costs one query more for each read of the base center\'s rules when the company lets its centers change them (criterio 4.1)', function (): void {
+        anasWeek();
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        // The page's tolerance and «Mi semana»'s, each with the centers' rows.
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES + 2);
+        $this->get(personUrl())->assertOk();
+    });
+
+    it('costs no more when the person also marks in other centers:their names come with the company\'s centers already read', function (): void {
         anasWeek();
         AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr));

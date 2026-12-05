@@ -18,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 /**
  * What RH's page of one person sends to the browser (board Persona): who they are; one week of their registro, read in the
  * zone of their center as «Mi semana» reads it but with no address of their device, each mark with how it was taken
- * (MarkEvidence), the start agreed for each day and the tolerance; their last weeks, up to eight (PersonWeeks); their requests to
+ * (MarkEvidence), the start agreed for each day and the tolerance of their base center; their last weeks, up to eight (PersonWeeks); their requests to
  * correct the record, ten at a time, the newest first, with how many wait; their agreed schedule beside what they did on
  * average; whether they linked a device and accepted the agreement. Never a coordinate: the zone and the meters only for
  * whoever manages the registro, and so what the person and RH wrote (M4). A person who is not of the company is a 404.
@@ -37,7 +37,8 @@ final readonly class PersonPages
         $person = $this->roster->find($employeeId) ?? abort(404);
         $period = WeekPeriod::asked($week, $this->timezones->forCenter($person->workCenterId));
         $schedules = ScheduleTimeline::of([$person->id]);
-        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // The tolerance of their base center, also on a visit (criterio 4.1).
+        $tolerance = $schedules->hasStartTimes() ? BaseRules::of([$person->id => $person->workCenterId])[$person->id]->late_tolerance_minutes : 0;
         // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
         // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
         $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true);
