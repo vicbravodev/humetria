@@ -50,6 +50,11 @@ Disposiciones, Segunda.)*
   personas se evalúan, se informan y se canalizan como las demás, y sus medidas preventivas se exigen igual. Si el centro
   deja de declararse industrial, la excepción se borra y el puesto toma su resultado de la Figura 1.
 - Un centro sin personas de pie queda registrado como «sin puestos en bipedestación», con fecha. No se le exige más.
+- **Cómo se firma la constancia de que no aplica** (diseño «Firma por documento», §7). **Nuestro:** la declaración surte
+  efecto al guardarse, como antes; firmar su constancia es un paso aparte que solo hace quien declaró, en el panel, con
+  trazo y su llave de acceso (nunca en la tableta). Se le pide mientras el centro sigue sin personas de pie, no se registró
+  un puesto desde entonces y no está firmada. Declarar de nuevo deja la constancia sin firma. Firmada, la constancia
+  impresa lleva el nivel, la fecha y el folio de su acta en lugar de la línea para firmar a mano.
 
 **C-04. Fechas.** *(Fuente: Decreto, transitorios; Disposiciones, transitorio único; DOF 19-12-2024 y 17-07-2025.)*
 
