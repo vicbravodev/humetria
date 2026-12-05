@@ -461,6 +461,38 @@ describe('the last eight weeks', function (): void {
             ->where('weeks.7.ordinaryMinutes', 0));
     });
 
+    it('says of each week the internal cap it went past, read today also in past weeks, the exact cap not passed (criterio 2.3)', function (): void {
+        // 52 min of overtime the week of 2 November, 2 h the one before.
+        anasWeek();
+        personMark($this->ana, MarkType::Start, '2026-10-27 08:00');
+        personMark($this->ana, MarkType::End, '2026-10-27 18:00');
+        $policy = AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('weeks.0.overInternalCap', null)
+            ->where('weeks.1.overInternalCap', 1)
+            ->where('weeks.2.overInternalCap', null));
+        $policy->update(['internal_overtime_cap_hours' => 2]);
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.1.overInternalCap', null));
+        $policy->update(['internal_overtime_cap_hours' => null]);
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.1.overInternalCap', null));
+    });
+
+    it('reads the internal cap of the person\'s base center, also when it has none over the company\'s (criterio 2.3)', function (?int $own, ?int $over): void {
+        personMark($this->ana, MarkType::Start, '2026-10-27 08:00');
+        personMark($this->ana, MarkType::End, '2026-10-27 18:00');
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'internal_overtime_cap_hours' => 3]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field, 'internal_overtime_cap_hours' => $own]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.1.overInternalCap', $over));
+    })->with([
+        'its own, also in the field' => [1, 1],
+        'none of its own: the company\'s' => [null, null],
+        'no cap' => [0, null],
+    ]);
+
     it('starts at the week the person was hired in, keeping an earlier one with marks', function (string $hiredOn): void {
         $this->ana->update(['hired_on' => $hiredOn]);
         personMark($this->ana, MarkType::Start, '2026-09-29 08:00');

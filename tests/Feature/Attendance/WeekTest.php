@@ -333,6 +333,18 @@ describe('reading the week', function (): void {
         expect(array_column(anaReadsWeek(['start' => '2026-11-02'])->json('days'), 'lateMinutes'))->toBe([0, 0, null, null, null, null, null]);
     });
 
+    it('never tells the person of the company\'s internal cap of overtime: it is RH\'s, and only warns (criterio 2.3)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        // Monday from 8 to 19: 3 h of overtime, past the cap.
+        weekPunch($this->ana, MarkType::Start, '2026-11-02 08:00');
+        weekPunch($this->ana, MarkType::End, '2026-11-02 19:00');
+
+        $week = anaReadsWeek(['start' => '2026-11-02']);
+
+        expect($week->json('summary.overtimeMinutes'))->toBe(180)
+            ->and($week->getContent())->not->toContain('overInternalCap')->not->toContain('InternalCap')->not->toContain('tope');
+    });
+
     it('holds a rest day to no lateness, whatever start time its weekday has', function (): void {
         AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => 540, 7 => 540]]);
         weekPunch($this->ana, MarkType::Start, '2026-11-07 12:00');

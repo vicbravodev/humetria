@@ -177,6 +177,18 @@ describe('the page', function (): void {
             ->where('people.data.0.days.0.flags', ['Trabajó en domingo (prima dominical, art. 71)']));
     });
 
+    it('never carries the company\'s internal cap of overtime: it is not the law\'s (criterio 2.3)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        // Tuesday from 8 to 19: 3 h of overtime, past the cap.
+        pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 19:00');
+        $this->actingAs($this->hr);
+
+        $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('people.data.0.name', 'Ana López'));
+
+        expect($response->getContent())->not->toContain('InternalCap')->not->toContain('tope interno')->not->toContain('Pasó tu tope');
+    });
+
     it('says on each day that the person accepted the agreement with a badge and a PIN, only informing, never the badge (criterio 6.1)', function (): void {
         $badge = agreementAcceptedWithBadge($this->ana->id);
         pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 16:00');
