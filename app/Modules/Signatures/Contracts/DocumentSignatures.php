@@ -10,6 +10,7 @@ use App\Modules\Signatures\Data\SignatureResult;
 use App\Modules\Signatures\Data\Stroke;
 use Closure;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * Signing a document: it begins after the stroke (the challenge is the manifest's hash, which covers it) and completes with
@@ -33,6 +34,8 @@ interface DocumentSignatures
      *
      * @param  array<mixed>  $response  the browser's PublicKeyCredential as JSON
      * @param  Closure(string, SignableDocument): bool  $apply  given the acta's id and the document signed
+     *
+     * @throws LogicException when two modules hand out the document's kind (a wiring error)
      */
     public function complete(string $pendingId, array $response, Closure $apply): SignatureResult;
 }

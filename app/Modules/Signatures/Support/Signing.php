@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * A person signs a document with their key: the acta's id is drawn when the signature begins, so the manifest (with it as
@@ -80,17 +81,22 @@ final readonly class Signing implements DocumentSignatures
         return new SignatureResult('signed', $signature->id);
     }
 
-    /** The module, asked again now, gives the same text and file. */
+    /**
+     * The module, asked again now, gives the same text and file.
+     *
+     * @throws LogicException when two modules hand out the document's kind
+     */
     private function unchanged(PendingSigning $pending): bool
     {
         $document = $pending->document;
-        $now = null;
+        $sources = array_filter(iterator_to_array(app()->tagged(SignableSource::TAG), false), fn (mixed $source): bool => $source instanceof SignableSource && in_array($document->kind, $source->kinds(), true));
 
-        foreach (app()->tagged(SignableSource::TAG) as $source) {
-            if ($source instanceof SignableSource && in_array($document->kind, $source->kinds(), true)) {
-                $now = $source->find($document->kind, $document->reference, Signer::person($pending->employeeId), $document->answer);
-            }
+        if (count($sources) > 1) {
+            throw new LogicException("Two modules hand out the kind {$document->kind}.");
         }
+
+        $source = reset($sources);
+        $now = $source instanceof SignableSource ? $source->find($document->kind, $document->reference, Signer::person($pending->employeeId), $document->answer) : null;
 
         return $now !== null
             && Manifest::textSha256($now->text) === Manifest::textSha256($document->text)
