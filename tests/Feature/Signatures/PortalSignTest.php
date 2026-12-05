@@ -9,11 +9,36 @@ use App\Modules\Signatures\Support\ActaPrint;
 use App\Modules\Signatures\Support\SignatureFolio;
 use App\Modules\Signatures\Support\SignPages;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\WorkerAccess\Contracts\WorkerKeys;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Encryption\Encrypter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\FakeSignableSource;
+use Tests\Support\SoftAuthenticator;
 
 mutates(SignPages::class, ActaPrint::class);
+
+/** The three addresses of signing `$reference` in the person's pages: the document goes in the query, never in the path. */
+function portalSign(string $slug, string $reference = 'policy-1'): array
+{
+    $at = ['tenant' => $slug, 'kind' => FakeSignableSource::KIND, 'reference' => $reference];
+
+    return ['show' => route('signatures.portal.show', $at), 'options' => route('signatures.portal.options', $at), 'store' => route('signatures.portal.store', $at)];
+}
+
+/** A phone with a key linked to the person, as WorkerAccess links it. */
+function portalPhone(string $tenantId, string $employeeId): SoftAuthenticator
+{
+    $phone = new SoftAuthenticator;
+    $keys = resolve(WorkerKeys::class);
+    $key = $keys->verifyRegistration($employeeId, $phone->create($keys->registrationOptions($employeeId, 'Persona')));
+    WorkerCredential::factory()->create(['tenant_id' => $tenantId, 'employee_id' => $employeeId, 'credential_id' => $key?->credentialId, 'public_key' => $key?->publicKey]);
+
+    return $phone;
+}
+
+const PORTAL_STROKE = ['w' => 1000, 'h' => 400, 'strokes' => [[[0, 0], [10, 10], [20, 5]]]];
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
@@ -24,6 +49,114 @@ beforeEach(function (): void {
     $this->source = new FakeSignableSource;
     app()->instance(FakeSignableSource::class, $this->source);
     app()->tag([FakeSignableSource::class], SignableSource::TAG);
+    config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
+});
+
+it('shows the document and the pad to a person with a key', function (): void {
+    portalPhone($this->tenant->id, $this->ana->id);
+    $this->source->unsignedUrl = '/me/acme/policy';
+    $urls = portalSign(asPerson($this->ana->id));
+
+    expect($urls['show'])->toBe('http://localhost/me/acme/sign?kind=test.policy&reference=policy-1');
+    $this->get($urls['show'])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('signatures/portal-sign')
+        ->where('company', $this->tenant->trade_name)
+        ->where('document.title', 'Política de prevención')
+        ->where('document.text', $this->source->text)
+        ->where('document.withStroke', true)
+        ->where('signed', null)
+        ->where('hasKey', true)
+        ->where('unsignedUrl', null)
+        ->where('returnUrl', '/me')
+        ->where('urls.options', $urls['options'])
+        ->where('urls.store', $urls['store']));
+});
+
+it('offers the unsigned confirmation only to a person without a key, with the way to create one', function (): void {
+    $this->source->unsignedUrl = '/me/acme/policy';
+
+    $this->get(portalSign(asPerson($this->ana->id))['show'])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('hasKey', false)
+        ->where('unsignedUrl', '/me/acme/policy')
+        ->where('keyUrl', route('worker.key.show', 'acme')));
+});
+
+it('never offers it when the document requires a signature', function (): void {
+    $this->get(portalSign(asPerson($this->ana->id))['show'])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('hasKey', false)
+        ->where('unsignedUrl', null));
+});
+
+it('a document not asked of the person is a 404', function (): void {
+    $this->source->askedOf = $this->bruno->id;
+
+    $this->get(portalSign(asPerson($this->ana->id))['show'])->assertNotFound();
+});
+
+it('reads the document from the query as strictly as from a path: missing, a list or a stray value is a 404', function (array $query): void {
+    $slug = asPerson($this->ana->id);
+
+    $this->get(route('signatures.portal.show', $slug).'?'.http_build_query($query))->assertNotFound();
+    $this->postJson(route('signatures.portal.options', $slug).'?'.http_build_query($query), ['stroke' => null])->assertNotFound();
+})->with([
+    'nothing' => [[]],
+    'no reference' => [['kind' => FakeSignableSource::KIND]],
+    'no kind' => [['reference' => 'policy-1']],
+    'a kind as a list' => [['kind' => [FakeSignableSource::KIND], 'reference' => 'policy-1']],
+    'a reference as a list' => [['kind' => FakeSignableSource::KIND, 'reference' => ['policy-1']]],
+    'a kind without its module' => [['kind' => 'policy', 'reference' => 'policy-1']],
+    'a reference with a slash' => [['kind' => FakeSignableSource::KIND, 'reference' => '../policy-1']],
+    'a reference too long' => [['kind' => FakeSignableSource::KIND, 'reference' => str_repeat('a', 65)]],
+    'a reference with a space inside' => [['kind' => FakeSignableSource::KIND, 'reference' => 'policy 1']],
+    'a kind with a capital' => [['kind' => 'Test.policy', 'reference' => 'policy-1']],
+    'a kind nobody hands out' => [['kind' => 'nobody.policy', 'reference' => 'policy-1']],
+]);
+
+it('signs end to end and redirects to the page, which shows the acta and the way back', function (): void {
+    $phone = portalPhone($this->tenant->id, $this->ana->id);
+    $slug = asPerson($this->ana->id);
+    $urls = portalSign($slug);
+
+    $begun = $this->postJson($urls['options'], ['stroke' => PORTAL_STROKE])->assertOk()->json();
+    $this->postJson($urls['store'], ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $this->ana->id)])
+        ->assertOk()->assertJson(['redirect' => $urls['show']]);
+
+    $acta = Signature::query()->sole();
+    expect($acta->signer_employee_id)->toBe($this->ana->id)
+        ->and($acta->stroke)->toEqual(PORTAL_STROKE)
+        ->and($this->source->acknowledged)->toBe([['policy-1', $acta->id]]);
+
+    $this->get($urls['show'])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('document', null)
+        ->where('signed.method', 'Firmado con su llave')
+        ->where('signed.folio', SignatureFolio::of($acta))
+        ->where('signed.actaUrl', route('signatures.portal.print', [$slug, $acta->id]))
+        ->where('signed.returnUrl', '/me'));
+});
+
+it('refuses an invalid stroke with 422', function (): void {
+    portalPhone($this->tenant->id, $this->ana->id);
+
+    $this->postJson(portalSign(asPerson($this->ana->id))['options'], ['stroke' => ['w' => 1000, 'h' => 400, 'strokes' => [[[0, 0]]]]])
+        ->assertUnprocessable()->assertJsonValidationErrors('stroke');
+});
+
+it('completes only the signature the person began for this document', function (): void {
+    $phone = portalPhone($this->tenant->id, $this->ana->id);
+    $slug = asPerson($this->ana->id);
+
+    $begun = $this->postJson(portalSign($slug, 'policy-2')['options'], ['stroke' => PORTAL_STROKE])->json();
+    $this->postJson(portalSign($slug)['store'], ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $this->ana->id)])->assertNotFound();
+
+    expect(Signature::query()->count())->toBe(0);
+});
+
+it('the page props carry no other person\'s data', function (): void {
+    Signature::factory()->create(['tenant_id' => $this->tenant->id, 'signer_employee_id' => $this->bruno->id, 'signer_name' => 'Bruno Díaz', 'kind' => FakeSignableSource::KIND, 'reference' => 'policy-1']);
+
+    $props = json_encode($this->get(portalSign(asPerson($this->ana->id))['show'])->assertOk()->viewData('page')['props'], JSON_THROW_ON_ERROR);
+
+    expect($props)->not->toContain('Bruno')->and($props)->not->toContain($this->bruno->id)->and($props)->toContain('"signed":null');
 });
 
 it('prints only the person\'s own acta', function (): void {

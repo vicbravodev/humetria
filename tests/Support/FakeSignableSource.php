@@ -24,6 +24,9 @@ final class FakeSignableSource implements SignableSource
     /** What `signed` answers: false is a document no longer in force. */
     public bool $accepts = true;
 
+    /** Where the module confirms reading without a signature; null when the document requires one (a contract). */
+    public ?string $unsignedUrl = null;
+
     /** The only person the document is asked of; null for anyone. */
     public ?string $askedOf = null;
 
@@ -43,7 +46,7 @@ final class FakeSignableSource implements SignableSource
 
         $text = $answer === [] ? $this->text : $this->text."\nRespuesta: ".json_encode($answer, JSON_THROW_ON_ERROR);
 
-        return new SignableDocument(self::KIND, $reference, 'Política de prevención', $text, null, $this->withStroke, true, null, '/me', $answer);
+        return new SignableDocument(self::KIND, $reference, 'Política de prevención', $text, null, $this->withStroke, true, $this->unsignedUrl, '/me', $answer);
     }
 
     public function signed(SignableDocument $document, Signer $signer, string $signatureId): bool
