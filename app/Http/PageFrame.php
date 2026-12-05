@@ -43,6 +43,7 @@ final class PageFrame
         'worker-access/notices', // @pest-mutate-ignore: RemoveArrayItem
         'signatures/portal-sign', // @pest-mutate-ignore: RemoveArrayItem
         'signatures/verify', // @pest-mutate-ignore: RemoveArrayItem
+        'signatures/tablet', // @pest-mutate-ignore: RemoveArrayItem
         'compensation/shared-report', // @pest-mutate-ignore: RemoveArrayItem
         'telework/applies', // @pest-mutate-ignore: RemoveArrayItem
         'telework/write', // @pest-mutate-ignore: RemoveArrayItem

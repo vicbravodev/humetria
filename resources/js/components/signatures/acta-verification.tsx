@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import PersonHeading from '@/components/humetria/person-heading';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import PersonFrame from '@/components/person-frame';
 import ToneTile from '@/components/humetria/tone-tile';
@@ -23,17 +23,15 @@ export default function ActaVerification({ acta, verdict }: VerifyProps) {
             area={{ icon: ShieldCheck, label: 'Verificación' }}
             seal="verificacion"
         >
-            <Head title="Verificación de firma" />
             <section className="flex w-full max-w-md flex-col items-center gap-3 text-center">
                 <ToneTile
                     icon={verdict.verifies ? ShieldCheck : ShieldAlert}
                     tone={verdict.verifies ? 'ok' : 'blocked'}
                     size="lg"
                 />
-                <h1 className="text-h1 text-balance">{verdict.title}</h1>
-                <p className="text-base text-pretty text-muted-foreground">
+                <PersonHeading title={verdict.title}>
                     {verdict.detail}
-                </p>
+                </PersonHeading>
                 <dl className="flex flex-col gap-2.5 self-stretch card p-4 text-left">
                     {facts.map(([label, value]) => (
                         <div key={label}>

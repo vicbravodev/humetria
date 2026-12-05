@@ -1,7 +1,6 @@
 import CompanyMark from '@/components/company-mark';
 import KioskStatus from '@/components/attendance/kiosk-status';
-import { clockNow } from '@/lib/attendance/correction';
-import { dayTitle } from '@/lib/attendance/week-text';
+import WallClock from '@/components/humetria/wall-clock';
 
 /**
  * The top of the screen: whose center it is (the company's mark: its logo, or its initials and name), and the center's clock
@@ -22,8 +21,6 @@ export default function KioskHeader({
     timezone: string;
     timezoneLabel: string;
 }) {
-    const { date, time } = clockNow(new Date(now), timezone);
-
     return (
         <header className="flex w-full flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
@@ -34,14 +31,11 @@ export default function KioskHeader({
             </div>
             <div className="flex items-center gap-6">
                 {!online && <KioskStatus online={false} />}
-                <div className="flex flex-col items-end">
-                    <p className="text-4xl font-semibold tabular-nums">
-                        {time}
-                    </p>
-                    <p className="text-lg text-muted-foreground">
-                        {dayTitle(date)} · {timezoneLabel}
-                    </p>
-                </div>
+                <WallClock
+                    now={now}
+                    timezone={timezone}
+                    timezoneLabel={timezoneLabel}
+                />
             </div>
         </header>
     );

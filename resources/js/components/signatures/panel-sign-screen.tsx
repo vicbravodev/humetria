@@ -36,7 +36,7 @@ export default function PanelSignScreen({
     }
 
     return (
-        <div className="flex w-full max-w-[880px] flex-col gap-6 px-4 py-6 md:px-10 md:py-8">
+        <div className="flex w-full max-w-[880px] flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
             <PageHeader
                 title="Firmar documento"
                 description="Lee el texto completo: es el que queda en el acta de tu firma."
