@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Contracts\OvertimeAuthorization;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\OvertimeDay;
@@ -15,8 +16,13 @@ use Illuminate\Database\Eloquent\Builder;
  * Who is held to authorize their overtime (criterio 2.10): whoever's base center asks it today (4.1, 4.2; BaseRules), the
  * company's rule or, while it lets its centers change it, the center's own. Leavers included: their days are still RH's.
  */
-final class OvertimeRules
+final class OvertimeRules implements OvertimeAuthorization
 {
+    public function required(): bool
+    {
+        return self::anyRequires();
+    }
+
     /**
      * Whether the company or any center asks it: only then are the days with overtime kept and shown. Read from the
      * database each time: a save in between may change it.

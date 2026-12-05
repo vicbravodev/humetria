@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\SyncOvertimeDays;
+use App\Modules\Attendance\Contracts\OvertimeAuthorization;
 use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\OvertimeStatus;
@@ -13,9 +15,14 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\OvertimeDay;
 use App\Modules\Attendance\Support\OvertimePages;
+use App\Modules\Attendance\Support\OvertimeRules;
+use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
+use App\Modules\Tenancy\Http\Middleware\AnswerPendingCount;
+use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\TenantModule;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\OvertimeDayFactory;
@@ -28,7 +35,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  * from the oldest, Decididas from the newest), a page at a time and searched by name on the server. Owner and hr decide;
  * the viewer reads the state, never the reason.
  */
-mutates(OvertimePages::class, OvertimeController::class);
+mutates(OvertimePages::class, OvertimeController::class, ResolveTenant::class, AnswerPendingCount::class);
 
 /** The queries of the page, the same with one day or a full page of them. */
 const OVERTIME_PAGE_QUERIES = 22;
@@ -265,3 +272,81 @@ it('takes the same queries with one day or a full page of them, in each tab', fu
     $this->expectsDatabaseQueryCount(OVERTIME_PAGE_QUERIES + ($tab === 'decided' ? 2 : 0));
     $this->get(otPageUrl(['tab' => $tab]))->assertOk();
 })->with(['one' => [1], 'a full page' => [30]])->with(['pending', 'decided']);
+
+/** The reload the browser makes after a page for the menu's deferred props (`$only`), with the headers Inertia's client sends. */
+function otMenuReload(string $url, string $component, string $only): Illuminate\Testing\TestResponse
+{
+    return test()->get($url, [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => $component,
+        'X-Inertia-Partial-Data' => $only,
+    ]);
+}
+
+describe('the menu\'s entry', function (): void {
+    it('is the contract of whether anyone asks to authorize overtime', function (): void {
+        expect(resolve(OvertimeAuthorization::class))->toBeInstanceOf(OvertimeRules::class)
+            ->and(resolve(OvertimeAuthorization::class)->required())->toBeTrue();
+
+        $this->policy->update(['overtime_requires_authorization' => false]);
+
+        expect(resolve(OvertimeAuthorization::class)->required())->toBeFalse();
+    });
+
+    it('loads after every page with the count of Pendientes, never with the page itself', function (): void {
+        $url = route('tenant.work-centers.index', $this->tenant);
+        $this->actingAs($this->hr);
+
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->missing('attendance_overtime')->etc());
+        otMenuReload($url, 'tenancy/work-centers', 'pending,attendance_overtime')->assertOk()
+            ->assertJsonPath('props.attendance_overtime', true)
+            ->assertJsonPath('props.pending', ['count' => 0]);
+        otMenuReload($url, 'tenancy/work-centers', 'attendance_overtime')->assertOk()->assertJsonPath('props.attendance_overtime', true);
+    });
+
+    it('answers both props of the group without opening the page again, so a page audited when seen is audited once', function (): void {
+        $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $url = route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]);
+        $this->actingAs($this->hr);
+
+        $this->get($url)->assertOk();
+        otMenuReload($url, 'results/screenings', 'attendance_overtime,pending')->assertOk()
+            ->assertJsonPath('props.attendance_overtime', true)
+            ->assertJsonMissingPath('props.counts');
+
+        expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(1);
+    });
+
+    it('still opens the page for a reload that asks for anything else besides the menu', function (): void {
+        $campaign = Campaign::factory()->trauma()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $url = route('tenant.campaigns.screenings', [$this->tenant, $campaign->id]);
+        $this->actingAs($this->hr);
+
+        $this->get($url)->assertOk();
+        otMenuReload($url, 'results/screenings', 'attendance_overtime,counts')->assertOk()->assertJsonPath('props.counts.requiring', 0);
+
+        expect(AuditEntry::query()->where('event', 'results.screenings_viewed')->count())->toBe(2);
+    });
+
+    it('is off when nobody asks for it, for whoever cannot view attendance and without the module, those two without a query', function (): void {
+        $url = route('tenant.work-centers.index', $this->tenant);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+        otMenuReload($url, 'tenancy/work-centers', 'attendance_overtime')->assertJsonPath('props.attendance_overtime', true);
+
+        $this->actingAs(memberHolding($this->tenant, ['view-work-centers']));
+        $this->mock(OvertimeAuthorization::class)->shouldNotReceive('required');
+        otMenuReload($url, 'tenancy/work-centers', 'attendance_overtime')->assertJsonPath('props.attendance_overtime', false);
+
+        $this->actingAs($this->hr);
+        TenantModule::factory()->for($this->tenant)->create(['module' => 'attendance', 'source' => 'revoke', 'reason' => 'Prueba']);
+        otMenuReload($url, 'tenancy/work-centers', 'attendance_overtime')->assertJsonPath('props.attendance_overtime', false);
+    });
+
+    it('is off when neither the company nor a center asks for it', function (): void {
+        $this->policy->update(['overtime_requires_authorization' => false]);
+        $this->actingAs($this->hr);
+
+        otMenuReload(route('tenant.work-centers.index', $this->tenant), 'tenancy/work-centers', 'attendance_overtime')->assertJsonPath('props.attendance_overtime', false);
+    });
+});
