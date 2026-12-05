@@ -259,6 +259,35 @@ it('hides the time it says in words and counts in minutes from the recording of 
         ->assertAttributeContains('#schedule-start-1-typed-reading', 'class', 'ph-mask');
 });
 
+it('changes the field only with «Listo»: leaving the phone sheet any other way keeps the time it had', function (): void {
+    $page = typeTime(timePhone(), '#schedule-start-1', '09:00');
+
+    $page->click('#schedule-start-1')
+        ->click(choice('hour-18'))
+        ->assertValue('#schedule-start-1-typed', '18:00')
+        ->assertValue('#schedule-start-1', '09:00')
+        ->keys(choice('hour-18'), 'Escape')
+        ->assertMissing(PHONE_SHEET)
+        ->assertValue('#schedule-start-1', '09:00')
+        ->click('#schedule-start-1')
+        ->assertValue('#schedule-start-1-typed', '09:00');
+});
+
+it('keeps the phone sheet open on «Listo» while its text is no time, and never empties the field with it', function (): void {
+    $page = typeTime(timePhone(), '#schedule-start-1', '09:00');
+
+    $page->click('#schedule-start-1')
+        ->fill('#schedule-start-1-typed', '99')
+        ->press('Listo')
+        ->assertSeeIn(PHONE_SHEET, 'No es una hora: escríbela como 07:30.')
+        ->assertValue('#schedule-start-1', '09:00')
+        ->keys('#schedule-start-1-typed', 'Escape')
+        ->assertMissing(PHONE_SHEET)
+        ->click('#schedule-start-1')
+        ->assertValue('#schedule-start-1-typed', '09:00')
+        ->assertDontSee('No es una hora');
+});
+
 it('fits the phone sheet on a 320 px screen, with every choice 44 px to touch', function (): void {
     $page = timePhone()->resize(320, 568);
 

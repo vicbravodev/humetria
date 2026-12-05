@@ -80,6 +80,9 @@ hoja; sin él, «Elige una hora») y `voice` (el portal pasa `usted`).
 - **En el teléfono** (< 768 px) el campo no abre el teclado: abre una hoja inferior con la hora grande (se puede escribir,
   con teclado numérico), la misma hora en palabras, la rejilla, «Borrar» (si no es requerido) y «Listo». En un teléfono
   chico la hoja se desplaza.
+- **La hoja trabaja sobre una copia:** el campo cambia solo con «Listo» (o «Borrar»); cerrarla con la X, `Escape` o
+  tocando fuera conserva la hora que tenía. Si lo escrito no es una hora, «Listo» no la cierra: dice por qué y el campo no
+  se vacía.
 - Con `name`, el formulario envía el texto mismo, ya como `HH:mm`.
 
 ## Movimiento y pruebas
