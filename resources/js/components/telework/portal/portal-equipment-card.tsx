@@ -7,16 +7,21 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { describeDate } from '@/lib/calendar-date';
-import { respond } from '@/routes/portal/equipment';
+import { respond, sign } from '@/routes/portal/equipment';
 import type { PortalEquipment } from '@/types';
 
-/** An item the company says it delivered: the person confirms they received it, or refuses it with the reason. */
+/**
+ * An item the company says it delivered: the person confirms they received it, or refuses it with the reason. With a key
+ * they choose here and then sign their answer with a stroke and the key (spec «Firma por documento» §7).
+ */
 export default function PortalEquipmentCard({
     item,
     slug,
+    hasKey,
 }: {
     item: PortalEquipment;
     slug: string;
+    hasKey: boolean;
 }) {
     const form = useForm({ reason: '', equipment: '' });
     const [refusing, setRefusing] = useState(false);
@@ -25,7 +30,9 @@ export default function PortalEquipmentCard({
             received,
             reason: received ? '' : data.reason,
         }));
-        form.post(respond.url({ tenant: slug, item: item.id }));
+        form.post(
+            (hasKey ? sign : respond).url({ tenant: slug, item: item.id }),
+        );
     };
 
     return (
@@ -40,9 +47,9 @@ export default function PortalEquipmentCard({
             }
         >
             <p className="mt-1 text-base">
-                Confirme que lo recibió. Si no lo acepta, dígalo y escriba por
-                qué. Queda constancia de la fecha, la hora y la dirección IP
-                desde la que responde.
+                {hasKey
+                    ? 'Confirme que lo recibió. Si no lo acepta, dígalo y escriba por qué. Después va a trazar su firma y confirmarla con su llave: queda en el acta de su firma.'
+                    : 'Confirme que lo recibió. Si no lo acepta, dígalo y escriba por qué. Queda constancia de la fecha, la hora y la dirección IP desde la que responde.'}
             </p>
             {refusing && (
                 <div className="mt-2 grid gap-2">

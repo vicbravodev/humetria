@@ -33,8 +33,10 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':nom037
     Route::get('documents/{document}/file', [PortalDocumentController::class, 'file'])->whereUuid('document')->middleware('throttle:portal-views')->name('portal.documents.file');
     Route::post('documents/{document}/acknowledge', [PortalDocumentController::class, 'acknowledge'])->whereUuid('document')->middleware(['throttle:portal-actions', 'worker.keyless:portal.telework.show', 'worker.proof'])->name('portal.documents.acknowledge');
 
-    // The equipment delivered to the person: they confirm they received each item, or refuse it with the reason, once.
-    Route::post('equipment/{item}/respond', [PortalEquipmentController::class, 'respond'])->whereUuid('item')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.equipment.respond');
+    // The equipment delivered to the person: they confirm they received each item, or refuse it with the reason, once. With a
+    // key they choose the answer and sign it (the key is the proof); without one, they answer without a signature.
+    Route::post('equipment/{item}/respond', [PortalEquipmentController::class, 'respond'])->whereUuid('item')->middleware(['throttle:portal-actions', 'worker.keyless:portal.telework.show', 'worker.proof'])->name('portal.equipment.respond');
+    Route::post('equipment/{item}/sign', [PortalEquipmentController::class, 'sign'])->whereUuid('item')->middleware('throttle:portal-actions')->name('portal.equipment.sign');
 
     // The person's three written notices (6.3, 6.7, 6.9): the forms and what they sent. Only someone with an open telework period.
     Route::get('notices', [PortalNoticeController::class, 'show'])->middleware('throttle:portal-views')->name('portal.notices.show');

@@ -448,6 +448,13 @@ entregados» [LFT, 330-E fr. IV].
 **Criterio STPS.** Si la empresa no entrega, «deberá justificar ante la autoridad del trabajo los motivos, pero
 estaría en incumplimiento» [RC, promovente 58, l. 3528].
 
+**Cómo se firma la respuesta sobre el equipo** (diseño «Firma por documento», §7). **Nuestro:** la persona con llave de
+acceso elige en su portal si lo recibió o no lo acepta (con su motivo, obligatorio y de hasta 500 caracteres) y firma esa
+respuesta desde su teléfono, nunca en la tableta, con trazo y su llave: «Recibí {artículo} ({descripción}) el {fecha de
+entrega}.» o «No recibo {artículo} ({descripción}). Motivo: {motivo}.» La respuesta solo queda guardada en el artículo
+cuando queda el acta. Sin llave, responde como antes, sin firma (fecha, hora e IP). El acta la imprime quien administra el
+teletrabajo, y el expediente cuenta las respuestas por nivel (con su llave, sin firma), nunca quién.
+
 ---
 
 ## F. Información y capacitación

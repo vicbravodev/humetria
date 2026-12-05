@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $refusal_reason
  * @property CarbonImmutable|null $responded_at
  * @property string|null $responded_ip
+ * @property string|null $signature_id
  * @property int $registered_by
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
