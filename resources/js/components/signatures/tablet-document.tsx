@@ -40,9 +40,9 @@ export default function TabletDocument({
                 <DocumentSheet document={document} />
                 <section
                     aria-labelledby="tablet-trace"
-                    className="flex flex-col items-center gap-3"
+                    className="flex flex-col gap-3"
                 >
-                    <h2 id="tablet-trace" className="self-start text-h3">
+                    <h2 id="tablet-trace" className="text-h3">
                         Trace su firma
                     </h2>
                     <SignaturePad
