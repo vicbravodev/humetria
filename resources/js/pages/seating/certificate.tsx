@@ -68,18 +68,17 @@ export default function SeatingCertificate(props: Props) {
                         <PrintButton href={props.printUrl} />
                     </div>
                 </div>
-                {props.acta !== null && (
-                    <p className="text-sm text-muted-foreground print:hidden">
-                        {props.acta.levelLabel} el {props.acta.signedAt} · folio{' '}
-                        {props.acta.folio}
-                    </p>
-                )}
                 {/* TODO-LEGAL: la redacción de la constancia la valida un abogado antes de producción. */}
                 <CertificateSheet
                     standard="Ley Silla · trabajo de pie"
                     center={props.workCenter}
                     declaredOn={props.declaredOn}
                     declaredBy={props.declaredBy}
+                    signed={
+                        props.acta === null
+                            ? null
+                            : `${props.acta.levelLabel} el ${props.acta.signedAt} · folio ${props.acta.folio}. Esta acta de firma se verifica con su folio y su código QR.`
+                    }
                 >
                     Se declaró que en este centro de trabajo nadie hace su
                     trabajo de pie durante su jornada laboral. Por eso no tiene
