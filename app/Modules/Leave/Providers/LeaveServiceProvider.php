@@ -17,6 +17,7 @@ use App\Modules\Leave\Support\CompanyAbsences;
 use App\Modules\Leave\Support\CompanyLeaveActivity;
 use App\Modules\Leave\Support\CompanyPendingRequests;
 use App\Modules\Leave\Support\PolicyVacationTerms;
+use App\Modules\Leave\Support\StatementSignableSource;
 use App\Modules\Leave\Support\VacationsPendingWork;
 use App\Modules\Leave\Support\VacationsWorkerSection;
 use App\Modules\Organization\Events\EmployeeCreated;
@@ -24,6 +25,7 @@ use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeReactivated;
 use App\Modules\Organization\Events\EmployeeStartDateChanged;
 use App\Modules\Organization\Events\ManagerChanged;
+use App\Modules\Signatures\Contracts\SignableSource;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,6 +40,7 @@ final class LeaveServiceProvider extends ServiceProvider
     {
         $this->app->tag([VacationsWorkerSection::class], 'worker.sections');
         $this->app->tag([VacationsPendingWork::class], PendingWork::TAG);
+        $this->app->tag([StatementSignableSource::class], SignableSource::TAG);
         $this->app->bind(Absences::class, CompanyAbsences::class);
         $this->app->bind(VacationTerms::class, PolicyVacationTerms::class);
         $this->app->bind(PendingRequests::class, CompanyPendingRequests::class);

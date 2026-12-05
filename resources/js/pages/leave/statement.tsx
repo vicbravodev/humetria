@@ -6,17 +6,25 @@ import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { leaveTrail } from '@/lib/leave/trail';
 import { show } from '@/routes/tenant/vacations/employees';
-import type { StatementSheetData } from '@/types';
+import type { StatementActa, StatementSheetData } from '@/types';
 
-/** The annual statement of a person as RH prints it, with whether the person confirmed they received it. */
+/**
+ * The annual statement of a person as RH prints it, with whether the person confirmed they received it: how (the level and
+ * folio of its acta, or «Confirmación sin firma») and, signed, the link to print the acta.
+ */
 export default function LeaveStatement({
     employeeId,
     sheet,
     printUrl,
+    acta,
+    ackLabel,
 }: {
     employeeId: string;
     sheet: StatementSheetData;
     printUrl: string;
+    acta: StatementActa | null;
+    /** How the person confirmed; null while they have not. */
+    ackLabel: string | null;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -41,7 +49,7 @@ export default function LeaveStatement({
                     </Button>
                     <PrintButton href={printUrl} />
                 </div>
-                <StatementSheet sheet={sheet}>
+                <StatementSheet sheet={sheet} signedLine={acta?.line ?? null}>
                     <p className="flex items-center gap-2 font-medium text-primary">
                         {sheet.acknowledgedOn === null ? (
                             <>
@@ -56,6 +64,24 @@ export default function LeaveStatement({
                             </>
                         )}
                     </p>
+                    {ackLabel !== null && (
+                        <p className="text-meta text-muted-foreground">
+                            {ackLabel}
+                            {acta !== null && (
+                                <>
+                                    {' · '}
+                                    <a
+                                        href={acta.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="touch-hit rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                    >
+                                        Ver el acta
+                                    </a>
+                                </>
+                            )}
+                        </p>
+                    )}
                 </StatementSheet>
             </div>
         </>
