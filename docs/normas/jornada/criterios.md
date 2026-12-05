@@ -294,16 +294,22 @@ QR (4.1, 4.2 y 4.2.1), de la empresa o propias, no aplican.
 
 **5.1 Aceptación antes de la primera marca** · Humetría · antes de su primera marca, la persona acepta el acuerdo de
 registro electrónico: medios, datos que se registran (incluida la ubicación), cómo se corrige, quién ve, plazo de
-conservación y su valor de prueba. Lo acepta al marcar, con su propia llave (una firma de esa sola acción); sin la
-aceptación de la **versión vigente** no puede marcar. Si el texto cambia (por ejemplo, el plazo de conservación), la
-siguiente marca pide aceptar la versión nueva. Se guarda el texto, su versión, la llave con que firmó y el momento. Sin conexión: la marca puede guardarse en el teléfono
+conservación y su valor de prueba. Lo **firma aparte, antes de marcar** (decisión del dueño, 2026-12-05; spec «Firma por
+documento» §7): lee el acuerdo completo, traza su firma (o dice «No puedo trazar») y la confirma con su propia llave; la marca
+ya no lleva la aceptación. Se firma una vez por versión y nunca como una «confirmación sin firma». Cada firma deja su
+**acta** (folio, texto congelado, trazo, nivel de firma), que la persona y quien lee el registro pueden ver e imprimir; sin la
+aceptación de la **versión vigente** no puede marcar y la marca rechazada le muestra el texto a firmar. Si el texto cambia
+(por ejemplo, el plazo de conservación), la siguiente marca pide firmar la versión nueva. Se guarda el texto, su versión, el
+acta con que firmó y el momento; las aceptaciones de antes de las actas (con la llave o el gafete guardados en la
+aceptación) siguen valiendo para su versión. Sin conexión: la marca puede guardarse en el teléfono
 hasta entregarse; la hora la declara la persona y el servidor la acota (3.3.1); la posición se captura en el teléfono; y existe
 un plan B con una llave propia del teléfono para quien su llave de acceso no firma sin conexión. Una versión del acuerdo
 publicada mientras la persona estaba sin conexión no rechaza una marca anterior.
 
 *Aceptación en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro
-(4.2) acepta el acuerdo ahí, firmado con su gafete y su PIN (5.5) en lugar de la llave del teléfono; se guarda el gafete
-con que se firmó. El texto del acuerdo dice entonces, en una **versión nueva** (quien aceptó la anterior vuelve a aceptar
+(4.2) acepta el acuerdo ahí, firmado con su gafete y su PIN (5.5) en lugar de la llave del teléfono; se guardaba el gafete
+con que se firmó. Desde las actas se firma en «Documentos por firmar» de la misma pantalla, con gafete, PIN y trazo, y el
+acta dice «Firmado en la tableta»: el reporte a la autoridad la sigue contando como aceptada con gafete (6.1). El texto del acuerdo dice entonces, en una **versión nueva** (quien aceptó la anterior vuelve a aceptar
 en su siguiente marca):
 
 - en *Cómo se registra*, se agrega: «Si no usa teléfono, puede registrar en la tableta de su centro de trabajo con su gafete

@@ -108,6 +108,10 @@ describe('recordable', () => {
         ['signing a document in the panel', 'signatures/panel-sign'],
         ['signing on the tablet of a center', 'signatures/tablet'],
         ['checking an acta by its QR', 'signatures/verify'],
+        [
+            'Marcar, where the person signs the agreement with their stroke',
+            'attendance/punch',
+        ],
     ])('never records %s', (_name, component) => {
         expect(recordable(panel(component))).toBe(false);
     });

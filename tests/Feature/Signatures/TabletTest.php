@@ -41,6 +41,8 @@ beforeEach(function (): void {
     $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Ana López']);
     $this->badge = WorkerBadge::factory()->withCode(SIGN_TABLET_BADGE)->withPin(SIGN_TABLET_PIN)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     $this->kiosk = signingScreen($this->plant);
+    // Ana already signed the jornada agreement of Asistencia, so only the fake module's documents wait for her here.
+    agreementAccepted($this->ana->id);
 
     $this->source = new FakeSignableSource;
     $this->source->askedOf = $this->ana->id;
@@ -146,6 +148,7 @@ describe('identifying', function (): void {
     it('lists only tablet documents of the identified person', function (): void {
         $bruno = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bruno Díaz']);
         WorkerBadge::factory()->withCode('B7M2Q9XR4T8P')->withPin('135790')->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bruno->id]);
+        agreementAccepted($bruno->id);
 
         $response = atSigningTablet('identify', ['badge' => 'k7m2-q9xr-4t8p', 'pin' => SIGN_TABLET_PIN])->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
@@ -153,6 +156,13 @@ describe('identifying', function (): void {
             ->and($response->json('documents'))->toBe([['kind' => FakeSignableSource::KIND, 'reference' => 'policy-1', 'title' => 'Política de prevención', 'label' => 'Documento firmado']])
             ->and($response->json('ticket'))->toBeString()->toHaveLength(40)
             ->and(atSigningTablet('identify', ['badge' => 'B7M2Q9XR4T8P', 'pin' => '135790'])->assertOk()->json('documents'))->toBe([]);
+    });
+
+    it('lists the documents of a module whose source the container builds anew each time, as every real module registers it', function (): void {
+        app()->bind(FakeSignableSource::class, fn (): FakeSignableSource => clone $this->source);
+
+        expect(atSigningTablet('identify', ['badge' => SIGN_TABLET_BADGE, 'pin' => SIGN_TABLET_PIN])->assertOk()->json('documents'))
+            ->toBe([['kind' => FakeSignableSource::KIND, 'reference' => 'policy-1', 'title' => 'Política de prevención', 'label' => 'Documento firmado']]);
     });
 
     it('a person whose profile is still incomplete is recognized, and one whose roster never gave a name is not', function (): void {

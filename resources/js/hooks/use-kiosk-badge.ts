@@ -62,7 +62,6 @@ export function useKioskBadge(base: string) {
                         : 'identify',
             }),
         person: session.person,
-        accept: (version: number) => void step('accept', { version }),
         mark: (type: string) => {
             hold({ type });
             void step('mark', { type });

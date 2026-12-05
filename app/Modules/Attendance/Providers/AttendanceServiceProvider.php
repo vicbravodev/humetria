@@ -24,6 +24,7 @@ use App\Modules\Attendance\Listeners\ReopenOnCorrection;
 use App\Modules\Attendance\Listeners\ReopenOnOfflineMark;
 use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
+use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Attendance\Support\CompanyAttendanceActivity;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
@@ -34,6 +35,7 @@ use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\PunchWorkerSection;
 use App\Modules\Leave\Events\AbsenceChanged;
 use App\Modules\Organization\Events\EmployeeMoved;
+use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Events\BadgeLocked;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -60,6 +62,7 @@ final class AttendanceServiceProvider extends ServiceProvider
         // «Marcar» in the person's start.
         $this->app->tag([PunchWorkerSection::class], 'worker.sections');
         $this->app->tag([AttendancePendingWork::class], PendingWork::TAG);
+        $this->app->tag([AgreementSignableSource::class], SignableSource::TAG);
     }
 
     public function boot(): void

@@ -9,10 +9,13 @@ export default function KioskPersonStep({
     tablet,
     hour,
     idle,
+    signUrl,
 }: {
     tablet: KioskBadge;
     hour: number;
     idle: string | null;
+    /** «Documentos por firmar» of this screen, where the agreement is signed. */
+    signUrl: string;
 }) {
     const { view, busy } = tablet;
     const person = tablet.person();
@@ -21,9 +24,8 @@ export default function KioskPersonStep({
         return (
             <KioskAgreementStep
                 agreement={view.agreement}
-                busy={busy}
                 idle={idle}
-                onAccept={() => tablet.accept(view.agreement.version)}
+                signUrl={signUrl}
                 onLater={tablet.greet}
             />
         );

@@ -143,5 +143,7 @@ export type AttendancePersonProps = {
     agreementVersion: number | null;
     /** Whether they accepted it with the badge and the PIN at the center's tablet (criterio 6.1). */
     agreementWithBadge: boolean;
+    /** The acta of their signature of it, for RH to read: its level and folio, and where it prints; null before the actas. */
+    agreementActa: { label: string; url: string } | null;
     canManage: boolean;
 };
