@@ -162,6 +162,12 @@ it('shows the document and the pad to sign it with the account key', function (b
     'phone' => [false, true, 'signatures-panel-sign-375'],
 ]);
 
+it('lines the pad up with the content on a large screen: the box where the heading starts, its buttons at the content\'s edges', function (): void {
+    visitPage('signatures/panel-sign', signingInPanel(withKey: true))->resize(1350, 900)->wait(0.3)
+        ->assertScript(padIsFiveByTwo(), true)
+        ->assertScript("() => { const pad = document.querySelector('canvas[aria-label=\"Recuadro para trazar la firma\"]').parentElement.getBoundingClientRect(); const section = document.getElementById('sign-trace').closest('section').getBoundingClientRect(); const cannot = Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('No puedo trazar')).getBoundingClientRect(); return [Math.round(pad.left - section.left), Math.round(cannot.right - section.right), section.width > pad.width]; }", [0, 0, true]);
+});
+
 it('sends an account without a passkey to create one in Seguridad', function (): void {
     visitPage('signatures/panel-sign', signingInPanel(withKey: false))
         ->assertSee('Ir a Seguridad')
