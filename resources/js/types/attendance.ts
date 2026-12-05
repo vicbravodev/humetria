@@ -149,7 +149,8 @@ export type OverviewToday = {
     late: number;
     withoutStart: number;
     openYesterday: number;
-    tolerance: number;
+    /** The tolerance the centers in view share; null when they differ (criterio 4.1). */
+    tolerance: number | null;
 };
 
 /** A zone of a center: where it is (its center) only for whoever may change it. */

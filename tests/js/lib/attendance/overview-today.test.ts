@@ -52,6 +52,12 @@ describe('todayKpis', () => {
         );
     });
 
+    it('says the tolerance is of each center when the centers in view differ (criterio 4.1)', () => {
+        expect(todayKpis({ ...today, tolerance: null }).late.note).toBe(
+            'pasaron su hora de entrada, según la tolerancia de cada centro',
+        );
+    });
+
     it("reads yesterday's days with no end, and says so when all of them ended", () => {
         expect(todayKpis(today).open).toEqual({
             value: 2,

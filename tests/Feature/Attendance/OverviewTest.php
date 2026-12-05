@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Actions\ResolveDispute;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ReviewFlag;
 use App\Modules\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -229,6 +231,44 @@ describe('the summary', function (): void {
         $this->get(overviewUrl(['center' => $this->office->id]))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('today', ['expected' => 1, 'arrived' => 0, 'notArrived' => 1, 'late' => 0, 'withoutStart' => 1, 'openYesterday' => 1, 'tolerance' => 10]));
     });
+
+    it('reads today\'s lateness with the tolerance of each person\'s base center, also on a visit, and names it only when the centers in view share it (criterio 4.1)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+        $starts = fn (int $start): array => [1 => $start, 2 => $start, 3 => $start, 4 => $start, 5 => $start, 6 => null, 7 => null];
+        foreach ([$this->ana, $this->bob, $this->carla] as $person) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'starts_by_weekday' => $starts(480)]);
+        }
+        // Eva, of the plant, starts at 11:45: at 12:00 her base's 20 minutes have not passed yet.
+        $eva = overviewPerson($this->plant, 'Eva Mora', 'Operadora');
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $eva->id, 'starts_by_weekday' => $starts(705)]);
+        // Wednesday 11 November: Bob 15 minutes late at the plant, Ana 15 on a visit to the office, Carla 5 at the office.
+        foreach ([[$this->bob, '08:15', null], [$this->ana, '08:15', $this->office->id], [$this->carla, '08:05', null]] as [$person, $local, $visit]) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'visit_center_id' => $visit,
+                'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse("2026-11-11 {$local}", 'America/Mexico_City')->utc(),
+            ]);
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', ['expected' => 4, 'arrived' => 3, 'notArrived' => 0, 'late' => 1, 'withoutStart' => 1, 'openYesterday' => 0, 'tolerance' => null]));
+        $this->get(overviewUrl(['center' => $this->plant->id]))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', ['expected' => 3, 'arrived' => 2, 'notArrived' => 0, 'late' => 0, 'withoutStart' => 0, 'openYesterday' => 0, 'tolerance' => 20]));
+    });
+
+    it('reads the rules of the centers in view in one query more, however many people, when the company lets its centers change them (criterio 4.1)', function (int $more): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        foreach (EmployeeFactory::new()->count($more)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]) as $person) {
+            overviewDay($person, '2026-11-04 08:00', '2026-11-04 17:00');
+        }
+        $this->actingAs($this->hr);
+
+        $this->expectsDatabaseQueryCount(OVERVIEW_QUERIES + 1);
+        $this->get(overviewUrl())->assertOk();
+    })->with(['a few' => [0], 'many more' => [30]]);
 
     it('tells RH how many of their people marked today on a visit at a center enabled for them, by where they are based, counts only (criterio 4.2)', function (): void {
         $visit = fn (Employee $person, string $local, ?string $center) => AttendanceMark::factory()->create([

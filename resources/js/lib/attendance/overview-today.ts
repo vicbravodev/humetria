@@ -12,6 +12,17 @@ export type TodayKpis = {
     open: { value: number; note: string };
 };
 
+/** Against what lateness is read: each person is held to the tolerance of their base center (criterio 4.1). */
+function lateNote(tolerance: number | null): string {
+    if (tolerance === null) {
+        return 'pasaron su hora de entrada, según la tolerancia de cada centro';
+    }
+
+    return tolerance === 0
+        ? 'pasaron su hora de entrada; la empresa no da tolerancia'
+        : `pasaron su hora de entrada más ${tolerance} min de tolerancia`;
+}
+
 /** What «Sin llegar» counts against, and whom it leaves out: who has no start time cannot be late. */
 function notArrivedNote(today: OverviewToday): string {
     const parts = [
@@ -36,10 +47,7 @@ export function todayKpis(today: OverviewToday): TodayKpis {
         },
         late: {
             value: today.late,
-            note:
-                today.tolerance === 0
-                    ? 'pasaron su hora de entrada; la empresa no da tolerancia'
-                    : `pasaron su hora de entrada más ${today.tolerance} min de tolerancia`,
+            note: lateNote(today.tolerance),
         },
         open: {
             value: today.openYesterday,
