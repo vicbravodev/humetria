@@ -69,6 +69,15 @@ it('a badge acta is Medium and keeps the badge id, no assertion', function (): v
     Log::shouldHaveReceived('info')->with('signatures.recorded', ['signature_id' => $signature->id, 'kind' => FakeSignableSource::KIND, 'method' => 'badge'])->once();
 });
 
+it('a person whose profile is still incomplete signs at the tablet under their name', function (): void {
+    $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
+
+    $result = $this->signing->signWithBadge($this->document, $this->badgeId, $this->ana->id, $this->stroke, $this->apply);
+
+    expect($result->status)->toBe('signed')
+        ->and(Signature::query()->findOrFail($result->signatureId)->signer_name)->toBe('Ana López');
+});
+
 it('a badge acta whose document changed in between is refused', function (): void {
     $this->source->text = 'Otra versión de la política.';
 
@@ -105,6 +114,11 @@ it('refuses on the tablet a document not signed there, one without a stroke, or 
         return $test->ana->id;
     }],
     'outside the company' => [fn (): string => EmployeeFactory::new()->create()->id],
+    'a person whose roster never gave a name' => [function (object $test): string {
+        $test->ana->update(['name' => null, 'employee_number' => 'E-0001']);
+
+        return $test->ana->id;
+    }],
 ]);
 
 it('refuses a badge that is not the person\'s, still in use, before asking the module', function (Closure $badge): void {
