@@ -152,7 +152,13 @@ describe('placeRulesSent', () => {
         });
         expect(
             placeRulesSent(
-                [{ key: 'out_of_zone', own: 'allow_and_flag', company: 'block' }],
+                [
+                    {
+                        key: 'out_of_zone',
+                        own: 'allow_and_flag',
+                        company: 'block',
+                    },
+                ],
                 false,
             ),
         ).toMatchObject({ out_of_zone: 'allow_and_flag' });

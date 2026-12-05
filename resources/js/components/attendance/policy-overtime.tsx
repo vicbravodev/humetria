@@ -7,7 +7,7 @@ import type { AttendancePolicy } from '@/types';
 
 /**
  * «Horas extra» (criterios 2.3 and 2.10): whether every day with overtime waits for a decision, and the internal weekly cap,
- * off by default; off, its hours are not sent and the server saves none.
+ * off by default; off, its hours are not sent and the server saves none. The company's base: a center may keep its own.
  */
 export default function PolicyOvertime({
     draft,
@@ -27,7 +27,7 @@ export default function PolicyOvertime({
         <SettingRow
             icon={Clock}
             title="Horas extra"
-            description="Todo lo trabajado se registra y entra al reporte, esté autorizado o no."
+            description="La base de la empresa; un centro puede tener la suya. Todo lo trabajado se registra y entra al reporte, esté autorizado o no."
         >
             <PolicySwitch
                 name="overtime_requires_authorization"
