@@ -287,8 +287,6 @@ function signingPerson(object $test): SoftAuthenticator
     $keys = resolve(WorkerKeys::class);
     $key = $keys->verifyRegistration($test->person->id, $phone->create($keys->registrationOptions($test->person->id, 'Gerardo')));
     $test->key = WorkerCredential::factory()->create(['tenant_id' => $test->a->id, 'employee_id' => $test->person->id, 'credential_id' => $key?->credentialId, 'public_key' => $key?->publicKey]);
-    // The acta names the signer as the Roster does, which places only a person with an area.
-    $test->person->update(['area_id' => App\Modules\Organization\Models\Area::factory()->create(['tenant_id' => $test->a->id])->id]);
     enteredAs($test->person->id);
     resolve(WorkerSessionStore::class)->prove();
 
