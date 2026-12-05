@@ -348,4 +348,42 @@ describe('the tolerance, the authorization and the cap of a center', function ()
         'cap under 0' => [['internal_overtime_cap_hours' => '-1'], 'internal_overtime_cap_hours', 'El campo tope interno de horas extra debe estar entre 0 y 9.'],
         'authorization maybe' => [['overtime_requires_authorization' => 'maybe'], 'overtime_requires_authorization', 'El campo autorización de horas extra debe ser verdadero o falso.'],
     ]);
+    it('saves them on a center in the field, where they apply, and keeps the zone and QR it had', function (): void {
+        overtimeStart(['late_tolerance_minutes' => 10]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field, 'out_of_zone' => OutOfZoneRule::Block, 'require_qr_onsite' => false]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, ['late_tolerance_minutes' => 5, 'overtime_requires_authorization' => true, 'internal_overtime_cap_hours' => 4])->assertSessionHasNoErrors();
+
+        expect(AttendanceCenterMode::query()->sole())->mode->toBe(CenterMode::Field)
+            ->late_tolerance_minutes->toBe(5)->overtime_requires_authorization->toBeTrue()->internal_overtime_cap_hours->toBe(4)
+            ->out_of_zone->toBe(OutOfZoneRule::Block)->require_qr_onsite->toBeFalse()->require_qr_breaks->toBeNull()
+            ->and(CenterPolicy::for($this->plant->id)->late_tolerance_minutes)->toBe(5);
+    });
+
+    it('still refuses a rule of zone or QR on a center in the field', function (array $rules): void {
+        overtimeStart([]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, [...$rules, 'late_tolerance_minutes' => 5])->assertSessionHasErrors(['rules' => 'Este centro marca en campo: ahí no aplican las reglas de zona ni de QR.']);
+        expect(AttendanceCenterMode::query()->sole()->late_tolerance_minutes)->toBeNull();
+    })->with([
+        'out of zone' => [['out_of_zone' => 'block']],
+        'QR on the start and end' => [['require_qr_onsite' => false]],
+        'QR on the breaks' => [['require_qr_breaks' => true]],
+    ]);
+
+    it('keeps the QR of a center through the field and back', function (): void {
+        overtimeStart([]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, ['require_qr_breaks' => true])->assertSessionHasNoErrors();
+        $this->put(route('tenant.attendance.centers.mode', ['acme', $this->plant->id]), ['mode' => 'field'])->assertSessionHasNoErrors();
+        saveRules($this->plant, ['late_tolerance_minutes' => 5])->assertSessionHasNoErrors();
+        $this->put(route('tenant.attendance.centers.mode', ['acme', $this->plant->id]), ['mode' => 'company'])->assertSessionHasNoErrors();
+
+        expect(AttendanceCenterMode::query()->sole())->mode->toBe(CenterMode::Company)->require_qr_breaks->toBeTrue()->late_tolerance_minutes->toBe(5)
+            ->and(CenterPolicy::for($this->plant->id)->require_qr_breaks)->toBeTrue();
+    });
 });

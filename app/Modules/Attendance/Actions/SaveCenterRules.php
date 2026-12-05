@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\Log;
  * the tolerance of lateness, the authorization of overtime and the internal weekly cap (0: no cap); null inherits the
  * company's. Loosening what is in effect (from blocking to allowing, no longer asking a QR or an authorization, a higher
  * tolerance, a higher cap or none, going back to a looser company's rule too) needs a written reason; the audit trail keeps the before and after in effect, and the
- * reason when it loosened. A center without zones never stops asking for the QR, and in the field none applies. The reason
- * never reaches the log.
+ * reason when it loosened. A center without zones never stops asking for the QR. In the field zone and QR do not apply: a
+ * center there takes only the other three and keeps the zone and QR it had. The reason never reaches the log.
  */
 final readonly class SaveCenterRules
 {
@@ -50,12 +50,11 @@ final readonly class SaveCenterRules
 
             $company = CompanyPolicy::current();
             $rules = AttendanceCenterMode::query()->firstOrNew(['work_center_id' => $workCenterId], ['tenant_id' => $this->tenant->id(), 'mode' => CenterMode::Company]);
-            $this->refuseLocked($rules, $workCenterId, $qrOnsite, $qrBreaks);
+            $this->refuseLocked($rules, $workCenterId, $outOfZone, $qrOnsite, $qrBreaks);
             $before = CenterPolicy::merge($company, $rules);
+            // In the field zone and QR do not apply: what the center had stays for when it goes back to the company's mode.
+            $rules->fill($rules->mode === CenterMode::Field ? [] : ['out_of_zone' => $outOfZone, 'require_qr_onsite' => $qrOnsite, 'require_qr_breaks' => $qrBreaks]);
             $rules->fill([
-                'out_of_zone' => $outOfZone,
-                'require_qr_onsite' => $qrOnsite,
-                'require_qr_breaks' => $qrBreaks,
                 'late_tolerance_minutes' => $lateTolerance,
                 'overtime_requires_authorization' => $requiresAuthorization,
                 'internal_overtime_cap_hours' => $capHours,
@@ -86,9 +85,9 @@ final readonly class SaveCenterRules
     }
 
     /** @throws CenterRulesRefused */
-    private function refuseLocked(AttendanceCenterMode $rules, string $workCenterId, ?bool $qrOnsite, ?bool $qrBreaks): void
+    private function refuseLocked(AttendanceCenterMode $rules, string $workCenterId, ?OutOfZoneRule $outOfZone, ?bool $qrOnsite, ?bool $qrBreaks): void
     {
-        if ($rules->mode === CenterMode::Field) {
+        if ($rules->mode === CenterMode::Field && ($outOfZone !== null || $qrOnsite !== null || $qrBreaks !== null)) {
             throw new CenterRulesRefused('rules', self::FIELD);
         }
 
