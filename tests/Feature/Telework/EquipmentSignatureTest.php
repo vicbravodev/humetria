@@ -225,3 +225,18 @@ it('saves the answer that was signed, even if another is chosen while signing', 
         ->and($this->item->signature_id)->toBe(Signature::query()->sole()->id)
         ->and(Signature::query()->sole()->kind)->toBe('telework.equipment');
 });
+
+it('shows RH how the person answered: an acta by its level and folio, with the link to print it', function (): void {
+    $phone = PortalSigning::phone($this->ana);
+    $slug = asPerson($this->ana->id);
+    chooseEquipmentAnswer($slug, $this->item, ['received' => true]);
+    PortalSigning::sign($this->ana, $slug, 'telework.equipment', $this->item->id, $phone)->assertOk();
+    $acta = Signature::query()->sole();
+    EquipmentItemFactory::new()->create(['tenant_id' => $this->tenant->id, 'teleworker_id' => $this->teleworker->id, 'delivered_on' => '2026-03-05', 'status' => EquipmentStatus::Refused, 'refusal_reason' => 'No la necesito.', 'responded_at' => now()]);
+
+    $this->actingAs($this->hr)->get(route('tenant.telework.teleworkers.show', ['acme', $this->teleworker->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('teleworker.equipment.0.id', $this->item->id)
+        ->where('teleworker.equipment.0.acta', ['label' => 'Firmado con su llave · folio '.App\Modules\Signatures\Support\SignatureFolio::of($acta), 'url' => route('tenant.signatures.print', ['acme', $acta->id])])
+        ->where('teleworker.equipment.1.acta', null));
+    $this->get(route('tenant.signatures.print', ['acme', $acta->id]))->assertOk();
+});

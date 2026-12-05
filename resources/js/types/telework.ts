@@ -95,6 +95,8 @@ export type EquipmentRow = {
     /** The person's reason when they refused it. */
     refusalReason: string | null;
     respondedOn: string | null;
+    /** The acta of the person's signed answer: its level and folio, and where to print it. */
+    acta: RowActa | null;
 };
 
 /** An acta as a row of the panel shows it ("Firmado con su llave · folio …") and where to print it. */
