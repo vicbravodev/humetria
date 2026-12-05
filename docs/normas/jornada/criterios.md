@@ -193,12 +193,12 @@ Decide quien administra Asistencia, con un motivo; quien solo consulta ve el est
 propios días (5.4). Las decisiones son de **solo inserción** y manda la última; se puede cambiar una decisión. Cada
 decisión guarda los minutos que se decidieron: si una corrección o un cambio de horario cambia los minutos del día, el día
 vuelve a Pendiente, y si regresan a los decididos, la decisión vuelve a aplicar. Decidir no reabre una semana confirmada
-(5.2): la autorización no es parte de lo marcado. Cuando un día queda No autorizado la persona recibe un aviso, sin el
-motivo. Cada decisión va a la bitácora con la persona, la fecha, la decisión y los minutos; el motivo no va al log.
+(5.2): la autorización no es parte de lo marcado. Cuando un día queda No autorizado la persona recibe un aviso, uno por
+persona aunque sean varios días y sin el motivo; autorizar no avisa. Cada decisión va a la bitácora con la persona, la fecha, la decisión y los minutos; el motivo no va al log.
 
 **Todo lo trabajado se registra, se muestra y entra al reporte, esté autorizado o no**: un extra no autorizado no se
 resta del registro, de Mi semana ni del reporte para la autoridad, y se paga doble o triple como dice 2.9.
-*Justificación:* la ley obliga a pagar el tiempo trabajado (arts. 67 y 68) y a registrarlo (1.1); ocultar o restar horas
+*Justificación:* la ley obliga a pagar el tiempo extra trabajado (arts. 66 y 68, 2.3 y 2.4) y a registrar la jornada (1.1); ocultar o restar horas
 trabajadas haría el registro indefendible. La autorización es un control interno de la empresa, no una regla de lo que se
 registra, por eso el texto del acuerdo (5.1) no cambia.
 
