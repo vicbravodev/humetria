@@ -51,5 +51,7 @@ final readonly class AuthorityRow
         public array $marks = [],
         /** @var list<array{time: string, decision: string, reviewer: string, reviewedAt: string}> who reviewed each of the day's marks made without a connection, what they decided (verified or incorrect) and when (local Y-m-d H:i), in order of the marks; the mark's own time. Never their note */
         public array $reviews = [],
+        /** Where the day's overtime stands when the person's base center asks to authorize it today (criterio 2.10): pending, authorized or not_authorized; null when it is not asked or the day has none to decide. Never RH's reason */
+        public ?string $overtimeApproval = null,
     ) {}
 }
