@@ -34,7 +34,9 @@ describe('nothingPending', () => {
         expect(
             nothingPending({
                 ...empty,
-                visits: [{ id: 'v', workplace: 'Casa' }],
+                visits: [
+                    { id: 'v', workplace: 'Casa', signUrl: '/me/acme/firmar' },
+                ],
             }),
         ).toBe(false);
     });

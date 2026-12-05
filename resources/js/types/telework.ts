@@ -57,6 +57,8 @@ export type PortalPhotoRequest = {
 export type PortalVisit = {
     id: string;
     workplace: string;
+    /** Where the person signs the authorization (spec «Firma por documento» §7). */
+    signUrl: string;
 };
 
 export type PortalPending = {
