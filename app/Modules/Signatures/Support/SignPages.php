@@ -21,6 +21,12 @@ use LogicException;
  */
 final class SignPages
 {
+    /** A kind carries its module's prefix (`telework.document`), in a path or in a query alike. */
+    public const string KIND = '[a-z][a-z_]*\\.[a-z][a-z_.]*';
+
+    /** A reference is an id, a version or a date of that module. */
+    public const string REFERENCE = '[A-Za-z0-9_-]{1,64}';
+
     /** The session's signatures begun and not yet completed: pending id => document and signer. */
     private const string PENDING = 'signatures.pending';
 

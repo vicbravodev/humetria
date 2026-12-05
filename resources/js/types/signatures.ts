@@ -28,3 +28,14 @@ export type PanelSignProps = SignPageProps & {
     hasKey: boolean;
     securityUrl: string;
 };
+
+/**
+ * «Firmar» in the person's pages, with their key: without one in use, where to create it and, when the module allows it,
+ * the confirmation without a signature.
+ */
+export type PortalSignProps = SignPageProps & {
+    company: string;
+    hasKey: boolean;
+    unsignedUrl: string | null;
+    keyUrl: string;
+};

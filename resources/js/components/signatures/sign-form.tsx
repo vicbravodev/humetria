@@ -3,23 +3,49 @@ import { useCallback, useState } from 'react';
 import SignaturePad from '@/components/humetria/signature-pad';
 import { Button } from '@/components/ui/button';
 import { useDocumentSignature } from '@/hooks/use-document-signature';
+import type { Voice } from '@/lib/signatures/sign-messages';
 import { signMessage } from '@/lib/signatures/sign-messages';
 import type { StrokeInput } from '@/lib/signature-stroke';
 
+const COPY = {
+    usted: {
+        trace: 'Trace su firma',
+        confirm: 'Confirme con su llave',
+        kept: 'Su firma se traza cada vez y queda solo en el acta de este documento. No se guarda para usarla después.',
+        keyOnly:
+            'Firmará solo con su llave. El acta lo dirá y mostrará su nombre.',
+        button: 'Confirmar con su llave',
+        how: 'Con su huella, su rostro o el PIN de este dispositivo.',
+    },
+    tu: {
+        trace: 'Traza tu firma',
+        confirm: 'Confirma con tu llave',
+        kept: 'Tu firma se traza cada vez y queda solo en el acta de este documento. No se guarda para usarla después.',
+        keyOnly:
+            'Firmarás solo con tu llave. El acta lo dirá y mostrará tu nombre.',
+        button: 'Confirmar con mi llave',
+        how: 'Con tu huella, tu rostro o el PIN de este dispositivo.',
+    },
+} satisfies Record<Voice, Record<string, string>>;
+
 /**
- * Drawing the signature and confirming it with the account's passkey (board «Trazar la firma», in the panel's voice). «No
- * puedo trazar» signs with the key alone, and the acta says so; a document signed without a stroke has no pad.
+ * Drawing the signature and confirming it with the key (board «Trazar la firma»), in the voice of the page: «usted» in the
+ * person's pages, «tú» in the panel. «No puedo trazar» signs with the key alone, and the acta says so; a document signed
+ * without a stroke has no pad.
  */
-export default function PanelSignForm({
+export default function SignForm({
     withStroke,
     urls,
+    voice,
     onStep,
 }: {
     withStroke: boolean;
     urls: { options: string; store: string };
+    voice: Voice;
     /** The step that comes now: drawing (1) or confirming (2). */
     onStep: (step: number) => void;
 }) {
+    const copy = COPY[voice];
     const { sign, state } = useDocumentSignature(urls);
     const [stroke, setStroke] = useState<StrokeInput | null>(null);
     const [traced, setTraced] = useState(withStroke);
@@ -35,7 +61,7 @@ export default function PanelSignForm({
     return (
         <section aria-labelledby="sign-trace" className="flex flex-col gap-4">
             <h2 id="sign-trace" className="text-h3">
-                {traced ? 'Traza tu firma' : 'Confirma con tu llave'}
+                {traced ? copy.trace : copy.confirm}
             </h2>
             {traced ? (
                 <>
@@ -47,16 +73,12 @@ export default function PanelSignForm({
                         }}
                         disabled={state === 'working'}
                     />
-                    <p className="text-muted-foreground">
-                        Tu firma se traza cada vez y queda solo en el acta de
-                        este documento. No se guarda para usarla después.
-                    </p>
+                    <p className="text-muted-foreground">{copy.kept}</p>
                 </>
             ) : (
                 withStroke && (
                     <p className="rounded-lg bg-accent p-3 text-accent-foreground">
-                        Firmarás solo con tu llave. El acta lo dirá y mostrará
-                        tu nombre.{' '}
+                        {copy.keyOnly}{' '}
                         <button
                             type="button"
                             className="font-medium text-primary underline underline-offset-4"
@@ -77,14 +99,12 @@ export default function PanelSignForm({
                     onClick={() => void sign(traced ? stroke : null)}
                 >
                     <KeyRound aria-hidden="true" />
-                    Confirmar con mi llave
+                    {copy.button}
                 </Button>
-                <p className="text-sm text-muted-foreground">
-                    Con tu huella, tu rostro o el PIN de este dispositivo.
-                </p>
+                <p className="text-sm text-muted-foreground">{copy.how}</p>
                 {state !== 'idle' && state !== 'working' && (
                     <p role="alert" className="text-destructive">
-                        {signMessage(state, 'tu')}
+                        {signMessage(state, voice)}
                     </p>
                 )}
             </div>

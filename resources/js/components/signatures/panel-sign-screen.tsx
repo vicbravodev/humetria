@@ -3,7 +3,7 @@ import PageHeader from '@/components/humetria/page-header';
 import SignSteps from '@/components/humetria/sign-steps';
 import AccountKeyNeeded from '@/components/signatures/account-key-needed';
 import DocumentSheet from '@/components/signatures/document-sheet';
-import PanelSignForm from '@/components/signatures/panel-sign-form';
+import SignForm from '@/components/signatures/sign-form';
 import SignedSummary from '@/components/signatures/signed-summary';
 import type { PanelSignProps } from '@/types';
 
@@ -46,9 +46,10 @@ export default function PanelSignScreen({
                     <SignSteps steps={STEPS} current={hasKey ? step : 0} />
                     <DocumentSheet document={document} />
                     {hasKey ? (
-                        <PanelSignForm
+                        <SignForm
                             withStroke={document.withStroke}
                             urls={urls}
+                            voice="tu"
                             onStep={setStep}
                         />
                     ) : (
