@@ -77,7 +77,8 @@ final readonly class AgreementSignableSource implements SignableSource
         $centers = array_values(array_map(fn (WorkCenterSummary $center): string => $center->id, array_filter($this->workCenters->all(), fn (WorkCenterSummary $center): bool => ! $center->archived)));
         $people = array_values(array_unique(array_merge([], ...array_values($centers === [] ? [] : $this->roster->activeIdsInMany($centers)))));
 
-        return count($people) - count($this->status->acceptedAmong($people));
+        // Nobody to ask: no count, and no first version written just to count.
+        return $people === [] ? 0 : count($people) - count($this->status->acceptedAmong($people));
     }
 
     public function ability(): string
