@@ -42,7 +42,7 @@ export default function PersonMarkingFacts({
                 {props.agreementActa !== null && (
                     <a
                         href={props.agreementActa.url}
-                        className="text-sm font-medium break-words text-primary underline-offset-4 hover:underline"
+                        className="inline-flex min-h-11 items-center text-sm font-medium break-words text-primary underline-offset-4 hover:underline"
                     >
                         {props.agreementActa.label}
                     </a>

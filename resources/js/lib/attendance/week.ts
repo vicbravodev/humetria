@@ -251,7 +251,7 @@ const BY_STATUS: Partial<Record<number, string>> = {
     429: 'throttled',
 };
 
-async function failure(response: Response): Promise<WeekOutcome> {
+export async function failure(response: Response): Promise<WeekOutcome> {
     const body: unknown =
         response.status === 422 ? await response.json() : null;
     const reason = isJson(body)

@@ -325,7 +325,10 @@ pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado le
 use.
 
 **5.2 Conformidad semanal** · Humetría · cada semana la persona revisa su registro y lo **confirma** u **objeta** con
-motivo. Lo confirmado es contenido «acordado» (1.3). Lo objetado queda a la vista de RH hasta resolverse: RH ve el
+motivo. Cada respuesta con su llave deja su **acta** (spec «Firma por documento» §8; decisión del dueño, 2026-12-05): sin
+trazo, congela la semana tal como la leyó, su versión y lo que contestó, con el motivo de una objeción; las actas anteriores
+de la misma semana se conservan. Solo quien administra el registro abre el acta de otra persona, porque lleva el motivo
+(criterio v0.12, M4). En la tableta del centro se contesta como antes, con gafete y PIN, sin acta. Lo confirmado es contenido «acordado» (1.3). Lo objetado queda a la vista de RH hasta resolverse: RH ve el
 motivo, recibe un aviso y la resuelve con una nota que la persona lee; la semana vuelve a pendiente para que la persona la
 confirme o la objete otra vez. Lo acordado incluye las ausencias aprobadas de la semana: aprobar o cancelar una ausencia,
 o corregir una marca, reabre la semana confirmada u objetada; una marca sin conexión que llega después de confirmar una

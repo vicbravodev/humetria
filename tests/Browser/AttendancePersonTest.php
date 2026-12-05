@@ -343,3 +343,20 @@ describe('the badge for the center\'s tablet (criterio 5.5)', function (): void 
             ->assertNoJavaScriptErrors();
     });
 });
+
+it('links RH to the acta of the agreement and of the week\'s answer, each a link a finger reaches on a phone', function (bool $dark): void {
+    $url = personPanel();
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
+    $agreement = App\Modules\Signatures\Models\Signature::factory()->create(['tenant_id' => $ana->tenant_id, 'signer_employee_id' => $ana->id, 'kind' => 'attendance.agreement', 'reference' => '1', 'title' => 'Acuerdo de registro de jornada, versión 1', 'verification_code' => 'ACUERDO00001']);
+    resolve(App\Modules\Attendance\Actions\AcceptAgreement::class)->handle($ana->id, null, resolve(App\Modules\Attendance\Support\CurrentAgreement::class)->get()->version, signatureId: $agreement->id);
+    $answer = App\Modules\Signatures\Models\Signature::factory()->create(['tenant_id' => $ana->tenant_id, 'signer_employee_id' => $ana->id, 'kind' => 'attendance.week', 'reference' => $monday, 'title' => "Confirmación de la semana del {$monday}", 'stroke' => null, 'verification_code' => 'SEMANA000001']);
+    App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'week_start' => $monday, 'status' => App\Modules\Attendance\Enums\WeekStatus::Confirmed, 'confirmed_at' => now(), 'digest' => str_repeat('a', 64), 'signature_id' => $answer->id]);
+
+    visitPage('attendance/person', $url, $dark, mobile: true)
+        ->assertPresent('a[href*="'.$answer->id.'"]')
+        ->click('#person-tab-schedule')
+        ->assertPresent('a[href*="'.$agreement->id.'"]')
+        ->assertScript(smallTouchTargets(), '')
+        ->assertNoJavaScriptErrors();
+})->with(['light' => [false], 'dark' => [true]]);

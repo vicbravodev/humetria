@@ -43,14 +43,16 @@ final readonly class PersonPages
         $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
         // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
         // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
-        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true);
+        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true, acta: true);
         $recent = PersonWeeks::of($person->id, $period, $schedules, $person->hiredOn);
         $agreed = $schedules->on($person->id, $period->end());
         $acceptance = $this->agreements->acceptance($person->id);
         // The actas shown, read at once and only when there is one (spec «Firma por documento» §7): never their stroke nor text.
-        $ids = array_filter([$acceptance['signatureId'] ?? null], is_string(...));
+        $ids = array_values(array_filter([$acceptance['signatureId'] ?? null, $view['signatureId'] ?? null], is_string(...)));
         $actas = $ids === [] ? [] : $this->actas->summaries($ids);
         $agreementActa = $actas[$acceptance['signatureId'] ?? ''] ?? null;
+        // The acta of the week's answer: its level and folio to whoever reads the page, its text (a dispute's reason) only to whoever manages.
+        $answerActa = $actas[$view['signatureId'] ?? ''] ?? null;
 
         return [
             'person' => [
@@ -67,7 +69,8 @@ final readonly class PersonPages
                 'end' => $period->end()->toDateString(),
                 'previous' => $period->start()->subWeek()->toDateString(),
                 'next' => $period->isOver() ? $period->start()->addWeek()->toDateString() : null,
-                ...array_diff_key($view, array_flip(['name', 'week', 'digest'])),
+                ...array_diff_key($view, array_flip(['name', 'week', 'digest', 'signatureId'])),
+                'answerActa' => $answerActa === null ? null : ['label' => "{$answerActa->levelLabel} · folio {$answerActa->folio}", 'url' => $canManage ? $this->acta($answerActa)['url'] ?? null : null],
                 // Away all week with nothing marked: nothing to answer, as its line of the eight weeks says (#240).
                 'status' => $recent['viewed'] === 'away' ? 'away' : $view['status'],
                 'days' => array_map(fn (array $day, int $offset): array => [
