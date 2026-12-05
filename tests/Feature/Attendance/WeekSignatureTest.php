@@ -95,6 +95,43 @@ function signWeekAnswer(string $session, string $answer, array $body, SoftAuthen
     return test()->withCredentials()->withCookie($cookie, $session)->postJson($url, ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $handle)]);
 }
 
+it('begins an answer only for the week read with the key here: any other week is a 404 that shows nothing of it', function (string $case): void {
+    $session = anaReadHerWeek($this->phone, $this->ana);
+    $cookie = config()->string('session.cookie');
+    // An older week of Ana's, never read in this browser: with marks, and confirmed when the case says so.
+    actaMark($this->ana, MarkType::Start, '2026-10-26 09:00');
+    actaMark($this->ana, MarkType::End, '2026-10-26 17:00');
+    if ($case === 'a confirmed week') {
+        WeeklyConfirmation::factory()->confirmed()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-10-26', 'credential_id' => WorkerCredential::query()->sole()->id, 'digest' => str_repeat('b', 64)]);
+    }
+
+    $response = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-10-26']), ['digest' => str_repeat('a', 64)]);
+
+    $response->assertNotFound();
+    expect($response->json())->not->toHaveKey('week')->not->toHaveKey('days')
+        ->and(Signature::query()->count())->toBe(0);
+    // The week read is still answered.
+    signWeekAnswer($session, 'confirm', ['digest' => actaDigest($this->ana)], $this->phone, $this->ana->id)->assertOk()->assertJsonPath('status', 'confirmed');
+})->with(['a wrong digest' => ['a wrong digest'], 'a confirmed week' => ['a confirmed week']]);
+
+it('forgets who read their week here with «¿No es usted?», as it forgets who marked', function (): void {
+    $session = anaReadHerWeek($this->phone, $this->ana);
+    $cookie = config()->string('session.cookie');
+
+    $this->withCredentials()->withCookie($cookie, $session)->post(route('attendance.device.punch.forget', 'acme'))->assertRedirect();
+
+    $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => actaDigest($this->ana)])->assertNotFound();
+});
+
+it('gives back the week the acta was begun for, whatever week the completion names', function (): void {
+    $session = anaReadHerWeek($this->phone, $this->ana);
+    $cookie = config()->string('session.cookie');
+    $begun = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => actaDigest($this->ana)])->assertOk()->json();
+
+    $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-10-26']), ['pending' => $begun['pending'], 'credential' => $this->phone->get($begun['options'], $this->ana->id)])
+        ->assertOk()->assertJsonPath('week.start', '2026-11-02')->assertJsonPath('status', 'confirmed');
+});
+
 it('says why a signed answer kept nothing, as the action refused it, not only that the week changed', function (string $case): void {
     $session = anaReadHerWeek($this->phone, $this->ana);
     $cookie = config()->string('session.cookie');
