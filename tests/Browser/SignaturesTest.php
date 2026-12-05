@@ -78,7 +78,9 @@ it('opens the person\'s acta on a phone within the screen\'s width', function ()
     $page = visitPage('signatures/portal-sign', $portal['url'], mobile: true, reach: $portal['enter']);
 
     openPath($page, '/me/acme/actas/'.$acta->id.'/print')->assertSee('Acta de firma')
-        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        // With the company's logo (up to 150 pt wide) beside the folio and the date, as a branded company prints it.
+        ->assertScript("() => { const logo = document.createElement('div'); logo.className = 'logo'; logo.style.width = '200px'; document.querySelector('header > div').prepend(logo); return document.documentElement.scrollWidth <= document.documentElement.clientWidth; }", true);
 });
 
 it('lets the person sign with the key alone when they cannot draw, and draw again', function (): void {
