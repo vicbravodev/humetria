@@ -77,15 +77,15 @@ export function centerFacts(
     ].join(' · ');
 }
 
-/** The policy page's line on the centers that mark in the field instead of by it; the rest of the policy applies to them too. */
+/** The policy page's line on the centers that mark in the field instead of by it; the rest of the policy applies to them but for what each changes (tolerance, overtime). */
 export function fieldCentersLine(count: number): string {
     if (count === 0) {
         return 'Todos tus centros marcan igual que la empresa.';
     }
 
     return count === 1
-        ? '1 centro marca en campo: ahí no se piden zonas ni QR, y lo demás de esta política le aplica igual.'
-        : `${count} centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica igual.`;
+        ? '1 centro marca en campo: ahí no se piden zonas ni QR, y lo demás de esta política le aplica salvo lo que el centro cambie.'
+        : `${count} centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica salvo lo que cada centro cambie.`;
 }
 
 /**
