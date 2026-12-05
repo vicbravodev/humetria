@@ -183,6 +183,8 @@ export type ContractPrintProps = {
         missing: { number: string; text: string; byPerson: boolean } | null;
     };
     acknowledgement: ContractAcknowledgement;
+    /** How the acknowledgement in force was signed; null while none is in force. */
+    acta: ContractActa | null;
     /** Where «Pedir el acuse en su portal» posts, while there is an acknowledgement to ask for. */
     requestUrl: string | null;
     terms: ContractTermsValues;
@@ -194,4 +196,11 @@ export type ContractPrintProps = {
 export type ContractAcknowledgement = {
     state: 'pending' | 'signed' | 'outdated';
     on: string | null;
+};
+
+/** The acta of the acknowledgement in force: its level, its folio and where to print it (neither before the actas). */
+export type ContractActa = {
+    level: string;
+    folio: string | null;
+    url: string | null;
 };
