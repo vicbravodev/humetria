@@ -111,6 +111,31 @@ it('tells Humi today in each center\'s zone and this week\'s overtime against th
     ]);
 });
 
+it('tells Humi how many people went past the internal cap of their base center this week, a count, never of another company (criterio 2.3)', function (): void {
+    // Tuesday 1 December 2026 at 12:00 in Mexico City; the week of 30 November.
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+    AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => true, 'internal_overtime_cap_hours' => 2]);
+    $plant = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    $office = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    // The office has no cap of its own over the company's 2 h.
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $office->id, 'mode' => CenterMode::Company, 'internal_overtime_cap_hours' => 0]);
+    $worked = function (Tenant $tenant, WorkCenter $center, string $end): void {
+        $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id]);
+        foreach ([[MarkType::Start, '2026-11-30 08:00'], [MarkType::End, $end]] as [$type, $local]) {
+            AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $person->id, 'work_center_id' => $center->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+        }
+    };
+    // At the plant: 2 h of overtime, the cap exactly, and 2 h 01 min, past it. At the office: 5 h, with no cap.
+    $worked($this->a, $plant, '2026-11-30 18:00');
+    $worked($this->a, $plant, '2026-11-30 18:01');
+    $worked($this->a, $office, '2026-11-30 21:00');
+    AttendancePolicy::factory()->create(['tenant_id' => $this->b->id, 'internal_overtime_cap_hours' => 1]);
+    $worked($this->b, WorkCenter::factory()->for($this->b)->create(), '2026-11-30 21:00');
+    workIn($this->a);
+
+    expect($this->standing->current()->overInternalCap)->toBe(1);
+});
+
 it('tells Humi how many people work far from their schedule, as «Desfasados» counts them, never of another company', function (): void {
     // Wednesday 25 November 2026: the last 4 whole weeks run from Monday 26 October to Sunday 22 November.
     $this->travelTo(CarbonImmutable::parse('2026-11-25 12:00', 'America/Mexico_City'));
