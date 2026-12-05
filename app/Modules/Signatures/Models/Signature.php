@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property SignatureMethod $method
  * @property string|null $key_credential_id
  * @property string|null $key_public_key
- * @property string|null $key_user_handle
+ * @property string|null $key_user_handle a person's id as written; an account's handle (binary) in base64url
  * @property array<string, mixed>|null $assertion
  * @property string|null $key_rp_id
  * @property string|null $key_origin

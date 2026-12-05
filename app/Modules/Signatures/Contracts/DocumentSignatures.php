@@ -27,7 +27,27 @@ interface DocumentSignatures
     public function beginWithWorkerKey(SignableDocument $document, string $employeeId, ?Stroke $stroke): PendingSignature;
 
     /**
-     * Records the acta when the key of the person who began signed its hash and the module still gives the same document.
+     * As `beginWithWorkerKey`, for an account signing with one of its passkeys (laravel/passkeys); null when the account has
+     * none (or does not exist): a password is not a signature.
+     *
+     * @throws InvalidArgumentException for a stroke on a document signed without one
+     */
+    public function beginWithAccountKey(SignableDocument $document, int $userId, ?Stroke $stroke): ?PendingSignature;
+
+    /**
+     * Records at once the acta of a person on the work center's tablet, with their badge (whose PIN the tablet already
+     * checked): no challenge and no key, so the acta is of medium level. The module, asked again, must still give the same
+     * document (else `changed`); `$apply` as in `complete`.
+     *
+     * @param  Closure(string, SignableDocument): bool  $apply  given the acta's id and the document signed
+     *
+     * @throws InvalidArgumentException for a document not signed on the tablet or without a stroke, or a person outside the company
+     * @throws LogicException when two modules hand out the document's kind (a wiring error)
+     */
+    public function signWithBadge(SignableDocument $document, string $badgeId, string $employeeId, Stroke $stroke, Closure $apply): SignatureResult;
+
+    /**
+     * Records the acta when the key of the person (or account) who began signed its hash and the module still gives the same document.
      * `$apply` records the module's acknowledgement in the acta's own transaction, of the document as it was frozen when the
      * signature began (never another one); when it answers false nothing is kept.
      * A pending is taken once.

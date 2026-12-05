@@ -33,7 +33,14 @@ vigente.
 - `beginWithWorkerKey`, **después del trazo**: sortea el id del acta (el número único del manifiesto), congela el documento, el nombre
   de ese momento (`Roster`) y el trazo en caché, cifrados, por `signatures.pending_seconds` (60), y pide a `WorkerAccess` las opciones
   cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`.
-- `complete`, una sola vez por pendiente: la llave debe ser de la misma persona (si no, `unverified`); el módulo, preguntado otra vez
+- `beginWithAccountKey`: lo mismo para una cuenta (la Comisión, quien declara) con una de sus llaves de acceso (laravel/passkeys,
+  vía Fortify, `Support\AccountKeys`): el reto es la huella y solo se permiten las llaves de esa cuenta. `null` si la cuenta no
+  tiene llave: la contraseña no basta. El acta copia la llave pública y el *user handle* (un HMAC binario, guardado en base64url),
+  porque la fila `passkeys` se borra con la cuenta.
+- `signWithBadge`, en la tableta: el PIN ya lo verificó la tableta, así que no hay reto; el trazo es obligatorio y el documento debe
+  firmarse en tableta (`onTablet`). Vuelve a pedir el documento al módulo y escribe acta (nivel medio, con el gafete, sin respuesta
+  de llave) y acuse juntos, como `complete`.
+- `complete`, una sola vez por pendiente: la llave debe ser de la misma persona o cuenta (si no, `unverified`); el módulo, preguntado otra vez
   con el mismo firmante y la misma respuesta, debe dar el mismo texto y archivo (si no, `changed`); el acta y el acuse se escriben
   juntos o nada: `$apply($signatureId, $frozen)` recibe el documento congelado, el que se firmó, y es el que el módulo acusa. Log `signatures.recorded` con `signature_id`, `kind` y `method`, nunca texto, trazo ni respuesta.
 - `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con

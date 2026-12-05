@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Signatures\Support;
 
+use App\Models\User;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Contracts\SignableSource;
@@ -17,19 +18,20 @@ use App\Modules\Signatures\Exceptions\DocumentWithdrawn;
 use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
-use App\Modules\WorkerAccess\Data\BoundSignature;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Laravel\Passkeys\Passkeys;
 use LogicException;
+use ParagonIE\ConstantTime\Base64UrlSafe;
 
 /**
- * A person signs a document with their key: the acta's id is drawn when the signature begins, so the manifest (with it as
- * nonce) is fixed and its hash is the challenge the key signs. On completing, the key must be the person's, and the module,
- * asked again with the same signer and answer, must give the same text and file; the acta and the module's acknowledgement
- * are written together or not at all.
+ * A person (or an account) signs a document with their key: the acta's id is drawn when the signature begins, so the manifest
+ * (with it as nonce) is fixed and its hash is the challenge the key signs. On completing, the key must be the signer's, and the
+ * module, asked again with the same signer and answer, must give the same text and file; the acta and the module's
+ * acknowledgement are written together or not at all. On the tablet the badge and its PIN stand for the key, with no challenge.
  */
 final readonly class Signing implements DocumentSignatures
 {
@@ -37,38 +39,114 @@ final readonly class Signing implements DocumentSignatures
         private CurrentTenant $tenant,
         private Roster $roster,
         private WorkerSignatures $keys,
+        private AccountKeys $accountKeys,
         private PendingStore $pending,
     ) {}
 
     public function beginWithWorkerKey(SignableDocument $document, string $employeeId, ?Stroke $stroke): PendingSignature
     {
-        if ($stroke !== null && ! $document->withStroke) {
-            throw new InvalidArgumentException('This document is signed without a stroke.');
-        }
-
-        $name = $this->roster->find($employeeId)->name ?? throw new InvalidArgumentException('Only a person of the company signs.');
-        $pending = new PendingSigning($document, $employeeId, $name, $stroke, Str::uuid()->toString());
+        self::ensureStroke($document, $stroke);
+        $pending = new PendingSigning($document, Signer::person($employeeId), $this->personName($employeeId), $stroke, Str::uuid()->toString());
         $id = $this->pending->put($pending);
 
         return new PendingSignature($id, $this->keys->boundOptions(self::context($id), $this->challenge($pending)));
     }
 
+    public function beginWithAccountKey(SignableDocument $document, int $userId, ?Stroke $stroke): ?PendingSignature
+    {
+        self::ensureStroke($document, $stroke);
+        $user = User::query()->find($userId);
+
+        if ($user === null || ! $user->hasPasskeysEnabled()) {
+            return null;
+        }
+
+        $pending = new PendingSigning($document, Signer::account($user->id), $user->name, $stroke, Str::uuid()->toString());
+
+        return new PendingSignature($this->pending->put($pending), $this->accountKeys->options($user, $this->challenge($pending)));
+    }
+
+    public function signWithBadge(SignableDocument $document, string $badgeId, string $employeeId, Stroke $stroke, Closure $apply): SignatureResult
+    {
+        if (! $document->onTablet) {
+            throw new InvalidArgumentException('This document is not signed on the tablet.');
+        }
+
+        self::ensureStroke($document, $stroke);
+        $pending = new PendingSigning($document, Signer::person($employeeId), $this->personName($employeeId), $stroke, Str::uuid()->toString());
+
+        return $this->conclude($pending, SignatureMethod::Badge, ['badge_id' => $badgeId], $apply);
+    }
+
     public function complete(string $pendingId, array $response, Closure $apply): SignatureResult
     {
         $pending = $this->pending->take($pendingId);
-        $signed = $pending === null ? null : $this->keys->verifyBound(self::context($pendingId), $this->challenge($pending), $response);
+        $evidence = $pending === null ? null : $this->keyEvidence($pendingId, $pending, $response);
 
-        if ($pending === null || $signed === null || $signed->employeeId !== $pending->employeeId) {
+        if ($pending === null || $evidence === null) {
             return new SignatureResult('unverified', null);
         }
 
+        $method = $pending->signer->userId === null ? SignatureMethod::WorkerKey : SignatureMethod::AccountKey;
+
+        return $this->conclude($pending, $method, $evidence, $apply);
+    }
+
+    /**
+     * The key's columns of the acta when the signer's own key signed the challenge; null otherwise.
+     *
+     * @param  array<mixed>  $response
+     * @return array<string, mixed>|null
+     */
+    private function keyEvidence(string $pendingId, PendingSigning $pending, array $response): ?array
+    {
+        $challenge = $this->challenge($pending);
+        $userId = $pending->signer->userId;
+
+        if ($userId !== null) {
+            $user = User::query()->find($userId);
+            $record = $user === null ? null : $this->accountKeys->verify($user, $this->accountKeys->options($user, $challenge), $response);
+
+            return $record === null ? null : [
+                'key_credential_id' => Base64UrlSafe::encodeUnpadded($record->publicKeyCredentialId),
+                'key_public_key' => Base64UrlSafe::encodeUnpadded($record->credentialPublicKey),
+                // An account's handle is binary (an HMAC): kept in base64url.
+                'key_user_handle' => Base64UrlSafe::encodeUnpadded($record->userHandle),
+                'assertion' => $response,
+                'key_rp_id' => Passkeys::relyingPartyId(),
+                'key_origin' => self::origin($response),
+            ];
+        }
+
+        $signed = $this->keys->verifyBound(self::context($pendingId), $challenge, $response);
+
+        return $signed === null || $signed->employeeId !== $pending->signer->employeeId ? null : [
+            'key_credential_id' => $signed->credentialId,
+            'key_public_key' => $signed->publicKey,
+            'key_user_handle' => $signed->userHandle,
+            'assertion' => $response,
+            'key_rp_id' => config()->string('fortify.passkeys.relying_party_id'),
+            'key_origin' => self::origin($response),
+        ];
+    }
+
+    /**
+     * Writes the acta and the module's acknowledgement together when the module still gives the same document.
+     *
+     * @param  array<string, mixed>  $evidence  the acta's columns of how it was signed
+     * @param  Closure(string, SignableDocument): bool  $apply
+     *
+     * @throws LogicException when two modules hand out the document's kind
+     */
+    private function conclude(PendingSigning $pending, SignatureMethod $method, array $evidence, Closure $apply): SignatureResult
+    {
         if (! $this->unchanged($pending)) {
             return new SignatureResult('changed', null);
         }
 
         try {
-            $signature = DB::transaction(function () use ($pending, $signed, $response, $apply): Signature {
-                $signature = $this->record($pending, $signed, $response);
+            $signature = DB::transaction(function () use ($pending, $method, $evidence, $apply): Signature {
+                $signature = $this->record($pending, $method, $evidence);
 
                 return $apply($signature->id, $pending->document) ? $signature : throw new DocumentWithdrawn;
             });
@@ -79,6 +157,24 @@ final readonly class Signing implements DocumentSignatures
         Log::info('signatures.recorded', ['signature_id' => $signature->id, 'kind' => $signature->kind, 'method' => $signature->method->value]);
 
         return new SignatureResult('signed', $signature->id);
+    }
+
+    /**
+     * @throws InvalidArgumentException for a stroke on a document signed without one
+     */
+    private static function ensureStroke(SignableDocument $document, ?Stroke $stroke): void
+    {
+        if ($stroke !== null && ! $document->withStroke) {
+            throw new InvalidArgumentException('This document is signed without a stroke.');
+        }
+    }
+
+    /**
+     * @throws InvalidArgumentException for a person outside the company
+     */
+    private function personName(string $employeeId): string
+    {
+        return $this->roster->find($employeeId)->name ?? throw new InvalidArgumentException('Only a person of the company signs.');
     }
 
     /**
@@ -96,7 +192,7 @@ final readonly class Signing implements DocumentSignatures
         }
 
         $source = reset($sources);
-        $now = $source instanceof SignableSource ? $source->find($document->kind, $document->reference, Signer::person($pending->employeeId), $document->answer) : null;
+        $now = $source instanceof SignableSource ? $source->find($document->kind, $document->reference, $pending->signer, $document->answer) : null;
 
         return $now !== null
             && Manifest::textSha256($now->text) === Manifest::textSha256($document->text)
@@ -104,14 +200,15 @@ final readonly class Signing implements DocumentSignatures
     }
 
     /**
-     * @param  array<mixed>  $response
+     * @param  array<string, mixed>  $evidence
      */
-    private function record(PendingSigning $pending, BoundSignature $signed, array $response): Signature
+    private function record(PendingSigning $pending, SignatureMethod $method, array $evidence): Signature
     {
         $document = $pending->document;
         $signature = new Signature([
             'tenant_id' => $this->tenant->id(),
-            'signer_employee_id' => $pending->employeeId,
+            'signer_employee_id' => $pending->signer->employeeId,
+            'signer_user_id' => $pending->signer->userId,
             'signer_name' => $pending->signerName,
             'kind' => $document->kind,
             'reference' => $document->reference,
@@ -122,13 +219,8 @@ final readonly class Signing implements DocumentSignatures
             'stroke' => $pending->stroke?->toArray(),
             'stroke_sha256' => $pending->stroke?->sha256(),
             'manifest_sha256' => bin2hex($this->challenge($pending)),
-            'method' => SignatureMethod::WorkerKey,
-            'key_credential_id' => $signed->credentialId,
-            'key_public_key' => $signed->publicKey,
-            'key_user_handle' => $signed->userHandle,
-            'assertion' => $response,
-            'key_rp_id' => config()->string('fortify.passkeys.relying_party_id'),
-            'key_origin' => self::origin($response),
+            'method' => $method,
+            ...$evidence,
             // 24 random characters of [a-z0-9]: the code the acta's QR carries.
             'verification_code' => Str::lower(Str::random(24)),
             'signed_at' => now(),
@@ -141,7 +233,7 @@ final readonly class Signing implements DocumentSignatures
     }
 
     /**
-     * The origin the key's answer was given at (its client data), already checked by `verifyBound`.
+     * The origin the key's answer was given at (its client data), already checked by the key's verification.
      *
      * @param  array<mixed>  $response
      */
@@ -156,7 +248,7 @@ final readonly class Signing implements DocumentSignatures
 
     private function challenge(PendingSigning $pending): string
     {
-        return Manifest::hash($this->tenant->id(), Signer::person($pending->employeeId), $pending->signerName, $pending->document, $pending->stroke, $pending->signatureId);
+        return Manifest::hash($this->tenant->id(), $pending->signer, $pending->signerName, $pending->document, $pending->stroke, $pending->signatureId);
     }
 
     private static function context(string $pendingId): string
