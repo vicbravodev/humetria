@@ -124,7 +124,8 @@ function anaAnswers(string $answer, string $start = '2026-11-02', array $body = 
 {
     $cookie = config()->string('session.cookie');
     $session = weekSession();
-    weekSigned(test()->phone, test()->ana->id, route('attendance.device.week.read', 'acme'), [], $session);
+    // She reads the week she answers: only its answer may be begun here.
+    weekSigned(test()->phone, test()->ana->id, route('attendance.device.week.read', 'acme'), ['start' => $start], $session);
     $begun = anaBegins($answer, $start, $body, $session);
 
     return $begun->json('pending') === null ? $begun : test()->withCredentials()->withCookie($cookie, $session)

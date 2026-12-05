@@ -14,6 +14,7 @@ use App\Modules\Attendance\Support\PunchMemory;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Attendance\Support\WeekSignableSource;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
@@ -79,10 +80,11 @@ final readonly class WeekController
     {
         $signed = $this->verified($request, $signatures, $request->credential());
         // Who read it may answer it in the next minutes: its acta is begun for them, and only their key completes it.
-        PunchMemory::remember($request->session(), $signed->employeeId, PunchMemory::WEEK);
+        // None asked for: the last week that is over, the one to answer. Only this week's answer may be begun from here.
+        [$person, $period] = $this->periodOf($signed->employeeId, $request->start());
+        PunchMemory::rememberWeek($request->session(), $person->id, $period->start()->toDateString());
 
-        // None asked for: the last week that is over, the one to answer.
-        return $this->week($signed->employeeId, $request->start(), $tenant);
+        return response()->json(PersonWeek::of($person->id, $person->name, $period, $tenant))->header('Cache-Control', 'no-store, private');
     }
 
     /** Without a signature, begins the acta of the confirmation; with the key's, completes the one this browser began. */
@@ -118,6 +120,8 @@ final readonly class WeekController
         $employeeId = PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
         $person = $this->roster->find($employeeId) ?? abort(404);
         $monday = WeekPeriod::ofDate($week, $this->timezones->forCenter($person->workCenterId))->start()->toDateString();
+        // Only the week read here with the key: any other week shows nothing of itself.
+        abort_unless(PunchMemory::readerOf($request->session(), $monday) === $employeeId, 404);
         $document = $source->find(WeekSignableSource::KIND, $monday, Signer::person($employeeId), $answer);
 
         if ($document === null) {
@@ -144,6 +148,8 @@ final readonly class WeekController
     {
         $employeeId = PendingSignatures::claim($request->session(), self::PENDING, $pendingId) ?? abort(404);
         $begun = json_decode(PendingSignatures::claim($request->session(), self::ANSWERS, $pendingId) ?? 'null', true);
+        // The week the acta was begun for, not whichever the completion names.
+        $week = is_array($begun) && is_string($begun[0] ?? null) ? self::period($begun[0]) : $week;
         $signer = Signer::person($employeeId);
         $result = $signatures->complete($pendingId, $credential, fn (string $id, SignableDocument $frozen): bool => $source->signed($frozen, $signer, $id));
 
@@ -213,12 +219,22 @@ final readonly class WeekController
      */
     private function view(string $employeeId, ?CarbonImmutable $week, string $tenant): array
     {
-        $person = $this->roster->find($employeeId) ?? abort(404);
-        // The person's week is read in the zone of their center.
-        $timezone = $this->timezones->forCenter($person->workCenterId);
-        $period = $week === null ? WeekPeriod::containing(CarbonImmutable::now()->subWeek(), $timezone) : WeekPeriod::ofDate($week, $timezone);
+        [$person, $period] = $this->periodOf($employeeId, $week);
 
         return PersonWeek::of($person->id, $person->name, $period, $tenant);
+    }
+
+    /**
+     * The person and their week holding `$week`, read in the zone of their center; with none, the last week that is over.
+     *
+     * @return array{RosterEntry, WeekPeriod}
+     */
+    private function periodOf(string $employeeId, ?CarbonImmutable $week): array
+    {
+        $person = $this->roster->find($employeeId) ?? abort(404);
+        $timezone = $this->timezones->forCenter($person->workCenterId);
+
+        return [$person, $week === null ? WeekPeriod::containing(CarbonImmutable::now()->subWeek(), $timezone) : WeekPeriod::ofDate($week, $timezone)];
     }
 
     /** The week's challenges are apart from those to mark. */

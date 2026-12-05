@@ -135,7 +135,7 @@ final readonly class MarkController
     /** «¿No es usted?»: this browser forgets who marked in it, at once. */
     public function forget(Request $request): RedirectResponse
     {
-        PunchMemory::forget($request->session());
+        PunchMemory::forgetEverybody($request->session());
         $request->session()->put(self::DECLINED_KEY, true);
 
         return back();
