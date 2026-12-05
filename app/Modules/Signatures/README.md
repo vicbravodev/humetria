@@ -32,6 +32,10 @@ vigente.
   del acta (`signed`, dentro de la transacción del acta; `false` = el documento ya no está vigente).
   La primera fuente real es `Disclosure\Support\PolicySignableSource` (`disclosure.policy`): sirve de modelo para las demás. Su
   ruta vieja de un toque queda solo para quien no tiene llave (`worker.keyless`, de `WorkerAccess`).
+- Una fuente cuya página propia en el portal pide prueba reciente (`worker.proof`) implementa además `Contracts\ReadBehindProof`
+  (hoy `seating.risks` y `onboarding.contract`): `Http\Middleware\RequireProofWhereModuleDoes` pide entonces esa misma prueba en
+  `signatures.portal.show` y `signatures.portal.print`, salvo en la página donde aterriza una firma recién hecha. Los POST no la
+  piden: la llave es la prueba.
 - `beginWithWorkerKey`, **después del trazo**: sortea el id del acta (el número único del manifiesto), congela el documento, el nombre
   de ese momento (`Newcomers`: firma también quien tiene el perfil incompleto, no quien no tiene nombre) y el trazo en caché, cifrados, por `signatures.pending_seconds` (60), y pide a `WorkerAccess` las opciones
   cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`; los controladores contestan 422 en el campo `stroke` solo a ese caso, y cualquier otra falla sigue siendo lo que es.
