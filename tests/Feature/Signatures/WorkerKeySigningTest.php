@@ -313,3 +313,13 @@ it('gives apply the document that was signed, as it was frozen', function (): vo
 
     expect($received)->toEqual([$result->signatureId, $accepted]);
 });
+
+it('fails when two modules hand out the same kind, rather than ask one of them', function (): void {
+    app()->instance('signatures.another-source', new FakeSignableSource);
+    app()->tag(['signatures.another-source'], SignableSource::TAG);
+    $pending = $this->signing->beginWithWorkerKey($this->document, $this->ana->id, $this->stroke);
+
+    expect(fn () => $this->signing->complete($pending->id, $this->phone->get($pending->options, $this->ana->id), $this->apply))
+        ->toThrow(LogicException::class, 'test.policy');
+    expect(Signature::query()->count())->toBe(0);
+});
