@@ -16,10 +16,21 @@ Cada criterio marca su origen en el título:
 
 Fuentes:
 
-- **[LFT]** Ley Federal del Trabajo, PDF de la Cámara de Diputados, última reforma publicada en el DOF el 14-05-2026.
-  <https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf> Se usan los artículos 33, 101, 132 (fracc. XXXIV), 776
-  (fracc. VIII), 802, 804, 836-B y 836-D, **resumidos** con nuestras palabras como los recoge el diseño (§3); ninguna
-  frase va entre comillas como si fuera la ley. El cotejo literal con el texto oficial está **pendiente**.
+- **[LFT]** Ley Federal del Trabajo. Texto vigente: PDF de la Cámara de Diputados, última reforma publicada en el DOF el
+  14-05-2026 (<https://www.diputados.gob.mx/LeyesBiblio/ref/lft.htm>, consultado el 05-12-2026). Se usan los artículos 33,
+  101, 132 (fracc. XXXIV), 776 (fracc. VIII), 802, 804, 836-B y 836-D, **resumidos** con nuestras palabras; ninguna frase va
+  entre comillas como si fuera la ley. **Cotejo (05-12-2026):** el PDF vigente no se pudo leer como texto, así que cada
+  resumen se cotejó con el decreto oficial que dio su texto, leído en el DOF o en SIDOF:
+  - 132-XXXIV: decreto DOF 01-05-2026 (jornada), <https://sidof.segob.gob.mx/notas/docFuente/5786537>. Es el texto vigente:
+    la reforma del 14-05-2026 no lo cambió según el índice de reformas.
+  - 33 y 101: decreto DOF 01-05-2019 (justicia laboral), <https://dof.gob.mx/nota_detalle.php?codigo=5559130&fecha=01/05/2019>.
+  - 776-VIII, 802 (segundo párrafo), 804 (fracc. IV y último párrafo), 836-B y 836-D: decreto DOF 30-11-2012,
+    <https://dof.gob.mx/nota_detalle.php?codigo=5280815&fecha=30/11/2012>. El de 2019 añadió a 776 las fracciones IX y X
+    (la VIII sigue igual) y reformó 836-D (fracciones I, IV y V y un párrafo), cuyo texto nuevo no se pudo leer.
+
+  **Pendiente:** el cotejo con el texto vigente consolidado de los nueve artículos, por si una reforma posterior a esos
+  decretos los tocó; el texto de 836-D tras la reforma de 2019 (la de 2012 habla de la Junta; la de 2019 la cambió por el
+  Tribunal), y el primer párrafo de 802.
 - **[Jornada]** `docs/normas/jornada/criterios.md` (acuerdo de registro y confirmación de la semana).
 - **[Reclutamiento]** `docs/normas/reclutamiento/criterios.md`, C-16 (acuse del contrato).
 
@@ -154,8 +165,9 @@ firmó entonces.
 
 ### C-14. Lo que sigue en papel · Ley + Humetría
 
-**Qué dice la ley.** Un documento privado se suscribe con firma autógrafa o huella digital [LFT 802]; el recibo de pago
-impreso pide firma autógrafa y el CFDI lo sustituye [LFT 101]; finiquitos y convenios se ratifican [LFT 33]; los contratos
+**Qué dice la ley.** Firmar un escrito es poner al pie o al margen la firma autógrafa o la huella digital de quien lo hace
+[LFT 802]; los recibos de pago impresos llevan firma autógrafa y el CFDI puede sustituirlos [LFT 101]; un convenio o
+liquidación va por escrito y se ratifica ante el Centro de Conciliación o el Tribunal [LFT 33]; los contratos individuales
 se conservan mientras dure la relación y un año después [LFT 804].
 
 **Qué hacemos.** Siguen en papel, o fuera de las firmas: **la firma válida del contrato** (el acuse digital no la sustituye,
@@ -165,8 +177,10 @@ varias partes (se sigue subiendo el escaneo), el informe de resultados, las soli
 
 ### C-15. Qué vale una firma de la plataforma, y lo pendiente de abogado · Ley + Humetría
 
-**Qué dice la ley.** La firma electrónica se admite como prueba [LFT 776-VIII]; solo la avanzada se equipara a la
-autógrafa [LFT 836-B]; lo que se impugna puede ir a peritaje sobre su integridad [LFT 836-D].
+**Qué dice la ley.** Los medios electrónicos, el documento digital y la firma electrónica se admiten como prueba
+[LFT 776-VIII]; la ley define la firma electrónica y la avanzada, y de la avanzada (con certificado y clave privada) dice
+que produce los mismos efectos que la autógrafa [LFT 836-B]; un documento digital ofrecido como prueba va a peritos que
+dicen si su información está íntegra e inalterada desde que se generó [LFT 836-D].
 
 **Qué hacemos.** Ofrecemos evidencia que un perito puede revisar: el texto exacto, la huella, la respuesta de la llave y su
 verificación (C-04, C-12). **No** decimos que equivalga a la firma autógrafa.
@@ -185,4 +199,5 @@ las denuncias no usan las firmas, y una regla de arquitectura lo prueba.
 espera cada módulo. Nunca quién firmó, el texto, el trazo, el folio ni el código. Cada módulo se cuenta solo si la empresa
 lo tiene y solo a quien ve esa área en el panel. «Por firmar» es lo que cada módulo espera hoy: una evaluación de riesgo
 cuenta cuando ya se puede firmar (completa y con la persona en su puesto), no mientras le falta un dato; la semana no se
-cuenta aquí: lo que falta contestar de cada semana lo dice Asistencia.
+cuenta aquí: lo que falta contestar de cada semana lo dice Asistencia. Los conteos de «por firmar» son de toda la empresa,
+aun para un rol limitado a algunos centros de trabajo.
