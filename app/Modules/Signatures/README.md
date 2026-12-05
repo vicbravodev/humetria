@@ -34,7 +34,7 @@ vigente.
   cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`.
 - `complete`, una sola vez por pendiente: la llave debe ser de la misma persona (si no, `unverified`); el módulo, preguntado otra vez
   con el mismo firmante y la misma respuesta, debe dar el mismo texto y archivo (si no, `changed`); el acta y el acuse se escriben
-  juntos o nada. Log `signatures.recorded` con `signature_id`, `kind` y `method`, nunca texto, trazo ni respuesta.
+  juntos o nada: `$apply($signatureId, $frozen)` recibe el documento congelado, el que se firmó, y es el que el módulo acusa. Log `signatures.recorded` con `signature_id`, `kind` y `method`, nunca texto, trazo ni respuesta.
 - `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con
   llave, la respuesta guardada contra la copia de la llave pública, sin preguntar si la llave sigue viva.
 

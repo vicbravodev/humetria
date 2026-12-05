@@ -27,11 +27,12 @@ interface DocumentSignatures
 
     /**
      * Records the acta when the key of the person who began signed its hash and the module still gives the same document.
-     * `$apply` records the module's acknowledgement in the acta's own transaction; when it answers false nothing is kept.
+     * `$apply` records the module's acknowledgement in the acta's own transaction, of the document as it was frozen when the
+     * signature began (never another one); when it answers false nothing is kept.
      * A pending is taken once.
      *
      * @param  array<mixed>  $response  the browser's PublicKeyCredential as JSON
-     * @param  Closure(string): bool  $apply  given the acta's id
+     * @param  Closure(string, SignableDocument): bool  $apply  given the acta's id and the document signed
      */
     public function complete(string $pendingId, array $response, Closure $apply): SignatureResult;
 }
