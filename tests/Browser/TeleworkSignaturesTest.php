@@ -61,3 +61,28 @@ it('shows a signed «no aplica» certificate with its acta instead of the line t
         ->assertSee(SignatureFolio::of($acta))
         ->assertDontSee('Firmar la constancia');
 })->with(['light' => [false, false], 'dark' => [true, false], 'phone' => [false, true]]);
+
+it('says on a phone too how each one signed a document, without squeezing the name or clipping the folio', function (bool $dark, bool $mobile): void {
+    $url = signInToPanel();
+    $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
+    workIn($tenant);
+    $center = WorkCenter::factory()->for($tenant)->create();
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'name' => 'Ana Lucía Ruiz Castañeda']);
+    TeleworkerFactory::new()->active()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $center->id]);
+    $cora = memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Committee);
+    App\Modules\Telework\Models\CommitteeAssignment::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'user_id' => $cora->id]);
+    $document = TeleworkDocument::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id, 'kind' => DocumentKind::RiskInformation]);
+    resolve(RequestAcknowledgements::class)->handle([$document->id]);
+    $anaActa = Signature::factory()->create(['tenant_id' => $tenant->id, 'kind' => 'telework.document', 'reference' => $document->id, 'signer_employee_id' => $ana->id]);
+    $coraActa = Signature::factory()->account()->create(['tenant_id' => $tenant->id, 'kind' => 'telework.document', 'reference' => $document->id, 'signer_user_id' => $cora->id]);
+    App\Modules\Telework\Models\Acknowledgement::query()->where('employee_id', $ana->id)->update(['acknowledged_at' => now(), 'channel' => 'portal', 'signature_id' => $anaActa->id]);
+    App\Modules\Telework\Models\Acknowledgement::query()->where('user_id', $cora->id)->update(['acknowledged_at' => now(), 'channel' => 'panel', 'signature_id' => $coraActa->id]);
+
+    $page = visitPage('telework/acknowledgements', "{$url}/telework/documents/{$document->id}/acknowledgements", $dark, $mobile)
+        ->assertSee('Ana Lucía Ruiz Castañeda')
+        ->assertSee('Firmado con su llave · folio '.SignatureFolio::of($anaActa))
+        ->assertSee('Firmado con su llave · folio '.SignatureFolio::of($coraActa));
+
+    expect($page->script("() => [...document.querySelectorAll('[data-slot=badge]')].every((badge) => badge.scrollWidth <= badge.clientWidth)"))->toBeTrue()
+        ->and($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
+})->with(['light' => [false, false], 'dark' => [true, false], 'phone' => [false, true]]);
