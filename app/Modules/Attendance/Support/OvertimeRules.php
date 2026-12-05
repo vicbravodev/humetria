@@ -17,7 +17,12 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class OvertimeRules
 {
-    /** Whether the company or any center asks it: only then are the days with overtime kept and shown. */
+    /**
+     * Whether the company or any center asks it: only then are the days with overtime kept and shown. Read from the
+     * database each time: a save in between may change it.
+     *
+     * @phpstan-impure
+     */
     public static function anyRequires(): bool
     {
         $company = CompanyPolicy::current();

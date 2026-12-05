@@ -9,11 +9,13 @@ use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
 use App\Modules\Attendance\Exceptions\CenterRulesRefused;
 use App\Modules\Attendance\Exceptions\WorkCenterNotAvailable;
+use App\Modules\Attendance\Jobs\SyncOvertime;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CompanyPolicy;
+use App\Modules\Attendance\Support\OvertimeRules;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,8 @@ use Illuminate\Support\Facades\Log;
  * company's. Loosening what is in effect (from blocking to allowing, no longer asking a QR or an authorization, a higher
  * tolerance, a higher cap or none, going back to a looser company's rule too) needs a written reason; the audit trail keeps the before and after in effect, and the
  * reason when it loosened. A center without zones never stops asking for the QR. In the field zone and QR do not apply: a
- * center there takes only the other three and keeps the zone and QR it had. The reason never reaches the log.
+ * center there takes only the other three and keeps the zone and QR it had. The reason never reaches the log. Asking to
+ * authorize overtime where nobody had to brings the whole history of the days with overtime up to the marks (SyncOvertime).
  */
 final readonly class SaveCenterRules
 {
@@ -43,6 +46,7 @@ final readonly class SaveCenterRules
      */
     public function handle(string $workCenterId, ?OutOfZoneRule $outOfZone, ?bool $qrOnsite, ?bool $qrBreaks, ?string $reason, ?int $lateTolerance = null, ?bool $requiresAuthorization = null, ?int $capHours = null): AttendanceCenterMode
     {
+        $wasOff = $requiresAuthorization === true && ! OvertimeRules::anyRequires();
         $loosened = DB::transaction(function () use ($workCenterId, $outOfZone, $qrOnsite, $qrBreaks, $reason, $lateTolerance, $requiresAuthorization, $capHours): bool {
             if ($this->workCenters->lockActive($workCenterId) === null) {
                 throw new WorkCenterNotAvailable;
@@ -80,6 +84,10 @@ final readonly class SaveCenterRules
 
         // Never the reason: it is RH's own words.
         Log::info('attendance.center_rules_saved', ['work_center_id' => $workCenterId, 'loosened' => $loosened]);
+
+        if ($wasOff && OvertimeRules::anyRequires()) {
+            SyncOvertime::dispatch($this->tenant->id());
+        }
 
         return AttendanceCenterMode::query()->where('work_center_id', $workCenterId)->sole();
     }

@@ -3,14 +3,20 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Attendance\Actions\AllowCenterRules;
 use App\Modules\Attendance\Actions\CorrectMark;
 use App\Modules\Attendance\Actions\DispatchOvertimeSync;
+use App\Modules\Attendance\Actions\SaveCenterRules;
+use App\Modules\Attendance\Actions\SavePolicy;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\OutOfZoneRule;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
 use App\Modules\Attendance\Jobs\SyncOvertime;
 use App\Modules\Attendance\Listeners\SyncOnCorrection;
 use App\Modules\Attendance\Listeners\SyncOnMove;
 use App\Modules\Attendance\Listeners\SyncOnOfflineMark;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -29,7 +35,7 @@ use Illuminate\Support\Facades\Queue;
  * when the authorization is turned on, the last five weeks every night, and a person's own weeks when their marks, their
  * schedule or their center change. Never while nobody has to authorize.
  */
-mutates(SyncOvertime::class, DispatchOvertimeSync::class, SyncOnCorrection::class, SyncOnOfflineMark::class, SyncOnMove::class);
+mutates(SyncOvertime::class, DispatchOvertimeSync::class, SavePolicy::class, SaveCenterRules::class, AllowCenterRules::class, SyncOnCorrection::class, SyncOnOfflineMark::class, SyncOnMove::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
@@ -229,4 +235,84 @@ it('syncs the whole history of a person moved to another center, whose zone cuts
     event(new EmployeeMoved($this->tenant->id, $this->ana->id, $this->plant->id, $store->id));
 
     syncQueuedFor($this->ana, null);
+});
+
+/** The company's policy saved with the authorization `$required`, all the rest as the factory's. */
+function syncSavePolicy(bool $required): void
+{
+    resolve(SavePolicy::class)->handle(OutOfZoneRule::AllowAndFlag, 100, false, true, 24, overtimeRequiresAuthorization: $required);
+}
+
+/** `$center`'s own rule of authorization, as RH saves it (null inherits the company's). */
+function syncCenterRule(WorkCenter $center, ?bool $required): void
+{
+    resolve(SaveCenterRules::class)->handle($center->id, null, null, null, 'Así lo pide el centro', requiresAuthorization: $required);
+}
+
+/** Whether exactly one sync of the whole company's history was queued. */
+function syncQueuedForCompany(Tenant $tenant): void
+{
+    Queue::assertPushed(SyncOvertime::class, 1);
+    Queue::assertPushed(SyncOvertime::class, fn (SyncOvertime $job): bool => $job->tenantId === $tenant->id && $job->employeeIds === null && $job->from === null);
+}
+
+it('syncs the whole history when the company turns the authorization on, and nothing when it saves it again or turns it off', function (): void {
+    Queue::fake();
+
+    syncSavePolicy(true);
+    syncQueuedForCompany($this->tenant);
+
+    syncSavePolicy(true);
+    syncSavePolicy(false);
+    Queue::assertPushed(SyncOvertime::class, 1);
+});
+
+it('syncs the whole history when a center asks to authorize while the company lets its centers change it', function (): void {
+    syncPolicy($this->tenant, false, centersMayOverride: true);
+    Queue::fake();
+
+    syncCenterRule($this->plant, true);
+
+    syncQueuedForCompany($this->tenant);
+});
+
+it('syncs nothing when a center asks it while the company does not let its centers change it', function (): void {
+    syncPolicy($this->tenant, false);
+    Queue::fake();
+
+    syncCenterRule($this->plant, true);
+
+    Queue::assertNothingPushed();
+});
+
+it('syncs the whole history when the company lets its centers change it and one of them asks it, and nothing when none does', function (): void {
+    syncPolicy($this->tenant, false);
+    Queue::fake();
+    resolve(AllowCenterRules::class)->handle(true);
+    resolve(AllowCenterRules::class)->handle(false);
+    Queue::assertNothingPushed();
+
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => true]);
+    resolve(AllowCenterRules::class)->handle(true);
+
+    syncQueuedForCompany($this->tenant);
+});
+
+it('syncs nothing from any trigger while nobody has to authorize, as when the demo is prepared', function (): void {
+    $start = syncMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+    $end = syncMark($this->ana, MarkType::End, '2026-11-04 18:00');
+    $store = WorkCenter::factory()->for($this->tenant)->create();
+    Queue::fake();
+
+    syncSavePolicy(false);
+    syncCenterRule($this->plant, false);
+    resolve(AllowCenterRules::class)->handle(true);
+    syncCorrect($start, '2026-11-04 08:00');
+    syncCorrect($end, null);
+    event(new OfflineMarkAccepted($end->id, $this->ana->id, $end->id));
+    event(new EmployeeMoved($this->tenant->id, $this->ana->id, $this->plant->id, $store->id));
+    $this->artisan('attendance:dispatch-overtime-sync')->assertSuccessful();
+
+    // Other modules' queued listeners of these events are theirs.
+    Queue::assertNotPushed(SyncOvertime::class);
 });
