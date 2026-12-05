@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { idleDeadline } from '@/lib/signatures/tablet-idle';
 
 const TOUCHES = ['pointerdown', 'keydown', 'input'] as const;
 
@@ -30,10 +31,13 @@ export function useIdleRest(
         };
         TOUCHES.forEach((type) => document.addEventListener(type, touched));
         const tick = window.setInterval(() => {
-            const remaining = Math.ceil(seconds - (Date.now() - last) / 1000);
-            setCount({ key, left: Math.max(0, remaining) });
+            const now = Date.now();
+            setCount({
+                key,
+                left: Math.max(0, Math.ceil(seconds - (now - last) / 1000)),
+            });
 
-            if (remaining <= 0) {
+            if (idleDeadline(last, now, seconds * 1000)) {
                 window.clearInterval(tick);
                 latest.current();
             }

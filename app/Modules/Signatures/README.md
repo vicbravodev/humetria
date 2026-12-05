@@ -75,6 +75,24 @@ vigente.
   llave), y una cuyo texto ya no se descifra coincide con la huella guardada pero no hay texto que comparar. Nunca el texto, el trazo,
   el título ni el nombre completo. Un código desconocido da el 404 de cualquier dirección.
 
+## La tableta del centro (`TabletController`, `Support\TabletTicket`)
+
+- «Documentos por firmar» en `a/{slug}/sign` (`signatures.tablet.show|identify|open|sign`, `routes/signatures-tablet.php`), donde
+  llega la cookie de la pantalla. Solo empresas con Asistencia (`ResolveDeviceTenant`) y solo en una pantalla emparejada a la que RH
+  permitió marcar (`Attendance\Contracts\PairedScreens`); cualquier otra causa, el mismo 404 antes de leer el gafete. Como los pasos
+  con gafete del kiosco, van con las cookies de la sesión y su revisión de CSRF (`X-XSRF-TOKEN`). Limitador `signatures-tablet`: por
+  pantalla, por dirección y por gafete escrito.
+- `identify`: gafete + PIN (`WorkerBadges::verify`); toda falla da `not_recognized` y nada de nadie. Solo entonces lista, de todas las
+  fuentes (`SignPages::waitingFor`), los documentos `onTablet` y con trazo de esa persona (nunca contrato, equipo ni visitas).
+- Cada respuesta da un boleto de un solo uso, ligado a la pantalla y al gafete, que vive `signatures.tablet_idle_seconds` (60); uno
+  gastado, vencido, de otra pantalla o de un gafete que ya no vale da `start_over`. `open` entrega el texto y un boleto ligado
+  además a **lo que se mostró** (tipo, referencia y huella de título, texto y archivo). `sign` solo acepta ese boleto, el trazo
+  (obligatorio) y el PIN del mismo gafete otra vez (otro, `not_recognized` con un boleto nuevo para reintentar); si el documento
+  ya no es el que se mostró, `changed` y nada se escribe. Firma con `signWithBadge`: acta de nivel medio con el gafete.
+- La página no trae nada de nadie; lo de la persona vive solo en la memoria de la página, nunca en la dirección ni el historial.
+  Sin tocarla `tablet_idle_seconds`, olvida a la persona y vuelve al gafete; sin nadie identificado, vuelve al código del centro.
+  «No puedo trazar» dice «Firme desde su celular o pida a RH la hoja en papel».
+
 ## Lo que otros módulos leen (`Contracts\SignatureRecords`)
 
 `summaries($ids)`: por id, el folio (`ACT-año-…`, año en hora de México, `Support\SignatureFolio`), quién firmó, cuándo

@@ -30,6 +30,12 @@ final class FakeSignableSource implements SignableSource
     /** The only person the document is asked of; null for anyone. */
     public ?string $askedOf = null;
 
+    /** @var list<string> the references waiting for the signer's signature (`pendingFor`) */
+    public array $pending = [];
+
+    /** @var list<string> the references signed only from the person's own pages, never on the center's tablet */
+    public array $offTablet = [];
+
     /** @var list<array{string, string}> the reference and acta id of each acknowledgement recorded */
     public array $acknowledged = [];
 
@@ -46,7 +52,7 @@ final class FakeSignableSource implements SignableSource
 
         $text = $answer === [] ? $this->text : $this->text."\nRespuesta: ".json_encode($answer, JSON_THROW_ON_ERROR);
 
-        return new SignableDocument(self::KIND, $reference, 'Política de prevención', $text, null, $this->withStroke, true, $this->unsignedUrl, '/me', $answer);
+        return new SignableDocument(self::KIND, $reference, 'Política de prevención', $text, null, $this->withStroke, ! in_array($reference, $this->offTablet, true), $this->unsignedUrl, '/me', $answer);
     }
 
     public function signed(SignableDocument $document, Signer $signer, string $signatureId): bool
@@ -58,7 +64,7 @@ final class FakeSignableSource implements SignableSource
 
     public function pendingFor(Signer $signer): array
     {
-        return [];
+        return array_values(array_filter(array_map(fn (string $reference): ?SignableDocument => $this->find(self::KIND, $reference, $signer), $this->pending)));
     }
 
     public function pendingCount(): int
