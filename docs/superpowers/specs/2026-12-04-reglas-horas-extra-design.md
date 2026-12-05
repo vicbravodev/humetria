@@ -1,6 +1,6 @@
 # Reglas de asistencia: retardo, autorización de horas extra y tope interno
 
-Estado: **Propuesto** · 2026-12-04 · [Lienzo de pantallas](https://claude.ai/artifact/756P7zGXKQQ9DvEKEMQdFF)
+Estado: **Aprobado por Victor** (2026-12-04) · 2026-12-04 · [Lienzo de pantallas](https://claude.ai/artifact/756P7zGXKQQ9DvEKEMQdFF)
 
 ## Intención
 
@@ -115,6 +115,9 @@ otra vez». El reporte y las páginas de la persona calculan en vivo y solo leen
 **Qué ve la persona.** «Mi semana» muestra, en cada día con extra, su estado y el motivo de la decisión. Decidir no
 reabre una semana confirmada: la autorización no es parte de lo marcado. La tableta del centro no cambia.
 
+**Aviso.** Cuando un día queda «No autorizado» la persona recibe un aviso como el de una corrección contestada, uno por
+persona aunque sean varios días (aprobado por Victor, 2026-12-04). Autorizar no avisa. El aviso no lleva el motivo.
+
 **Reporte para la autoridad.** Una columna al final del CSV y un aviso en pantalla e impreso: «Extra autorizado», «Extra
 no autorizado» o «Extra por autorizar». Sin el motivo. Es información, no un aviso (decisión del constructor): no cuenta
 a la persona «con avisos», no entra en los filtros ni totales de avisos y en el CSV va solo en la columna nueva. Con la
@@ -173,8 +176,3 @@ antes de programar.
 ## A criterio del constructor
 
 Nombres de clases, tablas y rutas; la forma de los componentes dentro del lienzo aprobado; en qué orden van los commits.
-
-## Pendiente de Victor
-
-- ¿Se avisa a la persona cuando RH decide su extra, o solo lo ve en «Mi semana»? Propuesta: un aviso (como el de una
-  corrección contestada), uno por persona, solo cuando el extra queda «No autorizado».
