@@ -2,8 +2,9 @@ import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
 /**
- * The person's signature, stuck to the foot of the screen while it is pending: the policy is signed with a stroke and their
- * key (spec «Firma por documento» §7). Without a key they may still confirm without a signature, and are invited to sign.
+ * The person's signature, stuck to the foot of the screen while it is pending: a document of theirs (the policy, the risks of
+ * Ley Silla) is signed with a stroke and their key (spec «Firma por documento» §7). Without a key they may still confirm
+ * without a signature, and are invited to sign.
  */
 export default function PortalSignLink({
     signUrl,

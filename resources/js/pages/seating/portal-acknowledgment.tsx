@@ -9,6 +9,9 @@ export default function SeatingPortalAcknowledgment({
     company,
     acknowledgment,
     acknowledgedOn,
+    hasKey,
+    signUrl,
+    actaUrl,
 }: {
     slug: string;
     company: string;
@@ -16,15 +19,23 @@ export default function SeatingPortalAcknowledgment({
     acknowledgment: Pending | null;
     /** When the person confirmed their current assessment, if they did. */
     acknowledgedOn: string | null;
+    /** Whether the person has a key in use: with one, the risks are signed (spec «Firma por documento» §7). */
+    hasKey: boolean;
+    /** Where the pending acknowledgment is signed; null once given. */
+    signUrl: string | null;
+    /** The acta of the signed acknowledgment; null for a confirmation without a signature. */
+    actaUrl: string | null;
 }) {
     return (
         <>
             <Head title="Resultado de su evaluación" />
-            {acknowledgment !== null ? (
+            {acknowledgment !== null && signUrl !== null ? (
                 <PortalAcknowledgment
                     slug={slug}
                     company={company}
                     pending={acknowledgment}
+                    hasKey={hasKey}
+                    signUrl={signUrl}
                 />
             ) : (
                 acknowledgedOn !== null && (
@@ -32,6 +43,7 @@ export default function SeatingPortalAcknowledgment({
                         slug={slug}
                         company={company}
                         acknowledgedOn={acknowledgedOn}
+                        actaUrl={actaUrl}
                     />
                 )
             )}

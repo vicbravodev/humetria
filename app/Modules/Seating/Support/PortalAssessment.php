@@ -37,6 +37,12 @@ final readonly class PortalAssessment
         return $this->confirmed?->acknowledged_at->setTimezone(config()->string('app.display_timezone'))->toDateString();
     }
 
+    /** The acta of the person's acknowledgment of their current assessment; null when unsigned or not given. */
+    public function actaId(): ?string
+    {
+        return $this->confirmed?->signature_id;
+    }
+
     /**
      * What the person is asked to confirm: the current signed assessment and its measures, until they do.
      *

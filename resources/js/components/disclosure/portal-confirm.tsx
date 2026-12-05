@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import PortalSignLink from '@/components/disclosure/portal-sign-link';
+import PortalSignLink from '@/components/humetria/portal-sign-link';
 import { Button } from '@/components/ui/button';
 import { acknowledge } from '@/routes/portal/policy';
 
