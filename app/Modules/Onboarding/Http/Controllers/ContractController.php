@@ -32,7 +32,7 @@ final readonly class ContractController
         $audit->handle('onboarding.contract_viewed', $found);
 
         return Inertia::render('onboarding/contract-print', [
-            ...$page->for($found, route('tenant.onboarding.contract.request', [$tenant, $found->id])),
+            ...$page->for($found, route('tenant.onboarding.contract.request', [$tenant, $found->id]), fn (string $acta): string => route('tenant.signatures.print', [$tenant, $acta])),
             'printUrl' => route('tenant.onboarding.contract.print', [$tenant, $found->id]),
         ]);
     }

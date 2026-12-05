@@ -2,6 +2,7 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
 import PageHeader from '@/components/humetria/page-header';
 import PrintButton from '@/components/humetria/print-button';
+import ContractActa from '@/components/onboarding/contract-acta';
 import ContractMissing from '@/components/onboarding/contract-missing';
 import ContractRequestButton from '@/components/onboarding/contract-request-button';
 import ContractSheet from '@/components/onboarding/contract-sheet';
@@ -43,7 +44,7 @@ export default function ContractPrint(props: ContractPrintProps) {
             <Head title={`Contrato de ${person}`} />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8 print:p-0">
                 <div className="flex w-full max-w-[880px] flex-col gap-8 print:max-w-none">
-                    <div className="print:hidden">
+                    <div className="flex flex-col gap-3 print:hidden">
                         <PageHeader
                             caption={`Ingreso · ${person}`}
                             title="Contrato individual de trabajo"
@@ -90,6 +91,9 @@ export default function ContractPrint(props: ContractPrintProps) {
                                 />
                             )}
                         </PageHeader>
+                        {props.acta !== null && (
+                            <ContractActa acta={props.acta} />
+                        )}
                     </div>
                     {missing === null ? (
                         <ContractSheet

@@ -7,6 +7,7 @@ use App\Modules\Onboarding\Actions\FillContract;
 use App\Modules\Onboarding\Data\ContractTerms;
 use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
+use App\Modules\Onboarding\Support\ContractPage;
 use App\Modules\Onboarding\Support\ContractSignableSource;
 use App\Modules\Onboarding\Support\FileProgress;
 use App\Modules\Onboarding\Support\PortalOnboarding;
@@ -19,6 +20,7 @@ use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Data\Signer;
 use App\Modules\Signatures\Data\Stroke;
 use App\Modules\Signatures\Models\Signature;
+use App\Modules\Signatures\Support\SignatureFolio;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Enums\MexicanState;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -34,7 +36,7 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PortalSigning;
 
-mutates(ContractSignableSource::class, AcknowledgeContract::class, PortalOnboarding::class, FileProgress::class);
+mutates(ContractSignableSource::class, AcknowledgeContract::class, PortalOnboarding::class, ContractPage::class, FileProgress::class);
 
 /*
  * The acknowledgement of the contract of art. 25 LFT is an acta of signature (spec «Firma por documento» §7, criterio C-16 of
@@ -274,6 +276,38 @@ it('links «Mi ingreso» to sign the contract, and once signed to the acta', fun
     $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('contractSheet.acknowledged', true)->where('contractSheet.signUrl', null)
             ->where('contractSheet.actaUrl', route('signatures.portal.print', ['acme', $acta->id]))->etc());
+});
+
+it('gives RH the level and the folio of the acta with a link to print it, never its stroke nor its text', function (): void {
+    signContract($this)->assertOk();
+    $acta = Signature::query()->sole();
+
+    $response = $this->actingAs($this->hr)->get(route('tenant.onboarding.contract.show', ['acme', $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement', ['state' => 'signed', 'on' => '2026-11-27'])
+            ->where('acta', ['level' => 'Firmado con su llave', 'folio' => SignatureFolio::of($acta), 'url' => route('tenant.signatures.print', ['acme', $acta->id])])->etc());
+
+    expect((string) $response->getContent())->not->toContain('strokes')->not->toContain('Firmo que recibí');
+});
+
+it('says an acknowledgement made with the key before the actas was one, never «Confirmación sin firma», with no acta to print', function (): void {
+    $key = WorkerCredential::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->person->id]);
+    $draft = resolve(App\Modules\Onboarding\Support\ContractSheet::class)->for($this->file);
+    $this->contract->update(['acknowledged_credential_id' => $key->id, 'acknowledged_at' => now(), 'acknowledged_sha256' => $draft->sha256(), 'acknowledged_text' => $draft->text()]);
+
+    $response = $this->actingAs($this->hr)->get(route('tenant.onboarding.contract.show', ['acme', $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'signed')->where('acta', ['level' => 'Firmado con su llave', 'folio' => null, 'url' => null])->etc());
+
+    expect((string) $response->getContent())->not->toContain('Confirmación sin firma');
+});
+
+it('shows no acta while the acknowledgement is pending or outdated', function (): void {
+    $this->actingAs($this->hr)->get(route('tenant.onboarding.contract.show', ['acme', $this->file->id]))->assertInertia(fn (Assert $page) => $page->where('acta', null)->etc());
+
+    signContract($this)->assertOk();
+    resolve(FillContract::class)->handle($this->file, new ContractTerms(schedule: 'Nocturna de 42 horas a la semana.', payDay: 'Por quincena', payPlace: 'por transferencia'));
+
+    $this->actingAs($this->hr)->get(route('tenant.onboarding.contract.show', ['acme', $this->file->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('acknowledgement.state', 'outdated')->where('acta', null)->etc());
 });
 
 it('prints the acta for its signer and for whoever reviews the documents, and to nobody else', function (): void {
