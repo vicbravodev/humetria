@@ -8,19 +8,23 @@ use App\Contracts\PendingWork;
 use App\Data\PendingItem;
 use App\Models\User;
 use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\OvertimeDay;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * What Asistencia leaves in Pendientes for whoever manages it: the days with corrections to answer (one row a person and day) and the marks made without
  * a connection that nobody reviewed yet, the one that has waited longest first, with who and their work center. Never the
- * reason a person wrote, a position nor a device.
+ * reason a person wrote, a position nor a device. The days with overtime to authorize (criterio 2.10) are a single row, «N días
+ * de horas extra por autorizar», since the oldest, that opens their queue: one a day would hide the rest.
  */
 final readonly class AttendancePendingWork implements PendingWork
 {
@@ -45,7 +49,8 @@ final readonly class AttendancePendingWork implements PendingWork
 
         $days = CorrectionDays::inTab(CorrectionStatus::Pending)->select('id');
 
-        return DB::query()->fromSub($days->unionAll(OfflineMarkPages::pending()->toBase()->select('id')), 'pending')->count();
+        return DB::query()->fromSub($days->unionAll(OfflineMarkPages::pending()->toBase()->select('id')), 'pending')->count()
+            + (self::overtimeWaiting()->exists() ? 1 : 0);
     }
 
     public function items(User $user, int $limit): array
@@ -80,8 +85,33 @@ final readonly class AttendancePendingWork implements PendingWork
             ), $corrections),
             ...$marks->map(fn (AttendanceOfflineMark $mark): array => $item($mark->employee_id, 'Marca sin conexión por revisar', $mark->received_at, ['status' => 'offline', 'request' => $mark->mark_id]))->all(),
         ];
+        $oldest = self::overtimeWaiting()->orderBy('date')->first();
+
+        if ($oldest !== null) {
+            $rows[] = [CarbonImmutable::parse($oldest->date, $company), new PendingItem(
+                'attendance',
+                trans_choice('{1} :count día de horas extra por autorizar|[2,*] :count días de horas extra por autorizar', self::overtimeWaiting()->count()),
+                null,
+                null,
+                $oldest->date,
+                null,
+                route('tenant.attendance.overtime.index', ['tenant' => $slug], absolute: false),
+                'Revisar',
+            )];
+        }
+
         usort($rows, fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         return array_slice(array_column($rows, 1), 0, $limit);
+    }
+
+    /**
+     * The days with overtime that wait for a decision, of whoever's base center asks for it.
+     *
+     * @return Builder<OvertimeDay>
+     */
+    private static function overtimeWaiting(): Builder
+    {
+        return OvertimeRules::days()->where('status', OvertimeStatus::Pending->value);
     }
 }
