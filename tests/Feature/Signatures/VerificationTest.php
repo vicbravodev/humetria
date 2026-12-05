@@ -16,6 +16,7 @@ use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\FakeSignableSource;
@@ -63,7 +64,7 @@ function verificationProps(TestResponse $response): string
 }
 
 it('lives at /v/{code} and is named', function (): void {
-    expect(route('signatures.verify', 'abc', absolute: false))->toBe('/v/abc');
+    expect(route('signatures.verify', 'abcdefghij0123456789wxyz', absolute: false))->toBe('/v/abcdefghij0123456789wxyz');
 });
 
 it('shows company, document kind, date, method, hash, whether it verifies and the abbreviated name', function (): void {
@@ -159,6 +160,31 @@ it('an unknown code gets the same neutral 404', function (): void {
 
     expect($unknown->viewData('page')['props']['brand'] ?? null)->toBeNull()
         ->and($unknown->viewData('page')['component'])->toBe($odd->viewData('page')['component']);
+});
+
+it('answers a code of the wrong shape with the same neutral 404, without asking the database', function (string $path): void {
+    $unknown = $this->get(route('signatures.verify', 'unknown00000000000000000'))->assertNotFound();
+    DB::enableQueryLog();
+
+    $odd = $this->get($path)->assertNotFound();
+
+    expect(DB::getQueryLog())->toBe([])
+        ->and($odd->viewData('page')['component'])->toBe($unknown->viewData('page')['component'])
+        ->and($odd->viewData('page')['props']['brand'] ?? null)->toBeNull();
+})->with([
+    'too long' => '/v/'.str_repeat('a', 25),
+    'too short' => '/v/'.str_repeat('a', 23),
+    'uppercase' => '/v/'.strtoupper('unknown00000000000000000'),
+]);
+
+it('never asks the database for a badly encoded code: the framework refuses the address first, as for any page', function (): void {
+    DB::enableQueryLog();
+
+    // ValidatePathEncoding, global in Laravel, answers 400 to a path that is not UTF-8, before any route.
+    $this->get('/v/%C3%28')->assertBadRequest();
+    $this->get('/c/%C3%28')->assertBadRequest();
+
+    expect(DB::getQueryLog())->toBe([]);
 });
 
 it('finds the acta of any company by its code alone', function (): void {
