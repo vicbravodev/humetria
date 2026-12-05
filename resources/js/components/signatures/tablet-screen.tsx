@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Logo from '@/components/humetria/logo';
 import TabletHeader from '@/components/signatures/tablet-header';
 import TabletStep from '@/components/signatures/tablet-step';
@@ -44,6 +44,18 @@ export default function TabletScreen({
         tablet.rest();
         window.location.replace(kioskUrl);
     };
+    // Shown again from the browser's history (back-forward cache): whoever was here is forgotten.
+    const { rest } = tablet;
+    useEffect(() => {
+        const shown = (event: PageTransitionEvent) => {
+            if (event.persisted) {
+                rest();
+            }
+        };
+        window.addEventListener('pageshow', shown);
+
+        return () => window.removeEventListener('pageshow', shown);
+    }, [rest]);
     const left = useIdleRest(
         idleSeconds,
         `${tablet.view.step}:${tablet.landed}`,

@@ -54,6 +54,16 @@ final class TabletStepRequest extends FormRequest
         return ['pin.regex' => 'El PIN son seis números.'];
     }
 
+    /**
+     * Elsewhere `kind` is «tipo de solicitud» and `reference` a plain «referencia»; here both name the document.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['kind' => 'tipo de documento', 'reference' => 'referencia del documento'];
+    }
+
     /** The screen of the cookie; 404 for every other cause. */
     public function screen(): PairedScreen
     {

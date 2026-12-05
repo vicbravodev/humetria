@@ -133,6 +133,31 @@ it('the tablet closes by itself when idle', function (): void {
         ->screenshot(fullPage: true, filename: 'signatures-tablet-idle');
 });
 
+it('scrolling a long document counts as use: the screen stays open', function (): void {
+    config(['signatures.tablet_idle_seconds' => 2]);
+    $page = visitPage('signatures/tablet', signingTabletLink($this->plant), reach: toSigningTablet());
+
+    signingIdentify($page)->click('Política de prevención')->waitForText('Lea el documento');
+    $page->script("() => new Promise((done) => { let turns = 0; const tick = setInterval(() => { document.querySelector('main').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 120 })); if (++turns === 8) { clearInterval(tick); done(true); } }, 500); })");
+
+    $page->assertSee('Lea el documento')->assertSee('Recibí la política de prevención');
+});
+
+it('forgets the person when the browser shows the page again from its history', function (): void {
+    $page = visitPage('signatures/tablet', signingTabletLink($this->plant), reach: toSigningTablet());
+
+    signingIdentify($page)->assertSee('Ana López');
+    $page->script("() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+
+    $page->waitForText('Escriba su gafete')->assertDontSee('Ana López')->assertDontSee('Política de prevención');
+});
+
+it('keeps the clock on the right on a phone', function (): void {
+    visitPage('signatures/tablet', signingTabletLink($this->plant), mobile: true, reach: toSigningTablet())
+        ->assertScript("() => { const header = document.querySelector('header'); return Math.round(header.getBoundingClientRect().right - header.lastElementChild.getBoundingClientRect().right); }", 0)
+        ->assertScript("() => getComputedStyle(document.querySelector('header').lastElementChild).textAlign", 'right');
+});
+
 it('asks whoever cannot draw to sign from their phone or on paper', function (): void {
     $page = visitPage('signatures/tablet', signingTabletLink($this->plant), mobile: true, reach: toSigningTablet());
 

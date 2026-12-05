@@ -28,7 +28,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * «Documentos por firmar» on the center's tablet (spec §10): only a screen paired with the center that RH allowed to take marks
@@ -43,12 +43,13 @@ final readonly class TabletController
 {
     public function __construct(private WorkerBadges $badges, private Roster $roster) {}
 
-    public function show(Request $request, string $tenant, PairedScreens $screens, Companies $companies, WorkCenters $centers, Timezones $timezones): Response
+    public function show(Request $request, string $tenant, PairedScreens $screens, Companies $companies, WorkCenters $centers, Timezones $timezones): SymfonyResponse
     {
         $screen = $screens->current($request) ?? abort(404);
         $timezone = $timezones->forCenter($screen->workCenterId);
 
-        return Inertia::render('signatures/tablet', [
+        // A shared screen: the browser never keeps the page to show it again from its history.
+        $page = Inertia::render('signatures/tablet', [
             'company' => $companies->current()->tradeName,
             'center' => $centers->findActive($screen->workCenterId)->name ?? '',
             'idleSeconds' => config()->integer('signatures.tablet_idle_seconds'),
@@ -62,7 +63,10 @@ final readonly class TabletController
             'timezone' => $timezone,
             'timezoneLabel' => $timezones->label($timezone),
             'now' => CarbonImmutable::now()->getTimestampMs(),
-        ]);
+        ])->toResponse($request);
+        $page->headers->set('Cache-Control', 'no-store, private');
+
+        return $page;
     }
 
     public function identify(TabletIdentifyRequest $request): JsonResponse
