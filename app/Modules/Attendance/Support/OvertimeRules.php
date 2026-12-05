@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Contracts\OvertimeAuthorization;
+use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\OvertimeDay;
@@ -68,5 +69,15 @@ final class OvertimeRules implements OvertimeAuthorization
         $people = array_values(OvertimeDay::query()->distinct()->get(['employee_id'])->map(fn (OvertimeDay $day): string => $day->employee_id)->all());
 
         return OvertimeDay::query()->among('employee_id', self::requiring($people));
+    }
+
+    /**
+     * Of those days, the ones that wait for a decision: what Pendientes and Humi count.
+     *
+     * @return Builder<OvertimeDay>
+     */
+    public static function waiting(): Builder
+    {
+        return self::days()->where('status', OvertimeStatus::Pending->value);
     }
 }
