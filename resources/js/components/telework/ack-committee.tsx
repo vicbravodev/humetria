@@ -1,6 +1,5 @@
-import ActaLink from '@/components/telework/acta-link';
+import AckConfirmed from '@/components/telework/ack-confirmed';
 import { Badge } from '@/components/ui/badge';
-import { describeDate } from '@/lib/calendar-date';
 import type { AckCommitteeMember } from '@/types';
 
 /** The Comisión members who also confirm the risk information; they do it themselves, in this panel. */
@@ -24,21 +23,18 @@ export default function AckCommittee({
                         key={member.name}
                         className="flex items-center justify-between gap-3 px-4 py-3"
                     >
-                        <span className="font-medium">{member.name}</span>
-                        <div className="flex flex-col items-end gap-1">
-                            <Badge
-                                variant={
-                                    member.status === 'acknowledged'
-                                        ? 'success'
-                                        : 'warning'
-                                }
-                            >
-                                {member.status === 'acknowledged'
-                                    ? `${member.channelLabel ?? 'Confirmó'} · ${describeDate(member.acknowledgedOn ?? '') ?? ''}`
-                                    : 'Pendiente'}
-                            </Badge>
-                            <ActaLink url={member.actaUrl} />
-                        </div>
+                        <span className="min-w-0 font-medium">
+                            {member.name}
+                        </span>
+                        {member.status === 'acknowledged' ? (
+                            <AckConfirmed
+                                label={member.channelLabel}
+                                on={member.acknowledgedOn}
+                                actaUrl={member.actaUrl}
+                            />
+                        ) : (
+                            <Badge variant="warning">Pendiente</Badge>
+                        )}
                     </li>
                 ))}
             </ul>

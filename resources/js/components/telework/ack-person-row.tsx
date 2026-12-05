@@ -1,8 +1,7 @@
-import ActaLink from '@/components/telework/acta-link';
+import AckConfirmed from '@/components/telework/ack-confirmed';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { describeDate } from '@/lib/calendar-date';
 import type { AckPerson } from '@/types';
 
 /** One person asked to confirm: their name and job, how they stand, and a box to tick when RH records paper for them. */
@@ -35,21 +34,22 @@ export default function AckPersonRow({
             )}
             <Label
                 htmlFor={tickable ? `ack-${person.id}` : undefined}
-                className="flex flex-1 flex-col items-start gap-0.5 font-normal"
+                className="flex min-w-0 flex-1 flex-col items-start gap-0.5 font-normal"
             >
                 <span className="font-medium">{person.name}</span>
                 <span className="text-sm text-muted-foreground">
                     {person.jobTitle}
                 </span>
             </Label>
-            <div className="flex flex-col items-end gap-1">
-                <Badge variant={done ? 'success' : 'warning'}>
-                    {done
-                        ? `${person.channelLabel ?? 'Confirmó'} · ${describeDate(person.acknowledgedOn ?? '') ?? ''}`
-                        : 'Pendiente'}
-                </Badge>
-                <ActaLink url={person.actaUrl} />
-            </div>
+            {done ? (
+                <AckConfirmed
+                    label={person.channelLabel}
+                    on={person.acknowledgedOn}
+                    actaUrl={person.actaUrl}
+                />
+            ) : (
+                <Badge variant="warning">Pendiente</Badge>
+            )}
         </li>
     );
 }
