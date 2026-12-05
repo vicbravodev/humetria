@@ -355,6 +355,10 @@ return [
             // The inspection report of NOM-037 is uploaded, not written: it has no template.
             DemoRoster::OWNER.' tenant.telework.writing.show inspection_report' => '404',
             DemoRoster::HR.' tenant.telework.writing.show inspection_report' => '404',
+            // The signing page signs the document of its query (`?kind=…&reference=…`): opened without one, there is no
+            // document, so it answers 404 by design.
+            DemoRoster::OWNER.' tenant.signatures.show' => '404',
+            DemoRoster::HR.' tenant.signatures.show' => '404',
         ];
         foreach ([DemoRoster::OWNER, DemoRoster::HR] as $member) {
             // The data-quality page opens on its first issue; a center's route of a standard is that standard's own page.
