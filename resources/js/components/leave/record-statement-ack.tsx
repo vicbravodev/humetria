@@ -2,8 +2,8 @@ import { Badge } from '@/components/ui/badge';
 import { dateSpan } from '@/lib/leave/format';
 
 /**
- * Whether the person received a statement, as their record shows it: a short badge, and under it how (the level and folio
- * of its acta, or «Confirmación sin firma») and, with an acta, the link to print it. The long label wraps on a phone instead
+ * Whether the person received a statement, as their record shows it: a short badge, and under it when and how (the level
+ * and folio of its acta, or «Confirmación sin firma») and, with an acta, the link to print it. The long label wraps on a phone instead
  * of living in the badge.
  */
 export default function RecordStatementAck({
@@ -21,27 +21,25 @@ export default function RecordStatementAck({
 
     return (
         <div className="flex max-w-[60%] shrink-0 flex-col items-end gap-0.5 text-right">
-            <Badge variant="success">
-                Recibida el {dateSpan(acknowledgedOn, acknowledgedOn)}
-            </Badge>
-            {ackLabel !== null && (
-                <span className="text-caption text-muted-foreground">
-                    {ackLabel}
-                    {actaUrl !== null && (
-                        <>
-                            {' · '}
-                            <a
-                                className="touch-hit rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                href={actaUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                Ver el acta
-                            </a>
-                        </>
-                    )}
-                </span>
-            )}
+            <Badge variant="success">Recibida</Badge>
+            <span className="text-caption text-muted-foreground">
+                {[dateSpan(acknowledgedOn, acknowledgedOn), ackLabel]
+                    .filter((part) => part !== null)
+                    .join(' · ')}
+                {actaUrl !== null && (
+                    <>
+                        {' · '}
+                        <a
+                            className="touch-hit rounded-sm text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            href={actaUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            Ver el acta
+                        </a>
+                    </>
+                )}
+            </span>
         </div>
     );
 }
