@@ -122,7 +122,7 @@ function signingInPanel(bool $withKey): string
         (new StorePasskey)($user, 'Llave', WebAuthn::fromJson(json_encode($answer, JSON_THROW_ON_ERROR), PublicKeyCredential::class), $options);
     }
 
-    return signInToPanel($user).'/sign/'.FakeSignableSource::KIND.'/risk-1';
+    return signInToPanel($user).'/sign?kind='.FakeSignableSource::KIND.'&reference=risk-1';
 }
 
 it('shows the document and the pad to sign it with the account key', function (bool $dark, bool $mobile, string $shot): void {
