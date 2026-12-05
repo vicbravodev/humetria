@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
+use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Signatures\Data\Signer;
 use App\Modules\Telework\Actions\RecordManualAcknowledgements;
 use App\Modules\Telework\Http\Requests\ManualAcknowledgementsRequest;
@@ -24,6 +25,7 @@ use App\Modules\Tenancy\Data\MemberSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +43,7 @@ final class AcknowledgementController extends Controller
 
     public function __construct(private readonly VisibleCenters $visible, private readonly AckAudience $audience, private readonly Roster $roster) {}
 
-    public function index(Request $request, mixed $tenant, string $document, AckProgress $progress, WorkCenters $workCenters, Members $members): Response
+    public function index(Request $request, mixed $tenant, string $document, AckProgress $progress, WorkCenters $workCenters, Members $members, SignatureRecords $records): Response
     {
         Gate::authorize('view-telework');
         // Every route of this controller sits behind the auth middleware: the check only narrows the type.
@@ -63,6 +65,18 @@ final class AcknowledgementController extends Controller
         $given = $statusOf(array_map(fn (RosterEntry $person): string => $person->id, $people->items()));
         $zone = config()->string('app.display_timezone');
         $date = fn (?CarbonImmutable $at): ?string => $at?->setTimezone($zone)->toDateString();
+        $committee = $this->audience->requests($found, $audience)->whereNotNull('user_id')->get();
+        // Every acta of the page at once: who signed may print it, as may whoever sees this page (the same centers).
+        $ids = array_values(array_filter([...$given->pluck('signature_id')->all(), ...$committee->pluck('signature_id')->all()], is_string(...)));
+        $actas = $ids === [] ? [] : $records->summaries($ids);
+        $how = function (Acknowledgement $ack) use ($actas, $tenant): array {
+            $acta = $ack->signature_id === null ? null : ($actas[$ack->signature_id] ?? null);
+
+            // Signed, its level and folio (the acta itself, its text and its stroke, stay in Signatures); otherwise its channel.
+            return $acta === null
+                ? ['channelLabel' => $ack->channel?->label(), 'actaUrl' => null]
+                : ['channelLabel' => "{$acta->levelLabel} · folio {$acta->folio}", 'actaUrl' => route('tenant.signatures.print', [$tenant, $acta->id])];
+        };
 
         return Inertia::render('telework/acknowledgements', [
             'document' => [
@@ -74,7 +88,7 @@ final class AcknowledgementController extends Controller
             'progress' => $progress->of($found, $audience),
             // The default paper date: the last day the server accepts, so it never depends on the browser's clock.
             'today' => CarbonImmutable::now($zone)->toDateString(),
-            'people' => $people->through(function (RosterEntry $person) use ($given, $date): array {
+            'people' => $people->through(function (RosterEntry $person) use ($given, $date, $how): array {
                 // Everyone on the page comes from a request of this document: a missing one is broken data.
                 $ack = $given->get($person->id) ?? throw new LogicException("Employee [{$person->id}] has no request for this document.");
 
@@ -85,11 +99,11 @@ final class AcknowledgementController extends Controller
                     'jobTitle' => $person->jobTitle,
                     'status' => $ack->acknowledged_at === null ? 'pending' : 'acknowledged',
                     'channel' => $ack->channel?->value,
-                    'channelLabel' => $ack->channel?->label(),
+                    ...$how($ack),
                     'acknowledgedOn' => $date($ack->acknowledged_at),
                 ];
             }),
-            'committee' => $this->committee($found, $audience, $members, $status, $search, $date),
+            'committee' => $this->committee($committee, $members, $status, $search, $date, $how),
             'counts' => $this->counts($found, $audience),
             'filters' => ['status' => $status, 'q' => $search],
             'canManage' => Gate::allows('manage-telework'),
@@ -133,21 +147,23 @@ final class AcknowledgementController extends Controller
     /**
      * The committee members expected for the document, who confirm in the panel: a handful, so they travel as a short list.
      *
+     * @param  Collection<int, Acknowledgement>  $requests  the members' requests of the document
      * @param  callable(?CarbonImmutable): ?string  $date
-     * @return list<array{name: string, status: string, acknowledgedOn: string|null}>
+     * @param  callable(Acknowledgement): array{channelLabel: string|null, actaUrl: string|null}  $how
+     * @return list<array{name: string, status: string, acknowledgedOn: string|null, channelLabel: string|null, actaUrl: string|null}>
      */
-    private function committee(TeleworkDocument $document, AckAudienceIds $audience, Members $members, string $status, string $search, callable $date): array
+    private function committee(Collection $requests, Members $members, string $status, string $search, callable $date, callable $how): array
     {
         $needle = Str::lower(Str::ascii($search));
         $rows = [];
 
-        foreach ($this->audience->requests($document, $audience)->whereNotNull('user_id')->get() as $ack) {
+        foreach ($requests as $ack) {
             // The audience asks only who still holds a reviewing role, so find() gives a member for every request here.
             $member = $ack->user_id === null ? null : $members->find($ack->user_id);
             $state = $ack->acknowledged_at === null ? 'pending' : 'acknowledged';
 
             if ($member instanceof MemberSummary && ($status === 'all' || $status === $state) && str_contains(Str::lower(Str::ascii($member->name)), $needle)) { // @pest-mutate-ignore: InstanceOfToTrue
-                $rows[] = ['name' => $member->name, 'status' => $state, 'acknowledgedOn' => $date($ack->acknowledged_at)];
+                $rows[] = ['name' => $member->name, 'status' => $state, 'acknowledgedOn' => $date($ack->acknowledged_at), ...$how($ack)];
             }
         }
 
