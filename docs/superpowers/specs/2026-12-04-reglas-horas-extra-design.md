@@ -104,7 +104,9 @@ de dueño único de 5.4; al decidir varias filas, las propias se saltan y se dic
   cada fila dice persona, centro, fecha, minutos extra y estado. Autorizar o no autorizar una fila o las seleccionadas,
   con un motivo. Solo aparece cuando la empresa o algún centro la exige.
 - La página de la persona muestra el estado en cada día con extra y permite decidir ahí.
-- Pendientes de la empresa lista los días por autorizar, el más antiguo primero.
+- Pendientes de la empresa muestra una sola fila «N días de horas extra por autorizar» que abre la cola, ordenada del más
+  antiguo al más nuevo (decisión de Victor, 2026-12-05: al aplicar a todo el historial, una fila por día escondería lo demás).
+- Una fila de la cola cuya semana pasa el tope interno dice «Pasó tu tope de N h» (decisión de Victor, 2026-12-05).
 
 **Sincronización.** Una acción recalcula los días con extra de una persona en una semana y deja su fila al día. Corre cada
 noche para las empresas donde la empresa o algún centro la exige (las últimas 5 semanas), al corregir, anular o aceptar una marca, y
