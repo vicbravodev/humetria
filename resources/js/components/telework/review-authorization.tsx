@@ -1,3 +1,4 @@
+import ActaLink from '@/components/telework/acta-link';
 import { Badge } from '@/components/ui/badge';
 import ReviewAttachForm from '@/components/telework/review-attach-form';
 import ReviewCancelButton from '@/components/telework/review-cancel-button';
@@ -12,6 +13,10 @@ import { show } from '@/routes/tenant/telework/visit-authorizations/document';
 import type { ReviewAuthorization as Authorization } from '@/types';
 
 function viaLabel(authorization: Authorization): string {
+    if (authorization.acta !== null) {
+        return authorization.acta.label;
+    }
+
     return authorization.viaPortal ? 'Confirmada en el portal' : 'PDF firmado';
 }
 
@@ -39,6 +44,12 @@ export default function ReviewAuthorization({
             {authorization.authorized && (
                 <p className="text-meta text-muted-foreground">
                     {viaLabel(authorization)}
+                    {authorization.acta !== null && (
+                        <>
+                            {' · '}
+                            <ActaLink url={authorization.acta.url} />
+                        </>
+                    )}
                     {authorization.hasDocument && (
                         <>
                             {' · '}
