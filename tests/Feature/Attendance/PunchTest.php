@@ -1027,7 +1027,7 @@ describe('the agreement', function (): void {
         $agreement = resolve(CurrentAgreement::class)->get();
 
         OfflineTickets::without(punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertUnprocessable())
-            ->assertExactJson(['reason' => 'agreement_not_accepted', 'name' => 'Bob Ruiz', 'next' => ['start'], 'agreement' => ['version' => $agreement->version, 'body' => $agreement->body]]);
+            ->assertExactJson(['reason' => 'agreement_not_accepted', 'name' => 'Bob Ruiz', 'next' => ['start'], 'agreement' => ['version' => $agreement->version, 'body' => $agreement->body."\n\nFirmo que leí este acuerdo y que lo acepto."]]);
 
         expect(AttendanceMark::query()->count())->toBe(0);
     });
@@ -1129,7 +1129,7 @@ describe('the agreement', function (): void {
         anaPunches([], $session)->assertUnprocessable();
         // Before signing: a version read that is not the current one.
         beginAgreement(1, $session)->assertConflict()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 2, 'body' => resolve(CurrentAgreement::class)->get()->body]]);
+            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 2, 'body' => resolve(CurrentAgreement::class)->get()->body."\n\nFirmo que leí este acuerdo y que lo acepto."]]);
         // While signing: the text changed between the stroke and the key.
         $begun = beginAgreement(2, $session)->assertOk()->json();
         AttendancePolicy::query()->sole()->update(['retention_months' => 48]);
@@ -1140,7 +1140,7 @@ describe('the agreement', function (): void {
         ])->assertConflict();
         expect($outdated->json('context'))->toMatchArray(['employeeId' => $this->ana->id, 'agreementVersion' => null]);
         OfflineTickets::without($outdated)
-            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 3, 'body' => $current->body]]);
+            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 3, 'body' => $current->body."\n\nFirmo que leí este acuerdo y que lo acepto."]]);
 
         expect(AgreementAcceptance::query()->where('agreement_id', $current->id)->count())->toBe(0)->and(Signature::query()->count())->toBe(0);
     });
