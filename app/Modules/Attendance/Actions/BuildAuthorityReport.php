@@ -63,7 +63,9 @@ use LogicException;
  * member of RH reviewed it and when (owner's decision, 2026-11-24): never their note.
  *
  * Streamed: the people go in chunks, each read in the same nine queries (marks in two, what was corrected, the origin of the
- * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk. Who is in the report is read once,
+ * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk; and, only when a day of the chunk
+ * has overtime to decide, the base centers' rules (unless already read for the lateness) and, when one asks to authorize
+ * it, the decisions in one more (criterio 2.10). Who is in the report is read once,
  * before the chunks: who started a day in the center, and who of the company was away in the period; and, once for all the
  * chunks, the company's holidays and who accepted the agreement with a badge and a PIN at the center's tablet (criterio
  * 6.1: every day of theirs says so, never the badge).

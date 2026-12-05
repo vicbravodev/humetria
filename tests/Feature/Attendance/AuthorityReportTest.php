@@ -1165,6 +1165,16 @@ describe('the authorization of overtime (criterio 2.10)', function (): void {
         );
     });
 
+    it('uses the base center\'s rules the chunk already read for the lateness, when the schedule has start times', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+        authorityOvertimeWeek($this->ana);
+        authorityOvertimeDecision($this->ana, '2027-01-04', 60);
+
+        expect(array_map(fn (AuthorityRow $row): ?string => $row->overtimeApproval, authorityRows($this->plant, '2027-01-04', '2027-01-10')))
+            ->toBe(['authorized', 'pending', 'pending', 'pending', null]);
+    });
+
     it('reads where the days stand in the same queries per chunk, however many people have overtime', function (): void {
         AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
         authorityOvertimeWeek($this->ana);
