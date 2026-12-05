@@ -112,6 +112,13 @@ final readonly class BuildAuthorityReport
     /** A day with a mark made without a connection whose review in force is «verified». */
     public const string VERIFIED = 'Marca sin conexión verificada por RH';
 
+    /** Where a day's overtime stands, in words (criterio 2.10): information, not a warning, and never RH's reason. */
+    public const array OVERTIME_APPROVALS = [
+        'authorized' => 'Extra autorizado', // @pest-mutate-ignore: RemoveArrayItem
+        'not_authorized' => 'Extra no autorizado', // @pest-mutate-ignore: RemoveArrayItem
+        'pending' => 'Extra por autorizar', // @pest-mutate-ignore: RemoveArrayItem
+    ];
+
     private const array SIGNED_WITH = [
         SignerType::Passkey->value => 'firmó con su llave de acceso', // @pest-mutate-ignore: RemoveArrayItem
         SignerType::DeviceKey->value => 'con la llave del dispositivo', // @pest-mutate-ignore: RemoveArrayItem
