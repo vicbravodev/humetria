@@ -29,14 +29,14 @@ final readonly class AssessmentSnapshot
     public function __construct(private WorkCenters $workCenters, private Roster $roster, private Members $members, private SeatingAssessment $instrument) {}
 
     /**
-     * The facts frozen with `$evaluatorId` as the evaluator and the total and level of the DOF's tables, when the draft can be
-     * signed now: the person still holds its position and nothing of Quinta C or the seven conditions is missing.
+     * The facts frozen with `$evaluatorId` as the evaluator (null: not named yet) and the total and level of the DOF's tables, when
+     * the draft can be signed now: the person still holds its position and nothing of Quinta C or the seven conditions is missing.
      *
      * @return array{0: array<string, mixed>, 1: AssessmentScore}
      *
      * @throws ValidationException under `sign`, saying what keeps it from being signed
      */
-    public function ready(RiskAssessment $assessment, int $evaluatorId): array
+    public function ready(RiskAssessment $assessment, ?int $evaluatorId): array
     {
         $held = PositionAssignment::query()->where('employee_id', $assessment->employee_id)->whereNull('ends_on')->value('position_id');
 
