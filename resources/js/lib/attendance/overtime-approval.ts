@@ -20,9 +20,12 @@ function state(value: unknown): OvertimeState | null {
         : null;
 }
 
-/** The authorization of a day as the server tells it, to spread on the day; anything that is not one is left out. */
+/**
+ * The authorization of a day as the server tells it, to spread on the day; anything that is not one is left out. RH's page
+ * gets it straight from its props: null on a day without it.
+ */
 export function approvalOf(json: unknown): {
-    overtimeApproval?: OvertimeApproval;
+    overtimeApproval?: OvertimeApproval | null;
 } {
     const status =
         typeof json === 'object' && json !== null && 'status' in json

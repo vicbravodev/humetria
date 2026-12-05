@@ -76,7 +76,7 @@ export function dayNeedsLook(day: WeekDay): boolean {
         day.missingEnd ||
         day.uncovered ||
         (day.lateMinutes ?? 0) > 0 ||
-        day.overtimeApproval !== undefined ||
+        (day.overtimeApproval ?? null) !== null ||
         day.marks.some((mark) => mark.corrected)
     );
 }

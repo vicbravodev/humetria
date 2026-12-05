@@ -39,7 +39,7 @@ export function overtimeBadge(status: OvertimeState) {
 /** The dialog that asks the reason of a decision (board Motivo): of one day, its person, day and time; of several, how many. */
 export function decisionWords(
     verdict: Verdict,
-    days: readonly OvertimeDayRow[],
+    days: readonly Pick<OvertimeDayRow, 'name' | 'date' | 'minutes'>[],
 ) {
     const no = verdict === 'not_authorized' ? 'No a' : 'A';
     const first = days[0];

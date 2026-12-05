@@ -9,7 +9,8 @@ import type { OvertimeDayRow } from '@/types';
 
 export type OvertimeChoice = {
     verdict: 'authorized' | 'not_authorized';
-    days: OvertimeDayRow[];
+    /** The queue's rows or a day of the person's page: who, which day and the minutes RH read. */
+    days: Pick<OvertimeDayRow, 'employeeId' | 'name' | 'date' | 'minutes'>[];
 };
 
 /**

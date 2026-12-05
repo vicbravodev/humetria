@@ -42,7 +42,7 @@ export default function WeekDay({
                 </summary>
                 <div className="flex flex-col gap-0.5 pt-1 pb-3.5 pl-1">
                     <WeekDayFlags day={day} waits={waits} />
-                    <WeekDayOvertime approval={day.overtimeApproval} />
+                    <WeekDayOvertime approval={day.overtimeApproval ?? null} />
                     {day.marks.length > 0 && (
                         <ul className="flex flex-col">
                             {day.marks.map((mark) => (

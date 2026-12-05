@@ -91,6 +91,38 @@ it('says of a week that it went past the internal cap of the person\'s center, a
     'light, phone' => [false, true],
 ]);
 
+it('tells on its day where the authorization of its overtime stands, and lets RH decide it there with the queue\'s dialog (criterio 2.10)', function (bool $dark, bool $mobile): void {
+    $url = personPanel();
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->sole()->id, 'overtime_requires_authorization' => true]);
+
+    // Monday from 7:58 to 16:40: 42 min of overtime, waiting.
+    visitPage('attendance/person', $url, $dark, $mobile)
+        ->assertSee('Extra por autorizar')
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->press('No autorizar')
+        ->waitForText('No autorizar el extra')
+        ->assertSee('Abigail Ramos Vargas · lunes')
+        ->fill('#overtime-reason', 'No había pedido de trabajo.')
+        ->press('No autorizar extra')
+        ->waitForText('Extra no autorizado')
+        ->assertSee('Motivo: No había pedido de trabajo.')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('shows whoever only reads where the authorization of a day stands, never a way to decide it', function (): void {
+    $url = personPanel(TenantRole::Viewer);
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->sole()->id, 'overtime_requires_authorization' => true]);
+
+    visitPage('attendance/person', $url)
+        ->assertSee('Extra por autorizar')
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->assertDontSee('No autorizar')
+        ->assertNoJavaScriptErrors();
+});
+
 it('says on its day that a correction waits, with the hours asked, from a phone to a computer', function (int $width): void {
     $page = resizeTo(visitPage('attendance/person', personPanel()), $width, 900)->assertSee('Corrección pendiente');
 
