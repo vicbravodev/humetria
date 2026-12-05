@@ -173,3 +173,14 @@ it('takes nothing but a pending of exactly one signer', function (Closure $bend)
     'an account of another type' => [fn (array $data): array => [...$data, 'user' => (string) $data['user']]],
     'no one' => [fn (array $data): array => [...$data, 'user' => null]],
 ]);
+
+it('verifies only a passkey of the very account it is given, even when the options allow another one', function (): void {
+    $other = User::factory()->create();
+    [$othersDevice] = accountPasskey($other);
+    $keys = resolve(AccountKeys::class);
+    $options = $keys->options($other, random_bytes(32));
+    $answer = $othersDevice->get($options, $other->getPasskeyUserHandle());
+
+    expect($keys->verify($this->rosa, $options, $answer))->toBeNull()
+        ->and($keys->verify($other, $options, $answer))->not->toBeNull();
+});

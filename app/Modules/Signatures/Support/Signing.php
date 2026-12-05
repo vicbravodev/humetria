@@ -17,6 +17,7 @@ use App\Modules\Signatures\Enums\SignatureMethod;
 use App\Modules\Signatures\Exceptions\DocumentWithdrawn;
 use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,7 @@ final readonly class Signing implements DocumentSignatures
         private Roster $roster,
         private WorkerSignatures $keys,
         private AccountKeys $accountKeys,
+        private WorkerBadges $badges,
         private PendingStore $pending,
     ) {}
 
@@ -74,6 +76,13 @@ final readonly class Signing implements DocumentSignatures
 
         self::ensureStroke($document, $stroke);
         $pending = new PendingSigning($document, Signer::person($employeeId), $this->personName($employeeId), $stroke, Str::uuid()->toString());
+
+        // The badge must still be in use and be the person's own; a malformed id is no badge.
+        $badge = preg_match(Signer::UUID, $badgeId) === 1 ? $this->badges->stillValid($badgeId) : null;
+
+        if ($badge === null || $badge->employeeId !== $employeeId) {
+            return new SignatureResult('unverified', null);
+        }
 
         return $this->conclude($pending, SignatureMethod::Badge, ['badge_id' => $badgeId], $apply);
     }
