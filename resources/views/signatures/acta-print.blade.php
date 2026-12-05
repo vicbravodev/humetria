@@ -5,6 +5,8 @@
         .acta-stroke { border: 0.75pt solid #dce5e2; border-radius: 6pt; padding: 8pt 12pt 10pt; margin-top: 14pt; break-inside: avoid; }
         .acta-stroke svg { display: block; width: 240pt; height: 96pt; }
         .acta-stroke .signer { border-top: 0.75pt solid #14211f; padding-top: 4pt; margin-top: 4pt; }
+        .acta-verify { display: flex; gap: 12pt; align-items: center; margin-top: 14pt; break-inside: avoid; }
+        .acta-verify img { width: 72pt; height: 72pt; flex-shrink: 0; }
         .hash { font-family: ui-monospace, monospace; font-size: 8pt; overflow-wrap: anywhere; }
     </x-slot:styles>
 
@@ -40,6 +42,11 @@
         <dt>Huella SHA-256</dt><dd class="hash">{{ $acta['hash'] }}</dd>
         <dt>Folio</dt><dd>{{ $acta['folio'] }}</dd>
     </dl>
+
+    <section class="acta-verify">
+        <img src="{{ $acta['qr'] }}" alt="Código QR de la página que verifica esta acta">
+        <p class="muted">Escanee el código para comprobar esta firma en línea, o abra<br><span class="hash">{{ $acta['verifyUrl'] }}</span></p>
+    </section>
 
     <x-slot:close>
         <p class="note">La huella corresponde al registro de esta firma: empresa, firmante, documento, texto, trazo y número único.</p>

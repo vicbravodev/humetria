@@ -44,6 +44,18 @@ final class StoredAssertion
         return $signature->method === SignatureMethod::Badge || self::keySigned($signature, hex2bin($manifest) ?: '');
     }
 
+    /** Whether the frozen text can still be decrypted: when its key is lost, only the hashes speak for it. */
+    public static function textReadable(Signature $signature): bool
+    {
+        try {
+            $signature->getAttribute('text');
+        } catch (DecryptException) {
+            return false;
+        }
+
+        return true;
+    }
+
     /** The text is the one hashed; one that can no longer be decrypted (its key lost) leaves the hashes to decide. */
     private static function textHolds(Signature $signature): bool
     {

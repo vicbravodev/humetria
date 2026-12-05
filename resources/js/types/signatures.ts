@@ -39,3 +39,19 @@ export type PortalSignProps = SignPageProps & {
     unsignedUrl: string | null;
     keyUrl: string;
 };
+
+/** The public page of an acta (/v/{code}): what it says of it, never its text, stroke, title nor the full name. */
+export type VerifyProps = {
+    acta: {
+        company: string;
+        kind: string;
+        /** In Mexico's time, already saying so. */
+        signedAt: string;
+        method: string;
+        /** The initials of the signer («J. P. R.»). */
+        signer: string;
+        hash: string;
+    };
+    /** Whether the acta still proves itself, in the words the page shows. */
+    verdict: { verifies: boolean; title: string; detail: string };
+};

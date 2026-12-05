@@ -52,6 +52,7 @@ function publicRouteNames(): array
         'messaging.webhooks.meta.verify', // guest: el proveedor no tiene cuenta; la firma del cuerpo crudo es la credencial; sin sesión ni cookies; throttled por dirección; tamaño máximo
         'messaging.webhooks.meta.receive', // guest: el proveedor no tiene cuenta; la firma del cuerpo crudo es la credencial; sin sesión ni cookies; throttled por dirección; tamaño máximo
         'messaging.webhooks.resend.receive', // guest: el proveedor no tiene cuenta; la firma del cuerpo crudo es la credencial; sin sesión ni cookies; throttled por dirección; tamaño máximo
+        'signatures.verify', // guest: el código aleatorio del acta impresa; muestra solo empresa, tipo, fecha, método, huella y nombre abreviado; nunca texto ni trazo; throttled por dirección
         'complaints.public.show', // guest: la persona presenta su queja sin cuenta, sin sesión y sin cookies; el código del canal es la credencial de la empresa; un código inválido o un canal sin activar dan el mismo 404; throttled por una huella de la dirección
         'complaints.public.centers', // guest: busca los centros de trabajo de la empresa del código para el formulario; solo con el canal abierto; el código es la credencial de la empresa; throttled
         'complaints.public.store', // guest: la persona envía su queja sin cuenta, sin sesión y sin cookies; boleto firmado, trampa para bots y tope por dirección y por día; el código es la credencial de la empresa
@@ -292,6 +293,7 @@ function credentialAddresses(): array
         'careers.status.offers.decline' => 'no es credencial: el slug de la empresa y el id de la oferta; la credencial es la cookie firmada',
         'careers.status.link' => 'no es credencial: el slug público de la empresa; el correo va en el cuerpo',
         'demo.door' => 'la puerta de la empresa demo: el código es de una sesión en vivo, no de una persona; vence en horas, la sala la cierra y cada escaneo recibe un enlace de entrada de un solo uso',
+        'signatures.verify' => 'el código del QR de un acta impresa: de un acta, no de una persona; sirve muchas veces por diseño, solo lee empresa, tipo, fecha, método, huella e iniciales, con throttle por dirección',
         'surveys.respond.show' => 'el token del enlace es la credencial y sirve una vez',
         'surveys.respond.submit' => 'el token del enlace es la credencial y sirve una vez',
         'surveys.open.show' => 'enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección',
