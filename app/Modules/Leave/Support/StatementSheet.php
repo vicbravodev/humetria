@@ -6,7 +6,7 @@ namespace App\Modules\Leave\Support;
 
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveStatement;
-use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Tenancy\Contracts\Companies;
@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
  */
 final readonly class StatementSheet
 {
-    public function __construct(private Companies $companies, private Roster $roster, private Seniority $seniority, private SignatureRecords $records) {}
+    public function __construct(private Companies $companies, private Newcomers $people, private Seniority $seniority, private SignatureRecords $records) {}
 
     /**
      * @return array{company: string, name: string, startedOn: string, years: int, days: int, enjoyFrom: string, enjoyBy: string, premiumPercent: int, issuedOn: string, acknowledgedOn: string|null}
@@ -31,7 +31,8 @@ final readonly class StatementSheet
 
         return [
             'company' => $this->companies->current()->tradeName,
-            'name' => $this->roster->find($statement->employee_id)->name ?? '',
+            // Read as the person's own portal reads them: a profile still incomplete is named too.
+            'name' => $this->people->find($statement->employee_id)->name ?? '',
             'startedOn' => self::day($started),
             'years' => $period->years_of_service,
             'days' => $period->statutory_days + $period->extra_days,

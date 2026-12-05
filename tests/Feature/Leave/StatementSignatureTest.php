@@ -164,6 +164,18 @@ it('the person signs the statement at the tablet', function (): void {
         ->and($this->statement->acknowledged_at)->not->toBeNull();
 });
 
+it('a person whose profile is still incomplete is asked to sign, is counted, and signs under their name', function (): void {
+    $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
+
+    expect(statementSource()->pendingFor(Signer::person($this->ana->id)))->toHaveCount(1)
+        ->and(statementSource()->pendingCount())->toBe(1);
+
+    signStatementFromPhone($this->ana, $this->statement, statementPhone($this->ana))->assertOk();
+
+    expect(Signature::query()->sole()->text)->toBe(ANA_STATEMENT_TEXT)
+        ->and($this->statement->refresh()->acknowledged_at)->not->toBeNull();
+});
+
 it('the signed text stays the same after the balances move, and issuing the statement again asks for it again', function (): void {
     // Ana joined on 1 June 2020 and got her fifth year (20 days) on 1 June 2025; RH then corrects her start to 1 June 2019.
     $this->travelTo('2025-06-01 18:00:00');
