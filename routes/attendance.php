@@ -68,7 +68,9 @@ Route::post('admin/{tenant:slug}/attendance/offline-marks/verify', [OfflineMarkC
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/verify', [OfflineMarkController::class, 'verify'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.verify');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [OfflineMarkController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.reject');
 
-// RH authorizes, or not, days with overtime (criterio 2.10), one or several at once, with a reason; owner and hr.
+// «Horas extra» (criterio 2.10): owner, hr and viewer read the days by state (?tab=pending|decided&search=); owner and hr
+// authorize, or not, one or several at once, with a reason.
+Route::get('admin/{tenant:slug}/attendance/overtime', [OvertimeController::class, 'index'])->where('tenant', $notReserved)->name('tenant.attendance.overtime.index');
 Route::post('admin/{tenant:slug}/attendance/overtime/decisions', [OvertimeController::class, 'decide'])->where('tenant', $notReserved)->name('tenant.attendance.overtime.decide');
 
 // A person of the registro: their week day by day with how each mark was taken, their last eight weeks, their requests and

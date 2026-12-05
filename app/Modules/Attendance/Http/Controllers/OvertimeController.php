@@ -8,16 +8,27 @@ use App\Modules\Attendance\Actions\DecideOvertime;
 use App\Modules\Attendance\Enums\OvertimeVerdict;
 use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Http\Requests\DecideOvertimeRequest;
+use App\Modules\Attendance\Support\OvertimePages;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /**
- * RH authorizes, or not, days with overtime (criterio 2.10): one or the selected ones, with a reason. Owner and hr; a person
- * of another company is a 404. A day that changed since RH read it, or that is their own, is left and said apart.
+ * «Horas extra» (criterio 2.10): owner, hr and viewer read the days by state; owner and hr authorize, or not, one or the
+ * selected ones, with a reason. A person of another company is a 404. A day that changed since RH read it, or that is their own, is left and said apart.
  */
 final readonly class OvertimeController
 {
     public const string CHANGED = 'El día cambió, revísalo otra vez';
+
+    public function index(Request $request, OvertimePages $pages): Response
+    {
+        Gate::authorize('view-attendance');
+
+        return Inertia::render('attendance/overtime', $pages->index($request->string('tab')->toString(), $request->string('search')->trim()->toString()));
+    }
 
     public function decide(DecideOvertimeRequest $request, DecideOvertime $decide): RedirectResponse
     {
