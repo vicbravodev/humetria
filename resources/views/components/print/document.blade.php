@@ -56,6 +56,13 @@
             .close { break-inside: avoid; }
             .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40pt; margin-top: 44pt; text-align: center; font-size: 8pt; break-inside: avoid; }
             .sign div { border-top: 0.75pt solid #14211f; padding-top: 4pt; }
+            /* A phone opens the sheet too (the person's acta): the folio and the date go under the title instead of past the
+               screen's edge. Only on screen: the sheet prints as it always did. */
+            @media screen and (max-width: 640px) {
+                body { padding: 16px; }
+                header { flex-wrap: wrap; align-items: flex-start; }
+                .meta { text-align: left; }
+            }
             @media print {
                 body { padding: 0; }
                 main { max-width: none; }
