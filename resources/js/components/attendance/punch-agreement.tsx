@@ -91,9 +91,7 @@ export default function PunchAgreement({
                     steps={STEPS}
                     current={!traced || stroke !== null ? 2 : 1}
                 />
-                <AgreementCard
-                    body={agreement.body}
-                />
+                <AgreementCard body={agreement.body} />
                 <PunchAgreementTrace
                     traced={traced}
                     onTraced={setTraced}

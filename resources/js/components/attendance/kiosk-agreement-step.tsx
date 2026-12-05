@@ -39,9 +39,7 @@ export default function KioskAgreementStep({
                 tabIndex={0}
                 className="min-h-0 flex-1 overflow-y-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-                <AgreementCard
-                    body={agreement.body}
-                />
+                <AgreementCard body={agreement.body} />
             </section>
             <div className="sticky bottom-0 grid gap-3 border-t bg-background pt-4 pb-3 sm:grid-cols-2">
                 <Button
