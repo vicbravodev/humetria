@@ -16,6 +16,15 @@ use Tests\Support\FakeSignableSource;
 use Tests\Support\SoftAuthenticator;
 use Webauthn\PublicKeyCredential;
 
+/**
+ * A script that tells whether the signature pad keeps the 5:2 of the acta's box (so the stroke is never squashed), at least
+ * 120 px tall to sign with a finger and at most 600 px wide on a large screen.
+ */
+function padIsFiveByTwo(): string
+{
+    return "() => { const pad = document.querySelector('canvas[aria-label=\"Recuadro para trazar la firma\"]').getBoundingClientRect(); return Math.abs(pad.width / pad.height - 2.5) < 0.05 && pad.height >= 120 && pad.width <= 600; }";
+}
+
 /** The fake module's document, and Ana of Autopartes Demo, who enters her pages with a link; with a key linked when `$withKey`. */
 function signingInPortal(bool $withKey = true): array
 {
@@ -45,7 +54,8 @@ it('shows the person the document and the pad to sign it with their key', functi
         ->assertSee('Recibí la política de prevención')
         ->assertSee('Trace su firma')
         ->assertSee('Confirmar con su llave')
-        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript(padIsFiveByTwo(), true);
 
     $page->screenshot(fullPage: true, filename: $shot);
 })->with([
@@ -118,7 +128,8 @@ it('shows the document and the pad to sign it with the account key', function (b
         ->assertSee('Firmar documento')
         ->assertSee('Recibí la política de prevención')
         ->assertSee('Confirmar con mi llave')
-        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript(padIsFiveByTwo(), true);
 
     $page->screenshot(fullPage: true, filename: $shot);
 })->with([

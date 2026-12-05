@@ -26,8 +26,9 @@ export default function SignaturePad({
     }, [lines, box, onChange]);
 
     return (
-        <div className="flex flex-col gap-2">
-            <div className="relative h-56 rounded-xl border border-input bg-card">
+        // 5:2, the shape of the acta's box: the stroke keeps its shape. Capped so a large screen does not get a wall to sign on.
+        <div className="flex w-full max-w-[600px] flex-col gap-2">
+            <div className="relative aspect-[5/2] w-full rounded-xl border border-input bg-card">
                 <span
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-6 bottom-10 border-b border-dashed border-border"

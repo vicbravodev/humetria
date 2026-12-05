@@ -134,3 +134,43 @@ describe('isBlank', () => {
         expect(isBlank([line(1), line(2)])).toBe(false);
     });
 });
+
+describe('normalizeStroke on a pad of another shape', () => {
+    it('keeps the shape of a pad that is not 5:2: one scale for both axes, centred in the box', () => {
+        const square = [
+            [
+                { x: 0, y: 0 },
+                { x: 150, y: 100 },
+                { x: 300, y: 200 },
+            ],
+        ];
+        const wide = [
+            [
+                { x: 0, y: 0 },
+                { x: 400, y: 50 },
+                { x: 800, y: 100 },
+            ],
+        ];
+
+        // 300 × 200 px (3:2): the height bounds the scale (×2), the 600 wide drawing sits in the middle of the 1000.
+        expect(
+            normalizeStroke(square, { width: 300, height: 200 })?.strokes,
+        ).toEqual([
+            [
+                [200, 0],
+                [500, 200],
+                [800, 400],
+            ],
+        ]);
+        // 800 × 100 px (8:1): the width bounds the scale (×1.25), the 125 tall drawing sits in the middle of the 400.
+        expect(
+            normalizeStroke(wide, { width: 800, height: 100 })?.strokes,
+        ).toEqual([
+            [
+                [0, 138],
+                [500, 200],
+                [1000, 263],
+            ],
+        ]);
+    });
+});

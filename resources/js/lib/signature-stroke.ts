@@ -42,8 +42,9 @@ function fits(lines: Point[][]) {
 }
 
 /**
- * The lines drawn on a pad of `box` pixels, scaled to the 1000 × 400 box; null for anything the server would refuse (no
- * line, too many, a line too short or too long, a point out of the pad).
+ * The lines drawn on a pad of `box` pixels, scaled to the 1000 × 400 box with one scale for both axes (the pad is 5:2, but a
+ * pad of another shape keeps the signature's shape, centred, instead of squashing it); null for anything the server would
+ * refuse (no line, too many, a line too short or too long, a point out of the pad).
  */
 export function normalizeStroke(
     points: Point[][],
@@ -57,13 +58,20 @@ export function normalizeStroke(
         return null;
     }
 
+    const scale = Math.min(
+        STROKE_WIDTH / box.width,
+        STROKE_HEIGHT / box.height,
+    );
+    const left = (STROKE_WIDTH - box.width * scale) / 2;
+    const top = (STROKE_HEIGHT - box.height * scale) / 2;
+
     return {
         w: STROKE_WIDTH,
         h: STROKE_HEIGHT,
         strokes: points.map((line) =>
             line.map((point): [number, number] => [
-                Math.round((point.x * STROKE_WIDTH) / box.width),
-                Math.round((point.y * STROKE_HEIGHT) / box.height),
+                Math.round(left + point.x * scale),
+                Math.round(top + point.y * scale),
             ]),
         ),
     };
