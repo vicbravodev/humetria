@@ -194,3 +194,16 @@ it('keeps the stroke and the acta out of the props of the assessment page', func
 
     expect($props)->not->toContain('strokes')->not->toContain($acta->verification_code)->not->toContain('Nivel de riesgo: Medio');
 });
+
+it('counts only the drafts that can be signed now, never one still missing a datum or whose person left the position', function (): void {
+    $other = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    PositionAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $other->id, 'position_id' => $this->position->id]);
+    RiskAssessment::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $other->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id, 'other_aspects' => null]);
+    $moved = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    RiskAssessment::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $moved->id, 'position_id' => $this->position->id, 'work_center_id' => $this->center->id,
+        'scores' => $this->draft->scores, 'other_aspects' => 'Ninguno.', 'verified_on' => '2026-02-27',
+    ]);
+
+    expect(assessmentSource()->pendingCount())->toBe(1);
+});

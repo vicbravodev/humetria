@@ -72,9 +72,24 @@ final readonly class AssessmentSignableSource implements SignableSource
         return array_values(array_filter($drafts->map(fn (RiskAssessment $draft): ?SignableDocument => $this->document($draft, $userId))->all()));
     }
 
+    /** The drafts that can be signed now: one still missing a datum, or whose person left the position, waits for the Comisión, not for a signature. */
     public function pendingCount(): int
     {
-        return $this->companies->current()->stopped('seating') ? 0 : RiskAssessment::query()->where('status', AssessmentStatus::Draft)->count();
+        if ($this->companies->current()->stopped('seating')) {
+            return 0;
+        }
+
+        // ponytail: ready() reads the position, center and person of each draft (about five queries a draft); drafts are the
+        // Comisión's open work, dozens at most. Batch the readiness check if a company ever keeps hundreds of drafts.
+        return RiskAssessment::query()->where('status', AssessmentStatus::Draft)->get()->filter(function (RiskAssessment $draft): bool {
+            try {
+                $this->snapshot->ready($draft, null);
+
+                return true;
+            } catch (ValidationException) {
+                return false;
+            }
+        })->count();
     }
 
     public function ability(): string
