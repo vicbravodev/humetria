@@ -28,6 +28,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\OvertimeDayFactory;
 use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -227,6 +228,30 @@ it('lists the pending day of a person who left, and RH decides it (RF4)', functi
     $this->get(otPageUrl(['tab' => 'decided']))->assertInertia(fn (Assert $page) => $page
         ->where('counts', ['pending' => 0, 'decided' => 1])
         ->where('days.data.0.status', 'authorized'));
+});
+
+it('searches only among the people of the queue, whoever left included, narrowed with one bound array', function (): void {
+    otPageDay($this->ana);
+    $this->ana->update(['deactivated_at' => now(), 'terminated_on' => '2026-11-06']);
+    // Namesakes with no day in the queue: the roster is not asked for them, nor are they bound one parameter each.
+    EmployeeFactory::new()->count(3)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Ana Ruiz']);
+    $this->actingAs($this->hr);
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = ['sql' => $query->sql, 'bindings' => $query->bindings];
+    });
+
+    $this->get(otPageUrl(['search' => 'Ana']))->assertInertia(fn (Assert $page) => $page
+        ->where('days.total', 1)
+        ->where('days.data.0.employeeId', $this->ana->id));
+
+    $search = array_values(array_filter($queries, fn (array $query): bool => str_contains($query['sql'], 'from "employees"') && in_array('%Ana%', $query['bindings'], true)));
+    expect($search)->toHaveCount(1)
+        ->and($search[0]['bindings'])->toContain('{'.$this->ana->id.'}');
+    // With no internal cap and the pending tab, the only narrowing of the days by person is the search's.
+    foreach ($queries as $query) {
+        expect($query['sql'])->not->toContain('"employee_id" in (');
+    }
 });
 
 it('says a week whose overtime went past the internal cap of the base center, strictly past it', function (): void {

@@ -39,8 +39,9 @@ final readonly class OvertimePages
         $days = OvertimeRules::days();
         $pending = fn (): Builder => (clone $days)->where('status', OvertimeStatus::Pending->value);
         $decided = fn (): Builder => (clone $days)->where('status', '!=', OvertimeStatus::Pending->value);
-        $page = ($tab === 'pending' ? $pending()->orderBy('date') : $decided()->orderByDesc('date'))
-            ->when($search !== '', fn (Builder $query) => $query->whereIn('employee_id', $this->roster->matchingIds(new RosterQuery(search: $search))))
+        $shown = $tab === 'pending' ? $pending() : $decided();
+        $page = (clone $shown)->orderBy('date', $tab === 'pending' ? 'asc' : 'desc')
+            ->when($search !== '', fn (Builder $query) => $query->among('employee_id', $this->roster->matchingIds(new RosterQuery(employeeIds: self::people($shown), search: $search))))
             ->orderBy('employee_id')
             ->paginate(self::PER_PAGE)->appends(['tab' => $tab, 'search' => $search]);
         $rows = array_values($page->items());
@@ -53,6 +54,17 @@ final readonly class OvertimePages
             'canDecide' => Gate::allows('manage-attendance'),
             'days' => $page->through($this->rows($rows)),
         ];
+    }
+
+    /**
+     * The people with a day in the tab: the only ones the search asks the roster about, whoever left included. One query.
+     *
+     * @param  Builder<OvertimeDay>  $days
+     * @return list<string>
+     */
+    private static function people(Builder $days): array
+    {
+        return array_values((clone $days)->distinct()->get(['employee_id'])->map(fn (OvertimeDay $day): string => $day->employee_id)->all());
     }
 
     /**
