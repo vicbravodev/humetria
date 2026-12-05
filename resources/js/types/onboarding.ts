@@ -119,18 +119,20 @@ export type MyOnboardingProps = OnboardingFirstDay & {
     maritalStatuses: { value: string; label: string }[];
 };
 
-/** The person's contract in «Mi ingreso»: to read and acknowledge with their key once it has its ten fractions. */
+/** The person's contract in «Mi ingreso»: to read and sign its acknowledgement once it has its ten fractions. */
 export type MyContractSheet = {
     printable: boolean;
     /** «Por tiempo indeterminado»; null while RH has not said it. */
     kind: string | null;
     contract: ContractText;
     worker: string;
-    /** The SHA-256 of the text shown, sent back with the signature; null while it cannot be acknowledged. */
+    /** The SHA-256 of what the contract says; null while it cannot be acknowledged. */
     sha256: string | null;
     acknowledged: boolean;
-    optionsUrl: string;
-    acknowledgeUrl: string;
+    /** Where the acknowledgement is signed (read, draw, confirm with the key), while it is asked. */
+    signUrl: string | null;
+    /** The person's acta of the acknowledgement in force; null without one. */
+    actaUrl: string | null;
     /** Whether the person has a key in use: the acknowledgement takes one. */
     hasKey: boolean;
     /** Where the person creates their key. */

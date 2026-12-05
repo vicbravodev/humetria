@@ -9,6 +9,7 @@ use App\Modules\Onboarding\Enums\FileStatus;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingDocument;
 use App\Modules\Onboarding\Models\OnboardingFile;
+use Closure;
 
 /**
  * Where a file stands: in review while a document waits for RH, complete once every required document is accepted and the
@@ -23,17 +24,34 @@ final readonly class FileProgress
             return;
         }
 
-        $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->get(['status', 'required']);
-        $required = $documents->where('required', true);
-        $status = match (true) { // @pest-mutate-ignore: TrueToFalse
-            $documents->contains('status', DocumentStatus::Uploaded) => FileStatus::Review,
-            $required->isNotEmpty() && $required->every('status', DocumentStatus::Accepted) && $this->acknowledged($file) => FileStatus::Complete,
-            default => FileStatus::Collecting,
-        };
+        $status = $this->standing($file, fn (): bool => $this->acknowledged($file));
 
         if ($status !== $file->status) {
             $file->update(['status' => $status, 'completed_at' => $status === FileStatus::Complete ? now() : null]);
         }
+    }
+
+    /** Whether the acknowledgement of the contract is all the file still waits for: acknowledging it completes the file. */
+    public function onlyAcknowledgementLeft(OnboardingFile $file): bool
+    {
+        return $this->standing($file, fn (): bool => true) === FileStatus::Complete;
+    }
+
+    /**
+     * Where the file stands by its documents, and by its contract once they are all accepted.
+     *
+     * @param  Closure(): bool  $acknowledged
+     */
+    private function standing(OnboardingFile $file, Closure $acknowledged): FileStatus
+    {
+        $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->get(['status', 'required']);
+        $required = $documents->where('required', true);
+
+        return match (true) { // @pest-mutate-ignore: TrueToFalse
+            $documents->contains('status', DocumentStatus::Uploaded) => FileStatus::Review,
+            $required->isNotEmpty() && $required->every('status', DocumentStatus::Accepted) && $acknowledged() => FileStatus::Complete,
+            default => FileStatus::Collecting,
+        };
     }
 
     /** Whether the person acknowledged their contract and RH did not change its terms since. */

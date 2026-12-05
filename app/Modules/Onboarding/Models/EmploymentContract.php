@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The data of a file's art. 25 contract the person captures once hired: marital status, nationality and address (fr. I)
  * and their beneficiaries, all encrypted. Then what RH writes where the accepted offer says nothing (each null: what the
- * offer says), and the person's acknowledgement: the key that signed it, when, and the SHA-256 of the contract they read.
+ * offer says), and the person's acknowledgement: the acta they signed it with (or, before the actas, the key that signed it),
+ * when, and the SHA-256 and the text of the contract they read.
  *
  * @property string $id
  * @property string $tenant_id
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $pay_day
  * @property string|null $pay_place
  * @property string|null $acknowledged_credential_id
+ * @property string|null $acknowledged_signature_id
  * @property CarbonImmutable|null $acknowledged_at
  * @property string|null $acknowledged_sha256
  * @property array<string, mixed>|null $acknowledged_text
@@ -45,7 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Fillable(['tenant_id', 'onboarding_file_id', 'marital_status', 'nationality', 'address', 'beneficiaries', 'gender_confirmed', 'contract_type', 'ends_on', 'probation_days',
-    'management_or_specialist', 'services', 'schedule', 'salary_cents', 'salary_unit', 'pay_day', 'pay_place', 'acknowledged_credential_id', 'acknowledged_at', 'acknowledged_sha256', 'acknowledged_text', 'acknowledgement_outdated'])]
+    'management_or_specialist', 'services', 'schedule', 'salary_cents', 'salary_unit', 'pay_day', 'pay_place', 'acknowledged_credential_id', 'acknowledged_signature_id', 'acknowledged_at', 'acknowledged_sha256', 'acknowledged_text', 'acknowledgement_outdated'])]
 #[UseFactory(EmploymentContractFactory::class)]
 final class EmploymentContract extends Model
 {
