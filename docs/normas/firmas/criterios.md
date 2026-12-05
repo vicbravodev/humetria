@@ -21,16 +21,16 @@ Fuentes:
   101, 132 (fracc. XXXIV), 776 (fracc. VIII), 802, 804, 836-B y 836-D, **resumidos** con nuestras palabras; ninguna frase va
   entre comillas como si fuera la ley. **Cotejo (05-12-2026):** el PDF vigente no se pudo leer como texto, así que cada
   resumen se cotejó con el decreto oficial que dio su texto, leído en el DOF o en SIDOF:
-  - 132-XXXIV: decreto DOF 01-05-2026 (jornada), <https://sidof.segob.gob.mx/notas/docFuente/5786537>. Es el texto vigente:
-    la reforma del 14-05-2026 no lo cambió según el índice de reformas.
+  - 132-XXXIV: decreto DOF 01-05-2026 (jornada), <https://sidof.segob.gob.mx/notas/docFuente/5786537>.
   - 33 y 101: decreto DOF 01-05-2019 (justicia laboral), <https://dof.gob.mx/nota_detalle.php?codigo=5559130&fecha=01/05/2019>.
   - 776-VIII, 802 (segundo párrafo), 804 (fracc. IV y último párrafo), 836-B y 836-D: decreto DOF 30-11-2012,
     <https://dof.gob.mx/nota_detalle.php?codigo=5280815&fecha=30/11/2012>. El de 2019 añadió a 776 las fracciones IX y X
     (la VIII sigue igual) y reformó 836-D (fracciones I, IV y V y un párrafo), cuyo texto nuevo no se pudo leer.
 
   **Pendiente:** el cotejo con el texto vigente consolidado de los nueve artículos, por si una reforma posterior a esos
-  decretos los tocó; el texto de 836-D tras la reforma de 2019 (la de 2012 habla de la Junta; la de 2019 la cambió por el
-  Tribunal), y el primer párrafo de 802.
+  decretos los tocó (la del 14-05-2026 incluida); el texto de 836-D tras la reforma de 2019 (la de 2012 habla de la Junta;
+  la de 2019 reformó sus fracciones I, IV y V); el primer párrafo de 802, y la fracción I de 804 (qué documentos son: el
+  resumen «los contratos individuales» viene del diseño).
 - **[Jornada]** `docs/normas/jornada/criterios.md` (acuerdo de registro y confirmación de la semana).
 - **[Reclutamiento]** `docs/normas/reclutamiento/criterios.md`, C-16 (acuse del contrato).
 
