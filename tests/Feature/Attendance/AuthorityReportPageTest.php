@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\ReportController;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\ReportPages;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -421,6 +425,20 @@ describe('the page', function (): void {
         $this->actingAs($this->hr);
 
         $this->expectsDatabaseQueryCount(REPORT_PAGE_QUERIES);
+        $this->get(authorityReportUrl(['center' => $this->plant->id]))->assertOk();
+    })->with(['3 people' => [2], '40 people' => [39]]);
+
+    it('reads the rules of the people\'s base centers in a fixed number of queries, however many people (criterio 4.1)', function (int $more): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        foreach ([$this->ana, ...EmployeeFactory::new()->count($more)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id])] as $person) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+            pageDay($person, '2027-01-26 08:15', '2027-01-26 17:00');
+        }
+        $this->actingAs($this->hr);
+
+        // With start times each pass reads the policy and the centers' rows: two queries more for each of the two passes.
+        $this->expectsDatabaseQueryCount(REPORT_PAGE_QUERIES + 4);
         $this->get(authorityReportUrl(['center' => $this->plant->id]))->assertOk();
     })->with(['3 people' => [2], '40 people' => [39]]);
 });

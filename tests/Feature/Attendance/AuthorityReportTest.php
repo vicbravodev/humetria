@@ -6,12 +6,14 @@ use App\Models\User;
 use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -727,6 +729,28 @@ it('keeps the whole week of a person who marks in several centers in the base ce
         fn ($row) => $row->flags->toBe([]),
     )->and(authorityRows($tijuana, '2027-01-04', '2027-01-10'))->toBe([])
         ->and(authorityRows($this->office, '2027-01-04', '2027-01-10'))->toBe([]);
+});
+
+it('reads the lateness with the tolerance of each person\'s base center of today, also on a visit and in past weeks (criterio 4.1)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+    // Bob marked at the plant those weeks and works at the office today: the office's tolerance is his.
+    $bob = reportPerson($this->office, 'Bob Díaz');
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id]);
+    AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]);
+    reportDay($this->ana, '2027-01-05 09:15', '2027-01-05 17:15');
+    AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $this->office->id,
+        'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-06 09:15', 'America/Mexico_City')->utc(),
+    ]);
+    reportDay($bob, '2027-01-07 09:05', '2027-01-07 17:05', $this->plant);
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        fn ($row) => $row->personName->toBe('Ana López')->localDate->toBe('2027-01-05')->lateMinutes->toBe(0),
+        fn ($row) => $row->localDate->toBe('2027-01-06')->lateMinutes->toBe(0),
+        fn ($row) => $row->personName->toBe('Bob Díaz')->lateMinutes->toBe(5),
+    );
 });
 
 it('measures the lateness of a day started on a visit with the visited center\'s clock, and keeps its hours at the base center\'s (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {

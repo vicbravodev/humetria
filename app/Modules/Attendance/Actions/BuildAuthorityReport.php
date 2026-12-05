@@ -18,7 +18,7 @@ use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AgreementStatus;
-use App\Modules\Attendance\Support\CompanyPolicy;
+use App\Modules\Attendance\Support\BaseRules;
 use App\Modules\Attendance\Support\CorrectionHistory;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\HoursCalculator;
@@ -249,7 +249,9 @@ final readonly class BuildAuthorityReport
         // A day of slack each side: a night's end, or the end a void points to, may fall past the weeks.
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
-        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        $people = $this->roster->findMany($employeeIds);
+        // Each person's tolerance is their base center's of today, also on a visit and in past weeks (criterio 4.1).
+        $rules = $schedules->hasStartTimes() ? BaseRules::of(array_map(fn (RosterEntry $person): string => $person->workCenterId, $people)) : [];
         // A start on a visit is measured at the visited center's clock (criterio 2.6): their zones, only when there was a visit.
         $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_merge([], ...array_map(array_values(...), array_values($byPerson))))) : [];
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
@@ -257,7 +259,6 @@ final readonly class BuildAuthorityReport
             ->get(['employee_id', 'week_start', 'status', 'digest', 'badge_id'])
             ->keyBy(fn (WeeklyConfirmation $answer): string => $answer->employee_id.' '.$answer->week_start->toDateString());
         $away = $this->away($employeeIds, $weeks[0]->start(), $weeks[1]->end());
-        $people = $this->roster->findMany($employeeIds);
         $latest = self::latestOfOpen($byPerson);
         // The name of each center of the company, archived too, only when a mark of the chunk was a visit (criterio 6.1).
         $visited = array_any($byPerson, fn (array $days): bool => array_any($days, fn (array $marks): bool => array_any($marks, fn (AttendanceMark $mark): bool => $mark->visit_center_id !== null)));
@@ -271,6 +272,7 @@ final readonly class BuildAuthorityReport
                 continue;
             }
 
+            $tolerance = isset($rules[$id]) ? $rules[$id]->late_tolerance_minutes : 0;
             [$days, $voids] = self::withVoids($byPerson[$id] ?? [], $history->voidsOf($id));
             // A day away with no marks is a day of the report too: its week is read even with no mark in it.
             $days += array_fill_keys(array_keys($away[$id] ?? []), []);
