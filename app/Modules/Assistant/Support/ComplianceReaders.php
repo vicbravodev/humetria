@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Assistant\Support;
 
 use App\Modules\Assistant\Contracts\ComplianceReader;
+use App\Modules\Assistant\Contracts\ToldWhereItApplies;
 use App\Modules\Assistant\Data\AssistantScope;
 
 /** The norms Humi reports on, in the order it tells them. A new norm is added where this is built (AssistantServiceProvider). */
@@ -22,12 +23,12 @@ final readonly class ComplianceReaders
         return $this->modules[$reader::class] ?? null;
     }
 
-    /** Whether the person of the scope may be told the reader's area: only whoever sees it in the panel. */
+    /** Whether the person of the scope may be told the reader's area: only whoever sees it in the panel, and only where it applies. */
     public function tells(ComplianceReader $reader, AssistantScope $scope): bool
     {
         $permission = $this->requires[$reader::class] ?? null;
 
-        return $permission === null || $scope->canSee($permission);
+        return ($permission === null || $scope->canSee($permission)) && (! $reader instanceof ToldWhereItApplies || $reader->appliesTo($scope));
     }
 
     /**
