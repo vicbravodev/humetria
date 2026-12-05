@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Factories\Signatures;
 
+use App\Modules\Signatures\Data\Stroke;
 use App\Modules\Signatures\Enums\SignatureMethod;
 use App\Modules\Signatures\Models\Signature;
+use App\Modules\Signatures\Support\Manifest;
 use Database\Factories\Tenancy\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -24,9 +26,8 @@ final class SignatureFactory extends Factory
      */
     public function definition(): array
     {
-        $stroke = ['w' => 1000, 'h' => 400, 'strokes' => [[[0, 0], [10, 10]]]];
-
         return [
+            'id' => Str::uuid()->toString(),
             'tenant_id' => TenantFactory::new(),
             'signer_employee_id' => Str::uuid()->toString(),
             'signer_user_id' => null,
@@ -35,10 +36,10 @@ final class SignatureFactory extends Factory
             'reference' => Str::uuid()->toString(),
             'title' => 'Política de prevención de riesgos psicosociales',
             'text' => 'Recibí la política de prevención de riesgos psicosociales.',
+            'text_sha256' => fn (array $attributes): string => Manifest::textSha256(self::string($attributes['text'])),
             'file_sha256' => null,
-            'stroke' => $stroke,
-            'stroke_sha256' => hash('sha256', json_encode($stroke, JSON_THROW_ON_ERROR)),
-            'manifest_sha256' => hash('sha256', Str::random(32)),
+            'stroke' => ['w' => 1000, 'h' => 400, 'strokes' => [[[0, 0], [10, 10]]]],
+            'stroke_sha256' => fn (array $attributes): ?string => Stroke::fromInput($attributes['stroke'])?->sha256(),
             'method' => SignatureMethod::WorkerKey,
             'key_credential_id' => Str::random(22),
             'key_public_key' => base64_encode(Str::random(77)),
@@ -47,7 +48,22 @@ final class SignatureFactory extends Factory
             'badge_id' => null,
             'verification_code' => Str::upper(Str::random(12)),
             'signed_at' => now(),
+            // Last: the manifest of everything above, as the module computes it, so a stored acta verifies.
+            'manifest_sha256' => self::manifestOf(...),
         ];
+    }
+
+    /**
+     * @param  array<model-property<Signature>, mixed>  $attributes
+     */
+    private static function manifestOf(array $attributes): string
+    {
+        return Manifest::ofSignature((new Signature)->forceFill($attributes));
+    }
+
+    private static function string(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
     }
 
     /** Signed by an account (of the Comisión, say) with its passkey. */

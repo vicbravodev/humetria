@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The actas of signed documents (module Signatures). Evidence: insert-only, with no updated_at and no IP address; only the
- * demo company's rows may be deleted, to reset it. Exactly one signer (a person or an account); a badge acta keeps its
+ * demo company's rows may be deleted, to reset it. The text is encrypted, and its hash (as the manifest takes it) is kept
+ * beside it, so the manifest is rebuilt without decrypting. Exactly one signer (a person or an account); a badge acta keeps its
  * badge and no key answer, a key acta keeps the key's answer and a copy of its public key.
  */
 return new class extends Migration
@@ -27,6 +28,7 @@ return new class extends Migration
             $table->string('reference', 80);
             $table->string('title', 200);
             $table->text('text');
+            $table->char('text_sha256', 64);
             $table->char('file_sha256', 64)->nullable();
             $table->jsonb('stroke')->nullable();
             $table->char('stroke_sha256', 64)->nullable();
@@ -45,12 +47,13 @@ return new class extends Migration
 
         $methods = implode(', ', array_map(fn (SignatureMethod $method): string => "'{$method->value}'", SignatureMethod::cases()));
         DB::statement('ALTER TABLE signatures ADD CONSTRAINT signatures_one_signer CHECK ((signer_employee_id IS NULL) <> (signer_user_id IS NULL))');
+        DB::statement('ALTER TABLE signatures ADD CONSTRAINT signatures_stroke_has_hash CHECK ((stroke IS NULL) = (stroke_sha256 IS NULL))');
         DB::statement("ALTER TABLE signatures ADD CONSTRAINT signatures_method_known CHECK (method IN ({$methods}))");
         DB::statement(<<<'SQL'
             ALTER TABLE signatures ADD CONSTRAINT signatures_evidence_matches_method CHECK (
                 CASE WHEN method = 'badge'
                     THEN badge_id IS NOT NULL AND assertion IS NULL
-                    ELSE badge_id IS NULL AND assertion IS NOT NULL AND key_public_key IS NOT NULL
+                    ELSE badge_id IS NULL AND assertion IS NOT NULL AND key_public_key IS NOT NULL AND key_credential_id IS NOT NULL
                 END
             )
         SQL);
