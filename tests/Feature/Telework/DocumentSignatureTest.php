@@ -274,3 +274,62 @@ it('refuses to record an acta once the acknowledgement can no longer take it, an
     expect(documentSource()->signed($found, Signer::person($this->ana->id), '00000000-0000-4000-8000-000000000001'))->toBeFalse()
         ->and(Acknowledgement::query()->where('document_id', $document->id)->where('employee_id', $this->ana->id)->first()?->only(['acknowledged_at', 'ip', 'signature_id']))->toEqual($before);
 })->with(['confirmed', 'superseded', 'no longer asked']);
+
+/** An active teleworker of the center named `$name`. */
+function documentTeleworker(string $name): App\Modules\Organization\Models\Employee
+{
+    $person = EmployeeFactory::new()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->center->id, 'name' => $name]);
+    TeleworkerFactory::new()->active()->create(['tenant_id' => test()->tenant->id, 'employee_id' => $person->id, 'work_center_id' => test()->center->id]);
+
+    return $person;
+}
+
+it('shows RH how each one confirmed: an acta by its level and folio, with the link to print it', function (): void {
+    TeleworkerFactory::new()->active()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->center->id]);
+    $bea = documentTeleworker('Bea Soto');
+    $cleo = documentTeleworker('Cleo Paz');
+    $cora = seatedDocumentReader();
+    $document = teleworkPdf(DocumentKind::RiskInformation);
+    PortalSigning::sign($this->ana, asPerson($this->ana->id), 'telework.document', $document->id, PortalSigning::phone($this->ana))->assertOk();
+    PanelSigning::sign($cora, 'acme', 'telework.document', $document->id)->assertOk();
+    resolve(Acknowledge::class)->byEmployee($bea->id, $document->id, null);
+    resolve(App\Modules\Telework\Actions\RecordManualAcknowledgements::class)->handle($document->id, [$cleo->id], CarbonImmutable::parse('2026-05-04'), 'Hoja', $this->hr->id);
+    $anaActa = Signature::query()->where('signer_employee_id', $this->ana->id)->sole();
+    $coraActa = Signature::query()->where('signer_user_id', $cora->id)->sole();
+
+    $this->actingAs($this->hr)->get(route('tenant.telework.documents.acknowledgements.index', ['acme', $document->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('people.data.0.name', 'Ana Ruiz')
+        ->where('people.data.0.channelLabel', 'Firmado con su llave · folio '.SignatureFolio::of($anaActa))
+        ->where('people.data.0.actaUrl', route('tenant.signatures.print', ['acme', $anaActa->id]))
+        ->where('people.data.1.channelLabel', 'Portal')
+        ->where('people.data.1.actaUrl', null)
+        ->where('people.data.2.channelLabel', 'En papel')
+        ->where('people.data.2.actaUrl', null)
+        ->where('committee.0.channelLabel', 'Firmado con su llave · folio '.SignatureFolio::of($coraActa))
+        ->where('committee.0.actaUrl', route('tenant.signatures.print', ['acme', $coraActa->id])));
+    $this->get(route('tenant.signatures.print', ['acme', $anaActa->id]))->assertOk();
+    $this->actingAs($cora)->get(route('tenant.signatures.print', ['acme', $anaActa->id]))->assertOk();
+});
+
+it('reads every acta of the acknowledgements page at once, however many were signed', function (): void {
+    $queries = function (TeleworkDocument $document): int {
+        $count = 0;
+        Illuminate\Support\Facades\DB::listen(function () use (&$count): void {
+            $count++;
+        });
+        $this->actingAs($this->hr)->get(route('tenant.telework.documents.acknowledgements.index', ['acme', $document->id]))->assertOk();
+
+        return $count;
+    };
+    $bea = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    $cleo = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+    $document = teleworkPdf();
+    PortalSigning::sign($this->ana, asPerson($this->ana->id), 'telework.document', $document->id, PortalSigning::phone($this->ana))->assertOk();
+    $queries($document); // the first visit also warms what every request after it reuses
+    $once = $queries($document);
+    foreach ([$bea, $cleo] as $person) {
+        PortalSigning::sign($person, asPerson($person->id), 'telework.document', $document->id, PortalSigning::phone($person))->assertOk();
+    }
+
+    expect($queries($document))->toBe($once);
+});

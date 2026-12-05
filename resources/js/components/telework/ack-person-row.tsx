@@ -1,3 +1,4 @@
+import ActaLink from '@/components/telework/acta-link';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -41,11 +42,14 @@ export default function AckPersonRow({
                     {person.jobTitle}
                 </span>
             </Label>
-            <Badge variant={done ? 'success' : 'warning'}>
-                {done
-                    ? `${person.channelLabel ?? 'Confirmó'} · ${describeDate(person.acknowledgedOn ?? '') ?? ''}`
-                    : 'Pendiente'}
-            </Badge>
+            <div className="flex flex-col items-end gap-1">
+                <Badge variant={done ? 'success' : 'warning'}>
+                    {done
+                        ? `${person.channelLabel ?? 'Confirmó'} · ${describeDate(person.acknowledgedOn ?? '') ?? ''}`
+                        : 'Pendiente'}
+                </Badge>
+                <ActaLink url={person.actaUrl} />
+            </div>
         </li>
     );
 }

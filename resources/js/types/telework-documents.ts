@@ -39,8 +39,10 @@ export type AckPerson = {
     name: string;
     jobTitle: string;
     status: AckStatus;
-    /** How it was confirmed ("Portal", "En papel", "Panel"); null while pending. */
+    /** How it was confirmed: an acta's level and folio, or the channel ("Portal", "En papel", "Panel"); null while pending. */
     channelLabel: string | null;
+    /** Where to print the acta of a signed confirmation; null without one. */
+    actaUrl: string | null;
     /** Y-m-d in the company's time zone. */
     acknowledgedOn: string | null;
 };
@@ -49,6 +51,9 @@ export type AckCommitteeMember = {
     name: string;
     status: AckStatus;
     acknowledgedOn: string | null;
+    /** As in AckPerson. */
+    channelLabel: string | null;
+    actaUrl: string | null;
 };
 
 /** "Every pending person the search found", chosen without listing them: the server resolves it. */

@@ -465,8 +465,8 @@ it('lists the Comisión members expected for the risk information by name, with 
     resolve(Acknowledge::class)->inPanel($ana->id, $document->id, null);
     $this->actingAs($this->hr);
     $url = fn (array $query = []) => route('tenant.telework.documents.acknowledgements.index', [$this->tenant, $document->id, ...$query]);
-    $anaRow = ['name' => 'Ana Comisión', 'status' => 'acknowledged', 'acknowledgedOn' => '2026-05-10'];
-    $zoeRow = ['name' => 'Zoe Lara', 'status' => 'pending', 'acknowledgedOn' => null];
+    $anaRow = ['name' => 'Ana Comisión', 'status' => 'acknowledged', 'acknowledgedOn' => '2026-05-10', 'channelLabel' => 'Panel', 'actaUrl' => null];
+    $zoeRow = ['name' => 'Zoe Lara', 'status' => 'pending', 'acknowledgedOn' => null, 'channelLabel' => null, 'actaUrl' => null];
 
     $this->get($url())->assertInertia(fn (Assert $page) => $page->where('committee', [$anaRow, $zoeRow]));
     $this->get($url(['status' => 'pending']))->assertInertia(fn (Assert $page) => $page->where('committee', [$zoeRow]));
@@ -487,8 +487,8 @@ it('sends the document and each person in full', function (): void {
         ->where('document', ['id' => $document->id, 'title' => 'Política de Teletrabajo · versión 1', 'workCenter' => 'Planta Norte', 'publishedOn' => '2026-05-10'])
         ->where('today', '2026-05-10')
         ->where('people.data', [
-            ['id' => $ana->id, 'employeeId' => $ana->id, 'name' => 'Ana Ruiz', 'jobTitle' => 'Analista', 'status' => 'acknowledged', 'channel' => 'portal', 'channelLabel' => AckChannel::Portal->label(), 'acknowledgedOn' => '2026-05-10'],
-            ['id' => $beto->id, 'employeeId' => $beto->id, 'name' => 'Beto Soto', 'jobTitle' => 'Diseñador', 'status' => 'pending', 'channel' => null, 'channelLabel' => null, 'acknowledgedOn' => null],
+            ['id' => $ana->id, 'employeeId' => $ana->id, 'name' => 'Ana Ruiz', 'jobTitle' => 'Analista', 'status' => 'acknowledged', 'channel' => 'portal', 'channelLabel' => AckChannel::Portal->label(), 'actaUrl' => null, 'acknowledgedOn' => '2026-05-10'],
+            ['id' => $beto->id, 'employeeId' => $beto->id, 'name' => 'Beto Soto', 'jobTitle' => 'Diseñador', 'status' => 'pending', 'channel' => null, 'channelLabel' => null, 'actaUrl' => null, 'acknowledgedOn' => null],
         ]));
 });
 

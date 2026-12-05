@@ -1,3 +1,4 @@
+import ActaLink from '@/components/telework/acta-link';
 import { Badge } from '@/components/ui/badge';
 import { describeDate } from '@/lib/calendar-date';
 import type { AckCommitteeMember } from '@/types';
@@ -24,17 +25,20 @@ export default function AckCommittee({
                         className="flex items-center justify-between gap-3 px-4 py-3"
                     >
                         <span className="font-medium">{member.name}</span>
-                        <Badge
-                            variant={
-                                member.status === 'acknowledged'
-                                    ? 'success'
-                                    : 'warning'
-                            }
-                        >
-                            {member.status === 'acknowledged'
-                                ? `Confirmó · ${describeDate(member.acknowledgedOn ?? '') ?? ''}`
-                                : 'Pendiente'}
-                        </Badge>
+                        <div className="flex flex-col items-end gap-1">
+                            <Badge
+                                variant={
+                                    member.status === 'acknowledged'
+                                        ? 'success'
+                                        : 'warning'
+                                }
+                            >
+                                {member.status === 'acknowledged'
+                                    ? `${member.channelLabel ?? 'Confirmó'} · ${describeDate(member.acknowledgedOn ?? '') ?? ''}`
+                                    : 'Pendiente'}
+                            </Badge>
+                            <ActaLink url={member.actaUrl} />
+                        </div>
                     </li>
                 ))}
             </ul>
