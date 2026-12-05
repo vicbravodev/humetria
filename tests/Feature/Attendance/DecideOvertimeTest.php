@@ -13,6 +13,9 @@ use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Enums\OvertimeVerdict;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Events\OvertimeNotAuthorized;
+use App\Modules\Attendance\Exceptions\OwnRecordRefused;
+use App\Modules\Attendance\Http\Controllers\OvertimeController;
+use App\Modules\Attendance\Http\Requests\DecideOvertimeRequest;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
@@ -30,13 +33,14 @@ use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Testing\TestResponse;
 
 /*
  * RH decides a person's days with overtime (criterio 2.10): authorized or not, the whole day, with a reason. Each day is
  * counted again live under the lock of the person's marks: a day whose minutes changed since RH read them is not decided
  * («El día cambió, revísalo otra vez») and its row is brought up to date. Never one's own (OwnRecord).
  */
-mutates(DecideOvertime::class);
+mutates(DecideOvertime::class, OvertimeController::class, DecideOvertimeRequest::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the week of 2 November is over.
@@ -82,6 +86,14 @@ function decide(array $days, OvertimeVerdict $verdict = OvertimeVerdict::Authori
 function decideDay(Employee $person, string $date = '2026-11-02', int $minutes = 60): array
 {
     return ['employee_id' => $person->id, 'date' => $date, 'minutes' => $minutes];
+}
+
+/** RH posts a decision from the panel: authorized, with a reason, unless `$body` says otherwise. */
+function decidePost(User $by, array $body): TestResponse
+{
+    return test()->actingAs($by)->post(route('tenant.attendance.overtime.decide', 'acme'), [
+        'decision' => 'authorized', 'reason' => 'Lo pidió el supervisor.', ...$body,
+    ]);
 }
 
 describe('deciding', function (): void {
@@ -251,4 +263,102 @@ describe('the event of a day not authorized', function (): void {
 
         Event::assertNotDispatched(OvertimeNotAuthorized::class);
     });
+});
+
+describe('from the panel', function (): void {
+    beforeEach(fn () => $this->from(route('tenant.attendance.index', 'acme')));
+
+    it('authorizes the days and says how many', function (): void {
+        decideWorked($this->ana, '2026-11-02');
+        decideWorked($this->ana, '2026-11-03');
+
+        decidePost($this->hr, ['days' => [decideDay($this->ana), decideDay($this->ana, '2026-11-03')]])
+            ->assertRedirect(route('tenant.attendance.index', 'acme'))
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Autorizaste 2 días de horas extra.']);
+
+        expect(OvertimeDay::query()->where('status', OvertimeStatus::Authorized)->count())->toBe(2);
+    });
+
+    it('marks a day not authorized and says so', function (): void {
+        decideWorked($this->ana, '2026-11-02');
+
+        decidePost($this->hr, ['days' => [decideDay($this->ana)], 'decision' => 'not_authorized'])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Marcaste 1 día de horas extra como no autorizado.']);
+
+        expect(OvertimeDay::query()->sole()->status)->toBe(OvertimeStatus::NotAuthorized);
+    });
+
+    it('answers «El día cambió, revísalo otra vez» for one day that changed', function (): void {
+        decideWorked($this->ana, '2026-11-02');
+
+        decidePost($this->hr, ['days' => [decideDay($this->ana, minutes: 30)]])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'El día cambió, revísalo otra vez']);
+    });
+
+    it('refuses one\'s own day with the message of separation of duties', function (): void {
+        $self = decidePerson($this->plant, $this->hr->email);
+        decideWorked($self, '2026-11-02');
+
+        decidePost($this->hr, ['days' => [decideDay($self)]])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => OwnRecordRefused::MESSAGE]);
+    });
+
+    it('says apart the days that are one\'s own and those that changed in a block (RF3)', function (): void {
+        $self = decidePerson($this->plant, $this->hr->email);
+        decideWorked($self, '2026-11-02');
+        decideWorked($this->ana, '2026-11-02');
+        decideWorked($this->ana, '2026-11-03', '19:00');
+
+        decidePost($this->hr, ['days' => [decideDay($self), decideDay($this->ana), decideDay($this->ana, '2026-11-03')]])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Autorizaste 1 día de horas extra. 1 cambió desde que abriste la lista: revísalo otra vez. 1 es tuyo: lo decide otra persona de Recursos Humanos o el dueño.']);
+    });
+
+    it('says only what was left when nothing of a block was decided', function (): void {
+        $self = decidePerson($this->plant, $this->hr->email);
+        decideWorked($self, '2026-11-02');
+
+        decidePost($this->hr, ['days' => [decideDay($self), decideDay($this->ana), decideDay($this->ana, '2026-11-03')]])
+            ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => '2 cambiaron desde que abriste la lista: revísalos otra vez. 1 es tuyo: lo decide otra persona de Recursos Humanos o el dueño.']);
+    });
+
+    it('is a 404 for a person of another company', function (): void {
+        $other = Tenant::factory()->create();
+        $stranger = EmployeeFactory::new()->create(['tenant_id' => $other->id, 'work_center_id' => WorkCenter::factory()->for($other)->create()->id]);
+
+        decidePost($this->hr, ['days' => [decideDay($stranger)]])->assertNotFound();
+    });
+
+    it('is a 403 for a viewer', function (): void {
+        decideWorked($this->ana, '2026-11-02');
+
+        decidePost(memberOf($this->tenant, TenantRole::Viewer), ['days' => [decideDay($this->ana)]])->assertForbidden();
+
+        expect(OvertimeDecision::query()->count())->toBe(0);
+    });
+
+    it('refuses what is not a decision', function (array $body, string $field): void {
+        decidePost($this->hr, ['days' => [decideDay($this->ana)], ...$body])->assertSessionHasErrors($field);
+
+        expect(OvertimeDecision::query()->count())->toBe(0);
+    })->with([
+        'no reason' => [['reason' => ''], 'reason'],
+        'a reason too short' => [['reason' => 'ab'], 'reason'],
+        'a reason too long' => [['reason' => str_repeat('a', 501)], 'reason'],
+        'no decision' => [['decision' => 'maybe'], 'decision'],
+        'no days' => [['days' => []], 'days'],
+        'a date that is not one' => [['days' => [['employee_id' => '00000000-0000-4000-8000-000000000000', 'date' => '2026-11-31', 'minutes' => 60]]], 'days.0.date'],
+        'no minutes' => [['days' => [['employee_id' => '00000000-0000-4000-8000-000000000000', 'date' => '2026-11-02', 'minutes' => 0]]], 'days.0.minutes'],
+    ]);
+
+    it('refuses the same day of a person twice', function (): void {
+        decidePost($this->hr, ['days' => [decideDay($this->ana), decideDay($this->ana), decideDay($this->ana, '2026-11-03')]])->assertSessionHasErrors('days');
+    });
+
+    it('takes fifty days at once, not fifty-one', function (int $count, bool $taken): void {
+        $days = array_map(fn (int $day): array => decideDay($this->ana, CarbonImmutable::parse('2026-01-01')->addDays($day)->toDateString()), range(1, $count));
+
+        $response = decidePost($this->hr, ['days' => $days]);
+
+        $taken ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('days');
+    })->with(['fifty' => [50, true], 'fifty-one' => [51, false]]);
 });

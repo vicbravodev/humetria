@@ -15,6 +15,7 @@ use App\Modules\Attendance\Http\Controllers\MarkAdditionController;
 use App\Modules\Attendance\Http\Controllers\MarkCorrectionController;
 use App\Modules\Attendance\Http\Controllers\MarkLocationController;
 use App\Modules\Attendance\Http\Controllers\OfflineMarkController;
+use App\Modules\Attendance\Http\Controllers\OvertimeController;
 use App\Modules\Attendance\Http\Controllers\PersonCentersController;
 use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Controllers\PlaceController;
@@ -66,6 +67,9 @@ Route::post('admin/{tenant:slug}/attendance/corrections/resolve', [CorrectionCon
 Route::post('admin/{tenant:slug}/attendance/offline-marks/verify', [OfflineMarkController::class, 'verifyMany'])->where('tenant', $notReserved)->name('tenant.attendance.offline.verify-many');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/verify', [OfflineMarkController::class, 'verify'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.verify');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [OfflineMarkController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.reject');
+
+// RH authorizes, or not, days with overtime (criterio 2.10), one or several at once, with a reason; owner and hr.
+Route::post('admin/{tenant:slug}/attendance/overtime/decisions', [OvertimeController::class, 'decide'])->where('tenant', $notReserved)->name('tenant.attendance.overtime.decide');
 
 // A person of the registro: their week day by day with how each mark was taken, their last eight weeks, their requests and
 // their schedule against what they do. Owner, hr and viewer read it; the zone and the meters, only who manages it.
