@@ -1,5 +1,5 @@
 import PortalConfirm from '@/components/disclosure/portal-confirm';
-import PortalSignLink from '@/components/disclosure/portal-sign-link';
+import PortalSignLink from '@/components/humetria/portal-sign-link';
 
 /**
  * What the person does with a pending policy, stuck to the foot: with a key, sign it; without one, confirm without a

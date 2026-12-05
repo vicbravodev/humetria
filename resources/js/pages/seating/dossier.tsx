@@ -20,6 +20,7 @@ export default function SeatingDossier({
     header,
     rows,
     levels,
+    signatures,
     documents,
     links,
     fineNote,
@@ -29,6 +30,7 @@ export default function SeatingDossier({
     header: SeatingDossierHeader;
     rows: SeatingDossierRow[];
     levels: { low: number; medium: number; high: number };
+    signatures: string | null;
     documents: SeatingDossierDocument[];
     links: DossierLink[];
     fineNote: string;
@@ -62,6 +64,7 @@ export default function SeatingDossier({
                 <DossierExtras
                     workCenterId={workCenterId}
                     levels={levels}
+                    signatures={signatures}
                     documents={documents}
                     links={links}
                     fineNote={fineNote}
