@@ -7,7 +7,8 @@ namespace App\Modules\Leave\Support;
 use App\Modules\Leave\Actions\AcknowledgeStatement;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveStatement;
-use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Contracts\Newcomers;
+use App\Modules\Organization\Data\NewcomerEntry;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
@@ -24,7 +25,7 @@ final readonly class StatementSignableSource implements SignableSource
 {
     public const string KIND = 'leave.statement';
 
-    public function __construct(private StatementSheet $sheet, private Roster $roster, private Companies $companies, private AcknowledgeStatement $acknowledge) {}
+    public function __construct(private StatementSheet $sheet, private Newcomers $people, private Companies $companies, private AcknowledgeStatement $acknowledge) {}
 
     public function kinds(): array
     {
@@ -79,9 +80,9 @@ final readonly class StatementSignableSource implements SignableSource
         }
 
         $waiting = array_values(LeaveStatement::query()->whereNull('acknowledged_at')->get(['employee_id'])->map(fn (LeaveStatement $statement): string => $statement->employee_id)->all());
-        $active = $this->roster->activeAmong(array_values(array_unique($waiting)));
+        $active = array_filter($this->people->findMany(array_values(array_unique($waiting))), fn (NewcomerEntry $person): bool => $person->active);
 
-        return count(array_filter($waiting, fn (string $person): bool => in_array($person, $active, true)));
+        return count(array_filter($waiting, fn (string $person): bool => isset($active[$person])));
     }
 
     public function ability(): string
@@ -98,12 +99,15 @@ final readonly class StatementSignableSource implements SignableSource
         return $kind === self::KIND && preg_match(Signer::UUID, $reference) === 1 && LeaveStatement::query()->whereKey($reference)->exists();
     }
 
-    /** The statement as a document, while its person is active and the company uses Vacaciones. */
+    /**
+     * The statement as a document, while its person is active and the company uses Vacaciones. The person is read as their own
+     * portal reads them: a profile still incomplete (no area, job or center) has the law too, and signs.
+     */
     private function document(LeaveStatement $statement): ?SignableDocument
     {
         $company = $this->companies->current();
 
-        if ($company->stopped('vacations') || $this->roster->find($statement->employee_id)?->active !== true) {
+        if ($company->stopped('vacations') || $this->people->find($statement->employee_id)?->active !== true) {
             return null;
         }
 
