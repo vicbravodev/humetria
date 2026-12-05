@@ -21,6 +21,9 @@ use App\Modules\Attendance\Listeners\DropBaseFromVisits;
 use App\Modules\Attendance\Listeners\ReopenOnAbsence;
 use App\Modules\Attendance\Listeners\ReopenOnCorrection;
 use App\Modules\Attendance\Listeners\ReopenOnOfflineMark;
+use App\Modules\Attendance\Listeners\SyncOnCorrection;
+use App\Modules\Attendance\Listeners\SyncOnMove;
+use App\Modules\Attendance\Listeners\SyncOnOfflineMark;
 use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
 use App\Modules\Attendance\Support\AttendancePendingWork;
@@ -62,12 +65,15 @@ final class AttendanceServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(MarkCorrected::class, ReopenOnCorrection::class);
+        Event::listen(MarkCorrected::class, SyncOnCorrection::class);
         Event::listen(OfflineMarkAccepted::class, ReopenOnOfflineMark::class);
+        Event::listen(OfflineMarkAccepted::class, SyncOnOfflineMark::class);
         Event::listen(WeekDisputed::class, AlertDispute::class);
         Event::listen(AbsenceChanged::class, ReopenOnAbsence::class);
         Event::listen(CorrectionResolved::class, TellCorrectionAnswer::class);
         Event::listen(DayClosed::class, WarnMissingExit::class);
         Event::listen(EmployeeMoved::class, DropBaseFromVisits::class);
+        Event::listen(EmployeeMoved::class, SyncOnMove::class);
         Event::listen(BadgeLocked::class, AuditBadgeLock::class);
 
         // A screen asks for a code about twice a minute: per address, so a center with several screens behind one router fits,

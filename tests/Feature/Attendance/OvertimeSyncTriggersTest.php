@@ -2,13 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use App\Modules\Attendance\Actions\CorrectMark;
 use App\Modules\Attendance\Actions\DispatchOvertimeSync;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Events\OfflineMarkAccepted;
 use App\Modules\Attendance\Jobs\SyncOvertime;
+use App\Modules\Attendance\Listeners\SyncOnCorrection;
+use App\Modules\Attendance\Listeners\SyncOnMove;
+use App\Modules\Attendance\Listeners\SyncOnOfflineMark;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\OvertimeDay;
+use App\Modules\Organization\Events\EmployeeMoved;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
@@ -22,7 +29,7 @@ use Illuminate\Support\Facades\Queue;
  * when the authorization is turned on, the last five weeks every night, and a person's own weeks when their marks, their
  * schedule or their center change. Never while nobody has to authorize.
  */
-mutates(SyncOvertime::class, DispatchOvertimeSync::class);
+mutates(SyncOvertime::class, DispatchOvertimeSync::class, SyncOnCorrection::class, SyncOnOfflineMark::class, SyncOnMove::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
@@ -157,4 +164,69 @@ it('every night queues the last five weeks of each company with Asistencia where
 
     Queue::assertPushed(SyncOvertime::class, 1);
     Queue::assertPushed(SyncOvertime::class, fn (SyncOvertime $job): bool => $job->tenantId === $this->tenant->id && $job->employeeIds === null && $job->from === '2026-10-07');
+});
+
+/** RH corrects `$mark` to a local time of Mexico City, or voids it with null. */
+function syncCorrect(AttendanceMark $mark, ?string $local): void
+{
+    resolve(CorrectMark::class)->handle($mark->id, $local === null ? null : CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'Se equivocó de botón', User::factory()->create()->id);
+}
+
+/** Whether exactly one sync of `$person` was queued, from `$from`. */
+function syncQueuedFor(Employee $person, ?string $from): void
+{
+    Queue::assertPushed(SyncOvertime::class, 1);
+    Queue::assertPushed(SyncOvertime::class, fn (SyncOvertime $job): bool => $job->tenantId === $person->tenant_id && $job->employeeIds === [$person->id] && $job->from === $from);
+}
+
+it('syncs a corrected day as soon as the correction is committed', function (): void {
+    syncPolicy($this->tenant, true);
+    syncMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+    $end = syncMark($this->ana, MarkType::End, '2026-11-04 18:00');
+    SyncOvertime::dispatch($this->tenant->id);
+    expect(syncedDates($this->ana))->toBe(['2026-11-04']);
+
+    syncCorrect($end, '2026-11-04 17:00');
+
+    expect(syncedDates($this->ana))->toBe([]);
+});
+
+it('syncs a correction from seven days before the older of its two times', function (): void {
+    syncPolicy($this->tenant, true);
+    $start = syncMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+    Queue::fake();
+
+    syncCorrect($start, '2026-11-02 09:00');
+
+    syncQueuedFor($this->ana, '2026-10-26');
+});
+
+it('syncs a mark voided from seven days before the time it had', function (): void {
+    syncPolicy($this->tenant, true);
+    $start = syncMark($this->ana, MarkType::Start, '2026-11-04 09:00');
+    Queue::fake();
+
+    syncCorrect($start, null);
+
+    syncQueuedFor($this->ana, '2026-10-28');
+});
+
+it('syncs a mark made without a connection from seven days before it, once accepted', function (): void {
+    syncPolicy($this->tenant, true);
+    $mark = syncMark($this->ana, MarkType::End, '2026-11-06 17:00');
+    Queue::fake();
+
+    event(new OfflineMarkAccepted($mark->id, $this->ana->id, $mark->id));
+
+    syncQueuedFor($this->ana, '2026-10-30');
+});
+
+it('syncs the whole history of a person moved to another center, whose zone cuts their weeks', function (): void {
+    syncPolicy($this->tenant, true);
+    $store = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+    Queue::fake();
+
+    event(new EmployeeMoved($this->tenant->id, $this->ana->id, $this->plant->id, $store->id));
+
+    syncQueuedFor($this->ana, null);
 });
