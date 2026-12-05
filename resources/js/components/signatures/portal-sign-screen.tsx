@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import PersonHeading from '@/components/humetria/person-heading';
 import { useState } from 'react';
 import WorkerFrame from '@/components/worker-frame';
 import SignSteps from '@/components/humetria/sign-steps';
@@ -29,7 +29,6 @@ export default function PortalSignScreen({
     if (signed !== null) {
         return (
             <WorkerFrame company={company} centered>
-                <Head title="Firmado" />
                 <SignedSummary
                     signed={signed}
                     lead="Su firma quedó registrada en su acta."
@@ -42,11 +41,9 @@ export default function PortalSignScreen({
 
     return (
         <WorkerFrame company={company} back={returnUrl}>
-            <Head title="Firmar documento" />
-            <h1 className="text-h1">Firmar documento</h1>
-            <p className="text-muted-foreground">
+            <PersonHeading title="Firmar documento">
                 Lea el texto completo: es el que queda en el acta de su firma.
-            </p>
+            </PersonHeading>
             {document !== null && (
                 <>
                     <SignSteps steps={STEPS} current={hasKey ? step : 0} />

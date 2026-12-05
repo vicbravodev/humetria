@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Logo from '@/components/humetria/logo';
+import WallFrame from '@/components/humetria/wall-frame';
 import TabletHeader from '@/components/signatures/tablet-header';
 import TabletStep from '@/components/signatures/tablet-step';
 import { useIdleRest } from '@/hooks/use-idle-rest';
@@ -63,26 +63,26 @@ export default function TabletScreen({
     );
 
     return (
-        <main className="flex min-h-dvh flex-col gap-8 bg-background p-6 text-foreground sm:px-10 sm:py-6">
-            <TabletHeader
-                company={company}
-                center={center}
-                now={now + offset}
-                timezone={timezone}
-                timezoneLabel={timezoneLabel}
-            />
-            <section className="flex flex-1 items-start">
-                <TabletStep
-                    key={tablet.landed}
-                    tablet={tablet}
-                    idleSeconds={idleSeconds}
-                    idle={idleText(identified, left)}
-                    onLeave={leave}
+        <WallFrame
+            header={
+                <TabletHeader
+                    company={company}
+                    center={center}
+                    now={now + offset}
+                    timezone={timezone}
+                    timezoneLabel={timezoneLabel}
                 />
-            </section>
-            <footer className="flex justify-center">
-                <Logo kind="seal" className="h-4" />
-            </footer>
-        </main>
+            }
+            centered={false}
+            className="sm:py-6"
+        >
+            <TabletStep
+                key={tablet.landed}
+                tablet={tablet}
+                idleSeconds={idleSeconds}
+                idle={idleText(identified, left)}
+                onLeave={leave}
+            />
+        </WallFrame>
     );
 }

@@ -1,3 +1,4 @@
+import PersonHeading from '@/components/humetria/person-heading';
 import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import ToneTile from '@/components/humetria/tone-tile';
@@ -22,8 +23,7 @@ export default function SignedSummary({
     return (
         <section className="flex flex-col items-center gap-4 text-center">
             <ToneTile icon={Check} tone="ok" size="lg" />
-            <h1 className="text-h1">Firmado</h1>
-            <p className="text-muted-foreground">{lead}</p>
+            <PersonHeading title="Firmado">{lead}</PersonHeading>
             <dl className="flex flex-col gap-3 self-stretch card p-4 text-left">
                 <div>
                     <dt className="text-sm text-muted-foreground">

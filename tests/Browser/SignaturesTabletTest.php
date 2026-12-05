@@ -44,7 +44,7 @@ function signingTabletLink(WorkCenter $center): string
 /** The paired screen, then its «Documentos por firmar». */
 function toSigningTablet(): Closure
 {
-    return fn (AwaitableWebpage $page) => $page->navigate('/a/acme/sign')->waitForText('Escriba su gafete');
+    return fn (AwaitableWebpage $page) => openPath($page, '/a/acme/sign')->waitForText('Escriba su gafete');
 }
 
 /** Six numbers on the screen's own keypad. */
