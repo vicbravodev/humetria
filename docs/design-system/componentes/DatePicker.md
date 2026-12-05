@@ -83,7 +83,8 @@ hoja; sin él, «Elige una hora») y `voice` (el portal pasa `usted`).
   chico la hoja se desplaza.
 - **La hoja trabaja sobre una copia:** el campo cambia solo con «Listo» (o «Borrar»); cerrarla con la X, `Escape` o
   tocando fuera conserva la hora que tenía. Si lo escrito no es una hora, «Listo» no la cierra: dice por qué y el campo no
-  se vacía.
+  se vacía. En un campo requerido, «Listo» tampoco lo deja vacío: «Elige una hora: no puede quedar vacía.» (el portal,
+  «Elija»).
 - Con `name`, el formulario envía el texto mismo, ya como `HH:mm`.
 
 ## Movimiento y pruebas

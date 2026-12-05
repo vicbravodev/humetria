@@ -18,9 +18,20 @@ type Props = {
     required: boolean;
 };
 
+const words: Record<Voice, { hint: string; empty: string }> = {
+    tu: {
+        hint: 'Toca la hora y después los minutos.',
+        empty: 'Elige una hora: no puede quedar vacía.',
+    },
+    usted: {
+        hint: 'Toque la hora y después los minutos.',
+        empty: 'Elija una hora: no puede quedar vacía.',
+    },
+};
+
 /**
  * A time field on a phone: the time large, to type in and read in words, and the grid under it. The field changes only
- * with «Listo» (or «Borrar»): closing the sheet any other way keeps the time it had.
+ * with «Listo» (or «Borrar»): closing the sheet any other way keeps the time it had. «Listo» never empties a required one.
  */
 export default function TimePickerSheet({
     id,
@@ -38,16 +49,19 @@ export default function TimePickerSheet({
         onChange: setDraft,
         voice,
     });
+    const [refused, setRefused] = useState(false);
     const typedId = `${id}-typed`;
     const said = sayTime(draft);
-    const hint =
-        voice === 'usted'
-            ? 'Toque la hora y después los minutos.'
-            : 'Toca la hora y después los minutos.';
+    const { hint, empty } = words[voice];
+    // Why «Listo» did not close: the text is no time, or a required time was left empty.
+    const why = problem ?? (refused && draft === '' ? empty : undefined);
     const done = () => {
         // A text that is no time stays on screen, saying why, instead of emptying the field.
-        if (parseTimeText(field.text).kind === 'invalid') {
+        const invalid = parseTimeText(field.text).kind === 'invalid';
+
+        if (invalid || (required && draft === '')) {
             field.leave();
+            setRefused(true);
             document.getElementById(typedId)?.scrollIntoView();
 
             return false;
@@ -65,6 +79,7 @@ export default function TimePickerSheet({
         if (sheet.open) {
             setDraft(value);
             field.reset();
+            setRefused(false);
         }
     }
 
@@ -83,10 +98,10 @@ export default function TimePickerSheet({
                     label="Hora"
                     placeholder="hh:mm"
                     inputMode="numeric"
-                    invalid={problem !== undefined}
+                    invalid={why !== undefined}
                     describedBy={[
                         said && `${typedId}-reading`,
-                        problem && `${typedId}-problem`,
+                        why && `${typedId}-problem`,
                     ]
                         .filter(Boolean)
                         .join(' ')}
@@ -97,7 +112,7 @@ export default function TimePickerSheet({
                         {said}
                     </p>
                 )}
-                <PickerProblem id={`${typedId}-problem`} message={problem} />
+                <PickerProblem id={`${typedId}-problem`} message={why} />
             </div>
             <TimeGrid value={draft} onPick={field.pick} />
         </PickerSheet>

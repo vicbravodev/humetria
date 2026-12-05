@@ -305,6 +305,23 @@ function opensTuesday(AwaitableWebpage $page): AwaitableWebpage
         ->waitForText('Corregir el martes');
 }
 
+it('does not let «Listo» leave a required hour empty on a phone, and says to pick one', function (): void {
+    $field = '[role="dialog"] li:last-child input';
+    $page = opensTuesday(anaSeesHerWeek());
+
+    $page->click($field)
+        ->fill('input[id$="-typed"]', '')
+        ->press('Listo')
+        ->assertSee('Elija una hora: no puede quedar vacía.')
+        ->assertValue($field, '21:00')
+        ->fill('input[id$="-typed"]', '20:00')
+        ->assertDontSee('no puede quedar vacía')
+        ->press('Listo')
+        ->assertMissing('input[id$="-typed"]')
+        ->assertValue($field, '20:00')
+        ->assertNoJavaScriptErrors();
+});
+
 it('does not let Ana send hours that do not fit, says why and takes them once they do', function (bool $dark): void {
     $page = typeTime(opensTuesday(anaSeesHerWeek($dark)), '[role="dialog"] li:last-child input', '06:00')
         ->fill('reason', 'Marqué mi salida a la hora equivocada.');
