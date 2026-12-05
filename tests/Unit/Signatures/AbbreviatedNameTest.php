@@ -15,3 +15,11 @@ it('keeps the initial of each word that starts with a capital', function (string
     'double and outer spaces are ignored' => ['  Juana   Pérez  ', 'J. P.'],
     'an empty name' => ['', ''],
 ]);
+
+it('abbreviates a name written all in lowercase, without its particles, never leaving the signer blank', function (string $name, string $abbreviated): void {
+    expect(AbbreviatedName::of($name))->toBe($abbreviated);
+})->with([
+    'three words' => ['juana pérez ruiz', 'J. P. R.'],
+    'particles do not count' => ['víctor de la peña', 'V. P.'],
+    'an accented initial' => ['ángel', 'Á.'],
+]);
