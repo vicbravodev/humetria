@@ -50,6 +50,8 @@ const UNRECORDED = [
     'tenancy/pending',
     // The WhatsApp chats of the staff with whoever asked for a demo: what they write, their phone and their files.
     'conversations/',
+    // Signing a document and checking an acta: the text a person signs, their stroke and their name (panel, portal, tablet).
+    'signatures/',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

@@ -51,6 +51,8 @@ final class ForbidWhileImpersonating
             'tenant.channels.notices.update',
             // How a person of the staff hears of a new conversation message, and the phone it goes to: theirs alone.
             'conversations.notices',
+            // A signature is the account's own act with its key: whoever works as the owner never signs, nor prints an acta as them.
+            'tenant.signatures.*',
         ];
     }
 

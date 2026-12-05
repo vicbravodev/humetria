@@ -241,6 +241,10 @@ return [
     ],
 
     'attributes' => [
+        // Signing a document: the drawn signature, the person's answer, and the signature begun.
+        'stroke' => 'trazo',
+        'answer' => 'respuesta',
+        'pending' => 'firma iniciada',
         'at' => 'hora',
         // Pendientes: the tool chosen and the page of the list.
         'tool' => 'herramienta',
