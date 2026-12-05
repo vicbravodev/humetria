@@ -86,15 +86,16 @@ it('leaves out a day with no end and a rest day worked, which has no overtime to
     expect(overtimeOf($this->ana))->toBe([]);
 });
 
-it('leaves out the day still open now, whose stretches may still grow', function (): void {
-    overtimeDay($this->ana, '2026-11-10', '08:00', '19:00');
+it('counts a closed day at once, also the last of today, and never one still open', function (): void {
+    overtimeDay($this->ana, '2026-11-09', '08:00', '19:00');
+    // Today's day is still going: no end yet, nothing to decide.
+    overtimeMark($this->ana, MarkType::Start, '2026-11-11 06:00');
 
-    expect(OvertimeWeeks::of([$this->ana->id], CarbonImmutable::parse('2026-11-10'), CarbonImmutable::parse('2026-11-10'))[$this->ana->id])->toBe([]);
+    expect(OvertimeWeeks::of([$this->ana->id], CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-09'))[$this->ana->id])->toBe(['2026-11-09' => 180]);
 
-    // The next day's start makes it the last no more: it is closed.
-    overtimeMark($this->ana, MarkType::Start, '2026-11-11 08:00');
+    overtimeMark($this->ana, MarkType::End, '2026-11-11 16:00');
 
-    expect(OvertimeWeeks::of([$this->ana->id], CarbonImmutable::parse('2026-11-10'), CarbonImmutable::parse('2026-11-10'))[$this->ana->id])->toBe(['2026-11-10' => 180]);
+    expect(OvertimeWeeks::of([$this->ana->id], CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-09'))[$this->ana->id])->toBe(['2026-11-09' => 180, '2026-11-11' => 120]);
 });
 
 it('counts the minutes of an open day toward the weekly maximum, as the week of the person does', function (): void {
@@ -133,7 +134,7 @@ it('reads in a fixed number of queries, for one person or thirty', function (int
     }
     $ids = array_map(fn (Employee $person): string => $person->id, $everyone);
 
-    $this->expectsDatabaseQueryCount(7);
+    $this->expectsDatabaseQueryCount(5);
 
     expect(OvertimeWeeks::of($ids, CarbonImmutable::parse('2026-10-19'), CarbonImmutable::parse('2026-11-11')))->toHaveCount($people);
 })->with([1, 30]);
@@ -327,7 +328,7 @@ it('syncs again with nothing to change in a fixed number of queries, for one per
     }
     overtimeSync(...$everyone);
 
-    $this->expectsDatabaseQueryCount(8);
+    $this->expectsDatabaseQueryCount(7);
 
     overtimeSync(...$everyone);
 })->with([1, 30]);
