@@ -135,6 +135,7 @@ it('shows the whole grid on a computer without scrolling, minutes beside the hou
         ->resize($width, $height)
         ->click('#schedule-start-3')
         ->assertScript(eventually('() => { const box = document.querySelector("[data-slot=popover-content]"); const edge = box.getBoundingClientRect(); return box.scrollHeight <= box.clientHeight + 1 && edge.top >= 0 && edge.left >= 0 && edge.bottom <= window.innerHeight && edge.right <= window.innerWidth; }'), true)
+        ->assertScript('() => [...document.querySelectorAll("[data-slot=time-grid] [data-pick]")].every((b) => { const box = b.getBoundingClientRect(); return b.offsetWidth >= 44 && b.offsetHeight >= 44; })', true)
         ->click(choice('hour-10'))
         ->click(choice('minute-30'))
         // «30 min» reads in one line, beside its two buttons.

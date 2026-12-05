@@ -41,7 +41,7 @@ export default function TimeGrid({
             data-slot="time-grid"
             className={cn(
                 'grid gap-3',
-                wide ? 'w-[28rem] grid-cols-[17.5rem_1fr]' : 'w-full max-w-80',
+                wide ? 'w-[28.5rem] grid-cols-[18rem_1fr]' : 'w-full max-w-80',
             )}
         >
             <TimeChoices
