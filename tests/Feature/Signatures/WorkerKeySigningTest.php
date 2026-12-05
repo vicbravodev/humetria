@@ -59,7 +59,7 @@ beforeEach(function (): void {
     $this->document = $this->source->find(FakeSignableSource::KIND, 'policy-1', $this->signer);
     $this->stroke = Stroke::fromInput(['w' => 1000, 'h' => 400, 'strokes' => [[[0, 0], [10, 10], [20, 5]]]]);
     $this->signing = resolve(DocumentSignatures::class);
-    $this->apply = fn (SignableDocument $document): Closure => fn (string $id): bool => $this->source->signed($document, $this->signer, $id);
+    $this->apply = fn (string $id, SignableDocument $frozen): bool => $this->source->signed($frozen, $this->signer, $id);
 });
 
 /** Begins Ana's signature of `$document`, answers it with `$phone` and completes it. */
@@ -69,7 +69,7 @@ function signWith(object $test, SoftAuthenticator $phone, ?SignableDocument $doc
     $pending = $test->signing->beginWithWorkerKey($document, $test->ana->id, $withStroke ? ($stroke ?? $test->stroke) : null);
     $answer = $phone->get($pending->options, $test->ana->id);
 
-    return [$test->signing->complete($pending->id, $answer, ($test->apply)($document)), $answer, $pending];
+    return [$test->signing->complete($pending->id, $answer, $test->apply), $answer, $pending];
 }
 
 it('records an acta whose challenge is the manifest hash', function (): void {
@@ -123,7 +123,7 @@ it('a signature over another hash is refused', function (): void {
     $pending = $this->signing->beginWithWorkerKey($this->document, $this->ana->id, $this->stroke);
     $answer = $this->phone->get($pending->options, $this->ana->id, challenge: Base64UrlSafe::encodeUnpadded(random_bytes(32)));
 
-    $result = $this->signing->complete($pending->id, $answer, ($this->apply)($this->document));
+    $result = $this->signing->complete($pending->id, $answer, $this->apply);
 
     expect($result->status)->toBe('unverified')
         ->and($result->signatureId)->toBeNull()
@@ -136,7 +136,7 @@ it('another person\'s key is refused', function (): void {
     [$brunosPhone] = linkedPhone($this->tenant, $bruno->id);
     $pending = $this->signing->beginWithWorkerKey($this->document, $this->ana->id, $this->stroke);
 
-    $result = $this->signing->complete($pending->id, $brunosPhone->get($pending->options, $bruno->id), ($this->apply)($this->document));
+    $result = $this->signing->complete($pending->id, $brunosPhone->get($pending->options, $bruno->id), $this->apply);
 
     expect($result->status)->toBe('unverified')
         ->and(Signature::query()->count())->toBe(0);
@@ -146,12 +146,12 @@ it('the same pending twice records one acta', function (): void {
     [$first, $answer, $pending] = signWith($this, $this->phone);
 
     expect($first->status)->toBe('signed')
-        ->and($this->signing->complete($pending->id, $answer, ($this->apply)($this->document))->status)->toBe('unverified');
+        ->and($this->signing->complete($pending->id, $answer, $this->apply)->status)->toBe('unverified');
 
     // Taken once: the second one does not even reach the key.
     $this->mock(WorkerSignatures::class)->shouldNotReceive('verifyBound');
 
-    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, ($this->apply)($this->document))->status)->toBe('unverified')
+    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, $this->apply)->status)->toBe('unverified')
         ->and(Signature::query()->count())->toBe(1)
         ->and($this->source->acknowledged)->toHaveCount(1);
 });
@@ -162,7 +162,7 @@ it('refuses a pending that expired or that another company began, before asking 
     $meanwhile($this);
     $this->mock(WorkerSignatures::class)->shouldNotReceive('verifyBound');
 
-    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, ($this->apply)($this->document))->status)->toBe('unverified')
+    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, $this->apply)->status)->toBe('unverified')
         ->and(Signature::query()->withoutGlobalScopes()->count())->toBe(0);
 })->with([
     'after 61 seconds' => [fn (object $test) => $test->travel(61)->seconds()],
@@ -176,7 +176,7 @@ it('keeps a pending for the configured seconds', function (): void {
     $this->travel(90)->seconds();
     $this->mock(WorkerSignatures::class)->shouldReceive('verifyBound')->once()->andReturnNull();
 
-    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, ($this->apply)($this->document))->status)->toBe('unverified');
+    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, $this->apply)->status)->toBe('unverified');
 });
 
 it('a document that changed in between is refused and nothing is written', function (Closure $change): void {
@@ -184,7 +184,7 @@ it('a document that changed in between is refused and nothing is written', funct
     $answer = $this->phone->get($pending->options, $this->ana->id);
     $change($this->source);
 
-    $result = $this->signing->complete($pending->id, $answer, ($this->apply)($this->document));
+    $result = $this->signing->complete($pending->id, $answer, $this->apply);
 
     expect($result->status)->toBe('changed')
         ->and($result->signatureId)->toBeNull()
@@ -248,7 +248,7 @@ it('freezes the name of that moment', function (): void {
     $answer = $this->phone->get($pending->options, $this->ana->id);
     $this->ana->update(['name' => 'Ana López Ruiz']);
 
-    $result = $this->signing->complete($pending->id, $answer, ($this->apply)($this->document));
+    $result = $this->signing->complete($pending->id, $answer, $this->apply);
 
     expect(Signature::query()->findOrFail($result->signatureId)->signer_name)->toBe('Ana López');
 });
@@ -283,7 +283,7 @@ it('takes nothing but a pending it wrote', function (Closure $bend): void {
     Cache::put($key, $bend(json_decode(Crypt::decryptString(Cache::get($key)), true)), 60);
     $this->mock(WorkerSignatures::class)->shouldNotReceive('verifyBound');
 
-    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, ($this->apply)($this->document))->status)->toBe('unverified');
+    expect(resolve(DocumentSignatures::class)->complete($pending->id, $answer, $this->apply)->status)->toBe('unverified');
 })->with([
     'not encrypted' => [fn (array $data): string => json_encode($data)],
     'not JSON' => [fn (): string => Crypt::encryptString('{')],
@@ -297,3 +297,17 @@ it('takes nothing but a pending it wrote', function (Closure $bend): void {
     'a file hash of another type' => [fn (array $data): string => Crypt::encryptString(json_encode([...$data, 'document' => [...$data['document'], 'fileSha256' => 5]]))],
     'an answer of another type' => [fn (array $data): string => Crypt::encryptString(json_encode([...$data, 'document' => [...$data['document'], 'answer' => 'yes']]))],
 ]);
+
+it('gives apply the document that was signed, as it was frozen', function (): void {
+    $accepted = $this->source->find(FakeSignableSource::KIND, 'policy-1', $this->signer, ['decision' => 'accept']);
+    $pending = $this->signing->beginWithWorkerKey($accepted, $this->ana->id, $this->stroke);
+    $received = [];
+
+    $result = $this->signing->complete($pending->id, $this->phone->get($pending->options, $this->ana->id), function (string $id, SignableDocument $frozen) use (&$received): bool {
+        $received = [$id, $frozen];
+
+        return true;
+    });
+
+    expect($received)->toEqual([$result->signatureId, $accepted]);
+});

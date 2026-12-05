@@ -69,7 +69,7 @@ final readonly class Signing implements DocumentSignatures
             $signature = DB::transaction(function () use ($pending, $signed, $response, $apply): Signature {
                 $signature = $this->record($pending, $signed, $response);
 
-                return $apply($signature->id) ? $signature : throw new DocumentWithdrawn;
+                return $apply($signature->id, $pending->document) ? $signature : throw new DocumentWithdrawn;
             });
         } catch (DocumentWithdrawn) {
             return new SignatureResult('changed', null);
