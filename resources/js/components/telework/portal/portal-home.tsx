@@ -32,7 +32,11 @@ export default function PortalHome({
                 slug={slug}
                 hasKey={hasKey}
             />
-            <PortalEquipmentSection equipment={pending.equipment} slug={slug} />
+            <PortalEquipmentSection
+                equipment={pending.equipment}
+                slug={slug}
+                hasKey={hasKey}
+            />
             <PortalAsked pending={pending} slug={slug} hasKey={hasKey} />
             {pending.checklists.length > 0 && (
                 <section

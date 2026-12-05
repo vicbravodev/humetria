@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Telework\Support;
 
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Telework\Enums\EquipmentStatus;
 use App\Modules\Telework\Enums\NoticeKind;
 use App\Modules\Telework\Enums\RowState;
 use App\Modules\Telework\Enums\TeleworkerStatus;
@@ -87,6 +88,7 @@ final readonly class Dossier
         $nameOf = fn (Teleworker $person): string => $names[$person->employee_id]->name;
         $evidence = $this->evidence($tenant, $profile->id);
         [$documents, $given] = $this->documents($tenant, $profile->id);
+        [$equipment, $answered] = $this->equipment($people, $nameOf);
 
         return [
             'workCenterId' => $profile->id,
@@ -109,13 +111,13 @@ final readonly class Dossier
             'workplaces' => $this->workplaces($people, $nameOf),
             'checklist' => $this->checklist($profile->id),
             'documents' => $documents,
-            'equipment' => $this->equipment($people, $nameOf),
+            'equipment' => $equipment,
             'trainings' => $this->trainings($profile->id, $now),
             'overdue' => $this->overdue($people, $nameOf, $now),
             'notices' => $this->notices($profile->id),
             'committee' => $this->committee($tenant, $profile->id),
             'evidence' => $evidence,
-            'signatures' => $this->signatures->of($given),
+            'signatures' => $this->signatures->of($given, $answered),
         ];
     }
 
@@ -266,30 +268,34 @@ final readonly class Dossier
     }
 
     /**
-     * Per person, how many items they received, refused or have yet to confirm, and when the last was delivered.
+     * Per person, how many items they received, refused or have yet to confirm, and when the last was delivered; and of all
+     * the answers, how many were signed and how many not (for the signatures of the dossier).
      *
      * @param  \Illuminate\Support\Collection<int, Teleworker>  $people
      * @param  Closure(Teleworker): string  $nameOf
-     * @return list<array<string, mixed>>
+     * @return array{0: list<array<string, mixed>>, 1: array{signed: int, unsigned: int}}
      */
     private function equipment($people, Closure $nameOf): array
     {
         $tally = [];
+        $answered = ['signed' => 0, 'unsigned' => 0];
 
         $rows = EquipmentItem::query()->toBase()->whereIn('teleworker_id', array_values($people->map(fn (Teleworker $person): string => $person->id)->all())) // @pest-mutate-ignore: UnwrapArrayValues
-            ->groupBy('teleworker_id', 'status')->selectRaw('teleworker_id, status, count(*) as total, max(delivered_on) as last')->get();
+            ->groupBy('teleworker_id', 'status')->selectRaw('teleworker_id, status, count(*) as total, count(signature_id) as signed, max(delivered_on) as last')->get();
 
         foreach ($rows as $row) {
             // The checks only narrow the types of a raw row: the database always gives strings and an integer.
-            if (is_string($row->teleworker_id) && is_string($row->status) && is_int($row->total)) { // @pest-mutate-ignore: BooleanAndToBooleanOr
+            if (is_string($row->teleworker_id) && is_string($row->status) && is_int($row->total) && is_int($row->signed)) { // @pest-mutate-ignore: BooleanAndToBooleanOr
                 $tally[$row->teleworker_id][$row->status] = $row->total;
+                // Only an answer is signed or not; an item still pending has none.
+                $row->status === EquipmentStatus::Pending->value || $answered = ['signed' => $answered['signed'] + $row->signed, 'unsigned' => $answered['unsigned'] + $row->total - $row->signed];
                 $last = $tally[$row->teleworker_id]['last'] ?? null;
                 // On a tie both dates are the same.
                 $tally[$row->teleworker_id]['last'] = is_string($row->last) && ($last === null || $row->last > $last) ? $row->last : $last; // @pest-mutate-ignore: GreaterToGreaterOrEqual
             }
         }
 
-        return array_values($people->map(fn (Teleworker $person): array => [ // @pest-mutate-ignore: UnwrapArrayValues
+        return [array_values($people->map(fn (Teleworker $person): array => [ // @pest-mutate-ignore: UnwrapArrayValues
             'person' => $nameOf($person),
             'received' => $tally[$person->id]['received'] ?? 0,
             'refused' => $tally[$person->id]['refused'] ?? 0,
@@ -297,7 +303,7 @@ final readonly class Dossier
             'lastDeliveredOn' => $tally[$person->id]['last'] ?? null,
             // RH's reason for handing nothing: shown as written, never as covering 5.7 (criterio C-22).
             'noEquipmentReason' => $person->no_equipment_reason,
-        ])->all());
+        ])->all()), $answered];
     }
 
     /**
