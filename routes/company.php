@@ -126,4 +126,5 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     require __DIR__.'/first_steps.php';
     require __DIR__.'/sso-panel.php';
     require __DIR__.'/assistant.php';
+    require __DIR__.'/signatures.php';
 });

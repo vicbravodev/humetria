@@ -66,6 +66,7 @@ final class AuditPages
         'announcement' => 'Avisos de la plataforma', // @pest-mutate-ignore: RemoveArrayItem
         'recruitment' => 'Reclutamiento', // @pest-mutate-ignore: RemoveArrayItem
         'onboarding' => 'Ingreso', // @pest-mutate-ignore: RemoveArrayItem
+        'signatures' => 'Firmas', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** The keys that store what an entry changed: the detail shows them as before and after, not as rows of their own. */

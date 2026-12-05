@@ -330,6 +330,8 @@ final class RoutePermissions
         'tenant.dashboard', // @pest-mutate-ignore: RemoveArrayItem
         // Pendientes: the inbox asks each source; its FormRequest requires that some source applies to the person.
         'tenant.pending.index', // @pest-mutate-ignore: RemoveArrayItem
+        // An acta printed: the account's own, or one of a module with that module's permission (SignableSource::ability).
+        'tenant.signatures.print', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** Whether the route is a company route that asks for no permission. */
