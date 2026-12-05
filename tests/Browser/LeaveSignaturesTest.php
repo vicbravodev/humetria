@@ -67,6 +67,8 @@ it('says in the record of the person, on a phone too, how each statement was sig
         ->assertSee('Firmado con su llave · folio '.SignatureFolio::of($acta))
         ->assertSee('Ver el acta');
 
+    // No badge is cut inside itself nor sticks out of its row.
     expect($page->script("() => [...document.querySelectorAll('[data-slot=badge]')].every((badge) => badge.scrollWidth <= badge.clientWidth)"))->toBeTrue()
+        ->and($page->script("() => [...document.querySelectorAll('li [data-slot=badge]')].every((badge) => { const row = badge.closest('li').getBoundingClientRect(); const box = badge.getBoundingClientRect(); return box.left >= row.left && box.right <= row.right; })"))->toBeTrue()
         ->and($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 })->with($looks);
