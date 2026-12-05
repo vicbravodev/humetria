@@ -1,0 +1,141 @@
+# Reglas de asistencia: retardo, autorización de horas extra y tope interno
+
+Estado: **Propuesto** · 2026-12-04
+
+## Intención
+
+Victor vio en el reloj checador de Worky una tarjeta de «Reglas de asistencia» y pidió cubrir lo que nos falta: decir
+desde cuándo hay retardo, manejar horas extra con o sin autorización y un tope semanal de horas extra que se active, se
+desactive y tenga sus horas. Aprobó las tres recomendaciones de abajo.
+
+## Objetivos
+
+1. La política dice desde qué minuto hay retardo.
+2. La empresa puede exigir autorización de horas extra: cada día con extra queda pendiente, autorizado o no autorizado.
+3. La empresa puede fijar un tope interno semanal de horas extra, que solo avisa.
+
+## No objetivos
+
+- Solicitar autorización **antes** de trabajar el extra (queda para después).
+- Un segundo umbral de retardo, sanciones, descuentos o faltas.
+- Reglas por área, turno o centro: las tres son de la empresa.
+- Calcular pagos o mandar algo a nómina.
+
+## Anti-objetivos
+
+- Que una hora trabajada desaparezca o se reste del registro, de «Mi semana» o del reporte para la autoridad.
+- Que apagar el tope interno apague un aviso legal o cambie el pago doble y triple.
+
+## Hoy
+
+- Tolerancia: `late_tolerance_minutes` (10, de 0 a 120). `WorkedDay` marca retardo cuando los minutos pasan de ella.
+- Horas extra: `HoursCalculator` las cuenta por semana (criterio 2.9) y no se guardan: se calculan al leer.
+- Tope legal por año en `LegalLimits`, con avisos (criterio 2.3). No hay tope propio ni autorización.
+
+## Enfoques
+
+Para la cola de días por autorizar, dado que las horas extra no se guardan:
+
+- **A. Calcular al leer, una semana a la vez.** Siempre exacto, sin tabla nueva de días. No permite una cola de todas las
+  semanas, ni paginarla en la base, y el contador de Pendientes tendría que calcular a toda la empresa en cada visita.
+- **B. Guardar los días con extra y sincronizarlos** (elegido por el constructor). La cola pagina y busca en el servidor y
+  Pendientes solo cuenta. A cambio, la cola puede ir hasta un día atrás de una marca nueva.
+
+Para las reglas de producto, Victor eligió: mostrar el minuto de retardo (no un segundo umbral); autorización como estado
+que no quita horas (no ocultarlas); tope interno que avisa (no que bloquea).
+
+## Diseño
+
+### 1. Retardo
+
+La pista de «Tolerancia de retardo» dice: «Retardo a partir del minuto N+1. Solo se muestra: Humetria no descuenta tiempo
+ni marca faltas.» N sigue lo que se está editando. Sin cambio de cálculo ni de datos. Apagar la tolerancia es poner 0.
+
+### 2. Autorización de horas extra
+
+**Política.** Interruptor «Las horas extra requieren autorización», apagado por omisión. Lo cambia quien administra
+Asistencia y queda en la bitácora con el resto de la política. Al encenderlo se guarda desde qué fecha local rige: los
+días anteriores no piden autorización. Apagarlo conserva las decisiones y deja de mostrarlas; volver a encenderlo empieza
+una fecha nueva, y los días anteriores a ella dejan de mostrarse.
+
+**Qué se autoriza.** El tiempo extra de un día tal como lo cuenta el criterio 2.9 (también el que nace de pasar el máximo
+semanal ordinario). El día completo: no hay autorización parcial. El trabajo en descanso va aparte y no pide
+autorización. Un día todavía abierto o sin salida no tiene extra que decidir.
+
+**Estados.** Pendiente (sin decisión), Autorizado, No autorizado. Decidir pide un motivo. Se puede cambiar una decisión;
+las decisiones son de solo inserción y manda la última. Una decisión guarda los minutos que se decidieron: si una
+corrección o un cambio de horario cambia los minutos del día, el día vuelve a Pendiente.
+
+**Quién.** Quien administra Asistencia (dueño y RH); `viewer` lee el estado, no el motivo. Nadie decide sobre su propio registro, con la misma excepción
+de dueño único de 5.4; al decidir varias filas, las propias se saltan y se dicen aparte (decisión del constructor).
+
+**Dónde decide RH.**
+- Página «Horas extra» en Asistencia: pestañas Pendientes y Decididas con conteo, paginada y con búsqueda en el servidor;
+  cada fila dice persona, centro, fecha, minutos extra y estado. Autorizar o no autorizar una fila o las seleccionadas,
+  con un motivo. Solo aparece con el interruptor encendido.
+- La página de la persona muestra el estado en cada día con extra y permite decidir ahí.
+- Pendientes de la empresa lista los días por autorizar, el más antiguo primero.
+
+**Sincronización.** Una acción recalcula los días con extra de una persona en una semana y deja su fila al día. Corre cada
+noche para las empresas con el interruptor encendido (las últimas 5 semanas), al corregir, anular o aceptar una marca, y
+desde su fecha de inicio cuando un horario se cambia hacia atrás.
+Al decidir se recalcula en vivo: si los minutos cambiaron, se actualiza la fila y se rechaza con «El día cambió, revísalo
+otra vez». El reporte y las páginas de la persona calculan en vivo y solo leen de la tabla la decisión.
+
+**Qué ve la persona.** «Mi semana» muestra, en cada día con extra, su estado y el motivo de la decisión. Decidir no
+reabre una semana confirmada: la autorización no es parte de lo marcado. La tableta del centro no cambia.
+
+**Reporte para la autoridad.** Una columna al final del CSV y un aviso en pantalla e impreso: «Extra autorizado», «Extra
+no autorizado» o «Extra por autorizar». Sin el motivo. Es información, no un aviso (decisión del constructor): no cuenta
+a la persona «con avisos», no entra en los filtros ni totales de avisos y en el CSV va solo en la columna nueva. Con el
+interruptor apagado el reporte queda igual que hoy (la columna va vacía). Las horas ordinarias, dobles y triples no cambian.
+
+**Rastro.** Cada decisión va al log y a la bitácora (`attendance.overtime_decided`), con empleado, fecha, decisión y
+minutos; el motivo no va al log.
+
+### 3. Tope interno
+
+**Política.** Interruptor «Tope interno de horas extra» y horas enteras, de 1 al tope legal del año en curso. Apagado por
+omisión (se guarda vacío).
+
+**Aviso.** Una semana lo rebasa cuando su extra pasa del tope (6:00 con tope de 6 no; 6:01 sí). Se muestra en el resumen
+de Asistencia (cuántas personas), en las filas de la semana de la persona en el panel y en su página, como «Pasó tu tope
+de N h», con un tono distinto al aviso legal. No bloquea marcas, no va al reporte para la autoridad ni a «Mi semana».
+
+El tope interno se lee con su valor de hoy, también en semanas pasadas, como la tolerancia.
+
+Los avisos legales (80 % del tope del año, rebasarlo, art. 66 y 68) no cambian.
+
+### 4. Humi
+
+El lector de Asistencia dice, en conteos: días de horas extra por autorizar (si la empresa lo exige) y personas que esta
+semana pasaron el tope interno (si hay tope). Nunca quiénes ni motivos. Los días por autorizar dejan a Asistencia
+«Pendiente» y enlazan a «Horas extra»; el tope interno solo informa (decisión del constructor).
+
+### 5. Criterios (`docs/normas/jornada/criterios.md`, v0.16)
+
+- 2.3: los topes **legales** no se configuran; la empresa puede añadir un tope interno, igual o menor, que solo avisa.
+- 2.10 (nuevo, Humetría, decisión del dueño 2026-12-04): la autorización de horas extra como se describe en 2. Todo lo
+  trabajado se registra, se muestra y entra al reporte, esté autorizado o no.
+- 2.6: la pantalla dice el minuto desde el que hay retardo.
+- 6.1: la columna y los avisos de autorización.
+
+El texto del acuerdo (5.1) no cambia: no cambia lo que se registra.
+
+## Datos
+
+- Política: `overtime_authorization_since` (fecha, nula = apagado), `internal_overtime_cap_minutes` (entero, nulo =
+  apagado, con `check` positivo).
+- Días con extra: empresa, empleado, fecha, minutos; único por empresa, empleado y fecha.
+- Decisiones: empresa, empleado, fecha, minutos decididos, decisión, motivo, quién, cuándo; solo inserción (trigger).
+- Todas con `tenant_id` y `BelongsToCurrentTenant`.
+
+## Restricciones
+
+Las de CLAUDE.md: TDD, PHPStan max, módulo `Attendance` sin importar internos ajenos, listas paginadas, consultas fijas en
+pantallas críticas, prueba de humo de navegador para la página nueva, claro, oscuro y 375 px, lienzo del design system
+antes de programar.
+
+## A criterio del constructor
+
+Nombres de clases, tablas y rutas; la forma de los componentes dentro del lienzo aprobado; en qué orden van los commits.
