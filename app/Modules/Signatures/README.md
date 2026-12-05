@@ -24,6 +24,20 @@ documento (tipo, referencia, título, huella del texto con `\r\n` leído como `\
 acta como número único. Su SHA-256 es el reto que firma la llave. El logo y el color **no entran**: el acta se imprime con la marca
 vigente.
 
+## Firmar (`Contracts\DocumentSignatures`, `Support\Signing`)
+
+- Cada módulo que pide firmas implementa `Contracts\SignableSource` y lo etiqueta con `SignableSource::TAG`: entrega el documento ya
+  armado (`find`, que también autoriza: `null` si no se le pidió a ese firmante o la respuesta no vale) y registra su acuse con el id
+  del acta (`signed`, dentro de la transacción del acta; `false` = el documento ya no está vigente).
+- `beginWithWorkerKey`, **después del trazo**: sortea el id del acta (el número único del manifiesto), congela el documento, el nombre
+  de ese momento (`Roster`) y el trazo en caché, cifrados, por `signatures.pending_seconds` (60), y pide a `WorkerAccess` las opciones
+  cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`.
+- `complete`, una sola vez por pendiente: la llave debe ser de la misma persona (si no, `unverified`); el módulo, preguntado otra vez
+  con el mismo firmante y la misma respuesta, debe dar el mismo texto y archivo (si no, `changed`); el acta y el acuse se escriben
+  juntos o nada. Log `signatures.recorded` con `signature_id`, `kind` y `method`, nunca texto, trazo ni respuesta.
+- `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con
+  llave, la respuesta guardada contra la copia de la llave pública, sin preguntar si la llave sigue viva.
+
 ## Fronteras
 
 Nada liga un acta con una respuesta anónima: `Responses`, `Engagement`, `Campaigns`, `Surveys` y `Complaints` no usan este módulo
