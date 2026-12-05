@@ -3,6 +3,8 @@ import {
     absentNote,
     flagLabel,
     hoursSplit,
+    rowHours,
+    scheduleSearch,
     hoursText,
     overviewQuery,
     overviewRibbon,
@@ -60,6 +62,13 @@ describe('hoursText', () => {
 });
 
 describe('weekBadge', () => {
+    it('says Sin marcas of an ended week with none: there is nothing to confirm', () => {
+        expect(weekBadge('no_marks', true)).toEqual({
+            label: 'Sin marcas',
+            variant: 'secondary',
+        });
+    });
+
     it('says where a person stands with the week', () => {
         expect(weekBadge('confirmed', true)).toEqual({
             label: 'Confirmada',
@@ -167,5 +176,35 @@ describe('the hours worked on a rest day (criterio 2.9)', () => {
             total: '51 h',
             extra: '5 h extra · 6 h en descanso',
         });
+    });
+});
+
+describe('rowHours', () => {
+    const none = { ordinaryMinutes: 0, overtimeMinutes: 0, restDayMinutes: 0 };
+
+    it('says a week under way with nothing yet as that, not as no hours', () => {
+        expect(rowHours(none, false)).toEqual({
+            total: '—',
+            extra: 'Sin marcas esta semana',
+        });
+        expect(rowHours(none, true)).toEqual({
+            total: 'Sin horas',
+            extra: null,
+        });
+        expect(rowHours({ ...none, ordinaryMinutes: 480 }, false)).toEqual({
+            total: '8 h',
+            extra: null,
+        });
+    });
+});
+
+describe('scheduleSearch', () => {
+    it('looks among the unscheduled only for whoever has no schedule at all', () => {
+        expect(scheduleSearch({ name: 'Ana', scheduleStartsOn: null })).toEqual(
+            { q: 'Ana', status: 'unscheduled' },
+        );
+        expect(
+            scheduleSearch({ name: 'Ana', scheduleStartsOn: '2026-12-04' }),
+        ).toEqual({ q: 'Ana' });
     });
 });

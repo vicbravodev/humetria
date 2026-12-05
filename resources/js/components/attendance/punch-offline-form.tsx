@@ -36,6 +36,8 @@ export default function PunchOfflineForm({
                 </Label>
                 <TimePicker
                     id="offline-time"
+                    voice="usted"
+                    prompt="Hora en que marca"
                     name="time"
                     required
                     value={time}

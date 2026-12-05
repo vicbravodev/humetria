@@ -1,4 +1,4 @@
-import { overviewQuery } from '@/lib/attendance/overview';
+import { overviewQuery, weekLinkLabel } from '@/lib/attendance/overview';
 import { deadlineText } from '@/lib/attendance/setup';
 import type { OverviewFilters } from '@/lib/attendance/overview';
 import { centers, index, center, setup } from '@/routes/tenant/attendance';
@@ -14,6 +14,8 @@ export type AttentionInput = {
     center: string;
     counts: AttendanceOverviewProps['counts'];
     pendingCorrections: number;
+    /** What the last closed week still lacks, while the one shown is under way; null otherwise. */
+    lastClosed: AttendanceOverviewProps['lastClosed'];
     /** Marks made without a connection that nobody reviewed and have flags or are over a week old. */
     offlineNeedsReview: number;
     centersWithoutZones: number;
@@ -46,22 +48,23 @@ export function attentionItems(
     input: AttentionInput,
 ): AttentionItem[] {
     const { counts } = input;
-    const tab = (status: OverviewView): string =>
+    const tab = (status: OverviewView, week = input.week): string =>
         index(tenantSlug, {
             query: overviewQuery({
                 q: '',
                 status,
-                week: input.week,
+                week,
                 center: input.center,
             } satisfies OverviewFilters),
         }).url;
+    const closed = closedItems(input.lastClosed, tab);
     const items: (AttentionItem | null)[] = [
         input.pendingCorrections > 0
             ? {
                   key: 'corrections',
                   tone: 'alert',
-                  title: `${plural(input.pendingCorrections, 'corrección', 'correcciones')} por resolver`,
-                  text: 'Esperan una decisión tuya: aprueba o rechaza cada una.',
+                  title: `${plural(input.pendingCorrections, 'corrección de día', 'correcciones de día')} por resolver`,
+                  text: 'Esperan una decisión tuya: cada una trae las marcas de un día.',
                   action: 'Revisar correcciones',
                   href: corrections(tenantSlug).url,
               }
@@ -79,6 +82,7 @@ export function attentionItems(
                   href: tab('disputed'),
               }
             : null,
+        closed.disputed,
         input.offlineNeedsReview > 0
             ? {
                   key: 'offline',
@@ -114,6 +118,7 @@ export function attentionItems(
                   href: tab('pending'),
               }
             : null,
+        closed.pending,
     ];
 
     return [
@@ -121,6 +126,46 @@ export function attentionItems(
         ...zoneItems(tenantSlug, input),
         ...setupItems(tenantSlug, input.setup),
     ];
+}
+
+/** Of the last closed week: who disputed it, waiting for RH, and who has not confirmed it. */
+function closedItems(
+    week: AttentionInput['lastClosed'],
+    tab: (status: OverviewView, week: string) => string,
+): { disputed: AttentionItem | null; pending: AttentionItem | null } {
+    if (week === null) {
+        return { disputed: null, pending: null };
+    }
+
+    const said = weekLinkLabel(week.start);
+    const one = week.disputed === 1;
+
+    return {
+        disputed:
+            week.disputed === 0
+                ? null
+                : {
+                      key: 'closed_disputed',
+                      tone: 'alert',
+                      title: `${said}: ${plural(week.disputed, 'persona objetó', 'personas objetaron')}`,
+                      text: one
+                          ? 'Su objeción dice qué no está bien y espera tu respuesta.'
+                          : 'Cada objeción dice qué no está bien y espera tu respuesta.',
+                      action: one ? 'Ver la objeción' : 'Ver las objeciones',
+                      href: tab('disputed', week.start),
+                  },
+        pending:
+            week.pending === 0
+                ? null
+                : {
+                      key: 'closed_pending',
+                      tone: 'warn',
+                      title: `${said}: ${plural(week.pending, 'persona', 'personas')} sin confirmar`,
+                      text: 'El silencio no cuenta como conformidad: la semana queda sin confirmar.',
+                      action: 'Ver esa semana',
+                      href: tab('pending', week.start),
+                  },
+    };
 }
 
 /** While the registro is not ready, the last row: how far the puesta en marcha is and the way to it. */

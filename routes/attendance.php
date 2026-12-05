@@ -56,10 +56,9 @@ Route::post('admin/{tenant:slug}/attendance/kiosks/{kiosk}/reissue', [KioskContr
 Route::patch('admin/{tenant:slug}/attendance/kiosks/{kiosk}', [KioskController::class, 'update'])->where('tenant', $notReserved)->whereUuid('kiosk')->name('tenant.attendance.kiosks.update');
 Route::delete('admin/{tenant:slug}/attendance/kiosks/{kiosk}', [KioskController::class, 'destroy'])->where('tenant', $notReserved)->whereUuid('kiosk')->name('tenant.attendance.kiosks.destroy');
 
-// The people's requests to correct their record: owner, hr and viewer read the queue; owner and hr resolve each, once.
+// The people's requests to correct their record: owner, hr and viewer read the queue; owner and hr resolve each request, once, those of a day together.
 Route::get('admin/{tenant:slug}/attendance/corrections', [CorrectionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.attendance.corrections.index');
-Route::post('admin/{tenant:slug}/attendance/corrections/{correction}/approve', [CorrectionController::class, 'approve'])->where('tenant', $notReserved)->whereUuid('correction')->name('tenant.attendance.corrections.approve');
-Route::post('admin/{tenant:slug}/attendance/corrections/{correction}/reject', [CorrectionController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('correction')->name('tenant.attendance.corrections.reject');
+Route::post('admin/{tenant:slug}/attendance/corrections/resolve', [CorrectionController::class, 'resolve'])->where('tenant', $notReserved)->name('tenant.attendance.corrections.resolve');
 
 // The marks made without a connection (criterio 5.4): their tabs are those of the queue above (?status=offline|not_accepted).
 // Owner and hr verify one, the selected ones, or say one is incorrect (a correction with the person's note).

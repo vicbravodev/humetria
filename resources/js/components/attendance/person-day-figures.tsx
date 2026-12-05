@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { dayNote, dayRange } from '@/lib/attendance/person';
 import { duration } from '@/lib/attendance/week-text';
 import { cn } from '@/lib/utils';
@@ -15,10 +16,13 @@ const hoursOf = (day: PersonDay) => ({
 export default function PersonDayFigures({
     day,
     part,
+    waits = false,
     className,
 }: {
     day: PersonDay;
     part: 'range' | 'hours';
+    /** A correction of the day waits for RH. */
+    waits?: boolean;
     className?: string;
 }) {
     const note = dayNote(day);
@@ -46,6 +50,16 @@ export default function PersonDayFigures({
             >
                 {shown.under}
             </span>
+            {waits && (
+                <>
+                    <Badge variant="warning" className="self-start lg:hidden">
+                        Corrección pendiente
+                    </Badge>
+                    <span className="text-caption text-warning-foreground max-lg:hidden">
+                        Corrección pendiente
+                    </span>
+                </>
+            )}
         </div>
     );
 }

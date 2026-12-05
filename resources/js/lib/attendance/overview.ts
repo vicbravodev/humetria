@@ -74,6 +74,32 @@ export function hoursSplit(
     };
 }
 
+/** The hours of a person's row: of a week under way with nothing marked yet, that, not «Sin horas». */
+export function rowHours(
+    person: {
+        ordinaryMinutes: number;
+        overtimeMinutes: number;
+        restDayMinutes: number;
+    },
+    over: boolean,
+): ReturnType<typeof hoursSplit> {
+    const { ordinaryMinutes, overtimeMinutes, restDayMinutes } = person;
+
+    return !over && ordinaryMinutes + overtimeMinutes + restDayMinutes === 0
+        ? { total: '—', extra: 'Sin marcas esta semana' }
+        : hoursSplit(ordinaryMinutes, overtimeMinutes, restDayMinutes);
+}
+
+/** The search of a person in Horarios: among the unscheduled, unless theirs is already there to start. */
+export function scheduleSearch(person: {
+    name: string;
+    scheduleStartsOn: string | null;
+}): { q: string; status?: 'unscheduled' } {
+    return person.scheduleStartsOn === null
+        ? { q: person.name, status: 'unscheduled' }
+        : { q: person.name };
+}
+
 export type WeekBadge = {
     label: string;
     variant: 'success' | 'destructive' | 'warning' | 'secondary';
@@ -83,6 +109,7 @@ const BADGES: Record<string, WeekBadge> = {
     confirmed: { label: 'Confirmada', variant: 'success' },
     disputed: { label: 'Objetada', variant: 'destructive' },
     away: { label: 'Ausente', variant: 'secondary' },
+    no_marks: { label: 'Sin marcas', variant: 'secondary' },
 };
 
 /** Where a person stands with the week: silence is not conformity, and nobody answers a week still in course. */

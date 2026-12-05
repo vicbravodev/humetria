@@ -58,7 +58,7 @@ function weekDaysOf(Employee $person, string $week = '2026-11-02'): array
 function overviewAbsentDays(): array
 {
     test()->actingAs(memberOf(test()->tenant, TenantRole::Hr));
-    $people = test()->get(route('tenant.attendance.index', 'acme'))->assertOk()->inertiaProps('people.data');
+    $people = test()->get(route('tenant.attendance.index', ['acme', 'week' => '2026-11-02']))->assertOk()->inertiaProps('people.data');
 
     return array_column($people, 'absentDays', 'name');
 }
@@ -123,7 +123,7 @@ it('never tells RH\'s overview the dates nor the kind of an absence', function (
     LeaveRequest::factory()->ofType($maternity)->approved()->create(['employee_id' => $this->ana->id, 'starts_on' => '2026-11-05', 'ends_on' => '2026-11-06', 'working_days' => 2]);
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
 
-    $this->get(route('tenant.attendance.index', 'acme'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+    $this->get(route('tenant.attendance.index', ['acme', 'week' => '2026-11-02']))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('people.data.0.absentDays', [3, 4])
         ->where('people.data', fn ($people): bool => ! str_contains(json_encode($people, JSON_THROW_ON_ERROR), 'Maternidad') && ! str_contains(json_encode($people, JSON_THROW_ON_ERROR), 'leave')));
 });
@@ -154,7 +154,7 @@ function absenceTestDay(Employee $person, string $start, string $end): void
 function overviewStates(): array
 {
     test()->actingAs(memberOf(test()->tenant, TenantRole::Hr));
-    $props = test()->get(route('tenant.attendance.index', 'acme'))->assertOk()->inertiaProps();
+    $props = test()->get(route('tenant.attendance.index', ['acme', 'week' => '2026-11-02']))->assertOk()->inertiaProps();
 
     return [$props['counts'], array_column($props['people']['data'], 'status', 'name')];
 }
@@ -176,7 +176,7 @@ describe('in the counts of RH\'s overview', function (): void {
         absenceTestDay($this->bob, '2026-11-03 08:00', '2026-11-03 16:00');
 
         [$counts] = overviewStates();
-        $listed = test()->get(route('tenant.attendance.index', ['acme', 'status' => 'away']))->assertOk()->inertiaProps();
+        $listed = test()->get(route('tenant.attendance.index', ['acme', 'week' => '2026-11-02', 'status' => 'away']))->assertOk()->inertiaProps();
 
         expect($counts['away'])->toBe(1)
             ->and($counts['confirmed'] + $counts['disputed'] + $counts['pending'] + $counts['away'])->toBe($counts['all'])
@@ -199,7 +199,7 @@ describe('in the counts of RH\'s overview', function (): void {
 
         expect(overviewStates()[0]['away'])->toBe(1);
 
-        $props = test()->get(route('tenant.attendance.index', ['acme', 'status' => 'away']))->assertOk()->inertiaProps();
+        $props = test()->get(route('tenant.attendance.index', ['acme', 'week' => '2026-11-02', 'status' => 'away']))->assertOk()->inertiaProps();
 
         expect($props['filters']['status'])->toBe('away')
             ->and(array_column($props['people']['data'], 'status', 'name'))->toBe(['Ana López' => 'away']);

@@ -18,7 +18,7 @@ use Inertia\Response;
 /**
  * RH's queue of the people's requests to correct their record (criterio 5.4), in four tabs: the requests waiting, approved and
  * rejected, and the marks made without a connection to verify (`offline`) and the deliveries not accepted (`not_accepted`,
- * read-only; those are resolved by OfflineMarkController). Owner, hr and viewer read it; owner and hr approve or reject. A request of another company is a 404, as is any of it for a union.
+ * read-only; those are resolved by OfflineMarkController). Owner, hr and viewer read it; owner and hr approve or reject, one request or those of a day at once. A request of another company is a 404, as is any of it for a union.
  */
 final readonly class CorrectionController
 {
@@ -40,21 +40,13 @@ final readonly class CorrectionController
         ));
     }
 
-    public function approve(ResolveCorrectionRequest $request, mixed $tenant, string $correction, ResolveCorrection $resolve): RedirectResponse
+    public function resolve(ResolveCorrectionRequest $request, ResolveCorrection $resolve): RedirectResponse
     {
-        return $this->resolve($request, $correction, $resolve, true, 'Solicitud aprobada. La marca quedó corregida.');
-    }
+        $decisions = $request->decisions();
 
-    public function reject(ResolveCorrectionRequest $request, mixed $tenant, string $correction, ResolveCorrection $resolve): RedirectResponse
-    {
-        return $this->resolve($request, $correction, $resolve, false, 'Solicitud rechazada. La persona verá tu nota.');
-    }
-
-    private function resolve(ResolveCorrectionRequest $request, string $correction, ResolveCorrection $resolve, bool $approve, string $done): RedirectResponse
-    {
         try {
-            $resolve->handle($correction, $approve, ($request->user() ?? abort(401))->id, $request->note());
-            Inertia::flash('toast', ['type' => 'success', 'message' => $done]);
+            $resolve->handle($decisions, ($request->user() ?? abort(401))->id, $request->note());
+            Inertia::flash('toast', ['type' => 'success', 'message' => self::done($decisions)]);
         } catch (CorrectionRejected $refused) {
             Inertia::flash('toast', ['type' => 'error', 'message' => self::REFUSED[$refused->reason] ?? 'No se pudo resolver la solicitud.']);
         } catch (OwnRecordRefused) {
@@ -62,5 +54,23 @@ final readonly class CorrectionController
         }
 
         return back();
+    }
+
+    /**
+     * @param  array<string, bool>  $decisions
+     */
+    private static function done(array $decisions): string
+    {
+        $one = count($decisions) === 1;
+
+        if (! in_array(false, $decisions, true)) {
+            return $one ? 'Solicitud aprobada. La marca quedó corregida.' : 'Solicitudes aprobadas. Las marcas quedaron corregidas.';
+        }
+
+        if (in_array(true, $decisions, true)) {
+            return 'Día resuelto. La persona verá tu nota.';
+        }
+
+        return $one ? 'Solicitud rechazada. La persona verá tu nota.' : 'Solicitudes rechazadas. La persona verá tu nota.';
     }
 }

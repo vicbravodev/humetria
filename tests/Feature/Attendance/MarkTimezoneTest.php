@@ -83,7 +83,7 @@ it('gives a forgotten mark RH adds the zone of the person\'s center', function (
         'proposed_at' => CarbonImmutable::parse('2026-11-09 16:00', 'UTC'),
     ]);
 
-    $resolved = resolve(ResolveCorrection::class)->handle($request->id, true, ownerOf($this->tenant)->id, null);
+    $resolved = resolve(ResolveCorrection::class)->handle([$request->id => true], ownerOf($this->tenant)->id, null)[0];
 
     expect(AttendanceMark::query()->findOrFail($resolved->resulting_mark_id))
         ->timezone->toBe('America/Tijuana')

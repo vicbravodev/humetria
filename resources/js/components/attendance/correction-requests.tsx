@@ -36,7 +36,6 @@ export default function CorrectionRequests({
             backLabel="Todas las solicitudes"
             list={
                 <CorrectionList
-                    counts={counts}
                     requests={requests}
                     selectedId={selectedId}
                     status={status}

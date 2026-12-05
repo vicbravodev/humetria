@@ -31,6 +31,8 @@ const MESSAGES: Record<string, string> = {
     type_mismatch: 'Esa marca es de otro tipo. Intente de nuevo.',
     already_requested:
         'Ya pidió corregir esta marca. Recursos Humanos la está revisando.',
+    sequence_invalid:
+        'Estas horas no cuadran con las demás marcas de ese día. Revise la hora y, si fue después de medianoche, márquela «al día siguiente».',
     too_many_pending:
         'Tiene 10 solicitudes esperando a Recursos Humanos. Espere a que las revisen antes de pedir otra.',
     reason_invalid:

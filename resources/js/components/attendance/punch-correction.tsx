@@ -1,10 +1,11 @@
-import CorrectionSheet from '@/components/attendance/correction-sheet';
+import DayCorrectionSheet from '@/components/attendance/day-correction-sheet';
 import PunchFeedback from '@/components/attendance/punch-feedback';
 import { usePunchCorrection } from '@/hooks/use-punch-correction';
+import { refusedAsk } from '@/lib/attendance/day-ask';
 
 /**
- * When a mark was refused: the person asks RH to add it in a sheet from the bottom, at the time of the center's clock (read
- * when they open it: the time of the mark refused), and is told it arrived. Open while `asking` has the date and time.
+ * When a mark was refused: the person asks RH to add it in the sheet of its day, with the hour of the center's clock already
+ * there (read when they open it: the time of the mark refused), and is told it arrived. Open while `asking` has the date and time.
  */
 export default function PunchCorrection({
     optionsUrl,
@@ -24,17 +25,8 @@ export default function PunchCorrection({
 
     return (
         <>
-            <CorrectionSheet
-                ask={
-                    asking === null
-                        ? null
-                        : {
-                              title: 'Pedir a Recursos Humanos que agregue su marca',
-                              markId: null,
-                              type: null,
-                              ...asking,
-                          }
-                }
+            <DayCorrectionSheet
+                ask={asking === null ? null : refusedAsk(asking)}
                 working={working}
                 onSend={(draft) =>
                     void ask(draft).then((sent) => {

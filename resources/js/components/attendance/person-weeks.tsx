@@ -11,27 +11,32 @@ import {
 } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { hoursSplit, weekBadge } from '@/lib/attendance/overview';
-import { lineTodo } from '@/lib/attendance/person-summary';
+import { lineTodo, lineWarns } from '@/lib/attendance/person-summary';
 import { weekCaption } from '@/lib/attendance/report-week';
+import { dayTitle } from '@/lib/attendance/week-text';
 import { ribbonTips } from '@/lib/attendance/week-ribbon';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/tenant/attendance/people';
 import type { AttendancePersonProps } from '@/types';
 
 /**
- * «Últimas 8 semanas» (board Persona): a payroll's fortnight and a month at a glance, one week per row with the ribbon of
- * its days, its hours, its overtime, what is left to resolve and the person's answer; each week opens in «Semana».
+ * «Últimas semanas» (board Persona): a payroll's fortnight and a month at a glance, up to eight weeks from the one they
+ * were hired in, one per row with the ribbon of its days, its hours, its overtime, what is left to resolve and the
+ * person's answer; each week opens in «Semana».
  */
 export default function PersonWeeks({
     weeks,
+    since,
     person,
-}: Pick<AttendancePersonProps, 'weeks' | 'person'>) {
+}: Pick<AttendancePersonProps, 'weeks' | 'person'> & {
+    since: AttendancePersonProps['weeksSince'];
+}) {
     const tenantSlug = useTenantSlug();
 
     return (
         <div className="flex flex-col gap-3">
             <div className="overflow-hidden card">
-                <StackedTable>
+                <StackedTable below="xl">
                     <TableHeader className="bg-muted">
                         <TableRow>
                             <TableHead>Semana</TableHead>
@@ -56,7 +61,7 @@ export default function PersonWeeks({
 
                             return (
                                 <TableRow key={line.start}>
-                                    <TableCell className="font-medium max-md:w-full">
+                                    <TableCell className="font-medium whitespace-normal max-xl:w-full">
                                         <Link
                                             href={show(
                                                 {
@@ -77,7 +82,7 @@ export default function PersonWeeks({
                                             tips={ribbonTips(line.days)}
                                         />
                                     </TableCell>
-                                    <TableCell className="tabular-nums md:text-right">
+                                    <TableCell className="tabular-nums xl:text-right">
                                         <span className="block font-semibold">
                                             {hours.total}
                                         </span>
@@ -87,9 +92,10 @@ export default function PersonWeeks({
                                     </TableCell>
                                     <TableCell
                                         className={cn(
-                                            todo === '—'
-                                                ? 'text-muted-foreground'
-                                                : 'text-warning-foreground',
+                                            'whitespace-normal',
+                                            lineWarns(line)
+                                                ? 'text-warning-foreground'
+                                                : 'text-muted-foreground',
                                         )}
                                     >
                                         {todo}
@@ -107,7 +113,13 @@ export default function PersonWeeks({
             </div>
             <p className="text-caption text-muted-foreground">
                 Cada barra es un día, de lunes a domingo; su altura es lo que
-                trabajó, y el color del final, su tiempo extra.
+                trabajó, y el color del final, su tiempo extra. Una semana «Sin
+                marcas» no se puede confirmar.
+                {since !== null && (
+                    <span className="ph-mask">
+                        {` Empieza en la semana de su ingreso (${dayTitle(since).toLowerCase()}).`}
+                    </span>
+                )}
             </p>
         </div>
     );

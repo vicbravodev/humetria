@@ -11,6 +11,7 @@ use App\Modules\Attendance\Actions\RequestCorrection;
 use App\Modules\Attendance\Actions\SavePolicy;
 use App\Modules\Attendance\Actions\SaveSchedules;
 use App\Modules\Attendance\Actions\SaveZone;
+use App\Modules\Attendance\Data\CorrectionChange;
 use App\Modules\Attendance\Data\MarkContext;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
@@ -314,9 +315,9 @@ final readonly class AttendanceStory implements DemoStory
         $shortEnd = $this->lastWeekMark($longer, MarkType::End, 1);
 
         DemoClock::at('-1 day', function () use ($forgot, $late, $longer, $open, $lateStart, $shortEnd): void {
-            $this->correction->handle($forgot, null, MarkType::End, $this->at($open)->addMinutes(480), 'Se me descargó el teléfono y no pude marcar la salida del turno.');
-            $this->correction->handle($late, $lateStart->id, MarkType::Start, $this->at($lateStart)->subMinutes(25), 'Llegué a tiempo, pero no tenía señal en el estacionamiento y marqué tarde.');
-            $this->correction->handle($longer, $shortEnd->id, MarkType::End, $this->at($shortEnd)->addHours(2), 'Me quedé dos horas más a cubrir una vacante y marqué la salida antes de tiempo.');
+            $this->correction->handle($forgot, [new CorrectionChange(null, MarkType::End, $this->at($open)->addMinutes(480))], 'Se me descargó el teléfono y no pude marcar la salida del turno.');
+            $this->correction->handle($late, [new CorrectionChange($lateStart->id, MarkType::Start, $this->at($lateStart)->subMinutes(25))], 'Llegué a tiempo, pero no tenía señal en el estacionamiento y marqué tarde.');
+            $this->correction->handle($longer, [new CorrectionChange($shortEnd->id, MarkType::End, $this->at($shortEnd)->addHours(2))], 'Me quedé dos horas más a cubrir una vacante y marqué la salida antes de tiempo.');
         });
     }
 

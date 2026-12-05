@@ -18,14 +18,14 @@ type Section = (typeof SECTIONS)[number];
 
 const LABELS: Record<Section, string> = {
     week: 'Semana',
-    weeks: 'Últimas 8 semanas',
+    weeks: 'Últimas semanas',
     corrections: 'Correcciones',
     schedule: 'Horario',
 };
 
 /**
  * RH's page of one person of the registro (board Persona): their week day by day with how each mark was taken, their last
- * eight weeks, their requests and their schedule against what they do. Only «Correcciones» counts: what waits.
+ * weeks, their requests and their schedule against what they do. Only «Correcciones» counts: what waits.
  */
 export default function AttendancePerson(props: AttendancePersonProps) {
     const tenantSlug = useTenantSlug();
@@ -76,7 +76,11 @@ export default function AttendancePerson(props: AttendancePersonProps) {
                         />
                     )}
                     {section === 'weeks' && (
-                        <PersonWeeks weeks={props.weeks} person={person} />
+                        <PersonWeeks
+                            weeks={props.weeks}
+                            since={props.weeksSince}
+                            person={person}
+                        />
                     )}
                     {section === 'corrections' && (
                         <PersonCorrections

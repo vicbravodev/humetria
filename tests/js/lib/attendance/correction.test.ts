@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { CorrectionDraft } from '@/lib/attendance/correction';
+import type { DayDraft } from '@/lib/attendance/correction';
 import {
     clockNow,
     correctionBody,
     correctionReason,
-    correctionDay,
-    correctionTarget,
     dayAfter,
-    requestStatus,
     weekRequests,
 } from '@/lib/attendance/correction';
 
@@ -20,34 +17,36 @@ describe('dayAfter', () => {
 });
 
 describe('correctionBody', () => {
-    const draft: CorrectionDraft = {
-        markId: 'm1',
-        type: 'end',
+    const draft: DayDraft = {
         date: '2026-11-08',
-        time: '06:00',
-        nextDay: false,
-        reason: '  Salí a las 6, el QR no cargaba.  ',
+        changes: [
+            { markId: 'm1', type: 'start', time: '22:00', nextDay: false },
+            { markId: null, type: 'end', time: '06:00', nextDay: true },
+        ],
+        reason: '  Turno de noche, el QR no cargaba.  ',
     };
 
-    it('sends the local time of the day, the reason trimmed and the week read', () => {
+    it('sends every change of the day with its local time, the reason trimmed and the week read', () => {
         expect(correctionBody(draft, '2026-11-02')).toEqual({
-            mark_id: 'm1',
-            mark_type: 'end',
-            proposed_at: '2026-11-08 06:00',
-            reason: 'Salí a las 6, el QR no cargaba.',
+            changes: [
+                {
+                    mark_id: 'm1',
+                    mark_type: 'start',
+                    proposed_at: '2026-11-08 22:00',
+                },
+                {
+                    mark_id: null,
+                    mark_type: 'end',
+                    proposed_at: '2026-11-09 06:00',
+                },
+            ],
+            reason: 'Turno de noche, el QR no cargaba.',
             start: '2026-11-02',
         });
     });
 
-    it('moves a time after midnight to the next day, and sends no week when there is none', () => {
-        expect(
-            correctionBody({ ...draft, markId: null, nextDay: true }, null),
-        ).toEqual({
-            mark_id: null,
-            mark_type: 'end',
-            proposed_at: '2026-11-09 06:00',
-            reason: 'Salí a las 6, el QR no cargaba.',
-        });
+    it('sends no week when there is none', () => {
+        expect(correctionBody(draft, null)).not.toHaveProperty('start');
     });
 });
 
@@ -55,15 +54,6 @@ describe('correctionReason', () => {
     it('names a validation error of the form apart from the week', () => {
         expect(correctionReason('invalid')).toBe('invalid_request');
         expect(correctionReason('too_old')).toBe('too_old');
-    });
-});
-
-describe('requestStatus', () => {
-    it('says where a request stands', () => {
-        expect(requestStatus('pending')).toBe('En revisión');
-        expect(requestStatus('approved')).toBe('Aprobada');
-        expect(requestStatus('rejected')).toBe('Rechazada');
-        expect(requestStatus('other')).toBe('En revisión');
     });
 });
 
@@ -82,40 +72,18 @@ describe('clockNow', () => {
     });
 });
 
-describe('correctionTarget', () => {
-    it('asks about a mark of the day, by its name and time', () => {
-        expect(
-            correctionTarget({ id: 'm1', type: 'break_start', time: '14:00' }),
-        ).toEqual({
-            title: 'Corregir salida a comer de las 14:00',
-            markId: 'm1',
-            type: 'break_start',
-            time: '14:00',
-        });
-        expect(
-            correctionTarget({ id: 'm2', type: 'lunch', time: '14:00' }).type,
-        ).toBeNull();
-    });
-
-    it('asks which mark the person forgot', () => {
-        expect(correctionTarget(null)).toEqual({
-            title: 'Agregar una marca que faltó',
-            markId: null,
-            type: null,
-            time: '',
-        });
-    });
-});
-
 describe('weekRequests', () => {
     it('reads the requests it can, and none when there is no list', () => {
         const request = {
             id: 'r1',
             markId: null,
             type: 'end',
+            day: '2026-11-03',
             date: '2026-11-03',
             time: '18:00',
+            previous: null,
             status: 'pending',
+            superseded: false,
             note: null,
         };
 
@@ -123,12 +91,5 @@ describe('weekRequests', () => {
             weekRequests([request, 3, null, [], { ...request, status: 1 }]),
         ).toEqual([request]);
         expect(weekRequests(undefined)).toEqual([]);
-    });
-});
-
-describe('correctionDay', () => {
-    it('names the day the person is asking about, in lowercase after «Día:»', () => {
-        expect(correctionDay('2026-11-12')).toBe('Día: jueves 12 de noviembre');
-        expect(correctionDay('2026-11-08')).toBe('Día: domingo 8 de noviembre');
     });
 });

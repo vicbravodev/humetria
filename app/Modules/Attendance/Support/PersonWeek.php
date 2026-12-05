@@ -199,32 +199,47 @@ final class PersonWeek
     }
 
     /**
-     * The person's requests to correct the week: of a time in it, or of one of its marks. RH's note with the resolved ones.
+     * The person's requests to correct the week: of a time or a day in it, or of one of its marks, each with its day and the
+     * hour its mark had. RH's note with the resolved ones.
      *
      * @param  list<AttendanceMark>  $marks
-     * @return list<array{id: string, markId: string|null, type: string, date: string, time: string, status: string, note: string|null}>
+     * @return list<array{id: string, markId: string|null, type: string, day: string, date: string, time: string, previous: string|null, status: string, superseded: bool, note: string|null}>
      */
     private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone, bool $words): array
     {
         $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $marks);
+        $requests = array_values(CorrectionRequest::query()->where('employee_id', $employeeId)
+            ->where(fn (Builder $query) => $query->whereBetween('proposed_at', [$week->startUtc(), $week->nextStartUtc()->subMicrosecond()])
+                ->orWhereBetween('day', [$week->start()->toDateString(), $week->end()->toDateString()])
+                ->orWhereIn('mark_id', $ids))
+            ->orderBy('created_at')->orderBy('id')
+            ->get(['id', 'mark_id', 'type', 'proposed_at', 'day', 'status', 'note', 'resolved_at', 'created_at'])->all());
         // A request of a mark is shown at the hour where the mark was taken, as it was asked; one of a mark added, the week's.
         $zones = [];
         foreach ($marks as $mark) {
             $zones[$mark->corrects_mark_id ?? $mark->id] = $zones[$mark->id] = $mark->timezone;
         }
+        $corrected = array_values(array_filter(array_map(fn (CorrectionRequest $request): ?string => $request->mark_id, $requests)));
+        // The mark a request corrects, also once another replaced it.
+        $originals = $corrected === [] ? [] : AttendanceMark::query()->where('employee_id', $employeeId)->whereIn('id', $corrected)
+            ->get(['id', 'marked_at', 'timezone'])->keyBy('id')->all();
 
-        return array_values(CorrectionRequest::query()->where('employee_id', $employeeId)
-            ->where(fn (Builder $query) => $query->whereBetween('proposed_at', [$week->startUtc(), $week->nextStartUtc()->subMicrosecond()])->orWhereIn('mark_id', $ids))
-            ->orderBy('created_at')->orderBy('id')
-            ->get(['id', 'mark_id', 'type', 'proposed_at', 'status', 'note'])
-            ->map(fn (CorrectionRequest $request): array => [
+        return array_map(function (CorrectionRequest $request) use ($requests, $zones, $originals, $timezone, $words): array {
+            $original = $originals[$request->mark_id ?? ''] ?? null;
+            $at = $request->proposed_at->setTimezone($original->timezone ?? $zones[$request->mark_id ?? ''] ?? $timezone);
+
+            return [
                 'id' => $request->id,
                 'markId' => $request->mark_id,
                 'type' => $request->type->value,
-                'date' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->toDateString(),
-                'time' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->format('H:i'),
+                'day' => $request->dayDate(),
+                'date' => $at->toDateString(),
+                'time' => $at->format('H:i'),
+                'previous' => $original === null ? null : $original->marked_at?->setTimezone($original->timezone)->format('H:i'),
                 'status' => $request->status->value,
+                'superseded' => $request->supersededIn($requests),
                 'note' => $words ? $request->note : null,
-            ])->all());
+            ];
+        }, $requests);
     }
 }

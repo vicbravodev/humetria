@@ -13,9 +13,7 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
-use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
-use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Leave\Contracts\Absences;
@@ -63,19 +61,7 @@ final readonly class AttendancePages
         $panel = PanelScope::of($this->workCenters, $this->roster, $center, $period);
         $names = $panel->names;
         $scope = $center === null ? array_keys($names) : [$center->id];
-        // Every answer of the week in the company: a person who left keeps their disputed week in view until RH resolves it.
-        $answers = WeeklyConfirmation::query()->where('week_start', $period->start()->toDateString())
-            ->get(['id', 'employee_id', 'status', 'reason', 'resolution_note'])->keyBy('employee_id');
-        $people = [...$panel->people, ...$this->leftWithDispute($answers, $panel->people, $scope)];
-        [$summaries, $worked] = TeamWeek::withDays($people, $period);
-        // The days each person was away with vacations or a leave: not days they missed. One query.
-        $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), $people), $period);
-        $states = [];
-        foreach ($people as $id) {
-            // Whoever was away and worked nothing in a week that ended has no week to answer (none opens without marks).
-            $idle = $period->isOver() && ! isset($answers[$id]) && isset($away[$id]) && array_sum($worked[$id] ?? []) === 0;
-            $states[$id] = $idle ? self::AWAY : ($answers->get($id)->status->value ?? WeekStatus::Pending->value);
-        }
+        ['answers' => $answers, 'people' => $people, 'summaries' => $summaries, 'worked' => $worked, 'away' => $away, 'states' => $states] = $this->week($period, $panel, $scope);
         $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, LegalLimits::yearOfWeek($period->start()))));
         $zones = AttendanceZone::query()->toBase()->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
         // A center in the field needs no zone.
@@ -88,11 +74,8 @@ final readonly class AttendancePages
             'at_risk' => $atRisk,
             default => array_keys($states, $view, true),
         }, search: $search), self::PER_PAGE);
-        // Who of the page has an agreed schedule: without one they are held to 8 h a day with no rest day. One query.
-        $scheduled = array_flip(AttendanceSchedule::query()
-            ->among('employee_id', array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())))
-            ->startedBy($period->end()->toDateString())
-            ->get(['employee_id'])->map(fn (AttendanceSchedule $schedule): string => $schedule->employee_id)->all());
+        // The schedules of the page's people: without one in the week they are held to 8 h a day with no rest day. One query.
+        $schedules = ScheduleTimeline::of(array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())));
 
         return [
             'week' => [
@@ -102,6 +85,8 @@ final readonly class AttendancePages
                 'previous' => $period->start()->subWeek()->toDateString(),
                 'next' => $period->isOver() ? $period->start()->addWeek()->toDateString() : null,
             ],
+            // What the last closed week still lacks, while the one shown is under way.
+            'lastClosed' => $period->isOver() ? null : $this->lastClosed($period, $center),
             'center' => $center === null ? null : ['id' => $center->id, 'name' => $center->name],
             'filters' => ['q' => $search, 'status' => $view],
             'counts' => [
@@ -114,7 +99,7 @@ final readonly class AttendancePages
                 self::AWAY => count(array_keys($states, self::AWAY, true)),
                 'at_risk' => count($atRisk),
             ],
-            'pendingCorrections' => CorrectionRequest::query()->where('status', CorrectionStatus::Pending)->count(),
+            'pendingCorrections' => CorrectionDays::inTab(CorrectionStatus::Pending)->count(),
             // Marks made without a connection with flags or waiting over a week: a number, no person (criterio 5.4).
             'offlineNeedsReview' => OfflineMarkPages::needsReviewCount(),
             'centersWithoutZones' => count(array_diff($scope, array_keys($zones), array_keys($field))),
@@ -131,7 +116,8 @@ final readonly class AttendancePages
                 'flags' => array_map(fn (OverLimit $flag): string => $flag->value, $summaries[$person->id]->flags ?? []),
                 'status' => $states[$person->id] ?? WeekStatus::Pending->value,
                 'atRisk' => in_array($person->id, $atRisk, true),
-                'hasSchedule' => isset($scheduled[$person->id]),
+                'hasSchedule' => $schedules->on($person->id, $period->end()) !== null,
+                'scheduleStartsOn' => $schedules->startsAfter($person->id, $period->end()),
                 'days' => $this->ribbon($worked[$person->id] ?? [], $summaries[$person->id]->overtimeByDay ?? [], $period),
                 'absentDays' => array_keys($away[$person->id] ?? []),
                 'active' => $person->active,
@@ -151,6 +137,51 @@ final readonly class AttendancePages
             // Of them, who marked today on a visit at a center enabled for them (criterio 4.2): a count.
             'visitingToday' => $this->today->visiting(array_intersect_key($panel->byCenter, array_flip($scope))),
             'canManage' => $manage,
+        ];
+    }
+
+    /**
+     * A week of the people in scope, with whoever left and disputed it: their answers, their hours, the days away and where
+     * each one stands. One calculation for the week shown and for the last closed one, so a count and its tab never differ.
+     *
+     * @param  list<string>  $scope  the centers in view
+     * @return array{answers: Collection<string, WeeklyConfirmation>, people: list<string>, summaries: array<string, WeekSummary>, worked: array<string, list<int>>, away: array<string, array<int, string>>, states: array<string, string>}
+     */
+    private function week(WeekPeriod $period, PanelScope $panel, array $scope): array
+    {
+        // Every answer of the week in the company: a person who left keeps their disputed week in view until RH resolves it.
+        $answers = WeeklyConfirmation::query()->where('week_start', $period->start()->toDateString())
+            ->get(['id', 'employee_id', 'status', 'reason', 'resolution_note'])->keyBy('employee_id');
+        $people = [...$panel->people, ...$this->leftWithDispute($answers, $panel->people, $scope)];
+        [$summaries, $worked] = TeamWeek::withDays($people, $period);
+        // The days each person was away with vacations or a leave: not days they missed. One query.
+        $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), $people), $period);
+        $states = [];
+        foreach ($people as $id) {
+            // Whoever was away and worked nothing in a week that ended has no week to answer (none opens without marks).
+            $idle = $period->isOver() && ! isset($answers[$id]) && isset($away[$id]) && array_sum($worked[$id] ?? []) === 0;
+            $states[$id] = $idle ? self::AWAY : ($answers->get($id)->status->value ?? WeekStatus::Pending->value);
+        }
+
+        return ['answers' => $answers, 'people' => $people, 'summaries' => $summaries, 'worked' => $worked, 'away' => $away, 'states' => $states];
+    }
+
+    /**
+     * Of the week before the one under way: who has not confirmed it and who disputed it.
+     *
+     * @return array{start: string, end: string, pending: int, disputed: int}
+     */
+    private function lastClosed(WeekPeriod $current, ?WorkCenterSummary $center): array
+    {
+        $period = WeekPeriod::ofDate($current->start()->subWeek(), $current->timezone());
+        $panel = PanelScope::of($this->workCenters, $this->roster, $center, $period);
+        $states = $this->week($period, $panel, $center === null ? array_keys($panel->names) : [$center->id])['states'];
+
+        return [
+            'start' => $period->start()->toDateString(),
+            'end' => $period->end()->toDateString(),
+            'pending' => count(array_keys($states, WeekStatus::Pending->value, true)),
+            'disputed' => count(array_keys($states, WeekStatus::Disputed->value, true)),
         ];
     }
 

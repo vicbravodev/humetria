@@ -44,14 +44,15 @@ function personPanel(TenantRole $role = TenantRole::Owner): string
     $mark(MarkType::Start, $monday->addDay()->setTime(8, 12), ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 230.4]);
     CorrectionRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'type' => MarkType::End, 'proposed_at' => $monday->addDay()->setTime(16, 30)->utc(), 'reason' => 'Se me acabó la batería.']);
 
-    return "{$url}/attendance/people/{$ana->id}";
+    // On the week that is filled: the page opens on the one going.
+    return "{$url}/attendance/people/{$ana->id}?week={$monday->toDateString()}";
 }
 
 it('shows RH a person\'s week day by day, a day opened under its row with how each mark was taken', function (bool $dark, bool $mobile): void {
     $page = visitPage('attendance/person', personPanel(), $dark, $mobile)
         ->assertSee('Abigail Ramos Vargas')
         ->assertSee('Auxiliar de almacén · Centro de distribución')
-        ->assertSee('Últimas 8 semanas')
+        ->assertSee('Últimas semanas')
         ->assertSee('Sin salida')
         ->assertSee('Sábado y domingo')
         ->assertSee('Por resolver')
@@ -71,6 +72,15 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     'dark, phone' => [true, true],
 ]);
 
+it('says on its day that a correction waits, with the hours asked, from a phone to a computer', function (int $width): void {
+    $page = resizeTo(visitPage('attendance/person', personPanel()), $width, 900)->assertSee('Corrección pendiente');
+
+    $page->click('[aria-label^="Abrir el martes"]')
+        ->assertSee('Corrección pendiente: pide 16:30')
+        ->assertNoJavaScriptErrors()
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([375, 1350]);
+
 it('keeps each day\'s start and end on one line beside the menu of a tablet, without squeezing them into a column', function (): void {
     $page = resizeTo(visitPage('attendance/person', personPanel()), 768, 1024)->assertSee('07:58 – 16:40');
 
@@ -79,7 +89,7 @@ it('keeps each day\'s start and end on one line beside the menu of a tablet, wit
 
 it('opens the last eight weeks, the person\'s requests and the schedule against what they do', function (): void {
     visitPage('attendance/person', personPanel())
-        ->click('Últimas 8 semanas')
+        ->click('Últimas semanas')
         ->assertSee('Sus días')
         ->assertSee('Falta 1 salida')
         ->click('#person-tab-corrections')
@@ -92,6 +102,14 @@ it('opens the last eight weeks, the person\'s requests and the schedule against 
         ->assertScript(cspViolations(), '[]');
 });
 
+it('fits «Últimas semanas» without a side scroll, each week named in full', function (int $width): void {
+    visit(personPanel())->resize($width, 900)
+        ->click('Últimas semanas')
+        ->assertSee('Cada barra es un día')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"], [data-slot="table-cell"]\')].filter((box) => box.scrollWidth > box.clientWidth + 1).map((box) => `${box.dataset.slot} ${box.scrollWidth}>${box.clientWidth} ${box.textContent.slice(0, 30)}`).join(" | ")', '')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with(['320 px' => 320, '375 px' => 375, '768 px' => 768, '1024 px' => 1024, '1350 px' => 1350, '2000 px' => 2000]);
+
 it('names apart, in each of the last eight weeks, the hours worked on a rest day (criterio 2.9)', function (): void {
     $url = personPanel();
     $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
@@ -101,7 +119,7 @@ it('names apart, in each of the last eight weeks, the hours worked on a rest day
     }
 
     visitPage('attendance/person', $url)
-        ->click('Últimas 8 semanas')
+        ->click('Últimas semanas')
         ->assertSee('Sus días')
         ->assertSee('4 h en descanso')
         ->assertNoJavaScriptErrors();

@@ -146,7 +146,7 @@ it('does not tell a correction that answers a request by this notice: the answer
         'proposed_at' => CarbonImmutable::parse($replaces ?? '2026-11-04 09:00', 'America/Tijuana')->utc(),
     ]);
 
-    resolve(ResolveCorrection::class)->handle($request->id, true, $this->hr->id, null);
+    resolve(ResolveCorrection::class)->handle([$request->id => true], $this->hr->id, null);
 
     Queue::assertNotPushed(SendMarkCorrected::class);
     Queue::assertPushed(SendCorrectionAnswer::class);

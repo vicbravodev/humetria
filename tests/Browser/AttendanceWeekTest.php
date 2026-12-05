@@ -121,7 +121,7 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
         ->assertDontSee('Salida a comer')
         ->click('summary:has-text("09:00 a 19:00")')
         ->assertSee('Salida a comer')
-        ->assertSee('Me faltó una marca')
+        ->assertSee('Corregir este día')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]')
         ->assertScript(smallTouchTargets(), ''), 1);
@@ -163,10 +163,10 @@ it('turns off «Confirmar mi semana» while a working day has no marks, says whi
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]')
         ->assertScript(smallTouchTargets(), ''), 1)
-        // «Me faltó una marca» of the first day opens the sheet to add it, for that day.
+        // «Me faltó una marca» of the first day opens the sheet of that day, on a mark to add.
         ->click('section[aria-labelledby="week-uncovered-title"] li:first-child button')
-        ->waitForText('Agregar una marca que faltó')
-        ->assertSee('Día: miércoles')
+        ->waitForText('Corregir el miércoles')
+        ->assertSee('Falta: agregada por usted')
         ->assertNoJavaScriptErrors();
 })->with(['light' => [false], 'dark' => [true]]);
 
@@ -257,18 +257,18 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
     $page = anaSeesHerWeek();
     $page->press('Confirmar mi semana')->waitForText('La confirmó el');
 
-    accessible($page->click('summary:has-text("07:00 a 21:00")')
-        ->click('[aria-label="Pedir corrección de salida de las 21:00"]')
-        // A sheet from the bottom, one mark at a time (hallazgo 22).
-        ->waitForText('Corregir salida de las 21:00')
-        ->assertSee('¿A qué hora fue?'), 1)
-        ->fill('time', '20:00')
+    $sheet = accessible(opensTuesday($page)
+        ->assertSee('Cambie solo lo que esté mal. Hora de 24 horas.')
+        ->assertSee('Registrada 21:00'), 1);
+
+    typeTime($sheet, '[role="dialog"] li:last-child input', '20:00')
         ->fill('reason', 'El martes salí a las 20:00, el QR no cargaba.')
-        ->press('Enviar solicitud')
+        ->assertSee('07:00 a 20:00: 13 h.')
+        ->press('Enviar la corrección del día')
         ->waitForText('Su solicitud llegó a Recursos Humanos')
         ->assertSee('Sus solicitudes de corrección')
-        ->assertSee('En revisión')
-        ->assertDontSee('[aria-label="Pedir corrección de salida de las 21:00"]')
+        ->assertSee('Pendiente')
+        ->assertSee('Antes 21:00')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]')
         ->assertScript(smallTouchTargets(), '');
@@ -278,7 +278,7 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
         ->click('Ana López')
         ->waitForText('El martes salí a las 20:00, el QR no cargaba.')
         // The panel says first that her confirmed week reopens.
-        ->waitForText('ya tenía respuesta: se reabre y le pedimos responderla otra vez')
+        ->waitForText('Su semana se reabre para que la responda')
         ->click('#approve-correction')
         ->waitForText('Solicitud aprobada');
 
@@ -297,6 +297,118 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
     expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Pending);
 });
 
+/** «Corregir este día» of Tuesday, the day she marked from 07:00 to 21:00. */
+function opensTuesday(AwaitableWebpage $page): AwaitableWebpage
+{
+    return $page->click('summary:has-text("07:00 a 21:00")')
+        ->click('details:has(summary:has-text("07:00 a 21:00")) button:has-text("Corregir este día")')
+        ->waitForText('Corregir el martes');
+}
+
+it('does not let «Listo» leave a required hour empty on a phone, and says to pick one', function (): void {
+    $field = '[role="dialog"] li:last-child input';
+    $page = opensTuesday(anaSeesHerWeek());
+
+    $page->click($field)
+        ->fill('input[id$="-typed"]', '')
+        ->press('Listo')
+        ->assertSee('Elija una hora: no puede quedar vacía.')
+        ->assertValue($field, '21:00')
+        ->fill('input[id$="-typed"]', '20:00')
+        ->assertDontSee('no puede quedar vacía')
+        ->press('Listo')
+        ->assertMissing('input[id$="-typed"]')
+        ->assertValue($field, '20:00')
+        ->assertNoJavaScriptErrors();
+});
+
+it('does not let Ana send hours that do not fit, says why and takes them once they do', function (bool $dark): void {
+    $page = typeTime(opensTuesday(anaSeesHerWeek($dark)), '[role="dialog"] li:last-child input', '06:00')
+        ->fill('reason', 'Marqué mi salida a la hora equivocada.');
+
+    accessible($page->assertSee('Estas horas no cuadran')
+        ->assertSee('Su salida (06:00) queda antes de su entrada (07:00).')
+        ->assertSee('La salida fue después de medianoche, al día siguiente')
+        ->assertPresent('[role="dialog"] button[type="submit"][aria-disabled="true"]')
+        // The field of the hour that does not fit is marked, and the way to be able to send is said.
+        ->assertPresent('[role="dialog"] li:last-child input[aria-invalid="true"][aria-describedby*="correction-day-problem"]')
+        ->assertSee('Corrija la hora marcada o agregue la marca que falta para poder enviar.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->assertScript(smallTouchTargets(), ''), 1);
+
+    // A mark that was missing: its type, and the way to take it back.
+    accessible($page->press('Me faltó una marca')
+        ->assertSee('¿Qué marca le faltó?')
+        ->assertSee('Me faltó otra marca')
+        ->press('Quitar')
+        ->assertDontSee('¿Qué marca le faltó?')
+        ->click('[role="dialog"] [role="checkbox"]')
+        ->assertSee('Así quedaría su día')
+        ->assertDontSee('Estas horas no cuadran')
+        ->assertMissing('[role="dialog"] input[aria-invalid="true"]')
+        ->press('Enviar la corrección del día')
+        ->waitForText('Su solicitud llegó a Recursos Humanos')
+        ->assertMissing('[role="dialog"]')
+        // The day says it waits, open.
+        ->assertSee('Corrección pendiente'), 1);
+
+    expect(CorrectionRequest::query()->sole()->proposed_at->setTimezone('America/Mexico_City')->format('N H:i'))->toBe('3 06:00');
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('speaks to Ana in usted in the time sheet of a mark, headed by the mark it is of', function (): void {
+    opensTuesday(anaSeesHerWeek())
+        ->click('[role="dialog"] li:last-child input')
+        ->assertSeeIn('[role="dialog"]:has(input[id$="-typed"]) h2', 'Salida')
+        ->assertSee('Toque la hora y después los minutos.')
+        ->fill('input[id$="-typed"]', '99')
+        ->keys('input[id$="-typed"]', 'Tab')
+        ->assertSee('No es una hora: escríbala como 07:30.')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the sheet of a day with hours that do not fit inside the screen, from a small phone to a computer', function (int $width): void {
+    $page = typeTime(opensTuesday(anaSeesHerWeek()), '[role="dialog"] li:last-child input', '06:00');
+    $page->resize($width, 800);
+
+    $page->assertSee('Estas horas no cuadran')
+        ->assertScript(eventually('() => [...document.querySelectorAll(\'[role="dialog"], [role="dialog"] *\')].every((box) => box.getBoundingClientRect().right <= window.innerWidth + 1)'), true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([320, 375, 768, 1024]);
+
+it('lets Ana ask for a forgotten night shift: every mark past midnight said as of the next day, all of one day', function (): void {
+    $wednesday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->addDays(2);
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => $wednesday->setTime(22, 0)->utc()]);
+    $row = fn (int $place, string $inside): string => "[role=\"dialog\"] ul > li:nth-child({$place}) {$inside}";
+    $hour = 'input[id^="correction-time-"]';
+
+    $page = anaSeesHerWeek()
+        ->click('details:has(summary:has-text("22:00")) button:has-text("Corregir este día")')
+        ->waitForText('Corregir el miércoles')
+        ->press('Me faltó una marca')
+        ->click($row(2, 'label:has(input[value="break_start"])'));
+
+    typeTime($page, $row(2, $hour), '02:00')
+        ->press('Me faltó otra marca')
+        ->click($row(2, '[role="checkbox"]'));
+
+    typeTime($page, $row(3, $hour), '02:30')
+        ->click($row(3, '[role="checkbox"]'))
+        ->press('Me faltó otra marca');
+
+    typeTime($page, $row(4, $hour), '06:00')
+        ->fill('reason', 'Olvidé marcar toda mi noche después de entrar.')
+        ->click($row(4, '[role="checkbox"]'));
+
+    $page->assertSee('22:00 a 06:00 con comida de 02:00 a 02:30: 7 h 30 min.')
+        ->press('Enviar la corrección del día')
+        ->waitForText('Su solicitud llegó a Recursos Humanos')
+        ->assertNoJavaScriptErrors();
+
+    expect(CorrectionRequest::query()->get()->map(fn (CorrectionRequest $request): ?string => $request->day?->toDateString())->all())
+        ->toBe(array_fill(0, 3, $wednesday->toDateString()));
+});
+
 it('lets a person whose mark was refused ask RH from Marcar to add it', function (): void {
     $enroll = accessLinkPath($this->ana->id);
     $page = visitPage('worker-access/link', $enroll, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
@@ -311,9 +423,9 @@ it('lets a person whose mark was refused ask RH from Marcar to add it', function
         ->waitForText('Pedir una corrección')
         ->press('Pedir una corrección')
         ->waitForText('¿Qué marca le faltó?'), 1)
-        ->click('label:has-text("Entrada")')
+        ->click('label:has(input[value="start"])')
         ->fill('reason', 'Llegué a tiempo pero el teléfono no marcó.')
-        ->press('Enviar solicitud')
+        ->press('Enviar la corrección del día')
         ->waitForText('Su solicitud llegó a Recursos Humanos')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
