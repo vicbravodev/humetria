@@ -7,6 +7,7 @@ namespace App\Modules\Onboarding\Support;
 use App\Modules\Onboarding\Actions\AcknowledgeContract;
 use App\Modules\Onboarding\Models\EmploymentContract;
 use App\Modules\Onboarding\Models\OnboardingFile;
+use App\Modules\Signatures\Contracts\ReadBehindProof;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
@@ -20,7 +21,7 @@ use App\Modules\Tenancy\Contracts\Companies;
  * confirmation without a signature. Only a change RH makes to the terms asks again. The valid signature of the contract is
  * still the one on paper.
  */
-final readonly class ContractSignableSource implements SignableSource
+final readonly class ContractSignableSource implements ReadBehindProof, SignableSource
 {
     public const string KIND = 'onboarding.contract';
 
