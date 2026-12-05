@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Rules by center (criterio 4.1): the owner lets the centers change them; whoever manages attendance sets a center's own.
- * A center archived or of another company is a 404.
+ * Rules by center (criterio 4.1): the owner lets the centers change them (zone, QR, tolerance and overtime); whoever
+ * manages attendance sets a center's own. A center archived or of another company is a 404.
  */
 final readonly class CenterRulesController
 {
@@ -24,7 +24,7 @@ final readonly class CenterRulesController
     {
         $allow->handle($request->allowed());
         Inertia::flash('toast', ['type' => 'success', 'message' => $request->allowed()
-            ? 'Tus centros ya pueden tener reglas propias de zona y de QR.'
+            ? 'Tus centros ya pueden tener reglas propias: zona, QR, tolerancia y horas extra.'
             : 'Todos tus centros marcan con la política de la empresa. Sus reglas propias se guardan sin aplicar.']);
 
         return back();

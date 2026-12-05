@@ -62,6 +62,13 @@ describe('the permission «Los centros pueden cambiarla»', function (): void {
         expect(AttendancePolicy::query()->sole()->centers_may_override)->toBeFalse();
     });
 
+    it('tells which rules the centers may now keep of their own, and that theirs stay unapplied when turned off', function (): void {
+        $this->actingAs($this->owner);
+
+        allowCenters(true)->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Tus centros ya pueden tener reglas propias: zona, QR, tolerancia y horas extra.']);
+        allowCenters(false)->assertSessionHas('inertia.flash_data.toast', ['type' => 'success', 'message' => 'Todos tus centros marcan con la política de la empresa. Sus reglas propias se guardan sin aplicar.']);
+    });
+
     it('keeps what the centers had of their own when turned off', function (): void {
         rulesAllowed();
         AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
