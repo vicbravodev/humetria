@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Signatures\Support;
 
 use App\Models\User;
-use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Data\PendingSignature;
@@ -38,7 +38,7 @@ final readonly class Signing implements DocumentSignatures
 {
     public function __construct(
         private CurrentTenant $tenant,
-        private Roster $roster,
+        private Newcomers $people,
         private WorkerSignatures $keys,
         private AccountKeys $accountKeys,
         private WorkerBadges $badges,
@@ -179,11 +179,14 @@ final readonly class Signing implements DocumentSignatures
     }
 
     /**
-     * @throws InvalidArgumentException for a person outside the company
+     * The name of that moment, read as the person's own portal reads it: a profile still incomplete (no area, job or center)
+     * signs too. An acta needs a name, so a person whose roster never gave one does not sign.
+     *
+     * @throws InvalidArgumentException for a person outside the company or without a name
      */
     private function personName(string $employeeId): string
     {
-        return $this->roster->find($employeeId)->name ?? throw new InvalidArgumentException('Only a person of the company signs.');
+        return $this->people->find($employeeId)->name ?? throw new InvalidArgumentException('Only a person of the company signs.');
     }
 
     /**

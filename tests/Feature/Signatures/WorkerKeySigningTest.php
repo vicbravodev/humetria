@@ -245,6 +245,15 @@ it('refuses someone outside the company', function (): void {
     expect(fn () => $this->signing->beginWithWorkerKey($this->document, $stranger->id, $this->stroke))->toThrow(InvalidArgumentException::class);
 });
 
+it('a person whose profile is still incomplete signs under their name', function (): void {
+    $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
+
+    [$result] = signWith($this, $this->phone);
+
+    expect($result->status)->toBe('signed')
+        ->and(Signature::query()->findOrFail($result->signatureId)->signer_name)->toBe('Ana López');
+});
+
 it('freezes the name of that moment', function (): void {
     $pending = $this->signing->beginWithWorkerKey($this->document, $this->ana->id, $this->stroke);
     $answer = $this->phone->get($pending->options, $this->ana->id);
