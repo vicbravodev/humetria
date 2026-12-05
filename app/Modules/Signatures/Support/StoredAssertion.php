@@ -58,6 +58,11 @@ final class StoredAssertion
 
     private static function keySigned(Signature $signature, string $challenge): bool
     {
+        // A person's key carries their id as its user handle: a key of anyone else does not sign their acta.
+        if ($signature->signer_employee_id !== null && ! hash_equals($signature->signer_employee_id, $signature->key_user_handle ?? '')) {
+            return false;
+        }
+
         try {
             $credential = self::serializer()->denormalize($signature->assertion, PublicKeyCredential::class, 'json');
             $assertion = $credential->response;
