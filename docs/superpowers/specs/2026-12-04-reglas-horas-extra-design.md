@@ -18,7 +18,7 @@ desactive y tenga sus horas. Aprobó las tres recomendaciones de abajo.
 
 - Solicitar autorización **antes** de trabajar el extra (queda para después).
 - Un segundo umbral de retardo, sanciones, descuentos o faltas.
-- Reglas por área, turno o centro: las tres son de la empresa.
+- Reglas por área o turno. La tolerancia de retardo por centro.
 - Calcular pagos o mandar algo a nómina.
 
 ## Anti-objetivos
@@ -48,12 +48,26 @@ que no quita horas (no ocultarlas); tope interno que avisa (no que bloquea).
 
 ### Dónde vive y cómo convive con los centros
 
-Las tres reglas viven en la política de la empresa (Asistencia › Ajustes › Política, tabla de `attendance_policies`), en
-la misma forma y la misma barra de guardar. La tolerancia ya está en «Plazos y márgenes»; la autorización y el tope van
-en un bloque nuevo «Horas extra», debajo. Son **de toda la empresa**: no entran en «Los centros pueden cambiarla», que
-sigue cubriendo solo fuera de zona, QR al entrar y salir, y QR en la comida (criterio 4.1). El texto de ese permiso suma
-las horas extra a lo que sigue siendo de la empresa. La página de un centro no cambia. *Por qué:* el tope de la ley es
-por persona, y quien marca en varios centros tendría dos reglas en la misma semana.
+La base vive en la política de la empresa (Asistencia › Ajustes › Política), en la misma forma y la misma barra de
+guardar: la tolerancia ya está en «Plazos y márgenes»; la autorización y el tope van en un bloque nuevo «Horas extra».
+
+**Un centro puede tener las suyas** (decisión de Victor, 2026-12-04), con el mismo permiso y la misma mecánica que fuera
+de zona y QR (criterio 4.1): solo si el dueño enciende «Los centros pueden cambiarla», quien administra Asistencia deja
+en la página del centro, bajo «Reglas de este centro», cada regla **De la empresa** o propia:
+
+- Autorización de horas extra: De la empresa / Se exige / No se exige.
+- Tope interno: De la empresa / de 1 h al tope legal del año / Sin tope.
+
+Aflojar (dejar de exigir, subir o quitar el tope) pide un motivo y queda en la bitácora; apretar se guarda al momento.
+Apagado el permiso, todos vuelven a la empresa y lo propio se conserva sin aplicar. A diferencia de zona y QR, estas dos
+**sí aplican en un centro en campo**.
+
+**Manda el centro base de la persona** (4.2), el mismo donde vive su semana y su reporte (6.1): marcar de visita en otro
+centro no cambia su regla, así que nadie tiene dos en una semana. Se lee con el centro base y la regla de hoy, también en
+semanas pasadas. Los días con extra se sincronizan cuando la empresa o algún centro exige autorización; la cola, el
+reporte y las páginas muestran el estado solo de quien su centro base la exige hoy.
+
+La tolerancia de retardo sigue siendo de la empresa.
 
 ### 1. Retardo
 
@@ -82,12 +96,12 @@ de dueño único de 5.4; al decidir varias filas, las propias se saltan y se dic
 **Dónde decide RH.**
 - Página «Horas extra» en Asistencia: pestañas Pendientes y Decididas con conteo, paginada y con búsqueda en el servidor;
   cada fila dice persona, centro, fecha, minutos extra y estado. Autorizar o no autorizar una fila o las seleccionadas,
-  con un motivo. Solo aparece con el interruptor encendido.
+  con un motivo. Solo aparece cuando la empresa o algún centro la exige.
 - La página de la persona muestra el estado en cada día con extra y permite decidir ahí.
 - Pendientes de la empresa lista los días por autorizar, el más antiguo primero.
 
 **Sincronización.** Una acción recalcula los días con extra de una persona en una semana y deja su fila al día. Corre cada
-noche para las empresas con el interruptor encendido (las últimas 5 semanas), al corregir, anular o aceptar una marca, y
+noche para las empresas donde la empresa o algún centro la exige (las últimas 5 semanas), al corregir, anular o aceptar una marca, y
 desde la fecha de inicio del horario cuando este se cambia hacia atrás.
 Al decidir se recalcula en vivo: si los minutos cambiaron, se actualiza la fila y se rechaza con «El día cambió, revísalo
 otra vez». El reporte y las páginas de la persona calculan en vivo y solo leen de la tabla la decisión.
@@ -97,8 +111,8 @@ reabre una semana confirmada: la autorización no es parte de lo marcado. La tab
 
 **Reporte para la autoridad.** Una columna al final del CSV y un aviso en pantalla e impreso: «Extra autorizado», «Extra
 no autorizado» o «Extra por autorizar». Sin el motivo. Es información, no un aviso (decisión del constructor): no cuenta
-a la persona «con avisos», no entra en los filtros ni totales de avisos y en el CSV va solo en la columna nueva. Con el
-interruptor apagado el reporte queda igual que hoy (la columna va vacía). Las horas ordinarias, dobles y triples no cambian.
+a la persona «con avisos», no entra en los filtros ni totales de avisos y en el CSV va solo en la columna nueva. Con la
+autorización sin exigir en el centro base el reporte queda igual que hoy (la columna va vacía). Las horas ordinarias, dobles y triples no cambian.
 
 **Rastro.** Cada decisión va al log y a la bitácora (`attendance.overtime_decided`), con empleado, fecha, decisión y
 minutos; el motivo no va al log.
@@ -127,7 +141,7 @@ semana pasaron el tope interno (si hay tope). Nunca quiénes ni motivos. Los dí
 - 2.3: los topes **legales** no se configuran; la empresa puede añadir un tope interno, igual o menor, que solo avisa.
 - 2.10 (nuevo, Humetría, decisión del dueño 2026-12-04): la autorización de horas extra como se describe en 2. Todo lo
   trabajado se registra, se muestra y entra al reporte, esté autorizado o no.
-- 4.1: las horas extra (autorización y tope interno) son de la empresa, no del centro.
+- 4.1: la autorización y el tope interno se suman a las reglas que un centro puede cambiar; manda el centro base.
 - 2.6: la pantalla dice el minuto desde el que hay retardo.
 - 6.1: la columna y los avisos de autorización.
 
@@ -137,6 +151,8 @@ El texto del acuerdo (5.1) no cambia: no cambia lo que se registra.
 
 - Política: `overtime_requires_authorization` (booleano, apagado), `internal_overtime_cap_minutes` (entero, nulo =
   apagado, con `check` positivo).
+- Reglas del centro (donde hoy viven las de zona y QR): autorización (booleano, nulo = hereda) y horas del tope (entero,
+  nulo = hereda, 0 = sin tope).
 - Días con extra: empresa, empleado, fecha, minutos; único por empresa, empleado y fecha.
 - Decisiones: empresa, empleado, fecha, minutos decididos, decisión, motivo, quién, cuándo; solo inserción (trigger).
 - Todas con `tenant_id` y `BelongsToCurrentTenant`.
