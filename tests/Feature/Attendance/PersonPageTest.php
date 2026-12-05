@@ -33,6 +33,7 @@ use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Inertia\Testing\AssertableInertia;
 
@@ -407,6 +408,16 @@ describe('the page', function (): void {
         $this->get(personUrl())->assertOk();
     });
 
+    it('costs one query more for the decisions of a week with overtime when the base center asks to authorize it (criterio 2.10)', function (): void {
+        anasWeek();
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES + 1);
+        $this->get(personUrl())->assertOk();
+    });
+
     it('costs no more when the person also marks in other centers:their names come with the company\'s centers already read', function (): void {
         anasWeek();
         AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
@@ -428,6 +439,56 @@ describe('the page', function (): void {
 
         $this->expectsDatabaseQueryCount(PERSON_QUERIES);
         $this->get(personUrl())->assertOk();
+    });
+});
+
+describe('the authorization of overtime (criterio 2.10)', function (): void {
+    it('tells on each day with overtime where its authorization stands, the reason only to whoever manages the registro', function (TenantRole $role, ?string $reason): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        // Monday 42 min of overtime, Tuesday with no end, Thursday 3 h decided.
+        anasWeek();
+        personMark($this->ana, MarkType::Start, '2026-11-05 08:00');
+        personMark($this->ana, MarkType::End, '2026-11-05 19:00');
+        OvertimeDecisionFactory::new()->notAuthorized()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2026-11-05', 'minutes' => 180, 'reason' => 'No había pedido de trabajo.',
+        ]);
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.overtimeMinutes', 42)
+            ->where('week.days.0.overtimeApproval', ['status' => 'pending', 'reason' => null])
+            ->where('week.days.1.overtimeApproval', null)
+            ->where('week.days.3.overtimeMinutes', 180)
+            ->where('week.days.3.overtimeApproval', ['status' => 'not_authorized', 'reason' => $reason])
+            ->where('week.days.4.overtimeApproval', null)
+            ->where('canManage', $role !== TenantRole::Viewer));
+    })->with([
+        'RH' => [TenantRole::Hr, 'No había pedido de trabajo.'],
+        'whoever only reads' => [TenantRole::Viewer, null],
+    ]);
+
+    it('lets RH decide a day from the page, which comes back with the day decided', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->from(personUrl())->post(route('tenant.attendance.overtime.decide', 'acme'), [
+            'days' => [['employee_id' => $this->ana->id, 'date' => '2026-11-02', 'minutes' => 42]], 'decision' => 'authorized', 'reason' => 'Cierre de inventario.',
+        ])->assertRedirect(personUrl());
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.overtimeApproval', ['status' => 'authorized', 'reason' => 'Cierre de inventario.']));
+    });
+
+    it('says nothing of authorizing when the person\'s base center does not ask it', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => false]);
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.overtimeMinutes', 42)
+            ->where('week.days.0.overtimeApproval', null));
     });
 });
 
