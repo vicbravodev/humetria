@@ -6,6 +6,7 @@ use App\Modules\Attendance\Jobs\SendCorrectionAnswer;
 use App\Modules\Attendance\Jobs\SendDisputeAnswer;
 use App\Modules\Attendance\Jobs\SendMarkCorrected;
 use App\Modules\Attendance\Jobs\SendMissingExit;
+use App\Modules\Attendance\Jobs\SendOvertimeAnswer;
 use App\Modules\Attendance\Jobs\SendWeekToConfirm;
 use App\Modules\Disclosure\Jobs\SendPolicyReminder;
 use App\Modules\Engagement\Jobs\SendFeedbackPublished;
@@ -41,6 +42,7 @@ it('retries a job that sends one email', function (string $job): void {
     SendWorkerInvitation::class,
     SendAccidentAlert::class,
     SendCorrectionAnswer::class,
+    SendOvertimeAnswer::class,
     SendMarkCorrected::class,
     SendDisputeAnswer::class,
     SendMissingExit::class,
