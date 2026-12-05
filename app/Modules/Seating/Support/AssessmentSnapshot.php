@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Seating\Support;
 
+use App\Modules\Instruments\Contracts\SeatingAssessment;
+use App\Modules\Instruments\Data\AssessmentScore;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Seating\Models\PositionAssignment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Tenancy\Contracts\Members;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * The facts of Quinta C of an assessment (criterio C-07): the center, the area, the tools, the load, the attention, the
@@ -21,7 +26,40 @@ final readonly class AssessmentSnapshot
 {
     private const array AGENTS = ['noise' => 'Ruido', 'lighting' => 'Iluminación', 'ventilation' => 'Ventilación', 'temperature' => 'Temperaturas', 'vibration' => 'Vibraciones', 'chemicals' => 'Contaminación química']; // @pest-mutate-ignore: RemoveArrayItem
 
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Members $members) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Members $members, private SeatingAssessment $instrument) {}
+
+    /**
+     * The facts frozen with `$evaluatorId` as the evaluator and the total and level of the DOF's tables, when the draft can be
+     * signed now: the person still holds its position and nothing of Quinta C or the seven conditions is missing.
+     *
+     * @return array{0: array<string, mixed>, 1: AssessmentScore}
+     *
+     * @throws ValidationException under `sign`, saying what keeps it from being signed
+     */
+    public function ready(RiskAssessment $assessment, int $evaluatorId): array
+    {
+        $held = PositionAssignment::query()->where('employee_id', $assessment->employee_id)->whereNull('ends_on')->value('position_id');
+
+        if ($held !== $assessment->position_id) {
+            throw ValidationException::withMessages(['sign' => 'La persona ya no ocupa el puesto de esta evaluación: ábrala de nuevo desde la lista de personas para actualizarla.']);
+        }
+
+        $facts = $this->capture($assessment, $evaluatorId);
+        $missing = $this->missing($assessment, $facts);
+
+        try {
+            $score = $this->instrument->score($assessment->scores);
+        } catch (InvalidArgumentException) {
+            $missing = ['las siete condicionantes', ...$missing];
+            $score = null;
+        }
+
+        if ($missing !== [] || $score === null) {
+            throw ValidationException::withMessages(['sign' => 'Falta completar para firmar: '.implode(', ', $missing).'.']);
+        }
+
+        return [$facts, $score];
+    }
 
     /**
      * @return array<string, mixed>

@@ -33,6 +33,7 @@ export default function SeatingAssessment({
     minutesTitle,
     canRecordMinutes,
     exemptReason,
+    actaUrl,
 }: {
     workCenter: { id: string; name: string };
     assessment: AssessmentRecord;
@@ -52,6 +53,8 @@ export default function SeatingAssessment({
     canRecordMinutes: boolean;
     /** Why HR exempted the position from the seat (criterio C-03); null when it has a seat. */
     exemptReason: string | null;
+    /** The acta the Comisión signed with its key; null before it signs (or when signed before there were actas). */
+    actaUrl: string | null;
 }) {
     const tenantSlug = useTenantSlug();
     const { errors } = usePage().props;
@@ -75,7 +78,7 @@ export default function SeatingAssessment({
                 <AssessmentHeader
                     person={person}
                     position={fact('VIII')}
-                    assessment={assessment}
+                    assessment={{ ...assessment, actaUrl }}
                     canResend={canResend}
                 />
                 <AssessmentWorkspace

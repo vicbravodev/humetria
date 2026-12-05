@@ -6,13 +6,15 @@ namespace App\Modules\Seating\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Seating\Actions\SaveAssessmentDraft;
-use App\Modules\Seating\Actions\SignAssessment;
 use App\Modules\Seating\Actions\StartAssessment;
+use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Http\Requests\StartAssessmentRequest;
 use App\Modules\Seating\Http\Requests\UpdateAssessmentRequest;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Support\AssessmentAccess;
 use App\Modules\Seating\Support\AssessmentPages;
+use App\Modules\Seating\Support\AssessmentSignableSource;
+use App\Modules\Seating\Support\AssessmentSnapshot;
 use App\Modules\Seating\Support\CenterAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,14 +65,24 @@ final class AssessmentController extends Controller
         return redirect()->route('tenant.seating.assessments.show', [$tenant, $found->id]);
     }
 
-    public function sign(Request $request, mixed $tenant, string $assessment, CenterAccess $access, SignAssessment $sign): RedirectResponse
+    /**
+     * The Comisión signs with the account's key (spec «Firma por documento» §7): the button checks what it checked before (a
+     * member of the center, the person in the position, Quinta C complete) and sends to the page that signs. It signs nothing.
+     */
+    public function sign(Request $request, mixed $tenant, string $assessment, CenterAccess $access, AssessmentAccess $assessors, AssessmentSnapshot $snapshot): RedirectResponse
     {
         Gate::authorize('assess-seating');
         $found = $this->assessment($request, $assessment, $access);
-        $sign->handle($found, $access->userId($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Evaluación firmada.']);
+        $userId = $access->userId($request);
+        abort_unless($assessors->canAssess($userId, $found->work_center_id), 403);
 
-        return redirect()->route('tenant.seating.assessments.show', [$tenant, $found->id]);
+        if ($found->status === AssessmentStatus::Signed) {
+            return redirect()->route('tenant.seating.assessments.show', [$tenant, $found->id]);
+        }
+
+        $snapshot->ready($found, $userId);
+
+        return redirect()->route('tenant.signatures.show', ['tenant' => $tenant, 'kind' => AssessmentSignableSource::KIND, 'reference' => $found->id]);
     }
 
     private function assessment(Request $request, string $id, CenterAccess $access): RiskAssessment

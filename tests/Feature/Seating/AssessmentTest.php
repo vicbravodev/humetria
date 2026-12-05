@@ -20,6 +20,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Database\Factories\Organization\EmployeeFactory;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PanelSigning;
 
 mutates(StartAssessment::class, SaveAssessmentDraft::class, FlagReassessment::class, SuggestedMeasures::class, AssessmentController::class, AssessmentSnapshot::class);
 
@@ -181,7 +182,7 @@ it('assesses and signs a person whose position the nature of the work exempts fr
     startFor($this->ana->id)->assertSessionHasNoErrors();
     $draft = RiskAssessment::query()->sole();
     $draft->update(['scores' => [...$draft->scores, 'footwear' => 1], 'verified_on' => '2026-03-01', 'other_aspects' => 'Ninguno.']);
-    $this->post(route('tenant.seating.assessments.sign', [$this->tenant, $draft->id]))->assertSessionHasNoErrors();
+    PanelSigning::sign($this->cora, $this->tenant->slug, 'seating.assessment', $draft->id)->assertOk();
 
     expect($draft->refresh()->status->value)->toBe('signed')->and($draft->position_id)->toBe($exempt->id);
 });
