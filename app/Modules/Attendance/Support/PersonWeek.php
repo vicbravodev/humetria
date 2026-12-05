@@ -76,14 +76,16 @@ final class PersonWeek
         $latest = EffectiveMarks::latestIds([$employeeId])[$employeeId] ?? null;
         $absences = WeekDigest::absences($employeeId, $week);
         $away = AbsentDays::of($absences, $week)[$employeeId] ?? [];
+        $person = resolve(Roster::class)->find($employeeId) ?? throw new LogicException("Employee [{$employeeId}] is not of the company.");
         $completeness = WeekCompleteness::of(
             $week, $byDay, $schedules, $employeeId, $away,
-            resolve(Absences::class)->holidaysBetween($week->start(), $week->end()), resolve(Roster::class)->find($employeeId)?->hiredOn,
+            resolve(Absences::class)->holidaysBetween($week->start(), $week->end()), $person->hiredOn,
         );
         // Without Vacaciones y permisos nobody can justify a day: it is neither asked nor listed (criterio 5.2).
         $completeness = resolve(Companies::class)->current()->allows('vacations') ? $completeness : $completeness->withoutUncovered();
-        // The tolerance is read only when a schedule has start times: a week without them costs no query more.
-        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // The tolerance of their base center, also on a visit (criterio 4.1), read only when a schedule has start times: a
+        // week without them costs no query more.
+        $tolerance = $schedules->hasStartTimes() ? BaseRules::of([$employeeId => $person->workCenterId])[$employeeId]->late_tolerance_minutes : 0;
         // A start on a visit is measured at the visited center's clock (criterio 2.6): its zone, none read without visits.
         $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_values($byDay))) : [];
         $reviews = self::reviews($byDay);

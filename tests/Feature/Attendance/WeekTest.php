@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\WeekController;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -310,6 +312,25 @@ describe('reading the week', function (): void {
         expect(array_column($late->json('days'), 'lateMinutes'))->toBe([20, 0, null, null, null, null, null])
             ->and(array_column($late->json('days'), 'workedMinutes'))->toBe([480, 470, 0, 480, 0, 0, 0])
             ->and(array_column($late->json('days'), 'scheduledMinutes'))->toBe([480, 480, 480, 480, 480, 0, 0]);
+    });
+
+    it('reads the lateness with the tolerance of the person\'s base center, also on a visit to a center with none (criterio 4.1)', function (): void {
+        AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]]);
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        $visited = WorkCenter::factory()->for($this->tenant)->create();
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $visited->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+        // Monday 15 minutes late at the base; Tuesday 15 minutes late on a visit, same clock.
+        weekPunch($this->ana, MarkType::Start, '2026-11-02 09:15');
+        weekPunch($this->ana, MarkType::End, '2026-11-02 17:15');
+        foreach ([[MarkType::Start, '2026-11-03 09:15'], [MarkType::End, '2026-11-03 17:15']] as [$type, $local]) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $visited->id,
+                'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+            ]);
+        }
+
+        expect(array_column(anaReadsWeek(['start' => '2026-11-02'])->json('days'), 'lateMinutes'))->toBe([0, 0, null, null, null, null, null]);
     });
 
     it('holds a rest day to no lateness, whatever start time its weekday has', function (): void {
