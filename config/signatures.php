@@ -13,4 +13,10 @@ return [
     */
     'pending_seconds' => (int) env('SIGNATURES_PENDING_SECONDS', 60),
 
+    /*
+    | Seconds without a touch after which the center's tablet forgets the person and asks for a badge again; each ticket of
+    | its steps lives as long (spec §10).
+    */
+    'tablet_idle_seconds' => (int) env('SIGNATURES_TABLET_IDLE_SECONDS', 60),
+
 ];

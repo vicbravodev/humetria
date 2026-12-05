@@ -55,3 +55,18 @@ export type VerifyProps = {
     /** Whether the acta still proves itself, in the words the page shows. */
     verdict: { verifies: boolean; title: string; detail: string };
 };
+
+/** «Documentos por firmar» on the center's tablet: nothing of anyone, only the screen and where its steps go. */
+export type TabletProps = {
+    company: string;
+    center: string;
+    /** Seconds without a touch after which the tablet forgets the person. */
+    idleSeconds: number;
+    /** The center's code, where «Terminar» goes back to. */
+    kioskUrl: string;
+    urls: { identify: string; open: string; sign: string };
+    timezone: string;
+    timezoneLabel: string;
+    /** The server's time when the page was made, in milliseconds. */
+    now: number;
+};

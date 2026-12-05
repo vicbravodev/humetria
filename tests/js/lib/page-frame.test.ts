@@ -21,6 +21,7 @@ describe('isStandalone', () => {
         'worker-access/notices',
         'signatures/portal-sign',
         'signatures/verify',
+        'signatures/tablet',
         'leave/portal',
         'leave/portal-team',
         'leave/portal-statement',

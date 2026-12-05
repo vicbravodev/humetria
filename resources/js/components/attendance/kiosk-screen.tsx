@@ -29,6 +29,7 @@ export default function KioskScreen({
     clock,
     onRetry,
     tablet,
+    signUrl,
 }: {
     company: string;
     center: string;
@@ -46,6 +47,8 @@ export default function KioskScreen({
     onRetry: () => void;
     /** The steps with a badge and a PIN; null where the screen does not take marks. */
     tablet: KioskBadge | null;
+    /** «Documentos por firmar» on this screen, offered with the badge. */
+    signUrl: string;
 }) {
     const view = kioskView(code, online);
     const left =
@@ -86,6 +89,7 @@ export default function KioskScreen({
                         left={left}
                         qrSeconds={qrSeconds}
                         onNoPhone={tablet === null ? null : tablet.start}
+                        signUrl={signUrl}
                     />
                 )}
             </section>

@@ -58,6 +58,32 @@ final class SignPages
     }
 
     /**
+     * Every document waiting for `$signer`'s signature, of every module: each one only from the module that hands out its kind.
+     *
+     * @return list<SignableDocument>
+     *
+     * @throws LogicException when two modules hand out a kind (a wiring error)
+     */
+    public static function waitingFor(Signer $signer): array
+    {
+        $documents = [];
+
+        foreach (app()->tagged(SignableSource::TAG) as $source) {
+            if (! $source instanceof SignableSource) {
+                continue;
+            }
+
+            foreach ($source->pendingFor($signer) as $document) {
+                if (in_array($document->kind, $source->kinds(), true) && self::source($document->kind) === $source) {
+                    $documents[] = $document;
+                }
+            }
+        }
+
+        return $documents;
+    }
+
+    /**
      * The document `$signer` is asked to sign now, with their answer; null when it is not asked of them (or no longer).
      *
      * @param  array<string, scalar>  $answer
