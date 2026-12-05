@@ -525,6 +525,32 @@ it('shows RH the rules of a center, inherited, its own and locked (criterio 4.1)
     'dark, phone' => [true, true],
 ]);
 
+it('puts each rule\'s menu under its text when the card is narrow, beside it when wide, never over its state nor with a side scroll', function (bool $mobile, int $width): void {
+    [$url, $plant] = centerPanel(withZone: false);
+    centersMayChangeRules($plant);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 15]);
+
+    $page = visitPage('attendance/center', $url, mobile: $mobile)->assertSee('15 min · retardo a partir del minuto 16');
+    ($mobile ? $page : resizeTo($page, $width))
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        // No state badge is under a menu: the menu sits beside the text or under it, never across it.
+        ->assertScript(<<<'JS'
+            () => {
+                const card = document.querySelector('section[aria-labelledby="como-marcan"]');
+                const badges = [...card.querySelectorAll('[data-slot="badge"]')].map((badge) => badge.getBoundingClientRect());
+                const menus = [...card.querySelectorAll('[aria-labelledby^="regla-"]')].map((menu) => menu.getBoundingClientRect());
+                return menus.length > 0 && badges.every((b) => menus.every((m) => b.right <= m.left || m.right <= b.left || b.bottom <= m.top || m.bottom <= b.top));
+            }
+            JS, true)
+        // The value of a rule reads in one line, not a word or two per line.
+        ->assertScript('() => { const value = [...document.querySelectorAll("p")].find((p) => p.textContent === "15 min · retardo a partir del minuto 16"); return value.getBoundingClientRect().height < parseFloat(getComputedStyle(value).lineHeight) * 1.5; }', true);
+})->with([
+    '375 px' => [true, 375],
+    '768 px' => [false, 768],
+    '1024 px' => [false, 1024],
+    '1350 px' => [false, 1350],
+]);
+
 it('tells RH the company keeps the rules, and what the center keeps unapplied, while the owner does not let the centers', function (): void {
     [$url, $plant] = centerPanel();
     AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
