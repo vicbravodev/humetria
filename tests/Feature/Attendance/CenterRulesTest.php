@@ -141,8 +141,8 @@ describe('the rules of a center', function (): void {
         $entry = AuditEntry::query()->where('event', 'attendance.center_rules_saved')->sole();
         expect($entry->metadata)->toEqual([
             'work_center_id' => $this->plant->id,
-            'before' => ['out_of_zone' => 'block', 'require_qr_onsite' => true, 'require_qr_breaks' => false],
-            'after' => ['out_of_zone' => 'block', 'require_qr_onsite' => true, 'require_qr_breaks' => true],
+            'before' => ['out_of_zone' => 'block', 'require_qr_onsite' => true, 'require_qr_breaks' => false, 'late_tolerance_minutes' => 10, 'overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => null],
+            'after' => ['out_of_zone' => 'block', 'require_qr_onsite' => true, 'require_qr_breaks' => true, 'late_tolerance_minutes' => 10, 'overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => null],
             'loosened' => false,
         ]);
         Log::shouldHaveReceived('info')->once()->with('attendance.center_rules_saved', ['work_center_id' => $this->plant->id, 'loosened' => false]);
@@ -302,7 +302,8 @@ describe('the tolerance, the authorization and the cap of a center', function ()
         saveRules($this->plant, [...$rules, 'reason' => 'Acuerdo con el sindicato.'])->assertSessionHasNoErrors();
 
         $entry = AuditEntry::query()->where('event', 'attendance.center_rules_saved')->sole();
-        expect($entry->metadata['loosened'])->toBeTrue()->and($entry->metadata['reason'])->toBe('Acuerdo con el sindicato.');
+        expect($entry->metadata['loosened'])->toBeTrue()->and($entry->metadata['reason'])->toBe('Acuerdo con el sindicato.')
+            ->and($entry->metadata['before'])->not->toBe($entry->metadata['after']);
     })->with([
         'tolerance 10 to 20' => [['late_tolerance_minutes' => 10], null, ['late_tolerance_minutes' => 20]],
         'authorization asked to not asked' => [['overtime_requires_authorization' => true], null, ['overtime_requires_authorization' => false]],

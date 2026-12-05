@@ -98,10 +98,17 @@ final readonly class SaveCenterRules
         }
     }
 
-    /** @return array{out_of_zone: string, require_qr_onsite: bool, require_qr_breaks: bool} */
+    /** @return array{out_of_zone: string, require_qr_onsite: bool, require_qr_breaks: bool, late_tolerance_minutes: int, overtime_requires_authorization: bool, internal_overtime_cap_hours: int|null} */
     private static function inEffect(AttendancePolicy $policy): array
     {
-        return ['out_of_zone' => $policy->out_of_zone->value, 'require_qr_onsite' => $policy->require_qr_onsite, 'require_qr_breaks' => $policy->require_qr_breaks];
+        return [
+            'out_of_zone' => $policy->out_of_zone->value,
+            'require_qr_onsite' => $policy->require_qr_onsite,
+            'require_qr_breaks' => $policy->require_qr_breaks,
+            'late_tolerance_minutes' => $policy->late_tolerance_minutes,
+            'overtime_requires_authorization' => $policy->overtime_requires_authorization,
+            'internal_overtime_cap_hours' => $policy->internal_overtime_cap_hours,
+        ];
     }
 
     private static function loosens(AttendancePolicy $before, AttendancePolicy $after): bool
