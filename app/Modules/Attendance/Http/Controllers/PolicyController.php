@@ -12,7 +12,6 @@ use App\Modules\Attendance\Support\LegalLimits;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -45,7 +44,7 @@ final readonly class PolicyController
                 'internalOvertimeCapHours' => $policy->internal_overtime_cap_hours,
             ],
             // The most an internal cap may be: the legal weekly cap of the year in course where the company is (criterio 2.3).
-            'legalOvertimeCapHours' => LegalLimits::weeklyOvertimeCapHours(CarbonImmutable::now($timezones->forTenant())->year),
+            'legalOvertimeCapHours' => LegalLimits::currentWeeklyOvertimeCapHours($timezones),
             'saved' => $policy->exists,
             // The centers in use that mark in the field instead of by this policy.
             'fieldCenters' => count(array_filter($inUse, fn (WorkCenterSummary $center): bool => isset($field[$center->id]))),

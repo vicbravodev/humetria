@@ -33,7 +33,7 @@ final readonly class CenterRulesController
     public function update(CenterRulesRequest $request, SaveCenterRules $save, mixed $tenant, string $workCenter): RedirectResponse
     {
         try {
-            $save->handle($workCenter, $request->outOfZone(), $request->qrOnsite(), $request->qrBreaks(), $request->reason());
+            $save->handle($workCenter, $request->outOfZone(), $request->qrOnsite(), $request->qrBreaks(), $request->reason(), $request->lateTolerance(), $request->requiresAuthorization(), $request->capHours());
         } catch (WorkCenterNotAvailable) {
             abort(404);
         } catch (CenterRulesRefused $refused) {

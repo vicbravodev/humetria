@@ -20,9 +20,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Sets a center's own rules (criterio 4.1, 4.2 and 4.2.1): out of zone, the QR on the start and end, the QR on the breaks;
- * null inherits the company's. Loosening what is in effect (from blocking to allowing, or no longer asking a QR, going back
- * to a looser company's rule too) needs a written reason; the audit trail keeps the before and after in effect, and the
+ * Sets a center's own rules (criterio 4.1, 4.2 and 4.2.1): out of zone, the QR on the start and end, the QR on the breaks,
+ * the tolerance of lateness, the authorization of overtime and the internal weekly cap (0: no cap); null inherits the
+ * company's. Loosening what is in effect (from blocking to allowing, no longer asking a QR or an authorization, a higher
+ * tolerance, a higher cap or none, going back to a looser company's rule too) needs a written reason; the audit trail keeps the before and after in effect, and the
  * reason when it loosened. A center without zones never stops asking for the QR, and in the field none applies. The reason
  * never reaches the log.
  */
@@ -40,9 +41,9 @@ final readonly class SaveCenterRules
      * @throws WorkCenterNotAvailable when the work center is archived or of another company
      * @throws CenterRulesRefused
      */
-    public function handle(string $workCenterId, ?OutOfZoneRule $outOfZone, ?bool $qrOnsite, ?bool $qrBreaks, ?string $reason): AttendanceCenterMode
+    public function handle(string $workCenterId, ?OutOfZoneRule $outOfZone, ?bool $qrOnsite, ?bool $qrBreaks, ?string $reason, ?int $lateTolerance = null, ?bool $requiresAuthorization = null, ?int $capHours = null): AttendanceCenterMode
     {
-        $loosened = DB::transaction(function () use ($workCenterId, $outOfZone, $qrOnsite, $qrBreaks, $reason): bool {
+        $loosened = DB::transaction(function () use ($workCenterId, $outOfZone, $qrOnsite, $qrBreaks, $reason, $lateTolerance, $requiresAuthorization, $capHours): bool {
             if ($this->workCenters->lockActive($workCenterId) === null) {
                 throw new WorkCenterNotAvailable;
             }
@@ -50,9 +51,16 @@ final readonly class SaveCenterRules
             $company = CompanyPolicy::current();
             $rules = AttendanceCenterMode::query()->firstOrNew(['work_center_id' => $workCenterId], ['tenant_id' => $this->tenant->id(), 'mode' => CenterMode::Company]);
             $this->refuseLocked($rules, $workCenterId, $qrOnsite, $qrBreaks);
-            $before = self::inEffect(CenterPolicy::merge($company, $rules));
-            $rules->fill(['out_of_zone' => $outOfZone, 'require_qr_onsite' => $qrOnsite, 'require_qr_breaks' => $qrBreaks]);
-            $after = self::inEffect(CenterPolicy::merge($company, $rules));
+            $before = CenterPolicy::merge($company, $rules);
+            $rules->fill([
+                'out_of_zone' => $outOfZone,
+                'require_qr_onsite' => $qrOnsite,
+                'require_qr_breaks' => $qrBreaks,
+                'late_tolerance_minutes' => $lateTolerance,
+                'overtime_requires_authorization' => $requiresAuthorization,
+                'internal_overtime_cap_hours' => $capHours,
+            ]);
+            $after = CenterPolicy::merge($company, $rules);
             $loosened = self::loosens($before, $after);
 
             if ($loosened && ($reason === null || trim($reason) === '')) {
@@ -62,8 +70,8 @@ final readonly class SaveCenterRules
             $rules->save();
             $this->audit->handle('attendance.center_rules_saved', $rules, [
                 'work_center_id' => $workCenterId,
-                'before' => $before,
-                'after' => $after,
+                'before' => self::inEffect($before),
+                'after' => self::inEffect($after),
                 'loosened' => $loosened,
                 ...($loosened ? ['reason' => $reason] : []),
             ]);
@@ -97,14 +105,14 @@ final readonly class SaveCenterRules
         return ['out_of_zone' => $policy->out_of_zone->value, 'require_qr_onsite' => $policy->require_qr_onsite, 'require_qr_breaks' => $policy->require_qr_breaks];
     }
 
-    /**
-     * @param  array{out_of_zone: string, require_qr_onsite: bool, require_qr_breaks: bool}  $before
-     * @param  array{out_of_zone: string, require_qr_onsite: bool, require_qr_breaks: bool}  $after
-     */
-    private static function loosens(array $before, array $after): bool
+    private static function loosens(AttendancePolicy $before, AttendancePolicy $after): bool
     {
-        return ($before['out_of_zone'] === OutOfZoneRule::Block->value && $after['out_of_zone'] === OutOfZoneRule::AllowAndFlag->value)
-            || ($before['require_qr_onsite'] && ! $after['require_qr_onsite'])
-            || ($before['require_qr_breaks'] && ! $after['require_qr_breaks']);
+        return ($before->out_of_zone === OutOfZoneRule::Block && $after->out_of_zone === OutOfZoneRule::AllowAndFlag)
+            || ($before->require_qr_onsite && ! $after->require_qr_onsite)
+            || ($before->require_qr_breaks && ! $after->require_qr_breaks)
+            || $after->late_tolerance_minutes > $before->late_tolerance_minutes
+            || ($before->overtime_requires_authorization && ! $after->overtime_requires_authorization)
+            // A cap is loosened when raised or dropped (null: no cap).
+            || ($before->internal_overtime_cap_hours !== null && ($after->internal_overtime_cap_hours ?? PHP_INT_MAX) > $before->internal_overtime_cap_hours);
     }
 }

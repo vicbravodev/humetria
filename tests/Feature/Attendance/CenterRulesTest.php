@@ -13,9 +13,11 @@ use App\Modules\Attendance\Http\Requests\CenterRulesRequest;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceZone;
+use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 mutates(AllowCenterRules::class, SaveCenterRules::class, CenterRulesController::class, AllowCenterRulesRequest::class, CenterRulesRequest::class);
@@ -228,4 +230,122 @@ describe('the rules of a center', function (): void {
 
         expect(AttendanceCenterMode::query()->withoutGlobalScopes()->count())->toBe(0);
     });
+});
+
+/*
+ * Tolerance of lateness, authorization of overtime and the internal weekly cap of a center (criterio 4.1, v0.16): the same
+ * permission and mechanics as zone and QR. A key the screen does not send keeps what the center had; null inherits.
+ */
+describe('the tolerance, the authorization and the cap of a center', function (): void {
+    beforeEach(function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'UTC'));
+    });
+
+    /**
+     * @param  array<string, mixed>  $company
+     * @param  array<string, mixed>|null  $center
+     */
+    function overtimeStart(array $company, ?array $center = null): void
+    {
+        AttendancePolicy::factory()->create(['tenant_id' => test()->tenant->id, 'centers_may_override' => true, ...$company]);
+
+        if ($center !== null) {
+            AttendanceCenterMode::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'mode' => CenterMode::Company, ...$center]);
+        }
+    }
+
+    it('saves them on the center, and the center applies them', function (): void {
+        overtimeStart(['late_tolerance_minutes' => 10, 'overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => 6]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, ['late_tolerance_minutes' => 5, 'overtime_requires_authorization' => true, 'internal_overtime_cap_hours' => 4])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        expect(AttendanceCenterMode::query()->sole())->late_tolerance_minutes->toBe(5)->overtime_requires_authorization->toBeTrue()->internal_overtime_cap_hours->toBe(4)
+            ->and(CenterPolicy::for($this->plant->id))->late_tolerance_minutes->toBe(5)->overtime_requires_authorization->toBeTrue()->internal_overtime_cap_hours->toBe(4);
+    });
+
+    it('keeps what the center had when the request does not send them, and asks no reason', function (): void {
+        overtimeStart(['late_tolerance_minutes' => 10, 'internal_overtime_cap_hours' => 6], ['late_tolerance_minutes' => 20, 'overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => 0]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, ['require_qr_breaks' => true])->assertSessionHasNoErrors();
+
+        expect(AttendanceCenterMode::query()->sole())->late_tolerance_minutes->toBe(20)->overtime_requires_authorization->toBeFalse()->internal_overtime_cap_hours->toBe(0)
+            ->require_qr_breaks->toBeTrue();
+    });
+
+    it('inherits the company\'s when sent empty, with no reason when the company\'s is stricter', function (): void {
+        overtimeStart(['late_tolerance_minutes' => 10, 'overtime_requires_authorization' => true, 'internal_overtime_cap_hours' => 6], ['late_tolerance_minutes' => 20, 'overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => 8]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, ['late_tolerance_minutes' => null, 'overtime_requires_authorization' => null, 'internal_overtime_cap_hours' => null])->assertSessionHasNoErrors();
+
+        expect(AttendanceCenterMode::query()->sole())->late_tolerance_minutes->toBeNull()->overtime_requires_authorization->toBeNull()->internal_overtime_cap_hours->toBeNull();
+    });
+
+    it('asks a reason to loosen one, and keeps it in the audit trail', function (array $company, ?array $center, array $rules): void {
+        overtimeStart($company, $center);
+        $this->actingAs($this->hr);
+        $before = AttendanceCenterMode::query()->first()?->only(['late_tolerance_minutes', 'overtime_requires_authorization', 'internal_overtime_cap_hours']);
+
+        saveRules($this->plant, $rules)->assertSessionHasErrors(['reason' => 'Escribe por qué este centro afloja la regla: queda en la bitácora.']);
+        expect(AttendanceCenterMode::query()->first()?->only(['late_tolerance_minutes', 'overtime_requires_authorization', 'internal_overtime_cap_hours']))->toBe($before);
+
+        saveRules($this->plant, [...$rules, 'reason' => 'Acuerdo con el sindicato.'])->assertSessionHasNoErrors();
+
+        $entry = AuditEntry::query()->where('event', 'attendance.center_rules_saved')->sole();
+        expect($entry->metadata['loosened'])->toBeTrue()->and($entry->metadata['reason'])->toBe('Acuerdo con el sindicato.');
+    })->with([
+        'tolerance 10 to 20' => [['late_tolerance_minutes' => 10], null, ['late_tolerance_minutes' => 20]],
+        'authorization asked to not asked' => [['overtime_requires_authorization' => true], null, ['overtime_requires_authorization' => false]],
+        'cap 6 to 8' => [['internal_overtime_cap_hours' => 6], null, ['internal_overtime_cap_hours' => 8]],
+        'cap 6 to none' => [['internal_overtime_cap_hours' => 6], null, ['internal_overtime_cap_hours' => 0]],
+        'back to the company\'s looser tolerance' => [['late_tolerance_minutes' => 10], ['late_tolerance_minutes' => 5], ['late_tolerance_minutes' => null]],
+        'back to the company\'s authorization not asked' => [['overtime_requires_authorization' => false], ['overtime_requires_authorization' => true], ['overtime_requires_authorization' => null]],
+        'back to the company\'s no cap' => [['internal_overtime_cap_hours' => null], ['internal_overtime_cap_hours' => 6], ['internal_overtime_cap_hours' => null]],
+    ]);
+
+    it('asks no reason to tighten one', function (array $company, array $rules): void {
+        overtimeStart($company);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, $rules)->assertSessionHasNoErrors();
+
+        expect(AuditEntry::query()->where('event', 'attendance.center_rules_saved')->sole()->metadata['loosened'])->toBeFalse();
+    })->with([
+        'tolerance 20 to 10' => [['late_tolerance_minutes' => 20], ['late_tolerance_minutes' => 10]],
+        'the same tolerance' => [['late_tolerance_minutes' => 10], ['late_tolerance_minutes' => 10]],
+        'start asking authorization' => [['overtime_requires_authorization' => false], ['overtime_requires_authorization' => true]],
+        'cap 8 to 6' => [['internal_overtime_cap_hours' => 8], ['internal_overtime_cap_hours' => 6]],
+        'the same cap' => [['internal_overtime_cap_hours' => 6], ['internal_overtime_cap_hours' => 6]],
+        'no cap to 6' => [['internal_overtime_cap_hours' => null], ['internal_overtime_cap_hours' => 6]],
+        'no cap to none' => [['internal_overtime_cap_hours' => null], ['internal_overtime_cap_hours' => 0]],
+    ]);
+
+    it('takes the exact limits: tolerance 0 and 120, cap 0 and the legal one of the year in course', function (array $rules): void {
+        overtimeStart([]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, [...$rules, 'reason' => 'Acuerdo con el sindicato.'])->assertSessionHasNoErrors();
+    })->with([
+        'no tolerance' => [['late_tolerance_minutes' => '0']],
+        '120 minutes' => [['late_tolerance_minutes' => '120']],
+        'no cap' => [['internal_overtime_cap_hours' => '0']],
+        'the legal 9 of 2026' => [['internal_overtime_cap_hours' => '9']],
+    ]);
+
+    it('refuses a tolerance or a cap out of range, and an authorization that is not a yes or a no', function (array $rules, string $field, string $message): void {
+        overtimeStart([]);
+        $this->actingAs($this->hr);
+
+        saveRules($this->plant, [...$rules, 'reason' => 'Acuerdo con el sindicato.'])->assertSessionHasErrors([$field => $message]);
+        expect(AttendanceCenterMode::query()->count())->toBe(0);
+    })->with([
+        'tolerance of 121' => [['late_tolerance_minutes' => '121'], 'late_tolerance_minutes', 'El campo tolerancia de retardo debe estar entre 0 y 120.'],
+        'tolerance under 0' => [['late_tolerance_minutes' => '-1'], 'late_tolerance_minutes', 'El campo tolerancia de retardo debe estar entre 0 y 120.'],
+        'cap over the legal 9 of 2026' => [['internal_overtime_cap_hours' => '10'], 'internal_overtime_cap_hours', 'El campo tope interno de horas extra debe estar entre 0 y 9.'],
+        'cap under 0' => [['internal_overtime_cap_hours' => '-1'], 'internal_overtime_cap_hours', 'El campo tope interno de horas extra debe estar entre 0 y 9.'],
+        'authorization maybe' => [['overtime_requires_authorization' => 'maybe'], 'overtime_requires_authorization', 'El campo autorización de horas extra debe ser verdadero o falso.'],
+    ]);
 });

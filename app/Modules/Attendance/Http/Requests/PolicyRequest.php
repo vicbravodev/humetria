@@ -7,7 +7,6 @@ namespace App\Modules\Attendance\Http\Requests;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
 use App\Modules\Attendance\Support\LegalLimits;
 use App\Modules\Tenancy\Contracts\Timezones;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,7 +29,7 @@ final class PolicyRequest extends FormRequest
      */
     public function rules(Timezones $timezones): array
     {
-        $legalCap = LegalLimits::weeklyOvertimeCapHours(CarbonImmutable::now($timezones->forTenant())->year);
+        $legalCap = LegalLimits::currentWeeklyOvertimeCapHours($timezones);
 
         return [
             // Rule::in, not Rule::enum: the enum rule ignores the custom message of lang/es/validation.php.
