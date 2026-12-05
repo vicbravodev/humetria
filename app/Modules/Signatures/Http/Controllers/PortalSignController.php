@@ -15,7 +15,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
-use InvalidArgumentException;
 
 /**
  * The person signs a document in their pages: read it, draw the signature, confirm with their key. Without a key in use
@@ -48,11 +47,12 @@ final readonly class PortalSignController
         [$kind, $reference, $signer] = [$request->kind(), $request->reference(), $request->signer()];
         $document = SignPages::find($kind, $reference, $signer, $request->answer()) ?? abort(404);
 
-        try {
-            $pending = $signatures->beginWithWorkerKey($document, $request->person()->employeeId, $request->stroke());
-        } catch (InvalidArgumentException) {
+        // Only a stroke on a document signed without one is the stroke's error; any other failure stays what it is.
+        if ($request->stroke() !== null && ! $document->withStroke) {
             return response()->json(['message' => 'Este documento se firma sin trazo.', 'errors' => ['stroke' => ['Este documento se firma sin trazo.']]], 422);
         }
+
+        $pending = $signatures->beginWithWorkerKey($document, $request->person()->employeeId, $request->stroke());
 
         SignPages::remember($pending->id, $kind, $reference, $signer);
 

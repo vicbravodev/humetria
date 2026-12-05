@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Models\User;
+use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
@@ -207,6 +208,14 @@ it('refuses an invalid stroke, or one on a document signed without it, with 422'
     'no stroke key' => [[], true],
     'a stroke on a document without one' => [['stroke' => PANEL_STROKE], false],
 ]);
+
+it('never turns a failure of another kind into the stroke\'s error', function (): void {
+    panelPasskey($this->rosa);
+    $this->mock(DocumentSignatures::class)->shouldReceive('beginWithAccountKey')->andThrow(new InvalidArgumentException('Another failure.'));
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->actingAs($this->rosa)->postJson(panelSign($this->tenant)['options'], ['stroke' => PANEL_STROKE]))->toThrow(InvalidArgumentException::class, 'Another failure.');
+});
 
 it('says the key was not recognized, and that the document changed', function (): void {
     $device = panelPasskey($this->rosa);

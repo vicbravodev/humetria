@@ -16,7 +16,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use InvalidArgumentException;
 
 /**
  * An account signs a document in the panel (the Comisión, whoever declares): read it, draw the signature, confirm with the
@@ -43,11 +42,12 @@ final readonly class PanelSignController
         [$kind, $reference, $signer] = [$request->kind(), $request->reference(), $request->signer()];
         $document = SignPages::find($kind, $reference, $signer, $request->answer()) ?? abort(404);
 
-        try {
-            $pending = $signatures->beginWithAccountKey($document, $request->account()->id, $request->stroke());
-        } catch (InvalidArgumentException) {
+        // Only a stroke on a document signed without one is the stroke's error; any other failure stays what it is.
+        if ($request->stroke() !== null && ! $document->withStroke) {
             return response()->json(['message' => 'Este documento se firma sin trazo.', 'errors' => ['stroke' => ['Este documento se firma sin trazo.']]], 422);
         }
+
+        $pending = $signatures->beginWithAccountKey($document, $request->account()->id, $request->stroke());
 
         if ($pending === null) {
             return response()->json(['reason' => 'no_key'], 409);
