@@ -64,15 +64,18 @@ final class AttendanceCenterMode extends Model
     }
 
     /**
-     * The ids of the company's centers on the company's mode that keep a rule of their own, applied or not (criterio 4.1).
+     * The ids of the company's centers that keep a rule of their own, applied or not (criterio 4.1): any of the six on the
+     * company's mode; in the field, only the tolerance, the authorization or the cap, the rules that apply there.
      *
      * @return array<string, true> by center id
      */
     public static function withOwnRules(): array
     {
         $own = [];
-        $rows = self::query()->where('mode', CenterMode::Company)
-            ->where(fn (Builder $query) => $query->whereNotNull('out_of_zone')->orWhereNotNull('require_qr_onsite')->orWhereNotNull('require_qr_breaks'))
+        $rows = self::query()
+            ->where(fn (Builder $query) => $query->whereNotNull('late_tolerance_minutes')->orWhereNotNull('overtime_requires_authorization')->orWhereNotNull('internal_overtime_cap_hours')
+                ->orWhere(fn (Builder $company) => $company->where('mode', CenterMode::Company)
+                    ->where(fn (Builder $place) => $place->whereNotNull('out_of_zone')->orWhereNotNull('require_qr_onsite')->orWhereNotNull('require_qr_breaks'))))
             ->get(['work_center_id']);
 
         foreach ($rows as $mode) {

@@ -204,3 +204,22 @@ describe('tolerance, authorization of overtime and the internal cap (criterio 4.
             ->and(CenterPolicy::ownCount($company, null))->toBe(0);
     });
 });
+
+it('lists the centers that keep a rule of their own: any of the six on the company\'s mode, and only the three of time in the field', function (): void {
+    $store = WorkCenter::factory()->for($this->tenant)->create();
+    $route = WorkCenter::factory()->for($this->tenant)->create();
+    $empty = WorkCenter::factory()->for($this->tenant)->create();
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'mode' => CenterMode::Field, 'late_tolerance_minutes' => 20]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $store->id, 'mode' => CenterMode::Field, 'internal_overtime_cap_hours' => 0]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $route->id, 'mode' => CenterMode::Field, 'require_qr_onsite' => false]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $empty->id, 'mode' => CenterMode::Company]);
+
+    expect(AttendanceCenterMode::withOwnRules())->toEqualCanonicalizing([$this->plant->id => true, $this->office->id => true, $store->id => true]);
+});
+
+it('lists a center in the field with only an authorization of its own, asked or not', function (bool $asked): void {
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field, 'overtime_requires_authorization' => $asked]);
+
+    expect(AttendanceCenterMode::withOwnRules())->toBe([$this->plant->id => true]);
+})->with([true, false]);
