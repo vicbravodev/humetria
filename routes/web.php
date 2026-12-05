@@ -70,6 +70,7 @@ require __DIR__.'/complaints-public.php';
 require __DIR__.'/recruitment-public.php';
 require __DIR__.'/recruitment-portal.php';
 require __DIR__.'/onboarding-portal.php';
+require __DIR__.'/signatures-portal.php';
 require __DIR__.'/shared-report.php';
 require __DIR__.'/compensation-shared.php';
 

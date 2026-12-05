@@ -58,6 +58,8 @@ final class ModuleRoutes
             'tenant.plan',
             'tenant.privacy.*',
             'tenant.roles.*',
+            // Signing a document and its actas: each module that hands out documents answers only for itself.
+            'tenant.signatures.*',
             'tenant.settings.*',
             // The «Ajustes» of one tool: its FormRequest answers 404 for a tool the company does not have.
             'tenant.tool-settings.*',

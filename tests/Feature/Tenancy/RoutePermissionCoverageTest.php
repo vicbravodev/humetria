@@ -64,7 +64,7 @@ it('gives every company route a permission of the catalog', function (): void {
     expect($missing)->toBe([]);
 });
 
-it('exempts only the page without access, the panel, which sends whoever may not open it to their start, and Pendientes, which asks each source, and asks no permission for them', function (): void {
+it('exempts only the page without access, the panel, which sends whoever may not open it to their start, Pendientes, which asks each source, and the signing pages, where each document\'s module says who signs it and who prints its acta (spec §7: members of the Comisión sign with an account and no RH permission), and asks no permission for them', function (): void {
     $exempt = array_values(array_filter(
         array_map(fn (LaravelRoute $route): string => (string) $route->getName(), companyGroupRoutes()),
         RoutePermissions::isExempt(...),
@@ -72,10 +72,11 @@ it('exempts only the page without access, the panel, which sends whoever may not
 
     sort($exempt);
 
-    expect($exempt)->toBe(['tenant.dashboard', 'tenant.no-access', 'tenant.pending.index'])
+    expect($exempt)->toBe(['tenant.dashboard', 'tenant.no-access', 'tenant.pending.index', 'tenant.signatures.print'])
         ->and(RoutePermissions::for('tenant.no-access'))->toBeNull()
         ->and(RoutePermissions::for('tenant.pending.index'))->toBeNull()
         ->and(RoutePermissions::for('tenant.dashboard'))->toBeNull()
+        ->and(RoutePermissions::for('tenant.signatures.print'))->toBeNull()
         ->and(RoutePermissions::isExempt('tenant.no-access.other'))->toBeFalse()
         ->and(RoutePermissions::isExempt('tenant.made-up.page'))->toBeFalse();
 });
@@ -143,6 +144,8 @@ it('opens to a role with only handle-complaints the complaint cases and closes e
         'tenant.dashboard',
         // Past the middleware only: its FormRequest asks whether some source applies to the person (PendingPageTest).
         'tenant.pending.index',
+        // Past the middleware only: the module of each document says who signs it and who prints its acta (PanelSignTest).
+        'tenant.signatures.print',
     ]);
 });
 
