@@ -316,6 +316,8 @@ return [
         'resolve_within_days' => 'plazo para responder',
         'retention_months' => 'meses de conservación',
         'late_tolerance_minutes' => 'tolerancia de retardo',
+        'overtime_requires_authorization' => 'autorización de horas extra',
+        'internal_overtime_cap_hours' => 'tope interno de horas extra',
         'starts' => 'horas de entrada',
         'valid_from' => 'fecha de inicio',
         'title' => 'título',
