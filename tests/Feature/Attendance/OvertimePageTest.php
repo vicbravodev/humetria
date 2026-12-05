@@ -232,6 +232,7 @@ it('lists the pending day of a person who left, and RH decides it (RF4)', functi
 
 it('searches only among the people of the queue, whoever left included, narrowed with one bound array', function (): void {
     otPageDay($this->ana);
+    otPageDay($this->ana, '2026-11-03');
     $this->ana->update(['deactivated_at' => now(), 'terminated_on' => '2026-11-06']);
     // Namesakes with no day in the queue: the roster is not asked for them, nor are they bound one parameter each.
     EmployeeFactory::new()->count(3)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Ana Ruiz']);
@@ -242,7 +243,7 @@ it('searches only among the people of the queue, whoever left included, narrowed
     });
 
     $this->get(otPageUrl(['search' => 'Ana']))->assertInertia(fn (Assert $page) => $page
-        ->where('days.total', 1)
+        ->where('days.total', 2)
         ->where('days.data.0.employeeId', $this->ana->id));
 
     $search = array_values(array_filter($queries, fn (array $query): bool => str_contains($query['sql'], 'from "employees"') && in_array('%Ana%', $query['bindings'], true)));
