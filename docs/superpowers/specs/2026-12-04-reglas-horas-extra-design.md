@@ -46,6 +46,15 @@ que no quita horas (no ocultarlas); tope interno que avisa (no que bloquea).
 
 ## Diseño
 
+### Dónde vive y cómo convive con los centros
+
+Las tres reglas viven en la política de la empresa (Asistencia › Ajustes › Política, tabla de `attendance_policies`), en
+la misma forma y la misma barra de guardar. La tolerancia ya está en «Plazos y márgenes»; la autorización y el tope van
+en un bloque nuevo «Horas extra», debajo. Son **de toda la empresa**: no entran en «Los centros pueden cambiarla», que
+sigue cubriendo solo fuera de zona, QR al entrar y salir, y QR en la comida (criterio 4.1). El texto de ese permiso suma
+las horas extra a lo que sigue siendo de la empresa. La página de un centro no cambia. *Por qué:* el tope de la ley es
+por persona, y quien marca en varios centros tendría dos reglas en la misma semana.
+
 ### 1. Retardo
 
 La pista de «Tolerancia de retardo» dice: «Retardo a partir del minuto N+1. Solo se muestra: Humetria no descuenta tiempo
@@ -54,9 +63,10 @@ ni marca faltas.» N sigue lo que se está editando. Sin cambio de cálculo ni d
 ### 2. Autorización de horas extra
 
 **Política.** Interruptor «Las horas extra requieren autorización», apagado por omisión. Lo cambia quien administra
-Asistencia y queda en la bitácora con el resto de la política. Al encenderlo se guarda desde qué fecha local rige: los
-días anteriores no piden autorización. Apagarlo conserva las decisiones y deja de mostrarlas; volver a encenderlo empieza
-una fecha nueva, y los días anteriores a ella dejan de mostrarse.
+Asistencia y queda en la bitácora con el resto de la política. No tiene fecha de inicio (decisión de Victor,
+2026-12-04: aún no hay clientes): encendido aplica a **todos** los días con extra, también los anteriores, que quedan por
+autorizar. Al encenderlo se sincroniza en cola todo el historial de la empresa. Apagado conserva las decisiones y deja de
+mostrarlas; al volver a encenderlo vuelven.
 
 **Qué se autoriza.** El tiempo extra de un día tal como lo cuenta el criterio 2.9 (también el que nace de pasar el máximo
 semanal ordinario). El día completo: no hay autorización parcial. El trabajo en descanso va aparte y no pide
@@ -78,7 +88,7 @@ de dueño único de 5.4; al decidir varias filas, las propias se saltan y se dic
 
 **Sincronización.** Una acción recalcula los días con extra de una persona en una semana y deja su fila al día. Corre cada
 noche para las empresas con el interruptor encendido (las últimas 5 semanas), al corregir, anular o aceptar una marca, y
-desde su fecha de inicio cuando un horario se cambia hacia atrás.
+desde la fecha de inicio del horario cuando este se cambia hacia atrás.
 Al decidir se recalcula en vivo: si los minutos cambiaron, se actualiza la fila y se rechaza con «El día cambió, revísalo
 otra vez». El reporte y las páginas de la persona calculan en vivo y solo leen de la tabla la decisión.
 
@@ -117,6 +127,7 @@ semana pasaron el tope interno (si hay tope). Nunca quiénes ni motivos. Los dí
 - 2.3: los topes **legales** no se configuran; la empresa puede añadir un tope interno, igual o menor, que solo avisa.
 - 2.10 (nuevo, Humetría, decisión del dueño 2026-12-04): la autorización de horas extra como se describe en 2. Todo lo
   trabajado se registra, se muestra y entra al reporte, esté autorizado o no.
+- 4.1: las horas extra (autorización y tope interno) son de la empresa, no del centro.
 - 2.6: la pantalla dice el minuto desde el que hay retardo.
 - 6.1: la columna y los avisos de autorización.
 
@@ -124,7 +135,7 @@ El texto del acuerdo (5.1) no cambia: no cambia lo que se registra.
 
 ## Datos
 
-- Política: `overtime_authorization_since` (fecha, nula = apagado), `internal_overtime_cap_minutes` (entero, nulo =
+- Política: `overtime_requires_authorization` (booleano, apagado), `internal_overtime_cap_minutes` (entero, nulo =
   apagado, con `check` positivo).
 - Días con extra: empresa, empleado, fecha, minutos; único por empresa, empleado y fecha.
 - Decisiones: empresa, empleado, fecha, minutos decididos, decisión, motivo, quién, cuándo; solo inserción (trigger).
