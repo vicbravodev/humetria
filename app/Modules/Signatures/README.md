@@ -38,6 +38,12 @@ vigente.
 - `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con
   llave, la respuesta guardada contra la copia de la llave pública, sin preguntar si la llave sigue viva.
 
+## Lo que otros módulos leen (`Contracts\SignatureRecords`)
+
+`summaries($ids)`: por id, el folio (`ACT-año-…`, año en hora de México, `Support\SignatureFolio`), quién firmó, cuándo
+(`d/m/Y H:i`, hora de México), el nivel («Firmado con su llave», «Firmado en la tableta») y el código de verificación. Los ids
+que no son actas de la empresa no vuelven.
+
 ## Fronteras
 
 Nada liga un acta con una respuesta anónima: `Responses`, `Engagement`, `Campaigns`, `Surveys` y `Complaints` no usan este módulo
