@@ -8,6 +8,7 @@ use App\Contracts\PendingWork;
 use App\Modules\Attendance\Contracts\AttendanceActivity;
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Contracts\AttendanceUsage;
+use App\Modules\Attendance\Contracts\PairedScreens;
 use App\Modules\Attendance\Contracts\PlaceSearch;
 use App\Modules\Attendance\Events\CorrectionResolved;
 use App\Modules\Attendance\Events\DayClosed;
@@ -27,6 +28,7 @@ use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Attendance\Support\CompanyAttendanceActivity;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
 use App\Modules\Attendance\Support\CompanyAttendanceUsage;
+use App\Modules\Attendance\Support\CookiePairedScreens;
 use App\Modules\Attendance\Support\NominatimPlaceSearch;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\PunchWorkerSection;
@@ -53,6 +55,7 @@ final class AttendanceServiceProvider extends ServiceProvider
         $this->app->bind(AttendanceActivity::class, CompanyAttendanceActivity::class);
         $this->app->bind(AttendanceUsage::class, CompanyAttendanceUsage::class);
         $this->app->bind(PlaceSearch::class, NominatimPlaceSearch::class);
+        $this->app->bind(PairedScreens::class, CookiePairedScreens::class);
         $this->app->bind(WorkerDays::class, PunchWorkerDay::class);
         // «Marcar» in the person's start.
         $this->app->tag([PunchWorkerSection::class], 'worker.sections');

@@ -11,6 +11,7 @@ use App\Modules\Attendance\Actions\IssueKioskDevice;
 use App\Modules\Attendance\Actions\ReissueKioskDevice;
 use App\Modules\Attendance\Actions\RenameKioskDevice;
 use App\Modules\Attendance\Actions\RevokeKioskDevice;
+use App\Modules\Attendance\Contracts\PairedScreens;
 use App\Modules\Attendance\Exceptions\WorkCenterNotAvailable;
 use App\Modules\Attendance\Http\Requests\KioskNameRequest;
 use App\Modules\Attendance\Http\Requests\KioskRequest;
@@ -38,7 +39,7 @@ use Inertia\Response;
  */
 final class KioskController
 {
-    public const string COOKIE = 'attendance_kiosk';
+    public const string COOKIE = PairedScreens::COOKIE;
 
     /** A screen stays on for years; RH ends it by revoking it, not by letting the cookie lapse. */
     private const int COOKIE_MINUTES = 60 * 24 * 365 * 5;
