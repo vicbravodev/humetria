@@ -6,6 +6,7 @@ use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Http\Controllers\AgreementController;
 use App\Modules\Attendance\Http\Requests\AcceptAgreementRequest;
 use App\Modules\Attendance\Models\AgreementAcceptance;
+use App\Modules\Attendance\Models\AttendanceAgreement;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
@@ -182,4 +183,11 @@ it('gives RH the level and folio of the acta of the acceptance, with its link, a
     agreementAccepted($bob->id);
     $this->actingAs($hr)->get(route('tenant.attendance.people.show', ['acme', $bob->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('agreementVersion', 1)->where('agreementWithBadge', false)->where('agreementActa', null));
+});
+
+it('counts nobody in a company without people, and writes no agreement just to count', function (): void {
+    workIn(Tenant::factory()->create());
+
+    expect(agreementSource()->pendingCount())->toBe(0)
+        ->and(AttendanceAgreement::query()->count())->toBe(0);
 });
