@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Assistant\Support\Readers\SignaturesReader;
+use App\Modules\Assistant\Tools\GetComplianceOverview;
 use App\Modules\Seating\Models\SeatingProfile;
 use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Signatures\Data\SignatureCounts;
@@ -142,4 +143,34 @@ it('is pending while a module waits for a signature, before anything is signed',
     workIn($this->a);
 
     expect(signaturesLine($this))->toMatchArray(['state' => 'pending', 'summary' => 'Aún no hay documentos firmados. Por firmar: Ley Silla, 1.']);
+});
+
+/** The keys of the overview's lines for `$test`'s scope. */
+function signaturesOverviewKeys(object $test): array
+{
+    return array_column(toolCard(GetComplianceOverview::class, $test->scope)['rows'], 'key');
+}
+
+it('tells the line in the overview, before roles and permissions, to a company with a module that asks for signatures', function (): void {
+    expect(signaturesOverviewKeys($this))->toContain('signatures')
+        ->and(array_slice(signaturesOverviewKeys($this), -2))->toBe(['signatures', 'access']);
+});
+
+it('does not tell the line to a company without any module that asks for signatures', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->a->id, ['pulse'], CarbonImmutable::now(config()->string('app.display_timezone')));
+
+    expect(signaturesOverviewKeys($this))->not->toContain('signatures');
+});
+
+it('does not tell the line to whoever sees none of the areas that ask for signatures', function (): void {
+    Role::query()->whereNull('tenant_id')->where('name', 'hr')->sole()->revokePermissionTo('view-seating');
+    resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->scope = assistantScopeIn($this->a);
+    resolve(CompanyModules::class)->syncPlan($this->a->id, ['seating', 'pulse'], CarbonImmutable::now(config()->string('app.display_timezone')));
+
+    expect(signaturesOverviewKeys($this))->not->toContain('signatures');
+});
+
+it('names the signatures to the model', function (): void {
+    expect(mb_strtolower(resolve(GetComplianceOverview::class, ['scope' => $this->scope])->description()))->toContain('firmas');
 });
