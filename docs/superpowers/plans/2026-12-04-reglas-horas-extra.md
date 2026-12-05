@@ -25,6 +25,7 @@ https://claude.ai/artifact/756P7zGXKQQ9DvEKEMQdFF
 - Manda el centro base de la persona, leído con su valor de hoy. Autorización, tolerancia y tope del centro aplican también en campo; zona y QR no.
 - El motivo nunca va a logs, avisos ni reporte; `viewer` no lo lee.
 - Nadie push ni PR sin que Victor lo pida. Commits sin atribución.
+- Un commit por comportamiento (test + código), cada uno en verde: dentro de una tarea hay varios.
 - Cada clase nueva que decide algo: su test la declara en `mutates()`. Toda acción que cambia estado escribe log.
 - Cada modelo nuevo: `tenant_id`, `BelongsToCurrentTenant`, factory en `database/factories/Attendance/`, prueba de que otra empresa no lee ni decide (404).
 
@@ -60,7 +61,7 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 - Props de la política: `overtimeRequiresAuthorization`, `internalOvertimeCapHours: number|null`, `legalOvertimeCapHours: number`.
 
 - [ ] Editar criterios y correr `php artisan test --compact tests/Unit/Attendance` → PASS (hay tests que los leen). Commit.
-- [ ] Tests que fallan: guardar `overtime_requires_authorization=true, internal_overtime_cap_hours=6` persiste ambos y la bitácora `attendance.policy_saved` los trae; sin guardar nada los defaults son `false`/`null`; tope `0`, `10` en 2026 (legal 9) y `1.5` → error en `internal_overtime_cap_hours`; `9` pasa; `viewer` → 403. Vitest: `latenessFrom(10) === 11`, `latenessFrom(0) === 1`.
+- [ ] Tests que fallan: guardar `overtime_requires_authorization=true, internal_overtime_cap_hours=6` persiste ambos y la bitácora `attendance.policy_saved` los trae; sin guardar nada los defaults son `false`/`null`; tope `0`, `10` con el reloj fijo en 2026 (legal 9) y `1.5` → error en `internal_overtime_cap_hours`; `9` pasa; `viewer` → 403. Vitest: `latenessFrom(10) === 11`, `latenessFrom(0) === 1`.
 - [ ] `php artisan test --compact tests/Feature/Attendance/PolicyPageTest.php` → FAIL; implementar; → PASS.
 - [ ] UI según lienzo `Main.dc.html`: pista «Retardo a partir del minuto N+1. Solo se muestra: Humetria no descuenta tiempo ni marca faltas.» (sigue el borrador); bloque «Horas extra» con «Las horas extra requieren autorización» y «Tope interno de horas extra» (apagado envía `null`), en la misma barra de guardar. `npm run check && npm run types:check`.
 - [ ] Commit.
@@ -102,7 +103,7 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 - Modify: `Support/{PersonWeek,PersonPages,TodayAtWork}`, `Actions/BuildAuthorityReport`, `resources/js/lib/attendance/overview-today.ts`
 - Test: `WeekTest`, `PersonPageTest`, `OverviewTest`, `AuthorityReportTest`
 
-**Interfaces — Produces:** `BaseRules::of(array $centerByEmployee /* employeeId => workCenterId */): array<string, AttendancePolicy>` por empleado, sobre `CenterPolicy::forMany()` (consultas fijas). `TodayAtWork::of()` devuelve `tolerance: int|null` (`null` cuando los centros en vista difieren; la UI dice «según la tolerancia de cada centro»).
+**Interfaces — Produces:** `BaseRules::of(array $centerByEmployee /* employeeId => workCenterId */): array<string, AttendancePolicy>` por empleado, sobre `CenterPolicy::forMany()` (consultas fijas). `TodayAtWork::of()` devuelve `tolerance: int|null` (`null` cuando los centros en vista difieren; la UI dice «según la tolerancia de cada centro»). Revisar también quien lo consume en PHP: `AttendancePages`, `Data/AttendanceSetup`, `CompanyAttendanceStanding`.
 
 - [ ] Test que falla por lectura: base con tolerancia 20, llegada 15 min tarde → sin retardo en Mi semana, persona, «Hoy» y reporte; visita a otro centro con tolerancia 0 → sigue mandando la base; `expectsDatabaseQueryCount` de esas pantallas no crece con más personas.
 - [ ] FAIL → implementar → PASS. Commit.
@@ -127,12 +128,14 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 **Interfaces — Produces:**
 - `attendance_overtime_days`: uuid, tenant, employee, `date`, `minutes` (>0), `status` (`pending|authorized|not_authorized`), único (tenant, employee, date).
 - `attendance_overtime_decisions`: uuid, tenant, employee, date, `minutes`, `decision` (`authorized|not_authorized`), `reason`, `decided_by`, `created_at`; solo inserción con triggers como `attendance_mark_reviews` (UPDATE, DELETE, TRUNCATE).
-- `OvertimeWeeks::of(list<string> $employeeIds, CarbonImmutable $from, CarbonImmutable $to): array<string, array<string,int>>` — minutos por empleado y fecha, semanas completas, en la zona del centro de cada quien; omite días abiertos o sin salida; el descanso trabajado no cuenta.
+- `OvertimeWeeks::of(list<string> $employeeIds, CarbonImmutable $from, CarbonImmutable $to): array<string, array<string,int>>` — minutos por empleado y fecha, semanas completas, en la zona del centro de cada quien; calcula la semana **completa** con `HoursCalculator` (los días abiertos cuentan para el máximo semanal) y quita los abiertos o sin salida solo de la **salida**; el descanso trabajado no cuenta. Es la única fuente de minutos: cola, decisión, persona, «Mi semana» y reporte dan lo mismo.
 - `OvertimeStates::of(array $minutes): array<string, array<string, array{status: OvertimeStatus, reason: string|null, minutes: int}>>` — aplica la última decisión **solo si sus minutos son los actuales**.
 - `OvertimeRules::anyRequires(): bool`; `OvertimeRules::requiring(list<string> $employeeIds): list<string>` (centro base, bajas incluidas).
-- `SyncOvertimeDays::handle(list<string> $employeeIds, CarbonImmutable $from): void` — desde el lunes de `$from` hasta la semana en curso; inserta, actualiza y borra (sin extra).
+- `SyncOvertimeDays::handle(list<string> $employeeIds, CarbonImmutable $from): void` — desde el lunes de `$from` hasta la semana en curso; inserta, actualiza y borra (sin extra). Persona por persona, en transacción con `MarkLock::of`, igual que `DecideOvertime`.
+- `OvertimeRules::days(): Builder<OvertimeDay>` — los días de quien su centro base exige hoy; lo comparten pestañas, Pendientes y Humi. Si ningún centro tiene regla propia en vigor, es la tabla tal cual, sin leer el padrón. ponytail: con reglas propias filtra por ids del padrón en memoria; si pesa, guardar el centro base en la fila.
+- Los triggers copian el de `attendance_mark_reviews`, con la excepción de borrado de la empresa demo (`tenants.is_demo`) para que su reinicio siga funcionando.
 
-- [ ] Tests que fallan: día de 9 h con horario de 8 → fila de 60 `pending`; correr dos veces no duplica; corregir a 8 h borra la fila; día sin salida y descanso trabajado no crean fila; **(RF1)** semana en el máximo ordinario: corregir el lunes cambia los minutos del viernes decidido → `pending`; **(RF2)** regresar a los minutos decididos → vuelve `authorized`; `UPDATE`/`DELETE` de una decisión lanza; otra empresa no ve filas; número fijo de consultas para 1 y para 30 personas.
+- [ ] Tests que fallan: día de 9 h con horario de 8 → fila de 60 `pending`; correr dos veces no duplica; corregir a 8 h borra la fila; día sin salida y descanso trabajado no crean fila; **(RF1)** semana en el máximo ordinario: corregir el lunes cambia los minutos del viernes decidido → `pending`; **(RF2)** regresar a los minutos decididos → vuelve `authorized`; `UPDATE`/`DELETE` de una decisión lanza; otra empresa no ve filas; el reinicio de la demo borra días y decisiones; una semana con un día abierto y desborde semanal da los mismos minutos que `PersonWeek`; número fijo de consultas para 1 y para 30 personas.
 - [ ] FAIL → implementar → PASS (incluye `tests/Feature/TenantScopedModelsTest.php`). Commit.
 
 ### Task 7: Cuándo se sincroniza
@@ -166,12 +169,12 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 
 **Files:**
 - Create: `Support/OvertimePages`, `Contracts/OvertimeAuthorization` (`required(): bool`, atado a `OvertimeRules`), `resources/js/pages/attendance/overtime.tsx`, componentes `components/attendance/overtime-*.tsx` (lienzo `HorasExtra.dc.html` y `Motivo.dc.html`; reusar `count-tabs`, `bulk-bar`, `search-field`, `form-dialog`)
-- Modify: `OvertimeController` (`index`), `routes/attendance.php`, `Tenancy/Support/RoutePermissions` (`tenant.attendance.overtime.index => view-attendance`, antes del comodín), `Tenancy/Http/Middleware/ResolveTenant` (prop diferida `attendance_overtime` en el grupo de `pending`, para no sumar consultas a cada página), `lib/attendance-navigation.ts`, `types/`, `Support/AttendancePendingWork`
+- Modify: `OvertimeController` (`index`), `routes/attendance.php`, `Tenancy/Support/RoutePermissions` (`tenant.attendance.overtime.index => view-attendance`, antes del comodín), `Tenancy/Http/Middleware/{ResolveTenant,AnswerPendingCount}` (prop diferida `attendance_overtime` en el grupo de `pending`, para no sumar consultas a cada página; `AnswerPendingCount` hoy compara el encabezado parcial exactamente con `pending`, así que debe aceptar las dos claves del grupo; sin Asistencia o sin `view-attendance` es `false` sin consultar), `lib/attendance-navigation.ts`, `types/`, `Support/AttendancePendingWork`
 - Test: `OvertimePageTest.php`, `AttendancePendingWorkTest`, `tests/Feature/PaginatedListsTest.php`, `tests/Browser/AttendanceOvertimeTest.php`
 
-**Interfaces — Produces:** `GET admin/{tenant}/attendance/overtime?tab=pending|decided&search=` → `attendance/overtime` con `days` (paginado: `employeeId, name, center, date, minutes, status, reason, decidedBy`), `counts{pending,decided}`, `required`, `canDecide`. Ids visibles = `OvertimeRules::requiring(ids de la tabla)`; la búsqueda por `Roster::matchingIds(new RosterQuery(employeeIds: …, search: …))`.
+**Interfaces — Produces:** `GET admin/{tenant}/attendance/overtime?tab=pending|decided&search=` → `attendance/overtime` con `days` (paginado: `employeeId, name, center, date, minutes, status, reason, decidedBy`), `counts{pending,decided}`, `required`, `canDecide`. Filas de `OvertimeRules::days()`; la búsqueda por `Roster::matchingIds(new RosterQuery(employeeIds: …, search: …))`.
 
-- [ ] Tests que fallan: pestañas y conteos; pendientes del más antiguo al más nuevo; búsqueda y paginación en el servidor; `viewer` entra, `reason` null y sin acciones; centro base que no la exige no sale; **(RF4)** persona de baja con día pendiente sale y se decide; **(RF5)** apagar el permiso de centros esconde los días del centro y conserva las filas; sin nadie que la exija: estado vacío con liga a la política y sin entrada de menú; Pendientes cuenta y lista los días (sin motivo); consultas fijas.
+- [ ] Tests que fallan: pestañas y conteos; pendientes del más antiguo al más nuevo; búsqueda y paginación en el servidor; `viewer` entra, `reason` null y sin acciones; centro base que no la exige no sale; **(RF4)** persona de baja con día pendiente sale y se decide; **(RF5)** apagar el permiso de centros esconde los días del centro y conserva las filas; el pedido diferido del menú responde las dos props sin volver a abrir la página (un test que cuente la bitácora); sin nadie que la exija: estado vacío con liga a la política y sin entrada de menú; Pendientes cuenta y lista los días (sin motivo); consultas fijas.
 - [ ] FAIL → implementar → PASS; prueba de humo con `visitPage()` (claro, oscuro, móvil, axe). Commit.
 
 ### Task 10: Página de la persona y «Mi semana»
@@ -203,12 +206,16 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 
 **Files:** Modify `Data/AuthorityRow` (`?string $overtimeApproval = null`), `Actions/BuildAuthorityReport`, `Support/{AuthorityCsv,ReportPages,PrintableReport}`, componentes y tipos del reporte. Test: `AuthorityReport{,Export,Page,Print}Test`.
 
+**Interfaces — Consumes:** `OvertimeWeeks`, `OvertimeStates`, `OvertimeRules::requiring()` (T6), por tanda del reporte.
+
 - [ ] Tests que fallan: última columna del CSV «Autorización de extra» con «Extra autorizado» / «Extra no autorizado» / «Extra por autorizar»; en pantalla e impreso como nota; no cuenta «con avisos», ni filtros ni totales; sin exigirse, columna vacía y todo lo demás idéntico; horas ordinarias, dobles y triples iguales; sin motivo; consultas por tanda fijas.
 - [ ] FAIL → implementar → PASS. Commit.
 
 ### Task 13: Humi y cierre
 
 **Files:** Modify `Assistant/Support/Readers/AttendanceReader`, `Support/PanelLinks` (`attendanceOvertime()`), el contrato público de Asistencia que el lector use (`AttendanceStanding`). Test: tests del lector y `ModuleCoverageTest`.
+
+**Interfaces — Consumes:** `OvertimeRules::{anyRequires,days}()` (T6) y el conteo `internalCapExceeded` (T5).
 
 - [ ] Tests que fallan: días por autorizar → Asistencia «Pendiente» con liga a «Horas extra»; personas sobre su tope esta semana → solo informativo; ningún nombre ni motivo.
 - [ ] FAIL → implementar → PASS. Commit.
