@@ -524,6 +524,11 @@ it('confirms in a toast what was recorded', function (): void {
     // A member's confirmation is signed with the account's key (spec «Firma por documento» §7): its page says it, not a toast.
     $this->actingAs($cora)->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $risk->id]))
         ->assertRedirect(PanelSigning::urls($this->tenant->slug, 'telework.document', $risk->id)['show']);
+    PanelSigning::sign($cora, $this->tenant->slug, 'telework.document', $risk->id)->assertOk();
+    $acta = App\Modules\Signatures\Models\Signature::query()->sole();
+    $this->actingAs($cora)->get(PanelSigning::urls($this->tenant->slug, 'telework.document', $risk->id)['show'])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('signed.method', 'Firmado con su llave')
+        ->where('signed.folio', App\Modules\Signatures\Support\SignatureFolio::of($acta)));
 });
 
 it('answers 404 for paper acknowledgements of every pending person of a document that does not exist', function (): void {
