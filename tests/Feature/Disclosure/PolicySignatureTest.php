@@ -293,16 +293,15 @@ it('the dossier prints folio and level', function (): void {
 
     $this->actingAs($this->hr)->get(route('tenant.disclosure.dossier.print', [$this->tenant, $this->plant->id]))->assertOk()
         ->assertSee('Acuses de lectura (no los pide la norma): 4 de 5 personas activas.')
-        ->assertSee('Firmado con su llave: 1 · Firmado en la tableta: 1 · Confirmación sin firma: 1 · En papel: 1.')
-        ->assertSee('Cada acta de firma se verifica con su folio y su código QR.')
+        ->assertSee('Firmado con su llave: 1 · Firmado en la tableta: 1 · Confirmación sin firma: 1 · En papel: 1. Cada acta de firma se verifica con su folio y su código QR.')
         ->assertDontSee('Ana Ruiz');
 
     $this->actingAs($this->hr)->get(route('tenant.disclosure.dossier', [$this->tenant, $this->plant->id]))
-        ->assertInertia(fn (Assert $page) => $page->where('levels', 'Firmado con su llave: 1 · Firmado en la tableta: 1 · Confirmación sin firma: 1 · En papel: 1'));
+        ->assertInertia(fn (Assert $page) => $page->where('levels', 'Firmado con su llave: 1 · Firmado en la tableta: 1 · Confirmación sin firma: 1 · En papel: 1. Cada acta de firma se verifica con su folio y su código QR.'));
 
     // The NOM-035 dossier reads them through the public contract of Disclosure.
     $this->actingAs($this->hr)->get(route('tenant.nom035.dossier.print', [$this->tenant, $this->plant->id]))->assertOk()
-        ->assertSee('4 de 5 personas la leyeron (Firmado con su llave: 1 · Firmado en la tableta: 1 · Confirmación sin firma: 1 · En papel: 1)');
+        ->assertSee('4 de 5 personas la leyeron (Firmado con su llave: 1 · Firmado en la tableta: 1 · Confirmación sin firma: 1 · En papel: 1). Cada acta de firma se verifica con su folio y su código QR.');
 
     // In the follow-up, each acta by its level and folio, never its text nor its stroke.
     $acta = Signature::query()->where('signer_employee_id', $this->ana->id)->sole();
@@ -311,13 +310,21 @@ it('the dossier prints folio and level', function (): void {
     expect((string) $response->getContent())->not->toContain('strokes')->not->toContain($acta->text)->not->toContain($acta->verification_code);
 });
 
-it('an unsigned confirmation prints «Confirmación sin firma»', function (): void {
+it('an unsigned confirmation prints «Confirmación sin firma» and no word on actas, there being none', function (): void {
     $ack = policyToSign($this->ana);
     resolve(Acknowledge::class)->handle($this->ana->id, $ack->document_id);
+    $paper = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    policyToSign($paper)->update(['channel' => 'manual', 'acknowledged_at' => now(), 'recorded_by' => $this->hr->id]);
 
     expect($ack->refresh()->signature_id)->toBeNull();
     $this->actingAs($this->hr)->get(route('tenant.disclosure.dossier.print', [$this->tenant, $this->plant->id]))->assertOk()
-        ->assertSee('Confirmación sin firma: 1.');
+        ->assertSee('Confirmación sin firma: 1 · En papel: 1.')
+        ->assertDontSee('Cada acta de firma se verifica');
+    $this->actingAs($this->hr)->get(route('tenant.disclosure.dossier', [$this->tenant, $this->plant->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('levels', 'Confirmación sin firma: 1 · En papel: 1.'));
+    $this->actingAs($this->hr)->get(route('tenant.nom035.dossier.print', [$this->tenant, $this->plant->id]))->assertOk()
+        ->assertSee('2 de 2 personas la leyeron (Confirmación sin firma: 1 · En papel: 1)')
+        ->assertDontSee('Cada acta de firma se verifica');
 });
 
 it('prints no count by level while nobody confirmed', function (): void {

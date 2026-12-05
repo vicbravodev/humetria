@@ -6,6 +6,7 @@ namespace App\Modules\Disclosure\Support;
 
 use App\Actions\RecordAudit;
 use App\Models\AuditEntry;
+use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Disclosure\Enums\DocumentKind;
 use App\Modules\Disclosure\Enums\RequirementState;
 use App\Modules\Disclosure\Models\DisseminationRecord;
@@ -104,14 +105,30 @@ final readonly class DossierPages
     }
 
     /**
-     * The confirmations by how they were given, in a line («Firmado con su llave: 2 · Confirmación sin firma: 1»); null while
-     * nobody confirmed.
+     * The confirmations by how they were given, in a sentence («Firmado con su llave: 2 · Confirmación sin firma: 1.»), and how
+     * an acta is verified only when there is one; null while nobody confirmed.
      *
      * @param  array<string, int>  $counts
      */
     public static function levels(array $counts): ?string
     {
-        return $counts === [] ? null : implode(' · ', array_map(fn (string $label, int $count): string => "{$label}: {$count}", array_keys($counts), $counts));
+        if ($counts === []) {
+            return null;
+        }
+
+        $line = implode(' · ', array_map(fn (string $label, int $count): string => "{$label}: {$count}", array_keys($counts), $counts)).'.';
+
+        return self::hasActas($counts) ? $line.' '.DisclosureStanding::ACTAS_NOTE : $line;
+    }
+
+    /**
+     * Whether any of those counts is of a signed acta: any label but a confirmation without one.
+     *
+     * @param  array<string, int>  $counts
+     */
+    private static function hasActas(array $counts): bool
+    {
+        return array_diff_key($counts, [DisclosureStanding::UNSIGNED => 0, DisclosureStanding::PAPER => 0]) !== [];
     }
 
     /**

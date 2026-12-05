@@ -34,12 +34,7 @@ export default function DossierPolicy({
                     .
                 </p>
             )}
-            {levels !== null && (
-                <p>
-                    {levels}. Cada acta de firma se verifica con su folio y su
-                    código QR.
-                </p>
-            )}
+            {levels !== null && <p>{levels}</p>}
         </DossierSection>
     );
 }

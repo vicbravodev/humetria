@@ -271,7 +271,8 @@ it('gives RH, in the dossier of the center, the acknowledgments by how they were
     App\Modules\Disclosure\Models\Acknowledgment::factory()->portal()->create(['tenant_id' => $tenant->id, 'document_id' => $policy->id, 'employee_id' => $ana->id]);
 
     visitPage('disclosure/dossier', $panel.'/disclosure/dossier/'.$plant->id, $dark)
-        ->assertSee('Confirmación sin firma: 1. Cada acta de firma se verifica con su folio y su código QR.')
+        ->assertSee('Confirmación sin firma: 1.')
+        ->assertDontSee('Cada acta de firma se verifica')
         ->screenshot(fullPage: true, filename: 'signatures-policy-dossier-'.($dark ? 'dark' : 'light'));
 })->with(['light' => false, 'dark' => true]);
 

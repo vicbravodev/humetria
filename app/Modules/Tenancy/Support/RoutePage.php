@@ -96,6 +96,8 @@ final readonly class RoutePage
             // How they confirmed it (spec «Firma por documento» §6), read only for the dossier.
             $levels = $info['confirmed'] === 0 ? [] : $this->disclosure->policyLevels([$center->id])[$center->id] ?? [];
             $levels === [] || $printed[1] .= ' ('.implode(' · ', array_map(fn (string $label, int $count): string => "{$label}: {$count}", array_keys($levels), $levels)).')';
+            // How an acta is verified, only when there is one: any label but a confirmation without an acta.
+            array_diff_key($levels, [DisclosureStanding::UNSIGNED => 0, DisclosureStanding::PAPER => 0]) === [] || $printed[1] .= '. '.DisclosureStanding::ACTAS_NOTE;
         }
 
         if ($evaluated !== null) {
