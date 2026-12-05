@@ -122,11 +122,21 @@ it('does not verify a key acta whose answer is missing or broken', function (?st
     'not a signature' => ['{"id":"AQ","rawId":"AQ","type":"public-key","response":{"clientDataJSON":"e30","authenticatorData":"AA","signature":"AA"}}'],
 ]);
 
-it('does not verify a key answer from another origin', function (): void {
-    config(['fortify.passkeys.allowed_origins' => ['https://otro.example']]);
+it('still verifies an old key acta after the relying party and the origins change', function (): void {
+    config(['fortify.passkeys.relying_party_id' => 'humetria.example', 'fortify.passkeys.allowed_origins' => ['https://humetria.example']]);
 
-    expect(StoredAssertion::holds(($this->signature)()))->toBeFalse();
+    expect(StoredAssertion::holds(($this->signature)()))->toBeTrue();
 });
+
+it('does not verify against a wrong stored relying party or origin', function (string $column, string $value): void {
+    $signature = ($this->signature)();
+    $signature->setRawAttributes([...$signature->getAttributes(), $column => $value], true);
+
+    expect(StoredAssertion::holds($signature))->toBeFalse();
+})->with([
+    'relying party' => ['key_rp_id', 'otro.example'],
+    'origin' => ['key_origin', 'https://otro.example'],
+]);
 
 it('a badge acta verifies its hash only', function (): void {
     $badge = Signature::query()->findOrFail(SignatureFactory::new()->badge()->createOne(['tenant_id' => $this->tenant->id])->id);

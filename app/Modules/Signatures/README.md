@@ -10,8 +10,9 @@ Firmas: el **acta** de cada documento que una persona (o una cuenta) firma, y su
   del archivo cuando el documento es un PDF.
 - El trazo: **solo coordenadas** enteras en una caja de 1000 × 400 (de 1 a 40 trazos, de 2 a 500 puntos cada uno, 4 000 en total),
   sin presión, velocidad ni tiempos (`Data\Stroke`).
-- Cómo se firmó (`SignatureMethod`): con llave (de la persona o de la cuenta, nivel fuerte), que guarda la respuesta completa y una
-  copia de la llave pública para volver a verificar aunque la llave se revoque o se borre; o en la tableta con gafete y PIN (nivel
+- Cómo se firmó (`SignatureMethod`): con llave (de la persona o de la cuenta, nivel fuerte), que guarda la respuesta completa, una
+  copia de la llave pública y dónde firmó (`key_rp_id`, `key_origin`) para volver a verificar aunque la llave se revoque o se borre
+  o cambie el dominio; o en la tableta con gafete y PIN (nivel
   medio), que guarda el gafete.
 - Código de verificación único y la hora UTC. **Sin dirección IP** y sin `updated_at`.
 - Solo inserción (trigger de Postgres): nadie la cambia, borra ni vacía; solo las filas de la empresa demo se borran, para reiniciarla.
@@ -36,7 +37,8 @@ vigente.
   con el mismo firmante y la misma respuesta, debe dar el mismo texto y archivo (si no, `changed`); el acta y el acuse se escriben
   juntos o nada: `$apply($signatureId, $frozen)` recibe el documento congelado, el que se firmó, y es el que el módulo acusa. Log `signatures.recorded` con `signature_id`, `kind` y `method`, nunca texto, trazo ni respuesta.
 - `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con
-  llave, la respuesta guardada contra la copia de la llave pública, sin preguntar si la llave sigue viva.
+  llave, la respuesta guardada contra la copia de la llave pública, en el `rp_id` y el origen guardados; nunca pregunta si la llave
+  sigue viva ni cuál es el dominio de hoy.
 
 ## Lo que otros módulos leen (`Contracts\SignatureRecords`)
 

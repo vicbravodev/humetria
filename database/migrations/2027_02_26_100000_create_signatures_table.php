@@ -38,6 +38,9 @@ return new class extends Migration
             $table->text('key_public_key')->nullable();
             $table->string('key_user_handle')->nullable();
             $table->jsonb('assertion')->nullable();
+            // Where the key signed: its relying party and the origin of its answer, so the acta verifies after the domain changes.
+            $table->string('key_rp_id')->nullable();
+            $table->string('key_origin')->nullable();
             $table->uuid('badge_id')->nullable();
             $table->string('verification_code', 24)->unique();
             $table->timestampTz('signed_at');
@@ -52,8 +55,9 @@ return new class extends Migration
         DB::statement(<<<'SQL'
             ALTER TABLE signatures ADD CONSTRAINT signatures_evidence_matches_method CHECK (
                 CASE WHEN method = 'badge'
-                    THEN badge_id IS NOT NULL AND assertion IS NULL
+                    THEN badge_id IS NOT NULL AND assertion IS NULL AND key_rp_id IS NULL AND key_origin IS NULL
                     ELSE badge_id IS NULL AND assertion IS NOT NULL AND key_public_key IS NOT NULL AND key_credential_id IS NOT NULL
+                        AND key_rp_id IS NOT NULL AND key_origin IS NOT NULL
                 END
             )
         SQL);
