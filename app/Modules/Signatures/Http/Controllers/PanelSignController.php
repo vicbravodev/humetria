@@ -28,7 +28,7 @@ final readonly class PanelSignController
     public function show(PanelSignRequest $request, mixed $tenant): Response
     {
         [$kind, $reference] = [$request->kind(), $request->reference()];
-        $at = [$tenant, $kind, $reference];
+        $at = ['tenant' => $tenant, 'kind' => $kind, 'reference' => $reference];
 
         return Inertia::render('signatures/panel-sign', [
             ...SignPages::page($kind, $reference, $request->signer(), fn (string $acta): string => route('tenant.signatures.print', [$tenant, $acta]), route('tenant.dashboard', $tenant)),
@@ -62,7 +62,7 @@ final readonly class PanelSignController
     {
         [$kind, $reference] = [$request->kind(), $request->reference()];
 
-        return SignPages::complete($signatures, $request->pendingId(), $request->credential(), $kind, $reference, $request->signer(), route('tenant.signatures.show', [$tenant, $kind, $reference]));
+        return SignPages::complete($signatures, $request->pendingId(), $request->credential(), $kind, $reference, $request->signer(), route('tenant.signatures.show', ['tenant' => $tenant, 'kind' => $kind, 'reference' => $reference]));
     }
 
     /** The acta printed: the account's own, or any of the module's with its permission (RH, the Comisión). Audited. */

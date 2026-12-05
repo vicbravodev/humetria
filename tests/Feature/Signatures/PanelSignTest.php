@@ -37,7 +37,7 @@ function panelPasskey(User $user): SoftAuthenticator
 /** The three addresses of signing `$reference` in the panel of `$tenant`. */
 function panelSign(Tenant $tenant, string $reference = 'risk-1'): array
 {
-    $at = [$tenant, FakeSignableSource::KIND, $reference];
+    $at = ['tenant' => $tenant, 'kind' => FakeSignableSource::KIND, 'reference' => $reference];
 
     return ['show' => route('tenant.signatures.show', $at), 'options' => route('tenant.signatures.options', $at), 'store' => route('tenant.signatures.store', $at)];
 }
@@ -65,6 +65,32 @@ it('a member without a passkey is sent to create one', function (): void {
 
     $this->actingAs($this->rosa)->postJson($urls['options'], ['stroke' => PANEL_STROKE])->assertStatus(409)->assertJson(['reason' => 'no_key']);
 });
+
+it('carries the document in the query, like the portal, never in the path', function (): void {
+    expect(panelSign($this->tenant))->toBe([
+        'show' => "http://localhost/admin/{$this->tenant->slug}/sign?kind=test.policy&reference=risk-1",
+        'options' => "http://localhost/admin/{$this->tenant->slug}/sign/options?kind=test.policy&reference=risk-1",
+        'store' => "http://localhost/admin/{$this->tenant->slug}/sign?kind=test.policy&reference=risk-1",
+    ]);
+});
+
+it('reads the document from the query as strictly as the portal: missing, a list or a stray value is a 404', function (array $query): void {
+    panelPasskey($this->rosa);
+    $this->actingAs($this->rosa);
+
+    $this->get(route('tenant.signatures.show', $this->tenant).'?'.http_build_query($query))->assertNotFound();
+    $this->postJson(route('tenant.signatures.options', $this->tenant).'?'.http_build_query($query), ['stroke' => PANEL_STROKE])->assertNotFound();
+})->with([
+    'nothing' => [[]],
+    'no reference' => [['kind' => FakeSignableSource::KIND]],
+    'no kind' => [['reference' => 'risk-1']],
+    'a kind as a list' => [['kind' => [FakeSignableSource::KIND], 'reference' => 'risk-1']],
+    'a reference as a list' => [['kind' => FakeSignableSource::KIND, 'reference' => ['risk-1']]],
+    'a kind without its module' => [['kind' => 'policy', 'reference' => 'risk-1']],
+    'a reference with a slash' => [['kind' => FakeSignableSource::KIND, 'reference' => '../risk-1']],
+    'a reference too long' => [['kind' => FakeSignableSource::KIND, 'reference' => str_repeat('a', 65)]],
+    'a kind nobody hands out' => [['kind' => 'nobody.kind', 'reference' => 'risk-1']],
+]);
 
 it('shows the document to read, the pad and where to go back', function (): void {
     panelPasskey($this->rosa);
@@ -232,7 +258,7 @@ it('a document not asked of the account, or of a kind nobody hands out, is a 404
 
     $this->get(panelSign($this->tenant)['show'])->assertNotFound();
     $this->postJson(panelSign($this->tenant)['options'], ['stroke' => PANEL_STROKE])->assertNotFound();
-    $this->get(route('tenant.signatures.show', [$this->tenant, 'nobody.kind', 'risk-1']))->assertNotFound();
+    $this->get(route('tenant.signatures.show', ['tenant' => $this->tenant, 'kind' => 'nobody.kind', 'reference' => 'risk-1']))->assertNotFound();
 });
 
 it('is closed to whoever is not a member of the company', function (): void {

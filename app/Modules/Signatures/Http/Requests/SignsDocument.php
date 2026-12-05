@@ -9,7 +9,7 @@ use App\Modules\Signatures\Support\SignPages;
 use Closure;
 
 /**
- * What the signing pages of the portal and the panel read alike: the document of the address (`{kind}/{reference}` in the panel, `?kind=…&reference=…` in the portal), and,
+ * What the signing pages of the portal and the panel read alike: the document of the address (`?kind=…&reference=…`), and,
  * by route, what is sent: to begin, the stroke (or null, «No puedo trazar») and the answer the person chose; to complete,
  * the signature begun and the key's answer.
  */
@@ -54,12 +54,12 @@ trait SignsDocument
     }
 
     /**
-     * A part of the document's address: from the path in the panel, from the query in the portal (an address of the person
-     * carries no free value in its path). Held to the same pattern either way; missing, a list or anything else is a 404.
+     * A part of the document's address, from the query: no path carries a free value (`RouteSecurityTest` in the portal, the
+     * union's probe in the panel). Held to its pattern; missing, a list or anything else is a 404.
      */
     private function documentPart(string $name, string $pattern): string
     {
-        $value = $this->route($name) ?? $this->query($name);
+        $value = $this->query($name);
 
         return is_string($value) && preg_match('/\A'.$pattern.'\z/', $value) === 1 ? $value : abort(404);
     }

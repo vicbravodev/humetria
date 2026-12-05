@@ -52,13 +52,13 @@ vigente.
 
 ## Las páginas (`Support\SignPages`, `Support\ActaPrint`)
 
-- Panel: `tenant.signatures.show|options|store` en `admin/{tenant}/sign/{kind}/{reference}`. Cualquier miembro (sin permiso del
-  catálogo, `RoutePermissions::EXEMPT`): el módulo dueño decide en `find` a quién se lo pide. Nunca al suplantar
+- Panel: `tenant.signatures.show|options|store` en `admin/{tenant}/sign?kind=…&reference=…` (y `sign/options`), como el
+  portal; el sindicato no las ve (`ComplianceRoutes`). Cualquier miembro (sin permiso del catálogo, `RoutePermissions::EXEMPT`): el módulo dueño decide en `find` a quién se lo pide. Nunca al suplantar
   (`ForbidWhileImpersonating`, 404). Sin llave en la cuenta, `options` responde 409 `no_key` y la página manda a Seguridad.
 - Portal: `signatures.portal.show|options|store` en `me/{tenant}/sign?kind=…&reference=…` (y `sign/options`): el documento
   va en la query, nunca en la ruta, porque una dirección de la persona no lleva valores libres (`RouteSecurityTest`). Se arma con
   `route('signatures.portal.show', ['tenant' => $slug, 'kind' => $kind, 'reference' => $reference])`. La query se lee con los
-  mismos patrones que la ruta del panel (`SignPages::KIND`, `SignPages::REFERENCE`): si falta, es una lista o no cuadra, 404.
+  mismos patrones en los dos (`SignPages::KIND`, `SignPages::REFERENCE`): si falta, es una lista o no cuadra, 404.
   Sin llave en uso no hay lienzo: «Crear mi llave» y, si el módulo da `unsignedUrl`, «Confirmación sin firma».
 - El `kind` lo reclama un solo `SignableSource` (dos que lo reclaman son `LogicException`; ninguno, 404). `options` empieza la
   firma y guarda en la sesión qué pendiente es de qué documento y firmante; `store` solo completa ese (si no, 404). Respuesta:
