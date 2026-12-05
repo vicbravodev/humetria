@@ -19,7 +19,7 @@
         <p>Acuses de lectura (no los pide la norma): {{ $dossier['acknowledgments']['confirmed'] }} de {{ $dossier['acknowledgments']['active'] }} {{ $dossier['acknowledgments']['active'] === 1 ? 'persona activa' : 'personas activas' }}.</p>
     @endif
     @if ($dossier['levels'] !== null)
-        <p>{{ $dossier['levels'] }}. Cada acta de firma se verifica con su folio y su código QR.</p>
+        <p>{{ $dossier['levels'] }}</p>
     @endif
 
     <h2>Medios físicos de difusión (10.2)</h2>

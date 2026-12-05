@@ -740,8 +740,8 @@ toque tras el código por correo: es una **«Confirmación sin firma»**, sin ac
 tiene llave esa ruta le responde 409 y lo manda a firmar. Una versión nueva pide otro acuse, así que una versión ya
 superada no se puede firmar. Los acuses de un toque anteriores a este cambio son, con exactitud, confirmaciones sin firma.
 Los expedientes (el de difusión y el de NOM-035) dan los acuses **por nivel** («Firmado con su llave», «Firmado en la
-tableta», «Confirmación sin firma», «En papel») y dicen que cada acta se verifica con su folio y su código QR; nunca
-nombran a nadie.
+tableta», «Confirmación sin firma», «En papel») y, solo cuando hay
+al menos un acta firmada, dicen que cada acta se verifica con su folio y su código QR; nunca nombran a nadie.
 
 **Qué dice la norma.** Nada: 5.7 pide «difundir y proporcionar información», no confirmar la lectura.
 

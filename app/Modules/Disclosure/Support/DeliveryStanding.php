@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Disclosure\Support;
 
+use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Disclosure\Models\Acknowledgment;
 use App\Modules\Disclosure\Models\DisseminationRecord;
 use App\Modules\Organization\Contracts\Roster;
@@ -16,11 +17,6 @@ use App\Modules\Signatures\Contracts\SignatureRecords;
  */
 final readonly class DeliveryStanding
 {
-    /** How a confirmation without an acta was given: in the person's link (without a key) or on paper, recorded by RH. */
-    public const string UNSIGNED = 'Confirmación sin firma';
-
-    public const string PAPER = 'En papel';
-
     public function __construct(private Roster $roster, private SignatureRecords $signatures) {}
 
     /**
@@ -80,15 +76,15 @@ final readonly class DeliveryStanding
 
                 if ($ack !== null) {
                     $label = $ack->signature_id === null ? null : $actas[$ack->signature_id]->levelLabel ?? null;
-                    $label ??= $ack->channel === 'manual' ? self::PAPER : self::UNSIGNED;
+                    $label ??= $ack->channel === 'manual' ? DisclosureStanding::PAPER : DisclosureStanding::UNSIGNED;
                     $counts[$label] = ($counts[$label] ?? 0) + 1;
                 }
             }
 
             // The actas first, the strongest level first («con su llave» sorts before «en la tableta»), then the rest.
-            $signed = array_diff_key($counts, [self::UNSIGNED => true, self::PAPER => true]);
+            $signed = array_diff_key($counts, [DisclosureStanding::UNSIGNED => true, DisclosureStanding::PAPER => true]);
             ksort($signed);
-            $levels[$center] = [...$signed, ...array_filter([self::UNSIGNED => $counts[self::UNSIGNED] ?? 0, self::PAPER => $counts[self::PAPER] ?? 0])];
+            $levels[$center] = [...$signed, ...array_filter([DisclosureStanding::UNSIGNED => $counts[DisclosureStanding::UNSIGNED] ?? 0, DisclosureStanding::PAPER => $counts[DisclosureStanding::PAPER] ?? 0])];
         }
 
         return $levels;
