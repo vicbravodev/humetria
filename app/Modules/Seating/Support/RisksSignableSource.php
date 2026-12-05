@@ -25,7 +25,7 @@ final readonly class RisksSignableSource implements SignableSource
 {
     public const string KIND = 'seating.risks';
 
-    public function __construct(private Roster $roster, private Companies $companies, private AcknowledgeRisks $acknowledge) {}
+    public function __construct(private CenterAccess $centers, private Roster $roster, private Companies $companies, private AcknowledgeRisks $acknowledge) {}
 
     public function kinds(): array
     {
@@ -84,6 +84,14 @@ final readonly class RisksSignableSource implements SignableSource
     public function ability(): string
     {
         return 'assess-seating';
+    }
+
+    /** Someone else's acta, to an account that may see its center in Ley Silla, as the center's pages answer. */
+    public function mayPrint(string $kind, string $reference, int $userId): bool
+    {
+        $center = $kind === self::KIND && preg_match(Signer::UUID, $reference) === 1 ? RiskAssessment::query()->whereKey($reference)->value('work_center_id') : null;
+
+        return is_string($center) && $this->centers->visibleTo($userId, $center) !== null;
     }
 
     /** What the person is asked to acknowledge now, while they are active and the company uses Ley Silla. */

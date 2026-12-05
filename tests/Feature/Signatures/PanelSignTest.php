@@ -168,6 +168,11 @@ it('hands the module the document as it was signed, answer included, never one f
         {
             return $this->fake->ability();
         }
+
+        public function mayPrint(string $kind, string $reference, int $userId): bool
+        {
+            return $this->fake->mayPrint($kind, $reference, $userId);
+        }
     };
     app()->instance(FakeSignableSource::class, $source);
     $device = panelPasskey($this->rosa);
@@ -298,6 +303,21 @@ it('prints the acta only with the source\'s ability and audits it', function ():
         ->assertSee('Firmado con su llave');
 
     expect(AuditEntry::query()->where('event', 'signatures.printed')->pluck('subject_id')->all())->toEqualCanonicalizing([$own->id, $theirs->id]);
+});
+
+it('prints someone else\'s acta only when its source lets the account see that one, and always the signer\'s own', function (): void {
+    workIn($this->tenant);
+    $owner = ownerOf($this->tenant);
+    $hidden = Signature::factory()->account()->create(['tenant_id' => $this->tenant->id, 'kind' => FakeSignableSource::KIND, 'reference' => 'risk-of-another-center']);
+    $own = Signature::factory()->account()->create(['tenant_id' => $this->tenant->id, 'kind' => FakeSignableSource::KIND, 'reference' => 'risk-of-another-center', 'signer_user_id' => $owner->id]);
+    $this->source->unprintable = ['risk-of-another-center'];
+
+    // As the module's own pages answer for a record the account may not see.
+    $this->actingAs($owner)->get(route('tenant.signatures.print', [$this->tenant, $hidden->id]))->assertNotFound();
+    $this->actingAs($owner)->get(route('tenant.signatures.print', [$this->tenant, $own->id]))->assertOk();
+
+    expect($this->source->printAskedOf)->toBe([['risk-of-another-center', $owner->id]])
+        ->and(AuditEntry::query()->where('event', 'signatures.printed')->pluck('subject_id')->all())->toBe([$own->id]);
 });
 
 it('prints no acta of another company', function (): void {

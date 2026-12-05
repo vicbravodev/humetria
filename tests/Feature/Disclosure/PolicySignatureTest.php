@@ -334,3 +334,19 @@ it('prints no count by level while nobody confirmed', function (): void {
         ->assertSee('Acuses de lectura (no los pide la norma): 0 de 1 persona activa.')
         ->assertDontSee('Cada acta de firma se verifica');
 });
+
+it('prints the acta of a policy to RH and the owner, for any center, as the module\'s pages show every center to them', function (): void {
+    $south = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Sur']);
+    $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $south->id]);
+    $ack = policyToSign($beto);
+    $acta = Signature::factory()->create(['tenant_id' => $this->tenant->id, 'kind' => 'disclosure.policy', 'reference' => $ack->id, 'signer_employee_id' => $beto->id]);
+    $stray = Signature::factory()->create(['tenant_id' => $this->tenant->id, 'kind' => 'disclosure.policy', 'reference' => '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b']);
+
+    foreach ([$this->hr, ownerOf($this->tenant)] as $account) {
+        $this->actingAs($account)->get(route('tenant.signatures.print', ['acme', $acta->id]))->assertOk()->assertSee('Acta de firma');
+        $this->actingAs($account)->get(route('tenant.signatures.print', ['acme', $stray->id]))->assertNotFound();
+    }
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->get(route('tenant.signatures.print', ['acme', $acta->id]))->assertForbidden();
+    expect(resolve(PolicySignableSource::class)->mayPrint('telework.certificate', $ack->id, $this->hr->id))->toBeFalse()
+        ->and(resolve(PolicySignableSource::class)->mayPrint('disclosure.policy', strtoupper($ack->id), $this->hr->id))->toBeFalse();
+});

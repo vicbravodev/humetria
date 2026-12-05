@@ -48,4 +48,11 @@ interface SignableSource
 
     /** The permission with which RH prints someone else's actas of this module (`manage-disclosure`, `manage-telework`…). */
     public function ability(): string;
+
+    /**
+     * Whether the account `$userId`, who has `ability()` and did not sign it, may print the acta of `$kind` and `$reference`:
+     * the record must still be one of the module's, of a center the module's own pages let that account see. False answers
+     * 404, as those pages do. The signer always prints their own acta without asking.
+     */
+    public function mayPrint(string $kind, string $reference, int $userId): bool;
 }

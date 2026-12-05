@@ -64,8 +64,18 @@ vigente.
   firma y guarda en la sesión qué pendiente es de qué documento y firmante; `store` solo completa ese (si no, 404). Respuesta:
   `{redirect}` firmado, 409 `changed`, 422 `unverified`; cada rechazo escribe `signatures.refused`.
 - Firmado, `show` muestra el acta recién hecha (o la última de ese documento y firmante) con su enlace a imprimir.
-- El acta imprimible: `tenant.signatures.print` (quien firmó, o quien tiene la habilidad de la fuente) y
-  `signatures.portal.print` (solo las actas de la persona). Va a la bitácora (`signatures.printed`); si el texto ya no se
+- El acta imprimible: `tenant.signatures.print` y `signatures.portal.print` (solo las actas de la persona). En el panel, quien
+  firmó siempre imprime la suya. El acta de otra persona pide dos cosas:
+  - la habilidad de la fuente (`ability()`); sin ella, 403;
+  - y `mayPrint($kind, $reference, $userId)`: la fuente decide, para esa acta y esa cuenta, si su registro sigue siendo del
+    módulo y si es de un centro que las páginas del propio módulo le dejan ver a la cuenta. Si dice que no, 404, como esas
+    páginas.
+
+  Toda fuente nueva implementa `mayPrint` con la misma restricción de centro que sus páginas. Ejemplos:
+  - Ley Silla: la Comisión solo ve sus centros (`Seating\Support\CenterAccess::visibleTo`);
+  - Difusión: RH ve todos los centros, y basta con que el acuse siga siendo de la empresa.
+
+  Sin esto, un integrante de la Comisión de otro centro que tenga el id imprimiría el acta, con nombre y quizá datos de salud. Va a la bitácora (`signatures.printed`); si el texto ya no se
   descifra lo dice, nunca imprime un bloque vacío.
 - El lienzo (`components/humetria/signature-pad.tsx`) solo manda coordenadas en una caja de 1000×400 (`lib/signature-stroke.ts`),
   nunca una imagen; «No puedo trazar» firma solo con la llave. Ninguna página de firmas se graba (`UNRECORDED`).

@@ -39,6 +39,12 @@ final class FakeSignableSource implements SignableSource
     /** @var list<array{string, string}> the reference and acta id of each acknowledgement recorded */
     public array $acknowledged = [];
 
+    /** @var list<string> the references whose actas an account other than the signer may not print */
+    public array $unprintable = [];
+
+    /** @var list<array{0: string, 1: int}> the reference and account of each print of someone else's acta */
+    public array $printAskedOf = [];
+
     public function kinds(): array
     {
         return [self::KIND];
@@ -75,5 +81,12 @@ final class FakeSignableSource implements SignableSource
     public function ability(): string
     {
         return 'manage-disclosure';
+    }
+
+    public function mayPrint(string $kind, string $reference, int $userId): bool
+    {
+        $this->printAskedOf[] = [$reference, $userId];
+
+        return ! in_array($reference, $this->unprintable, true);
     }
 }
