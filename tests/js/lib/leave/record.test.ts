@@ -65,6 +65,8 @@ describe('openStatement', () => {
         year,
         issuedOn: '2026-11-01',
         acknowledgedOn,
+        ackLabel: null,
+        actaUrl: null,
     });
 
     it('is the newest statement nobody confirmed', () => {

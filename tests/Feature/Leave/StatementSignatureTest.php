@@ -7,10 +7,12 @@ use App\Modules\Leave\Actions\AcknowledgeStatement;
 use App\Modules\Leave\Actions\ConfirmStartDate;
 use App\Modules\Leave\Actions\GrantEntitlements;
 use App\Modules\Leave\Http\Controllers\PortalStatementController;
+use App\Modules\Leave\Http\Controllers\StatementController;
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Models\LeaveStartDateReview;
 use App\Modules\Leave\Models\LeaveStatement;
+use App\Modules\Leave\Support\RecordPages;
 use App\Modules\Leave\Support\StatementSheet;
 use App\Modules\Leave\Support\StatementSignableSource;
 use App\Modules\Organization\Models\Employee;
@@ -33,7 +35,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PanelSigning;
 use Tests\Support\SoftAuthenticator;
 
-mutates(StatementSignableSource::class, AcknowledgeStatement::class, PortalStatementController::class, StatementSheet::class);
+mutates(StatementSignableSource::class, AcknowledgeStatement::class, PortalStatementController::class, StatementController::class, StatementSheet::class, RecordPages::class);
 
 /*
  * The annual statement of vacations (criterio C-10, LFT art. 81) is signed (spec «Firma por documento» §7): the person reads
@@ -325,4 +327,44 @@ it('prints the acta for its signer, for RH and for a viewer, and to nobody else'
         ->and(statementSource()->mayPrint('seating.risks', $this->statement->id, $this->hr->id))->toBeFalse()
         ->and(statementSource()->mayPrint('leave.statement', 'statement-1', $this->hr->id))->toBeFalse()
         ->and(statementSource()->mayPrint('leave.statement', LeaveStatement::factory()->create()->id, $this->hr->id))->toBeFalse();
+});
+
+it('says in the record of the person how each statement was received: the level and folio of its acta, or without a signature', function (): void {
+    $older = LeaveEntitlement::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'years_of_service' => 1, 'anniversary_on' => '2025-03-15']);
+    $first = LeaveStatement::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'leave_entitlement_id' => $older->id, 'issued_at' => '2025-03-15 18:00:00']);
+    resolve(AcknowledgeStatement::class)->handle($this->ana->id, $first->id);
+    $record = route('tenant.vacations.employees.show', ['acme', $this->ana->id]);
+
+    $this->actingAs($this->hr)->get($record)->assertInertia(fn (Assert $page) => $page
+        ->where('statements.0', ['id' => $this->statement->id, 'year' => 2026, 'issuedOn' => '2026-03-15', 'acknowledgedOn' => null, 'ackLabel' => null, 'actaUrl' => null])
+        ->where('statements.1.ackLabel', 'Confirmación sin firma')->where('statements.1.actaUrl', null));
+
+    signStatementAtTablet($this->ana, $this->statement);
+    $acta = Signature::query()->sole();
+
+    $response = $this->actingAs($this->hr)->get($record)->assertInertia(fn (Assert $page) => $page
+        ->where('statements.0.ackLabel', 'Firmado en la tableta · folio '.SignatureFolio::of($acta))
+        ->where('statements.0.actaUrl', route('tenant.signatures.print', ['acme', $acta->id])));
+    expect((string) $response->getContent())->not->toContain('strokes')->not->toContain('Firmo que recibí');
+});
+
+it('reads every acta of the record at once, however many statements were signed', function (): void {
+    $older = LeaveEntitlement::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'years_of_service' => 1, 'anniversary_on' => '2025-03-15']);
+    $first = LeaveStatement::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'leave_entitlement_id' => $older->id, 'issued_at' => '2025-03-15 18:00:00']);
+    $record = route('tenant.vacations.employees.show', ['acme', $this->ana->id]);
+    $count = function () use ($record): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->hr)->get($record)->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    signStatementAtTablet($this->ana, $this->statement);
+    $count();
+    $one = $count();
+
+    WorkerBadge::query()->delete();
+    signStatementAtTablet($this->ana, $first);
+
+    expect($count())->toBe($one);
 });
