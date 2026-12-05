@@ -20,19 +20,28 @@ use App\Modules\Disclosure\Actions\StartPolicyDraft;
 use App\Modules\Disclosure\Enums\DocumentKind;
 use App\Modules\Disclosure\Enums\Medium;
 use App\Modules\Disclosure\Models\Document;
+use App\Modules\Signatures\Contracts\DocumentSignatures;
+use App\Modules\Signatures\Contracts\SignableSource;
+use App\Modules\Signatures\Data\SignableDocument;
+use App\Modules\Signatures\Data\Signer;
+use App\Modules\Signatures\Data\Stroke;
+use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\DemoClock;
 use Database\Seeders\Demo\DemoContext;
 use Database\Seeders\Demo\DemoPerson;
 use Database\Seeders\Demo\DemoRoster;
 use Database\Seeders\Demo\DemoStory;
+use Illuminate\Container\Attributes\Tag;
 use Illuminate\Support\Facades\Log;
+use LogicException;
 
 /**
  * Difusión at Alba del Bajío. Before the first evaluation, HR published the policy of Guía IV with its responsibles and
  * resources, and the blocks of 5.7 the company writes (violence, prevention, complaints and health effects), to every center;
- * every person was asked to confirm it. Over the next two weeks the production shifts of the plant signed it on paper and
- * everyone else from their link; the people kept for the door have it pending, so a visitor confirms it live. When the first
+ * every person was asked to confirm it. Over the next two weeks the production shifts of the plant signed it on paper, the
+ * first three of the rest signed it at the tablet with their new badge (real actas, «Firmado en la tableta»), and everyone
+ * else confirmed it from their link; the people kept for the door have it pending, so a visitor confirms it live. When the first
  * evaluation closed, HR published its results to each center that has them (Monterrey only applied the Guía I), the plant's
  * with the measures of its Programa, and told it in a meeting. A poster in each center and the permanent page of the workers
  * complete the disclosure.
@@ -42,6 +51,12 @@ final readonly class DisclosureStory implements DemoStory
     private const int PUBLISHED_DAYS_AGO = 200;
 
     private const array SHIFTS = ['Producción turno 1', 'Producción turno 2'];
+
+    /** How many sign the policy at the tablet with a badge, so the panel has actas to print. */
+    private const int AT_THE_TABLET = 3;
+
+    /** A short line of a signature, as the tablet's pad sends it. */
+    private const array STROKE = ['w' => 1000, 'h' => 400, 'strokes' => [[[80, 260], [180, 140], [300, 250], [420, 130], [560, 240]]]];
 
     private const string RESPONSIBLES = 'La dirección general, la gerencia de cada centro y la jefatura de Recursos Humanos aplican esta política; los supervisores y jefes de área la ponen en práctica con sus equipos y reciben capacitación para hacerlo.';
 
@@ -66,6 +81,10 @@ final readonly class DisclosureStory implements DemoStory
         private RecordDissemination $dissemination,
         private PublishResults $results,
         private IssuePageLink $pageLink,
+        private WorkerBadges $badges,
+        private DocumentSignatures $signatures,
+        /** @var iterable<SignableSource> */
+        #[Tag(SignableSource::TAG)] private iterable $sources,
     ) {}
 
     public function tell(DemoContext $context): void
@@ -118,6 +137,33 @@ final readonly class DisclosureStory implements DemoStory
     }
 
     /**
+     * The person gets a badge, chooses its PIN and signs the policy at the tablet: a real acta, through the contracts.
+     */
+    private function signAtTablet(string $employeeId): void
+    {
+        $badge = $this->badges->issue($employeeId);
+        $this->badges->choosePin($badge->code, '482913') ?? throw new LogicException('The demo badge got no PIN.');
+        $signer = Signer::person($employeeId);
+        $source = $this->policySource();
+        $document = $source->pendingFor($signer)[0] ?? throw new LogicException('The demo policy is not pending.');
+        $stroke = Stroke::fromInput(self::STROKE) ?? throw new LogicException('The demo stroke is not valid.');
+        $result = $this->signatures->signWithBadge($document, $badge->badgeId, $employeeId, $stroke, fn (string $acta, SignableDocument $signed): bool => $source->signed($signed, $signer, $acta));
+
+        $result->signatureId ?? throw new LogicException("The demo policy was not signed: {$result->status}.");
+    }
+
+    private function policySource(): SignableSource
+    {
+        foreach ($this->sources as $source) {
+            if (in_array('disclosure.policy', $source->kinds(), true)) {
+                return $source;
+            }
+        }
+
+        throw new LogicException('No module hands out the policy to sign.');
+    }
+
+    /**
      * The plant's shifts sign on paper at a start-of-shift meeting; the rest confirm from their link over two weeks (everyone
      * joined before the publication: see DemoRoster). Nobody kept for the door confirms.
      */
@@ -137,7 +183,8 @@ final readonly class DisclosureStory implements DemoStory
                 $shifts[] = $id;
             } else {
                 $day = self::PUBLISHED_DAYS_AGO - 1 - $n % 14;
-                DemoClock::at("-{$day} days", fn () => $this->acknowledge->handle($id, $policy->id), 8 * 60 + $n % 600);
+                $atTablet = $count < self::AT_THE_TABLET;
+                DemoClock::at("-{$day} days", fn () => $atTablet ? $this->signAtTablet($id) : $this->acknowledge->handle($id, $policy->id), 8 * 60 + $n % 600);
                 $count++;
             }
         }
