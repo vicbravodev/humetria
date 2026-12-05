@@ -77,3 +77,9 @@ it('offers to take the search out when it finds nobody, back to the whole tab', 
         ->waitForText('Ana López Garza')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps each day\'s state and verdicts in view beside the menu, without a side scroll, from a tablet to a laptop', function (int $width): void {
+    resizeTo(visitPage('attendance/overtime', overtimePanel()), $width, 900)
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"]\')].every((box) => box.scrollWidth <= box.clientWidth)', true)
+        ->assertScript('() => [...document.querySelectorAll("button")].filter((button) => button.textContent.trim() === "No autorizar").every((button) => button.getBoundingClientRect().right <= document.documentElement.clientWidth)', true);
+})->with([768, 1024, 1350]);

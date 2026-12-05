@@ -19,7 +19,7 @@ export type OvertimeSelection = {
     toggleAll: (checked: boolean) => void;
 };
 
-/** A page of days with overtime (board HorasExtra): a muted table on a desk, a card per day on a phone. */
+/** A page of days with overtime (board HorasExtra): a muted table on a wide desk, a card per day up to 1280 px (beside the menu its six columns would push the verdicts out of view). */
 export default function OvertimeTable({
     days,
     selection,
@@ -31,7 +31,7 @@ export default function OvertimeTable({
     onDecide: ((choice: OvertimeChoice) => void) | null;
 }) {
     return (
-        <StackedTable>
+        <StackedTable below="xl">
             <TableHeader className="bg-muted">
                 <TableRow>
                     {selection !== null && (

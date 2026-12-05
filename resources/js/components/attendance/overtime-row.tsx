@@ -39,7 +39,7 @@ export default function OvertimeRow({
                     />
                 </TableCell>
             )}
-            <TableCell className="whitespace-normal max-md:w-full">
+            <TableCell className="whitespace-normal max-xl:w-full">
                 <div className="flex flex-col">
                     <span className="font-medium">{day.name}</span>
                     {day.center !== null && (
@@ -72,8 +72,8 @@ export default function OvertimeRow({
                 </div>
             </TableCell>
             {actions !== null && (
-                <TableCell className="md:text-right">
-                    <div className="flex flex-nowrap gap-2 md:justify-end">
+                <TableCell className="xl:text-right">
+                    <div className="flex flex-nowrap gap-2 xl:justify-end">
                         {day.status !== 'authorized' && (
                             <Button
                                 variant="outline"
