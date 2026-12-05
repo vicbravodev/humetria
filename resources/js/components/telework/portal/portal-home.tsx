@@ -33,7 +33,7 @@ export default function PortalHome({
                 hasKey={hasKey}
             />
             <PortalEquipmentSection equipment={pending.equipment} slug={slug} />
-            <PortalAsked pending={pending} slug={slug} />
+            <PortalAsked pending={pending} slug={slug} hasKey={hasKey} />
             {pending.checklists.length > 0 && (
                 <section
                     aria-labelledby="portal-pending"

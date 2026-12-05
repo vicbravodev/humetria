@@ -284,6 +284,13 @@ previa y por escrito de la persona [DOF, 5.5 a); 6.1]. Humetría la registra com
 fue, autorización y resultado). No la sustituye: la lista se contesta de todos modos, porque es la evidencia que se
 guarda [DOF, 10.2].
 
+**Cómo se firma la autorización de la visita** (diseño «Firma por documento», §7). **Nuestro:** la persona con llave de
+acceso firma, desde su teléfono y nunca en la tableta, con trazo y su llave: «Autorizo la visita de la Comisión de
+Seguridad e Higiene a mi lugar de trabajo en {domicilio}, que me pidió el {fecha y hora de la solicitud}, para revisar
+que cumpla con la NOM-037-STPS-2023.» La solicitud no guarda fecha de la visita ni motivo propio, por eso se firma la
+fecha en que se pidió y el motivo de la norma. Sin llave, sigue autorizando sin firma (fecha, hora e IP). El acta la
+imprimen RH y la Comisión del centro de la persona.
+
 ### C-13. Sin validación no hay teletrabajo en ese lugar · Norma
 
 **Qué hacemos.** Un lugar sin validación vigente aparece «Pendiente de validar», y uno no validado aparece «No apto».

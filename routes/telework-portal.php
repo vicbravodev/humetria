@@ -27,7 +27,7 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':nom037
 
     // What the Comisión asked of the person: photos of the workplace and the authorization of a visit.
     Route::post('evidence/{evidenceRequest}/photos', [PortalEvidenceController::class, 'photos'])->whereUuid('evidenceRequest')->middleware('throttle:portal-actions')->name('portal.evidence.store');
-    Route::post('visits/{authorization}/confirm', [PortalEvidenceController::class, 'confirmVisit'])->whereUuid('authorization')->middleware(['throttle:portal-actions', 'worker.proof'])->name('portal.visits.confirm');
+    Route::post('visits/{authorization}/confirm', [PortalEvidenceController::class, 'confirmVisit'])->whereUuid('authorization')->middleware(['throttle:portal-actions', 'worker.keyless:portal.telework.show', 'worker.proof'])->name('portal.visits.confirm');
 
     // The documents the person was asked to confirm: read the PDF (or the text written with questions) and confirm it once.
     Route::get('documents/{document}/file', [PortalDocumentController::class, 'file'])->whereUuid('document')->middleware('throttle:portal-views')->name('portal.documents.file');
