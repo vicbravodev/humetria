@@ -65,11 +65,19 @@ final readonly class PanelSignController
         return SignPages::complete($signatures, $request->pendingId(), $request->credential(), $kind, $reference, $request->signer(), route('tenant.signatures.show', ['tenant' => $tenant, 'kind' => $kind, 'reference' => $reference]));
     }
 
-    /** The acta printed: the account's own, or any of the module's with its permission (RH, the Comisión). Audited. */
+    /**
+     * The acta printed: the account's own, or one of the module's with its permission (RH, the Comisión) that the module lets
+     * the account see (the Comisión only its centers: 404 otherwise, as the module's pages answer). Audited.
+     */
     public function print(mixed $tenant, string $acta, ActaPrint $print, #[CurrentUser] User $user): View
     {
         $found = Signature::query()->find($acta) ?? abort(404);
-        abort_unless($found->signer_user_id === $user->id || Gate::allows(SignPages::source($found->kind)->ability()), 403);
+
+        if ($found->signer_user_id !== $user->id) {
+            $source = SignPages::source($found->kind);
+            abort_unless(Gate::allows($source->ability()), 403);
+            abort_unless($source->mayPrint($found->kind, $found->reference, $user->id), 404);
+        }
 
         return $print->view($found, $user);
     }

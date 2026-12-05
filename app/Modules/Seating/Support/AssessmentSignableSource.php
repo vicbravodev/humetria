@@ -24,7 +24,7 @@ final readonly class AssessmentSignableSource implements SignableSource
 {
     public const string KIND = 'seating.assessment';
 
-    public function __construct(private Committee $committee, private AssessmentSnapshot $snapshot, private AssessmentText $text, private Companies $companies, private SignAssessment $sign) {}
+    public function __construct(private CenterAccess $centers, private Committee $committee, private AssessmentSnapshot $snapshot, private AssessmentText $text, private Companies $companies, private SignAssessment $sign) {}
 
     public function kinds(): array
     {
@@ -80,6 +80,14 @@ final readonly class AssessmentSignableSource implements SignableSource
     public function ability(): string
     {
         return 'assess-seating';
+    }
+
+    /** Someone else's acta, to an account that may see its center in Ley Silla, as the center's pages answer. */
+    public function mayPrint(string $kind, string $reference, int $userId): bool
+    {
+        $center = $kind === self::KIND && preg_match(Signer::UUID, $reference) === 1 ? RiskAssessment::query()->whereKey($reference)->value('work_center_id') : null;
+
+        return is_string($center) && $this->centers->visibleTo($userId, $center) !== null;
     }
 
     /** The draft as a document, while the account sits on its center's Comisión and it can be signed now. */

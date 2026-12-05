@@ -27,7 +27,7 @@ final readonly class CertificateSignableSource implements SignableSource
     /** What the certificate declares, the same on screen, printed and in the acta. */
     public const string STATEMENT = 'Se declaró que en este centro de trabajo nadie hace su trabajo de pie durante su jornada laboral. Por eso no tiene puestos que requieran los asientos que pide el artículo 132, fracción V, de la Ley Federal del Trabajo mientras eso no cambie.';
 
-    public function __construct(private Companies $companies, private WorkCenters $workCenters, private Members $members) {}
+    public function __construct(private CenterAccess $centers, private Companies $companies, private WorkCenters $workCenters, private Members $members) {}
 
     public function kinds(): array
     {
@@ -82,6 +82,14 @@ final readonly class CertificateSignableSource implements SignableSource
     public function ability(): string
     {
         return 'view-seating';
+    }
+
+    /** Someone else's acta, to an account that may see its center in Ley Silla, as the center's pages answer. */
+    public function mayPrint(string $kind, string $reference, int $userId): bool
+    {
+        $center = $kind === self::KIND && preg_match(Signer::UUID, $reference) === 1 ? SeatingProfile::query()->whereKey($reference)->value('work_center_id') : null;
+
+        return is_string($center) && $this->centers->visibleTo($userId, $center) !== null;
     }
 
     /** The certificate of `$profile` as a document, while `$userId` declared it, it applies and it is unsigned. */

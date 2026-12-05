@@ -100,6 +100,15 @@ final readonly class PolicySignableSource implements SignableSource
     }
 
     /**
+     * Someone else's acta of a policy, to RH: the module's pages show RH every center's acknowledgments with no restriction by
+     * center, so it is enough that the acknowledgment is still one of the company's.
+     */
+    public function mayPrint(string $kind, string $reference, int $userId): bool
+    {
+        return $kind === self::KIND && preg_match(Signer::UUID, $reference) === 1 && Acknowledgment::query()->whereKey($reference)->exists();
+    }
+
+    /**
      * The request as a document, while the person is active, its version is the one in force at their center and the company
      * has NOM-035.
      */
