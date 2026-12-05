@@ -1,6 +1,6 @@
 # Reglas de asistencia: retardo, autorización de horas extra y tope interno
 
-Estado: **Propuesto** · 2026-12-04
+Estado: **Propuesto** · 2026-12-04 · [Lienzo de pantallas](https://claude.ai/artifact/756P7zGXKQQ9DvEKEMQdFF)
 
 ## Intención
 
@@ -139,3 +139,8 @@ antes de programar.
 ## A criterio del constructor
 
 Nombres de clases, tablas y rutas; la forma de los componentes dentro del lienzo aprobado; en qué orden van los commits.
+
+## Pendiente de Victor
+
+- ¿Se avisa a la persona cuando RH decide su extra, o solo lo ve en «Mi semana»? Propuesta: un aviso (como el de una
+  corrección contestada), uno por persona, solo cuando el extra queda «No autorizado».
