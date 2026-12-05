@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Http\Controllers;
 
-use App\Modules\Attendance\Actions\ConfirmWeek;
-use App\Modules\Attendance\Actions\DisputeWeek;
-use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
 use App\Modules\Attendance\Http\Requests\ConfirmRequest;
 use App\Modules\Attendance\Http\Requests\DisputeRequest;
 use App\Modules\Attendance\Http\Requests\WeekRequest;
+use App\Modules\Attendance\Support\PendingSignatures;
 use App\Modules\Attendance\Support\PersonWeek;
+use App\Modules\Attendance\Support\PunchMemory;
 use App\Modules\Attendance\Support\WeekPeriod;
+use App\Modules\Attendance\Support\WeekSignableSource;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Signatures\Contracts\DocumentSignatures;
+use App\Modules\Signatures\Data\SignableDocument;
+use App\Modules\Signatures\Data\Signer;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -29,14 +32,21 @@ use Inertia\Response;
 
 /**
  * «Mi semana» (criterios 5.2 and 8.1): a person sees one of their weeks and confirms or disputes it from their linked
- * device, with no account. The page shows nothing until a key signs; each read, each confirmation and each dispute takes a
- * signature of its own (a fresh challenge of this browser's session, good once, for the week only: a challenge given to
- * mark does not serve here). The signature alone names the person; nothing of them is kept in the browser. A signature
+ * device, with no account. The page shows nothing until a key signs; each read takes a signature of its own (a fresh
+ * challenge of this browser's session, good once, for the week only: a challenge given to mark does not serve here), and
+ * each confirmation and each dispute leaves its acta (spec «Firma por documento» §8): begun for who read the week here, its
+ * challenge the acta's hash, completed with their key. The signature alone names the person; nothing of them is kept in the browser. A signature
  * that does not verify, of a revoked device, of a person who left or of another company gets the same 404, as in Marcar.
  * An answer carries the digest of the week read; when the week changed since, it is refused with the week as it is now.
  */
 final readonly class WeekController
 {
+    /** The actas of answers begun in this session and not completed (PendingSignatures). */
+    private const string PENDING = 'attendance.week.pending';
+
+    /** The answer each pending acta was begun with, by pending id: to say why a signed one kept nothing. */
+    private const string ANSWERS = 'attendance.week.answers';
+
     public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones) {}
 
     public function show(string $tenant, ?string $start = null): Response
@@ -68,37 +78,85 @@ final readonly class WeekController
     public function read(WeekRequest $request, WorkerSignatures $signatures, string $tenant): JsonResponse
     {
         $signed = $this->verified($request, $signatures, $request->credential());
+        // Who read it may answer it in the next minutes: its acta is begun for them, and only their key completes it.
+        PunchMemory::remember($request->session(), $signed->employeeId, PunchMemory::WEEK);
 
         // None asked for: the last week that is over, the one to answer.
-        return $this->week($signed, $request->start(), $tenant);
+        return $this->week($signed->employeeId, $request->start(), $tenant);
     }
 
-    public function confirm(ConfirmRequest $request, WorkerSignatures $signatures, ConfirmWeek $confirm, string $tenant, string $start): JsonResponse
+    /** Without a signature, begins the acta of the confirmation; with the key's, completes the one this browser began. */
+    public function confirm(ConfirmRequest $request, WeekSignableSource $source, DocumentSignatures $signatures, string $tenant, string $start): JsonResponse
     {
         $week = self::period($start);
-        $signed = $this->verified($request, $signatures, $request->credential());
 
-        try {
-            $confirm->handle($signed->employeeId, $week, $signed->credentialId, $request->digest());
-        } catch (WeekRejected $rejected) {
-            return $this->rejected($rejected, $signed, $week, $tenant);
-        }
-
-        return $this->week($signed, $week, $tenant);
+        return $request->completes()
+            ? $this->complete($request, $source, $signatures, $request->pendingId(), $request->credential(), $week, $tenant)
+            : $this->begin($request, $source, $signatures, ['answer' => 'confirm', 'digest' => $request->digest()], $week, $tenant);
     }
 
-    public function dispute(DisputeRequest $request, WorkerSignatures $signatures, DisputeWeek $dispute, string $tenant, string $start): JsonResponse
+    /** Without a signature, begins the acta of the dispute with its reason; with the key's, completes the one this browser began. */
+    public function dispute(DisputeRequest $request, WeekSignableSource $source, DocumentSignatures $signatures, string $tenant, string $start): JsonResponse
     {
         $week = self::period($start);
-        $signed = $this->verified($request, $signatures, $request->credential());
 
-        try {
-            $dispute->handle($signed->employeeId, $week, $request->reason(), $signed->credentialId, $request->digest());
-        } catch (WeekRejected $rejected) {
-            return $this->rejected($rejected, $signed, $week, $tenant);
+        return $request->completes()
+            ? $this->complete($request, $source, $signatures, $request->pendingId(), $request->credential(), $week, $tenant)
+            : $this->begin($request, $source, $signatures, ['answer' => 'dispute', 'reason' => $request->reason(), 'digest' => $request->digest()], $week, $tenant);
+    }
+
+    /**
+     * The acta of an answer, begun for the person who read their week here with their key in the last minutes (PunchMemory),
+     * without a stroke: its options, whose challenge is the acta's hash. A week the person may not answer that way is refused
+     * as before, with the week as it is now when it changed or has days without cover; a confirmation given before gives the
+     * week back. Nobody remembered here: 404.
+     *
+     * @param  array<string, scalar>  $answer
+     */
+    private function begin(Request $request, WeekSignableSource $source, DocumentSignatures $signatures, array $answer, CarbonImmutable $week, string $tenant): JsonResponse
+    {
+        $employeeId = PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
+        $person = $this->roster->find($employeeId) ?? abort(404);
+        $monday = WeekPeriod::ofDate($week, $this->timezones->forCenter($person->workCenterId))->start()->toDateString();
+        $document = $source->find(WeekSignableSource::KIND, $monday, Signer::person($employeeId), $answer);
+
+        if ($document === null) {
+            $reason = $source->refusalOf($employeeId, $monday, $answer) ?? abort(404);
+
+            return $this->refused($reason, $employeeId, $week, $tenant);
         }
 
-        return $this->week($signed, $week, $tenant);
+        $pending = $signatures->beginWithWorkerKey($document, $employeeId, null);
+        PendingSignatures::keep($request->session(), self::PENDING, $pending->id, $employeeId);
+        PendingSignatures::keep($request->session(), self::ANSWERS, $pending->id, json_encode([$monday, $answer], JSON_THROW_ON_ERROR));
+
+        return response()->json(['pending' => $pending->id, 'options' => $pending->options])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Completes the acta this browser began with the key of the person it was begun for: the answer goes through ConfirmWeek or
+     * DisputeWeek, and the week comes back answered. A key of anybody else, or a pending id this browser did not begin: 404. A
+     * week that changed in between keeps nothing and is refused with the week as it is now.
+     *
+     * @param  array<mixed>  $credential
+     */
+    private function complete(Request $request, WeekSignableSource $source, DocumentSignatures $signatures, string $pendingId, array $credential, CarbonImmutable $week, string $tenant): JsonResponse
+    {
+        $employeeId = PendingSignatures::claim($request->session(), self::PENDING, $pendingId) ?? abort(404);
+        $begun = json_decode(PendingSignatures::claim($request->session(), self::ANSWERS, $pendingId) ?? 'null', true);
+        $signer = Signer::person($employeeId);
+        $result = $signatures->complete($pendingId, $credential, fn (string $id, SignableDocument $frozen): bool => $source->signed($frozen, $signer, $id));
+
+        if ($result->status === 'unverified') {
+            // Ids only: never the credential, the address or the body.
+            Log::warning('attendance.week_unverified', ['tenant_id' => $this->tenant->id(), 'request_id' => Context::get('request_id')]);
+            abort(404);
+        }
+
+        // The key proved the person: their tickets come with the answer.
+        AttachOfflineTickets::signedBy($employeeId);
+
+        return $result->status === 'signed' ? $this->week($employeeId, $week, $tenant) : $this->refused($source->refusal() ?? self::refusalOf($source, $employeeId, $begun) ?? 'week_changed', $employeeId, $week, $tenant);
     }
 
     /**
@@ -121,15 +179,31 @@ final readonly class WeekController
     }
 
     /** @param  CarbonImmutable|null  $week  a date of the week, in the person's zone; null for the last one that is over */
-    private function week(SignedBy $signed, ?CarbonImmutable $week, string $tenant): JsonResponse
+    private function week(string $employeeId, ?CarbonImmutable $week, string $tenant): JsonResponse
     {
-        return response()->json($this->view($signed, $week, $tenant))->header('Cache-Control', 'no-store, private');
+        return response()->json($this->view($employeeId, $week, $tenant))->header('Cache-Control', 'no-store, private');
     }
 
     /** Why the answer was refused; a week that changed since it was read, or that has days without cover, goes back as it is now. */
-    private function rejected(WeekRejected $rejected, SignedBy $signed, ?CarbonImmutable $week, string $tenant): JsonResponse
+    /** A confirmation given before gives the week back as it is; any other reason refuses the answer. */
+    private function refused(string $reason, string $employeeId, CarbonImmutable $week, string $tenant): JsonResponse
     {
-        $body = ['reason' => $rejected->reason, ...(in_array($rejected->reason, ['week_changed', 'uncovered_days'], true) ? ['week' => $this->view($signed, $week, $tenant)] : [])];
+        return $reason === 'already_confirmed' ? $this->week($employeeId, $week, $tenant) : $this->rejected($reason, $employeeId, $week, $tenant);
+    }
+
+    /** Why the answer `$begun` (its Monday and answer, as begun) may not be given now, when the acta was not even reached. */
+    private static function refusalOf(WeekSignableSource $source, string $employeeId, mixed $begun): ?string
+    {
+        if (! is_array($begun) || ! is_string($begun[0] ?? null) || ! is_array($begun[1] ?? null)) {
+            return null;
+        }
+
+        return $source->refusalOf($employeeId, $begun[0], array_filter($begun[1], fn (mixed $value, mixed $key): bool => is_string($key) && is_scalar($value), ARRAY_FILTER_USE_BOTH));
+    }
+
+    private function rejected(string $reason, string $employeeId, ?CarbonImmutable $week, string $tenant): JsonResponse
+    {
+        $body = ['reason' => $reason, ...(in_array($reason, ['week_changed', 'uncovered_days'], true) ? ['week' => $this->view($employeeId, $week, $tenant)] : [])];
 
         return response()->json($body, 422)->header('Cache-Control', 'no-store, private');
     }
@@ -137,9 +211,9 @@ final readonly class WeekController
     /**
      * @return array<string, mixed>
      */
-    private function view(SignedBy $signed, ?CarbonImmutable $week, string $tenant): array
+    private function view(string $employeeId, ?CarbonImmutable $week, string $tenant): array
     {
-        $person = $this->roster->find($signed->employeeId) ?? abort(404);
+        $person = $this->roster->find($employeeId) ?? abort(404);
         // The person's week is read in the zone of their center.
         $timezone = $this->timezones->forCenter($person->workCenterId);
         $period = $week === null ? WeekPeriod::containing(CarbonImmutable::now()->subWeek(), $timezone) : WeekPeriod::ofDate($week, $timezone);
