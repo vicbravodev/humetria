@@ -31,5 +31,6 @@ Route::withoutMiddleware([
     HandleAppearance::class,
     HandleInertiaRequests::class,
 ])->middleware(['throttle:signatures-verify', HandleVerificationRequests::class])->group(function (): void {
-    Route::get('v/{code}', [VerificationController::class, 'show'])->name('signatures.verify');
+    // The shape every code has (Signing: 24 lowercase letters and digits): any other is the plain 404 before the database.
+    Route::get('v/{code}', [VerificationController::class, 'show'])->where('code', '[a-z0-9]{24}')->name('signatures.verify');
 });
