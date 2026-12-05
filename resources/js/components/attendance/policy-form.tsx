@@ -14,10 +14,13 @@ import type { AttendancePolicy } from '@/types';
  */
 export default function PolicyForm({
     policy,
+    legalCapHours,
     canManage,
     children,
 }: {
     policy: AttendancePolicy;
+    /** The legal weekly overtime cap of the year in course: the most the internal one may be. */
+    legalCapHours: number;
     canManage: boolean;
     /** What goes under the form in its column and saves on its own (the owner's «Los centros pueden cambiarla»). */
     children?: ReactNode;
@@ -46,6 +49,7 @@ export default function PolicyForm({
                                 draft={draft}
                                 onChange={change}
                                 errors={errors}
+                                legalCapHours={legalCapHours}
                             />
                             {canManage && (
                                 <PolicySaveBar

@@ -1,6 +1,7 @@
 import { QrCode } from 'lucide-react';
 import PolicyNumbers from '@/components/attendance/policy-numbers';
 import PolicyOutOfZone from '@/components/attendance/policy-out-of-zone';
+import PolicyOvertime from '@/components/attendance/policy-overtime';
 import PolicySwitch from '@/components/attendance/policy-switch';
 import SettingRow from '@/components/humetria/setting-row';
 import type { AttendancePolicy } from '@/types';
@@ -10,10 +11,12 @@ export default function PolicyFields({
     draft,
     onChange,
     errors,
+    legalCapHours,
 }: {
     draft: AttendancePolicy;
     onChange: (patch: Partial<AttendancePolicy>) => void;
     errors: Partial<Record<string, string>>;
+    legalCapHours: number;
 }) {
     return (
         <>
@@ -56,6 +59,12 @@ export default function PolicyFields({
                 />
             </SettingRow>
             <PolicyNumbers draft={draft} onChange={onChange} errors={errors} />
+            <PolicyOvertime
+                draft={draft}
+                onChange={onChange}
+                errors={errors}
+                legalCapHours={legalCapHours}
+            />
         </>
     );
 }

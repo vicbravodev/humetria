@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     POLICY_NUMBERS,
+    latenessFrom,
+    steppedCapHours,
     steppedNumber,
     typedNumber,
 } from '@/lib/attendance/policy-numbers';
@@ -37,5 +39,21 @@ describe('typedNumber', () => {
     it('keeps only the digits typed, zero when empty', () => {
         expect(typedNumber('45 min')).toBe(45);
         expect(typedNumber('')).toBe(0);
+    });
+});
+
+describe('latenessFrom', () => {
+    it('gives the minute from which a start is late: the one after the tolerance', () => {
+        expect(latenessFrom(10)).toBe(11);
+        expect(latenessFrom(0)).toBe(1);
+    });
+});
+
+describe('steppedCapHours', () => {
+    it('moves the internal cap an hour at a time, from 1 to the legal cap of the year', () => {
+        expect(steppedCapHours(6, 1, 9)).toBe(7);
+        expect(steppedCapHours(9, 1, 9)).toBe(9);
+        expect(steppedCapHours(1, -1, 9)).toBe(1);
+        expect(steppedCapHours(12, -1, 9)).toBe(9);
     });
 });

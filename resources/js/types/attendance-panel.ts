@@ -53,10 +53,16 @@ export type AttendancePolicy = {
     retentionMonths: number;
     /** Minutes after a start time that still count as on time: the lateness is shown, never sanctioned. */
     lateToleranceMinutes: number;
+    /** Every day with overtime waits for a decision (criterio 2.10). */
+    overtimeRequiresAuthorization: boolean;
+    /** The company's weekly overtime cap in whole hours, that only warns; null is none (criterio 2.3). */
+    internalOvertimeCapHours: number | null;
 };
 
 export type AttendancePolicyProps = {
     policy: AttendancePolicy;
+    /** The legal weekly overtime cap of the year in course: the most the internal cap may be. */
+    legalOvertimeCapHours: number;
     /** False while RH has not saved one: the page shows the defaults. */
     saved: boolean;
     canManage: boolean;
