@@ -34,6 +34,7 @@ const TEMPLATES: Record<string, string> = {
     attendance_dispute_answered: 'Respuesta a la objeción de una semana',
     attendance_missing_exit: 'Día sin salida registrada',
     attendance_week_to_confirm: 'Semana de asistencia por confirmar',
+    attendance_overtime: 'Horas extra revisadas',
     leave_days_granted: 'Días de vacaciones ganados',
     leave_days_expiring: 'Días de vacaciones por vencer',
     worker_invite: 'Invitación al portal',

@@ -105,6 +105,14 @@ it('gives each notice of the portal its topic and whether it is mandatory', func
     ['offer_expiring_v1', NoticeTopic::Recruitment, false],
 ]);
 
+it('keeps the notice of overtime reviewed in Asistencia, which the person may turn off, off until Meta approves it', function (): void {
+    $notice = resolve(TemplateCatalog::class)->notice('attendance_overtime_v1');
+
+    expect($notice->topic)->toBe(NoticeTopic::Attendance)
+        ->and($notice->mandatory)->toBeFalse()
+        ->and($notice->enabled)->toBeFalse();
+});
+
 it('says whether a notice is enabled', function (): void {
     config(['whatsapp.templates.enabled' => []]);
 
@@ -118,7 +126,7 @@ it('gives every notice of the portal a topic', function (): void {
         fn (TemplateDefinition|AuthenticationTemplate $template): bool => $template instanceof TemplateDefinition && $template->topic !== null,
     );
 
-    expect(array_keys($withTopic))->toHaveCount(39);
+    expect(array_keys($withTopic))->toHaveCount(40);
 
     foreach (array_keys($withTopic) as $key) {
         expect($catalog->notice($key)->topic)->toBeInstanceOf(NoticeTopic::class);
