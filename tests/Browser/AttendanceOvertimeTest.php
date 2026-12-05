@@ -69,3 +69,11 @@ it('says nobody asks to authorize overtime, with the way to the policy', functio
         ->assertSee('Ir a la política')
         ->assertDontSee('Ana López Garza');
 })->with(['light' => false, 'dark' => true]);
+
+it('offers to take the search out when it finds nobody, back to the whole tab', function (): void {
+    visitPage('attendance/overtime', overtimePanel().'?search=Zulema')
+        ->assertSee('Sin resultados')
+        ->click('Quitar la búsqueda')
+        ->waitForText('Ana López Garza')
+        ->assertNoJavaScriptErrors();
+});

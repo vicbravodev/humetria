@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Clock } from 'lucide-react';
+import ClearFiltersAction from '@/components/humetria/clear-filters-action';
 import EmptyState from '@/components/humetria/empty-state';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
@@ -40,7 +41,11 @@ export default function OvertimeEmpty({
 
     if (search !== '') {
         return (
-            <EmptyState icon={Clock} title="Sin resultados">
+            <EmptyState
+                icon={Clock}
+                title="Sin resultados"
+                action={<ClearFiltersAction keys={['search']} />}
+            >
                 {`Nadie con días de horas extra coincide con «${search}».`}
             </EmptyState>
         );
