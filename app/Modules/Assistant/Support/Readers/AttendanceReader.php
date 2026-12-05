@@ -17,7 +17,7 @@ use App\Modules\Attendance\Data\AttendanceSetup;
  * or over a week old), the days with overtime to authorize (criterio 2.10) and, of the week that last ended, the people
  * who broke a limit of arts. 66 or 68 and those who have not confirmed it. Pending while any is missing, up to date
  * otherwise. Then, only to inform, today (who has not arrived, who came late and yesterday's days with no end), this week's
- * overtime against the year's cap, whose schedule no longer says
+ * overtime against the year's cap and against the internal cap of each one's center (2.3), whose schedule no longer says
  * how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many people may also
  * mark in another center (4.2), and how many have a badge for the center's tablet and marked there this week. Counts only:
  * never whose mark, hours or reason.
@@ -100,12 +100,13 @@ final readonly class AttendanceReader implements ComplianceReader
             .trans_choice('{0} no se hizo ninguna marca|{1} se hizo :count marca|[2,*] se hicieron :count marcas', $setup->tabletMarksThisWeek).' en la tableta.';
     }
 
-    /** Who this week is near the year's weekly cap of overtime, and who went over it; null with nobody. */
+    /** Who this week is near the year's weekly cap of overtime, who went over it, and who went past their center's internal cap; null with nobody. */
     private static function overtime(AttendanceSetup $setup): ?string
     {
         return implode(' ', array_filter([
             $setup->nearOvertimeCap === 0 ? null : 'Esta semana '.trans_choice('{1} :count persona está|[2,*] :count personas están', $setup->nearOvertimeCap).' cerca del tope semanal de horas extra.',
             $setup->overOvertimeCap === 0 ? null : trans_choice('{1} :count persona rebasó|[2,*] :count personas rebasaron', $setup->overOvertimeCap).' el tope semanal de horas extra esta semana.',
+            $setup->overInternalCap === 0 ? null : 'Esta semana '.trans_choice('{1} :count persona pasó|[2,*] :count personas pasaron', $setup->overInternalCap).' el tope interno de horas extra de su centro.',
         ])) ?: null;
     }
 }

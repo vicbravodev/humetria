@@ -987,4 +987,29 @@ describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', 
 
         expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
     });
+
+    it('only tells how many people went past their internal cap this week, never who, without making attendance wait on it', function (): void {
+        $this->policy->update(['overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => 1]);
+        $worked = function (Employee $person, string $end): void {
+            foreach ([[App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 08:00'], [App\Modules\Attendance\Enums\MarkType::End, $end]] as [$type, $local]) {
+                App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $this->center->id,
+                    'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+            }
+        };
+        // 2 h of overtime on Monday: past the 1 h of the internal cap.
+        $worked($this->zafiro, '2026-11-30 18:00');
+        workIn($this->a);
+
+        $line = overviewLine($this, 'attendance');
+
+        expect($line)->toMatchArray(['state' => 'up_to_date', 'link' => "/admin/{$this->a->slug}/attendance"])
+            ->and($line['summary'])->toEndWith('Esta semana 1 persona pasó el tope interno de horas extra de su centro.')
+            ->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro');
+
+        $ambar = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => 'Ámbar Sol']);
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $ambar->id]);
+        $worked($ambar, '2026-11-30 19:00');
+
+        expect(overviewLine($this, 'attendance')['summary'])->toEndWith('Esta semana 2 personas pasaron el tope interno de horas extra de su centro.');
+    });
 });
