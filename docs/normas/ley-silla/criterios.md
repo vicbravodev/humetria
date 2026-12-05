@@ -137,6 +137,12 @@ en la Disposición («por ejemplo»), y ningún asiento se rechaza por no cumpli
 - **Nuestro:** la plataforma reutiliza a la Comisión que ya existe para NOM-037 (mismos integrantes y centros asignados);
   no crea el acta de constitución ni el programa anual de recorridos de la NOM-019: avisa si el centro no tiene
   integrantes asignados.
+- **Cómo se firma la evaluación** (diseño «Firma por documento», §7). **Nuestro:** solo la firma un integrante de la
+  Comisión asignado al centro, en el panel: lee el registro con las siete condicionantes, el total, el nivel y la edición
+  de las tablas del DOF, traza su firma y la confirma con la llave de acceso de su cuenta. Sin llave no queda firmada (la
+  contraseña no basta). La evaluación guarda el id de su acta de firma (folio y QR); si algo del registro cambia entre
+  leerla y confirmar, no se firma. Las evaluaciones firmadas antes de las actas no tienen acta y así se rotulan.
+  `tests/Feature/Seating/AssessmentSignatureTest.php`.
 
 **C-10. Medidas preventivas.** *(Fuente: Disposiciones, Quinta G.)* «Entre otras»: diseñar o adecuar estaciones de
 trabajo para incorporar asientos, alternar tareas, calzado ergonómico, pisos amortiguados y un programa de pausas activas

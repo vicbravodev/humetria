@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Models\User;
 use App\Modules\Instruments\Data\RiskLevel;
 use App\Modules\Seating\Actions\SignAssessment;
 use App\Modules\Seating\Events\RiskAssessmentSigned;
@@ -20,6 +21,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\PanelSigning;
 
 mutates(SignAssessment::class, AssessmentSnapshot::class, RequestOnSignature::class);
 
@@ -45,11 +48,16 @@ function signUrl(?RiskAssessment $assessment = null): string
     return route('tenant.seating.assessments.sign', [test()->tenant, ($assessment ?? test()->draft)->id]);
 }
 
+/** `$user` (Cora unless told) signs the assessment as the panel signs it: a stroke and the account's key (spec §7). */
+function signWithKey(?RiskAssessment $assessment = null, ?User $user = null): TestResponse
+{
+    return PanelSigning::sign($user ?? test()->cora, test()->tenant->slug, 'seating.assessment', ($assessment ?? test()->draft)->id);
+}
+
 it('signs: computes the total and the level, records who and when, and publishes the event', function (): void {
     Event::fake([RiskAssessmentSigned::class]);
-    $this->actingAs($this->cora);
 
-    $this->post(signUrl())->assertRedirect()->assertSessionHasNoErrors();
+    signWithKey()->assertOk();
 
     $signed = RiskAssessment::query()->sole();
     expect($signed->status->value)->toBe('signed')
@@ -72,7 +80,7 @@ it('refuses to sign a draft of a position the person no longer holds, and signs 
     expect($this->draft->refresh()->status->value)->toBe('draft');
 
     $this->draft->forceFill(['position_id' => $other->id])->save();
-    $this->post(signUrl())->assertSessionHasNoErrors();
+    signWithKey()->assertOk();
     expect($this->draft->refresh()->status->value)->toBe('signed');
 });
 
@@ -87,9 +95,8 @@ it('refuses to sign the draft of a person with no current position', function ()
 
 it('maps the totals of the DOF to their level at the edges', function (array $scores, int $total, RiskLevel $level): void {
     $this->draft->forceFill(['scores' => $scores])->save();
-    $this->actingAs($this->cora);
 
-    $this->post(signUrl())->assertSessionHasNoErrors();
+    signWithKey()->assertOk();
 
     $signed = RiskAssessment::query()->sole();
     expect($signed->total)->toBe($total)->and($signed->level)->toBe($level);
@@ -115,21 +122,22 @@ it('lets only a member assigned to the center sign: an owner not assigned cannot
     expect(RiskAssessment::query()->sole()->status->value)->toBe('draft');
 
     CommitteeAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'user_id' => $owner->id]);
-    $this->actingAs($owner)->post(signUrl())->assertSessionHasNoErrors();
+    signWithKey(user: $owner)->assertOk();
 
     expect(RiskAssessment::query()->sole()->signed_by)->toBe($owner->id);
 });
 
 it('signs once: a second request, a double click or another tab leaves one signed assessment untouched', function (): void {
-    $this->actingAs($this->cora);
-    $this->post(signUrl());
+    signWithKey()->assertOk();
     $first = RiskAssessment::query()->sole();
     $this->travelTo('2026-03-01 12:05:00');
     $other = memberOf($this->tenant, TenantRole::Owner);
     CommitteeAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'user_id' => $other->id]);
 
-    $this->post(signUrl())->assertRedirect();
+    $this->actingAs($this->cora)->post(signUrl())->assertRedirect();
     $this->actingAs($other)->post(signUrl())->assertRedirect();
+    // Signed, nobody is asked to sign it again.
+    PanelSigning::begin($other, $this->tenant->slug, 'seating.assessment', $this->draft->id)->assertNotFound();
 
     $again = RiskAssessment::query()->sole();
     expect($again->signed_at?->toDateTimeString())->toBe($first->signed_at?->toDateTimeString())
@@ -138,8 +146,7 @@ it('signs once: a second request, a double click or another tab leaves one signe
 });
 
 it('does not edit a signed assessment: not by the page and not in the database', function (): void {
-    $this->actingAs($this->cora);
-    $this->post(signUrl());
+    signWithKey()->assertOk();
     $signed = RiskAssessment::query()->sole();
 
     $this->put(route('tenant.seating.assessments.update', [$this->tenant, $signed->id]), ['scores' => ['pauses' => 1]])->assertSessionHasErrors('status');
@@ -154,14 +161,13 @@ it('does not edit a signed assessment: not by the page and not in the database',
 });
 
 it('assesses again: a new draft, and the previous signed one stays in the history', function (): void {
-    $this->actingAs($this->cora);
-    $this->post(signUrl());
+    signWithKey()->assertOk();
     $this->travelTo('2026-09-01 12:00:00');
 
     $this->post(route('tenant.seating.assessments.store', [$this->tenant, $this->center->id]), ['employee_id' => $this->ana->id])->assertSessionHasNoErrors();
     $new = RiskAssessment::query()->where('status', 'draft')->sole();
     $this->put(route('tenant.seating.assessments.update', [$this->tenant, $new->id]), ['scores' => ['footwear' => 3], 'other_aspects' => 'Ninguno.', 'verified_on' => '2026-09-01']);
-    $this->post(signUrl($new))->assertSessionHasNoErrors();
+    signWithKey($new)->assertOk();
 
     $all = RiskAssessment::query()->orderBy('signed_at')->get();
     expect($all)->toHaveCount(2)
@@ -188,8 +194,7 @@ it('refuses to sign with a score or a Quinta C datum missing', function (string 
 })->with(['a score', 'the verification date', 'the other aspects', 'the tools', 'the physical load', 'the attention level', 'every agent of the area']);
 
 it('freezes the facts of Quinta C at the signature: later changes to the position do not rewrite it', function (): void {
-    $this->actingAs($this->cora);
-    $this->post(signUrl());
+    signWithKey()->assertOk();
     $this->position->forceFill(['name' => 'Renombrada', 'tools' => 'Otra cosa'])->save();
     $this->ana->forceFill(['name' => 'Ana Otra'])->save();
 
@@ -199,11 +204,10 @@ it('freezes the facts of Quinta C at the signature: later changes to the positio
 
 it('writes the signature to the audit trail and the log with ids and level only', function (): void {
     Log::spy();
-    $this->actingAs($this->cora);
 
-    $this->post(signUrl());
+    signWithKey()->assertOk();
 
-    $record = ['assessment_id' => $this->draft->id, 'work_center_id' => $this->center->id, 'level' => 'medium'];
+    $record = ['assessment_id' => $this->draft->id, 'work_center_id' => $this->center->id, 'level' => 'medium', 'signature_id' => RiskAssessment::query()->sole()->signature_id];
     expect(AuditEntry::query()->where('event', 'seating.assessment_signed')->sole()->metadata)->toEqual($record)
         ->and(auditContent(AuditEntry::query()->get()))->not->toContain('Ana Ruiz')->not->toContain('"scores"')->not->toContain('Ninguno');
     Log::shouldHaveReceived('info')->with('seating.assessment_signed', $record)->once();

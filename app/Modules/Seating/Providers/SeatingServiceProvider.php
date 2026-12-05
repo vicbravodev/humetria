@@ -14,10 +14,12 @@ use App\Modules\Seating\Events\RiskAssessmentSigned;
 use App\Modules\Seating\Listeners\EndOnDeactivationOrMove;
 use App\Modules\Seating\Listeners\FlagOnPersonInput;
 use App\Modules\Seating\Listeners\RequestOnSignature;
+use App\Modules\Seating\Support\AssessmentSignableSource;
 use App\Modules\Seating\Support\CompanyCommitteeWork;
 use App\Modules\Seating\Support\CompanySeatingApplicability;
 use App\Modules\Seating\Support\CompanySeatingRoute;
 use App\Modules\Seating\Support\SeatingWorkerSection;
+use App\Modules\Signatures\Contracts\SignableSource;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +35,7 @@ final class SeatingServiceProvider extends ServiceProvider
         $this->app->bind(SeatingRoute::class, CompanySeatingRoute::class);
         $this->app->bind(SeatingApplicability::class, CompanySeatingApplicability::class);
         $this->app->bind(CommitteeWork::class, CompanyCommitteeWork::class);
+        $this->app->tag([AssessmentSignableSource::class], SignableSource::TAG);
     }
 
     public function boot(): void
