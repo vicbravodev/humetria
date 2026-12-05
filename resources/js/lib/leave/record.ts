@@ -1,6 +1,10 @@
 import { shortDate } from '@/lib/leave/format';
 import { countOf } from '@/lib/plural';
-import type { LeaveRecordPeriod, LeaveRecordStatement } from '@/types';
+import type {
+    LeaveFirstPeriod,
+    LeaveRecordPeriod,
+    LeaveRecordStatement,
+} from '@/types';
 
 /** "+3 días", "−1 día": the days of a movement with their sign, the minus a real one. */
 export function entryDays(days: number): string {
@@ -66,4 +70,13 @@ export function sendLabel(person: {
     }
 
     return person.hasKey ? null : 'Invitar al portal';
+}
+
+/** Why someone has no statement yet, and what RH does about what was owed before. */
+export function firstPeriodText(first: LeaveFirstPeriod): string {
+    const when = `Su primer periodo y su constancia salen el ${shortDate(first.on)}.`;
+
+    return first.owedBefore === null
+        ? when
+        : `${when} Los días que tenía pendientes antes del ${shortDate(first.owedBefore)} se cargan como saldo inicial.`;
 }

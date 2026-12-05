@@ -20,3 +20,11 @@ export type LeaveBalanceRow = {
     /** They have a key of their own: they need no access link. */
     hasKey: boolean;
 };
+
+/** For someone with no period yet: when the first comes, and since when the company counts, if more was owed before. */
+export type LeaveFirstPeriod = {
+    /** Y-m-d. */
+    on: string;
+    /** Y-m-d; null when nothing could be owed from before. */
+    owedBefore: string | null;
+};

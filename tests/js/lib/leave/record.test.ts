@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     entryDays,
+    firstPeriodText,
     milestones,
     openStatement,
     owedDays,
@@ -123,5 +124,21 @@ describe('sendLabel', () => {
         expect(
             sendLabel({ ...person, active: false, statementPending: true }),
         ).toBeNull();
+    });
+});
+
+describe('firstPeriodText', () => {
+    it('says the day of the first period and its statement', () => {
+        expect(firstPeriodText({ on: '2027-11-01', owedBefore: null })).toBe(
+            'Su primer periodo y su constancia salen el 1 nov 2027.',
+        );
+    });
+
+    it('asks for the opening balance of what was owed before the company started', () => {
+        expect(
+            firstPeriodText({ on: '2027-11-01', owedBefore: '2026-12-04' }),
+        ).toBe(
+            'Su primer periodo y su constancia salen el 1 nov 2027. Los días que tenía pendientes antes del 4 dic 2026 se cargan como saldo inicial.',
+        );
     });
 });
