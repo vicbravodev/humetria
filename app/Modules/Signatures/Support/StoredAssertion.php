@@ -27,8 +27,9 @@ use Webauthn\TrustPath\EmptyTrustPath;
 /**
  * Whether a stored acta still proves itself, from its own columns alone: its manifest, rebuilt from them, is the hash it
  * stored, and its text (when it can be decrypted) is the one hashed; with a key, the answer it kept verifies against the copy
- * of the public key it kept, with the hash as challenge. The key's row, its revocation and its counter are never asked, so
- * the acta verifies after the key is revoked or deleted. A badge acta proves its hash only.
+ * of the public key it kept, with the hash as challenge, at the relying party and origin it kept. The key's row, its revocation,
+ * its counter and today's domain settings are never asked, so the acta verifies after the key is revoked or deleted or the
+ * domain changes. A badge acta proves its hash only.
  */
 final class StoredAssertion
 {
@@ -66,9 +67,9 @@ final class StoredAssertion
             }
 
             $steps = new CeremonyStepManagerFactory;
-            $steps->setAllowedOrigins(array_values(array_filter(config()->array('fortify.passkeys.allowed_origins'), is_string(...))));
+            $steps->setAllowedOrigins([$signature->key_origin ?? '']);
             $steps->setCounterChecker(new IgnoreCounter);
-            $rpId = config()->string('fortify.passkeys.relying_party_id');
+            $rpId = $signature->key_rp_id ?? '';
 
             AuthenticatorAssertionResponseValidator::create($steps->requestCeremony())->check(
                 self::record($signature),

@@ -98,6 +98,9 @@ it('refuses an acta that breaks its rules', function (Closure $attributes, strin
     'a stroke hash without a stroke' => [fn (): array => ['stroke' => null, 'stroke_sha256' => str_repeat('a', 64)], 'signatures_stroke_has_hash'],
     'no text hash' => [fn (): array => ['text_sha256' => null], 'text_sha256'],
     'a key without its public key' => [fn (): array => ['key_public_key' => null], 'signatures_evidence_matches_method'],
+    'a key without its relying party' => [fn (): array => ['key_rp_id' => null], 'signatures_evidence_matches_method'],
+    'a key without its origin' => [fn (): array => ['key_origin' => null], 'signatures_evidence_matches_method'],
+    'a badge with a relying party and an origin' => [fn (): array => ['method' => 'badge', 'assertion' => null, 'key_public_key' => null, 'key_credential_id' => null, 'badge_id' => Str::uuid()->toString()], 'signatures_evidence_matches_method'],
     'a repeated verification code' => [fn (): array => ['verification_code' => SignatureFactory::new()->createOne()->verification_code], 'signatures_verification_code_unique'],
 ]);
 

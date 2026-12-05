@@ -45,6 +45,8 @@ final class SignatureFactory extends Factory
             'key_public_key' => base64_encode(Str::random(77)),
             'key_user_handle' => Str::random(16),
             'assertion' => ['id' => Str::random(22), 'type' => 'public-key', 'response' => ['signature' => Str::random(64)]],
+            'key_rp_id' => 'localhost',
+            'key_origin' => 'http://localhost',
             'badge_id' => null,
             'verification_code' => Str::upper(Str::random(12)),
             'signed_at' => now(),
@@ -75,6 +77,6 @@ final class SignatureFactory extends Factory
     /** Signed on the work center's tablet with the person's badge and PIN: no key answer. */
     public function badge(): self
     {
-        return $this->state(['method' => SignatureMethod::Badge, 'key_credential_id' => null, 'key_public_key' => null, 'key_user_handle' => null, 'assertion' => null, 'badge_id' => Str::uuid()->toString()]);
+        return $this->state(['method' => SignatureMethod::Badge, 'key_credential_id' => null, 'key_public_key' => null, 'key_user_handle' => null, 'assertion' => null, 'key_rp_id' => null, 'key_origin' => null, 'badge_id' => Str::uuid()->toString()]);
     }
 }

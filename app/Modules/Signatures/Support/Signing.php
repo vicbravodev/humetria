@@ -121,6 +121,8 @@ final readonly class Signing implements DocumentSignatures
             'key_public_key' => $signed->publicKey,
             'key_user_handle' => $signed->userHandle,
             'assertion' => $response,
+            'key_rp_id' => config()->string('fortify.passkeys.relying_party_id'),
+            'key_origin' => self::origin($response),
             // 24 random characters of [a-z0-9]: the code the acta's QR carries.
             'verification_code' => Str::lower(Str::random(24)),
             'signed_at' => now(),
@@ -130,6 +132,20 @@ final readonly class Signing implements DocumentSignatures
         $signature->save();
 
         return $signature;
+    }
+
+    /**
+     * The origin the key's answer was given at (its client data), already checked by `verifyBound`.
+     *
+     * @param  array<mixed>  $response
+     */
+    private static function origin(array $response): string
+    {
+        $answer = $response['response'] ?? null;
+        $encoded = is_array($answer) ? $answer['clientDataJSON'] ?? null : null;
+        $clientData = is_string($encoded) ? json_decode(base64_decode(strtr($encoded, '-_', '+/'), true) ?: '', true) : null;
+
+        return is_array($clientData) && is_string($clientData['origin'] ?? null) ? $clientData['origin'] : throw new InvalidArgumentException('A verified answer names its origin.');
     }
 
     private function challenge(PendingSigning $pending): string

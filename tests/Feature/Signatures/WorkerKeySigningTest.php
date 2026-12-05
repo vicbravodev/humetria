@@ -103,6 +103,8 @@ it('records an acta whose challenge is the manifest hash', function (): void {
         ->and($signature->key_credential_id)->toBe($this->credential->credential_id)
         ->and($signature->key_public_key)->toBe($this->credential->public_key)
         ->and($signature->key_user_handle)->toBe($this->ana->id)
+        ->and($signature->key_rp_id)->toBe('localhost')
+        ->and($signature->key_origin)->toBe('http://localhost')
         ->and($signature->assertion)->toEqual($answer)
         ->and($signature->verification_code)->toMatch('/\A[a-z0-9]{24}\z/')
         ->and($signature->signed_at->diffInSeconds(now(), true))->toBeLessThan(5)
