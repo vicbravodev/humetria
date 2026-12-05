@@ -10,6 +10,7 @@ use App\Modules\Seating\Actions\AcknowledgeRisks;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Models\RiskAcknowledgment;
 use App\Modules\Seating\Models\RiskAssessment;
+use App\Modules\Signatures\Contracts\ReadBehindProof;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  * acknowledged it, are active and the company uses Ley Silla. It is signed with a stroke, from the phone or at the center's
  * tablet. Only a new signed assessment asks again: a change of measures does not.
  */
-final readonly class RisksSignableSource implements SignableSource
+final readonly class RisksSignableSource implements ReadBehindProof, SignableSource
 {
     public const string KIND = 'seating.risks';
 

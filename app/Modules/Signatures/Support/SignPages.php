@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Signatures\Support;
 
 use App\Modules\Signatures\Contracts\DocumentSignatures;
+use App\Modules\Signatures\Contracts\ReadBehindProof;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
@@ -55,6 +56,27 @@ final class SignPages
         $source = $sources[0] ?? null;
 
         return $source instanceof SignableSource ? $source : abort(404);
+    }
+
+    /** Whether the module that hands out `$kind` opens its own page only behind a recent proof (an unknown kind does not). */
+    public static function behindProof(string $kind): bool
+    {
+        foreach (app()->tagged(SignableSource::TAG) as $source) {
+            if ($source instanceof ReadBehindProof && $source instanceof SignableSource && in_array($kind, $source->kinds(), true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether the page of `$kind` and `$reference` is the one the person's signature of it just landed on (its flashed acta). */
+    public static function justSigned(string $kind, string $reference, string $employeeId): bool
+    {
+        $flashed = session(self::SIGNED);
+
+        return is_array($flashed) && is_string($flashed['id'] ?? null) && Signature::query()->whereKey($flashed['id'])
+            ->where('kind', $kind)->where('reference', $reference)->where('signer_employee_id', $employeeId)->exists();
     }
 
     /**

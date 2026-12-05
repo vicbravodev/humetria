@@ -299,3 +299,56 @@ it('the dossier counts the assessments and the acknowledgments by level, and say
     $response = $this->get($print)->assertOk()->assertSee($lines[0])->assertSee($lines[1])->assertSee($lines[2])->assertDontSee('Ana Ruiz');
     expect((string) $response->getContent())->not->toContain('strokes')->not->toContain('Su nivel de riesgo');
 });
+
+/*
+ * The result opens behind a recent proof in the person's Ley Silla page (portal.seating.acknowledgment): its signing page and
+ * its acta in the person's pages do too (ruling R39). Signing still takes no proof: the key is the proof.
+ */
+it('opens the risks to sign only behind a recent proof, and the person with a key lands back on them', function (): void {
+    $assessment = risksAssessed($this->ana);
+    $phone = risksPhone($this->ana);
+    $this->withCredentials()->withCookie(config()->string('session.cookie'), Illuminate\Support\Str::random(40));
+    enteredAs($this->ana->id, App\Modules\WorkerAccess\Enums\EntryVia::RequestedLink);
+    $show = risksSignUrls($assessment)['show'];
+
+    $this->get($show)->assertRedirect(route('worker.proof.show', 'acme'));
+
+    $options = $this->postJson(route('worker.proof.options', 'acme'))->assertOk()->json();
+    $this->postJson(route('worker.proof.store', 'acme'), ['credential' => $phone->get($options, $this->ana->id)])->assertOk()->assertJson(['redirect' => $show]);
+    $this->get($show)->assertOk()->assertInertia(fn (Assert $page) => $page->component('signatures/portal-sign')->where('document.title', 'Acuse de riesgos de trabajo de pie (Ley Silla)'));
+});
+
+it('opens the risks to sign behind a proof by code for a person without a key, and lands back on them', function (): void {
+    Illuminate\Support\Facades\Notification::fake();
+    $this->ana->forceFill(['email' => 'ana@acme.mx'])->save();
+    $assessment = risksAssessed($this->ana);
+    $this->withCredentials()->withCookie(config()->string('session.cookie'), Illuminate\Support\Str::random(40));
+    enteredAs($this->ana->id, App\Modules\WorkerAccess\Enums\EntryVia::RequestedLink);
+    $show = risksSignUrls($assessment)['show'];
+
+    $this->get($show)->assertRedirect(route('worker.proof.show', 'acme'));
+
+    $this->postJson(route('worker.proof.code.send', 'acme'))->assertOk();
+    $code = null;
+    Illuminate\Support\Facades\Notification::assertSentOnDemand(App\Modules\WorkerAccess\Notifications\ProofCode::class, function (App\Modules\WorkerAccess\Notifications\ProofCode $notice) use (&$code): bool {
+        $code = $notice->code;
+
+        return true;
+    });
+    $this->postJson(route('worker.proof.code.check', 'acme'), ['code' => $code])->assertOk()->assertJson(['redirect' => $show]);
+    $this->get($show)->assertOk()->assertInertia(fn (Assert $page) => $page->where('hasKey', false)->where('unsignedUrl', route('portal.seating.acknowledgment', 'acme')));
+});
+
+it('prints the acta of the risks to the person only behind a recent proof, and shows it signed right after signing without one', function (): void {
+    $assessment = risksAssessed($this->ana);
+    $phone = risksPhone($this->ana);
+    $show = risksSignUrls($assessment)['show'];
+    // Entering with the key is a proof; signing takes none, and the page the signature lands on outlives the proof.
+    signRisksFromPhone($this->ana, $assessment, $phone)->assertOk()->assertJson(['redirect' => $show]);
+    $this->travel(6)->minutes();
+    $acta = Signature::query()->sole();
+
+    $this->get($show)->assertOk()->assertInertia(fn (Assert $page) => $page->where('document', null)->where('signed.folio', App\Modules\Signatures\Support\SignatureFolio::of($acta)));
+    $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertRedirect(route('worker.proof.show', 'acme'));
+    $this->get($show)->assertRedirect(route('worker.proof.show', 'acme'));
+});

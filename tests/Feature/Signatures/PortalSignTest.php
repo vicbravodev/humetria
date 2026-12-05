@@ -239,3 +239,11 @@ it('a visitor without the person\'s session goes to enter', function (): void {
 
     $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertRedirect();
 });
+
+it('opens and prints a document whose module page takes no proof without one, as that page does', function (): void {
+    $acta = Signature::factory()->create(['tenant_id' => $this->tenant->id, 'signer_employee_id' => $this->ana->id, 'kind' => FakeSignableSource::KIND, 'text' => 'Recibí la política 7.']);
+    enteredAs($this->ana->id, App\Modules\WorkerAccess\Enums\EntryVia::RequestedLink);
+
+    $this->get(portalSign('acme', 'policy-2')['show'])->assertOk()->assertInertia(fn (Assert $page) => $page->where('document.title', 'Política de prevención'));
+    $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertOk()->assertSee('Recibí la política 7.');
+});

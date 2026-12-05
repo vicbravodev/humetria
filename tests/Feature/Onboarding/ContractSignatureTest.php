@@ -337,3 +337,19 @@ it('keeps an acknowledgement with exactly one way of signing: an acta or, before
     expect($both)->toThrow(Illuminate\Database\QueryException::class)
         ->and($neither)->toThrow(Illuminate\Database\QueryException::class);
 });
+
+it('opens the contract to sign and prints its acta only behind a recent proof, as «Mi ingreso» does', function (): void {
+    $phone = PortalSigning::phone($this->person);
+    $show = PortalSigning::urls('acme', 'onboarding.contract', $this->file->id)['show'];
+    asPerson($this->person->id);
+    $this->get($show)->assertOk();
+    PortalSigning::sign($this->person, 'acme', 'onboarding.contract', $this->file->id, $phone)->assertOk();
+    $acta = Signature::query()->sole();
+
+    $this->travel(6)->minutes();
+
+    $this->get($show)->assertOk();
+    $this->get($show)->assertRedirect(route('worker.proof.show', 'acme'));
+    $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertRedirect(route('worker.proof.show', 'acme'));
+    $this->get(route('portal.onboarding.show', 'acme'))->assertRedirect(route('worker.proof.show', 'acme'));
+});
