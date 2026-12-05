@@ -40,6 +40,7 @@ use App\Modules\Responses\Models\AnonymousResponse;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Signatures\Models\Signature;
 use App\Modules\Telework\Enums\DocumentKind as TeleworkDocumentKind;
 use App\Modules\Telework\Enums\TeleworkerStatus;
 use App\Modules\Telework\Models\ChecklistApplication;
@@ -272,6 +273,8 @@ return [
             'tenant.telework.documents.file' => ['document' => [$teleworkPolicy]],
             'tenant.telework.writing.show' => ['kind' => array_map(fn (TeleworkDocumentKind $kind): string => $kind->value, TeleworkDocumentKind::cases())],
             'tenant.tool-settings.show' => ['tool' => array_keys(ToolSettings::PERMISSIONS)],
+            // The first acta of the policy signed at the tablet (Difusión).
+            'tenant.signatures.print' => ['acta' => [Signature::query()->orderBy('signed_at')->orderBy('id')->firstOrFail()->id]],
         ];
         $noFile = 'downloads a file the demo never uploads';
         $left = [
