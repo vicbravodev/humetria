@@ -28,4 +28,8 @@ export type LeaveRecordStatement = {
     year: number;
     issuedOn: string;
     acknowledgedOn: string | null;
+    /** How the person received it: the level and folio of its acta, or «Confirmación sin firma»; null while they have not. */
+    ackLabel: string | null;
+    /** Where the acta prints; null without one. */
+    actaUrl: string | null;
 };

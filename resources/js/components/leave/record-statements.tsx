@@ -1,11 +1,14 @@
 import { Link } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import RecordStatementAck from '@/components/leave/record-statement-ack';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { dateSpan } from '@/lib/leave/format';
 import { show } from '@/routes/tenant/vacations/statements';
 import type { LeaveRecordStatement } from '@/types';
 
-/** The annual statements (art. 81) of the person: when each was issued and whether they confirmed they received it. */
+/**
+ * The annual statements (art. 81) of the person: when each was issued and whether they confirmed they received it, signed or
+ * not.
+ */
 export default function RecordStatements({
     statements,
 }: {
@@ -20,7 +23,7 @@ export default function RecordStatements({
                     key={statement.id}
                     className="flex flex-wrap items-center justify-between gap-3 p-5"
                 >
-                    <div>
+                    <div className="min-w-0">
                         <Link
                             href={show.url({
                                 tenant: tenantSlug,
@@ -35,17 +38,11 @@ export default function RecordStatements({
                             {dateSpan(statement.issuedOn, statement.issuedOn)}
                         </p>
                     </div>
-                    {statement.acknowledgedOn === null ? (
-                        <Badge variant="warning">Sin acuse</Badge>
-                    ) : (
-                        <Badge variant="success">
-                            Recibida el{' '}
-                            {dateSpan(
-                                statement.acknowledgedOn,
-                                statement.acknowledgedOn,
-                            )}
-                        </Badge>
-                    )}
+                    <RecordStatementAck
+                        acknowledgedOn={statement.acknowledgedOn}
+                        ackLabel={statement.ackLabel}
+                        actaUrl={statement.actaUrl}
+                    />
                 </li>
             ))}
         </ul>
