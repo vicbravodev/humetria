@@ -32,7 +32,7 @@ https://claude.ai/artifact/756P7zGXKQQ9DvEKEMQdFF
 **Tests existentes que cambian por decisión del dueño (decirlo en el PR):** el payload de `PolicyPageTest` y el helper
 `saveRules` de `CenterRulesTest` (campos nuevos); defaults de `CompanyPolicyTest`; el encabezado del CSV
 (`AuthorityReportExportTest`); toda aserción de que la tolerancia es pareja para todos los centros; la prueba de que un
-centro en campo rechaza reglas (ahora solo zona y QR).
+centro en campo rechaza reglas (ahora solo zona y QR); el texto de «reglas propias» de Humi (`ComplianceOverviewModulesTest`); las listas de `TemplateRegistryTest` (`portalNotices()` y variables).
 
 ## Review Focus
 
@@ -47,7 +47,7 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 ### Task 1: Criterios v0.16 y política de la empresa
 
 **Files:**
-- Modify: `docs/normas/jornada/criterios.md` (2.3, 2.6, 2.10 nuevo, 4.1, 6.1, Historial v0.16, según la sección 5 del spec)
+- Modify: `docs/normas/jornada/criterios.md` (2.3, 2.6, 2.10 nuevo, 4.1, 6.1 e Historial v0.16 según la sección 5 del spec; además 4.5: tolerancia, autorización y tope sí aplican en campo; 5.4: decidir horas extra entra en «nadie decide sobre su propio registro»; 8.1: Mi semana muestra estado y motivo del extra)
 - Create: `database/migrations/2027_03_01_100000_add_overtime_rules_to_attendance.php`
 - Modify: `Models/AttendancePolicy`, `Support/CompanyPolicy`, `Actions/SavePolicy`, `Http/Requests/PolicyRequest`, `Http/Controllers/PolicyController`, `lang/es/validation.php`
 - Modify: `resources/js/components/attendance/{policy-form,policy-fields,policy-numbers}.tsx`, `resources/js/lib/attendance/policy-numbers.ts`; bloque nuevo `components/attendance/policy-overtime.tsx`
@@ -74,12 +74,16 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 
 **Interfaces:**
 - Consumes: columnas de T1.
+- Modifica también: `AttendanceCenterMode::withOwnRules()` (cuenta las seis; en campo solo las tres nuevas) y el aviso de `CenterRulesController::allow` («reglas propias»).
+- `CenterPolicy::applied()` se parte por tipo de regla: zona y QR solo en modo empresa (lo leen `MarkPolicyCheck`, `MarkController`, `KioskBadgeController`); las tres nuevas también en campo.
+- En campo, guardar **conserva** los valores de zona y QR que la fila ya tenía: la pantalla manda `null` en ellos y no deben borrarse.
 - Produces: `CenterPolicy::merge()` devuelve además `late_tolerance_minutes`, `overtime_requires_authorization`, `internal_overtime_cap_hours` (el `0` del centro sale como `null`). `ownCount()` cuenta las seis.
 - Produces: `SaveCenterRules::handle(string $workCenterId, ?OutOfZoneRule $outOfZone, ?bool $qrOnsite, ?bool $qrBreaks, ?string $reason, ?int $lateTolerance = null, ?bool $requiresAuthorization = null, ?int $capHours = null)`.
 
 - [ ] Tests que fallan:
   - centro con tolerancia 20, autorización `true`, tope 4 y permiso encendido → `CenterPolicy::for()` los devuelve; permiso apagado → los de la empresa y la fila conserva lo suyo;
-  - en modo campo aplican las tres nuevas y no zona/QR; guardar las tres en campo pasa, mandar zona o QR en campo sigue dando `FIELD`;
+  - en modo campo aplican las tres nuevas y no zona/QR; guardar las tres en campo pasa, mandar zona o QR en campo sigue dando `FIELD`; un centro con QR propio pasa a campo, guarda la tolerancia, vuelve a modo empresa y conserva su QR;
+  - `withOwnRules()` incluye un centro con solo tolerancia propia, en empresa y en campo;
   - piden motivo: tolerancia 10→20, autorización exigida→no exigida, tope 6→8, 6→sin tope (`0`), y volver a «De la empresa» cuando eso afloja; no piden: 20→10, empezar a exigir, 8→6, sin tope→6;
   - validación: tolerancia 121 y tope por encima del legal → error.
 - [ ] Correr ambos archivos → FAIL; implementar (`refuseLocked` en campo rechaza solo si llega zona o QR); → PASS. Commit.
@@ -87,7 +91,7 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 ### Task 3: Reglas del centro (pantalla)
 
 **Files:**
-- Modify: `resources/js/lib/attendance/center-rules.ts`, `components/attendance/{center-rules,center-rule-row,center-rules-reason-dialog,policy-center-rules}.tsx`, `pages/attendance/center.tsx`, `Http/Controllers` que arman las props del centro, `types/attendance*.ts`
+- Modify: `resources/js/lib/attendance/center-rules.ts`, `components/attendance/{center-rules,center-rule-row,center-rules-reason-dialog,policy-center-rules}.tsx`, `pages/attendance/center.tsx`, `Support/AttendancePages::{center,centers}()` (props del centro), `types/attendance*.ts`
 - Test: `tests/js/lib/attendance/center-rules.test.ts`, `CenterRulesTest.php` (props), `tests/Browser/AttendanceCenterTest.php`
 
 **Interfaces — Consumes:** `CenterPolicy`, `SaveCenterRules` (T2). Lienzo `Centro.dc.html`.
@@ -111,10 +115,10 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 ### Task 5: Tope interno semanal
 
 **Files:**
-- Modify: `Support/{TeamWeek,PersonWeek,PersonWeeks,PersonPages,AttendancePages}`, `Data/AttendanceSetup` si el conteo vive ahí, componentes del resumen y de la persona, `lib/attendance/{attention,person}.ts`
+- Modify: `Support/{TeamWeek,PersonWeek,PersonWeeks,PersonPages,AttendancePages}`, `Data/AttendanceSetup`, `Support/CompanyAttendanceStanding`, componentes del resumen y de la persona, `lib/attendance/{attention,person}.ts`
 - Test: `OverviewTest`, `PersonPageTest`, Vitest de `attention`
 
-**Interfaces:** Consumes `BaseRules` (T4). Produces: cada fila de semana del panel trae `overInternalCap: int|null` (las horas del tope rebasado); el resumen, `internalCapExceeded: int` (personas, semana en vista).
+**Interfaces:** Consumes `BaseRules` (T4). Produces: cada fila de semana del panel trae `overInternalCap: int|null` (las horas del tope rebasado); el resumen, `internalCapExceeded: int` (personas, semana en vista). `Data/AttendanceSetup` gana `overInternalCap: int` (semana en curso), calculado en `CompanyAttendanceStanding` sobre los `TeamWeek::summaries` que ya hace; Humi lee ese.
 
 - [ ] Test que falla: tope 6 con 6:00 → `null`; 6:01 → `6`; tope del centro base manda; «sin tope» del centro → `null`; los avisos legales salen igual con y sin tope; «Mi semana» y el reporte no lo traen.
 - [ ] FAIL → implementar; texto «Pasó tu tope de N h» con tono distinto del aviso legal → PASS. Commit.
@@ -127,27 +131,29 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 
 **Interfaces — Produces:**
 - `attendance_overtime_days`: uuid, tenant, employee, `date`, `minutes` (>0), `status` (`pending|authorized|not_authorized`), único (tenant, employee, date).
+- `attendance_overtime_decisions` lleva además `seq bigserial` con índice (tenant, employee, date, seq), como `attendance_mark_reviews`: la última decisión se lee por `seq`, nunca por `created_at` ni por el UUID.
+- `OvertimeWeeks::fromSummary(WeekSummary $summary, array $marksByDay, ?string $latestMarkId, string $timezone): array<string,int>` — función pura que quita los días abiertos o sin salida; la usan `of()`, `PersonWeek` y el reporte, así el filtro vive en un solo lugar y no se cargan las marcas dos veces.
 - `attendance_overtime_decisions`: uuid, tenant, employee, date, `minutes`, `decision` (`authorized|not_authorized`), `reason`, `decided_by`, `created_at`; solo inserción con triggers como `attendance_mark_reviews` (UPDATE, DELETE, TRUNCATE).
 - `OvertimeWeeks::of(list<string> $employeeIds, CarbonImmutable $from, CarbonImmutable $to): array<string, array<string,int>>` — minutos por empleado y fecha, semanas completas, en la zona del centro de cada quien; calcula la semana **completa** con `HoursCalculator` (los días abiertos cuentan para el máximo semanal) y quita los abiertos o sin salida solo de la **salida**; el descanso trabajado no cuenta. Es la única fuente de minutos: cola, decisión, persona, «Mi semana» y reporte dan lo mismo.
 - `OvertimeStates::of(array $minutes): array<string, array<string, array{status: OvertimeStatus, reason: string|null, minutes: int}>>` — aplica la última decisión **solo si sus minutos son los actuales**.
 - `OvertimeRules::anyRequires(): bool`; `OvertimeRules::requiring(list<string> $employeeIds): list<string>` (centro base, bajas incluidas).
-- `SyncOvertimeDays::handle(list<string> $employeeIds, CarbonImmutable $from): void` — desde el lunes de `$from` hasta la semana en curso; inserta, actualiza y borra (sin extra). Persona por persona, en transacción con `MarkLock::of`, igual que `DecideOvertime`.
+- `SyncOvertimeDays::handle(list<string> $employeeIds, CarbonImmutable $from): void` — desde el lunes de `$from` hasta la semana en curso; inserta, actualiza y borra (sin extra). Una transacción por persona **y semana**, con `MarkLock::of`, igual que `DecideOvertime`: el candado también lo toma quien marca y no debe durar todo un historial.
 - `OvertimeRules::days(): Builder<OvertimeDay>` — los días de quien su centro base exige hoy; lo comparten pestañas, Pendientes y Humi. Si ningún centro tiene regla propia en vigor, es la tabla tal cual, sin leer el padrón. ponytail: con reglas propias filtra por ids del padrón en memoria; si pesa, guardar el centro base en la fila.
 - Los triggers copian el de `attendance_mark_reviews`, con la excepción de borrado de la empresa demo (`tenants.is_demo`) para que su reinicio siga funcionando.
 
-- [ ] Tests que fallan: día de 9 h con horario de 8 → fila de 60 `pending`; correr dos veces no duplica; corregir a 8 h borra la fila; día sin salida y descanso trabajado no crean fila; **(RF1)** semana en el máximo ordinario: corregir el lunes cambia los minutos del viernes decidido → `pending`; **(RF2)** regresar a los minutos decididos → vuelve `authorized`; `UPDATE`/`DELETE` de una decisión lanza; otra empresa no ve filas; el reinicio de la demo borra días y decisiones; una semana con un día abierto y desborde semanal da los mismos minutos que `PersonWeek`; número fijo de consultas para 1 y para 30 personas.
+- [ ] Tests que fallan: día de 9 h con horario de 8 → fila de 60 `pending`; correr dos veces no duplica; corregir a 8 h borra la fila; día sin salida y descanso trabajado no crean fila; **(RF1)** semana en el máximo ordinario: corregir el lunes cambia los minutos del viernes decidido → `pending`; **(RF2)** regresar a los minutos decididos → vuelve `authorized`; `UPDATE`/`DELETE` de una decisión lanza; otra empresa no ve filas; el reinicio de la demo borra días y decisiones; una semana con un día abierto y desborde semanal da los mismos minutos que `PersonWeek`; dos decisiones del mismo segundo: manda la de `seq` mayor; número fijo de consultas para 1 y para 30 personas.
 - [ ] FAIL → implementar → PASS (incluye `tests/Feature/TenantScopedModelsTest.php`). Commit.
 
 ### Task 7: Cuándo se sincroniza
 
 **Files:**
-- Create: `Jobs/SyncOvertime`, `Actions/DispatchOvertimeSync`, `Listeners/{SyncOnCorrection,SyncOnOfflineMark}`
+- Create: `Jobs/SyncOvertime`, `Actions/DispatchOvertimeSync`, `Listeners/{SyncOnCorrection,SyncOnOfflineMark,SyncOnMove}` (`EmployeeMoved`: cambia la zona en que se corta su semana; esa persona desde su primera marca)
 - Modify: `Actions/{SavePolicy,SaveCenterRules,AllowCenterRules,SaveSchedule}`, `Providers/AttendanceServiceProvider`, `routes/console.php`
 - Test: `OvertimeSyncTriggersTest.php`
 
-**Interfaces — Produces:** `SyncOvertime(string $tenantId, ?array $employeeIds = null, ?string $from = null)` (`ShouldQueueAfterCommit`, `tries=3`, `backoff=[60,300]`; `null` = todos los que marcaron / desde su primera marca; en tandas de 50). Comando `attendance:dispatch-overtime-sync`, diario, `onOneServer()->withoutOverlapping()`.
+**Interfaces — Produces:** `SyncOvertime(string $tenantId, ?array $employeeIds = null, ?string $from = null)` (`ShouldQueueAfterCommit`, `tries=3`, `backoff=[60,300]`, `timeout=50`, por debajo del `retry_after` de 90 s; `null` = **toda la empresa que ha marcado, bajas incluidas** (el centro base se filtra al leer) / desde su primera marca; cada job hace a lo más 50 personas × 12 semanas y despacha el siguiente). Comando `attendance:dispatch-overtime-sync`, diario, `onOneServer()->withoutOverlapping()`.
 
-- [ ] Tests que fallan (`Queue::fake()` para el despacho, uno de punta a punta sin fake): historial completo al encender en la empresa, al pasar un centro a «Se exige» y al encender «Los centros pueden cambiarla» con algún centro que la exige; apagar no despacha; el nocturno despacha solo empresas con `anyRequires()`, desde hace 5 semanas; corregir, anular o aceptar una marca sin conexión sincroniza a esa persona desde 7 días antes de la hora más antigua tocada; un horario guardado con fecha pasada sincroniza desde esa fecha; sin autorización exigida ningún disparador despacha.
+- [ ] Tests que fallan (`Queue::fake()` para el despacho, uno de punta a punta sin fake): historial completo al encender en la empresa, al pasar un centro a «Se exige» y al encender «Los centros pueden cambiarla» con algún centro que la exige; apagar no despacha; el nocturno despacha solo empresas con `anyRequires()` y con el módulo Asistencia, desde hace 5 semanas; cambiar de centro base sincroniza a esa persona desde su primera marca; un historial de más de 12 semanas se reparte en varios jobs; corregir, anular o aceptar una marca sin conexión sincroniza a esa persona desde 7 días antes de la hora más antigua tocada; un horario guardado con fecha pasada sincroniza desde esa fecha; sin autorización exigida ningún disparador despacha.
 - [ ] FAIL → implementar → PASS. Commit.
 
 ### Task 8: Decidir
@@ -158,11 +164,11 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 - Test: `DecideOvertimeTest.php`
 
 **Interfaces — Produces:**
-- `POST admin/{tenant}/attendance/overtime/decisions` (`tenant.attendance.overtime.decide`, `manage-attendance`): `days: [{employee_id, date, minutes}]` (1–50), `decision`, `reason` (3–500).
+- `POST admin/{tenant}/attendance/overtime/decisions` (`tenant.attendance.overtime.decide`, `manage-attendance`): `days: [{employee_id, date, minutes}]` (1–50, sin pares persona-fecha repetidos), `decision`, `reason` (3–500).
 - `DecideOvertime::handle(array $days, OvertimeVerdict $verdict, string $reason, int $userId): OvertimeOutcome(int $decided, int $own, int $changed)` — una transacción por día: `MarkLock::of`, `OwnRecord::check($userId, $employeeId, 'decide_overtime')`, recalcular en vivo, insertar decisión, actualizar la fila (la crea si faltaba).
 - `OvertimeNotAuthorized(string $employeeId, string $decisionId)`: uno por persona y petición, solo por días que **pasan** a no autorizado.
 
-- [ ] Tests que fallan: autorizar guarda decisión, estado, bitácora `attendance.overtime_decided` (empleado, fecha, decisión, minutos) y el motivo no aparece en el log; minutos enviados ≠ vivos → nada se decide, la fila queda al día y un solo día responde «El día cambió, revísalo otra vez»; propio → `OwnRecordRefused::MESSAGE`, salvo dueño único (queda `attendance.self_approved`); **(RF3)** bloque con propio + cambiado + válido → `OvertimeOutcome(1,1,1)` y el aviso lo dice; centro base que no la exige → cuenta como cambiado; empleado de otra empresa → 404; `viewer` → 403; dos días no autorizados de una persona → un evento; repetir «No autorizado» → ninguno; sin motivo → error; confirmar semana queda igual (no se reabre).
+- [ ] Tests que fallan: autorizar guarda decisión, estado, bitácora `attendance.overtime_decided` (empleado, fecha, decisión, minutos) y el motivo no aparece en el log; minutos enviados ≠ vivos → nada se decide, la fila queda al día y un solo día responde «El día cambió, revísalo otra vez»; propio → `OwnRecordRefused::MESSAGE`, salvo dueño único (queda `attendance.self_approved`); **(RF3)** bloque con propio + cambiado + válido → `OvertimeOutcome(1,1,1)` y el aviso lo dice; centro base que no la exige → cuenta como cambiado; empleado de otra empresa → 404; `viewer` → 403; dos días no autorizados de una persona → un evento; repetir «No autorizado» → ninguno; sin motivo → error; el mismo persona-fecha dos veces → error; confirmar semana queda igual (no se reabre).
 - [ ] FAIL → implementar → PASS (incluye `FormRequestAuthorizationTest`, `RouteSecurityTest`). Commit.
 
 ### Task 9: Página «Horas extra», menú y Pendientes
@@ -192,12 +198,12 @@ centro en campo rechaza reglas (ahora solo zona y QR).
 
 **Files:**
 - Create: `Listeners/TellOvertimeAnswer`, `Jobs/SendOvertimeAnswer`, `Notifications/OvertimeAnswered`, `Notifications/Listeners/NotifyOvertimeNotAuthorized`
-- Modify: `Messaging/Support/TemplateRegistry` (`attendance_overtime_v1`, tema `Attendance`: «{{empresa}} revisó horas extra de su registro de asistencia. Puede ver la respuesta en su portal.», botón «Ver mi semana»), `Notifications/Enums/PushKind` (`OvertimeReviewed = 'overtime_reviewed'`), `resources/js/lib/pwa/sw-rules.ts` (texto «Recursos Humanos revisó sus horas extra», pantalla `/week`), READMEs de Notifications, texto del aviso de privacidad de avisos, ambos providers
+- Modify: `Messaging/Support/TemplateRegistry` (`attendance_overtime_v1`, tema `Attendance`: «{{empresa}} revisó horas extra de su registro de asistencia. Puede ver la respuesta en su portal.», botón «Ver mi semana»), `Notifications/Enums/PushKind` (`OvertimeReviewed = 'overtime_reviewed'`), `resources/js/lib/pwa/sw-rules.ts` (texto «Recursos Humanos revisó sus horas extra», pantalla `/week`), READMEs de Notifications, texto del aviso de privacidad de avisos, ambos providers, `resources/js/lib/operations-messaging.ts` (`attendance_overtime`, o falla `TemplateLabelsTest`). La plantilla **no** se agrega a la lista de habilitadas de `config/whatsapp.php` hasta que Meta la apruebe
 - Test: `OvertimeNoticeTest.php`, `WhatsAppNoticesTest`, tests de plantillas de Messaging, `tests/js/lib/pwa/sw-rules.test.ts`, tests de Notifications
 
-**Interfaces:** Consumes `OvertimeNotAuthorized` (T8). Mismo patrón que `SendCorrectionAnswer`. Asunto: «{empresa} revisó sus horas extra».
+**Interfaces:** Consumes `OvertimeNotAuthorized` (T8). Mismo patrón que `SendCorrectionAnswer`, pero un solo aviso por persona aunque RH decida en varias tandas: el job se retrasa 5 minutos y es `ShouldBeUnique` por empresa y persona; el push sale del mismo job vía un evento `OvertimeAnswerSent(string $employeeId)`. Asunto: «{empresa} revisó sus horas extra».
 
-- [ ] Tests que fallan: correo (usted, sin motivo, fecha ni decisión), `PortalNotice` con la plantilla, push solo con `{"kind":"overtime_reviewed"}`; autorizar no avisa; baja o sin canal no recibe; módulo apagado no manda.
+- [ ] Tests que fallan: correo (usted, sin motivo, fecha ni decisión), `PortalNotice` con la plantilla, push solo con `{"kind":"overtime_reviewed"}`; autorizar no avisa; dos peticiones seguidas sobre la misma persona → un correo y un push; si al correr el job ya no queda ningún día no autorizado, no manda; baja o sin canal no recibe; módulo apagado no manda.
 - [ ] FAIL → implementar → PASS. Commit.
 
 > La plantilla nueva hay que darla de alta en Meta (paso manual de Victor). Hasta entonces el aviso sale por correo y push.
