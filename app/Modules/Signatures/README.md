@@ -65,18 +65,17 @@ vigente.
   `{redirect}` firmado, 409 `changed`, 422 `unverified`; cada rechazo escribe `signatures.refused`.
 - Firmado, `show` muestra el acta recién hecha (o la última de ese documento y firmante) con su enlace a imprimir.
 - El acta imprimible: `tenant.signatures.print` y `signatures.portal.print` (solo las actas de la persona). En el panel, quien
-  firmó siempre imprime la suya. El acta de otra persona pide dos cosas:
+  firmó siempre imprime la suya. Cada impresión va a la bitácora (`signatures.printed`); si el texto ya no se descifra lo
+  dice, nunca imprime un bloque vacío. El acta de otra persona pide dos cosas:
     - la habilidad de la fuente (`ability()`); sin ella, 403;
     - y `mayPrint($kind, $reference, $userId)`: la fuente decide, para esa acta y esa cuenta, si su registro sigue siendo del
       módulo y si es de un centro que las páginas del propio módulo le dejan ver a la cuenta. Si dice que no, 404, como esas
       páginas.
 
-    Toda fuente nueva implementa `mayPrint` con la misma restricción de centro que sus páginas. Ejemplos:
+    Sin `mayPrint`, un integrante de la Comisión de otro centro que tenga el id imprimiría el acta, con nombre y quizá datos de
+    salud. Por eso toda fuente nueva lo implementa con la misma restricción de centro que sus páginas. Ejemplos:
     - Ley Silla: la Comisión solo ve sus centros (`Seating\Support\CenterAccess::visibleTo`);
     - Difusión: RH ve todos los centros, y basta con que el acuse siga siendo de la empresa.
-
-    Sin esto, un integrante de la Comisión de otro centro que tenga el id imprimiría el acta, con nombre y quizá datos de salud. Va a la bitácora (`signatures.printed`); si el texto ya no se
-    descifra lo dice, nunca imprime un bloque vacío.
 
 - El lienzo (`components/humetria/signature-pad.tsx`) solo manda coordenadas en una caja de 1000×400 (`lib/signature-stroke.ts`),
   nunca una imagen; «No puedo trazar» firma solo con la llave. Ninguna página de firmas se graba (`UNRECORDED`).
@@ -112,6 +111,14 @@ vigente.
 `summaries($ids)`: por id, el folio (`ACT-año-…`, año en hora de México, `Support\SignatureFolio`), quién firmó, cuándo
 (`d/m/Y H:i`, hora de México), el nivel («Firmado con su llave», «Firmado en la tableta») y el código de verificación. Los ids
 que no son actas de la empresa no vuelven.
+
+`counts()` (`Data\SignatureCounts`), para Humi: las actas de la empresa por módulo (lo que va antes del punto del tipo:
+`disclosure`, `seating`…) y nivel (`strong`, `medium`), contadas en una sola consulta agrupada, y lo que cada módulo espera
+firmar: la suma del `pendingCount()` de sus fuentes, solo los módulos con algo pendiente. Nunca quién, qué ni folio.
+`pendingCount()` cuenta lo mismo que la fuente ofrece firmar (una evaluación de riesgo, solo cuando ya se puede firmar) y
+da 0 si la empresa no tiene el módulo; la semana siempre da 0, porque lo que falta contestar lo cuenta Asistencia.
+`Assistant\Support\Readers\SignaturesReader` dice cada módulo solo a una empresa que lo tiene y a quien ve su área.
+Criterios: `docs/normas/firmas/criterios.md` (Humi los busca).
 
 ## Fronteras
 

@@ -80,6 +80,8 @@ final readonly class ContractSignableSource implements SignableSource
             return 0;
         }
 
+        // ponytail: drafts the contract of each open file (about six queries a file); the open files are the hires in progress,
+        // dozens at most. Batch ContractSheet if a company ever keeps hundreds of onboardings open.
         return OnboardingFile::inProgress()->get()->filter(fn (OnboardingFile $file): bool => $this->asked($file) !== null)->count();
     }
 

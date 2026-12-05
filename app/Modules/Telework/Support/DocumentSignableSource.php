@@ -83,6 +83,8 @@ final readonly class DocumentSignableSource implements SignableSource
         }
 
         // Only the requests that still count: those of whom each version in force expects today.
+        // ponytail: one count query per version in force (at most one per kind and center), never per person; fold them into a
+        // single grouped query if a company ever keeps hundreds of centers with telework.
         $versions = TeleworkDocument::query()->inForce()->get();
         $audiences = $this->audience->ofMany(array_values($versions->all()));
 
