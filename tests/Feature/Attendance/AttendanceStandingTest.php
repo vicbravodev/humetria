@@ -7,6 +7,7 @@ use App\Modules\Attendance\Data\AttendanceSetup;
 use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
@@ -14,6 +15,7 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\OvertimeDay;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
@@ -109,6 +111,31 @@ it('tells Humi today in each center\'s zone and this week\'s overtime against th
     expect($this->standing->current())->toMatchObject([
         'notArrivedToday' => 1, 'lateToday' => 1, 'openYesterday' => 1, 'nearOvertimeCap' => 1, 'overOvertimeCap' => 0,
     ]);
+});
+
+it('tells Humi how many people went past the internal cap of their base center this week, a count, never of another company (criterio 2.3)', function (): void {
+    // Tuesday 1 December 2026 at 12:00 in Mexico City; the week of 30 November.
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+    AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => true, 'internal_overtime_cap_hours' => 2]);
+    $plant = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    $office = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+    // The office has no cap of its own over the company's 2 h.
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $office->id, 'mode' => CenterMode::Company, 'internal_overtime_cap_hours' => 0]);
+    $worked = function (Tenant $tenant, WorkCenter $center, string $end): void {
+        $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $center->id]);
+        foreach ([[MarkType::Start, '2026-11-30 08:00'], [MarkType::End, $end]] as [$type, $local]) {
+            AttendanceMark::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $person->id, 'work_center_id' => $center->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+        }
+    };
+    // At the plant: 2 h of overtime, the cap exactly, and 2 h 01 min, past it. At the office: 5 h, with no cap.
+    $worked($this->a, $plant, '2026-11-30 18:00');
+    $worked($this->a, $plant, '2026-11-30 18:01');
+    $worked($this->a, $office, '2026-11-30 21:00');
+    AttendancePolicy::factory()->create(['tenant_id' => $this->b->id, 'internal_overtime_cap_hours' => 1]);
+    $worked($this->b, WorkCenter::factory()->for($this->b)->create(), '2026-11-30 21:00');
+    workIn($this->a);
+
+    expect($this->standing->current()->overInternalCap)->toBe(1);
 });
 
 it('tells Humi how many people work far from their schedule, as «Desfasados» counts them, never of another company', function (): void {
@@ -256,4 +283,28 @@ it('counts the active people with a badge in use and this week\'s marks at the c
     workIn($this->a);
 
     expect($this->standing->current())->peopleWithBadge->toBe(2)->tabletMarksThisWeek->toBe(2);
+});
+
+it('tells Humi how many days with overtime wait for RH, only of whoever\'s base center asks it, never of another company (criterio 2.10)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => true]);
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    $office = WorkCenter::factory()->for($this->a)->create();
+    // Only the plant asks it.
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => true]);
+    $atPlant = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    $atOffice = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $office->id]);
+    OvertimeDay::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $atPlant->id, 'date' => '2026-11-02']);
+    OvertimeDay::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $atPlant->id, 'date' => '2026-11-03']);
+    OvertimeDay::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $atPlant->id, 'date' => '2026-11-04', 'status' => OvertimeStatus::Authorized]);
+    OvertimeDay::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $atOffice->id]);
+    AttendancePolicy::factory()->create(['tenant_id' => $this->b->id, 'overtime_requires_authorization' => true]);
+    OvertimeDay::factory()->create(['tenant_id' => $this->b->id]);
+    workIn($this->a);
+
+    expect($this->standing->current()->overtimeToAuthorize)->toBe(2);
+
+    // Nobody asks it any more: the days left behind wait for nobody.
+    AttendanceCenterMode::query()->where('work_center_id', $plant->id)->update(['overtime_requires_authorization' => false]);
+
+    expect($this->standing->current()->overtimeToAuthorize)->toBe(0);
 });

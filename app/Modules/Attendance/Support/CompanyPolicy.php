@@ -24,6 +24,8 @@ final class CompanyPolicy
             'retention_months' => 12,
             'late_tolerance_minutes' => 10,
             'centers_may_override' => false,
+            'overtime_requires_authorization' => false,
+            'internal_overtime_cap_hours' => null,
         ]);
     }
 }

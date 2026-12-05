@@ -153,6 +153,8 @@ final class TemplateRegistry implements TemplateCatalog
             $notice('attendance_week_to_confirm_v1', 'Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', 'Confirmar semana', NoticeTopic::Attendance),
             $notice('leave_days_granted_v1', 'Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave, category: TemplateCategory::Marketing),
             $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave),
+            // Reglas de horas extra: submitted to Meta on 2026-12-05.
+            $notice('attendance_overtime_v1', '{{empresa}} revisó horas extra de su registro de asistencia. Puede ver la respuesta en su portal.', 'Ver mi semana', NoticeTopic::Attendance),
         ];
     }
 

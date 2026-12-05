@@ -28,10 +28,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $retention_months
  * @property int $late_tolerance_minutes minutes after the start time of a schedule that still count as on time (informational)
  * @property bool $centers_may_override whether its centers may keep their own rules out of zone and of the QR (criterio 4.1); the owner's
+ * @property bool $overtime_requires_authorization whether every day with overtime waits for a decision (criterio 2.10)
+ * @property int|null $internal_overtime_cap_hours the company's own weekly overtime cap, that only warns; null is none (criterio 2.3)
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'out_of_zone', 'max_accuracy_m', 'require_qr_onsite', 'require_qr_breaks', 'trusted_may_use_browser', 'retention_months', 'late_tolerance_minutes', 'centers_may_override'])]
+#[Fillable(['tenant_id', 'out_of_zone', 'max_accuracy_m', 'require_qr_onsite', 'require_qr_breaks', 'trusted_may_use_browser', 'retention_months', 'late_tolerance_minutes', 'centers_may_override', 'overtime_requires_authorization', 'internal_overtime_cap_hours'])]
 #[UseFactory(AttendancePolicyFactory::class)]
 final class AttendancePolicy extends Model
 {
@@ -43,6 +45,6 @@ final class AttendancePolicy extends Model
      */
     protected function casts(): array
     {
-        return ['out_of_zone' => OutOfZoneRule::class, 'max_accuracy_m' => 'integer', 'require_qr_onsite' => 'boolean', 'require_qr_breaks' => 'boolean', 'trusted_may_use_browser' => 'boolean', 'retention_months' => 'integer', 'late_tolerance_minutes' => 'integer', 'centers_may_override' => 'boolean'];
+        return ['out_of_zone' => OutOfZoneRule::class, 'max_accuracy_m' => 'integer', 'require_qr_onsite' => 'boolean', 'require_qr_breaks' => 'boolean', 'trusted_may_use_browser' => 'boolean', 'retention_months' => 'integer', 'late_tolerance_minutes' => 'integer', 'centers_may_override' => 'boolean', 'overtime_requires_authorization' => 'boolean', 'internal_overtime_cap_hours' => 'integer'];
     }
 }

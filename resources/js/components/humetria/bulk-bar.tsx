@@ -18,8 +18,8 @@ export default function BulkBar({
     /** What the count says for exactly one and for more: "seleccionada" / "seleccionadas". */
     one?: string;
     many?: string;
-    /** What follows the count, after a dot: the amount the chosen rows add up to. */
-    detail?: string | undefined;
+    /** What follows the count, after a dot: the amount the chosen rows add up to (a node, to hide a total from the recording). */
+    detail?: ReactNode;
     onClear: () => void;
     /** The actions, the primary one first. */
     children: ReactNode;
@@ -37,7 +37,7 @@ export default function BulkBar({
         >
             <p aria-live="polite" className="font-medium tabular-nums">
                 {countOf(count, one, many)}
-                {detail !== undefined && ` · ${detail}`}
+                {detail !== undefined && <> · {detail}</>}
             </p>
             <div className="flex flex-wrap items-center gap-2">{children}</div>
             <Button

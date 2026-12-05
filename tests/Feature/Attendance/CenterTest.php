@@ -121,6 +121,30 @@ describe('the center', function (): void {
             ->where('rules.allowed', true)->where('rules.items.2.company', true));
     });
 
+    it('gives its tolerance, its authorization of overtime and its internal cap: its own beside the company\'s, and the legal cap of the year', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'UTC'));
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'overtime_requires_authorization' => true, 'internal_overtime_cap_hours' => null]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => 'field', 'late_tolerance_minutes' => 15, 'overtime_requires_authorization' => null, 'internal_overtime_cap_hours' => 0]);
+        $this->actingAs($this->hr);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page->where('timeRules', [
+            'legalOvertimeCapHours' => 9,
+            'items' => [
+                ['key' => 'late_tolerance_minutes', 'own' => 15, 'company' => 10],
+                ['key' => 'overtime_requires_authorization', 'own' => null, 'company' => true],
+                ['key' => 'internal_overtime_cap_hours', 'own' => 0, 'company' => null],
+            ],
+        ]));
+    });
+
+    it('gives the company\'s time rules to a center with none of its own', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 6]);
+        $this->actingAs($this->hr);
+
+        $this->get(attendanceCenterUrl($this->plant))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('timeRules.items.0.own', null)->where('timeRules.items.1.company', false)->where('timeRules.items.2', ['key' => 'internal_overtime_cap_hours', 'own' => null, 'company' => 6]));
+    });
+
     it('shows RH its zones with where each is, and its active people', function (): void {
         $zone = zoneOf($this->plant);
         $this->actingAs($this->hr);

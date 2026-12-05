@@ -17,6 +17,9 @@ enum PushKind: string
     /** RH answered a request to correct, approving or rejecting it. */
     case CorrectionResolved = 'correction_resolved';
 
+    /** RH reviewed the person's overtime and some day was left not authorized. Never which day nor the decision. */
+    case OvertimeReviewed = 'overtime_reviewed';
+
     /** A survey's link went out to the person (its first invitation or a reminder). Never which survey. */
     case SurveyPending = 'survey_pending';
 }

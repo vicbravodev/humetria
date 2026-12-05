@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Http\Middleware;
 
 use App\Modules\Announcements\Contracts\PlatformNotices;
 use App\Modules\Assistant\Contracts\AiAccess;
+use App\Modules\Attendance\Contracts\OvertimeAuthorization;
 use App\Modules\Tenancy\Actions\ListUserTenants;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
@@ -30,6 +31,9 @@ use Symfony\Component\HttpFoundation\Response;
 final class ResolveTenant
 {
     public const string PENDING = 'pending';
+
+    /** Whether the menu offers «Horas extra»: loaded with the count of Pendientes, in its group. */
+    public const string ATTENDANCE_OVERTIME = 'attendance_overtime';
 
     private const int SWITCHER_COMPANIES = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
@@ -170,6 +174,9 @@ final class ResolveTenant
         // How many things wait for the person in Pendientes, for the menu; null when no source applies to them. Loaded after
         // the page (a deferred prop of its own group, answered by AnswerPendingCount), so no page pays for the sources it does not show.
         Inertia::share('pending', Inertia::defer(fn (): ?array => resolve(PendingInbox::class)->menuCount($user), self::PENDING));
+        // Whether the menu offers «Horas extra» (somebody asks to authorize overtime), in the same group: without Attendance or
+        // the permission to view it, false without a query.
+        Inertia::share(self::ATTENDANCE_OVERTIME, Inertia::defer(fn (): bool => $this->modules->enabled($tenant->id, 'attendance') && $user->can('view-attendance') && resolve(OvertimeAuthorization::class)->required(), self::PENDING));
         // For the company switcher: the first few, and how many there are to see them all on their own page.
         Inertia::share('tenants', function () use ($user, $only): array {
             $companies = $this->listUserTenants->handle($user->id, self::SWITCHER_COMPANIES, $only);

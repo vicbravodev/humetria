@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Contracts\PendingWork;
 use App\Data\PendingItem;
 use App\Modules\Attendance\Enums\CorrectionStatus;
+use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Models\AttendanceOfflineMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Organization\Models\Employee;
@@ -14,6 +16,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDayFactory;
 
 mutates(AttendancePendingWork::class);
 
@@ -126,14 +129,15 @@ it('never brings the corrections nor the marks of another company', function ():
         ->and($this->source->count($this->hr))->toBe(0);
 });
 
-it('counts both kinds in one query', function (): void {
+it('counts both kinds in one query, and whether a day with overtime waits in two more', function (): void {
     correctionOf($this->ana);
     offlineMarkOf($this->ana);
 
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->hr);
 
-    $this->expectsDatabaseQueryCount(1);
+    // The corrections and the marks; the policy and whether a day with overtime waits (OvertimeRules::days).
+    $this->expectsDatabaseQueryCount(3);
     expect($this->source->count($this->hr))->toBe(2);
 });
 
@@ -142,14 +146,17 @@ it('reads its rows in the same queries whatever their number', function (): void
         $person = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
         correctionOf($person);
         offlineMarkOf($person);
+        pendingOvertimeOf($person, '2026-11-02');
     }
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
 
     // Its roles and permissions, which a panel page has already read.
     $this->source->appliesTo($this->hr);
 
-    // The corrections, the marks, the people and their areas, the work centers, their zones, the company's zone and its slug.
-    $this->expectsDatabaseQueryCount(7);
-    expect($this->source->items($this->hr, 10))->toHaveCount(6);
+    // The corrections, the marks, the people and their areas, the work centers, their zones, the company's zone and its slug;
+    // the policy, the oldest day with overtime to authorize and how many wait.
+    $this->expectsDatabaseQueryCount(10);
+    expect($this->source->items($this->hr, 10))->toHaveCount(7);
 });
 
 it('needs the page it links to: whoever may resolve but not view attendance gets nothing', function (): void {
@@ -162,4 +169,66 @@ it('needs the page it links to: whoever may resolve but not view attendance gets
     expect($this->source->appliesTo($blind))->toBeFalse()
         ->and($this->source->count($blind))->toBe(0)
         ->and($this->source->items($blind, 10))->toBe([]);
+});
+
+/** A day with overtime of `$person` on `$date`, in `$status`. */
+function pendingOvertimeOf(Employee $person, string $date, OvertimeStatus $status = OvertimeStatus::Pending): void
+{
+    OvertimeDayFactory::new()->createOne(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'date' => $date, 'status' => $status]);
+}
+
+describe('the days with overtime to authorize', function (): void {
+    beforeEach(function (): void {
+        $this->policy = AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+    });
+
+    it('brings them as one row that opens the queue, from the oldest day, and counts it once', function (): void {
+        pendingOvertimeOf($this->ana, '2026-10-28');
+        pendingOvertimeOf($this->ana, '2026-10-26');
+        pendingOvertimeOf($this->ana, '2026-10-27', OvertimeStatus::Authorized);
+        pendingOvertimeOf(Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]), '2026-10-30');
+
+        expect($this->source->items($this->hr, 10))->toEqual([new PendingItem(
+            'attendance',
+            '3 días de horas extra por autorizar',
+            null,
+            null,
+            '2026-10-26',
+            null,
+            '/admin/acme/attendance/overtime',
+            'Revisar',
+        )])->and($this->source->count($this->hr))->toBe(1);
+    });
+
+    it('says one day in the singular', function (): void {
+        pendingOvertimeOf($this->ana, '2026-11-02');
+
+        expect($this->source->items($this->hr, 10)[0]->title)->toBe('1 día de horas extra por autorizar');
+    });
+
+    it('takes one place beside the corrections and the marks, by its oldest day, and adds one to the count', function (): void {
+        correctionOf($this->ana, ['created_at' => '2026-11-01 18:00:00']);
+        offlineMarkOf($this->ana, '2026-11-03 18:00:00');
+        pendingOvertimeOf($this->ana, '2026-11-02');
+        pendingOvertimeOf($this->ana, '2026-11-03');
+
+        expect(array_map(fn (PendingItem $item): string => $item->title, $this->source->items($this->hr, 10)))->toBe([
+            'Corrección del 4 nov · 1 marca',
+            '2 días de horas extra por autorizar',
+            'Marca sin conexión por revisar',
+        ])->and($this->source->count($this->hr))->toBe(3);
+    });
+
+    it('brings nothing of them when nobody asks to authorize overtime, nor when every day is decided', function (): void {
+        pendingOvertimeOf($this->ana, '2026-11-02', OvertimeStatus::NotAuthorized);
+
+        expect($this->source->items($this->hr, 10))->toBe([])
+            ->and($this->source->count($this->hr))->toBe(0);
+
+        pendingOvertimeOf($this->ana, '2026-11-03');
+        $this->policy->update(['overtime_requires_authorization' => false]);
+
+        expect($this->source->items($this->hr, 10))->toBe([])
+            ->and($this->source->count($this->hr))->toBe(0);
+    });
 });
