@@ -50,3 +50,20 @@ export function tabCounts(held: {
 }): Record<'movements' | 'requests' | 'statements' | 'periods', number> {
     return { ...held, statements: held.statements.length };
 }
+
+/** What RH may send someone from the list of balances: their statement, an invitation if they have no key, or nothing. */
+export function sendLabel(person: {
+    active: boolean;
+    statementPending: boolean;
+    hasKey: boolean;
+}): string | null {
+    if (!person.active) {
+        return null;
+    }
+
+    if (person.statementPending) {
+        return 'Enviar constancia';
+    }
+
+    return person.hasKey ? null : 'Invitar al portal';
+}

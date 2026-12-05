@@ -4,6 +4,7 @@ import {
     milestones,
     openStatement,
     owedDays,
+    sendLabel,
     tabCounts,
 } from '@/lib/leave/record';
 
@@ -98,5 +99,29 @@ describe('tabCounts', () => {
             statements: 1,
             periods: 4,
         });
+    });
+});
+
+describe('sendLabel', () => {
+    const person = { active: true, statementPending: false, hasKey: false };
+
+    it('offers the statement only when one waits for the person', () => {
+        expect(sendLabel({ ...person, statementPending: true })).toBe(
+            'Enviar constancia',
+        );
+        expect(
+            sendLabel({ ...person, statementPending: true, hasKey: true }),
+        ).toBe('Enviar constancia');
+    });
+
+    it('offers the invitation to whoever has no key, and nothing to whoever has one', () => {
+        expect(sendLabel(person)).toBe('Invitar al portal');
+        expect(sendLabel({ ...person, hasKey: true })).toBeNull();
+    });
+
+    it('offers nothing for someone who left', () => {
+        expect(
+            sendLabel({ ...person, active: false, statementPending: true }),
+        ).toBeNull();
     });
 });

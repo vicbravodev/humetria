@@ -23,6 +23,7 @@ export type * from './engagement-commitments';
 export type * from './engagement-results';
 export type * from './engagement-feedback';
 export type * from './leave';
+export type * from './leave-balance';
 export type * from './leave-policy';
 export type * from './leave-start-date';
 export type * from './pipeline';
