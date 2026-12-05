@@ -35,7 +35,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  * from the oldest, Decididas from the newest), a page at a time and searched by name on the server. Owner and hr decide;
  * the viewer reads the state, never the reason.
  */
-mutates(OvertimePages::class, OvertimeController::class, ResolveTenant::class, AnswerPendingCount::class);
+mutates(OvertimePages::class, OvertimeController::class, OvertimeRules::class, ResolveTenant::class, AnswerPendingCount::class);
 
 /** The queries of the page, the same with one day or a full page of them. */
 const OVERTIME_PAGE_QUERIES = 22;

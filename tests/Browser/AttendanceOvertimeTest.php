@@ -44,6 +44,12 @@ it('shows RH the days that wait for a decision, with the internal cap passed', f
     'dark, phone' => [true, true],
 ]);
 
+it('offers «Horas extra» in the menu of Asistencia, lit on its page, once the menu\'s props arrive', function (): void {
+    visitPage('attendance/overtime', overtimePanel())
+        ->assertScript('() => new Promise((done) => { const look = () => document.querySelector(\'[data-sidebar="menu-sub"] a[href$="/admin/acme/attendance/overtime"]\') ? done(true) : setTimeout(look, 50); look(); })', true)
+        ->assertScript('() => document.querySelector(\'[data-sidebar="menu-sub"] a[href$="/admin/acme/attendance/overtime"]\').getAttribute("data-active")', 'true');
+});
+
 it('asks the reason of the chosen days before deciding them', function (): void {
     visitPage('attendance/overtime', overtimePanel())
         ->click('[aria-label="Elegir todos los días de la página"]')

@@ -85,12 +85,13 @@ final readonly class AttendancePendingWork implements PendingWork
             ), $corrections),
             ...$marks->map(fn (AttendanceOfflineMark $mark): array => $item($mark->employee_id, 'Marca sin conexión por revisar', $mark->received_at, ['status' => 'offline', 'request' => $mark->mark_id]))->all(),
         ];
-        $oldest = self::overtimeWaiting()->orderBy('date')->first();
+        $waiting = self::overtimeWaiting();
+        $oldest = (clone $waiting)->orderBy('date')->first();
 
         if ($oldest !== null) {
             $rows[] = [CarbonImmutable::parse($oldest->date, $company), new PendingItem(
                 'attendance',
-                trans_choice('{1} :count día de horas extra por autorizar|[2,*] :count días de horas extra por autorizar', self::overtimeWaiting()->count()),
+                trans_choice('{1} :count día de horas extra por autorizar|[2,*] :count días de horas extra por autorizar', $waiting->count()),
                 null,
                 null,
                 $oldest->date,

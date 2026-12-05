@@ -49,10 +49,10 @@ export default function OvertimeRow({
                     )}
                 </div>
             </TableCell>
-            <TableCell>{overtimeDay(day.date)}</TableCell>
+            <TableCell className="ph-mask">{overtimeDay(day.date)}</TableCell>
             <TableCell className="tabular-nums">
                 <div className="flex flex-col items-start gap-1">
-                    {duration(day.minutes)}
+                    <span className="ph-mask">{duration(day.minutes)}</span>
                     <InternalCapBadge hours={day.overInternalCap} />
                 </div>
             </TableCell>
