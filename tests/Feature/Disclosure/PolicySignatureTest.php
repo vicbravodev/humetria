@@ -208,6 +208,15 @@ it('finds only a request of the person, pending, of the version in force at thei
         ->and($source->pendingFor($ana))->toBe([]);
 });
 
+it('finds nothing for a person who left the company: neither to sign nor waiting', function (): void {
+    $source = resolve(PolicySignableSource::class);
+    $ack = policyToSign($this->ana);
+    $this->ana->update(['deactivated_at' => now()]);
+
+    expect($source->find('disclosure.policy', $ack->id, Signer::person($this->ana->id)))->toBeNull()
+        ->and($source->pendingFor(Signer::person($this->ana->id)))->toBe([]);
+});
+
 it('opens no request of another company, even with its id', function (): void {
     $globex = Tenant::factory()->create(['slug' => 'globex']);
     $center = WorkCenter::factory()->for($globex)->create();

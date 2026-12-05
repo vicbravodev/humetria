@@ -99,11 +99,16 @@ final readonly class PolicySignableSource implements SignableSource
         return 'manage-disclosure';
     }
 
-    /** The request as a document, while its version is the one in force at the person's center and the company has NOM-035. */
+    /**
+     * The request as a document, while the person is active, its version is the one in force at their center and the company
+     * has NOM-035.
+     */
     private function document(Acknowledgment $request): ?SignableDocument
     {
         $company = $this->companies->current();
-        $center = $this->roster->find($request->employee_id)?->workCenterId;
+        $person = $this->roster->find($request->employee_id);
+        // Whoever left the company signs nothing of it, whatever was asked of them before.
+        $center = $person?->active === true ? $person->workCenterId : null;
 
         if ($company->stopped('nom035') || $center === null || $this->standing->forCenter($center)?->documentId !== $request->document_id) {
             return null;
