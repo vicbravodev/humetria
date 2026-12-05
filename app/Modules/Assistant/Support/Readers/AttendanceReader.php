@@ -14,12 +14,12 @@ use App\Modules\Attendance\Data\AttendanceSetup;
 /**
  * Asistencia by what RH's panel asks of it: the policy reviewed, a zone in each center that needs one, a schedule for each
  * person, the corrections and the disputed weeks that wait, the marks made without a connection that need review (flags,
- * or over a week old) and, of the week that last ended, the people who broke a limit of arts. 66 or 68 and those who
- * have not confirmed it. Pending while any is missing, up to date otherwise. Then, only to inform, today (who has not
- * arrived, who came late and yesterday's days with no end), this week's overtime against the year's cap, whose schedule
- * no longer says how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many
- * people may also mark in another center (4.2), and how many have a badge for the center's tablet and marked there this
- * week. Counts only:
+ * or over a week old), the days with overtime to authorize (criterio 2.10) and, of the week that last ended, the people
+ * who broke a limit of arts. 66 or 68 and those who have not confirmed it. Pending while any is missing, up to date
+ * otherwise. Then, only to inform, today (who has not arrived, who came late and yesterday's days with no end), this week's
+ * overtime against the year's cap, whose schedule no longer says
+ * how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many people may also
+ * mark in another center (4.2), and how many have a badge for the center's tablet and marked there this week. Counts only:
  * never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
@@ -36,6 +36,7 @@ final readonly class AttendanceReader implements ComplianceReader
             $setup->pendingCorrections === 0 ? null : 'Hay '.trans_choice('{1} :count corrección de día|[2,*] :count correcciones de día', $setup->pendingCorrections).' por atender.',
             $setup->disputedWeeks === 0 ? null : 'Hay '.trans_choice('{1} :count semana objetada|[2,*] :count semanas objetadas', $setup->disputedWeeks).' por resolver.',
             $setup->offlineNeedsReview === 0 ? null : 'Hay '.trans_choice('{1} :count marca sin conexión|[2,*] :count marcas sin conexión', $setup->offlineNeedsReview).' por verificar con banderas o con más de '.config()->integer('attendance.offline.review_age_days').' días.',
+            $setup->overtimeToAuthorize === 0 ? null : 'Hay '.trans_choice('{1} :count día de horas extra|[2,*] :count días de horas extra', $setup->overtimeToAuthorize).' por autorizar.',
             $setup->overLimits === 0 ? null : 'La semana pasada '.trans_choice('{1} :count persona rebasó|[2,*] :count personas rebasaron', $setup->overLimits).' un tope de los arts. 66 y 68.',
             $setup->unconfirmedWeeks === 0 ? null : trans_choice('{1} :count persona no ha confirmado|[2,*] :count personas no han confirmado', $setup->unconfirmedWeeks).' su semana pasada.',
         ]));
@@ -48,6 +49,7 @@ final readonly class AttendanceReader implements ComplianceReader
             $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceCorrections()),
             $setup->disputedWeeks > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceDisputes()),
             $setup->offlineNeedsReview > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceOfflineMarks()),
+            $setup->overtimeToAuthorize > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceOvertime()),
             $setup->overLimits > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceAtRisk()),
             $setup->unconfirmedWeeks > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceUnconfirmed()),
             $summary !== '' => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceSetup()),

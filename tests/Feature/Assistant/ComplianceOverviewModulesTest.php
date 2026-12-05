@@ -940,3 +940,51 @@ it('says the last survey closed with no answers when it froze no minimum', funct
 
     expect(overviewLine($this, 'climate')['summary'])->toBe('La última encuesta de clima cerró el 10 de noviembre sin respuestas: no hay resultados que mostrar.');
 });
+
+describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', function (): void {
+    beforeEach(function (): void {
+        // Tuesday 1 December 2026 at 12:00 in Mexico City; the week of 30 November.
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+        $this->policy = App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'overtime_requires_authorization' => true]);
+        $this->center = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+        attendanceZoneIn($this->a, $this->center->id);
+        $this->zafiro = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => 'Zafiro Luna']);
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id]);
+        $this->waitingDay = fn (string $date) => App\Modules\Attendance\Models\OvertimeDay::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'date' => $date]);
+    });
+
+    it('counts the days with overtime to authorize, puts attendance pending and sends to «Horas extra», never whose nor the reason', function (): void {
+        ($this->waitingDay)('2026-11-23');
+        App\Modules\Attendance\Models\OvertimeDecision::factory()->notAuthorized()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'date' => '2026-11-16', 'reason' => 'Sin orden del supervisor']);
+        workIn($this->a);
+
+        $line = overviewLine($this, 'attendance');
+
+        expect($line)->toMatchArray([
+            'state' => 'pending',
+            'stateLabel' => 'Pendiente',
+            'summary' => 'Hay 1 día de horas extra por autorizar.',
+            'link' => "/admin/{$this->a->slug}/attendance/overtime",
+        ])->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro')->not->toContain('Sin orden');
+
+        ($this->waitingDay)('2026-11-24');
+
+        expect(overviewLine($this, 'attendance')['summary'])->toBe('Hay 2 días de horas extra por autorizar.');
+    });
+
+    it('sends to the marks to review before the overtime, and to the overtime before the weeks at risk', function (): void {
+        ($this->waitingDay)('2026-11-23');
+        // 13 h on Tuesday 24 November: over the 12 h a day of art. 68, last week.
+        foreach ([[App\Modules\Attendance\Enums\MarkType::Start, '07:00'], [App\Modules\Attendance\Enums\MarkType::End, '20:00']] as [$type, $time]) {
+            App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'work_center_id' => $this->center->id,
+                'type' => $type, 'marked_at' => CarbonImmutable::parse("2026-11-24 {$time}", 'America/Mexico_City')->utc()]);
+        }
+        workIn($this->a);
+
+        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/overtime");
+
+        Tests\Support\OfflineDeliveries::accepted($this->zafiro, '2026-11-25 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
+
+        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
+    });
+});
