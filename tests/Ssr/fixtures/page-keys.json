@@ -18,7 +18,7 @@
         "tenants"
     ],
     "pageProps": {
-        "landing": ["seo"],
+        "landing": ["legalAddress", "legalName", "seo"],
         "privacy-notice": ["legalAddress", "legalName", "seo"]
     }
 }
