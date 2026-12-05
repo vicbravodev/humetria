@@ -8,9 +8,12 @@ use App\Modules\Attendance\Actions\CorrectMark;
 use App\Modules\Attendance\Actions\DispatchOvertimeSync;
 use App\Modules\Attendance\Actions\SaveCenterRules;
 use App\Modules\Attendance\Actions\SavePolicy;
+use App\Modules\Attendance\Actions\SaveSchedule;
 use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
+use App\Modules\Attendance\Enums\ShiftType;
+use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
 use App\Modules\Attendance\Jobs\SyncOvertime;
 use App\Modules\Attendance\Listeners\SyncOnCorrection;
@@ -35,7 +38,7 @@ use Illuminate\Support\Facades\Queue;
  * when the authorization is turned on, the last five weeks every night, and a person's own weeks when their marks, their
  * schedule or their center change. Never while nobody has to authorize.
  */
-mutates(SyncOvertime::class, DispatchOvertimeSync::class, SavePolicy::class, SaveCenterRules::class, AllowCenterRules::class, SyncOnCorrection::class, SyncOnOfflineMark::class, SyncOnMove::class);
+mutates(SyncOvertime::class, DispatchOvertimeSync::class, SavePolicy::class, SaveCenterRules::class, AllowCenterRules::class, SaveSchedule::class, SyncOnCorrection::class, SyncOnOfflineMark::class, SyncOnMove::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City.
@@ -307,6 +310,7 @@ it('syncs nothing from any trigger while nobody has to authorize, as when the de
     syncSavePolicy(false);
     syncCenterRule($this->plant, false);
     resolve(AllowCenterRules::class)->handle(true);
+    syncSchedule($this->ana, '2026-10-01');
     syncCorrect($start, '2026-11-04 08:00');
     syncCorrect($end, null);
     event(new OfflineMarkAccepted($end->id, $this->ana->id, $end->id));
@@ -315,4 +319,29 @@ it('syncs nothing from any trigger while nobody has to authorize, as when the de
 
     // Other modules' queued listeners of these events are theirs.
     Queue::assertNotPushed(SyncOvertime::class);
+});
+
+/** RH saves `$person`'s schedule of seven hours a day from `$from` on. */
+function syncSchedule(Employee $person, string $from): void
+{
+    resolve(SaveSchedule::class)->handle($person->id, ShiftType::Day, WorkMode::Onsite, [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 0, 7 => 0], validFrom: CarbonImmutable::parse($from));
+}
+
+it('syncs a person from the date their schedule was saved to, when it is in the past', function (): void {
+    syncPolicy($this->tenant, true);
+    Queue::fake();
+
+    syncSchedule($this->ana, '2026-10-01');
+
+    syncQueuedFor($this->ana, '2026-10-01');
+});
+
+it('syncs nothing for a schedule saved from today on: the night takes today', function (): void {
+    syncPolicy($this->tenant, true);
+    Queue::fake();
+
+    syncSchedule($this->ana, '2026-11-11');
+    syncSchedule($this->ana, '2026-11-16');
+
+    Queue::assertNothingPushed();
 });
