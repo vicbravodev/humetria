@@ -244,6 +244,14 @@ describe('the event of a day not authorized', function (): void {
         Event::assertDispatched(OvertimeNotAuthorized::class, fn (OvertimeNotAuthorized $event): bool => $event->employeeId === $luis->id);
     });
 
+    it('goes for the days already committed when a later day of the block fails', function (): void {
+        decideWorked($this->ana, '2026-11-02');
+
+        expect(fn () => decideOvertime([decideDay($this->ana), ['employee_id' => $this->ana->id, 'date' => 'not a date', 'minutes' => 60]], OvertimeVerdict::NotAuthorized))->toThrow(Exception::class);
+
+        Event::assertDispatchedTimes(OvertimeNotAuthorized::class, 1);
+    });
+
     it('does not go when the day was already not authorized, though the decision is kept', function (): void {
         decideWorked($this->ana, '2026-11-02');
         decideOvertime([decideDay($this->ana)], OvertimeVerdict::NotAuthorized);

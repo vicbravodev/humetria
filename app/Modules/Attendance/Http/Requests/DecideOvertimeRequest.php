@@ -66,7 +66,7 @@ final class DecideOvertimeRequest extends FormRequest
 
     public function verdict(): OvertimeVerdict
     {
-        return $this->enum('decision', OvertimeVerdict::class) ?? OvertimeVerdict::Authorized;
+        return OvertimeVerdict::from($this->string('decision')->toString());
     }
 
     public function reason(): string

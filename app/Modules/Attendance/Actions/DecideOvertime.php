@@ -30,9 +30,9 @@ use InvalidArgumentException;
  * RH authorizes, or not, days with overtime (criterio 2.10): the whole day, with a reason, as an insertion in
  * `attendance_overtime_decisions` that keeps the minutes decided. Each day in its own transaction, under the lock of the
  * person's marks: never one's own (OwnRecord), and counted again live; a day whose minutes are not those RH read (or that
- * has no overtime left, or whose base center does not ask it) is not decided and its week is synced. To the log and the
- * audit trail: employee, date, decision and minutes, never the reason. One event per person whose days pass to not
- * authorized, once every day is committed.
+ * has no overtime left) is not decided and its week is synced. One whose base center does not ask it counts as changed too.
+ * To the log and the audit trail: employee, date, decision and minutes, never the reason. One event per person whose days
+ * pass to not authorized, once their days are committed (also if a later day fails).
  */
 final readonly class DecideOvertime
 {
@@ -63,29 +63,35 @@ final readonly class DecideOvertime
         $tally = ['decided' => 0, 'own' => 0, 'changed' => 0];
         $refused = [];
 
-        foreach ($days as $day) {
-            try {
+        try {
+            foreach ($days as $day) {
+                // Their base center does not ask it: nothing of theirs is shown to decide.
                 if (! in_array($day['employee_id'], $requiring, true)) {
-                    throw new OvertimeChanged;
+                    $tally['changed']++;
+
+                    continue;
                 }
 
-                [$decision, $was] = DB::transaction(fn (): array => $this->decide($day, $verdict, $reason, $userId));
-                $tally['decided']++;
+                try {
+                    [$decision, $was] = DB::transaction(fn (): array => $this->decide($day, $verdict, $reason, $userId));
+                    $tally['decided']++;
 
-                if ($verdict === OvertimeVerdict::NotAuthorized && $was !== OvertimeStatus::NotAuthorized) {
-                    $refused[$day['employee_id']] = $decision->id;
+                    if ($verdict === OvertimeVerdict::NotAuthorized && $was !== OvertimeStatus::NotAuthorized) {
+                        $refused[$day['employee_id']] = $decision->id;
+                    }
+                } catch (OwnRecordRefused) {
+                    $tally['own']++;
+                } catch (OvertimeChanged) {
+                    $tally['changed']++;
+                    $date = CarbonImmutable::parse($day['date']);
+                    $this->sync->handle([$day['employee_id']], $date, $date);
                 }
-            } catch (OwnRecordRefused) {
-                $tally['own']++;
-            } catch (OvertimeChanged) {
-                $tally['changed']++;
-                $date = CarbonImmutable::parse($day['date']);
-                $this->sync->handle([$day['employee_id']], $date, $date);
             }
-        }
-
-        foreach ($refused as $employeeId => $decisionId) {
-            event(new OvertimeNotAuthorized($employeeId, $decisionId));
+        } finally {
+            // Also when a later day fails: the days already committed are not authorized, and deciding them again sends nothing.
+            foreach ($refused as $employeeId => $decisionId) {
+                event(new OvertimeNotAuthorized($employeeId, $decisionId));
+            }
         }
 
         return new OvertimeOutcome($tally['decided'], $tally['own'], $tally['changed']);
