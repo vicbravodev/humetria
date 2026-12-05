@@ -189,7 +189,7 @@ it('tells nobody who left or in a company that may not use Asistencia, not even 
     'the company may not be used' => [fn ($test) => Tenant::query()->whereKey($test->tenant->id)->update(suspension())],
 ]);
 
-it('mails nobody who has no address and sends no WhatsApp to who has no mobile', function (): void {
+it('mails nobody who has no address and sends no WhatsApp to who has no mobile, but their phone still gets the push', function (): void {
     overtimeNoticeTemplateApproved();
     $this->ana->update(['email' => null, 'mobile' => null]);
     overtimeNoticeDecide($this->ana, ['2026-11-02']);
@@ -198,4 +198,5 @@ it('mails nobody who has no address and sends no WhatsApp to who has no mobile',
 
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
+    Queue::assertPushedTimes(DeliverPush::class, 1);
 });
