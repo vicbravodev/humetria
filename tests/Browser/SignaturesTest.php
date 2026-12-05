@@ -27,6 +27,12 @@ function padIsFiveByTwo(): string
     return "() => { const pad = document.querySelector('canvas[aria-label=\"Recuadro para trazar la firma\"]').getBoundingClientRect(); return Math.abs(pad.width / pad.height - 2.5) < 0.05 && pad.height >= 120 && pad.width <= 600; }";
 }
 
+/** A script that answers `$expression` once two frames went by: the layout and its ResizeObservers have answered a resize. */
+function afterTwoFrames(string $expression): string
+{
+    return "async () => { await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return {$expression}; }";
+}
+
 /** The fake module's document, and Ana of Autopartes Demo, who enters her pages with a link; with a key linked when `$withKey`. */
 function signingInPortal(bool $withKey = true): array
 {
@@ -96,10 +102,10 @@ it('keeps the stroke when the phone\'s browser bar hides, and starts over when t
     $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
     $page->assertButtonEnabled('Confirmar con su llave');
 
-    // Only the height of the window changes: the pad measures the same.
-    $page->resize(375, 700)->wait(0.3)->assertButtonEnabled('Confirmar con su llave');
+    // Only the height of the window changes: the pad measures the same. Two frames later every ResizeObserver has answered.
+    $page->resize(375, 700)->assertScript(afterTwoFrames('window.innerHeight'), 700)->assertButtonEnabled('Confirmar con su llave');
     // Turned: the pad has another size, and its points were of the old one.
-    $page->resize(812, 375)->wait(0.3)->assertButtonDisabled('Confirmar con su llave');
+    $page->resize(812, 375)->assertScript(afterTwoFrames('window.innerWidth'), 812)->assertButtonDisabled('Confirmar con su llave');
 });
 
 it('shows a signed document as «Firmado», with its acta and the way back', function (bool $dark): void {
@@ -163,7 +169,7 @@ it('shows the document and the pad to sign it with the account key', function (b
 ]);
 
 it('lines the pad up with the content on a large screen: the box where the heading starts, its buttons at the content\'s edges', function (): void {
-    visitPage('signatures/panel-sign', signingInPanel(withKey: true))->resize(1350, 900)->wait(0.3)
+    visitPage('signatures/panel-sign', signingInPanel(withKey: true))->resize(1350, 900)->assertScript(afterTwoFrames('window.innerWidth'), 1350)
         ->assertScript(padIsFiveByTwo(), true)
         ->assertScript("() => { const pad = document.querySelector('canvas[aria-label=\"Recuadro para trazar la firma\"]').parentElement.getBoundingClientRect(); const section = document.getElementById('sign-trace').closest('section').getBoundingClientRect(); const cannot = Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('No puedo trazar')).getBoundingClientRect(); return [Math.round(pad.left - section.left), Math.round(cannot.right - section.right), section.width > pad.width]; }", [0, 0, true]);
 });
