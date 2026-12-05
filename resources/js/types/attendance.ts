@@ -47,6 +47,8 @@ export type OverviewPerson = {
     active: boolean;
     /** What they disputed and, once RH resolved it, RH's note; null for a week never disputed. */
     dispute: OverviewDispute | null;
+    /** The hours of the internal cap of their base center the week went past (criterio 2.3); null under it or with none. */
+    overInternalCap: number | null;
 };
 
 /**
@@ -128,6 +130,8 @@ export type AttendanceOverviewProps = {
     people: Paginated<OverviewPerson>;
     /** Of everyone in scope this week: near the year's weekly cap of overtime (80 % of it or more), and over it. */
     overtimeCap: { near: number; over: number };
+    /** Of them, whose week went past the internal cap of their base center (criterio 2.3): it only warns. */
+    internalCapExceeded: number;
     /** «Hoy», whatever week is shown: each center in its own zone. */
     today: OverviewToday;
     /** Of them, how many marked today on a visit at a center enabled for them (criterio 4.2). */

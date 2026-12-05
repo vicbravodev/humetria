@@ -26,8 +26,9 @@ final readonly class PanelScope
      * @param  list<string>  $people  the ids of the people in scope
      * @param  array<string, list<string>>  $byCenter  the ids of the active people of each center in use, by center id
      * @param  array<string, string>  $centerOf  the center of each person in scope, the week's when a week was asked
+     * @param  array<string, string>  $baseOf  of a week, the center each person in scope has today, their base (criterio 4.2)
      */
-    private function __construct(public array $names, public array $people, public array $byCenter, public array $centerOf = []) {}
+    private function __construct(public array $names, public array $people, public array $byCenter, public array $centerOf = [], public array $baseOf = []) {}
 
     public static function of(WorkCenters $workCenters, Roster $roster, ?WorkCenterSummary $center, ?WeekPeriod $week = null): self
     {
@@ -44,17 +45,17 @@ final readonly class PanelScope
             return new self($names, array_merge([], ...array_values(array_intersect_key($byCenter, array_flip($scope)))), $byCenter);
         }
 
-        $centerOf = self::during($roster, $week, $byCenter, array_flip($scope));
+        [$centerOf, $baseOf] = self::during($roster, $week, $byCenter, array_flip($scope));
 
-        return new self($names, array_keys($centerOf), $byCenter, $centerOf);
+        return new self($names, array_keys($centerOf), $byCenter, $centerOf, $baseOf);
     }
 
     /**
-     * The center of each active person in the week, among those in scope.
+     * The center of each active person in the week, among those in scope, and the one they have today.
      *
      * @param  array<string, list<string>>  $byCenter
      * @param  array<string, int>  $scope  the centers in view, as keys
-     * @return array<string, string> center id by employee id
+     * @return array{0: array<string, string>, 1: array<string, string>} center id by employee id: the week's and today's
      */
     private static function during(Roster $roster, WeekPeriod $week, array $byCenter, array $scope): array
     {
@@ -65,6 +66,7 @@ final readonly class PanelScope
         }
         $last = $week->end()->toDateString();
         $centerOf = [];
+        $baseOf = [];
 
         // Whoever left is of the week only when they marked in it.
         foreach ($roster->findMany(array_values(array_unique([...array_merge([], ...array_values($byCenter)), ...array_keys($marked)]))) as $id => $person) {
@@ -74,10 +76,11 @@ final readonly class PanelScope
             if ($centers !== [] && $hired && ($person->active || isset($marked[$id]))) {
                 // The center they have, when they also marked there.
                 $centerOf[$id] = in_array($person->workCenterId, $centers, true) ? $person->workCenterId : $centers[0];
+                $baseOf[$id] = $person->workCenterId;
             }
         }
 
-        return $centerOf;
+        return [$centerOf, $baseOf];
     }
 
     /** The center a list is narrowed to: none when not asked; a 404 for one not in use of the company, or not an id. */

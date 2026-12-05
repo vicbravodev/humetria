@@ -29,8 +29,9 @@ use Tests\Support\OfflineDeliveries;
 mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
 
 /** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH; three more: the people of the week, by their hire date
- * and the centers where they marked in it; six more: «Hoy», see TodayAtWork; one more: who marked on a visit today). */
-const OVERVIEW_QUERIES = 46;
+ * and the centers where they marked in it; six more: «Hoy», see TodayAtWork; one more: who marked on a visit today; one more: the company's policy, for the internal cap of each
+ * person's base center, criterio 2.3). */
+const OVERVIEW_QUERIES = 47;
 
 /** What the last closed week adds when the one shown is under way: its people, answers, marks and days away. */
 const LAST_CLOSED_QUERIES = 10;
@@ -121,20 +122,20 @@ describe('the summary', function (): void {
                 'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte',
                 'ordinaryMinutes' => 480, 'overtimeMinutes' => 120, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'confirmed', 'atRisk' => false, 'hasSchedule' => false, 'scheduleStartsOn' => null,
                 'days' => [['worked' => 0, 'overtime' => 0], ['worked' => 600, 'overtime' => 120], ...array_fill(0, 5, ['worked' => 0, 'overtime' => 0])],
-                'absentDays' => [], 'active' => true, 'dispute' => null,
+                'absentDays' => [], 'active' => true, 'dispute' => null, 'overInternalCap' => null,
             ])
             ->where('people.data.1.status', 'disputed')
             ->where('people.data.2', [
                 'id' => $this->carla->id, 'name' => 'Carla Ruiz', 'jobTitle' => 'Analista', 'center' => 'Oficinas',
                 'ordinaryMinutes' => 480, 'overtimeMinutes' => 300, 'restDayMinutes' => 0, 'flags' => ['day_over_12_hours', 'daily_overtime_over_4'], 'status' => 'pending', 'atRisk' => true, 'hasSchedule' => false, 'scheduleStartsOn' => null,
                 'days' => [['worked' => 0, 'overtime' => 0], ['worked' => 780, 'overtime' => 300], ...array_fill(0, 5, ['worked' => 0, 'overtime' => 0])],
-                'absentDays' => [], 'active' => true, 'dispute' => null,
+                'absentDays' => [], 'active' => true, 'dispute' => null, 'overInternalCap' => null,
             ])
             // Dan has no marks and a week still pending.
             ->where('people.data.3', [
                 'id' => $this->dan->id, 'name' => 'Dan Soto', 'jobTitle' => 'Contador', 'center' => 'Oficinas',
                 'ordinaryMinutes' => 0, 'overtimeMinutes' => 0, 'restDayMinutes' => 0, 'flags' => [], 'status' => 'pending', 'atRisk' => false, 'hasSchedule' => true, 'scheduleStartsOn' => null,
-                'days' => array_fill(0, 7, ['worked' => 0, 'overtime' => 0]), 'absentDays' => [], 'active' => true, 'dispute' => null,
+                'days' => array_fill(0, 7, ['worked' => 0, 'overtime' => 0]), 'absentDays' => [], 'active' => true, 'dispute' => null, 'overInternalCap' => null,
             ])
             ->where('hasCenters', true)
             // The centers have their own page: the overview sends none of them.
@@ -210,6 +211,53 @@ describe('the summary', function (): void {
             ->where('overtimeCap', ['near' => 0, 'over' => 0]));
     });
 
+    it('tells which weeks went past the company\'s internal cap and how many of everyone in scope, the exact cap not passed (criterio 2.3)', function (): void {
+        // Ana: 2 h of overtime, the cap exactly. Carla: 5 h, past it.
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 2]);
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.overInternalCap', null)
+            ->where('people.data.1.overInternalCap', null)
+            ->where('people.data.2.overInternalCap', 2)
+            ->where('people.data.3.overInternalCap', null)
+            ->where('internalCapExceeded', 1));
+        $this->get(overviewUrl(['center' => $this->plant->id]))->assertInertia(fn (AssertableInertia $page) => $page->where('internalCapExceeded', 0));
+    });
+
+    it('reads the internal cap of each person\'s base center of today, not of where they marked that week, and a center with no cap has none (criterio 2.3)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'internal_overtime_cap_hours' => 2]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'internal_overtime_cap_hours' => 1]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'mode' => CenterMode::Company, 'internal_overtime_cap_hours' => 0]);
+        // Eva is based at the plant and worked the whole week at the offices: 2 h of overtime, past the plant's 1 h.
+        $eva = overviewPerson($this->plant, 'Eva Mora', 'Supervisora');
+        foreach ([[MarkType::Start, '2026-11-05 08:00'], [MarkType::End, '2026-11-05 18:00']] as [$type, $local]) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $eva->id, 'work_center_id' => $this->office->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.overInternalCap', 1)
+            ->where('people.data.2.overInternalCap', null)
+            ->where('people.data.4.name', 'Eva Mora')
+            ->where('people.data.4.center', 'Oficinas')
+            ->where('people.data.4.overInternalCap', 1)
+            ->where('internalCapExceeded', 2));
+    });
+
+    it('leaves the legal warnings as they are with an internal cap or without one (criterio 2.3)', function (): void {
+        $this->actingAs($this->hr);
+        $legal = fn (AssertableInertia $page) => $page
+            ->where('counts.at_risk', 1)
+            ->where('overtimeCap', ['near' => 0, 'over' => 0])
+            ->where('people.data.0.flags', [])->where('people.data.0.atRisk', false)
+            ->where('people.data.2.flags', ['day_over_12_hours', 'daily_overtime_over_4'])->where('people.data.2.atRisk', true);
+
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $legal($page)->where('internalCapExceeded', 0));
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        $this->get(overviewUrl())->assertInertia(fn (AssertableInertia $page) => $legal($page)->where('internalCapExceeded', 2));
+    });
+
     it('tells RH today, in each center\'s zone: who has not arrived, who came late and yesterday\'s days left with no end; of one center when narrowed, never of another company', function (): void {
         $starts = [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null];
         foreach ([$this->ana, $this->bob, $this->carla] as $person) {
@@ -258,7 +306,7 @@ describe('the summary', function (): void {
             ->where('today', ['expected' => 3, 'arrived' => 2, 'notArrived' => 0, 'late' => 0, 'withoutStart' => 0, 'openYesterday' => 0, 'tolerance' => 20]));
     });
 
-    it('reads the rules of the centers in view in one query more, however many people, when the company lets its centers change them (criterio 4.1)', function (int $more): void {
+    it('reads the rules of the centers in one query more for each read, however many people, when the company lets its centers change them (criterio 4.1)', function (int $more): void {
         AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
         AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
         foreach (EmployeeFactory::new()->count($more)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]) as $person) {
@@ -266,7 +314,8 @@ describe('the summary', function (): void {
         }
         $this->actingAs($this->hr);
 
-        $this->expectsDatabaseQueryCount(OVERVIEW_QUERIES + 1);
+        // The tolerance of «Hoy» and the internal cap of the week, each with the centers' rows.
+        $this->expectsDatabaseQueryCount(OVERVIEW_QUERIES + 2);
         $this->get(overviewUrl())->assertOk();
     })->with(['a few' => [0], 'many more' => [30]]);
 
