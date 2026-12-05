@@ -150,3 +150,20 @@ it('refuses to record an acta once the authorization can no longer take it, and 
     expect(visitSource()->signed($found, Signer::person($this->ana->id), '00000000-0000-4000-8000-000000000001'))->toBeFalse()
         ->and($this->visit->refresh()->only(['confirmed_at', 'confirmed_ip', 'signature_id']))->toEqual($before);
 })->with(['authorized', 'cancelled']);
+
+it('shows the Comisión how the visit was authorized: an acta by its level and folio, with the link to print it', function (): void {
+    $phone = PortalSigning::phone($this->ana);
+    PortalSigning::sign($this->ana, asPerson($this->ana->id), 'telework.visit', $this->visit->id, $phone)->assertOk();
+    $acta = Signature::query()->sole();
+    $unsigned = VisitAuthorizationFactory::new()->confirmed()->create(['tenant_id' => $this->tenant->id, 'workplace_id' => $this->workplace->id, 'requested_at' => '2026-03-01 16:00:00']);
+    $cora = memberOf($this->tenant, TenantRole::Committee);
+    CommitteeAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'user_id' => $cora->id]);
+    $application = Database\Factories\Telework\ChecklistApplicationFactory::new()->submitted()->create(['workplace_id' => $this->workplace->id]);
+
+    $this->actingAs($cora)->get(route('tenant.telework.reviews.show', ['acme', $application->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('review.authorizations.0.id', $this->visit->id)
+        ->where('review.authorizations.0.acta', ['label' => 'Firmado con su llave · folio '.App\Modules\Signatures\Support\SignatureFolio::of($acta), 'url' => route('tenant.signatures.print', ['acme', $acta->id])])
+        ->where('review.authorizations.1.id', $unsigned->id)
+        ->where('review.authorizations.1.acta', null));
+    $this->get(route('tenant.signatures.print', ['acme', $acta->id]))->assertOk();
+});

@@ -339,7 +339,7 @@ it('sends the detail of a checklist in full', function (): void {
         ->where('review.answers.unfavorable.0', ['id' => $q['risk']->id, 'code' => $q['risk']->code, 'heading' => $q['risk']->heading, 'text' => $q['risk']->text, 'answer' => 'no', 'note' => 'La luz es muy poca', 'photos' => [['id' => $photo->id]]])
         ->where('review.previous', ['decision' => 'valid_with_plan', 'decisionLabel' => 'Validado con plan de acción', 'methodLabel' => 'Comprobación a distancia', 'decidedOn' => '2025-01-15', 'visitedOn' => '2025-01-14', 'notes' => 'Revisada.', 'actionPlan' => 'Cambiar la silla.', 'planDueOn' => now()->addMonth()->toDateString()])
         ->where('review.evidence', [['id' => $request->id, 'kind' => $request->kind->value, 'note' => $request->note, 'requestedOn' => $request->requested_at->setTimezone('America/Mexico_City')->toDateString(), 'fulfilled' => false, 'photos' => []]])
-        ->where('review.authorizations', [['id' => $cancelled->id, 'requestedOn' => '2026-05-08', 'authorized' => false, 'cancelled' => true, 'viaPortal' => false, 'hasDocument' => true, 'used' => false]]));
+        ->where('review.authorizations', [['id' => $cancelled->id, 'requestedOn' => '2026-05-08', 'authorized' => false, 'cancelled' => true, 'viaPortal' => false, 'hasDocument' => true, 'used' => false, 'acta' => null]]));
 });
 
 it('keeps a checklist nobody answered out of the detail, and says a missing consent', function (): void {

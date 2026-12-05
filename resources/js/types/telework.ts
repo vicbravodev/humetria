@@ -97,6 +97,9 @@ export type EquipmentRow = {
     respondedOn: string | null;
 };
 
+/** An acta as a row of the panel shows it ("Firmado con su llave · folio …") and where to print it. */
+export type RowActa = { label: string; url: string };
+
 export type TeleworkerStatus = 'aspirant' | 'active' | 'ended';
 
 /** A place where a person teleworks, with where its first checklist stands. */
@@ -239,6 +242,8 @@ export type ReviewAuthorization = {
     viaPortal: boolean;
     hasDocument: boolean;
     used: boolean;
+    /** The acta of the person's signature, when they signed it: its level and folio, and where to print it. */
+    acta: RowActa | null;
 };
 
 export type ReviewDetail = {
