@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Contracts;
 
+use App\Modules\WorkerAccess\Data\BoundSignature;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use Carbon\CarbonImmutable;
 
@@ -26,6 +27,25 @@ interface WorkerSignatures
      * @param  array<mixed>  $response  the browser's PublicKeyCredential as JSON
      */
     public function verify(string $context, array $response): ?SignedBy;
+
+    /**
+     * The options for `navigator.credentials.get()` around `$challenge`, a challenge the caller built (the fingerprint of
+     * what is signed); like `options`, it lives 60 seconds, is tied to `$context` and is accepted once.
+     *
+     * @param  string  $challenge  the 32 raw bytes of the SHA-256 (never hex)
+     * @return array<mixed>
+     */
+    public function boundOptions(string $context, string $challenge): array;
+
+    /**
+     * Which key signed exactly `$challenge`, given in `$context` by `boundOptions`, or null for any answer that does not verify
+     * (one answer for every cause). As `verify`: once, within 60 seconds, a key not revoked of a person still active; the key's
+     * counter and last use move on.
+     *
+     * @param  string  $challenge  the 32 raw bytes given to `boundOptions`
+     * @param  array<mixed>  $response  the browser's PublicKeyCredential as JSON
+     */
+    public function verifyBound(string $context, string $challenge, array $response): ?BoundSignature;
 
     /**
      * Whose key signed `$expected`, a challenge the caller built (the offline mark), or null for any answer that does not
