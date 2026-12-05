@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Signatures\Support;
 
 use App\Modules\Signatures\Data\SignableDocument;
+use App\Modules\Signatures\Data\Signer;
 use App\Modules\Signatures\Data\Stroke;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -32,7 +33,8 @@ final readonly class PendingStore
                 'fileSha256' => $document->fileSha256, 'withStroke' => $document->withStroke, 'onTablet' => $document->onTablet,
                 'unsignedUrl' => $document->unsignedUrl, 'returnUrl' => $document->returnUrl, 'answer' => $document->answer,
             ],
-            'employee' => $pending->employeeId,
+            'employee' => $pending->signer->employeeId,
+            'user' => $pending->signer->userId,
             'name' => $pending->signerName,
             'stroke' => $pending->stroke?->toArray(),
             'signature' => $pending->signatureId,
@@ -63,15 +65,25 @@ final readonly class PendingStore
     {
         $document = is_array($data['document'] ?? null) ? self::document($data['document']) : null;
         $stroke = Stroke::fromInput($data['stroke'] ?? null);
-        $employee = $data['employee'] ?? null;
+        $signer = self::signer($data['employee'] ?? null, $data['user'] ?? null);
         $name = $data['name'] ?? null;
         $signature = $data['signature'] ?? null;
 
-        if ($document === null || ! is_string($employee) || ! is_string($name) || ! is_string($signature) || ($stroke === null && ($data['stroke'] ?? null) !== null)) {
+        if ($document === null || $signer === null || ! is_string($name) || ! is_string($signature) || ($stroke === null && ($data['stroke'] ?? null) !== null)) {
             return null;
         }
 
-        return new PendingSigning($document, $employee, $name, $stroke, $signature);
+        return new PendingSigning($document, $signer, $name, $stroke, $signature);
+    }
+
+    /** A person or an account: exactly one. */
+    private static function signer(mixed $employee, mixed $user): ?Signer
+    {
+        return match (true) {
+            is_string($employee) && $user === null => Signer::person($employee),
+            $employee === null && is_int($user) => Signer::account($user),
+            default => null,
+        };
     }
 
     /**

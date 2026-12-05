@@ -101,7 +101,8 @@ final class StoredAssertion
             trustPath: EmptyTrustPath::create(),
             aaguid: Uuid::fromString('00000000-0000-0000-0000-000000000000'),
             credentialPublicKey: self::decode($signature->key_public_key ?? ''),
-            userHandle: $signature->key_user_handle ?? '',
+            // A person's handle is their id as written; an account's (an HMAC, binary) is kept in base64url.
+            userHandle: $signature->signer_user_id === null ? $signature->key_user_handle ?? '' : self::decode($signature->key_user_handle ?? ''),
             counter: 0,
             backupEligible: null,
         );
