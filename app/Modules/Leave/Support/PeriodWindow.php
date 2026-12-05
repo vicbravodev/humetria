@@ -47,6 +47,15 @@ final readonly class PeriodWindow
         return $anniversaries;
     }
 
+    /** The first anniversary of the start after today (the first one, with a start still ahead). */
+    public static function nextAnniversary(CarbonImmutable $start, CarbonImmutable $today): CarbonImmutable
+    {
+        $years = max(1, $today->year - $start->year);
+        $next = $start->addYearsNoOverflow($years);
+
+        return $next->greaterThan($today) ? $next : $start->addYearsNoOverflow($years + 1);
+    }
+
     /**
      * Today as people in Mexico live it (app.display_timezone), as a plain date.
      */

@@ -57,7 +57,7 @@ it('sends the statement to the people RH ticks, from a bar that appears only the
         ->assertDontSee('Quitar selección')
         ->click('input[type=checkbox][aria-label="Elegir a Ana Solís"], button[aria-label="Elegir a Ana Solís"]')
         ->assertSee('1 seleccionada')
-        ->press('Enviar enlace a su portal')
+        ->press('Enviar a su portal')
         ->assertSee('enlace')
         ->assertNoJavaScriptErrors();
 });
@@ -71,3 +71,21 @@ it('says a name that is not in the tab is in everybody, and offers to go there',
         ->assertSee('Ana Solís')
         ->assertNoJavaScriptErrors();
 });
+
+it('offers the statement to whoever has one to confirm, and nothing to send to whoever has a key and nothing pending', function (bool $pending): void {
+    $url = leaveBalancesPanel();
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Ana Solís')->sole();
+    App\Modules\WorkerAccess\Models\WorkerCredential::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id]);
+
+    if ($pending) {
+        $period = LeaveEntitlement::query()->where('employee_id', $ana->id)->sole();
+        App\Modules\Leave\Models\LeaveStatement::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'leave_entitlement_id' => $period->id, 'acknowledged_at' => null]);
+    }
+
+    $page = visitPage('leave/balances', $url.'?tab=all')
+        ->click('button[aria-label="Acciones de Ana Solís"]')
+        ->assertSee('Ajustar días')
+        ->assertDontSee('Invitar al portal');
+
+    $pending ? $page->assertSee('Enviar constancia') : $page->assertDontSee('Enviar constancia');
+})->with([true, false]);
