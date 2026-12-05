@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Signatures\Contracts\DocumentSignatures;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Signatures\Models\Signature;
 use App\Modules\Signatures\Support\ActaPrint;
@@ -163,6 +164,23 @@ it('refuses an invalid stroke with 422', function (): void {
 
     $this->postJson(portalSign(asPerson($this->ana->id))['options'], ['stroke' => ['w' => 1000, 'h' => 400, 'strokes' => [[[0, 0]]]]])
         ->assertUnprocessable()->assertJsonValidationErrors('stroke');
+});
+
+it('tells a stroke on a document signed without one, and only that, as the stroke\'s error', function (): void {
+    portalPhone($this->tenant->id, $this->ana->id);
+    $this->source->withStroke = false;
+
+    $this->postJson(portalSign(asPerson($this->ana->id))['options'], ['stroke' => PORTAL_STROKE])
+        ->assertUnprocessable()->assertJsonValidationErrors(['stroke' => 'Este documento se firma sin trazo.']);
+});
+
+it('never turns a failure of another kind into the stroke\'s error', function (): void {
+    portalPhone($this->tenant->id, $this->ana->id);
+    $slug = asPerson($this->ana->id);
+    $this->mock(DocumentSignatures::class)->shouldReceive('beginWithWorkerKey')->andThrow(new InvalidArgumentException('Another failure.'));
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->postJson(portalSign($slug)['options'], ['stroke' => PORTAL_STROKE]))->toThrow(InvalidArgumentException::class, 'Another failure.');
 });
 
 it('completes only the signature the person began for this document', function (): void {
