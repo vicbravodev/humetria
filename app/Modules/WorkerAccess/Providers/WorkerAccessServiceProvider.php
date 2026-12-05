@@ -18,6 +18,7 @@ use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Http\Middleware\RequireNoKey;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
 use App\Modules\WorkerAccess\Listeners\AnnounceUndeliveredNotice;
 use App\Modules\WorkerAccess\Listeners\FallBackToMail;
@@ -73,6 +74,8 @@ final class WorkerAccessServiceProvider extends ServiceProvider
     {
         // What is delicate in another module's pages asks for a recent proof by this name, after the person's session.
         $router->aliasMiddleware('worker.proof', RequireRecentProof::class);
+        // A confirmation without a signature, in another module's pages, is only for a person with no key in use.
+        $router->aliasMiddleware('worker.keyless', RequireNoKey::class);
 
         // Someone who left the company has no access: their keys, links and sessions stop with the departure.
         Event::listen(EmployeeDeactivated::class, RevokeOnDeactivation::class);
