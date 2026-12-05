@@ -9,6 +9,7 @@ use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\EmployeeMoved;
 use App\Modules\Organization\Events\EmployeeReactivated;
+use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\Telework\Contracts\Committee;
 use App\Modules\Telework\Contracts\TeleworkApplicability;
 use App\Modules\Telework\Contracts\TeleworkRoute;
@@ -18,6 +19,7 @@ use App\Modules\Telework\Listeners\EndOnDeactivation;
 use App\Modules\Telework\Listeners\EndOnMove;
 use App\Modules\Telework\Listeners\RequestOnPublication;
 use App\Modules\Telework\Listeners\RequestPolicyFromNewStaff;
+use App\Modules\Telework\Support\CertificateSignableSource;
 use App\Modules\Telework\Support\CommitteeGate;
 use App\Modules\Telework\Support\CompanyTeleworkApplicability;
 use App\Modules\Telework\Support\CompanyTeleworkRoute;
@@ -41,6 +43,7 @@ final class TeleworkServiceProvider extends ServiceProvider
         $this->app->bind(TeleworkApplicability::class, CompanyTeleworkApplicability::class);
         $this->app->tag([TeleworkWorkerSection::class], 'worker.sections');
         $this->app->tag([TeleworkPendingWork::class], PendingWork::TAG);
+        $this->app->tag([CertificateSignableSource::class], SignableSource::TAG);
     }
 
     public function boot(): void
