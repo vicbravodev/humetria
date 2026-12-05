@@ -92,11 +92,6 @@ function overtimeNoticeRun(): void
     }
 }
 
-function overtimeNoticeTemplateApproved(): void
-{
-    config(['whatsapp.templates.enabled' => [...config()->array('whatsapp.templates.enabled'), SendOvertimeAnswer::TEMPLATE]]);
-}
-
 it('queues one notice for the person five minutes later, after the commit, the only one waiting for them, with two more tries after a mail hiccup', function (): void {
     overtimeNoticeDecide($this->ana, ['2026-11-02', '2026-11-03']);
 
@@ -123,13 +118,12 @@ it('tells the person once, one mail and one push, when RH leaves days not author
     Queue::assertPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->kind === PushKind::OvertimeReviewed);
 });
 
-it('mails, as usted, that RH reviewed their overtime and where to see it, with no reason, day or decision, while the WhatsApp waits for Meta', function (): void {
+it('mails, as usted, that RH reviewed their overtime and where to see it, with no reason, day or decision', function (): void {
     overtimeNoticeDecide($this->ana, ['2026-11-02']);
     Log::spy();
 
     overtimeNoticeRun();
 
-    expect(whatsAppNotices())->toBe([]);
     Notification::assertSentOnDemand(OvertimeAnswered::class, function (OvertimeAnswered $notification, array $channels, object $notifiable): bool {
         $mail = $notification->toMail($notifiable);
         $html = mb_strtolower((string) $mail->render());
@@ -145,8 +139,7 @@ it('mails, as usted, that RH reviewed their overtime and where to see it, with n
     Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context = []): bool => $message === 'attendance.overtime_answer_mailed' && $context === ['employee_id' => $this->ana->id]);
 });
 
-it('tells the person by WhatsApp once Meta approves the template, with no detail, whose button opens their week', function (): void {
-    overtimeNoticeTemplateApproved();
+it('tells the person by WhatsApp too, with no detail, whose button opens their week', function (): void {
     overtimeNoticeDecide($this->ana, ['2026-11-02']);
 
     overtimeNoticeRun();
@@ -159,7 +152,6 @@ it('tells the person by WhatsApp once Meta approves the template, with no detail
 });
 
 it('tells nothing when, by the time it runs, no day of the person is left not authorized', function (Closure $arrange): void {
-    overtimeNoticeTemplateApproved();
     overtimeNoticeDecide($this->ana, ['2026-11-02']);
     Event::fake([OvertimeAnswerSent::class]);
     $arrange($this);
@@ -175,7 +167,6 @@ it('tells nothing when, by the time it runs, no day of the person is left not au
 ]);
 
 it('tells nobody who left or in a company that may not use Asistencia, not even by push', function (Closure $arrange): void {
-    overtimeNoticeTemplateApproved();
     overtimeNoticeDecide($this->ana, ['2026-11-02']);
     $arrange($this);
 
@@ -190,7 +181,6 @@ it('tells nobody who left or in a company that may not use Asistencia, not even 
 ]);
 
 it('mails nobody who has no address and sends no WhatsApp to who has no mobile, but their phone still gets the push', function (): void {
-    overtimeNoticeTemplateApproved();
     $this->ana->update(['email' => null, 'mobile' => null]);
     overtimeNoticeDecide($this->ana, ['2026-11-02']);
 

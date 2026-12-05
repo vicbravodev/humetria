@@ -34,7 +34,7 @@ it('enables every registered template but the ones that wait for Meta, and nothi
     $registered = array_keys((new TemplateRegistry)->all());
     $enabled = config()->array('whatsapp.templates.enabled');
 
-    expect(array_values(array_diff($registered, $enabled)))->toBe(['attendance_overtime_v1', 'proof_code_v1'])
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1'])
         ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
 });
 
@@ -148,7 +148,7 @@ function catalog(): array
         'attendance_week_to_confirm_v1' => [null, 'Hola, buen día. Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', ['Confirmar semana', $stop]],
         'leave_days_granted_v1' => [null, 'Hola, buen día. Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
         'leave_days_expiring_v1' => [null, 'Hola, buen día. Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
-        // Waits for Meta (reglas de horas extra, 2026-12-04): not enabled until it is approved.
+        // Reglas de horas extra, submitted to Meta on 2026-12-05.
         'attendance_overtime_v1' => [null, 'Hola, buen día. {{empresa}} revisó horas extra de su registro de asistencia. Puede ver la respuesta en su portal.', ['Ver mi semana', $stop]],
         // Submitted on 2026-11-28 (`2026-11-28-whatsapp-plantillas-levantamiento.md`, D, E and F), as Meta holds them.
         'custom_survey_reminder_anonymous_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta anónima de {{empresa}} sigue pendiente. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],

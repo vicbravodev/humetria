@@ -105,12 +105,12 @@ it('gives each notice of the portal its topic and whether it is mandatory', func
     ['offer_expiring_v1', NoticeTopic::Recruitment, false],
 ]);
 
-it('keeps the notice of overtime reviewed in Asistencia, which the person may turn off, off until Meta approves it', function (): void {
+it('keeps the notice of overtime reviewed in Asistencia, which the person may turn off, and lets it go out', function (): void {
     $notice = resolve(TemplateCatalog::class)->notice('attendance_overtime_v1');
 
     expect($notice->topic)->toBe(NoticeTopic::Attendance)
         ->and($notice->mandatory)->toBeFalse()
-        ->and($notice->enabled)->toBeFalse();
+        ->and($notice->enabled)->toBeTrue();
 });
 
 it('says whether a notice is enabled', function (): void {
