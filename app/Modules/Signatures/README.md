@@ -33,8 +33,8 @@ vigente.
   La primera fuente real es `Disclosure\Support\PolicySignableSource` (`disclosure.policy`): sirve de modelo para las demás. Su
   ruta vieja de un toque queda solo para quien no tiene llave (`worker.keyless`, de `WorkerAccess`).
 - `beginWithWorkerKey`, **después del trazo**: sortea el id del acta (el número único del manifiesto), congela el documento, el nombre
-  de ese momento (`Roster`) y el trazo en caché, cifrados, por `signatures.pending_seconds` (60), y pide a `WorkerAccess` las opciones
-  cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`.
+  de ese momento (`Newcomers`: firma también quien tiene el perfil incompleto, no quien no tiene nombre) y el trazo en caché, cifrados, por `signatures.pending_seconds` (60), y pide a `WorkerAccess` las opciones
+  cuyo reto **es** la huella del manifiesto. Un trazo sobre un documento sin trazo es `InvalidArgumentException`; los controladores contestan 422 en el campo `stroke` solo a ese caso, y cualquier otra falla sigue siendo lo que es.
 - `beginWithAccountKey`: lo mismo para una cuenta (la Comisión, quien declara) con una de sus llaves de acceso (laravel/passkeys,
   vía Fortify, `Support\AccountKeys`): el reto es la huella y solo se permiten las llaves de esa cuenta. `null` si la cuenta no
   tiene llave: la contraseña no basta. El acta copia la llave pública y el _user handle_ (un HMAC binario, guardado en base64url),
