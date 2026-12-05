@@ -8,9 +8,9 @@ use App\Modules\Attendance\Enums\OvertimeStatus;
 use App\Modules\Attendance\Models\OvertimeDecision;
 
 /**
- * Where each day with overtime stands (criterio 2.10): a decision keeps the minutes it decided, so it applies only while
- * they are the day's. The one in force is the last by `seq` of the day's current minutes: a correction that changes them
- * leaves the day pending, and one that brings them back to minutes already decided applies that decision again.
+ * Where each day with overtime stands (criterio 2.10): the last decision by `seq` rules, and it keeps the minutes it
+ * decided, so it applies only while they are the day's. A correction that changes them leaves the day pending; one that
+ * brings them back to the last decision's minutes applies it again. An earlier decision never comes back.
  */
 final class OvertimeStates
 {
@@ -29,9 +29,9 @@ final class OvertimeStates
                 ->orderBy('seq')
                 ->get(['employee_id', 'date', 'minutes', 'decision', 'reason']);
 
-            // In order of seq: the last of the same minutes stays.
+            // In order of seq: the last of the day stays.
             foreach ($decisions as $decision) {
-                $decided[$decision->employee_id][$decision->date][$decision->minutes] = $decision;
+                $decided[$decision->employee_id][$decision->date] = $decision;
             }
         }
 
@@ -41,7 +41,8 @@ final class OvertimeStates
             $states[$employeeId] = [];
 
             foreach ($days as $date => $day) {
-                $decision = $decided[$employeeId][$date][$day] ?? null;
+                $last = $decided[$employeeId][$date] ?? null;
+                $decision = $last?->minutes === $day ? $last : null;
                 $states[$employeeId][$date] = ['status' => $decision?->decision->status() ?? OvertimeStatus::Pending, 'reason' => $decision?->reason, 'minutes' => $day];
             }
         }

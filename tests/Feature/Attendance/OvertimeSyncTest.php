@@ -166,12 +166,12 @@ it('applies the last decision of a day while its minutes are the day\'s', functi
     ]);
 });
 
-it('applies again the last decision of the minutes the day came back to', function (): void {
+it('leaves pending a day back to minutes an earlier decision had: only the last one decides (criterio 2.10)', function (): void {
     overtimeDecided($this->ana, '2026-11-02', 60, true, 'Cierre de mes.');
     overtimeDecided($this->ana, '2026-11-02', 90, false, 'La media hora de más no se pidió.');
 
     expect(OvertimeStates::of([$this->ana->id => ['2026-11-02' => 60]])[$this->ana->id]['2026-11-02'])
-        ->toBe(['status' => OvertimeStatus::Authorized, 'reason' => 'Cierre de mes.', 'minutes' => 60]);
+        ->toBe(['status' => OvertimeStatus::Pending, 'reason' => null, 'minutes' => 60]);
 });
 
 it('orders two decisions of the same second by their sequence, never by their time or id', function (): void {
