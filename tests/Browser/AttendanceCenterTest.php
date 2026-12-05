@@ -555,3 +555,59 @@ it('asks RH why before loosening a rule, and keeps it once they say', function (
     workIn(Tenant::query()->where('slug', 'acme')->sole());
     expect(AttendanceCenterMode::query()->sole()->out_of_zone?->value)->toBe('allow_and_flag');
 })->with(['desktop' => false, 'phone' => true]);
+
+it('shows a center in the field only its tolerance and its overtime rules, that apply there (criterio 4.1)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel(withZone: false);
+    centersMayChangeRules($plant);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Field, 'late_tolerance_minutes' => 15]);
+
+    visitPage('attendance/center', $url, $dark, $mobile)
+        ->assertSee('Tolerancia de retardo')
+        ->assertSee('15 min · retardo a partir del minuto 16')
+        ->assertSee('La empresa: 10 min.')
+        ->assertSee('Autorización de horas extra')
+        ->assertSee('Tope interno de horas extra')
+        ->assertDontSee('Fuera de zona')
+        ->assertDontSee('QR en la comida');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('asks RH why before raising a center\'s tolerance, and keeps it once they say', function (): void {
+    [$url, $plant] = centerPanel();
+    centersMayChangeRules($plant);
+
+    visitPage('attendance/center', $url)
+        ->assertSee('10 min · retardo a partir del minuto 11')
+        ->click('[aria-labelledby="regla-late_tolerance_minutes"]')
+        ->click('[role="option"]:has(span:text-is("20 min"))')
+        ->waitForText('¿Por qué afloja esta regla?')
+        ->assertSee('Tolerancia de retardo: «20 min».')
+        ->fill('reason', 'Acuerdo con el sindicato.')
+        ->click('Aflojar la regla')
+        ->waitForText('Reglas del centro guardadas.')
+        ->assertSee('20 min · retardo a partir del minuto 21')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendanceCenterMode::query()->sole()->late_tolerance_minutes)->toBe(20);
+});
+
+it('saves a center\'s internal cap at once when it tightens, with no reason asked', function (bool $mobile): void {
+    [$url, $plant] = centerPanel();
+    centersMayChangeRules($plant);
+
+    visitPage('attendance/center', $url, mobile: $mobile)
+        ->click('[aria-labelledby="regla-internal_overtime_cap_hours"]')
+        ->click('[role="option"]:has(span:text-is("6 h"))')
+        ->waitForText('Reglas del centro guardadas.')
+        ->assertSee('6 h a la semana')
+        ->assertSee('La empresa: sin tope.')
+        ->assertDontSee('¿Por qué afloja esta regla?')
+        ->assertNoJavaScriptErrors();
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendanceCenterMode::query()->sole()->internal_overtime_cap_hours)->toBe(6);
+})->with(['desktop' => false, 'phone' => true]);

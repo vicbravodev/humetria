@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
     centerRulesLine,
+    isRuleChoice,
     loosens,
+    placeRulesSent,
     ruleChoices,
     ruleChoiceOf,
     ruleState,
@@ -21,7 +23,7 @@ const BREAKS: CenterRule = {
     company: false,
 };
 const ITEMS = [OUT, ONSITE, BREAKS];
-const READY = { allowed: true, field: false, zones: 2 };
+const READY = { allowed: true, zones: 2 };
 
 describe('ruleState', () => {
     it('is inherited with nothing of its own, and its own otherwise', () => {
@@ -34,14 +36,6 @@ describe('ruleState', () => {
             state: 'own',
             value: 'No pedir el QR',
             note: 'La empresa: pedir el QR.',
-        });
-    });
-
-    it('is locked in the field, whatever it keeps', () => {
-        expect(ruleState(ONSITE, { ...READY, field: true })).toEqual({
-            state: 'locked',
-            value: 'No aplica',
-            note: 'En campo no aplican las reglas de zona ni de QR.',
         });
     });
 
@@ -91,6 +85,8 @@ describe('the choices', () => {
             'yes',
             'no',
         ]);
+        expect(isRuleChoice(OUT, 'allow_and_flag')).toBe(true);
+        expect(isRuleChoice(OUT, 'yes')).toBe(false);
         expect(ruleChoiceOf(OUT)).toBe('inherit');
         expect(ruleChoiceOf(ONSITE)).toBe('no');
     });
@@ -144,5 +140,26 @@ describe('centerRulesLine', () => {
         ).toBe(
             '2 centros tienen reglas propias guardadas que no se aplican: marcan con esta política.',
         );
+    });
+});
+
+describe('placeRulesSent', () => {
+    it('sends the rules of zone and QR as they are, and empty in the field, where the server keeps them', () => {
+        expect(placeRulesSent(ITEMS, false)).toEqual({
+            out_of_zone: '',
+            require_qr_onsite: '0',
+            require_qr_breaks: '',
+        });
+        expect(
+            placeRulesSent(
+                [{ key: 'out_of_zone', own: 'allow_and_flag', company: 'block' }],
+                false,
+            ),
+        ).toMatchObject({ out_of_zone: 'allow_and_flag' });
+        expect(placeRulesSent(ITEMS, true)).toEqual({
+            out_of_zone: '',
+            require_qr_onsite: '',
+            require_qr_breaks: '',
+        });
     });
 });

@@ -10,6 +10,15 @@ export const TIME_RULE_TITLES: Record<TimeRule['key'], string> = {
     internal_overtime_cap_hours: 'Tope interno de horas extra',
 };
 
+/** What loosening each one changes, for the reason's dialog. */
+export const TIME_RULE_EFFECTS: Record<TimeRule['key'], string> = {
+    late_tolerance_minutes: 'Más llegadas contarán a tiempo.',
+    overtime_requires_authorization:
+        'Los días con extra de este centro ya no esperarán una decisión.',
+    internal_overtime_cap_hours:
+        'El aviso del tope interno saldrá más tarde o ya no saldrá.',
+};
+
 type Choice = { value: string; label: string };
 
 const INHERIT: Choice = { value: 'inherit', label: 'Como la empresa' };

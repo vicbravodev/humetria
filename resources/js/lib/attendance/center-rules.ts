@@ -10,8 +10,8 @@ export const RULE_TITLES: Record<CenterRule['key'], string> = {
 /** A choice of the rule's menu: the company's, or a value of its own. */
 export type RuleChoice = 'inherit' | OutOfZone | 'yes' | 'no';
 
-/** Where the center stands to change its rules: the company lets it, it marks in the field, it has zones. */
-export type RuleContext = { allowed: boolean; field: boolean; zones: number };
+/** Where the center stands to change its rules: the company lets it, it has zones. In the field its rows are not shown. */
+export type RuleContext = { allowed: boolean; zones: number };
 
 /** How a rule reads on the center's page: its state, the value in effect and one sentence about it. */
 export type RuleReading = {
@@ -50,19 +50,11 @@ function unapplied(rule: CenterRule, context: RuleContext): string {
 }
 
 /**
- * The state of a rule on the center's page: locked in the field (none applies), for the QR of a center without zones (asked
- * on every mark), or while the company does not let its centers (the company's in effect), saying what it keeps unapplied;
- * otherwise its own, or the company's.
+ * The state of a rule on the center's page: locked for the QR of a center without zones (asked on every mark), or while the
+ * company does not let its centers (the company's in effect), saying what it keeps unapplied; otherwise its own, or the
+ * company's. In the field none of them applies and the page does not show them.
  */
 export function ruleState(rule: CenterRule, context: RuleContext): RuleReading {
-    if (context.field) {
-        return {
-            state: 'locked',
-            value: 'No aplica',
-            note: 'En campo no aplican las reglas de zona ni de QR.',
-        };
-    }
-
     if (rule.key !== 'out_of_zone' && context.zones === 0) {
         return {
             state: 'locked',
@@ -110,6 +102,14 @@ export function ruleChoices(
         { value: 'yes', label: 'Pedir el QR' },
         { value: 'no', label: 'No pedir el QR' },
     ];
+}
+
+/** Whether a value of the menu is one of the rule's choices. */
+export function isRuleChoice(
+    rule: CenterRule,
+    value: string,
+): value is RuleChoice {
+    return ruleChoices(rule).some((choice) => choice.value === value);
 }
 
 /** The choice the rule holds now. */
@@ -170,6 +170,24 @@ export function rulesWith(
         sent[rule.key] = field(
             rule.key === key ? ownOf(rule, choice) : rule.own,
         );
+    }
+
+    return sent;
+}
+
+/** The rules of zone and QR as they are, for a change of another rule; empty in the field, where the server keeps them. */
+export function placeRulesSent(
+    items: CenterRule[],
+    inField: boolean,
+): Record<CenterRule['key'], string> {
+    const sent: Record<CenterRule['key'], string> = {
+        out_of_zone: '',
+        require_qr_onsite: '',
+        require_qr_breaks: '',
+    };
+
+    for (const rule of inField ? [] : items) {
+        sent[rule.key] = field(rule.own);
     }
 
     return sent;
