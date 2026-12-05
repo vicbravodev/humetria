@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Actions\DecideOvertime;
 use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\OvertimeVerdict;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\WeekController;
@@ -20,6 +22,7 @@ use App\Modules\Leave\Models\LeaveHoliday;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
@@ -27,6 +30,7 @@ use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -222,13 +226,13 @@ describe('reading the week', function (): void {
                     ['id' => $ids[3], 'type' => 'end', 'time' => '19:00', 'clock' => null, 'away' => false, 'nextDay' => false, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null],
                 ],
                 'workedMinutes' => 540, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null,
-                'required' => true, 'uncovered' => false, 'overtimeMinutes' => 60,
+                'required' => true, 'uncovered' => false, 'overtimeMinutes' => 60, 'overtimeApproval' => null,
             ])
             ->assertJsonPath('days.1.workedMinutes', 840)
             ->assertJsonPath('days.1.overtimeMinutes', 360)
             // The day on the person's rest day is all worked, none of it overtime (it is paid apart).
             ->assertJsonPath('days.6.overtimeMinutes', 0)
-            ->assertJsonPath('days.2', ['date' => '2026-11-04', 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'required' => true, 'uncovered' => true, 'overtimeMinutes' => 0])
+            ->assertJsonPath('days.2', ['date' => '2026-11-04', 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'required' => true, 'uncovered' => true, 'overtimeMinutes' => 0, 'overtimeApproval' => null])
             ->assertJsonPath('days.6.marks.1', ['id' => $ids[7], 'type' => 'end', 'time' => '06:00', 'clock' => null, 'away' => false, 'nextDay' => true, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null])
             ->assertJsonPath('days.6.restDay', true)
             ->assertJsonPath('summary', [
@@ -437,6 +441,89 @@ describe('reading the week', function (): void {
 
     it('refuses a start that is not a date', function (): void {
         anaReadsWeek(['start' => '2026-02-30'])->assertUnprocessable()->assertJsonValidationErrors('start');
+    });
+});
+
+/** Ana's days of last week by `[start, end]` local times of each date; a null end leaves the day with no end. */
+function weekWorked(array $days): void
+{
+    foreach ($days as $date => [$start, $end]) {
+        weekPunch(test()->ana, MarkType::Start, "{$date} {$start}");
+        if ($end !== null) {
+            weekPunch(test()->ana, MarkType::End, "{$date} {$end}");
+        }
+    }
+}
+
+/** A decision of RH on a day of Ana, with the minutes it decided. */
+function weekDecided(string $date, int $minutes, OvertimeVerdict $verdict, string $reason): void
+{
+    OvertimeDecisionFactory::new()->create([
+        'tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'date' => $date, 'minutes' => $minutes,
+        'decision' => $verdict, 'reason' => $reason, 'decided_by' => memberOf(test()->tenant, TenantRole::Hr)->id,
+    ]);
+}
+
+describe('the authorization of overtime (criterio 2.10)', function (): void {
+    it('tells on each day with overtime where its authorization stands and the reason of RH\'s decision, nothing on the rest', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        // Monday 3 h of overtime, Tuesday 1 h, Wednesday with no end, Thursday the agreed 8 h, Saturday a rest day worked.
+        weekWorked(['2026-11-02' => ['08:00', '19:00'], '2026-11-03' => ['08:00', '17:00'], '2026-11-04' => ['08:00', null], '2026-11-05' => ['08:00', '16:00'], '2026-11-07' => ['10:00', '14:00']]);
+        weekDecided('2026-11-02', 180, OvertimeVerdict::NotAuthorized, 'No había pedido de trabajo después de las 18:00.');
+        // Decided at minutes the day no longer has: it waits again.
+        weekDecided('2026-11-03', 90, OvertimeVerdict::Authorized, 'Cierre de inventario.');
+
+        $days = anaReadsWeek(['start' => '2026-11-02'])->assertOk()->json('days');
+
+        expect(array_column($days, 'overtimeApproval'))->toBe([
+            ['status' => 'not_authorized', 'reason' => 'No había pedido de trabajo después de las 18:00.'],
+            ['status' => 'pending', 'reason' => null],
+            null, null, null, null, null,
+        ])->and(array_column($days, 'overtimeMinutes'))->toBe([180, 60, 0, 0, 0, 0, 0]);
+    });
+
+    it('tells the authorization only when the person\'s base center asks it', function (bool $company, ?bool $center, bool $asked): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => $company, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => $center]);
+        weekWorked(['2026-11-02' => ['08:00', '19:00']]);
+
+        $monday = anaReadsWeek(['start' => '2026-11-02'])->json('days.0');
+
+        expect($monday)->toHaveKey('overtimeApproval')
+            ->and($monday['overtimeApproval'])->toBe($asked ? ['status' => 'pending', 'reason' => null] : null);
+    })->with([
+        'the company asks it' => [true, null, true],
+        'the company asks it but not her center' => [true, false, false],
+        'her center asks it' => [false, true, true],
+        'nobody asks it' => [false, null, false],
+    ]);
+
+    it('has nothing to decide of the day still open, however long it already is', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        // This week: Monday 3 h of overtime; today, Wednesday, 9 h 30 from 00:30 and open again since 11:00.
+        weekWorked(['2026-11-09' => ['08:00', '19:00'], '2026-11-11' => ['00:30', '10:00']]);
+        weekPunch($this->ana, MarkType::Start, '2026-11-11 11:00');
+
+        $days = anaReadsWeek(['start' => '2026-11-09'])->assertOk()->json('days');
+
+        expect($days[0]['overtimeApproval'])->toBe(['status' => 'pending', 'reason' => null])
+            ->and($days[2]['overtimeMinutes'])->toBeGreaterThan(0)
+            ->and($days[2]['overtimeApproval'])->toBeNull();
+    });
+
+    it('does not reopen a confirmed week nor change its version when RH decides: the authorization is not of what was marked', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        weekWorked(['2026-11-02' => ['08:00', '19:00'], '2026-11-03' => ['08:00', '16:00'], '2026-11-04' => ['08:00', '16:00'], '2026-11-05' => ['08:00', '16:00'], '2026-11-06' => ['08:00', '16:00']]);
+        anaAnswers('confirm')->assertOk()->assertJsonPath('status', 'confirmed');
+        $digest = anaDigest();
+
+        resolve(DecideOvertime::class)->handle([['employee_id' => $this->ana->id, 'date' => '2026-11-02', 'minutes' => 180]], OvertimeVerdict::NotAuthorized, 'No se pidió.', memberOf($this->tenant, TenantRole::Hr)->id);
+
+        anaReadsWeek(['start' => '2026-11-02'])->assertOk()
+            ->assertJsonPath('status', 'confirmed')
+            ->assertJsonPath('digest', $digest)
+            ->assertJsonPath('days.0.overtimeApproval', ['status' => 'not_authorized', 'reason' => 'No se pidió.']);
+        expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Confirmed);
     });
 });
 
