@@ -9,11 +9,12 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendancePolicy;
 
 /**
- * The policy a work center marks by (criterio 4.1): the company's, with the center's own rule out of zone, QR on the start
- * and end and QR on the breaks over it, each one the center set (null inherits). Only while the company lets its centers
- * change them; with the permission off, what a center kept is not applied. A center in the field has none (criterio 4.5).
- * Everything else (accuracy, trusted staff, retention, tolerance) is the company's. What it gives is never saved: an unsaved
- * copy, so `exists` says nothing of the company's policy (read CompanyPolicy for that).
+ * The policy a work center marks by (criterio 4.1): the company's, with the center's own rules over it, each one the center
+ * set (null inherits): out of zone, QR on the start and end and QR on the breaks, which a center in the field never applies
+ * (criterio 4.5); the tolerance of lateness, the authorization of overtime and the internal weekly cap (0: no cap), which it
+ * does. Only while the company lets its centers change them; with the permission off, what a center kept is not applied.
+ * Everything else (accuracy, trusted staff, retention) is the company's. What it gives is never saved: an unsaved copy, so
+ * `exists` says nothing of the company's policy (read CompanyPolicy for that).
  */
 final class CenterPolicy
 {
@@ -44,26 +45,42 @@ final class CenterPolicy
     /** The company's policy with the rules `$center` keeps over it, when they apply: for whoever already read both. */
     public static function merge(AttendancePolicy $company, ?AttendanceCenterMode $center): AttendancePolicy
     {
-        $own = self::applied($company, $center);
+        $place = self::placeRules($company, $center);
+        $time = self::timeRules($company, $center);
         $policy = $company->replicate();
-        $policy->out_of_zone = $own->out_of_zone ?? $company->out_of_zone;
-        $policy->require_qr_onsite = $own->require_qr_onsite ?? $company->require_qr_onsite;
-        $policy->require_qr_breaks = $own->require_qr_breaks ?? $company->require_qr_breaks;
+        $policy->out_of_zone = $place->out_of_zone ?? $company->out_of_zone;
+        $policy->require_qr_onsite = $place->require_qr_onsite ?? $company->require_qr_onsite;
+        $policy->require_qr_breaks = $place->require_qr_breaks ?? $company->require_qr_breaks;
+        $policy->late_tolerance_minutes = $time->late_tolerance_minutes ?? $company->late_tolerance_minutes;
+        $policy->overtime_requires_authorization = $time->overtime_requires_authorization ?? $company->overtime_requires_authorization;
+        $cap = $time?->internal_overtime_cap_hours;
+        $policy->internal_overtime_cap_hours = $cap === null ? $company->internal_overtime_cap_hours : ($cap === 0 ? null : $cap);
 
         return $policy;
     }
 
-    /** How many of the three rules `$center` applies of its own: none while the company does not let it, or in the field. */
+    /** How many of the six rules `$center` applies of its own: none while the company does not let it; in the field, only the three of time. */
     public static function ownCount(AttendancePolicy $company, ?AttendanceCenterMode $center): int
     {
-        $own = self::applied($company, $center);
+        $place = self::placeRules($company, $center);
+        $time = self::timeRules($company, $center);
+        $own = [
+            $place?->out_of_zone, $place?->require_qr_onsite, $place?->require_qr_breaks,
+            $time?->late_tolerance_minutes, $time?->overtime_requires_authorization, $time?->internal_overtime_cap_hours,
+        ];
 
-        return $own === null ? 0 : count(array_filter([$own->out_of_zone, $own->require_qr_onsite, $own->require_qr_breaks], fn (mixed $rule): bool => $rule !== null));
+        return count(array_filter($own, fn (mixed $rule): bool => $rule !== null));
     }
 
-    /** The center's row when its rules apply: the company lets its centers change them and it does not mark in the field. */
-    private static function applied(AttendancePolicy $company, ?AttendanceCenterMode $center): ?AttendanceCenterMode
+    /** The center's row when its rules of place (zone and QR) apply: the company lets its centers change them and it does not mark in the field. */
+    private static function placeRules(AttendancePolicy $company, ?AttendanceCenterMode $center): ?AttendanceCenterMode
     {
-        return $company->centers_may_override && $center?->mode === CenterMode::Company ? $center : null;
+        return $center?->mode === CenterMode::Company ? self::timeRules($company, $center) : null;
+    }
+
+    /** The center's row when its rules of time (tolerance, authorization and cap) apply: the company lets its centers change them, in any mode. */
+    private static function timeRules(AttendancePolicy $company, ?AttendanceCenterMode $center): ?AttendanceCenterMode
+    {
+        return $company->centers_may_override ? $center : null;
     }
 }

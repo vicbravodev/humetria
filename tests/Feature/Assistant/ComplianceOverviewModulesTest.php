@@ -519,7 +519,7 @@ it('tells how many centers mark by rules of their own, without making attendance
     expect(overviewLine($this, 'attendance'))->toMatchArray([
         'state' => 'up_to_date',
         'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
-            .'2 centros marcan con reglas propias de zona o de QR.',
+            .'2 centros tienen reglas propias de zona, QR, tolerancia u horas extra.',
     ]);
 });
 
@@ -939,4 +939,77 @@ it('says the last survey closed with no answers when it froze no minimum', funct
     workIn($this->a);
 
     expect(overviewLine($this, 'climate')['summary'])->toBe('La última encuesta de clima cerró el 10 de noviembre sin respuestas: no hay resultados que mostrar.');
+});
+
+describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', function (): void {
+    beforeEach(function (): void {
+        // Tuesday 1 December 2026 at 12:00 in Mexico City; the week of 30 November.
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+        $this->policy = App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'overtime_requires_authorization' => true]);
+        $this->center = WorkCenter::factory()->for($this->a)->create(['timezone' => 'America/Mexico_City']);
+        attendanceZoneIn($this->a, $this->center->id);
+        $this->zafiro = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => 'Zafiro Luna']);
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id]);
+        $this->waitingDay = fn (string $date) => App\Modules\Attendance\Models\OvertimeDay::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'date' => $date]);
+    });
+
+    it('counts the days with overtime to authorize, puts attendance pending and sends to «Horas extra», never whose nor the reason', function (): void {
+        ($this->waitingDay)('2026-11-23');
+        App\Modules\Attendance\Models\OvertimeDecision::factory()->notAuthorized()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'date' => '2026-11-16', 'reason' => 'Sin orden del supervisor']);
+        workIn($this->a);
+
+        $line = overviewLine($this, 'attendance');
+
+        expect($line)->toMatchArray([
+            'state' => 'pending',
+            'stateLabel' => 'Pendiente',
+            'summary' => 'Hay 1 día de horas extra por autorizar.',
+            'link' => "/admin/{$this->a->slug}/attendance/overtime",
+        ])->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro')->not->toContain('Sin orden');
+
+        ($this->waitingDay)('2026-11-24');
+
+        expect(overviewLine($this, 'attendance')['summary'])->toBe('Hay 2 días de horas extra por autorizar.');
+    });
+
+    it('sends to the marks to review before the overtime, and to the overtime before the weeks at risk', function (): void {
+        ($this->waitingDay)('2026-11-23');
+        // 13 h on Tuesday 24 November: over the 12 h a day of art. 68, last week.
+        foreach ([[App\Modules\Attendance\Enums\MarkType::Start, '07:00'], [App\Modules\Attendance\Enums\MarkType::End, '20:00']] as [$type, $time]) {
+            App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'work_center_id' => $this->center->id,
+                'type' => $type, 'marked_at' => CarbonImmutable::parse("2026-11-24 {$time}", 'America/Mexico_City')->utc()]);
+        }
+        workIn($this->a);
+
+        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/overtime");
+
+        Tests\Support\OfflineDeliveries::accepted($this->zafiro, '2026-11-25 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
+
+        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
+    });
+
+    it('only tells how many people went past their internal cap this week, never who, without making attendance wait on it', function (): void {
+        $this->policy->update(['overtime_requires_authorization' => false, 'internal_overtime_cap_hours' => 1]);
+        $worked = function (Employee $person, string $end): void {
+            foreach ([[App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 08:00'], [App\Modules\Attendance\Enums\MarkType::End, $end]] as [$type, $local]) {
+                App\Modules\Attendance\Models\AttendanceMark::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id, 'work_center_id' => $this->center->id,
+                    'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+            }
+        };
+        // 2 h of overtime on Monday: past the 1 h of the internal cap.
+        $worked($this->zafiro, '2026-11-30 18:00');
+        workIn($this->a);
+
+        $line = overviewLine($this, 'attendance');
+
+        expect($line)->toMatchArray(['state' => 'up_to_date', 'link' => "/admin/{$this->a->slug}/attendance"])
+            ->and($line['summary'])->toEndWith('Esta semana 1 persona pasó el tope interno de horas extra de su centro.')
+            ->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro');
+
+        $ambar = Employee::factory()->create(['tenant_id' => $this->a->id, 'work_center_id' => $this->center->id, 'name' => 'Ámbar Sol']);
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $ambar->id]);
+        $worked($ambar, '2026-11-30 19:00');
+
+        expect(overviewLine($this, 'attendance')['summary'])->toEndWith('Esta semana 2 personas pasaron el tope interno de horas extra de su centro.');
+    });
 });

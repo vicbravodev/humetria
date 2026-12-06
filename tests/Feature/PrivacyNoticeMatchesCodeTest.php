@@ -162,6 +162,7 @@ it('says what the workers\' app keeps on the phone and what a push says', functi
         ->and($text)->not->toContain('aviso en Humetría')
         ->toContain('Recursos Humanos revisó una de sus marcas')->and($worker)->toContain('Recursos Humanos revisó una de sus marcas')
         ->toContain('Respondieron su solicitud de corrección')->and($worker)->toContain('Respondieron su solicitud de corrección')
+        ->and($text)->toContain('Recursos Humanos revisó sus horas extra')->and($worker)->toContain('Recursos Humanos revisó sus horas extra')
         ->and($text)->toContain('Tiene una encuesta pendiente')->and($worker)->toContain('Tiene una encuesta pendiente')
         ->and($text)->toContain('con el título «Encuestas»')->and($worker)->toContain("title: 'Encuestas'")
         ->and($text)->not->toContain('de cuál de dos tipos')

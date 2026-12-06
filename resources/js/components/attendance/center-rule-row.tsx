@@ -7,14 +7,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    RULE_TITLES,
-    ruleChoiceOf,
-    ruleChoices,
-    ruleState,
-} from '@/lib/attendance/center-rules';
-import type { RuleChoice, RuleContext } from '@/lib/attendance/center-rules';
-import type { CenterRule } from '@/types';
+import type { RuleReading } from '@/lib/attendance/center-rules';
 
 const STATE_LABELS = {
     inherited: 'De la empresa',
@@ -22,36 +15,35 @@ const STATE_LABELS = {
     locked: 'Bloqueada',
 } as const;
 
-/** The choices of the menu, each as the value it sends. */
-function isChoice(value: string, rule: CenterRule): value is RuleChoice {
-    return ruleChoices(rule).some((choice) => choice.value === value);
-}
-
 /**
  * One rule of a center (criterio 4.1): where its value comes from and, for whoever manages attendance while it is not
  * locked, a menu with the company's value first and each value of its own.
  */
 export default function CenterRuleRow({
-    rule,
-    context,
+    id,
+    title,
+    reading,
+    choices,
+    choice,
     canManage,
     error,
     onChoose,
 }: {
-    rule: CenterRule;
-    context: RuleContext;
+    id: string;
+    title: string;
+    reading: RuleReading;
+    choices: { value: string; label: string }[];
+    choice: string;
     canManage: boolean;
     error: string | undefined;
-    onChoose: (rule: CenterRule, choice: RuleChoice) => void;
+    onChoose: (choice: string) => void;
 }) {
-    const reading = ruleState(rule, context);
-    const id = `regla-${rule.key}`;
     const editable = canManage && reading.state !== 'locked';
 
     return (
         <SettingOverride
             id={id}
-            label={RULE_TITLES[rule.key]}
+            label={title}
             state={reading.state}
             stateLabel={STATE_LABELS[reading.state]}
             value={reading.value}
@@ -59,12 +51,7 @@ export default function CenterRuleRow({
             control={
                 editable ? (
                     <div className="flex flex-col gap-1.5">
-                        <Select
-                            value={ruleChoiceOf(rule)}
-                            onValueChange={(value) =>
-                                isChoice(value, rule) && onChoose(rule, value)
-                            }
-                        >
+                        <Select value={choice} onValueChange={onChoose}>
                             <SelectTrigger
                                 aria-labelledby={id}
                                 aria-invalid={error !== undefined}
@@ -73,12 +60,12 @@ export default function CenterRuleRow({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                {ruleChoices(rule).map((choice) => (
+                                {choices.map((option) => (
                                     <SelectItem
-                                        key={choice.value}
-                                        value={choice.value}
+                                        key={option.value}
+                                        value={option.value}
                                     >
-                                        {choice.label}
+                                        {option.label}
                                     </SelectItem>
                                 ))}
                             </SelectContent>

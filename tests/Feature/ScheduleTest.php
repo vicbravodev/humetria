@@ -31,6 +31,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'complaints:purge' => '15 3 * * *',
         'attendance:forget-positions' => '35 3 * * *',
         'attendance:dispatch-close-days' => '*/15 * * * *',
+        'attendance:dispatch-overtime-sync' => '0 4 * * *',
         'humetria:reconcile-limits' => '30 3 * * *',
         'billing:expire-usage-reservations' => '*/10 * * * *',
         'billing:measure-storage' => '45 3 * * *',
@@ -83,6 +84,14 @@ it('dispatches the close of each center every 15 minutes in UTC, once and withou
     $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'attendance:dispatch-close-days'));
 
     expect($event->timezone)->toBe('UTC')
+        ->and($event->onOneServer)->toBeTrue()
+        ->and($event->withoutOverlapping)->toBeTrue();
+});
+
+it('queues the sync of the days with overtime at 04:00 display time, once and without overlapping', function (): void {
+    $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains($event->command ?? '', 'attendance:dispatch-overtime-sync'));
+
+    expect($event->timezone)->toBe('America/Mexico_City')
         ->and($event->onOneServer)->toBeTrue()
         ->and($event->withoutOverlapping)->toBeTrue();
 });

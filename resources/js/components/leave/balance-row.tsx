@@ -9,6 +9,7 @@ import BalanceNext from '@/components/leave/balance-next';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
+import { sendLabel } from '@/lib/leave/record';
 import { links } from '@/routes/tenant/vacations/balances';
 import { show } from '@/routes/tenant/vacations/employees';
 import type { LeaveBalanceRow } from '@/types';
@@ -32,21 +33,26 @@ export default function BalanceRow({
 }) {
     const tenantSlug = useTenantSlug();
     const record = show.url({ tenant: tenantSlug, employee: person.id });
+    const send = sendLabel(person);
     const items: RowMenuItem[] = [
         { label: 'Ver expediente', icon: CalendarClock, href: record },
         ...(selectable
             ? [
                   { label: 'Ajustar días', icon: FilePen, href: record },
-                  {
-                      label: 'Enviar constancia',
-                      icon: Mail,
-                      onSelect: () =>
-                          router.post(
-                              links.url(tenantSlug),
-                              { employees: [person.id] },
-                              { preserveScroll: true },
-                          ),
-                  },
+                  ...(send === null
+                      ? []
+                      : [
+                            {
+                                label: send,
+                                icon: Mail,
+                                onSelect: () =>
+                                    router.post(
+                                        links.url(tenantSlug),
+                                        { employees: [person.id] },
+                                        { preserveScroll: true },
+                                    ),
+                            },
+                        ]),
               ]
             : []),
     ];

@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Requests\PersonRequest;
 use App\Modules\Attendance\Models\AgreementAcceptance;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -30,6 +33,7 @@ use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Inertia\Testing\AssertableInertia;
 
@@ -254,6 +258,22 @@ describe('the page', function (): void {
             ->where('week.days.1.lateMinutes', 120));
     });
 
+    it('reads the tolerance of the person\'s base center, also on a visit to a center with none (criterio 4.1)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Centro']);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $offices->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+        personMark($this->ana, MarkType::Start, '2026-11-02 08:15');
+        personMark($this->ana, MarkType::Start, '2026-11-03 08:15', ['visit_center_id' => $offices->id, 'zone_id' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.tolerance', 20)
+            ->where('week.days.0.lateMinutes', 0)
+            ->where('week.days.1.tolerance', 20)
+            ->where('week.days.1.lateMinutes', 0));
+    });
+
     it('places the start agreed of a day started on a visit at the base\'s clock, with the visited center, for la línea del día (criterio 2.6)', function (): void {
         $offices = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
         $twin = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Bodega Centro', 'timezone' => 'America/Mexico_City']);
@@ -376,7 +396,29 @@ describe('the page', function (): void {
         $this->get(personUrl())->assertOk();
     });
 
-    it('costs no more when the person also marks in other centers: their names come with the company\'s centers already read', function (): void {
+    it('costs one query more for each read of the base center\'s rules when the company lets its centers change them (criterio 4.1)', function (): void {
+        anasWeek();
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        // The page's tolerance and «Mi semana»'s, each with the centers' rows.
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES + 2);
+        $this->get(personUrl())->assertOk();
+    });
+
+    it('costs one query more for the decisions of a week with overtime when the base center asks to authorize it (criterio 2.10)', function (): void {
+        anasWeek();
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES + 1);
+        $this->get(personUrl())->assertOk();
+    });
+
+    it('costs no more when the person also marks in other centers:their names come with the company\'s centers already read', function (): void {
         anasWeek();
         AttendancePersonCenter::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id]);
         $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
@@ -397,6 +439,56 @@ describe('the page', function (): void {
 
         $this->expectsDatabaseQueryCount(PERSON_QUERIES);
         $this->get(personUrl())->assertOk();
+    });
+});
+
+describe('the authorization of overtime (criterio 2.10)', function (): void {
+    it('tells on each day with overtime where its authorization stands, the reason only to whoever manages the registro', function (TenantRole $role, ?string $reason): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        // Monday 42 min of overtime, Tuesday with no end, Thursday 3 h decided.
+        anasWeek();
+        personMark($this->ana, MarkType::Start, '2026-11-05 08:00');
+        personMark($this->ana, MarkType::End, '2026-11-05 19:00');
+        OvertimeDecisionFactory::new()->notAuthorized()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2026-11-05', 'minutes' => 180, 'reason' => 'No había pedido de trabajo.',
+        ]);
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.overtimeMinutes', 42)
+            ->where('week.days.0.overtimeApproval', ['status' => 'pending', 'reason' => null])
+            ->where('week.days.1.overtimeApproval', null)
+            ->where('week.days.3.overtimeMinutes', 180)
+            ->where('week.days.3.overtimeApproval', ['status' => 'not_authorized', 'reason' => $reason])
+            ->where('week.days.4.overtimeApproval', null)
+            ->where('canManage', $role !== TenantRole::Viewer));
+    })->with([
+        'RH' => [TenantRole::Hr, 'No había pedido de trabajo.'],
+        'whoever only reads' => [TenantRole::Viewer, null],
+    ]);
+
+    it('lets RH decide a day from the page, which comes back with the day decided', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->from(personUrl())->post(route('tenant.attendance.overtime.decide', 'acme'), [
+            'days' => [['employee_id' => $this->ana->id, 'date' => '2026-11-02', 'minutes' => 42]], 'decision' => 'authorized', 'reason' => 'Cierre de inventario.',
+        ])->assertRedirect(personUrl());
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.overtimeApproval', ['status' => 'authorized', 'reason' => 'Cierre de inventario.']));
+    });
+
+    it('says nothing of authorizing when the person\'s base center does not ask it', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => false]);
+        anasWeek();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.overtimeMinutes', 42)
+            ->where('week.days.0.overtimeApproval', null));
     });
 });
 
@@ -429,6 +521,38 @@ describe('the last eight weeks', function (): void {
             ->where('weeks.7.start', '2026-09-14')
             ->where('weeks.7.ordinaryMinutes', 0));
     });
+
+    it('says of each week the internal cap it went past, read today also in past weeks, the exact cap not passed (criterio 2.3)', function (): void {
+        // 52 min of overtime the week of 2 November, 2 h the one before.
+        anasWeek();
+        personMark($this->ana, MarkType::Start, '2026-10-27 08:00');
+        personMark($this->ana, MarkType::End, '2026-10-27 18:00');
+        $policy = AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('weeks.0.overInternalCap', null)
+            ->where('weeks.1.overInternalCap', 1)
+            ->where('weeks.2.overInternalCap', null));
+        $policy->update(['internal_overtime_cap_hours' => 2]);
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.1.overInternalCap', null));
+        $policy->update(['internal_overtime_cap_hours' => null]);
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.1.overInternalCap', null));
+    });
+
+    it('reads the internal cap of the person\'s base center, also when it has none over the company\'s (criterio 2.3)', function (?int $own, ?int $over): void {
+        personMark($this->ana, MarkType::Start, '2026-10-27 08:00');
+        personMark($this->ana, MarkType::End, '2026-10-27 18:00');
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true, 'internal_overtime_cap_hours' => 3]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field, 'internal_overtime_cap_hours' => $own]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('weeks.1.overInternalCap', $over));
+    })->with([
+        'its own, also in the field' => [1, 1],
+        'none of its own: the company\'s' => [null, null],
+        'no cap' => [0, null],
+    ]);
 
     it('starts at the week the person was hired in, keeping an earlier one with marks', function (string $hiredOn): void {
         $this->ana->update(['hired_on' => $hiredOn]);

@@ -19,6 +19,8 @@ export type AttentionInput = {
     /** Marks made without a connection that nobody reviewed and have flags or are over a week old. */
     offlineNeedsReview: number;
     centersWithoutZones: number;
+    /** The people whose week in view went past the internal cap of their base center (criterio 2.3). */
+    internalCapExceeded: number;
     findings: AttendanceOverviewProps['setup']['findings'];
     /** How many of the steps of the puesta en marcha are done and the days left to the day it is mandatory. */
     setup: { done: number; total: number; daysLeft: number };
@@ -27,8 +29,8 @@ export type AttentionInput = {
 /** A thing that asks for RH: how loud it is, what it says and the way to settle it. */
 export type AttentionItem = {
     key: string;
-    /** `alert` waits for a decision of RH; `warn` is a risk or something missing. */
-    tone: 'alert' | 'warn';
+    /** `alert` waits for a decision of RH; `warn` is a risk or something missing; `info` only tells (the internal cap). */
+    tone: 'alert' | 'warn' | 'info';
     title: string;
     text: string;
     action: string;
@@ -124,6 +126,7 @@ export function attentionItems(
     return [
         ...items.filter((item) => item !== null),
         ...zoneItems(tenantSlug, input),
+        ...capItems(input.internalCapExceeded),
         ...setupItems(tenantSlug, input.setup),
     ];
 }
@@ -166,6 +169,25 @@ function closedItems(
                       href: tab('pending', week.start),
                   },
     };
+}
+
+/**
+ * Who went past the company's own weekly cap of overtime (criterio 2.3): it only tells, never a legal limit, so it comes
+ * after what is at risk or missing. Each row of the list below says whose cap and of how many hours.
+ */
+function capItems(count: number): AttentionItem[] {
+    return count === 0
+        ? []
+        : [
+              {
+                  key: 'internal_cap',
+                  tone: 'info',
+                  title: `${plural(count, 'persona pasó', 'personas pasaron')} tu tope interno de horas extra`,
+                  text: 'Solo te avisa: no bloquea marcas ni cambia los avisos legales ni el pago doble y triple.',
+                  action: 'Ver la semana',
+                  href: '#personas',
+              },
+          ];
 }
 
 /** While the registro is not ready, the last row: how far the puesta en marcha is and the way to it. */

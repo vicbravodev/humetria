@@ -13,6 +13,7 @@ use App\Modules\Attendance\Models\AgreementAcceptance;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CurrentAgreement;
@@ -23,6 +24,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -362,6 +364,22 @@ describe('the week', function (): void {
         $current = atTablet('week', ['ticket' => $previous->json('ticket'), 'which' => 'current'])->assertOk();
         expect($current->json('week.start'))->toBe('2026-11-09')->and($current->json('status'))->toBe('open')
             ->and($current->json('canConfirm'))->toBeFalse()->and($current->json('canDispute'))->toBeFalse();
+    });
+
+    it('says nothing of the authorization of overtime: the tablet does not change (criterio 2.10)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        // Tuesday from 8:00 to 19:00: 3 h of overtime, decided.
+        foreach (['2026-11-03 08:00' => MarkType::Start, '2026-11-03 19:00' => MarkType::End] as $at => $type) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($at, 'America/Mexico_City')->utc()]);
+        }
+        OvertimeDecisionFactory::new()->notAuthorized()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2026-11-03', 'minutes' => 180]);
+
+        $week = atTablet('week', ['ticket' => identified()])->assertOk();
+
+        expect($week->json('days.1.overtimeMinutes'))->toBe(180)
+            ->and(array_filter($week->json('days'), fn (array $day): bool => array_key_exists('overtimeApproval', $day)))->toBe([])
+            ->and($week->getContent())->not->toContain('Cierre de inventario');
     });
 
     it('takes only the week under way or the one before', function (): void {

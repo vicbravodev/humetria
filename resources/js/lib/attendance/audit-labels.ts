@@ -30,6 +30,7 @@ export const ATTENDANCE_AUDIT_LABELS: Record<string, string> = {
     'attendance.schedule_saved': 'Horario de asistencia guardado',
     'attendance.person_centers_saved':
         'Centros donde también marca una persona guardados',
+    'attendance.overtime_decided': 'Horas extra de un día autorizadas o no',
     'attendance.self_approved':
         'Decisión del dueño sobre su propio registro de asistencia',
 };

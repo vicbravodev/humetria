@@ -2,6 +2,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import NumberStepper from '@/components/humetria/number-stepper';
 import SettingRow from '@/components/humetria/setting-row';
 import {
+    latenessFrom,
     type PolicyNumber,
     steppedNumber,
     typedNumber,
@@ -30,8 +31,8 @@ const FIELDS: readonly Field[] = [
         name: 'late_tolerance_minutes',
         label: 'Tolerancia de retardo',
         suffix: 'min',
-        hint: () =>
-            'Solo se muestra: Humetria no descuenta tiempo ni marca faltas.',
+        hint: (draft) =>
+            `Retardo a partir del minuto ${latenessFrom(draft.lateToleranceMinutes)}. Solo se muestra: Humetria no descuenta tiempo ni marca faltas.`,
     },
     {
         key: 'maxAccuracyM',

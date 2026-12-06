@@ -17,6 +17,7 @@ export const none: AttentionInput = {
     lastClosed: null,
     offlineNeedsReview: 0,
     centersWithoutZones: 0,
+    internalCapExceeded: 0,
     findings: [],
     setup: { done: 4, total: 4, daysLeft: 30 },
 };

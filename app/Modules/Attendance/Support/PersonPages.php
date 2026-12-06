@@ -21,7 +21,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 /**
  * What RH's page of one person sends to the browser (board Persona): who they are; one week of their registro, read in the
  * zone of their center as «Mi semana» reads it but with no address of their device, each mark with how it was taken
- * (MarkEvidence), the start agreed for each day and the tolerance; their last weeks, up to eight (PersonWeeks); their requests to
+ * (MarkEvidence), the start agreed for each day, the tolerance of their base center and, when it asks it, where the
+ * authorization of each day with overtime stands (its reason only for whoever manages the registro); their last weeks, up to eight (PersonWeeks), each with the internal
+ * cap of their base center it went past; their requests to
  * correct the record, ten at a time, the newest first, with how many wait; their agreed schedule beside what they did on
  * average; whether they linked a device and accepted the agreement. Never a coordinate: the zone and the meters only for
  * whoever manages the registro, and so what the person and RH wrote (M4). A person who is not of the company is a 404.
@@ -40,11 +42,14 @@ final readonly class PersonPages
         $person = $this->roster->find($employeeId) ?? abort(404);
         $period = WeekPeriod::asked($week, $this->timezones->forCenter($person->workCenterId));
         $schedules = ScheduleTimeline::of([$person->id]);
-        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // The rules of their base center of today, also on a visit and of past weeks (criterio 4.1): the tolerance, the
+        // internal cap of overtime (criterio 2.3), which only RH's page tells, and whether its overtime asks authorization (2.10).
+        $rules = BaseRules::of([$person->id => $person->workCenterId])[$person->id];
+        $tolerance = $schedules->hasStartTimes() ? $rules->late_tolerance_minutes : 0;
         // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
         // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
-        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true, acta: true);
-        $recent = PersonWeeks::of($person->id, $period, $schedules, $person->hiredOn);
+        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true, acta: true, overtimeAsked: $rules->overtime_requires_authorization);
+        $recent = PersonWeeks::of($person->id, $period, $schedules, $person->hiredOn, $rules->internal_overtime_cap_hours);
         $agreed = $schedules->on($person->id, $period->end());
         $acceptance = $this->agreements->acceptance($person->id);
         // The actas shown, read at once and only when there is one (spec «Firma por documento» §7): never their stroke nor text.

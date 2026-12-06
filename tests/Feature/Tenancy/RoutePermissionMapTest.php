@@ -135,6 +135,7 @@ it('asks each route for the permission its line of the map decides', function (s
     ['tenant.attendance.policy.show', 'view-attendance'],
     ['tenant.attendance.schedules.index', 'view-attendance'],
     ['tenant.attendance.people.show', 'view-attendance'],
+    ['tenant.attendance.overtime.index', 'view-attendance'],
     ['tenant.attendance.centers.mode', 'manage-attendance'],
     ['tenant.vacations.index', 'view-vacations'],
     ['tenant.vacations.calendar', 'view-vacations'],
