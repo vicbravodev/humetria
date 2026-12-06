@@ -262,6 +262,16 @@ it('prints the title of the document once, and keeps the stroke, its data and th
         ->and($page)->toMatch('/<section class="acta-proof">\s*<div class="acta-stroke">.*<dl class="facts">.*<div class="acta-verify">.*<\/section>/s')
         ->and($html)->toContain('.acta-proof { break-inside: avoid;');
 });
+
+it('keeps the last five signatures the person began, forgetting the oldest first', function (): void {
+    $phone = portalPhone($this->tenant->id, $this->ana->id);
+    $urls = portalSign(asPerson($this->ana->id));
+    $begun = array_map(fn (): mixed => $this->postJson($urls['options'], ['stroke' => PORTAL_STROKE])->assertOk()->json(), range(1, 6));
+
+    $this->postJson($urls['store'], ['pending' => $begun[0]['pending'], 'credential' => $phone->get($begun[0]['options'], $this->ana->id)])->assertNotFound();
+    $this->postJson($urls['store'], ['pending' => $begun[1]['pending'], 'credential' => $phone->get($begun[1]['options'], $this->ana->id)])->assertOk();
+});
+
 /** The fake module with its own page in the person's pages behind a recent proof, as Ley Silla's and «Mi ingreso» are. */
 function behindProofSource(FakeSignableSource $fake): SignableSource
 {
