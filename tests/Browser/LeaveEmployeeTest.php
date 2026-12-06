@@ -249,3 +249,14 @@ it('asks RH to confirm a corrected hire date, says what it does to each period a
         ->assertDontSee('Por confirmar')
         ->assertNoJavaScriptErrors();
 })->with($looks);
+
+it('says when the first statement comes and what is loaded as an opening balance', function (bool $dark, bool $mobile): void {
+    $record = leaveEmployeePanel();
+    LeaveSetting::query()->update(['tracking_since' => '2026-10-01']);
+    $caro = EmployeeFactory::new()->create(['tenant_id' => $record['tenant']->id, 'name' => 'Caro Luz', 'hired_on' => '2024-09-15']);
+
+    visitPage('leave/employee', str_replace($record['ana']->id, $caro->id, $record['url']), $dark, $mobile)
+        ->assertSee('Su primer periodo y su constancia salen el 15 sep 2027.')
+        ->assertSee('se cargan como saldo inicial')
+        ->assertNoJavaScriptErrors();
+})->with($looks);

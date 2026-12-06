@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Notification;
 mutates(BalanceController::class, BalancePages::class);
 
 /** The queries of the list of balances, whatever the number of people on the page (the session and the panel frame included). */
-const LEAVE_BALANCES_QUERIES = 31;
+const LEAVE_BALANCES_QUERIES = 32;
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create(['slug' => 'acme']));
@@ -178,3 +178,15 @@ it('asks the same queries whatever the number of people on the page', function (
     $this->expectsDatabaseQueryCount(LEAVE_BALANCES_QUERIES);
     $this->get(route('tenant.vacations.balances.index', $this->tenant))->assertOk();
 })->with(['a few' => [3], 'a full page' => [25]]);
+
+it('says of each person whether a statement waits for them and whether they already have a key', function (): void {
+    $period = LeaveEntitlement::factory()->withGrant()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'years_of_service' => 1, 'anniversary_on' => '2025-03-15']);
+    LeaveStatement::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'leave_entitlement_id' => $period->id, 'acknowledged_at' => null]);
+    App\Modules\WorkerAccess\Models\WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    App\Modules\WorkerAccess\Models\WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->beto->id, 'revoked_at' => now()]);
+
+    $people = collect(leaveBalancesProps(['tab' => 'all'])['people']['data'])->keyBy('name');
+
+    expect($people['Ana Solís'])->toMatchArray(['statementPending' => true, 'hasKey' => true])
+        ->and($people['Beto Ruiz'])->toMatchArray(['statementPending' => false, 'hasKey' => false]);
+});

@@ -6,8 +6,8 @@ import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { links } from '@/routes/tenant/vacations/balances';
 
 /**
- * Who is ticked and the one thing to do with them: invite each to their portal, where they read and confirm their annual
- * statement in their vacations. It sticks to the bottom of the table only while someone is ticked.
+ * Who is ticked and the one thing to do with them: send each to their portal (their annual statement, or an invitation
+ * with no key yet). It sticks to the bottom of the table only while someone is ticked.
  */
 export default function SendLinksBar({
     chosen,
@@ -36,7 +36,7 @@ export default function SendLinksBar({
                     )
                 }
             >
-                Enviar enlace a su portal
+                Enviar a su portal
             </Button>
         </BulkBar>
     );

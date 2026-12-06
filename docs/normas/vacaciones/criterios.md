@@ -208,6 +208,10 @@ y de acuerdo con ella el período de vacaciones que les corresponda y la fecha e
 hoja imprimible. Los saldos iniciales cargados por archivo no generan constancia: son de periodos anteriores al uso de
 la herramienta.
 
+**Cómo se avisa.** «Enviar constancia» avisa a quien ya tiene llave que su constancia está lista (correo y, con el template
+aprobado, WhatsApp), sin crear ningún enlace de acceso; a quien no tiene llave le manda la invitación al portal; a quien
+tiene llave y nada por confirmar no le manda nada. El expediente de quien aún no tiene periodo dice cuándo sale el primero.
+
 ### C-11. Prescripción a los 18 meses del aniversario: se marca, nunca se borra · Ley + Nuestro
 
 **Qué hacemos.** Cada periodo guarda una fecha: el aniversario más 18 meses. Pasada esa fecha, lo que quede de saldo se
@@ -431,6 +435,9 @@ están cubiertos.
 - **2026-11-30 · C-07 y C-21.** Reingreso: tras una baja liquidada no se otorgan los aniversarios del tiempo fuera, y quien
   vuelve con fecha de ingreso nueva empieza otra relación desde su año 1 (antes ese año chocaba con el de la relación
   anterior y no se otorgaba). Decisión del dueño (auditoría VAC-M2).
+
+- **2026-12-05 · C-10.** Antes «Enviar constancia» mandaba siempre una invitación de acceso, incluso sin constancia o con
+  llave ya creada. Ahora avisa de la constancia o invita, según el caso. Decisión del dueño.
 
 - **2026-11-30 · C-17.** Los días adelantados cuentan como usados al aprobar: antes, al llegar el periodo nuevo, una
   solicitud que solo cabía en él se aprobaba sin pasar por la política ni dejar quién la autorizó (auditoría VAC-M1).
