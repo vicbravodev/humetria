@@ -352,3 +352,14 @@ it('prints the acta of the risks to the person only behind a recent proof, and s
     $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertRedirect(route('worker.proof.show', 'acme'));
     $this->get($show)->assertRedirect(route('worker.proof.show', 'acme'));
 });
+
+it('keeps no acta for an account, nor for a person with no signed assessment', function (): void {
+    $assessment = risksAssessed($this->ana);
+    $document = resolve(RisksSignableSource::class)->find('seating.risks', $assessment->id, Signer::person($this->ana->id));
+    $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+
+    expect($document)->not->toBeNull()
+        ->and(resolve(RisksSignableSource::class)->signed($document, Signer::account($this->hr->id), '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'))->toBeFalse()
+        ->and(resolve(RisksSignableSource::class)->signed($document, Signer::person($beto->id), '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'))->toBeFalse()
+        ->and(RiskAcknowledgment::query()->count())->toBe(0);
+});

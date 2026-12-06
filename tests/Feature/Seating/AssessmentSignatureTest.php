@@ -207,3 +207,18 @@ it('counts only the drafts that can be signed now, never one still missing a dat
 
     expect(assessmentSource()->pendingCount())->toBe(1);
 });
+
+it('keeps no acta for a person, nor of an assessment gone or no longer complete in between', function (): void {
+    $document = assessmentSource()->find('seating.assessment', $this->draft->id, Signer::account($this->cora->id));
+    $acta = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b';
+
+    expect($document)->not->toBeNull()
+        ->and(assessmentSource()->signed($document, Signer::person($this->ana->id), $acta))->toBeFalse();
+
+    $this->draft->forceFill(['other_aspects' => null])->save();
+    expect(assessmentSource()->signed($document, Signer::account($this->cora->id), $acta))->toBeFalse()
+        ->and($this->draft->refresh()->signature_id)->toBeNull();
+
+    $this->draft->delete();
+    expect(assessmentSource()->signed($document, Signer::account($this->cora->id), $acta))->toBeFalse();
+});
