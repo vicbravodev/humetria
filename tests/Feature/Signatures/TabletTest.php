@@ -165,6 +165,15 @@ describe('identifying', function (): void {
             ->toBe([['kind' => FakeSignableSource::KIND, 'reference' => 'policy-1', 'title' => 'Política de prevención', 'label' => 'Documento firmado']]);
     });
 
+    it('lists the documents of a module tagged after something that is not a source, skipping only that', function (): void {
+        app()->instance(FakeSignableSource::class, new stdClass);
+        app()->instance('signatures.later-source', $this->source);
+        app()->tag(['signatures.later-source'], SignableSource::TAG);
+
+        expect(atSigningTablet('identify', ['badge' => SIGN_TABLET_BADGE, 'pin' => SIGN_TABLET_PIN])->assertOk()->json('documents'))
+            ->toBe([['kind' => FakeSignableSource::KIND, 'reference' => 'policy-1', 'title' => 'Política de prevención', 'label' => 'Documento firmado']]);
+    });
+
     it('a person whose profile is still incomplete is recognized, and one whose roster never gave a name is not', function (): void {
         $this->ana->update(['area_id' => null, 'job_title' => null, 'gender' => null, 'work_center_id' => null]);
 
