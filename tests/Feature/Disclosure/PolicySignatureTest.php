@@ -365,3 +365,10 @@ it('keeps no acta for someone the request is not of, nor once the policy was ack
     expect($source->signed($document, Signer::person($this->ana->id), '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'))->toBeFalse()
         ->and($ack->refresh()->signature_id)->toBeNull();
 });
+
+it('counts nothing the company waits for while it does not have the module', function (): void {
+    policyToSign($this->ana);
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['seating'], CarbonImmutable::now(config('app.display_timezone')));
+
+    expect(resolve(PolicySignableSource::class)->pendingCount())->toBe(0);
+});
