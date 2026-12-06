@@ -26,6 +26,8 @@ const saved: AttendancePolicy = {
     trustedMayUseBrowser: true,
     retentionMonths: 12,
     lateToleranceMinutes: 10,
+    overtimeRequiresAuthorization: false,
+    internalOvertimeCapHours: null,
 };
 
 describe('markCases', () => {
@@ -176,11 +178,20 @@ describe('policyChanges', () => {
                 trustedMayUseBrowser: false,
                 retentionMonths: 24,
                 lateToleranceMinutes: 10,
+                overtimeRequiresAuthorization: false,
+                internalOvertimeCapHours: null,
             }),
         ).toBe(6);
         expect(
             policyChanges(saved, { ...saved, lateToleranceMinutes: 0 }),
         ).toBe(1);
+        expect(
+            policyChanges(saved, {
+                ...saved,
+                overtimeRequiresAuthorization: true,
+                internalOvertimeCapHours: 6,
+            }),
+        ).toBe(2);
     });
 });
 

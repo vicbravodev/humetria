@@ -10,8 +10,9 @@ import { centers as allowCenters } from '@/routes/tenant/attendance/policy';
 import type { AttendancePolicyProps } from '@/types';
 
 /**
- * «Los centros pueden cambiarla» (criterio 4.1): whether a center may keep its own rule out of zone and of the QR. The owner
- * moves it, saved at once and to the audit trail; everyone else reads it. Off, what the centers kept stays, unapplied.
+ * «Los centros pueden cambiarla» (criterio 4.1): whether a center may keep its own rule out of zone, of the QR, of the
+ * lateness tolerance and of overtime. The owner moves it, saved at once and to the audit trail; everyone else reads it. Off,
+ * what the centers kept stays, unapplied.
  */
 export default function PolicyCenterRules({
     centerRules,
@@ -40,7 +41,7 @@ export default function PolicyCenterRules({
                     {centerRules.allowed ? 'Encendido' : 'Apagado'}
                 </Badge>
             }
-            description="Deja que cada centro tenga su propia regla de fuera de zona y de QR (al entrar y salir, y en la comida). La conservación, la tolerancia y el personal de confianza siguen siendo de la empresa."
+            description="Deja que cada centro tenga su propia regla de fuera de zona, de QR, de tolerancia y de horas extra. La conservación, la precisión y el personal de confianza siguen siendo de la empresa."
             action={
                 centerRules.canChange ? (
                     <Switch

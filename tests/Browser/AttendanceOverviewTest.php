@@ -66,6 +66,24 @@ it('shows RH the week by state and its people', function (bool $dark, bool $mobi
     'dark, phone' => [true, true],
 ]);
 
+it('tells RH who went past the internal cap, apart from the legal warnings and only to tell (criterio 2.3)', function (bool $dark, bool $mobile): void {
+    $url = overviewPanel();
+    // Carla's 5 h of overtime go past a cap of 4.
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->where('slug', 'acme')->value('id'), 'internal_overtime_cap_hours' => 4]);
+
+    visitPage('attendance/index', "{$url}/attendance?week=".lastWeek(), $dark, $mobile)
+        ->assertSee('1 persona pasó tu tope interno de horas extra')
+        ->assertSee('Solo te avisa')
+        ->assertSee('Pasó tu tope de 4 h')
+        ->assertSee('Un día de más de 12 h')
+        ->assertScript(overviewRowHas('Carla Ruiz', 'Pasó tu tope de 4 h'), true)
+        ->assertScript(overviewRowHas('Ana López', 'Pasó tu tope'), false);
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+]);
+
 it('asks RH to verify the marks made without a connection that have flags, with a number and the way to them', function (bool $dark, bool $mobile): void {
     $url = overviewPanel();
     $ana = Employee::query()->where('name', 'Ana López')->sole();

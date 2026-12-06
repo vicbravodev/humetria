@@ -8,11 +8,13 @@ use App\Contracts\PendingWork;
 use App\Modules\Attendance\Contracts\AttendanceActivity;
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Contracts\AttendanceUsage;
+use App\Modules\Attendance\Contracts\OvertimeAuthorization;
 use App\Modules\Attendance\Contracts\PlaceSearch;
 use App\Modules\Attendance\Events\CorrectionResolved;
 use App\Modules\Attendance\Events\DayClosed;
 use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Events\OfflineMarkAccepted;
+use App\Modules\Attendance\Events\OvertimeNotAuthorized;
 use App\Modules\Attendance\Events\WeekDisputed;
 use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Listeners\AlertDispute;
@@ -21,13 +23,18 @@ use App\Modules\Attendance\Listeners\DropBaseFromVisits;
 use App\Modules\Attendance\Listeners\ReopenOnAbsence;
 use App\Modules\Attendance\Listeners\ReopenOnCorrection;
 use App\Modules\Attendance\Listeners\ReopenOnOfflineMark;
+use App\Modules\Attendance\Listeners\SyncOnCorrection;
+use App\Modules\Attendance\Listeners\SyncOnMove;
+use App\Modules\Attendance\Listeners\SyncOnOfflineMark;
 use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
+use App\Modules\Attendance\Listeners\TellOvertimeAnswer;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
 use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Attendance\Support\CompanyAttendanceActivity;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
 use App\Modules\Attendance\Support\CompanyAttendanceUsage;
 use App\Modules\Attendance\Support\NominatimPlaceSearch;
+use App\Modules\Attendance\Support\OvertimeRules;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\PunchWorkerSection;
 use App\Modules\Leave\Events\AbsenceChanged;
@@ -52,6 +59,7 @@ final class AttendanceServiceProvider extends ServiceProvider
         $this->app->bind(AttendanceStanding::class, CompanyAttendanceStanding::class);
         $this->app->bind(AttendanceActivity::class, CompanyAttendanceActivity::class);
         $this->app->bind(AttendanceUsage::class, CompanyAttendanceUsage::class);
+        $this->app->bind(OvertimeAuthorization::class, OvertimeRules::class);
         $this->app->bind(PlaceSearch::class, NominatimPlaceSearch::class);
         $this->app->bind(WorkerDays::class, PunchWorkerDay::class);
         // «Marcar» in the person's start.
@@ -62,12 +70,16 @@ final class AttendanceServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(MarkCorrected::class, ReopenOnCorrection::class);
+        Event::listen(MarkCorrected::class, SyncOnCorrection::class);
         Event::listen(OfflineMarkAccepted::class, ReopenOnOfflineMark::class);
+        Event::listen(OfflineMarkAccepted::class, SyncOnOfflineMark::class);
         Event::listen(WeekDisputed::class, AlertDispute::class);
         Event::listen(AbsenceChanged::class, ReopenOnAbsence::class);
         Event::listen(CorrectionResolved::class, TellCorrectionAnswer::class);
+        Event::listen(OvertimeNotAuthorized::class, TellOvertimeAnswer::class);
         Event::listen(DayClosed::class, WarnMissingExit::class);
         Event::listen(EmployeeMoved::class, DropBaseFromVisits::class);
+        Event::listen(EmployeeMoved::class, SyncOnMove::class);
         Event::listen(BadgeLocked::class, AuditBadgeLock::class);
 
         // A screen asks for a code about twice a minute: per address, so a center with several screens behind one router fits,

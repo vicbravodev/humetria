@@ -120,6 +120,12 @@ final readonly class PanelLinks
         return $this->path('tenant.attendance.corrections.index', ['status' => 'offline']);
     }
 
+    /** «Horas extra»: the days with overtime that wait for RH to authorize them or not. */
+    public function attendanceOvertime(): string
+    {
+        return $this->path('tenant.attendance.overtime.index');
+    }
+
     public function orgChart(): string
     {
         return $this->path('tenant.org-chart.index');

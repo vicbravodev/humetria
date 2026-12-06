@@ -13,6 +13,7 @@ import type { AttendancePolicyProps } from '@/types';
 /** The company's policy of the registro (pantalla Ajustes: one setting per row, its icon, what it does, the save at the end). */
 export default function AttendancePolicyPage({
     policy,
+    legalOvertimeCapHours,
     saved,
     canManage,
     fieldCenters,
@@ -54,6 +55,7 @@ export default function AttendancePolicyPage({
                 <PolicyForm
                     key={JSON.stringify(policy)}
                     policy={policy}
+                    legalCapHours={legalOvertimeCapHours}
                     canManage={canManage}
                 >
                     <PolicyCenterRules centerRules={centerRules} />

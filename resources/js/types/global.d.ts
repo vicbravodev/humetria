@@ -54,6 +54,8 @@ declare module '@inertiajs/core' {
             inCourse: InCourse | null;
             /** How many things wait for the person in Pendientes: only inside a company (absent elsewhere, so Node's SSR contract keeps its keys), and loaded after the page (absent until it arrives: read it with usePendingCount); null when no tool sends them anything. */
             pending?: PendingCount | null;
+            /** Whether Asistencia offers «Horas extra» (somebody asks to authorize overtime): loaded with `pending`, absent until it arrives (read it with useNavTenant). */
+            attendance_overtime?: boolean;
             /** The owner's guided tour of the company; null for anyone else, outside a company, once finished or when switched off. */
             firstSteps: FirstSteps | null;
             /** The guide of the demo session the superadmin presents; null for anyone else, outside the demo or without a session. */

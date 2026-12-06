@@ -85,6 +85,7 @@ describe('a notice that arrives (201)', function (): void {
     })->with([
         'a mark reviewed' => [PushKind::MarkReviewed, '{"kind":"mark_reviewed"}'],
         'a correction answered' => [PushKind::CorrectionResolved, '{"kind":"correction_resolved"}'],
+        'overtime reviewed' => [PushKind::OvertimeReviewed, '{"kind":"overtime_reviewed"}'],
     ]);
 
     it('notes when it arrived and logs it with the id of the subscription only', function (): void {

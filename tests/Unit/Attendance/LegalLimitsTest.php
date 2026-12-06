@@ -30,6 +30,16 @@ it('gives the weekly overtime cap of each year of the reform', function (int $ye
     [2030, 720],
 ]);
 
+// Criterio 2.3: the most an internal cap may be, in whole hours.
+it('gives the weekly overtime cap of each year in hours', function (int $year, int $hours): void {
+    expect(LegalLimits::weeklyOvertimeCapHours($year))->toBe($hours);
+})->with([
+    [2026, 9],
+    [2028, 10],
+    [2029, 11],
+    [2030, 12],
+]);
+
 it('uses 2026 before the reform and 2030 after it ends', function (): void {
     expect(LegalLimits::weeklyOrdinaryMinutes(2025))->toBe(2880)
         ->and(LegalLimits::weeklyOvertimeCapMinutes(2025))->toBe(540)

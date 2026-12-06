@@ -1,3 +1,4 @@
+import type { OvertimeState } from './attendance-overtime';
 import type { MarkPlace, MarkQr } from './attendance-person';
 import type { Paginated } from './demos';
 
@@ -29,6 +30,8 @@ export type ReportDay = {
     marks?: ReportMark[];
     /** Who reviewed each of the day's marks made without a connection, and when: one per reviewed mark. */
     reviews?: ReportReview[];
+    /** Where its overtime stands when the person's base center asks to authorize it (criterio 2.10): informs, never warns; null otherwise. Never RH's reason. */
+    overtimeApproval?: OvertimeState | null;
 };
 
 /** The review in force of a mark made without a connection: the mark's time, the decision, who made it and when (local). */

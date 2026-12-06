@@ -219,6 +219,10 @@ describe('noticeOf', () => {
             title: 'Registro de jornada',
             body: 'Respondieron su solicitud de corrección',
         });
+        expect(noticeOf({ kind: 'overtime_reviewed' })).toEqual({
+            title: 'Registro de jornada',
+            body: 'Recursos Humanos revisó sus horas extra',
+        });
         expect(noticeOf({ kind: 'survey_pending' })).toEqual({
             title: 'Encuestas',
             body: 'Tiene una encuesta pendiente',

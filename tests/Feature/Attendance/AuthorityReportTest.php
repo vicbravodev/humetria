@@ -6,12 +6,14 @@ use App\Models\User;
 use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\WeekStatus;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -33,6 +35,7 @@ use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -729,6 +732,28 @@ it('keeps the whole week of a person who marks in several centers in the base ce
         ->and(authorityRows($this->office, '2027-01-04', '2027-01-10'))->toBe([]);
 });
 
+it('reads the lateness with the tolerance of each person\'s base center of today, also on a visit and in past weeks (criterio 4.1)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+    // Bob marked at the plant those weeks and works at the office today: the office's tolerance is his.
+    $bob = reportPerson($this->office, 'Bob Díaz');
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id]);
+    AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]);
+    reportDay($this->ana, '2027-01-05 09:15', '2027-01-05 17:15');
+    AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $this->office->id,
+        'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-06 09:15', 'America/Mexico_City')->utc(),
+    ]);
+    reportDay($bob, '2027-01-07 09:05', '2027-01-07 17:05', $this->plant);
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+        fn ($row) => $row->personName->toBe('Ana López')->localDate->toBe('2027-01-05')->lateMinutes->toBe(0),
+        fn ($row) => $row->localDate->toBe('2027-01-06')->lateMinutes->toBe(0),
+        fn ($row) => $row->personName->toBe('Bob Díaz')->lateMinutes->toBe(5),
+    );
+});
+
 it('measures the lateness of a day started on a visit with the visited center\'s clock, and keeps its hours at the base center\'s (criterio 2.6, decisión del dueño 2026-12-02)', function (): void {
     AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]);
     $tijuana = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Oficinas Tijuana', 'timezone' => 'America/Tijuana']);
@@ -1066,5 +1091,109 @@ describe('in the zone of each mark (design of time zones §3.8)', function (): v
         authorityReportCorrection(reportMark($this->ana, MarkType::Start, '2027-01-05 09:00'), null, 'Marcó por error.');
 
         expect(authorityRows($this->plant, '2027-01-04', '2027-01-10')[0]->timezone)->toBe('');
+    });
+});
+
+describe('the authorization of overtime (criterio 2.10)', function (): void {
+    /** RH's decision on the overtime of a day of `$person`, with a reason the report never tells. */
+    function authorityOvertimeDecision(Employee $person, string $date, int $minutes, bool $authorized = true): void
+    {
+        $decision = OvertimeDecisionFactory::new()->state(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'date' => $date, 'minutes' => $minutes, 'reason' => 'Motivo reservado de RH']);
+        ($authorized ? $decision : $decision->notAuthorized())->create();
+    }
+
+    /** Monday to Thursday of 9 h, an hour of overtime each, and a Friday of 8 h with none. */
+    function authorityOvertimeWeek(Employee $person): void
+    {
+        foreach (['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'] as $date) {
+            reportDay($person, "{$date} 08:00", "{$date} 17:00");
+        }
+        reportDay($person, '2027-01-08 08:00', '2027-01-08 16:00');
+    }
+
+    it('says of each day with overtime whether it is authorized, not authorized or still to authorize, by the last decision on its minutes, and nothing of a day without', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        authorityOvertimeWeek($this->ana);
+        authorityOvertimeDecision($this->ana, '2027-01-04', 60);
+        authorityOvertimeDecision($this->ana, '2027-01-05', 60, authorized: false);
+        // A decision on other minutes than the day's does not apply.
+        authorityOvertimeDecision($this->ana, '2027-01-06', 90);
+        // The last decision rules.
+        authorityOvertimeDecision($this->ana, '2027-01-07', 60, authorized: false);
+        authorityOvertimeDecision($this->ana, '2027-01-07', 60);
+
+        expect(array_map(fn (AuthorityRow $row): ?string => $row->overtimeApproval, authorityRows($this->plant, '2027-01-04', '2027-01-10')))
+            ->toBe(['authorized', 'not_authorized', 'pending', 'authorized', null]);
+    });
+
+    it('says nothing of a day with no end nor of a rest day worked: they have no overtime to decide', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        reportMark($this->ana, MarkType::Start, '2027-01-04 08:00');
+        reportDay($this->ana, '2027-01-09 08:00', '2027-01-09 18:00');
+
+        expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+            fn ($row) => $row->localDate->toBe('2027-01-04')->overtimeApproval->toBeNull(),
+            fn ($row) => $row->localDate->toBe('2027-01-09')->restDayMinutes->toBe(600)->overtimeApproval->toBeNull(),
+        );
+    });
+
+    it('leaves every row as it was when the authorization is not asked: the hours are the same either way', function (): void {
+        authorityOvertimeWeek($this->ana);
+        authorityOvertimeDecision($this->ana, '2027-01-05', 60, authorized: false);
+        $without = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        $with = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+        $rest = fn (AuthorityRow $row): array => array_diff_key(get_object_vars($row), ['overtimeApproval' => true]);
+
+        expect(array_map(fn (AuthorityRow $row): ?string => $row->overtimeApproval, $without))->toBe([null, null, null, null, null])
+            ->and(array_map($rest, $with))->toEqual(array_map($rest, $without))
+            ->and(array_map(fn (AuthorityRow $row): ?string => $row->overtimeApproval, $with))->toBe(['pending', 'not_authorized', 'pending', 'pending', null]);
+    });
+
+    it('asks it of whoever\'s base center asks it today, not of the center they marked at (criterio 4.1)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => true]);
+        // Bob marked at the plant and works at the office today, which does not ask it.
+        $bob = reportPerson($this->office, 'Bob Díaz');
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bob->id]);
+        reportDay($this->ana, '2027-01-05 08:00', '2027-01-05 17:00');
+        reportDay($bob, '2027-01-05 08:00', '2027-01-05 17:00', $this->plant);
+
+        expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
+            fn ($row) => $row->personName->toBe('Ana López')->overtimeApproval->toBe('pending'),
+            fn ($row) => $row->personName->toBe('Bob Díaz')->overtimeApproval->toBeNull(),
+        );
+    });
+
+    it('uses the base center\'s rules the chunk already read for the lateness, when the schedule has start times', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+        authorityOvertimeWeek($this->ana);
+        authorityOvertimeDecision($this->ana, '2027-01-04', 60);
+
+        expect(array_map(fn (AuthorityRow $row): ?string => $row->overtimeApproval, authorityRows($this->plant, '2027-01-04', '2027-01-10')))
+            ->toBe(['authorized', 'pending', 'pending', 'pending', null]);
+    });
+
+    it('reads where the days stand in the same queries per chunk, however many people have overtime', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        authorityOvertimeWeek($this->ana);
+        authorityOvertimeDecision($this->ana, '2027-01-05', 60);
+        $queries = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            authorityRows($this->plant, '2027-01-04', '2027-01-10');
+
+            return count(DB::getQueryLog());
+        };
+        $queries(); // The first read also learns the zone of the center.
+        $one = $queries();
+        foreach (EmployeeFactory::new()->count(4)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]) as $person) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id]);
+            authorityOvertimeWeek($person);
+            authorityOvertimeDecision($person, '2027-01-04', 60, authorized: false);
+        }
+
+        expect($queries())->toBe($one);
     });
 });

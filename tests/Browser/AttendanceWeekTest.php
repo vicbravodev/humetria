@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
@@ -17,6 +18,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Notification;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -136,6 +138,24 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
         ->assertNoJavaScriptErrors(), 1);
 
     expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Confirmed);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('tells Ana on each day with overtime whether it was authorized and RH\'s reason, opened by itself (criterio 2.10)', function (bool $dark): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+    $monday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->toDateString();
+    OvertimeDecisionFactory::new()->notAuthorized()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => $monday, 'minutes' => 60,
+        'reason' => 'No había pedido de trabajo después de las 18:00.', 'decided_by' => memberOf($this->tenant, TenantRole::Hr)->id,
+    ]);
+
+    // Monday's hour over was not authorized; Tuesday's six wait.
+    accessible(anaSeesHerWeek($dark)
+        ->assertSee('Extra no autorizado')
+        ->assertSee('Motivo: No había pedido de trabajo después de las 18:00.')
+        ->assertSee('Extra por autorizar')
+        ->assertDontSee('Extra autorizado')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1);
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('shows Ana a day of approved vacations as vacations, not as a day without marks', function (bool $dark): void {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { activeChild } from '@/lib/app-navigation';
 import { timeNavItems } from '@/lib/area-navigation';
+import { heldOvertime } from '@/lib/attendance-navigation';
 import { toUrl } from '@/lib/utils';
 import { can } from '../support/tenant-can';
 
@@ -105,5 +106,72 @@ describe('the registro de jornada in the sidebar', () => {
                 (item) => item.title,
             ),
         ).not.toContain('Asistencia');
+    });
+});
+
+describe('«Horas extra» in the sidebar', () => {
+    it('offers «Horas extra», lit on its page, after Correcciones, only while somebody asks to authorize overtime', () => {
+        const tenant = acme(false, false, 'viewer');
+        const viewer = {
+            ...tenant,
+            can: { ...tenant.can, view_attendance: true },
+        };
+        const titles = (overtime?: boolean) =>
+            (
+                timeNavItems({
+                    ...viewer,
+                    ...(overtime === undefined ? {} : { overtime }),
+                }).find((item) => item.title === 'Asistencia')?.children ?? []
+            ).map((item) => item.title);
+        const children =
+            timeNavItems({ ...viewer, overtime: true }).find(
+                (item) => item.title === 'Asistencia',
+            )?.children ?? [];
+
+        expect(titles(true)).toEqual([
+            'Resumen',
+            'Centros y zonas',
+            'Correcciones',
+            'Horas extra',
+            'Horarios',
+            'Ajustes',
+        ]);
+        expect(titles(false)).not.toContain('Horas extra');
+        expect(titles()).not.toContain('Horas extra');
+        expect(
+            activeChild(children, '/admin/acme/attendance/overtime')?.title,
+        ).toBe('Horas extra');
+    });
+
+    it('keeps whether it offers «Horas extra» between visits, for the same person in the same company, until the new answer arrives', () => {
+        const ana = { user: 1, tenant: 'acme' };
+
+        expect(heldOvertime(true, ana, null)).toEqual({
+            ...ana,
+            offered: true,
+        });
+        expect(heldOvertime(undefined, ana, { ...ana, offered: true })).toEqual(
+            { ...ana, offered: true },
+        );
+        expect(heldOvertime(false, ana, { ...ana, offered: true })).toEqual({
+            ...ana,
+            offered: false,
+        });
+        expect(heldOvertime(undefined, ana, null)).toBeNull();
+        expect(
+            heldOvertime(
+                undefined,
+                { user: 2, tenant: 'acme' },
+                { ...ana, offered: true },
+            ),
+        ).toBeNull();
+        expect(
+            heldOvertime(
+                undefined,
+                { user: 1, tenant: 'beta' },
+                { ...ana, offered: true },
+            ),
+        ).toBeNull();
+        expect(heldOvertime(true, null, { ...ana, offered: true })).toBeNull();
     });
 });

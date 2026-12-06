@@ -1,5 +1,6 @@
 import type { RibbonDay } from '@/lib/attendance/week-ribbon';
 import { duration } from '@/lib/attendance/week-text';
+import type { OverviewPerson } from '@/types';
 
 export type OverviewFilters = {
     q: string;
@@ -132,6 +133,37 @@ export function weekNotes(person: {
     }
 
     return person.atRisk ? ['Cerca del tope de horas extra'] : [];
+}
+
+/**
+ * «Pasó tu tope de 6 h»: the internal weekly cap of the person's base center their week went past (criterio 2.3); null under
+ * it or with none. Not a legal limit: it is said apart from them, in a quieter tone.
+ */
+export function internalCapNote(hours: number | null): string | null {
+    return hours === null ? null : `Pasó tu tope de ${hours} h`;
+}
+
+/** Whether a person's week has nothing to tell RH: no notice, no internal cap passed, no day away, no dispute. */
+export function quietWeek(
+    person: Pick<
+        OverviewPerson,
+        | 'flags'
+        | 'atRisk'
+        | 'hasSchedule'
+        | 'scheduleStartsOn'
+        | 'absentDays'
+        | 'dispute'
+        | 'overInternalCap'
+    >,
+): boolean {
+    return (
+        person.hasSchedule &&
+        person.scheduleStartsOn === null &&
+        weekNotes(person).length === 0 &&
+        person.overInternalCap === null &&
+        person.absentDays.length === 0 &&
+        person.dispute === null
+    );
 }
 
 /** A person's week for the ribbon, with the days they were away marked. */

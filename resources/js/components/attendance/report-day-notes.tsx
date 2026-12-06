@@ -1,6 +1,7 @@
 import { Clock, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { lateLabel } from '@/lib/attendance/late';
+import { approvalBadge } from '@/lib/attendance/overtime-approval';
 import { reviewText } from '@/lib/attendance/report';
 import { isWarning } from '@/lib/attendance/report-person';
 import { absenceLabel } from '@/lib/attendance/week-text';
@@ -8,18 +9,18 @@ import type { ReportDay } from '@/types';
 
 /**
  * What a day says besides its hours, in one line under it and only when there is something: away or late, its corrections,
- * what an inspector should notice and who reviewed its marks made without a connection.
+ * what an inspector should notice, where its overtime stands (criterio 2.10) and who reviewed its marks made without a connection.
  */
 export default function ReportDayNotes({ day }: { day: ReportDay }) {
     const reviews = day.reviews ?? [];
     const late = lateLabel(day.lateMinutes);
     const away = absenceLabel(day.absence ?? null);
+    const overtime = day.overtimeApproval ?? null;
     const count =
         day.corrections.length +
         day.flags.length +
         reviews.length +
-        (late === null ? 0 : 1) +
-        (away === null ? 0 : 1);
+        [late, away, overtime].filter((note) => note !== null).length;
 
     if (count === 0) {
         return null;
@@ -58,6 +59,13 @@ export default function ReportDayNotes({ day }: { day: ReportDay }) {
                     {flag}
                 </li>
             ))}
+            {overtime !== null && (
+                <li>
+                    <Badge variant={approvalBadge(overtime).variant}>
+                        {approvalBadge(overtime).label}
+                    </Badge>
+                </li>
+            )}
             {reviews.map((review) => (
                 <li key={reviewText(review)}>{reviewText(review)}</li>
             ))}

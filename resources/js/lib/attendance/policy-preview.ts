@@ -122,6 +122,8 @@ const SETTINGS = [
     'trustedMayUseBrowser',
     'retentionMonths',
     'lateToleranceMinutes',
+    'overtimeRequiresAuthorization',
+    'internalOvertimeCapHours',
 ] as const;
 
 /** How many of the settings differ from the saved ones. */

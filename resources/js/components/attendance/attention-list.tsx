@@ -18,6 +18,7 @@ export default function AttentionList({
     lastClosed,
     offlineNeedsReview,
     centersWithoutZones,
+    internalCapExceeded,
     setup,
 }: Pick<
     AttendanceOverviewProps,
@@ -28,6 +29,7 @@ export default function AttentionList({
     | 'lastClosed'
     | 'offlineNeedsReview'
     | 'centersWithoutZones'
+    | 'internalCapExceeded'
     | 'setup'
 >) {
     const items = attentionItems(useTenantSlug(), {
@@ -39,6 +41,7 @@ export default function AttentionList({
         lastClosed,
         offlineNeedsReview,
         centersWithoutZones,
+        internalCapExceeded,
         findings: setup.findings,
         setup: { ...setupProgress(setup), daysLeft: setup.daysLeft },
     });

@@ -22,3 +22,17 @@ export function steppedNumber(
 export function typedNumber(value: string): number {
     return Number(value.replace(/\D/g, ''));
 }
+
+/** The minute from which a start counts as late: the one after the tolerance (with the exact tolerance there is none). */
+export function latenessFrom(tolerance: number): number {
+    return tolerance + 1;
+}
+
+/** The internal overtime cap after a press of − or +: whole hours from 1 to the legal cap of the year (criterio 2.3). */
+export function steppedCapHours(
+    value: number,
+    direction: 1 | -1,
+    legal: number,
+): number {
+    return Math.min(legal, Math.max(1, value + direction));
+}
