@@ -23,3 +23,12 @@ it('abbreviates a name written all in lowercase, without its particles, never le
     'particles do not count' => ['víctor de la peña', 'V. P.'],
     'an accented initial' => ['ángel', 'Á.'],
 ]);
+
+it('leaves out every particle of a name written all in lowercase', function (string $name, string $abbreviated): void {
+    expect(AbbreviatedName::of($name))->toBe($abbreviated);
+})->with([
+    'del' => ['maría del río', 'M. R.'],
+    'las' => ['juana de las casas', 'J. C.'],
+    'los' => ['pedro de los santos', 'P. S.'],
+    'y' => ['ana ruiz y gómez', 'A. R. G.'],
+]);
