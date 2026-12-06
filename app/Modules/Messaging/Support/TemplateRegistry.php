@@ -155,6 +155,8 @@ final class TemplateRegistry implements TemplateCatalog
             $notice('leave_days_expiring_v1', 'Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', 'Ver mis vacaciones', NoticeTopic::Leave),
             // Reglas de horas extra: submitted to Meta on 2026-12-05.
             $notice('attendance_overtime_v1', '{{empresa}} revisó horas extra de su registro de asistencia. Puede ver la respuesta en su portal.', 'Ver mi semana', NoticeTopic::Attendance),
+            // The statement of art. 81 RH sends to whoever already has a key (Leave, criterio C-10). Submitted on 2026-12-05.
+            $notice('leave_statement_ready_v1', 'Su constancia de vacaciones en {{empresa}} está lista. Puede revisarla y confirmar de recibida en su portal.', 'Ver mi constancia', NoticeTopic::Leave),
         ];
     }
 

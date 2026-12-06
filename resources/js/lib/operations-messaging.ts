@@ -37,6 +37,7 @@ const TEMPLATES: Record<string, string> = {
     attendance_overtime: 'Horas extra revisadas',
     leave_days_granted: 'Días de vacaciones ganados',
     leave_days_expiring: 'Días de vacaciones por vencer',
+    leave_statement_ready: 'Constancia de vacaciones lista',
     worker_invite: 'Invitación al portal',
     access_link: 'Enlace para entrar al portal',
     key_registered: 'Llave de acceso nueva',
