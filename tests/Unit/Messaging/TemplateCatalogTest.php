@@ -126,7 +126,7 @@ it('gives every notice of the portal a topic', function (): void {
         fn (TemplateDefinition|AuthenticationTemplate $template): bool => $template instanceof TemplateDefinition && $template->topic !== null,
     );
 
-    expect(array_keys($withTopic))->toHaveCount(40);
+    expect(array_keys($withTopic))->toHaveCount(41);
 
     foreach (array_keys($withTopic) as $key) {
         expect($catalog->notice($key)->topic)->toBeInstanceOf(NoticeTopic::class);

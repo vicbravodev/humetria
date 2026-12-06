@@ -218,7 +218,7 @@ function portalNotices(): array
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(61);
+        ->and(count((new TemplateRegistry)->all()))->toBe(62);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
