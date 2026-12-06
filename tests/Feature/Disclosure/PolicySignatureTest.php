@@ -350,3 +350,18 @@ it('prints the acta of a policy to RH and the owner, for any center, as the modu
     expect(resolve(PolicySignableSource::class)->mayPrint('telework.certificate', $ack->id, $this->hr->id))->toBeFalse()
         ->and(resolve(PolicySignableSource::class)->mayPrint('disclosure.policy', strtoupper($ack->id), $this->hr->id))->toBeFalse();
 });
+
+it('keeps no acta for someone the request is not of, nor once the policy was acknowledged in between', function (): void {
+    $source = resolve(PolicySignableSource::class);
+    $ack = policyToSign($this->ana);
+    $document = $source->find('disclosure.policy', $ack->id, Signer::person($this->ana->id));
+    $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+    expect($document)->not->toBeNull()
+        ->and($source->signed($document, Signer::person($beto->id), '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'))->toBeFalse();
+
+    resolve(Acknowledge::class)->handle($this->ana->id, $ack->document_id);
+
+    expect($source->signed($document, Signer::person($this->ana->id), '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'))->toBeFalse()
+        ->and($ack->refresh()->signature_id)->toBeNull();
+});
