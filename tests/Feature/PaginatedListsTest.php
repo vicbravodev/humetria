@@ -124,6 +124,7 @@ it('sends each list of records as a paginator', function (string $component, Clo
 
         return route('tenant.attendance.center', [$tenant, $plant->id]);
     }, ['zones', 'kiosks']],
+    'time clock overtime: the days to authorize' => ['attendance/overtime', fn () => route('tenant.attendance.overtime.index', listsCompany()[0]), ['days']],
     'time clock schedules: the people with their agreed schedules' => ['attendance/schedules', fn () => route('tenant.attendance.schedules.index', listsCompany()[0]), ['people']],
     'time clock person: their requests to correct the record' => ['attendance/person', function () {
         [$tenant, $plant] = listsCompany();

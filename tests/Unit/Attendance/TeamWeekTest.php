@@ -60,6 +60,19 @@ describe('the weekly cap of overtime', function (): void {
     });
 });
 
+describe('the internal cap (criterio 2.3)', function (): void {
+    it('is passed only by a week whose overtime goes past it, and says its hours: 6:00 with a cap of 6 is not, 6:01 is', function (): void {
+        expect(TeamWeek::overInternalCap(weekWith(360), 6))->toBeNull()
+            ->and(TeamWeek::overInternalCap(weekWith(361), 6))->toBe(6)
+            ->and(TeamWeek::overInternalCap(weekWith(60), 1))->toBeNull()
+            ->and(TeamWeek::overInternalCap(weekWith(61), 1))->toBe(1);
+    });
+
+    it('is never passed without a cap, however much overtime', function (): void {
+        expect(TeamWeek::overInternalCap(weekWith(2000), null))->toBeNull();
+    });
+});
+
 describe('the weeks of several people', function (): void {
     beforeEach(function (): void {
         config(['app.display_timezone' => 'America/Mexico_City']);

@@ -57,6 +57,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'verify an offline mark' => ['post', 'tenant.attendance.offline.verify', ['mark' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'mark an offline mark incorrect' => ['post', 'tenant.attendance.offline.reject', ['mark' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'verify the selected offline marks' => ['post', 'tenant.attendance.offline.verify-many', []],
+    'decide days with overtime' => ['post', 'tenant.attendance.overtime.decide', []],
     'rename a QR screen' => ['patch', 'tenant.attendance.kiosks.update', ['kiosk' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'let the centers change their rules' => ['put', 'tenant.attendance.policy.centers', []],
     'set a center\'s own rules' => ['put', 'tenant.attendance.centers.rules', ['workCenter' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],

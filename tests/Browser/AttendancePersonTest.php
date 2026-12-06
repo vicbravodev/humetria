@@ -72,6 +72,57 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     'dark, phone' => [true, true],
 ]);
 
+it('says of a week that it went past the internal cap of the person\'s center, apart from what is left to resolve (criterio 2.3)', function (bool $dark, bool $mobile): void {
+    $url = personPanel();
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
+    $wednesday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->addDays(2);
+    // Ten hours on Wednesday: 2 h 42 min of overtime in the week, past a cap of 2.
+    foreach ([[MarkType::Start, 7], [MarkType::End, 17]] as [$type, $hour]) {
+        AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => $type, 'marked_at' => $wednesday->setTime($hour, 0)->utc()]);
+    }
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $ana->tenant_id, 'internal_overtime_cap_hours' => 2]);
+
+    // On the week, beside its overtime; and on its line of the last weeks.
+    visitPage('attendance/person', $url, $dark, $mobile)->assertSee('Pasó tu tope de 2 h')
+        ->click('Últimas semanas')->assertSee('Falta 1 salida')->assertSee('Pasó tu tope de 2 h')->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+]);
+
+it('tells on its day where the authorization of its overtime stands, and lets RH decide it there with the queue\'s dialog (criterio 2.10)', function (bool $dark, bool $mobile): void {
+    $url = personPanel();
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->sole()->id, 'overtime_requires_authorization' => true]);
+
+    // Monday from 7:58 to 16:40: 42 min of overtime, waiting.
+    visitPage('attendance/person', $url, $dark, $mobile)
+        ->assertSee('Extra por autorizar')
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->press('No autorizar')
+        ->waitForText('No autorizar el extra')
+        ->assertSee('Abigail Ramos Vargas · lunes')
+        ->fill('#overtime-reason', 'No había pedido de trabajo.')
+        ->press('No autorizar extra')
+        ->waitForText('Extra no autorizado')
+        ->assertSee('Motivo: No había pedido de trabajo.')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('shows whoever only reads where the authorization of a day stands, never a way to decide it', function (): void {
+    $url = personPanel(TenantRole::Viewer);
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->sole()->id, 'overtime_requires_authorization' => true]);
+
+    visitPage('attendance/person', $url)
+        ->assertSee('Extra por autorizar')
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->assertDontSee('No autorizar')
+        ->assertNoJavaScriptErrors();
+});
+
 it('says on its day that a correction waits, with the hours asked, from a phone to a computer', function (int $width): void {
     $page = resizeTo(visitPage('attendance/person', personPanel()), $width, 900)->assertSee('Corrección pendiente');
 

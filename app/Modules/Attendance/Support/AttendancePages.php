@@ -61,7 +61,9 @@ final readonly class AttendancePages
         $panel = PanelScope::of($this->workCenters, $this->roster, $center, $period);
         $names = $panel->names;
         $scope = $center === null ? array_keys($names) : [$center->id];
-        ['answers' => $answers, 'people' => $people, 'summaries' => $summaries, 'worked' => $worked, 'away' => $away, 'states' => $states] = $this->week($period, $panel, $scope);
+        ['answers' => $answers, 'people' => $people, 'summaries' => $summaries, 'worked' => $worked, 'away' => $away, 'states' => $states, 'bases' => $bases] = $this->week($period, $panel, $scope);
+        // The internal cap of each person's base center, today's also of a past week (criterio 2.3): it only warns.
+        $overCap = TeamWeek::overInternalCaps($summaries, $bases);
         $atRisk = array_keys(array_filter($summaries, fn ($summary): bool => TeamWeek::atRisk($summary, LegalLimits::yearOfWeek($period->start()))));
         $zones = AttendanceZone::query()->toBase()->selectRaw('work_center_id, count(*) as total')->groupBy('work_center_id')->pluck('total', 'work_center_id')->all();
         // A center in the field needs no zone.
@@ -122,6 +124,8 @@ final readonly class AttendancePages
                 'absentDays' => array_keys($away[$person->id] ?? []),
                 'active' => $person->active,
                 'dispute' => self::dispute($answers->get($person->id), $manage),
+                // The hours of the internal cap their week went past; null under it or with none.
+                'overInternalCap' => $overCap[$person->id] ?? null,
             ]),
             'hasCenters' => $names !== [],
             'setup' => $this->setup->of($names, $panel->byCenter),
@@ -132,6 +136,8 @@ final readonly class AttendancePages
             ],
             // Of everyone in scope: near the year's weekly cap of overtime, and over it.
             'overtimeCap' => TeamWeek::capCounts($summaries, LegalLimits::yearOfWeek($period->start())),
+            // Of them, whose week went past the internal cap of their base center: a count, never a legal limit.
+            'internalCapExceeded' => count(array_filter($overCap, fn (?int $cap): bool => $cap !== null)),
             // «Hoy», whatever week is shown: today's people of each center of the scope (not the week's), each in its own zone. Counts only.
             'today' => $this->today->of(array_intersect_key($panel->byCenter, array_flip($scope))),
             // Of them, who marked today on a visit at a center enabled for them (criterio 4.2): a count.
@@ -145,14 +151,15 @@ final readonly class AttendancePages
      * each one stands. One calculation for the week shown and for the last closed one, so a count and its tab never differ.
      *
      * @param  list<string>  $scope  the centers in view
-     * @return array{answers: Collection<string, WeeklyConfirmation>, people: list<string>, summaries: array<string, WeekSummary>, worked: array<string, list<int>>, away: array<string, array<int, string>>, states: array<string, string>}
+     * @return array{answers: Collection<string, WeeklyConfirmation>, people: list<string>, summaries: array<string, WeekSummary>, worked: array<string, list<int>>, away: array<string, array<int, string>>, states: array<string, string>, bases: array<string, string>}
      */
     private function week(WeekPeriod $period, PanelScope $panel, array $scope): array
     {
         // Every answer of the week in the company: a person who left keeps their disputed week in view until RH resolves it.
         $answers = WeeklyConfirmation::query()->where('week_start', $period->start()->toDateString())
             ->get(['id', 'employee_id', 'status', 'reason', 'resolution_note'])->keyBy('employee_id');
-        $people = [...$panel->people, ...$this->leftWithDispute($answers, $panel->people, $scope)];
+        $left = $this->leftWithDispute($answers, $panel->people, $scope);
+        $people = [...$panel->people, ...array_keys($left)];
         [$summaries, $worked] = TeamWeek::withDays($people, $period);
         // The days each person was away with vacations or a leave: not days they missed. One query.
         $away = AbsentDays::of($this->absences->between($period->start(), $period->end(), $people), $period);
@@ -163,7 +170,7 @@ final readonly class AttendancePages
             $states[$id] = $idle ? self::AWAY : ($answers->get($id)->status->value ?? WeekStatus::Pending->value);
         }
 
-        return ['answers' => $answers, 'people' => $people, 'summaries' => $summaries, 'worked' => $worked, 'away' => $away, 'states' => $states];
+        return ['answers' => $answers, 'people' => $people, 'summaries' => $summaries, 'worked' => $worked, 'away' => $away, 'states' => $states, 'bases' => [...$panel->baseOf, ...$left]];
     }
 
     /**
@@ -186,12 +193,13 @@ final readonly class AttendancePages
     }
 
     /**
-     * The people who left whose week, in these centers, is disputed: one query when there are any, none otherwise.
+     * The people who left whose week, in these centers, is disputed, with the center they had: one query when there are any,
+     * none otherwise.
      *
      * @param  Collection<string, WeeklyConfirmation>  $answers  by employee id
      * @param  list<string>  $active  the people active in scope
      * @param  list<string>  $scope  the centers in view
-     * @return list<string>
+     * @return array<string, string> their center by employee id
      */
     private function leftWithDispute(Collection $answers, array $active, array $scope): array
     {
@@ -201,10 +209,15 @@ final readonly class AttendancePages
             return [];
         }
 
-        return array_values(array_map(
-            fn (RosterEntry $person): string => $person->id,
-            array_filter($this->roster->findMany($disputed), fn (RosterEntry $person): bool => ! $person->active && in_array($person->workCenterId, $scope, true)),
-        ));
+        $left = [];
+
+        foreach ($this->roster->findMany($disputed) as $person) {
+            if (! $person->active && in_array($person->workCenterId, $scope, true)) {
+                $left[$person->id] = $person->workCenterId;
+            }
+        }
+
+        return $left;
     }
 
     /**
@@ -306,6 +319,16 @@ final readonly class AttendancePages
                     ['key' => 'out_of_zone', 'own' => $row?->out_of_zone?->value, 'company' => $company->out_of_zone->value],
                     ['key' => 'require_qr_onsite', 'own' => $row?->require_qr_onsite, 'company' => $company->require_qr_onsite],
                     ['key' => 'require_qr_breaks', 'own' => $row?->require_qr_breaks, 'company' => $company->require_qr_breaks],
+                ],
+            ],
+            // Its tolerance and overtime rules (criterio 4.1), that apply also in the field: a center's cap 0 is none, the
+            // company's null is none; the legal cap of the year is the most a center's may be.
+            'timeRules' => [
+                'legalOvertimeCapHours' => LegalLimits::currentWeeklyOvertimeCapHours($this->timezones),
+                'items' => [
+                    ['key' => 'late_tolerance_minutes', 'own' => $row?->late_tolerance_minutes, 'company' => $company->late_tolerance_minutes],
+                    ['key' => 'overtime_requires_authorization', 'own' => $row?->overtime_requires_authorization, 'company' => $company->overtime_requires_authorization],
+                    ['key' => 'internal_overtime_cap_hours', 'own' => $row?->internal_overtime_cap_hours, 'company' => $company->internal_overtime_cap_hours],
                 ],
             ],
             'canManage' => $manage,

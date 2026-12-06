@@ -1,22 +1,12 @@
-import { Link } from '@inertiajs/react';
+import PersonWeekLineRow from '@/components/attendance/person-week-line-row';
 import StackedTable from '@/components/humetria/stacked-table';
-import WeekRibbon from '@/components/humetria/week-ribbon';
-import { Badge } from '@/components/ui/badge';
 import {
     TableBody,
-    TableCell,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { hoursSplit, weekBadge } from '@/lib/attendance/overview';
-import { lineTodo, lineWarns } from '@/lib/attendance/person-summary';
-import { weekCaption } from '@/lib/attendance/report-week';
 import { dayTitle } from '@/lib/attendance/week-text';
-import { ribbonTips } from '@/lib/attendance/week-ribbon';
-import { cn } from '@/lib/utils';
-import { show } from '@/routes/tenant/attendance/people';
 import type { AttendancePersonProps } from '@/types';
 
 /**
@@ -31,8 +21,6 @@ export default function PersonWeeks({
 }: Pick<AttendancePersonProps, 'weeks' | 'person'> & {
     since: AttendancePersonProps['weeksSince'];
 }) {
-    const tenantSlug = useTenantSlug();
-
     return (
         <div className="flex flex-col gap-3">
             <div className="overflow-hidden card">
@@ -47,67 +35,13 @@ export default function PersonWeeks({
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {weeks.map((line) => {
-                            const hours = hoursSplit(
-                                line.ordinaryMinutes,
-                                line.overtimeMinutes,
-                                line.restDayMinutes,
-                            );
-                            const answer = weekBadge(
-                                line.status,
-                                line.status !== 'open',
-                            );
-                            const todo = lineTodo(line);
-
-                            return (
-                                <TableRow key={line.start}>
-                                    <TableCell className="font-medium whitespace-normal max-xl:w-full">
-                                        <Link
-                                            href={show(
-                                                {
-                                                    tenant: tenantSlug,
-                                                    employee: person.id,
-                                                },
-                                                { query: { week: line.start } },
-                                            )}
-                                            className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                        >
-                                            {weekCaption(line.start, line.end)}
-                                        </Link>
-                                    </TableCell>
-                                    <TableCell>
-                                        <WeekRibbon
-                                            days={line.days}
-                                            labeled
-                                            tips={ribbonTips(line.days)}
-                                        />
-                                    </TableCell>
-                                    <TableCell className="tabular-nums xl:text-right">
-                                        <span className="block font-semibold">
-                                            {hours.total}
-                                        </span>
-                                        <span className="block text-caption text-muted-foreground">
-                                            {hours.extra ?? ''}
-                                        </span>
-                                    </TableCell>
-                                    <TableCell
-                                        className={cn(
-                                            'whitespace-normal',
-                                            lineWarns(line)
-                                                ? 'text-warning-foreground'
-                                                : 'text-muted-foreground',
-                                        )}
-                                    >
-                                        {todo}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge variant={answer.variant}>
-                                            {answer.label}
-                                        </Badge>
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })}
+                        {weeks.map((line) => (
+                            <PersonWeekLineRow
+                                key={line.start}
+                                line={line}
+                                personId={person.id}
+                            />
+                        ))}
                     </TableBody>
                 </StackedTable>
             </div>

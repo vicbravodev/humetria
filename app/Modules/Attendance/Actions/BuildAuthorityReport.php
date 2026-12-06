@@ -16,14 +16,17 @@ use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\SignerType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AgreementStatus;
-use App\Modules\Attendance\Support\CompanyPolicy;
+use App\Modules\Attendance\Support\BaseRules;
 use App\Modules\Attendance\Support\CorrectionHistory;
 use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\HoursCalculator;
 use App\Modules\Attendance\Support\LegalLimits;
 use App\Modules\Attendance\Support\OfflineOrigins;
+use App\Modules\Attendance\Support\OvertimeStates;
+use App\Modules\Attendance\Support\OvertimeWeeks;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Attendance\Support\WorkedDay;
@@ -60,7 +63,9 @@ use LogicException;
  * member of RH reviewed it and when (owner's decision, 2026-11-24): never their note.
  *
  * Streamed: the people go in chunks, each read in the same nine queries (marks in two, what was corrected, the origin of the
- * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk. Who is in the report is read once,
+ * marks, schedules, answers, absences, and the roster's two), so memory holds one chunk; and, only when a day of the chunk
+ * has overtime to decide, the base centers' rules (unless already read for the lateness) and, when one asks to authorize
+ * it, the decisions in one more (criterio 2.10). Who is in the report is read once,
  * before the chunks: who started a day in the center, and who of the company was away in the period; and, once for all the
  * chunks, the company's holidays and who accepted the agreement with a badge and a PIN at the center's tablet (criterio
  * 6.1: every day of theirs says so, never the badge).
@@ -108,6 +113,13 @@ final readonly class BuildAuthorityReport
 
     /** A day with a mark made without a connection whose review in force is «verified». */
     public const string VERIFIED = 'Marca sin conexión verificada por RH';
+
+    /** Where a day's overtime stands, in words (criterio 2.10): information, not a warning, and never RH's reason. */
+    public const array OVERTIME_APPROVALS = [
+        'authorized' => 'Extra autorizado', // @pest-mutate-ignore: RemoveArrayItem
+        'not_authorized' => 'Extra no autorizado', // @pest-mutate-ignore: RemoveArrayItem
+        'pending' => 'Extra por autorizar', // @pest-mutate-ignore: RemoveArrayItem
+    ];
 
     private const array SIGNED_WITH = [
         SignerType::Passkey->value => 'firmó con su llave de acceso', // @pest-mutate-ignore: RemoveArrayItem
@@ -249,7 +261,9 @@ final readonly class BuildAuthorityReport
         // A day of slack each side: a night's end, or the end a void points to, may fall past the weeks.
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
-        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        $people = $this->roster->findMany($employeeIds);
+        // Each person's tolerance is their base center's of today, also on a visit and in past weeks (criterio 4.1).
+        $rules = $schedules->hasStartTimes() ? BaseRules::of(array_map(fn (RosterEntry $person): string => $person->workCenterId, $people)) : [];
         // A start on a visit is measured at the visited center's clock (criterio 2.6): their zones, only when there was a visit.
         $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_merge([], ...array_map(array_values(...), array_values($byPerson))))) : [];
         $answers = WeeklyConfirmation::query()->among('employee_id', $employeeIds)
@@ -257,12 +271,14 @@ final readonly class BuildAuthorityReport
             ->get(['employee_id', 'week_start', 'status', 'digest', 'badge_id'])
             ->keyBy(fn (WeeklyConfirmation $answer): string => $answer->employee_id.' '.$answer->week_start->toDateString());
         $away = $this->away($employeeIds, $weeks[0]->start(), $weeks[1]->end());
-        $people = $this->roster->findMany($employeeIds);
         $latest = self::latestOfOpen($byPerson);
         // The name of each center of the company, archived too, only when a mark of the chunk was a visit (criterio 6.1).
         $visited = array_any($byPerson, fn (array $days): bool => array_any($days, fn (array $marks): bool => array_any($marks, fn (AttendanceMark $mark): bool => $mark->visit_center_id !== null)));
         $names = $visited ? array_column(array_map(fn (WorkCenterSummary $center): array => [$center->id, $center->name], $this->workCenters->all()), 1, 0) : [];
-        $rows = [];
+
+        // Each row waits for where its overtime stands, read once for the chunk (criterio 2.10).
+        $pending = [];
+        $decidable = [];
 
         foreach ($employeeIds as $id) {
             $person = $people[$id] ?? null;
@@ -271,6 +287,7 @@ final readonly class BuildAuthorityReport
                 continue;
             }
 
+            $tolerance = isset($rules[$id]) ? $rules[$id]->late_tolerance_minutes : 0;
             [$days, $voids] = self::withVoids($byPerson[$id] ?? [], $history->voidsOf($id));
             // A day away with no marks is a day of the report too: its week is read even with no mark in it.
             $days += array_fill_keys(array_keys($away[$id] ?? []), []);
@@ -285,6 +302,7 @@ final readonly class BuildAuthorityReport
                 $summary = HoursCalculator::week($hours, $schedules->on($id, CarbonImmutable::parse($monday)->addDays(6))->shift_type ?? ShiftType::Day, $year);
                 $answer = $answers->get("{$id} {$monday}");
                 $doubleLeft = LegalLimits::weeklyOvertimeCapMinutes($year);
+                $toDecide = OvertimeWeeks::fromSummary($summary, $days);
 
                 foreach ($hours as $day) {
                     $date = $day->date->toDateString();
@@ -299,13 +317,40 @@ final readonly class BuildAuthorityReport
                     if ($date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
                         $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-                        $rows[] = self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]));
+                        if (isset($toDecide[$date])) {
+                            $decidable[$id][$date] = $toDecide[$date];
+                        }
+                        $pending[] = [$id, $date, fn (?string $approval): AuthorityRow => self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]), $approval)];
                     }
                 }
             }
         }
 
-        return $rows;
+        $approvals = self::approvals($decidable, $people, $rules);
+
+        return array_map(fn (array $row): AuthorityRow => $row[2]($approvals[$row[0]][$row[1]] ?? null), $pending);
+    }
+
+    /**
+     * Where each day with overtime to decide stands (criterio 2.10), only for whoever's base center asks it today: no query
+     * without any such day, the base centers' rules only when the chunk has not read them yet, and the decisions in one.
+     *
+     * @param  array<string, array<string, int>>  $minutes  the minutes of the days to decide, by employee id then date
+     * @param  array<string, RosterEntry>  $people
+     * @param  array<string, AttendancePolicy>  $rules  the base centers' rules, when already read
+     * @return array<string, array<string, string>> pending, authorized or not_authorized, by employee id then date
+     */
+    private static function approvals(array $minutes, array $people, array $rules): array
+    {
+        if ($minutes === []) {
+            return [];
+        }
+
+        $rules = $rules === [] ? BaseRules::of(array_map(fn (RosterEntry $person): string => $person->workCenterId, $people)) : $rules;
+        $asked = array_filter($minutes, fn (string $id): bool => $rules[$id]->overtime_requires_authorization ?? false, ARRAY_FILTER_USE_KEY);
+
+        // Only the status: RH's reason never goes into the report.
+        return array_map(fn (array $days): array => array_map(fn (array $state): string => $state['status']->value, $days), $asked === [] ? [] : OvertimeStates::of($asked));
     }
 
     /**
@@ -435,8 +480,9 @@ final readonly class BuildAuthorityReport
      * @param  string|null  $latestId  the person's last effective mark, when a day of theirs may still be going
      * @param  list<string>  $visits  «De visita en <centro>», when the day had a visit (visits())
      * @param  bool  $acceptedWithBadge  the person accepted the agreement with a badge and a PIN at the center's tablet
+     * @param  string|null  $overtimeApproval  where its overtime stands, when the person's base center asks to authorize it
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false, ?string $overtimeApproval = null): AuthorityRow
     {
         // The natural days it was worked on: a shift from Saturday night into Sunday worked on Sunday (arts. 71 and 75).
         $worked = WorkedDay::naturalDates($marks);
@@ -489,6 +535,7 @@ final readonly class BuildAuthorityReport
             absence: $absence,
             marks: array_map(fn (AttendanceMark $mark): array => ['id' => $mark->id, 'type' => $mark->type->value, 'date' => $local($mark)->toDateString(), 'time' => $local($mark)->format('H:i')], $marks),
             reviews: self::reviews([...array_map(fn (AttendanceMark $mark): string => $mark->id, $marks), ...$voidIds], $offline),
+            overtimeApproval: $overtimeApproval,
         );
     }
 

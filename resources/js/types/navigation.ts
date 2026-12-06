@@ -4,7 +4,10 @@ import type { CurrentTenant } from '@/types/tenancy';
 
 /** The company a page works in, as far as the navigation cares: where it lives and what the role allows. */
 export type NavTenant = Pick<CurrentTenant, 'slug' | 'role' | 'can'> &
-    Partial<Pick<CurrentTenant, 'type' | 'modules'>>;
+    Partial<Pick<CurrentTenant, 'type' | 'modules'>> & {
+        /** Whether somebody asks to authorize overtime, so Asistencia offers «Horas extra» (useNavTenant). */
+        overtime?: boolean;
+    };
 
 /** One step of the top bar's trail; without href it is a label (a section, or the page itself). */
 export type BreadcrumbItem = {
