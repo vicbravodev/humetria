@@ -123,6 +123,14 @@ it('does not verify a key acta whose answer is missing or broken', function (?st
     'not a signature' => ['{"id":"AQ","rawId":"AQ","type":"public-key","response":{"clientDataJSON":"e30","authenticatorData":"AA","signature":"AA"}}'],
 ]);
 
+it('does not verify a key acta whose answer is the key being created, not a signature', function (): void {
+    $signature = ($this->signature)();
+    $created = (new SoftAuthenticator)->create(resolve(WorkerKeys::class)->registrationOptions($signature->signer_employee_id ?? '', 'Ana'));
+    $signature->setRawAttributes([...$signature->getAttributes(), 'assertion' => json_encode($created, JSON_THROW_ON_ERROR)], true);
+
+    expect(StoredAssertion::holds($signature))->toBeFalse();
+});
+
 it('still verifies an old key acta after the relying party and the origins change', function (): void {
     config(['fortify.passkeys.relying_party_id' => 'humetria.example', 'fortify.passkeys.allowed_origins' => ['https://humetria.example']]);
 
