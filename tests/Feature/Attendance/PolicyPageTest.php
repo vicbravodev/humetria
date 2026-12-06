@@ -12,6 +12,7 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
 mutates(PolicyController::class, PolicyRequest::class);
@@ -39,20 +40,31 @@ describe('the page', function (): void {
 
         $this->get(route('tenant.attendance.policy.show', 'acme'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('attendance/policy')
-            ->where('policy', ['outOfZone' => 'block', 'maxAccuracyM' => 100, 'requireQrOnsite' => true, 'requireQrBreaks' => false, 'trustedMayUseBrowser' => true, 'retentionMonths' => 12, 'lateToleranceMinutes' => 10])
+            ->where('policy', ['outOfZone' => 'block', 'maxAccuracyM' => 100, 'requireQrOnsite' => true, 'requireQrBreaks' => false, 'trustedMayUseBrowser' => true, 'retentionMonths' => 12, 'lateToleranceMinutes' => 10, 'overtimeRequiresAuthorization' => false, 'internalOvertimeCapHours' => null])
             ->where('saved', false)
             ->where('canManage', true));
         expect(AttendancePolicy::query()->count())->toBe(0);
     });
 
     it('shows the policy saved, read-only for a viewer', function (): void {
-        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'out_of_zone' => OutOfZoneRule::AllowAndFlag, 'max_accuracy_m' => 50, 'require_qr_onsite' => false, 'require_qr_breaks' => true, 'trusted_may_use_browser' => false, 'retention_months' => 36, 'late_tolerance_minutes' => 25]);
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'out_of_zone' => OutOfZoneRule::AllowAndFlag, 'max_accuracy_m' => 50, 'require_qr_onsite' => false, 'require_qr_breaks' => true, 'trusted_may_use_browser' => false, 'retention_months' => 36, 'late_tolerance_minutes' => 25, 'overtime_requires_authorization' => true, 'internal_overtime_cap_hours' => 6]);
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
 
         $this->get(route('tenant.attendance.policy.show', 'acme'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('policy', ['outOfZone' => 'allow_and_flag', 'maxAccuracyM' => 50, 'requireQrOnsite' => false, 'requireQrBreaks' => true, 'trustedMayUseBrowser' => false, 'retentionMonths' => 36, 'lateToleranceMinutes' => 25])
+            ->where('policy', ['outOfZone' => 'allow_and_flag', 'maxAccuracyM' => 50, 'requireQrOnsite' => false, 'requireQrBreaks' => true, 'trustedMayUseBrowser' => false, 'retentionMonths' => 36, 'lateToleranceMinutes' => 25, 'overtimeRequiresAuthorization' => true, 'internalOvertimeCapHours' => 6])
             ->where('saved', true)
             ->where('canManage', false));
+    });
+
+    it('gives the legal weekly overtime cap of the year in course where the company is, the most an internal cap may be (criterio 2.3)', function (): void {
+        $this->actingAs($this->hr);
+
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'UTC'));
+        $this->get(route('tenant.attendance.policy.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('legalOvertimeCapHours', 9));
+
+        // Already the 1st of January of 2028 in Mexico City, still 2027 in UTC.
+        $this->travelTo(CarbonImmutable::parse('2028-01-01 07:00:00', 'UTC'));
+        $this->get(route('tenant.attendance.policy.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('legalOvertimeCapHours', 10));
     });
 
     it('says whether the centers may change their rules, who may move it (the owner) and how many centers in use keep some (criterio 4.1, v0.13)', function (): void {
@@ -125,6 +137,36 @@ describe('saving it', function (): void {
             ->and(AuditEntry::query()->where('event', 'attendance.policy_saved')->count())->toBe(2);
     });
 
+    it('saves whether overtime needs authorization and the internal cap, to the audit trail too (criterios 2.3 and 2.10)', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'UTC'));
+        $this->actingAs($this->hr);
+
+        savePolicy(policyInput(['overtime_requires_authorization' => '1', 'internal_overtime_cap_hours' => '6']))->assertSessionHasNoErrors();
+
+        expect(AttendancePolicy::query()->sole())
+            ->overtime_requires_authorization->toBeTrue()
+            ->internal_overtime_cap_hours->toBe(6)
+            ->and(AuditEntry::query()->where('event', 'attendance.policy_saved')->sole()->metadata)
+            ->toMatchArray(['overtime_requires_authorization' => true, 'internal_overtime_cap_hours' => 6]);
+
+        savePolicy(policyInput())->assertSessionHasNoErrors();
+
+        expect(AttendancePolicy::query()->sole())
+            ->overtime_requires_authorization->toBeFalse()
+            ->internal_overtime_cap_hours->toBeNull();
+    });
+
+    it('takes an internal cap up to the legal one of the year in course, or none', function (array $input): void {
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'UTC'));
+        $this->actingAs($this->hr);
+
+        savePolicy(policyInput($input))->assertSessionHasNoErrors();
+    })->with([
+        '1 hour' => [['internal_overtime_cap_hours' => '1']],
+        'the legal 9 of 2026' => [['internal_overtime_cap_hours' => '9']],
+        'none' => [['internal_overtime_cap_hours' => '']],
+    ]);
+
     it('takes a switch left off as no', function (): void {
         $this->actingAs($this->hr);
 
@@ -147,6 +189,7 @@ describe('saving it', function (): void {
     ]);
 
     it('is checked in Spanish', function (array $input, string $field, string $message): void {
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'UTC'));
         $this->actingAs($this->hr);
 
         savePolicy(policyInput($input))->assertSessionHasErrors([$field => $message]);
@@ -163,6 +206,10 @@ describe('saving it', function (): void {
         'no rule' => [['out_of_zone' => ''], 'out_of_zone', 'El campo fuera de zona es obligatorio.'],
         'a switch that is not yes or no' => [['require_qr_onsite' => 'tal vez'], 'require_qr_onsite', 'El campo QR en el centro debe ser verdadero o falso.'],
         'the breaks switch that is not yes or no' => [['require_qr_breaks' => 'tal vez'], 'require_qr_breaks', 'El campo QR en las comidas debe ser verdadero o falso.'],
+        'the authorization switch that is not yes or no' => [['overtime_requires_authorization' => 'tal vez'], 'overtime_requires_authorization', 'El campo autorización de horas extra debe ser verdadero o falso.'],
+        'an internal cap of 0 hours' => [['internal_overtime_cap_hours' => '0'], 'internal_overtime_cap_hours', 'El campo tope interno de horas extra debe estar entre 1 y 9.'],
+        'an internal cap over the legal 9 of 2026' => [['internal_overtime_cap_hours' => '10'], 'internal_overtime_cap_hours', 'El campo tope interno de horas extra debe estar entre 1 y 9.'],
+        'an internal cap that is not whole hours' => [['internal_overtime_cap_hours' => '1.5'], 'internal_overtime_cap_hours', 'El campo tope interno de horas extra debe ser un número entero.'],
     ]);
 
     it('cannot be done by a viewer', function (): void {

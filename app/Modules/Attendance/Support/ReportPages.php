@@ -304,6 +304,8 @@ final readonly class ReportPages
             'absence' => $row->absence,
             'marks' => array_map(fn (array $mark): array => [...$mark, ...$evidence[$mark['id']] ?? []], $row->marks),
             'reviews' => $row->reviews,
+            // Where its overtime stands, only when the base center asks to authorize it (criterio 2.10): informs, never warns.
+            'overtimeApproval' => $row->overtimeApproval,
         ];
     }
 }

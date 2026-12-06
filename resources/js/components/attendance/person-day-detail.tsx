@@ -3,6 +3,7 @@ import DayTrack from '@/components/attendance/day-track';
 import DayTrackAxis from '@/components/attendance/day-track-axis';
 import MarkEvidenceTable from '@/components/attendance/mark-evidence-table';
 import MarkMapDialog from '@/components/attendance/mark-map-dialog';
+import PersonDayOvertime from '@/components/attendance/person-day-overtime';
 import ReportAddEndSheet from '@/components/attendance/report-add-end-sheet';
 import ReportCorrectSheet from '@/components/attendance/report-correct-sheet';
 import { Button } from '@/components/ui/button';
@@ -13,8 +14,8 @@ import type { AttendancePersonProps, PersonDay } from '@/types';
 
 /**
  * A day opened under its row: la línea del día at full width with each mark named, the table of its marks with how each
- * was taken, and what RH may do with it (correct a mark, add the end it misses), in outline: nothing here is the page's
- * main step.
+ * was taken, where the authorization of its overtime stands, and what RH may do with it (correct a mark, add the end it
+ * misses, decide its overtime), in outline: nothing here is the page's main step.
  */
 export default function PersonDayDetail({
     day,
@@ -61,6 +62,7 @@ export default function PersonDayDetail({
                 />
             </div>
             {waiting}
+            <PersonDayOvertime day={day} person={person} />
             <MarkEvidenceTable
                 marks={day.marks}
                 action={(mark) =>

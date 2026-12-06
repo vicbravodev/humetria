@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -77,6 +79,21 @@ it('reads the company\'s tolerance', function (): void {
     todayPerson($this->plant);
 
     expect(todayAt('2026-12-01 08:01'))->toMatchArray(['notArrived' => 1, 'tolerance' => 0]);
+});
+
+it('holds each person to the tolerance of their base center, and says one only when the centers in view share it (criterio 4.1)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+    $office = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Mexico_City']);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+    // At 08:15: the plant's person is within its 20 minutes, the office's is past the company's 10.
+    todayPerson($this->plant);
+    todayMark(todayPerson($this->plant), MarkType::Start, '2026-12-01 08:15');
+    todayPerson($office);
+    todayMark(todayPerson($office), MarkType::Start, '2026-12-01 08:12');
+
+    expect(todayAt('2026-12-01 08:15'))->toMatchArray(['notArrived' => 1, 'late' => 1, 'tolerance' => null]);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $office->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+    expect(todayAt('2026-12-01 08:15'))->toMatchArray(['notArrived' => 0, 'late' => 0, 'tolerance' => 20]);
 });
 
 it('counts who arrived, and among them who started past the tolerance', function (): void {
@@ -158,6 +175,20 @@ it('reads «Hoy» in the same queries however many people and centers', function
 
     // The zones of the centers, the schedules, the windows and the marks, the absences and the policy.
     $this->expectsDatabaseQueryCount(6);
+    resolve(TodayAtWork::class)->of($byCenter);
+})->with(['2 people' => [2], '20 people' => [20]]);
+
+it('reads the rules of the centers in one query more, however many people, when the company lets its centers change them', function (int $people): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+    $tijuana = WorkCenter::factory()->for($this->tenant)->create(['timezone' => 'America/Tijuana']);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $tijuana->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+    foreach (range(1, $people) as $index) {
+        todayMark(todayPerson($index % 2 === 0 ? $this->plant : $tijuana), MarkType::Start, '2026-11-30 08:00');
+    }
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'America/Mexico_City'));
+    $byCenter = PanelScope::of(resolve(WorkCenters::class), resolve(Roster::class), null)->byCenter;
+
+    $this->expectsDatabaseQueryCount(7);
     resolve(TodayAtWork::class)->of($byCenter);
 })->with(['2 people' => [2], '20 people' => [20]]);
 

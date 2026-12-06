@@ -13,6 +13,10 @@ describe('noticeTarget', () => {
             tag: 'correction_resolved',
             url: 'https://h/me/acme/week',
         });
+        expect(noticeTarget({ kind: 'overtime_reviewed' }, scope)).toEqual({
+            tag: 'overtime_reviewed',
+            url: 'https://h/me/acme/week',
+        });
     });
 
     it('sends a pending survey to the start of the app, where the portal lists what is pending', () => {

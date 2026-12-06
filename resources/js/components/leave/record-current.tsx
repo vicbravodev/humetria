@@ -4,10 +4,11 @@ import EmptyState from '@/components/humetria/empty-state';
 import RecordHero from '@/components/leave/record-hero';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { openStatement } from '@/lib/leave/record';
+import { firstPeriodText, openStatement } from '@/lib/leave/record';
 import { index as employees } from '@/routes/tenant/employees';
 import { show as importBalances } from '@/routes/tenant/vacations/import';
 import type {
+    LeaveFirstPeriod,
     LeaveRecordPeriod,
     LeaveRecordPerson,
     LeaveRecordStatement,
@@ -21,6 +22,7 @@ export default function RecordCurrent({
     waiting,
     statements,
     canManage,
+    first,
 }: {
     person: LeaveRecordPerson;
     current: LeaveRecordPeriod | undefined;
@@ -28,6 +30,7 @@ export default function RecordCurrent({
     waiting: number;
     statements: LeaveRecordStatement[];
     canManage: boolean;
+    first: LeaveFirstPeriod | null;
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -61,8 +64,9 @@ export default function RecordCurrent({
                       }
                     : {})}
             >
-                El primero se otorga en su primer aniversario, o al cargar sus
-                saldos iniciales.
+                {first === null
+                    ? 'El primero se otorga en su primer aniversario, o al cargar sus saldos iniciales.'
+                    : firstPeriodText(first)}
             </EmptyState>
         );
     }

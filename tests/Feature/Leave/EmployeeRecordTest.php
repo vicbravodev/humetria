@@ -220,3 +220,24 @@ it('marks a period whose window to enjoy it already closed and still has days, a
         ->and($periods[$today->id]['overdue'])->toBeFalse()
         ->and($periods[$this->period->id]['overdue'])->toBeTrue();
 });
+
+it('says when the first statement of someone with no period comes, and what is loaded as an opening balance', function (string $hiredOn, ?array $expected): void {
+    LeaveSetting::query()->update(['tracking_since' => '2026-09-01']);
+    $new = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'hired_on' => $hiredOn]);
+
+    expect(leaveRecordProps(person: $new)['firstPeriod'])->toBe($expected);
+})->with([
+    'not yet a year' => ['2026-10-01', ['on' => '2027-10-01', 'owedBefore' => null]],
+    'anniversaries before the company started' => ['2024-08-15', ['on' => '2027-08-15', 'owedBefore' => '2026-09-01']],
+    'an anniversary the day the company started is already due: no later date is promised' => ['2025-09-01', null],
+    'an anniversary since then is already due' => ['2024-10-01', null],
+]);
+
+it('says nothing of a first period to who has one, has no start date or left', function (): void {
+    $noDate = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'hired_on' => null]);
+    $gone = Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id, 'hired_on' => '2026-11-01']);
+
+    expect(leaveRecordProps()['firstPeriod'])->toBeNull()
+        ->and(leaveRecordProps(person: $noDate)['firstPeriod'])->toBeNull()
+        ->and(leaveRecordProps(person: $gone)['firstPeriod'])->toBeNull();
+});

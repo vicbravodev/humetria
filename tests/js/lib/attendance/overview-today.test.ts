@@ -48,7 +48,13 @@ describe('todayKpis', () => {
             note: 'pasaron su hora de entrada más 10 min de tolerancia',
         });
         expect(todayKpis({ ...today, tolerance: 0 }).late.note).toBe(
-            'pasaron su hora de entrada; la empresa no da tolerancia',
+            'pasaron su hora de entrada, sin tolerancia',
+        );
+    });
+
+    it('says the tolerance is of each center when the centers in view differ (criterio 4.1)', () => {
+        expect(todayKpis({ ...today, tolerance: null }).late.note).toBe(
+            'pasaron su hora de entrada, según la tolerancia de cada centro',
         );
     });
 

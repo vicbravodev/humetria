@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\ReviewDecision;
 use App\Modules\Attendance\Events\CorrectionResolved;
 use App\Modules\Attendance\Events\MarkCorrected;
 use App\Modules\Attendance\Events\OfflineMarkReviewed;
+use App\Modules\Attendance\Events\OvertimeAnswerSent;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Notifications\Actions\ForgetSubscriptions;
@@ -17,6 +18,7 @@ use App\Modules\Notifications\Jobs\DeliverPush;
 use App\Modules\Notifications\Listeners\ForgetOnAccessRevoked;
 use App\Modules\Notifications\Listeners\NotifyCorrectionResolved;
 use App\Modules\Notifications\Listeners\NotifyMarkReviewed;
+use App\Modules\Notifications\Listeners\NotifyOvertimeAnswered;
 use App\Modules\Notifications\Models\PushSubscription;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -31,7 +33,7 @@ use Illuminate\Support\Facades\Queue;
 use Minishlink\WebPush\VAPID;
 use Tests\Support\OfflineDeliveries;
 
-mutates(NotifyMarkReviewed::class, NotifyCorrectionResolved::class, ForgetOnAccessRevoked::class, ForgetSubscriptions::class);
+mutates(NotifyMarkReviewed::class, NotifyCorrectionResolved::class, NotifyOvertimeAnswered::class, ForgetOnAccessRevoked::class, ForgetSubscriptions::class);
 
 /*
  * Two things of Attendance tell the person (a mark made without connection was reviewed; a request to correct was answered), and
@@ -68,6 +70,14 @@ describe('telling the person', function (): void {
         Queue::assertPushed(DeliverPush::class, 2);
         Queue::assertPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->kind === PushKind::CorrectionResolved);
     })->with([true, false]);
+
+    it('notifies each phone of the person when they were told RH reviewed their overtime, with nothing of the decision', function (): void {
+        event(new OvertimeAnswerSent($this->ana->id));
+
+        Queue::assertPushed(DeliverPush::class, 2);
+        Queue::assertPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->kind === PushKind::OvertimeReviewed);
+        Queue::assertNotPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->subscriptionId === $this->betoPhone->id);
+    });
 
     it('does not notify for a correction RH made on its own, nor for the one that follows an approval: the approval says it', function (): void {
         $mark = AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'marked_at' => now()->subDay()]);

@@ -114,6 +114,7 @@ function inventory(): array
         'leave request withdrawn' => [fn () => new App\Modules\Leave\Notifications\RequestWithdrawn($url, $company, 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true)), true],
         'leave request decided' => [fn () => new App\Modules\Leave\Notifications\RequestDecided($url, $company, 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true), false, 'Cierre de mes'), true],
         'attendance correction answered' => [fn () => new App\Modules\Attendance\Notifications\CorrectionAnswered($url, 'Ana', $company), true],
+        'attendance overtime answered' => [fn () => new App\Modules\Attendance\Notifications\OvertimeAnswered($url, 'Ana', $company), true],
         'vacation days granted' => [fn () => new App\Modules\Leave\Notifications\DaysGranted($url, $company, 'Ana', 14), true],
         'vacation days expiring' => [fn () => new App\Modules\Leave\Notifications\DaysExpiring($url, $company, 'Ana', 3, CarbonImmutable::parse('2026-04-13')), true],
         'attendance dispute answered' => [fn () => new App\Modules\Attendance\Notifications\DisputeAnswered($url, 'Ana', $company), true],

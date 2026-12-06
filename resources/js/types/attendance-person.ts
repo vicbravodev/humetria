@@ -67,6 +67,8 @@ export type PersonWeekLine = {
     /** Of a week that ended with no marks, the days of an agreed schedule left without cover. */
     uncoveredDays: number;
     status: string;
+    /** The hours of the internal cap of their base center the week went past (criterio 2.3); null under it or with none. */
+    overInternalCap: number | null;
 };
 
 /** A request of the person to correct their record, at the hour of their center. */

@@ -77,10 +77,10 @@ describe('fieldCentersLine', () => {
             'Todos tus centros marcan igual que la empresa.',
         );
         expect(fieldCentersLine(1)).toBe(
-            '1 centro marca en campo: ahí no se piden zonas ni QR, y lo demás de esta política le aplica igual.',
+            '1 centro marca en campo: ahí no se piden zonas ni QR, y lo demás de esta política le aplica salvo lo que el centro cambie.',
         );
         expect(fieldCentersLine(3)).toBe(
-            '3 centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica igual.',
+            '3 centros marcan en campo: ahí no se piden zonas ni QR, y lo demás de esta política les aplica salvo lo que cada centro cambie.',
         );
     });
 });

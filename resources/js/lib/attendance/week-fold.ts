@@ -70,12 +70,13 @@ export function dayRange(day: WeekDay): string {
     return first === last ? first.time : `${first.time} a ${end}`;
 }
 
-/** A day opens by itself only when something in it asks to be looked at: a mark corrected, a lateness, no end marked. */
+/** A day opens by itself only when something in it asks to be looked at: a mark corrected, a lateness, no end marked, its overtime's authorization. */
 export function dayNeedsLook(day: WeekDay): boolean {
     return (
         day.missingEnd ||
         day.uncovered ||
         (day.lateMinutes ?? 0) > 0 ||
+        (day.overtimeApproval ?? null) !== null ||
         day.marks.some((mark) => mark.corrected)
     );
 }

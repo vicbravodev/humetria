@@ -2,12 +2,13 @@ import { TriangleAlert } from 'lucide-react';
 import DisputeNote from '@/components/attendance/dispute-note';
 import ScheduleNote from '@/components/attendance/schedule-note';
 import { Badge } from '@/components/ui/badge';
-import { absentNote, weekNotes } from '@/lib/attendance/overview';
+import InternalCapBadge from '@/components/attendance/internal-cap-badge';
+import { absentNote, quietWeek, weekNotes } from '@/lib/attendance/overview';
 import type { OverviewPerson } from '@/types';
 
 /**
  * What warns RH of a person's week: no agreed schedule (with the way to fix it), the limits broken or the week near the
- * cap, the days away with approved vacations or a leave, which are not days without marks, and what the person disputed.
+ * cap, the internal cap of their base center passed (it only tells), the days away with approved vacations or a leave, which are not days without marks, and what the person disputed.
  */
 export default function PersonWeekNotes({
     person,
@@ -38,6 +39,7 @@ export default function PersonWeekNotes({
                     ))}
                 </ul>
             )}
+            <InternalCapBadge hours={person.overInternalCap} />
             {away !== null && (
                 <Badge
                     variant="secondary"
@@ -49,13 +51,9 @@ export default function PersonWeekNotes({
             {person.dispute !== null && (
                 <DisputeNote dispute={person.dispute} />
             )}
-            {person.hasSchedule &&
-                person.scheduleStartsOn === null &&
-                notes.length === 0 &&
-                away === null &&
-                person.dispute === null && (
-                    <span className="text-muted-foreground">Sin avisos</span>
-                )}
+            {quietWeek(person) && (
+                <span className="text-muted-foreground">Sin avisos</span>
+            )}
         </div>
     );
 }

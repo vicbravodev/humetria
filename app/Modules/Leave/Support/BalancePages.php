@@ -12,7 +12,7 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
-use Carbon\CarbonImmutable;
+use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -21,7 +21,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * their next period comes, with a tab for what RH has to chase (no start date, a statement nobody confirmed, a person who
  * left with days to settle). Days only, never an amount. The tabs count the whole company, whatever is searched.
  *
- * @phpstan-type Row array{id: string, name: string, active: bool, policy: string, available: int, waiting: int, advanced: int, granted: int|null, nextAnniversary: string|null}
+ * @phpstan-type Row array{id: string, name: string, active: bool, policy: string, available: int, waiting: int, advanced: int, granted: int|null, nextAnniversary: string|null, statementPending: bool, hasKey: bool}
  */
 final readonly class BalancePages
 {
@@ -30,7 +30,7 @@ final readonly class BalancePages
     /** The tabs, in the order of what asks for action; it opens on the first that has someone, or on everybody. */
     public const array TABS = ['statements', 'missing', 'all', 'terminations'];
 
-    public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies, private GrantEntitlements $grants) {}
+    public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies, private GrantEntitlements $grants, private WorkerCredentials $credentials) {}
 
     /**
      * @return array{tab: string, q: string, today: string, owedDays: int, counts: array{all: int, missing: int, statements: int, terminations: int}, people: LengthAwarePaginator<int, Row>, elsewhere: int}
@@ -47,7 +47,7 @@ final readonly class BalancePages
 
         $tab = in_array($tab, self::TABS, true) ? $tab : self::opening($counts);
 
-        $people = $this->page(new RosterQuery(employeeIds: $ids[$tab] ?? null, search: $search));
+        $people = $this->page(new RosterQuery(employeeIds: $ids[$tab] ?? null, search: $search), $ids['statements']);
 
         return [
             'tab' => $tab,
@@ -81,9 +81,10 @@ final readonly class BalancePages
     }
 
     /**
+     * @param  list<string>  $pending  who has a statement to confirm
      * @return LengthAwarePaginator<int, Row>
      */
-    private function page(RosterQuery $query): LengthAwarePaginator
+    private function page(RosterQuery $query, array $pending): LengthAwarePaginator
     {
         $page = $this->roster->page($query, self::PER_PAGE);
         $ids = array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items()));
@@ -92,6 +93,7 @@ final readonly class BalancePages
         $advanced = Balances::advanced($ids);
         $waiting = Balances::waiting($ids);
         $starts = $this->seniority->startDatesFor($ids);
+        $keys = $this->credentials->countsByEmployee($ids);
         $today = PeriodWindow::today();
 
         return $page->through(fn (RosterEntry $person): array => [
@@ -103,7 +105,9 @@ final readonly class BalancePages
             'waiting' => $waiting[$person->id] ?? 0,
             'advanced' => -($advanced[$person->id] ?? 0),
             'granted' => self::granted($periods[$person->id] ?? []),
-            'nextAnniversary' => isset($starts[$person->id]) ? self::next($starts[$person->id], $today)->toDateString() : null,
+            'nextAnniversary' => isset($starts[$person->id]) ? PeriodWindow::nextAnniversary($starts[$person->id], $today)->toDateString() : null,
+            'statementPending' => in_array($person->id, $pending, true),
+            'hasKey' => ($keys[$person->id]->active ?? 0) > 0,
         ]);
     }
 
@@ -117,16 +121,5 @@ final readonly class BalancePages
         $granted = array_sum(array_map(fn (PeriodBalance $period): int => $period->left() > 0 ? $period->granted : 0, $periods));
 
         return $granted > 0 ? $granted : null;
-    }
-
-    /**
-     * The first anniversary of the start after today (the first one, with a start still ahead).
-     */
-    private static function next(CarbonImmutable $start, CarbonImmutable $today): CarbonImmutable
-    {
-        $years = max(1, $today->year - $start->year);
-        $next = $start->addYearsNoOverflow($years);
-
-        return $next->greaterThan($today) ? $next : $start->addYearsNoOverflow($years + 1);
     }
 }

@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.15 · 4 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.16 · 5 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -65,10 +65,16 @@ Es una **tabla por año**, no una constante. Una semana (de lunes a domingo, 5.2
 
 Tope semanal de horas extra por año (transitorio cuarto): 9 en 2026 y 2027, 10 en 2028, 11 en 2029, 12 en 2030. Humetría
 avisa cuando una persona se acerca o rebasa: el tope semanal del año, 4 horas extra en un día, 4 días con extras en la
-semana. Los topes son de la ley y no se configuran por empresa ni por centro: rebasarlos no se bloquea, se registra, se
-paga y se avisa. Rebasar el tope semanal del año enciende su propia bandera desde el primer minuto, no solo cuando el
+semana. Los topes **legales** son de la ley y no se configuran por empresa ni por centro: rebasarlos no se bloquea, se
+registra, se paga y se avisa. Rebasar el tope semanal del año enciende su propia bandera desde el primer minuto, no solo cuando el
 triple pasa de 4 h (2.4). Una marca sin conexión cuenta para las horas extra y los topes con su hora contada (3.3.1), también
 mientras está por verificar.
+
+*Tope interno* · Humetría · decisión del dueño, 2026-12-04 · la empresa puede añadir un **tope interno semanal** de horas
+extra, en horas enteras de 1 al tope legal del año en curso (igual o menor), apagado por omisión. Una semana lo rebasa
+cuando su extra pasa del tope (6:00 con tope de 6 no; 6:01 sí). **Solo avisa**, con un tono distinto al aviso legal: no
+bloquea marcas, no va al reporte para la autoridad (6.1) ni a Mi semana (8.1), y no cambia los avisos legales ni el pago
+doble y triple. Se lee con su valor de hoy, también en semanas pasadas; un centro puede tener el suyo (4.1).
 
 **2.4 Tiempo extra que rebasa el tope: triple** · Norma · art. 68
 
@@ -113,7 +119,9 @@ entrada. Humetría deja que RH escriba, si quiere, la hora de entrada de cada d�
 entrada** del día, cuando pasa de la tolerancia (con la tolerancia exacta no hay retardo). **Solo se muestra**: no
 descuenta minutos, no genera faltas y no cambia lo trabajado ni lo programado. Una marca de entrada sin conexión cuenta para
 el retardo con su hora contada (3.3.1), también mientras está por verificar. Un día de descanso, con una ausencia
-aprobada, sin marca o sin hora de entrada no tiene retardo. La tolerancia es de la empresa porque la ley no la fija.
+aprobada, sin marca o sin hora de entrada no tiene retardo. La tolerancia la fija la empresa porque la ley no la fija, y un
+centro puede tener la suya (4.1). La pantalla de la política dice desde qué minuto hay retardo («Retardo a partir del
+minuto 11» con 10 de tolerancia); apagar la tolerancia es poner 0.
 
 *Retardo de un día de visita* · Humetría · decisión del dueño, 2026-12-02 · cuando la **primera marca de entrada** del día se
 hizo de visita en un centro habilitado (4.2), el retardo compara la hora local **del centro visitado** contra la hora de
@@ -173,6 +181,27 @@ redondear:
 - Un **día sin cubrir** (5.2) no es un día corto ni cambia el cálculo del extra: solo impide confirmar la semana. Quien no
   tiene horario vigente ese día (ninguno, o un día anterior a su primer horario, 2.6) no tiene días sin cubrir.
 
+**2.10 Autorización de horas extra** · Humetría · decisión del dueño, 2026-12-04 · la ley no pide autorizar el tiempo
+extra; la empresa puede exigirlo («Las horas extra requieren autorización», apagado por omisión), y un centro puede tener
+su propia regla (4.1). Entonces cada día con tiempo extra (como lo cuenta 2.9, también el que nace de pasar el máximo
+semanal ordinario) queda **Pendiente**, **Autorizado** o **No autorizado**. Se decide el día completo, sin autorización
+parcial; el trabajo en día de descanso va aparte y no pide autorización, y un día abierto o sin salida no tiene extra que
+decidir. No tiene fecha de inicio: encendida aplica a todos los días con extra, también los anteriores, que quedan por
+autorizar; apagada conserva las decisiones y deja de mostrarlas, y al volver a encenderla vuelven.
+
+Decide quien administra Asistencia, con un motivo; quien solo consulta ve el estado, no el motivo. Nadie decide sobre sus
+propios días (5.4). Las decisiones son de **solo inserción** y manda la última; se puede cambiar una decisión. Cada
+decisión guarda los minutos que se decidieron: si una corrección o un cambio de horario cambia los minutos del día, el día
+vuelve a Pendiente, y si regresan a los decididos, la decisión vuelve a aplicar. Decidir no reabre una semana confirmada
+(5.2): la autorización no es parte de lo marcado. Cuando un día queda No autorizado la persona recibe un aviso, uno por
+persona aunque sean varios días y sin el motivo; autorizar no avisa. Cada decisión va a la bitácora con la persona, la fecha, la decisión y los minutos; el motivo no va al log.
+
+**Todo lo trabajado se registra, se muestra y entra al reporte, esté autorizado o no**: un extra no autorizado no se
+resta del registro, de Mi semana ni del reporte para la autoridad, y se paga doble o triple como dice 2.9.
+*Justificación:* la ley obliga a pagar el tiempo extra trabajado (arts. 66 y 68, 2.3 y 2.4) y a registrar la jornada (1.1); ocultar o restar horas
+trabajadas haría el registro indefendible. La autorización es un control interno de la empresa, no una regla de lo que se
+registra, por eso el texto del acuerdo (5.1) no cambia.
+
 ## 3. Qué registra Humetría y qué no
 
 **3.1 Inicio y fin de jornada** · Norma (1.1). **3.2 Pausa de comida y descansos** · Humetría: la ley no los pide, pero sin
@@ -224,14 +253,23 @@ personal que no hace falta.
 
 *Reglas por centro* · Humetría · decisión del dueño, 2026-12-02 · la política de la empresa es la base de todos los
 centros. Un centro puede cambiar **cómo marca** (4.5) y, solo si la empresa lo permite («Los centros pueden cambiarla»,
-apagado por omisión y que solo el dueño enciende), tres reglas: qué pasa fuera de zona (4.2), el QR en la entrada y la
-salida, y el QR en la comida (4.2.1). Cada regla se hereda o es propia del centro. Si la empresa apaga el permiso, todos
-los centros vuelven a su política; lo que tenían propio se conserva sin aplicar. La conservación, la tolerancia de retardo
-y el personal de confianza siguen siendo de la empresa. Quien cambia las reglas de un centro es quien administra
-Asistencia, cuando el dueño lo permite. *Justificación:* un centro grande y uno sin señal no se marcan igual; dejar que
-cada centro ajuste solo esas tres reglas, con el permiso del dueño, evita una política que no le queda a ninguno, sin
-soltar lo que da valor al registro (la conservación) ni lo que debe ser parejo para todos (la tolerancia y el personal de
-confianza).
+apagado por omisión y que solo el dueño enciende), seis reglas: qué pasa fuera de zona (4.2), el QR en la entrada y la
+salida, el QR en la comida (4.2.1), la tolerancia de retardo (2.6, de 0 a 120 minutos), la autorización de horas extra
+(2.10: se exige o no se exige) y el tope interno de horas extra (2.3: de 1 h al tope legal del año, o sin tope). Cada regla
+se hereda o es propia del centro. Aflojar una regla (4.2; también subir la tolerancia, dejar de exigir la autorización o
+subir o quitar el tope interno) pide un motivo. Si la empresa apaga el permiso, todos los centros vuelven a su política; lo
+que tenían propio se conserva sin aplicar. La conservación, la precisión de la ubicación y el personal de confianza siguen
+siendo de la empresa. Quien cambia las reglas de un centro es quien administra Asistencia, cuando el dueño lo permite.
+
+La tolerancia, la autorización y el tope interno de una persona son los de su **centro base** (4.2), leídos con su valor de
+hoy, también en semanas pasadas y en un día de visita (la hora del retardo se sigue midiendo con el reloj del centro
+visitado, 2.6): marcar de visita en otro centro no cambia su regla, así que nadie tiene dos en una semana. *Decisión del
+dueño, 2026-12-04*, que cambia la del 2026-12-02 que dejaba la tolerancia pareja para todos.
+
+*Justificación:* un centro grande y uno sin señal no se marcan igual, y una obra y una oficina no llevan igual el tiempo
+extra; dejar que cada centro ajuste esas reglas, con el permiso del dueño, evita una política que no le queda a ninguno,
+sin soltar lo que da valor al registro (la conservación) ni lo que debe ser parejo para todos (el personal de confianza).
+Que mande el centro base sigue a la semana y al reporte de la persona (2.6 y 6.1), que ya viven ahí.
 
 **4.2 Presencial** · el método fuerte es **QR rotativo del centro + geocerca** a la vez; solo uno de los dos es evidencia
 más débil (criterio 5.3). **Por defecto se bloquea marcar fuera de toda zona**; la empresa puede cambiar su política a
@@ -288,7 +326,8 @@ modalidad remota por persona (4.3) queda para quien teletrabaja en un centro pre
 centro. La hora sigue siendo la del servidor (3.3). Cambiar el modo de un centro va a la bitácora.
 
 *Reglas por centro en campo* · Humetría · decisión del dueño, 2026-12-02 · en un centro en campo las reglas de zona y de
-QR (4.1, 4.2 y 4.2.1), de la empresa o propias, no aplican.
+QR (4.1, 4.2 y 4.2.1), de la empresa o propias, no aplican. La tolerancia de retardo, la autorización de horas extra y el
+tope interno (4.1) **sí aplican** en campo, de la empresa o propias (decisión del dueño, 2026-12-04).
 
 ## 5. Acuerdo y evidencia
 
@@ -396,10 +435,10 @@ no hay correo.
 *Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
 también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
 corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
-objeción de la semana ni cambia su propio horario ni sus centros habilitados (4.2): lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
+objeción de la semana, no decide sobre sus propias horas extra (2.10) ni cambia su propio horario ni sus centros habilitados (4.2): lo hace otra persona de Recursos Humanos o el dueño. Quien decide sobre un
 registro no puede ser la persona registrada: si no, el control que da valor probatorio a la corrección (quién la hizo y por
 qué) no controla nada. Al intentarlo, el panel le dice por qué y no se escribe nada; al verificar varias marcas sin conexión
-a la vez, las propias se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
+o decidir varios días de horas extra a la vez, los propios se dejan y se cuentan aparte. *Excepción:* el dueño, cuando nadie más en la empresa puede administrar
 la asistencia, sí decide sobre lo suyo (si no, la empresa se quedaría sin salida), y la bitácora lo marca como autoaprobado
 (`attendance.self_approved`, solo con la acción y la persona). Un horario que guarda el sistema (la empresa demo) no es de nadie.
 *Gafete y PIN* (decisión del dueño, 2026-12-02): nadie se emite ni se repone su propio gafete, ni borra su propio PIN (5.5):
@@ -429,6 +468,11 @@ corrección) y la fecha y hora local de esa revisión, la última vigente, por m
 no tiene acceso)». Nunca la nota de la persona ni la de RH. A quien corrige no se le nombra (dice «por RH»), y la bitácora
 de la empresa no cambia. Una entrega no aceptada no es una marca y no entra al reporte;
 Recursos Humanos la ve en Correcciones, con su motivo.
+**La autorización de horas extra** (2.10, decisión del dueño, 2026-12-04): cuando el centro base de la persona la exige,
+cada día con extra dice «Extra autorizado», «Extra no autorizado» o «Extra por autorizar», en pantalla, impreso y en una
+columna al final del CSV, nunca con el motivo. Es información, no un aviso: no cuenta a la persona entre las que tienen
+avisos ni entra en sus filtros ni totales. Con la autorización sin exigir, la columna va vacía. Las horas ordinarias,
+dobles y triples no cambian. El tope interno (2.3) no va al reporte.
 **Un día de vacaciones o permiso sin marcas es una fila del reporte** (decisión del dueño, 2026-12-01): una por cada día
 de la ausencia dentro del periodo, que dice «Vacaciones» o «Permiso» (nunca el tipo de permiso, C-22), sin horas, sin
 evidencia ni avisos, en pantalla y en el CSV; así el reporte explica por qué la persona no marcó. Solo cuentan las ausencias
@@ -476,6 +520,8 @@ marca. Humi no necesita saber más: nunca lee ubicaciones. *Decisión del dueño
 **8.1** · Humetría · la persona ve siempre su propio registro, el detalle de cada marca y sus correcciones. La ley no lo
 exige, pero sin esto no se puede hablar de «acuerdo». La persona ve en su teléfono y en Mi semana el estado de cada marca sin conexión:
 guardada sin enviar, por verificar, verificada, incorrecta (con la nota de Recursos Humanos) o no aceptada (con su motivo).
+Cuando su centro base exige autorizar las horas extra (2.10), Mi semana muestra en cada día con extra su estado y el motivo
+de la decisión; decidir no reabre la semana confirmada.
 
 *Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro ve ahí su semana en
 curso y la anterior, y confirma u objeta (5.2). Para corregir una marca **objeta con el motivo**, y Recursos Humanos la
@@ -640,3 +686,11 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   valida como quedaría el día y se avisa una sola vez. Cada marca sigue siendo una corrección nueva; el texto del acuerdo no
   cambia. Se pide así porque, solicitud por solicitud, un día con varias marcas mal no se podía corregir: cada una por
   separado quedaba en desorden con las otras.
+- 2026-12-05 · v0.16 · reglas de asistencia (decisiones del dueño, 2026-12-04 y 2026-12-05): **2.3**, los topes legales no
+  se configuran, pero la empresa o un centro pueden añadir un tope interno semanal, igual o menor, que solo avisa; **2.6**,
+  la pantalla dice desde qué minuto hay retardo; **2.10** (nuevo), la autorización de horas extra como estado del día que no
+  quita horas: todo lo trabajado se registra, se muestra y entra al reporte; **4.1**, la tolerancia, la autorización y el
+  tope interno se suman a las reglas que un centro puede cambiar y manda el centro base (antes la tolerancia era pareja para
+  todos); **4.5**, esas tres sí aplican en campo; **5.4**, nadie decide sobre sus propias horas extra; **6.1**, la columna
+  y la etiqueta de la autorización en el reporte; **8.1**, Mi semana muestra el estado y el motivo. El texto del acuerdo
+  (5.1) no cambia: no cambia lo que se registra.

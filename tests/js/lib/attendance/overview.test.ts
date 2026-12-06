@@ -6,8 +6,10 @@ import {
     rowHours,
     scheduleSearch,
     hoursText,
+    internalCapNote,
     overviewQuery,
     overviewRibbon,
+    quietWeek,
     weekBadge,
     weekLinkLabel,
     weekNotes,
@@ -108,6 +110,46 @@ describe('weekNotes', () => {
             'Cerca del tope de horas extra',
         ]);
         expect(weekNotes({ flags: [], atRisk: false })).toEqual([]);
+    });
+});
+
+describe('internalCapNote', () => {
+    it('says the internal cap a week went past, with its hours, and nothing under it', () => {
+        expect(internalCapNote(6)).toBe('Pasó tu tope de 6 h');
+        expect(internalCapNote(1)).toBe('Pasó tu tope de 1 h');
+        expect(internalCapNote(null)).toBeNull();
+    });
+});
+
+describe('quietWeek', () => {
+    const calm = {
+        flags: [],
+        atRisk: false,
+        hasSchedule: true,
+        scheduleStartsOn: null,
+        absentDays: [],
+        dispute: null,
+        overInternalCap: null,
+    };
+
+    it('is quiet with nothing to tell of the week', () => {
+        expect(quietWeek(calm)).toBe(true);
+    });
+
+    it('is not with any notice, the internal cap passed included', () => {
+        expect(quietWeek({ ...calm, overInternalCap: 6 })).toBe(false);
+        expect(quietWeek({ ...calm, atRisk: true })).toBe(false);
+        expect(quietWeek({ ...calm, absentDays: [1] })).toBe(false);
+        expect(quietWeek({ ...calm, hasSchedule: false })).toBe(false);
+        expect(quietWeek({ ...calm, scheduleStartsOn: '2026-11-09' })).toBe(
+            false,
+        );
+        expect(
+            quietWeek({
+                ...calm,
+                dispute: { id: 'w1', reason: null, resolution: null },
+            }),
+        ).toBe(false);
     });
 });
 

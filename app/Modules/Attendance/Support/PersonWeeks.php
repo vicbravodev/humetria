@@ -36,9 +36,10 @@ final class PersonWeeks
     private const int AVERAGED = 4; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
+     * @param  int|null  $internalCap  the hours of the internal weekly cap of the person's base center (criterio 2.3); null with none
      * @return array{weeks: list<array<string, mixed>>, viewed: string, since: string|null, real: list<array{start: int|null, end: int|null, days: int}>} `viewed` is the status of the week in view, `since` the hire date when it cut the list
      */
-    public static function of(string $employeeId, WeekPeriod $last, ScheduleTimeline $schedules, ?CarbonImmutable $hiredOn): array
+    public static function of(string $employeeId, WeekPeriod $last, ScheduleTimeline $schedules, ?CarbonImmutable $hiredOn, ?int $internalCap): array
     {
         $timezone = $last->timezone();
         $periods = array_map(fn (int $back): WeekPeriod => WeekPeriod::ofDate($last->start()->subWeeks($back), $timezone), range(0, self::WEEKS - 1));
@@ -104,6 +105,8 @@ final class PersonWeeks
                 'toVerify' => count(array_filter($weekMarks, fn (AttendanceMark $mark): bool => in_array($mark->id, $offline, true) && ! isset($reviews[$mark->id]))),
                 'uncoveredDays' => $uncovered,
                 'status' => $status,
+                // The internal cap it went past, null under it: it only warns, never a legal limit.
+                'overInternalCap' => TeamWeek::overInternalCap($summary, $internalCap),
             ];
         }
 
