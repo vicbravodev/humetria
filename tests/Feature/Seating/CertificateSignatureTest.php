@@ -140,3 +140,12 @@ it('lists the certificate waiting for its declarer, and counts the unsigned ones
 
     expect(certificateSource()->pendingCount())->toBe(0);
 });
+
+it('keeps no acta of a certificate signed in between', function (): void {
+    $document = certificateSource()->find('seating.certificate', $this->profile->id, Signer::account($this->rita->id));
+    $this->profile->forceFill(['certificate_signature_id' => '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b'])->save();
+
+    expect($document)->not->toBeNull()
+        ->and(certificateSource()->signed($document, Signer::account($this->rita->id), '0b6e5c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d'))->toBeFalse()
+        ->and($this->profile->refresh()->certificate_signature_id)->toBe('6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b');
+});
