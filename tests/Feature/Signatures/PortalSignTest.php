@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Signatures\Contracts\DocumentSignatures;
+use App\Modules\Signatures\Contracts\ReadBehindProof;
 use App\Modules\Signatures\Contracts\SignableSource;
+use App\Modules\Signatures\Data\SignableDocument;
+use App\Modules\Signatures\Data\Signer;
 use App\Modules\Signatures\Models\Signature;
 use App\Modules\Signatures\Support\ActaPrint;
 use App\Modules\Signatures\Support\SignatureFolio;
@@ -258,4 +261,76 @@ it('prints the title of the document once, and keeps the stroke, its data and th
         ->and($page)->toContain('Acuse de política')
         ->and($page)->toMatch('/<section class="acta-proof">\s*<div class="acta-stroke">.*<dl class="facts">.*<div class="acta-verify">.*<\/section>/s')
         ->and($html)->toContain('.acta-proof { break-inside: avoid;');
+});
+/** The fake module with its own page in the person's pages behind a recent proof, as Ley Silla's and «Mi ingreso» are. */
+function behindProofSource(FakeSignableSource $fake): SignableSource
+{
+    return new class($fake) implements ReadBehindProof, SignableSource
+    {
+        public function __construct(private readonly FakeSignableSource $fake) {}
+
+        public function kinds(): array
+        {
+            return $this->fake->kinds();
+        }
+
+        public function find(string $kind, string $reference, Signer $signer, array $answer = []): ?SignableDocument
+        {
+            return $this->fake->find($kind, $reference, $signer, $answer);
+        }
+
+        public function signed(SignableDocument $document, Signer $signer, string $signatureId): bool
+        {
+            return $this->fake->signed($document, $signer, $signatureId);
+        }
+
+        public function pendingFor(Signer $signer): array
+        {
+            return $this->fake->pendingFor($signer);
+        }
+
+        public function pendingCount(): int
+        {
+            return $this->fake->pendingCount();
+        }
+
+        public function ability(): string
+        {
+            return $this->fake->ability();
+        }
+
+        public function mayPrint(string $kind, string $reference, int $userId): bool
+        {
+            return $this->fake->mayPrint($kind, $reference, $userId);
+        }
+    };
+}
+
+/** Ana signs `policy-1` with her key and her proof expires: the URLs of that document. */
+function signedBehindProof(object $test): array
+{
+    app()->instance(FakeSignableSource::class, behindProofSource($test->source));
+    $phone = portalPhone($test->tenant->id, $test->ana->id);
+    $urls = portalSign(asPerson($test->ana->id));
+    $begun = $test->postJson($urls['options'], ['stroke' => PORTAL_STROKE])->assertOk()->json();
+    $test->postJson($urls['store'], ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $test->ana->id)])
+        ->assertOk()->assertJson(['redirect' => $urls['show']]);
+    $test->travel(6)->minutes();
+
+    return $urls;
+}
+
+it('opens and prints a document whose module page takes a proof only behind one, but shows it signed right after signing', function (): void {
+    $urls = signedBehindProof($this);
+    $acta = Signature::query()->sole();
+
+    $this->get($urls['show'])->assertOk()->assertInertia(fn (Assert $page) => $page->where('document', null)->where('signed.folio', SignatureFolio::of($acta)));
+    $this->get(route('signatures.portal.print', ['acme', $acta->id]))->assertRedirect(route('worker.proof.show', 'acme'));
+    $this->get($urls['show'])->assertRedirect(route('worker.proof.show', 'acme'));
+});
+
+it('lets in without a proof only the document the signature just landed on, never another one of the module', function (): void {
+    signedBehindProof($this);
+
+    $this->get(portalSign('acme', 'policy-2')['show'])->assertRedirect(route('worker.proof.show', 'acme'));
 });
