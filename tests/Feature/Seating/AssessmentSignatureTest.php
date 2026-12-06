@@ -222,3 +222,9 @@ it('keeps no acta for a person, nor of an assessment gone or no longer complete 
     $this->draft->delete();
     expect(assessmentSource()->signed($document, Signer::account($this->cora->id), $acta))->toBeFalse();
 });
+
+it('counts no draft the company waits for while Ley Silla is stopped', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['nom035'], CarbonImmutable::now(config('app.display_timezone')));
+
+    expect(assessmentSource()->pendingCount())->toBe(0);
+});

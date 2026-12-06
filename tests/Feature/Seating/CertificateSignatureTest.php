@@ -149,3 +149,9 @@ it('keeps no acta of a certificate signed in between', function (): void {
         ->and(certificateSource()->signed($document, Signer::account($this->rita->id), '0b6e5c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d'))->toBeFalse()
         ->and($this->profile->refresh()->certificate_signature_id)->toBe('6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b');
 });
+
+it('counts no certificate the company waits for while Ley Silla is stopped', function (): void {
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['nom035'], CarbonImmutable::now(config('app.display_timezone')));
+
+    expect(certificateSource()->pendingCount())->toBe(0);
+});
