@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
     entryDays,
+    firstPeriodText,
     milestones,
     openStatement,
     owedDays,
+    sendLabel,
     tabCounts,
 } from '@/lib/leave/record';
 
@@ -98,5 +100,45 @@ describe('tabCounts', () => {
             statements: 1,
             periods: 4,
         });
+    });
+});
+
+describe('sendLabel', () => {
+    const person = { active: true, statementPending: false, hasKey: false };
+
+    it('offers the statement only when one waits for the person', () => {
+        expect(sendLabel({ ...person, statementPending: true })).toBe(
+            'Enviar constancia',
+        );
+        expect(
+            sendLabel({ ...person, statementPending: true, hasKey: true }),
+        ).toBe('Enviar constancia');
+    });
+
+    it('offers the invitation to whoever has no key, and nothing to whoever has one', () => {
+        expect(sendLabel(person)).toBe('Invitar al portal');
+        expect(sendLabel({ ...person, hasKey: true })).toBeNull();
+    });
+
+    it('offers nothing for someone who left', () => {
+        expect(
+            sendLabel({ ...person, active: false, statementPending: true }),
+        ).toBeNull();
+    });
+});
+
+describe('firstPeriodText', () => {
+    it('says the day of the first period and its statement', () => {
+        expect(firstPeriodText({ on: '2027-11-01', owedBefore: null })).toBe(
+            'Su primer periodo y su constancia salen el 1 nov 2027.',
+        );
+    });
+
+    it('asks for the opening balance of what was owed before the company started', () => {
+        expect(
+            firstPeriodText({ on: '2027-11-01', owedBefore: '2026-12-04' }),
+        ).toBe(
+            'Su primer periodo y su constancia salen el 1 nov 2027. Los días que tenía pendientes antes del 4 dic 2026 se cargan como saldo inicial.',
+        );
     });
 });

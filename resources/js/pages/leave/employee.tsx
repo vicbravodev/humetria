@@ -13,6 +13,7 @@ import { dateSpan } from '@/lib/leave/format';
 import { leaveTrail } from '@/lib/leave/trail';
 import { index as balances } from '@/routes/tenant/vacations/balances';
 import type {
+    LeaveFirstPeriod,
     LeaveLedgerEntry,
     LeaveRecordPeriod,
     LeaveRecordPerson,
@@ -34,6 +35,7 @@ type LeaveEmployeeProps = {
     entries: Paginated<LeaveLedgerEntry>;
     requests: Paginated<LeaveRecordRequest>;
     statements: LeaveRecordStatement[];
+    firstPeriod: LeaveFirstPeriod | null;
     termination: LeaveRecordTermination | null;
     startDateReview: LeaveStartDateReview | null;
 };
@@ -51,6 +53,7 @@ export default function LeaveEmployee({
     entries,
     requests,
     statements,
+    firstPeriod,
     termination,
     startDateReview,
 }: LeaveEmployeeProps) {
@@ -121,6 +124,7 @@ export default function LeaveEmployee({
                     waiting={balance.waiting}
                     statements={statements}
                     canManage={canManage}
+                    first={firstPeriod}
                 />
                 <RecordBody
                     canManage={canManage}

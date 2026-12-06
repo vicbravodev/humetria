@@ -37,7 +37,7 @@ final readonly class RecordPages
     public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies, private StartDateCorrection $correction) {}
 
     /**
-     * @return array{person: array{id: string, name: string, active: bool, jobTitle: string, area: string, policy: string, startedOn: string|null}, canManage: bool, balance: array{available: int, advanced: int, waiting: int}, types: list<array{id: string, name: string}>, periods: list<Period>, entries: LengthAwarePaginator<int, Entry>, requests: LengthAwarePaginator<int, Request>, statements: list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null}>, termination: Termination|null, startDateReview: array{id: string, startOn: string, previousOn: string|null, periods: list<array{anniversaryOn: string, fromYears: int, toYears: int, fromDays: int, toDays: int}>, unplaced: list<string>, canConfirm: bool}|null}
+     * @return array{person: array{id: string, name: string, active: bool, jobTitle: string, area: string, policy: string, startedOn: string|null}, canManage: bool, balance: array{available: int, advanced: int, waiting: int}, types: list<array{id: string, name: string}>, periods: list<Period>, entries: LengthAwarePaginator<int, Entry>, requests: LengthAwarePaginator<int, Request>, statements: list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null}>, termination: Termination|null, firstPeriod: array{on: string, owedBefore: string|null}|null, startDateReview: array{id: string, startOn: string, previousOn: string|null, periods: list<array{anniversaryOn: string, fromYears: int, toYears: int, fromDays: int, toDays: int}>, unplaced: list<string>, canConfirm: bool}|null}
      */
     public function show(RosterEntry $person, bool $canManage): array
     {
@@ -65,7 +65,31 @@ final readonly class RecordPages
             'requests' => $this->requests($person->id, $canManage),
             'statements' => self::statements($person->id, $years),
             'termination' => self::termination($person->id, $canManage),
+            'firstPeriod' => $balances === [] && $person->active && $start !== null ? self::firstPeriod($start) : null,
             'startDateReview' => $this->correction->review($person->id, $start, $canManage),
+        ];
+    }
+
+    /**
+     * For someone with no period yet: the day of their first one, with its statement, and, when they already had anniversaries
+     * before the company started, that day: what was owed then is only loaded as an opening balance (criterio C-21).
+     *
+     * Null while an anniversary since then is due and not yet granted (the nightly run does): no later date is promised.
+     *
+     * @return array{on: string, owedBefore: string|null}|null
+     */
+    private static function firstPeriod(CarbonImmutable $start): ?array
+    {
+        $since = LeaveSetting::query()->first()?->tracking_since;
+        $today = PeriodWindow::today();
+
+        if ($since !== null && PeriodWindow::anniversaries($start, $since, $today) !== []) {
+            return null;
+        }
+
+        return [
+            'on' => PeriodWindow::nextAnniversary($start, $today)->toDateString(),
+            'owedBefore' => $since !== null && $start->addYearNoOverflow()->toDateString() < $since->toDateString() ? $since->toDateString() : null,
         ];
     }
 
