@@ -242,13 +242,8 @@ final readonly class MarkController
         $id = PunchMemory::employeeId($request->session());
         $person = $id === null ? null : $this->roster->find($id);
 
-<<<<<<< HEAD
         if ($person === null || ! $person->active || ! $this->credentials->hasPasskey($person->id)) {
-            $request->session()->forget(self::SESSION_KEY);
-=======
-        if ($person === null || ! $person->active || ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) === 0) {
             PunchMemory::forget($request->session());
->>>>>>> origin/main
 
             return null;
         }
