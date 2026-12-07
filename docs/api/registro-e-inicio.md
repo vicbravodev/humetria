@@ -194,6 +194,13 @@ abre la app.
   `http://10.0.2.2`, iPhone real la IP de la Mac o un túnel `https`. La excepción de iOS para `http` va solo en builds de
   desarrollo. El enlace de invitación se pega o escanea en la app mientras no haya enlaces asociados.
 
+## 8. El enlace abre la app (2026-12-07)
+
+El sitio publica `/.well-known/apple-app-site-association` (iOS) y `/.well-known/assetlinks.json` (Android): la app instalada
+abre `/access/*` y `/me/*/link/*` en lugar del navegador, y de la dirección toma el token (§2.1). Cada archivo da 404 mientras
+no se configure su app (`WORKER_APP_IOS_APP_IDS`, `WORKER_APP_ANDROID_CERT_SHA256`): entonces el enlace abre la web como hoy.
+Sin la app instalada también abre la web. El resto del sitio nunca abre la app.
+
 ## Fuera de esta rebanada
 
 Marcar, acuerdo, sin conexión, semana, correcciones, «Regresé a trabajar», avisos y push, el QR del enlace en el panel, la

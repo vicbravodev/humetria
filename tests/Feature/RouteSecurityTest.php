@@ -40,6 +40,8 @@ function publicRouteNames(): array
         'passkey.login', // guest: passkey sign-in submit
         'passkey.login-options', // guest: passkey sign-in challenge
         'well-known.passkeys', // spec-mandated discovery document for password managers
+        'worker.app-links.apple', // guest: iOS reads at the site's root which app opens the invitation's links (universal links); only app ids and two path patterns, no data of anyone; 404 while not configured
+        'worker.app-links.android', // guest: Android reads at the site's root which app, by its package and certificate, opens the site's links (App Links); no data of anyone; 404 while not configured
         'reply-to.show', // guest: quien lee la dirección de respuesta que pidió una empresa puede no tener cuenta; la firma (7 días, ligada a esa dirección) es la credencial; abrirlo no confirma nada; throttled
         'reply-to.confirm', // guest: confirma esa dirección con un clic; la misma firma, que muere si la dirección cambia; throttled
         'invitations.show', // guest: invitation link from the email; the token is the credential
