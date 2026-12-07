@@ -3,12 +3,41 @@ import InstallGuide from '@/components/humetria/install-guide';
 import PortalSectionList from '@/components/humetria/portal-section-list';
 import PortalTabBar from '@/components/humetria/portal-tab-bar';
 import PunchScreen from '@/components/attendance/punch-screen';
+import type { PunchPortal } from '@/components/attendance/punch-ready';
 import PushOffer from '@/components/worker-access/push-offer';
 import { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import { useServerNow } from '@/hooks/use-server-now';
-import type { PunchMode, Signer } from '@/lib/attendance/punch';
+import type { PunchMode, PunchToday, Signer } from '@/lib/attendance/punch';
 import { elsewhere } from '@/lib/worker-access/portal';
 import type { PortalFrame, PortalLinks } from '@/types';
+
+/**
+ * The portal around Marcar: the bar for a person this phone knows, and for the person of the session what waits for them in
+ * their tools, the offer of the notices and how to install the app.
+ */
+function portalOf(
+    frame: PortalFrame | { links: PortalLinks } | null,
+    slug: string,
+    company: string,
+): PunchPortal | undefined {
+    if (frame === null) {
+        return undefined;
+    }
+
+    return {
+        bar: <PortalTabBar current="home" frame={frame} />,
+        content: 'sections' in frame && (
+            <>
+                <PortalSectionList
+                    sections={elsewhere(frame.sections, frame.links.homeUrl)}
+                    label="Lo que le espera"
+                />
+                <PushOffer slug={slug} />
+                <InstallGuide company={company} />
+            </>
+        ),
+    };
+}
 
 /**
  * A person marks their working day from their linked device (no account), screen by screen: before marking, each test as
@@ -23,6 +52,7 @@ export default function Punch({
     slug,
     qr,
     person,
+    today,
     mode,
     scannedAt,
     qrTypes,
@@ -44,6 +74,7 @@ export default function Punch({
     slug: string;
     qr: string | null;
     person: Signer | null;
+    today: PunchToday | null;
     mode: PunchMode;
     scannedAt: string | null;
     /** The marks that ask for the code; null when nobody is known (the reader is offered). */
@@ -74,6 +105,7 @@ export default function Punch({
         forgetUrl,
         qr,
         initial: person,
+        initialMarks: today?.marks,
         mode,
     });
     const serverNow = useServerNow(now, 30_000);
@@ -89,6 +121,7 @@ export default function Punch({
                     mode,
                     scannedAt,
                     qrTypes,
+                    today,
                     weekUrl,
                     enterUrl,
                     correctionOptionsUrl,
@@ -96,28 +129,7 @@ export default function Punch({
                     timezone,
                 }}
                 now={serverNow}
-                portal={
-                    frame === null
-                        ? undefined
-                        : {
-                              bar: (
-                                  <PortalTabBar current="home" frame={frame} />
-                              ),
-                              content: 'sections' in frame && (
-                                  <>
-                                      <PortalSectionList
-                                          sections={elsewhere(
-                                              frame.sections,
-                                              frame.links.homeUrl,
-                                          )}
-                                          label="Lo que le espera"
-                                      />
-                                      <PushOffer slug={slug} />
-                                      <InstallGuide company={company} />
-                                  </>
-                              ),
-                          }
-                }
+                portal={portalOf(frame, slug, company)}
             />
         </>
     );

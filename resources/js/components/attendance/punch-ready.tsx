@@ -12,7 +12,12 @@ import PunchScanFirst from '@/components/attendance/punch-scan-first';
 import PunchWeekLink from '@/components/attendance/punch-week-link';
 import { clockNow } from '@/lib/attendance/correction';
 import type { MarkType } from '@/lib/attendance/next-step';
-import type { DayMark, PunchMode, Signer } from '@/lib/attendance/punch';
+import type {
+    DayMark,
+    PunchMode,
+    PunchToday,
+    Signer,
+} from '@/lib/attendance/punch';
 import type { PunchFeedback as Feedback } from '@/lib/attendance/punch-state';
 import {
     needsScanFirst,
@@ -41,6 +46,7 @@ function framing(
 export default function PunchReady({
     company,
     person,
+    today: day,
     marks,
     feedback,
     mode,
@@ -59,6 +65,7 @@ export default function PunchReady({
 }: {
     company: string;
     person: Signer | null;
+    today: PunchToday | null;
     marks: DayMark[] | null;
     feedback: Feedback | null;
     mode: PunchMode;
@@ -90,7 +97,6 @@ export default function PunchReady({
         slug !== null && needsScanFirst(qrTypes, type, hasCode)
             ? setScanning(type)
             : onMark(type);
-    const asksQr = nextAsksQr(qrTypes, person?.next ?? null);
 
     return (
         <WorkerFrame
@@ -99,12 +105,17 @@ export default function PunchReady({
             {...framing(portal, enterUrl)}
             actions={
                 <>
-                    <PunchButton person={person} onMark={start} />
+                    <PunchButton
+                        person={person}
+                        today={day}
+                        weekUrl={weekUrl}
+                        onMark={start}
+                    />
                     <PunchHint
                         mode={mode}
                         scannedAt={scannedAt}
                         readInApp={readInApp}
-                        qr={asksQr}
+                        qr={nextAsksQr(qrTypes, person?.next ?? null)}
                     />
                 </>
             }
@@ -113,6 +124,7 @@ export default function PunchReady({
                 <PunchGreeting
                     person={person}
                     marks={marks}
+                    day={day}
                     today={today}
                     onForget={onForget}
                 />

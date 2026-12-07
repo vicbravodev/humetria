@@ -71,12 +71,14 @@ export function firstName(name: string): string {
 }
 
 /**
- * Where the person's day stands, in a title and a line. From their marks when the server gave them (right after a mark); from
- * what may come next otherwise, never from marks: whoever marked before in this browser may not be who taps now.
+ * Where the person's day stands, in a title and a line. From their marks when the server gave them (right after a mark, or to
+ * the person of the session); from what may come next otherwise, never from marks: whoever marked before in this browser may
+ * not be who taps now. A start that would be a return (`returning`, the server's) is a day ended.
  */
 export function dayStatus(
     next: readonly string[],
     marks: readonly DayMark[] | null,
+    returning = false,
 ): DayStatus {
     const last = marks?.at(-1);
 
@@ -106,11 +108,19 @@ export function dayStatus(
                 text: `Salida ${last.time}`,
             };
         default:
-            return fromNext(next);
+            return fromNext(next, returning);
     }
 }
 
-function fromNext(next: readonly string[]): DayStatus {
+function fromNext(next: readonly string[], returning: boolean): DayStatus {
+    if (returning) {
+        return {
+            kind: 'done',
+            title: 'Jornada terminada',
+            text: 'Su salida quedó registrada.',
+        };
+    }
+
     if (next[0] === 'break_end') {
         return {
             kind: 'break',

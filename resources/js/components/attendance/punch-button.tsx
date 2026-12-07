@@ -1,35 +1,58 @@
+import { Link } from '@inertiajs/react';
 import { Fingerprint } from 'lucide-react';
+import { useState } from 'react';
+import PunchConfirmSheet from '@/components/attendance/punch-confirm-sheet';
 import PunchEveryStep from '@/components/attendance/punch-every-step';
 import { Button } from '@/components/ui/button';
-import { nextSteps } from '@/lib/attendance/next-step';
-import type { MarkType } from '@/lib/attendance/next-step';
-import type { Signer } from '@/lib/attendance/punch';
+import { suggestedSteps } from '@/lib/attendance/next-step';
+import type { MarkType, Step } from '@/lib/attendance/next-step';
+import { stepDay } from '@/lib/attendance/punch';
+import type { PunchToday, Signer } from '@/lib/attendance/punch';
 import { cn } from '@/lib/utils';
 
 /**
  * The steps at the foot of Marcar, compact so the content is seen (hallazgo 16). Nobody known: the four in two rows. A
- * person known: the big button of their next step and the others smaller, two per row. Each asks for their fingerprint,
- * face or PIN; the page never advances on its own.
+ * person known: the big button of the step that helps now and the others smaller, two per row (spec 4); a step taken early
+ * asks first in a sheet, and the day ended offers «Ver mi semana». Each asks for their fingerprint, face or PIN; the page never
+ * advances on its own.
  */
 export default function PunchButton({
     person,
+    today,
+    weekUrl,
     onMark,
 }: {
     person: Signer | null;
+    today: PunchToday | null;
+    weekUrl: string;
     onMark: (type: MarkType) => void;
 }) {
+    const [asking, setAsking] = useState<Step | null>(null);
+
     if (person === null) {
         return <PunchEveryStep onMark={onMark} />;
     }
 
-    const { primary, others } = nextSteps(person.next);
+    const { primary, others, confirm } = suggestedSteps(
+        stepDay(person.next, today),
+    );
+    const tap = (step: Step) =>
+        confirm.includes(step.type) ? setAsking(step) : onMark(step.type);
 
     return (
         <>
-            {primary !== null && (
+            {primary === null ? (
+                <Button
+                    asChild
+                    variant="outline"
+                    className="h-12 w-full text-base"
+                >
+                    <Link href={weekUrl}>Ver mi semana</Link>
+                </Button>
+            ) : (
                 <Button
                     className="h-14 w-full text-lead font-semibold"
-                    onClick={() => onMark(primary.type)}
+                    onClick={() => tap(primary)}
                 >
                     <Fingerprint aria-hidden className="size-5" />
                     {primary.label}
@@ -47,13 +70,22 @@ export default function PunchButton({
                             key={step.type}
                             variant="outline"
                             className="h-12 text-base"
-                            onClick={() => onMark(step.type)}
+                            onClick={() => tap(step)}
                         >
                             {step.label}
                         </Button>
                     ))}
                 </div>
             )}
+            <PunchConfirmSheet
+                step={asking}
+                today={today}
+                onConfirm={(step) => {
+                    setAsking(null);
+                    onMark(step.type);
+                }}
+                onClose={() => setAsking(null)}
+            />
         </>
     );
 }

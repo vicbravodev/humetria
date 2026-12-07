@@ -2,13 +2,37 @@ import type { Reading } from '@/lib/attendance/geolocation';
 import { markName } from '@/lib/attendance/next-step';
 import { agreementOf } from '@/lib/attendance/punch-agreement';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
-import type { MarkType } from '@/lib/attendance/next-step';
+import type { MarkType, StepDay } from '@/lib/attendance/next-step';
 import { sendSigned } from '@/lib/attendance/signed-request';
 import type { SignDeps } from '@/lib/attendance/signed-request';
 import { isNetworkFailure } from '@/lib/pwa/delivery';
 
 /** Who the server verified as signing, and what they may do next. */
 export type Signer = { name: string; next: string[] };
+
+/**
+ * What the page says of its person's day (MarkController's `today`), for the step to suggest: a break since the start, more
+ * than 60 minutes left (null with no schedule), a return. The marks and minutes only for the person of the session.
+ */
+export type PunchToday = {
+    hadBreak: boolean;
+    early: boolean | null;
+    returning: boolean;
+    /** As the server sends them (`clock` null at the person's own center): read with `dayMarks`. */
+    marks?: unknown[];
+    workedMinutes?: number;
+    scheduledMinutes?: number | null;
+};
+
+/** The day the step rests on (`suggestedSteps`): what may come next, and the page's `today`; with none, no break, margin nor return. */
+export function stepDay(next: string[], today: PunchToday | null): StepDay {
+    return {
+        next,
+        hadBreak: today?.hadBreak ?? false,
+        early: today?.early ?? null,
+        returning: today?.returning ?? false,
+    };
+}
 
 /** How the person the page knows marks: remote (no code nor zone, their position dropped), on site, or nobody known. */
 export type PunchMode = 'remote' | 'onsite' | null;
@@ -90,6 +114,13 @@ function dayMark(mark: unknown): DayMark[] {
             ...(typeof clock === 'string' ? { clock } : {}),
         },
     ];
+}
+
+/** The marks in a server's answer, as the screen reads them; null when there are none to show (nobody of the session). */
+export function dayMarks(
+    marks: readonly unknown[] | undefined,
+): DayMark[] | null {
+    return marks === undefined ? null : marks.flatMap(dayMark);
 }
 
 /** The day in a server's answer; marks or steps it cannot read are left out. Null when it is not a day. */

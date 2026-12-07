@@ -1,7 +1,7 @@
 import DayStatusCard from '@/components/attendance/day-status-card';
 import NotYou from '@/components/attendance/not-you';
 import PersonHeading from '@/components/humetria/person-heading';
-import type { DayMark, Signer } from '@/lib/attendance/punch';
+import type { DayMark, PunchToday, Signer } from '@/lib/attendance/punch';
 import { dayStatus, firstName, greeting } from '@/lib/attendance/punch-view';
 import { dayTitle } from '@/lib/attendance/week-text';
 
@@ -12,11 +12,14 @@ import { dayTitle } from '@/lib/attendance/week-text';
 export default function PunchGreeting({
     person,
     marks,
+    day,
     today,
     onForget,
 }: {
     person: Signer | null;
     marks: DayMark[] | null;
+    /** The page's day of the person: a start now that would be a return is a day ended (the server's). */
+    day: PunchToday | null;
     today: { date: string; time: string };
     onForget: () => void;
 }) {
@@ -36,7 +39,9 @@ export default function PunchGreeting({
                 {dayTitle(today.date)}
             </PersonHeading>
             <NotYou onForget={onForget} />
-            <DayStatusCard status={dayStatus(person.next, marks)} />
+            <DayStatusCard
+                status={dayStatus(person.next, marks, day?.returning)}
+            />
         </>
     );
 }
