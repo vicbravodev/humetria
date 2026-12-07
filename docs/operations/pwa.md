@@ -39,6 +39,9 @@ teléfonos reales. El diseño está en `docs/superpowers/specs/2026-11-20-worker
   entrega sin conexión nunca abren sesión ni dejan cookie.
 - **«Mi semana» con sesión de llave** se ve y cambia de semana sin firmar; con sesión de enlace de correo, o sin sesión, pide la
   llave. Confirmar y «No estoy de acuerdo» siempre firman su acta.
+- **Historial del navegador**: las páginas de `/me` se guardan cifradas en el historial (Inertia, como el panel). Entrar, firmar
+  como otra persona, «Salir» y «No soy» olvidan la llave del historial: «Atrás» vuelve a pedir la página al servidor y no enseña
+  la semana, las marcas ni las horas de quien estaba antes. `week.show` con la semana responde `Cache-Control: no-store, private`.
 - **El teléfono recuerda el nombre 30 días**: toda sesión abierta con llave deja la cookie `worker_known` (cifrada, httpOnly,
   ruta `/me/{slug}`) con la persona, la llave y cuándo se dejó. Solo saluda con el nombre y el siguiente paso: no abre sesión ni
   enseña marcas. Deja de valer si esa llave se revoca, si `valid_after` se movió después, si la persona se da de baja, si la
