@@ -16,7 +16,8 @@ use Carbon\CarbonImmutable;
  * writes it. It holds only while all of this does: it is of the company of the request, it was used in the last 30 minutes
  * and opened in the last 8 hours (config/worker_access.php), it opened after the person's `valid_after`, the person is still
  * active and the company is not blocked. Its last recent proof (`proof_at`) is set by entering with a key and by prove(). Otherwise the entry is forgotten and the request goes on as a visitor's. Every
- * request it holds for moves its last use on. Entering and leaving change the session id; leaving forgets only this entry.
+ * request it holds for moves its last use on. Entering and leaving change the session id; leaving forgets only this entry and destroys the old id. Every start by key
+ * leaves the remembered person (KnownPerson).
  */
 final readonly class WorkerSessionStore implements WorkerSession
 {
@@ -67,6 +68,12 @@ final readonly class WorkerSessionStore implements WorkerSession
             // A key's signature is a recent proof; a link is not.
             'proof_at' => $via === EntryVia::Key ? $now : null,
         ]);
+
+        // A session by key leaves the phone remembering the person for 30 days; a link never does.
+        if ($via === EntryVia::Key && $credentialId !== null) {
+            $company = $this->companies->current();
+            (new KnownPerson($company->id, $employeeId, $credentialId, CarbonImmutable::now()))->remember($company->slug);
+        }
     }
 
     /** The person of the session just proved it is them (their key signed, or their code was right): a recent proof from now. */
@@ -76,11 +83,11 @@ final readonly class WorkerSessionStore implements WorkerSession
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
     }
 
-    /** Leaves: forgets only the person's entry, with a new session id. */
+    /** Leaves: forgets only the person's entry, with a new session id; the old id is destroyed, so it holds nothing of them. */
     public function end(): void
     {
         session()->forget(self::KEY);
-        session()->regenerate();
+        session()->regenerate(true);
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
     }
 

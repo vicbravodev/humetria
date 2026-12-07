@@ -18,6 +18,7 @@ use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Http\Middleware\RequireNoKey;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
 use App\Modules\WorkerAccess\Listeners\AnnounceUndeliveredNotice;
@@ -30,6 +31,7 @@ use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerBadges;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
 use App\Modules\WorkerAccess\Support\EloquentNoticeMutes;
+use App\Modules\WorkerAccess\Support\KeySignIn;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
 use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
 use App\Modules\WorkerAccess\Support\PortalNoticeSender;
@@ -61,6 +63,7 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerCredentials::class, CompanyWorkerCredentials::class);
         $this->app->bind(WorkerBadges::class, CompanyWorkerBadges::class);
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
+        $this->app->bind(WorkerSignIn::class, KeySignIn::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
         // Scoped: it keeps the company's topics for the request or the job, never across them.
