@@ -14,7 +14,8 @@ use Illuminate\Support\Str;
 
 /**
  * A new one-time link of a person of the current company, as the address the person opens. An `issued` one (RH's, 48 hours)
- * revokes every link of the person that still opens; a `requested` one (the person's, 30 minutes) revokes the requested ones.
+ * revokes every link of the person that still opens and carries a short code for the app (WorkerAccessLink::codeFor); a
+ * `requested` one (the person's, 30 minutes) revokes the requested ones.
  * The token is derived from the link's id (WorkerAccessLink::tokenFor) and exists in clear only in the address: only its hash is
  * kept, and it never reaches a log.
  */
@@ -25,7 +26,11 @@ final readonly class CreateAccessLink
     /** @return array{0: WorkerAccessLink, 1: string} the link and its address */
     public function handle(string $employeeId, LinkKind $kind, ?int $issuedBy = null): array
     {
-        $id = Str::uuid()->toString();
+        // RH's link carries a short code too: never that of another link, of any company, that may still open.
+        do {
+            $id = Str::uuid()->toString();
+        } while ($kind === LinkKind::Issued && WorkerAccessLink::pendingCodeTaken(WorkerAccessLink::codeFor($id)));
+
         $token = WorkerAccessLink::tokenFor($id);
         $now = CarbonImmutable::now();
         $company = $this->companies->current();
@@ -40,6 +45,7 @@ final readonly class CreateAccessLink
                 'tenant_id' => $company->id,
                 'employee_id' => $employeeId,
                 'token_hash' => WorkerAccessLink::hashToken($token),
+                'code_hash' => $kind === LinkKind::Issued ? WorkerAccessLink::hashCode(WorkerAccessLink::codeFor($id)) : null,
                 'kind' => $kind,
                 'issued_by' => $issuedBy,
                 'expires_at' => $kind === LinkKind::Issued

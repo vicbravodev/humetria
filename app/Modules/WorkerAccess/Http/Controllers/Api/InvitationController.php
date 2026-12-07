@@ -7,6 +7,7 @@ namespace App\Modules\WorkerAccess\Http\Controllers\Api;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\WorkerAccess\Exceptions\WorkerApiError;
 use App\Modules\WorkerAccess\Http\Requests\Api\PreviewInvitationRequest;
+use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 use App\Modules\WorkerAccess\Support\AppChallenges;
 use App\Modules\WorkerAccess\Support\AppCompany;
 use App\Modules\WorkerAccess\Support\AppInvitations;
@@ -21,16 +22,31 @@ final readonly class InvitationController
 
     public function __construct(private AppInvitations $invitations, private AppChallenges $challenges, private Companies $companies) {}
 
+    /**
+     * By its link's token, or by its short code: then the answer hands the token, for the app to go on as with the link (the code
+     * opens what the link opens, nothing more). An unknown code and one that cannot be a code get the same 410.
+     */
     public function preview(PreviewInvitationRequest $request): JsonResponse
     {
-        $link = $this->invitations->find($request->string('token')->toString()) ?? throw new WorkerApiError('invitation_unusable', 410);
+        $byCode = $request->has('code');
+        $code = $byCode ? WorkerAccessLink::normalizeCode($request->string('code')->toString()) : null;
+        $link = $byCode
+            ? ($code === null ? null : $this->invitations->findByCode($code))
+            : $this->invitations->find($request->string('token')->toString());
+        $token = $byCode ? $link?->token() : null;
+
+        if ($link === null || ($byCode && $token === null)) {
+            throw new WorkerApiError('invitation_unusable', 410);
+        }
+
         $challenge = $this->challenges->issue("register:{$link->id}", self::CHALLENGE_SECONDS);
-        Log::info('worker_access.invitation_previewed', ['link_id' => $link->id]);
+        Log::info('worker_access.invitation_previewed', ['link_id' => $link->id, 'via' => $byCode ? 'code' : 'link']);
 
         return response()->json([
             'company' => AppCompany::of($this->companies->current()),
             'challenge' => $challenge['challenge'],
             'challengeExpiresAt' => $challenge['expiresAt']->toIso8601ZuluString(),
+            ...($token === null ? [] : ['token' => $token]),
         ]);
     }
 }
