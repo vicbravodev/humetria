@@ -150,9 +150,9 @@ it('knows the tool an article is about, the family that gives it its color and w
 it('puts every tool in the family its page wears', function (string $tool, string $family): void {
     expect(ArticleParser::parse('a', articleSource(['tool' => 'tool: '.$tool]))->family)->toBe($family);
 })->with([
-    ['nom_035', 'compliance'], ['nom_037', 'compliance'], ['ley_silla', 'compliance'], ['attendance', 'compliance'],
+    ['nom_035', 'compliance'], ['nom_037', 'compliance'], ['ley_silla', 'compliance'],
     ['complaints', 'listening'], ['engagement', 'listening'],
-    ['leave', 'operations'], ['org_chart', 'operations'], ['compensation', 'operations'],
+    ['leave', 'operations'], ['org_chart', 'operations'], ['compensation', 'operations'], ['attendance', 'operations'],
     ['recruitment', 'talent'], ['onboarding', 'talent'], ['expenses', 'operations'], ['surveys', 'listening'],
 ]);
 
