@@ -170,9 +170,10 @@ it('dresses each tool page in the color of its family', function (string $path, 
     visitPage('tool', $path)
         ->assertScript("() => document.querySelector('main').classList.contains('{$family}')");
 })->with([
-    'compliance' => ['/registro-de-jornada', 'family-compliance'],
+    'compliance' => ['/nom-035', 'family-compliance'],
     'listening' => ['/clima-laboral', 'family-listening'],
     'operations' => ['/compensacion', 'family-operations'],
+    'attendance' => ['/registro-de-jornada', 'family-operations'],
     'talent' => ['/reclutamiento-y-seleccion', 'family-talent'],
 ]);
 
