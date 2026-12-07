@@ -15,7 +15,7 @@ final class BlogTools
         'nom_035' => ['name' => 'NOM-035', 'family' => 'compliance', 'route' => 'tools.nom_035'],
         'nom_037' => ['name' => 'NOM-037', 'family' => 'compliance', 'route' => 'tools.nom_037'],
         'ley_silla' => ['name' => 'Ley Silla', 'family' => 'compliance', 'route' => 'tools.ley_silla'],
-        'attendance' => ['name' => 'Registro de jornada', 'family' => 'compliance', 'route' => 'tools.attendance'],
+        'attendance' => ['name' => 'Registro de jornada', 'family' => 'operations', 'route' => 'tools.attendance'],
         'complaints' => ['name' => 'Buzón de quejas', 'family' => 'listening', 'route' => 'tools.complaints'],
         'engagement' => ['name' => 'Clima y pulso', 'family' => 'listening', 'route' => 'tools.engagement'],
         'leave' => ['name' => 'Vacaciones y permisos', 'family' => 'operations', 'route' => 'tools.leave'],

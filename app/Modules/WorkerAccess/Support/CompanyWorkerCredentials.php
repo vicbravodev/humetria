@@ -39,11 +39,11 @@ final readonly class CompanyWorkerCredentials implements WorkerCredentials
     {
         $keys = WorkerCredential::query()->among('employee_id', $employeeIds)
             ->orderByRaw('revoked_at is not null')->orderByDesc('registered_at')->orderBy('id')
-            ->get(['id', 'employee_id', 'label', 'backup_eligible', 'backup_state', 'registered_at', 'last_used_at', 'revoked_at']);
+            ->get(['id', 'employee_id', 'label', 'backup_eligible', 'backup_state', 'registered_at', 'last_used_at', 'revoked_at', 'revoked_reason']);
 
         $listed = [];
         foreach ($keys as $key) {
-            $listed[$key->employee_id][] = new CredentialSummary($key->id, $key->label, $key->backup_eligible || $key->backup_state, $key->registered_at, $key->last_used_at, $key->revoked_at);
+            $listed[$key->employee_id][] = new CredentialSummary($key->id, $key->label, $key->backup_eligible || $key->backup_state, $key->registered_at, $key->last_used_at, $key->revoked_at, $key->revoked_reason);
         }
 
         return $listed;

@@ -134,6 +134,7 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
         ->assertSee('RH ya puede ver su confirmación. Si algo cambia, pida una corrección y, si activó los avisos, le avisamos cuando respondan.')
         ->assertDontSee('Al confirmar, RH ve')
         ->assertDontSee('Confirmar mi semana')
+        ->assertDontSee('Firme con su llave')
         ->assertSee('No estoy de acuerdo')
         ->assertNoJavaScriptErrors(), 1);
 

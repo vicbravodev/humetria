@@ -30,6 +30,8 @@ function accessChipOf(string $name): string
 
 it('shows RH each person with their keys and the kind of key', function (bool $dark, bool $mobile): void {
     $url = accessPanel();
+    $ana = WorkerCredential::query()->sole();
+    WorkerCredential::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->employee_id, 'label' => 'Moto viejo', 'revoked_at' => now(), 'revoked_reason' => 'reissued']);
 
     visitPage('worker-access/access', "{$url}/access", $dark, $mobile)
         ->assertSee('Accesos')
@@ -38,7 +40,12 @@ it('shows RH each person with their keys and the kind of key', function (bool $d
         ->assertSee('Llave sincronizada')
         ->assertSee('Bob Díaz')
         ->assertScript(accessChipOf('Bob Díaz'), 'Sin invitar')
-        ->assertScript(accessChipOf('Ana López'), 'Con llave');
+        ->assertScript(accessChipOf('Ana López'), 'Con llave')
+        ->assertSee('1 llave anterior')
+        ->assertDontSee('Se le mandó un acceso nuevo')
+        ->click('1 llave anterior')
+        ->assertSee('Moto viejo')
+        ->assertSee('Se le mandó un acceso nuevo');
 })->with([
     'light, desktop' => [false, false],
     'dark, desktop' => [true, false],
