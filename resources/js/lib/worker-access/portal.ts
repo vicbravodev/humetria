@@ -13,11 +13,3 @@ export function splitSections(sections: WorkerSection[]): {
         tools: sections.filter((section) => !waits(section)),
     };
 }
-
-/** How many things wait for the person across their tools: the count on the «Pendientes» tab. */
-export function pendingTotal(sections: WorkerSection[]): number {
-    return sections.reduce(
-        (total, section) => total + (section.pending ?? 0),
-        0,
-    );
-}

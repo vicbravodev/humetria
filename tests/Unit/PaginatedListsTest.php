@@ -89,7 +89,6 @@ const ARRAY_PROPS = [
     'expenses/request:approvals' => 'resumen corto: los pasos de una solicitud, uno por jefe de su cadena (seis niveles a lo más) y uno de contabilidad',
     'telework/settings:presets' => 'catálogo fijo: los periodos predefinidos de la Sección II (cuatro)',
     'telework/checklist:questions' => 'las preguntas de una versión de la lista: un instrumento, 122 en la base',
-    'worker-access/home:sections' => 'resumen corto: las herramientas de la persona en su inicio (una por módulo, a lo más trece)',
     'worker-access/notices:topics' => 'catálogo fijo: los temas de aviso del portal (NoticeTopic, a lo más ocho)',
     'telework/portal-checklist:questions' => 'las preguntas de una sección de la lista: un instrumento',
     'telework/checklist:requirements' => 'catálogo fijo: los requisitos del capítulo 7 y 5.1.1 (catorce)',

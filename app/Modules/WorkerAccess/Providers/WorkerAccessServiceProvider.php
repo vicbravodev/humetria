@@ -9,6 +9,7 @@ use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
 use App\Modules\WorkerAccess\Contracts\NoticeMutes;
+use App\Modules\WorkerAccess\Contracts\PortalFrame;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
@@ -27,6 +28,7 @@ use App\Modules\WorkerAccess\Listeners\RevokeOnDeactivation;
 use App\Modules\WorkerAccess\Support\CeremonyKeys;
 use App\Modules\WorkerAccess\Support\CeremonySignatures;
 use App\Modules\WorkerAccess\Support\CompanyDeviceKeySignatures;
+use App\Modules\WorkerAccess\Support\CompanyPortalFrame;
 use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerBadges;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
@@ -64,6 +66,7 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerBadges::class, CompanyWorkerBadges::class);
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
         $this->app->bind(WorkerSignIn::class, KeySignIn::class);
+        $this->app->bind(PortalFrame::class, CompanyPortalFrame::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
         // Scoped: it keeps the company's topics for the request or the job, never across them.
