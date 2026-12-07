@@ -37,8 +37,8 @@ bloqueada; si no, se borra. Entrar y salir regeneran el id; «Salir» borra solo
 Quién abre sesión con llave: entrar con ella (`EntryController`) y, por el contrato `WorkerSignIn` (`Support/KeySignIn`), una
 firma verificada al marcar o al leer «Mi semana» (Attendance). Si ya hay sesión de llave de esa persona solo renueva la prueba
 reciente (mismo id); en cualquier otro caso (sin sesión, de otra persona o de enlace) abre una de llave con id nuevo y registra
-`worker_access.entered` (`via: key`). Una sesión de enlace nunca gana el derecho de crear llaves por sí misma: solo una firma de
-llave real la convierte. La tableta del centro y la entrega sin conexión nunca la abren.
+`worker_access.entered` (`via: key`). Una sesión de enlace pedido nunca gana el derecho de crear llaves: solo una firma de llave
+real la convierte en sesión de llave. La tableta del centro y la entrega sin conexión nunca la abren.
 
 Toda sesión que `start()` abre con llave deja que el teléfono recuerde a la persona 30 días (`Support/KnownPerson`: cookie
 `worker_known` cifrada, httpOnly, ruta `/me/{slug}`, con la persona, la llave y cuándo se dejó). `WorkerSignIn::remembered()` la

@@ -37,7 +37,8 @@ use Inertia\Response;
  * device, with no account. The page shows nothing until a key signs; each read takes a signature of its own (a fresh
  * challenge of this browser's session, good once, for the week only: a challenge given to mark does not serve here), and
  * each confirmation and each dispute leaves its acta (spec «Firma por documento» §8): begun for who read the week here, its
- * challenge the acta's hash, completed with their key. The signature alone names the person; nothing of them is kept in the browser. A signature
+ * challenge the acta's hash, completed with their key. The signature alone names the person; a reading's verified signature opens
+ * their session by key (WorkerSignIn), as entering with the key does. A signature
  * that does not verify, of a revoked device, of a person who left or of another company gets the same 404, as in Marcar.
  * An answer carries the digest of the week read; when the week changed since, it is refused with the week as it is now.
  */

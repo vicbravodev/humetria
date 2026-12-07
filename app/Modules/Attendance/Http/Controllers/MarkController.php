@@ -61,8 +61,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * revoked device, of a person who left or of another company gets the same 404. Logs carry ids and reasons only: never a
  * position, the code or the key.
  *
- * The browser's session remembers who last marked in it for 10 minutes (config/attendance.php), only to offer their next step (never their
- * marks); «¿No es usted?» forgets them at once, and so does a person with no device in use or who left. Every answer to a
+ * A verified signature opens the person's session by key (WorkerSignIn), as entering with the key does, and the phone then remembers
+ * their name for 30 days: Marcar greets whoever marked here, the person of the session or the one remembered, with their name and next
+ * step only. The browser's session also remembers who last marked in it for 10 minutes (config/attendance.php), only to offer their next
+ * step (never their marks); «¿No es usted?» closes the session, forgets the name and them at once, and so does a person with no device in use or who left. Every answer to a
  * mark names the person the signature verified and their own next steps, so a second person on the same browser is
  * never shown the first one's.
  */
