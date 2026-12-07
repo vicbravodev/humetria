@@ -49,7 +49,7 @@ export default function WorkerAccess(props: WorkerAccessPageProps) {
                                 {' '}
                                 Si usa la app de Humetría, también puede
                                 escribir el código{' '}
-                                <span className="font-mono font-semibold tracking-wider">
+                                <span className="font-mono font-semibold">
                                     {link.code}
                                 </span>
                                 .
