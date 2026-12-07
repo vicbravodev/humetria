@@ -1391,7 +1391,8 @@ describe('returning to work (criterio 5.2)', function (): void {
     it('keeps the reason of a return', function (): void {
         anaPunches(['return_reason' => 'Volví a cerrar el inventario.'])->assertOk();
 
-        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe('Volví a cerrar el inventario.');
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')
+            ->method->toBe(MarkMethod::QrAndGeofence)->zone_id->toBe($this->zone->id)->credential_id->toBe($this->device->id)->type->toBe(MarkType::Start);
     });
 
     it('takes a reason of 500 characters and refuses one of 501 with nothing kept', function (): void {
@@ -1412,6 +1413,10 @@ describe('returning to work (criterio 5.2)', function (): void {
         anaPunches(['return_reason' => 'Nada que ver.'])->assertOk();
 
         expect(AttendanceMark::query()->whereNotNull('return_reason')->count())->toBe(0);
+    });
+
+    it('asks for no reason of a mark that is not a start: it is refused for its order', function (): void {
+        anaPunches(['mark_type' => 'end'])->assertUnprocessable()->assertJsonPath('reason', 'day_not_open');
     });
 
     it('asks for no reason on the end of a return', function (): void {
