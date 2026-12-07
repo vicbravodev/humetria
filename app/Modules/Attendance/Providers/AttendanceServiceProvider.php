@@ -32,6 +32,7 @@ use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
 use App\Modules\Attendance\Listeners\TellOvertimeAnswer;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
 use App\Modules\Attendance\Support\AgreementSignableSource;
+use App\Modules\Attendance\Support\AgreementWorkerSection;
 use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Attendance\Support\CompanyAttendanceActivity;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
@@ -70,8 +71,8 @@ final class AttendanceServiceProvider extends ServiceProvider
         $this->app->bind(PlaceSearch::class, NominatimPlaceSearch::class);
         $this->app->bind(PairedScreens::class, CookiePairedScreens::class);
         $this->app->bind(WorkerDays::class, PunchWorkerDay::class);
-        // «Marcar» in the person's start.
-        $this->app->tag([PunchWorkerSection::class], 'worker.sections');
+        // In the person's start and Pendientes: the agreement to sign and the weeks to confirm.
+        $this->app->tag([AgreementWorkerSection::class, PunchWorkerSection::class], 'worker.sections');
         $this->app->tag([AttendancePendingWork::class], PendingWork::TAG);
         $this->app->tag([AgreementSignableSource::class, WeekSignableSource::class], SignableSource::TAG);
     }
