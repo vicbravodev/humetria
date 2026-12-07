@@ -139,6 +139,12 @@ describe('punchProblem', () => {
         expect(labels(reason)).toEqual(actions);
     });
 
+    it('says no mark was taken when the person did not confirm it was them', () => {
+        expect(punchProblem('cancelled')?.text).toMatch(
+            /^No se registró ninguna marca\./,
+        );
+    });
+
     it('is not a problem when the mark only came out of order: the next steps are still there', () => {
         for (const reason of [
             'day_already_open',
