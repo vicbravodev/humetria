@@ -448,3 +448,19 @@ it('takes a person who entered with RH\'s link and has no key yet to create one 
         ->click('Crear una llave aquí')->waitForText('cree su llave de acceso')
         ->assertPathIs('/me/acme/key');
 });
+
+it('closes the Inicio of the person of the session with how to install the app, and shows it to nobody else', function (): void {
+    $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+    // A phone that knows nobody yet is not offered the app.
+    visit('/me/acme/punch')->on()->iPhone14Pro()->withUserAgent($iphone)->assertNoJavaScriptErrors()->assertSee('Marcar su jornada')
+        ->assertDontSee('Instale la app de Acme');
+    App\Modules\WorkerAccess\Models\WorkerAccessLink::factory()->withToken('install-token')->requested()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $page = visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent($iphone)->assertNoJavaScriptErrors();
+    $page->press('Continuar')->waitForText('Pendientes');
+
+    accessible(openPath($page, '/me/acme/punch')->waitForText(', Ana')
+        ->assertSee('Instale la app de Acme')
+        ->assertSee('El ícono abre Marcar.')
+        ->assertScript('() => [...document.querySelectorAll("main section")].at(-1).textContent.includes("Instale la app")', true), 1);
+
+});
