@@ -245,6 +245,15 @@ describe('with a session opened with the key', function (): void {
         expect(session('attendance.week.person'))->toMatchArray(['id' => $this->ana->id, 'week' => '2026-11-02']);
     });
 
+    it('is never kept by the browser nor a proxy when it carries the week', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        // A visit of Inertia from another week too.
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']), ['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia\Inertia::getVersion()])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    });
+
     it('shows the last week that is over when none is asked for', function (): void {
         enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
 

@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * «Mi semana» (criterios 5.2 and 8.1): a person sees one of their weeks and confirms or disputes it from their linked
@@ -56,13 +56,14 @@ final readonly class WeekController
     /**
      * With a session opened with the person's key, their week comes with the page, read with no signature, and who read it is kept
      * to begin its answer, as a signed reading does; with none, or one opened with a link, `week` is null and the page asks for it.
+     * With the week, nothing keeps the answer (no-store), as with a signed reading.
      */
-    public function show(Request $request, string $tenant, ?string $start = null): Response
+    public function show(Request $request, string $tenant, ?string $start = null): SymfonyResponse
     {
         $date = $start === null ? null : self::period($start);
         $person = $this->signIn->withKey();
 
-        return Inertia::render('attendance/week', [
+        $page = Inertia::render('attendance/week', [
             'company' => $this->companies->current()->tradeName,
             'start' => $start,
             'week' => $person === null ? null : $this->remembered($request, $person->employeeId, $date, $tenant),
@@ -75,7 +76,13 @@ final readonly class WeekController
             'punchUrl' => route('attendance.device.punch.show', $tenant),
             'correctionOptionsUrl' => route('attendance.device.correction.options', $tenant),
             'correctionUrl' => route('attendance.device.correction.store', $tenant),
-        ]);
+        ])->toResponse($request);
+
+        if ($person !== null) {
+            $page->headers->set('Cache-Control', 'no-store, private');
+        }
+
+        return $page;
     }
 
     public function options(Request $request, WorkerSignatures $signatures): JsonResponse
