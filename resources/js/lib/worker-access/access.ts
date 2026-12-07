@@ -32,6 +32,23 @@ export function keyUse(
         : `${registered} · usada el ${shortMoment(key.lastUsedAt)}`;
 }
 
+const REVOKED: Record<string, string> = {
+    reissued: 'Se le mandó un acceso nuevo',
+    revoked_by_hr: 'La revocó RH',
+    not_me: 'La persona dijo «No fui yo»',
+    left_company: 'Se dio de baja a la persona',
+};
+
+/** Why a key stopped working, in words; null when it is not known. */
+export function revokedReasonText(reason: string | null): string | null {
+    return reason === null ? null : (REVOKED[reason] ?? null);
+}
+
+/** «1 llave anterior», «14 llaves anteriores». */
+export function previousKeys(count: number): string {
+    return count === 1 ? '1 llave anterior' : `${count} llaves anteriores`;
+}
+
 const STATUSES: Record<
     AccessPerson['status'],
     { label: string; variant: 'success' | 'warning' | 'secondary' }

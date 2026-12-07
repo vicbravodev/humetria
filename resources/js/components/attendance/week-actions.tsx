@@ -5,7 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { WeekAction } from '@/hooks/use-week';
 import type { WeekView } from '@/lib/attendance/week';
-import { confirmBlock, weekActions } from '@/lib/attendance/week-text';
+import {
+    confirmBlock,
+    weekActions,
+    weekAwaitsAnswer,
+} from '@/lib/attendance/week-text';
 
 /**
  * The buttons at the foot of «Mi semana»: first the one that opens the week with the person's fingerprint, face or PIN; then
@@ -35,7 +39,7 @@ export default function WeekActions({
 
     return (
         <>
-            {(actions.includes('confirm') || actions.includes('dispute')) && (
+            {weekAwaitsAnswer(week) && (
                 <div className="flex flex-col gap-2">
                     <SignSteps
                         steps={['Lea su semana', 'Firme con su llave']}
