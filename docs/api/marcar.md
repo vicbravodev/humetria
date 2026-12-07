@@ -1,6 +1,6 @@
 # API de la persona trabajadora — rebanada 2: marcar
 
-**Aprobada por el dueño el 2026-12-07.** §1 y §2 están construidas (`routes/attendance-app.php`, `AppMarkController`); §3, el acuerdo, sigue. Sigue las reglas comunes de `registro-e-inicio.md` §1
+**Aprobada por el dueño el 2026-12-07.** §1 a §3 están construidas (`routes/attendance-app.php`, `AppMarkController`, `AppAgreementController`); falta el texto nuevo del acuerdo (§3). Sigue las reglas comunes de `registro-e-inicio.md` §1
 (base, versión, errores, firmas, privacidad). Reusa la lógica de Marcar de la web (`MarkController`, `MarkPolicyCheck`,
 `RecordMark`): el mismo QR, las mismas zonas, la misma secuencia y la misma evidencia. Nada de esto cambia reglas de jornada.
 
@@ -69,13 +69,19 @@
 
 ## 3. El acuerdo
 
-- `POST /companies/{slug}/agreement/challenge` `{ "version": 4 }` → 200 reto, o 409 `{ "code": "agreement_outdated",
-  "agreement": { … } }` si leyó otra versión.
-- `POST /companies/{slug}/agreement` `{ "version", "challenge", "signature" }` (firma `agreement:` + 32 bytes) → 201
-  `{ "accepted": true }`. Deja su acta como en la web (spec «Firma por documento» §7), firmada con la llave del teléfono y sin
-  trazo.
-- Al publicarse esta rebanada sale la **versión nueva del texto del acuerdo** del criterio 5.1 («Texto del acuerdo para la
-  llave del teléfono»): quien aceptó la anterior vuelve a aceptar en su siguiente marca.
+1. `POST /companies/{slug}/agreement/challenge` `{ "version": 4 }` (la que leyó) → 200
+   `{ "pending", "challenge", "challengeExpiresAt" }`: `challenge` es la huella (SHA-256) del acta en base64url, que sirve una
+   vez y por el minuto de las firmas. Si ya lo aceptó: 200 `{ "accepted": true }`. Si leyó otra versión: 409
+   `{ "code": "agreement_outdated", "agreement": { "version", "body" } }`.
+2. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge` (el prefijo de toda acta firmada en la app;
+   una firma de marca o de entrada no sirve de acta).
+3. `POST /companies/{slug}/agreement` `{ "pending", "signature" }` → 201 `{ "accepted": true }`. Deja su acta como en la web
+   (spec «Firma por documento» §7), con método `app_key`: la copia de la llave pública y la firma, sin trazo, que se verifica
+   sola aunque después se quite el teléfono. Firma mala, otro teléfono o un `pending` ajeno o vencido: 422
+   `signature_invalid`. Si el texto cambió entre leer y firmar: 409 `agreement_outdated` y no queda acta.
+- Al publicarse la app en las tiendas sale la **versión nueva del texto del acuerdo** del criterio 5.1 («Texto del acuerdo
+  para la llave del teléfono»): quien aceptó la anterior vuelve a aceptar en su siguiente marca. Cambia el texto para todas
+  las empresas, por eso no sale antes de que la app pueda instalarse.
 
 ## 4. Límites
 
