@@ -64,6 +64,6 @@ final readonly class RequestWorkerApp implements WorkerApp
 
     private function subject(string $purpose): string
     {
-        return "{$purpose}:".($this->session()?->keyId ?? 'none');
+        return "{$purpose}:".($this->session()->keyId ?? 'none');
     }
 }
