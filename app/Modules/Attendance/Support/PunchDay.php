@@ -41,7 +41,49 @@ final class PunchDay
             $from = ! $forgotten && $start !== null && $start->lessThan($from) ? $start->utc() : $from;
         }
 
-        return [EffectiveMarks::of($employeeId)->where('marked_at', '>=', $from)->orderBy('marked_at')->get(['type', 'marked_at', 'timezone']), $next];
+        return [EffectiveMarks::of($employeeId)->where('marked_at', '>=', $from)->orderBy('marked_at')->get(['type', 'marked_at', 'timezone', 'away_center_id', 'visit_center_id']), $next];
+    }
+
+    /**
+     * What Marcar suggests next (spec 4): whether the day had a break since its start, whether more than 60 minutes of the
+     * schedule are left (null with no schedule or on a rest day), and whether a start now would be a return (ReturnToWork).
+     * The minutes are WorkedDay's, with the stretch still open closed at now: what RH would read if the person marked their end
+     * now. With `$detail` (only for the person of the session) also the marks, the minutes worked and those scheduled.
+     *
+     * @param  string  $timezone  the zone of the person's center
+     * @return array{hadBreak: bool, early: bool|null, returning: bool, marks?: list<array{type: string, time: string, date: string, clock: string|null}>, workedMinutes?: int, scheduledMinutes?: int|null}
+     */
+    public static function progress(string $employeeId, string $timezone, bool $detail): array
+    {
+        [$marks, $next] = self::day($employeeId, $timezone);
+        $day = array_values($marks->all());
+        $first = array_find($day, fn (AttendanceMark $mark): bool => $mark->type === MarkType::Start);
+        [$worked, $scheduled] = $first === null ? [0, null] : self::minutes($employeeId, $day, $first, $timezone);
+
+        return [
+            // A break since the day's last start: a return after the end begins without one.
+            'hadBreak' => array_reduce($day, fn (bool $had, AttendanceMark $mark): bool => $mark->type !== MarkType::Start && ($had || $mark->type === MarkType::BreakStart), false),
+            'early' => $scheduled === null ? null : $scheduled - $worked > 60,
+            'returning' => $next === [MarkType::Start] && ReturnToWork::applies($employeeId, CarbonImmutable::now(), $timezone),
+            ...($detail ? ['marks' => self::shown($marks, $timezone), 'workedMinutes' => $worked, 'scheduledMinutes' => $scheduled] : []),
+        ];
+    }
+
+    /**
+     * The minutes worked in the day, with a stretch still open closed now, and those the schedule of the date it started sets: null
+     * with no schedule (not the legal day WorkedDay holds such a person to) or on a rest day.
+     *
+     * @param  list<AttendanceMark>  $day
+     * @return array{int, int|null}
+     */
+    private static function minutes(string $employeeId, array $day, AttendanceMark $first, string $timezone): array
+    {
+        $date = ($first->marked_at ?? throw new LogicException('A mark has no time.'))->setTimezone($timezone);
+        $schedule = ScheduleTimeline::of([$employeeId])->on($employeeId, $date);
+        $open = ($day[count($day) - 1] ?? null)?->type === MarkType::End ? [] : [(new AttendanceMark)->forceFill(['type' => MarkType::End, 'marked_at' => CarbonImmutable::now()])];
+        $hours = WorkedDay::hours($date, [...$day, ...$open], $schedule);
+
+        return [$hours->workedMinutes, $schedule === null || $hours->restDay ? null : $hours->scheduledMinutes];
     }
 
     /**
@@ -53,18 +95,29 @@ final class PunchDay
         [$marks, $next] = self::day($employeeId, $timezone);
 
         return [
-            'marks' => array_values($marks->map(function (AttendanceMark $mark) use ($timezone): array {
-                $at = ($mark->marked_at ?? throw new LogicException('A mark has no time.'))->setTimezone($mark->timezone);
-
-                return [
-                    'type' => $mark->type->value,
-                    'time' => $at->format('H:i'),
-                    'date' => $at->toDateString(),
-                    // The zone of a mark taken elsewhere, for the screen to say whose hour it is; null at their own.
-                    'clock' => $mark->timezone === $timezone ? null : $mark->timezone,
-                ];
-            })->all()),
+            'marks' => self::shown($marks, $timezone),
             'next' => array_map(fn (MarkType $type): string => $type->value, $next),
         ];
+    }
+
+    /**
+     * The marks as the screen shows them: type and the time of where each was taken, never where.
+     *
+     * @param  Collection<int, AttendanceMark>  $marks
+     * @return list<array{type: string, time: string, date: string, clock: string|null}>
+     */
+    private static function shown(Collection $marks, string $timezone): array
+    {
+        return array_values($marks->map(function (AttendanceMark $mark) use ($timezone): array {
+            $at = ($mark->marked_at ?? throw new LogicException('A mark has no time.'))->setTimezone($mark->timezone);
+
+            return [
+                'type' => $mark->type->value,
+                'time' => $at->format('H:i'),
+                'date' => $at->toDateString(),
+                // The zone of a mark taken elsewhere, for the screen to say whose hour it is; null at their own.
+                'clock' => $mark->timezone === $timezone ? null : $mark->timezone,
+            ];
+        })->all());
     }
 }
