@@ -21,16 +21,6 @@ use App\Modules\Tenancy\Contracts\CompanyModules;
  */
 final readonly class SignaturesReader implements ComplianceReader, ToldWhereItApplies
 {
-    /** The prefix of each kind of document: its name, the module of the company and what sees its area in the panel. */
-    private const array MODULES = [
-        'disclosure' => ['Difusión', 'nom035', 'view-disclosure'],
-        'telework' => ['Teletrabajo', 'nom037', 'view-telework'],
-        'seating' => ['Ley Silla', 'seating', 'view-seating'],
-        'leave' => ['Vacaciones', 'vacations', 'view-vacations'],
-        'onboarding' => ['Ingreso', 'onboarding', 'view-onboarding'],
-        'attendance' => ['Asistencia', 'attendance', 'view-attendance'],
-    ];
-
     public function __construct(private SignatureRecords $records, private CompanyModules $modules, private PanelLinks $links) {}
 
     public function status(AssistantScope $scope): ComplianceStatus
@@ -77,6 +67,23 @@ final readonly class SignaturesReader implements ComplianceReader, ToldWhereItAp
     }
 
     /**
+     * The prefix of each kind of document: its name, the module of the company and what sees its area in the panel.
+     *
+     * @return array<string, array{string, string, string}>
+     */
+    private function modulesOfDocuments(): array
+    {
+        return [
+            'disclosure' => ['Difusión', 'nom035', 'view-disclosure'],
+            'telework' => ['Teletrabajo', 'nom037', 'view-telework'],
+            'seating' => ['Ley Silla', 'seating', 'view-seating'],
+            'leave' => ['Vacaciones', 'vacations', 'view-vacations'],
+            'onboarding' => ['Ingreso', 'onboarding', 'view-onboarding'],
+            'attendance' => ['Asistencia', 'attendance', 'view-attendance'],
+        ];
+    }
+
+    /**
      * The modules told to the scope: those the company has and whose area the person sees, by prefix with their name.
      *
      * @return array<string, string>
@@ -85,6 +92,6 @@ final readonly class SignaturesReader implements ComplianceReader, ToldWhereItAp
     {
         $enabled = $this->modules->enabledKeys($scope->tenantId);
 
-        return array_map(fn (array $module): string => $module[0], array_filter(self::MODULES, fn (array $module): bool => in_array($module[1], $enabled, true) && $scope->canSee($module[2])));
+        return array_map(fn (array $module): string => $module[0], array_filter($this->modulesOfDocuments(), fn (array $module): bool => in_array($module[1], $enabled, true) && $scope->canSee($module[2])));
     }
 }
