@@ -9,6 +9,7 @@ import {
     absenceLabel,
     ribbonDays,
     weekActions,
+    weekAwaitsAnswer,
     weekTotal,
 } from '@/lib/attendance/week-text';
 import type { WeekDay, WeekView } from '@/lib/attendance/week';
@@ -256,5 +257,13 @@ describe('weekActions', () => {
 
     it('offers nothing while the person writes what is not right: the form has its own buttons', () => {
         expect(weekActions({ ...week, ...urls }, true)).toEqual([]);
+    });
+});
+
+describe('weekAwaitsAnswer', () => {
+    it('asks for the signature only while the week has no answer: once confirmed, only «No estoy de acuerdo» stays', () => {
+        expect(weekAwaitsAnswer(week)).toBe(true);
+        expect(weekAwaitsAnswer({ ...week, status: 'confirmed' })).toBe(false);
+        expect(weekAwaitsAnswer(null)).toBe(false);
     });
 });
