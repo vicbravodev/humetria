@@ -48,15 +48,47 @@ it('says nothing while the app\'s ids are not configured: the link opens the web
 it('reads the ids from the environment, comma separated, none out of the box', function (): void {
     expect(config('worker_access.app.android_package'))->toBe('mx.humetria.app');
 
-    putenv('WORKER_APP_IOS_APP_IDS=AB.mx.humetria.app, CD.mx.humetria.app');
-    putenv('WORKER_APP_ANDROID_CERT_SHA256=AA:BB');
-    $config = require base_path('config/worker_access.php');
-    putenv('WORKER_APP_IOS_APP_IDS');
-    putenv('WORKER_APP_ANDROID_CERT_SHA256');
-    $empty = require base_path('config/worker_access.php');
+    $config = appLinksConfig(['WORKER_APP_IOS_APP_IDS' => 'AB.mx.humetria.app, CD.mx.humetria.app', 'WORKER_APP_ANDROID_CERT_SHA256' => 'AA:BB']);
+    $empty = appLinksConfig(['WORKER_APP_IOS_APP_IDS' => '', 'WORKER_APP_ANDROID_CERT_SHA256' => '']);
 
     expect($config['app']['ios_app_ids'])->toBe(['AB.mx.humetria.app', 'CD.mx.humetria.app'])
         ->and($config['app']['android_cert_sha256'])->toBe(['AA:BB'])
         ->and($empty['app']['ios_app_ids'])->toBe([])
         ->and($empty['app']['android_cert_sha256'])->toBe([]);
 });
+
+/**
+ * config/worker_access.php read fresh with `$env`. Dotenv loads .env into $_ENV and $_SERVER, which win over putenv(): the three
+ * are set and put back as they were.
+ *
+ * @param  array<string, string>  $env
+ * @return array<string, mixed>
+ */
+function appLinksConfig(array $env): array
+{
+    $before = [];
+
+    foreach ($env as $key => $value) {
+        $before[$key] = [getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null];
+        putenv("{$key}={$value}");
+        $_ENV[$key] = $_SERVER[$key] = $value;
+    }
+
+    try {
+        return require base_path('config/worker_access.php');
+    } finally {
+        foreach ($before as $key => [$process, $envValue, $serverValue]) {
+            putenv($process === false ? $key : "{$key}={$process}");
+            if ($envValue === null) {
+                unset($_ENV[$key]);
+            } else {
+                $_ENV[$key] = $envValue;
+            }
+            if ($serverValue === null) {
+                unset($_SERVER[$key]);
+            } else {
+                $_SERVER[$key] = $serverValue;
+            }
+        }
+    }
+}
