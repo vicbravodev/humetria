@@ -23,6 +23,7 @@ use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerBadge;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
@@ -251,6 +252,13 @@ describe('marking', function (): void {
             ->and($response->json('ticket'))->toBeString()
             ->and(AttendanceMark::query()->sole())->method->toBe(MarkMethod::KioskBadge)->badge_id->toBe($this->badge->id)->kiosk_id->toBe($this->kiosk->id)
             ->work_center_id->toBe($this->plant->id)->latitude->toBeNull()->credential_id->toBeNull()->visit_center_id->toBeNull()->away_center_id->toBeNull();
+    });
+
+    it('never opens the person\'s session nor leaves the phone remembering them: the tablet is the center\'s', function (): void {
+        atTablet('mark', ['ticket' => identified(), 'type' => 'start'])->assertOk()->assertCookieMissing(KnownPerson::COOKIE);
+        atTablet('week', ['ticket' => identified()])->assertOk()->assertCookieMissing(KnownPerson::COOKIE);
+
+        expect(session()->has('worker'))->toBeFalse();
     });
 
     it('never refuses a return after a day closed the same day, and keeps no reason (criterio 5.2)', function (): void {
