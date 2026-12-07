@@ -26,7 +26,7 @@ export default function WorkerFrame({
     actions?: ReactNode;
     /** A screen of state: centered in the free space (see `PersonFrame`). */
     centered?: boolean;
-    back?: string;
+    back?: string | undefined;
     bar?: ReactNode;
     /** What these pages are, beside the company: «Mi portal», or «Registro de jornada» in Marcar and «Mi semana». */
     area?: { icon: LucideIcon; label: string };

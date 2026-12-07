@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import DayCorrectionSheet from '@/components/attendance/day-correction-sheet';
 import WorkerFrame from '@/components/worker-frame';
 import { TIME_RECORD } from '@/lib/attendance/punch-view';
@@ -15,17 +16,21 @@ import { weekActions, weekFeedback } from '@/lib/attendance/week-text';
 
 /**
  * «Mi semana» (hallazgos 17, 21 y 22). Before the device verifies the person, a state screen centered with the way to open
- * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» at the foot; a confirmed week has no foot. «Atrás» goes back to Marcar. A
+ * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» at the foot; a confirmed week has no foot. With the portal's
+ * bar it is its tab Mi semana; without it, «Atrás» goes back to Marcar. A
  * correction and a dispute are asked in a sheet from the bottom, one at a time.
  */
 export default function WeekScreen({
     company,
     punchUrl,
     state,
+    bar,
 }: {
     company: string;
     punchUrl: string;
     state: ReturnType<typeof useWeek>;
+    /** The portal's bar, for a person this phone knows. */
+    bar?: ReactNode;
 }) {
     const [asking, setAsking] = useState<DayAsk | null>(null);
     const [disputing, setDisputing] = useState(false);
@@ -38,7 +43,7 @@ export default function WeekScreen({
         <WorkerFrame
             company={company}
             area={TIME_RECORD}
-            back={punchUrl}
+            {...(bar === undefined ? { back: punchUrl } : { bar })}
             centered={week === null}
             actions={
                 foot ? (

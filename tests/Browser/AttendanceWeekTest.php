@@ -494,11 +494,11 @@ it('shows nothing of Ana\'s week on «Atrás» once she said «No soy» or left:
         ->assertScript(eventually("() => location.pathname === '/me/acme/week/{$before}'"), true)
         ->waitForText('Ana López');
 
-    // To Marcar within the app (Inertia), so «Atrás» comes back to the week from the history of the page, not from the server.
-    $page->click('header a[href$="/me/acme/punch"]')->waitForText('¿No es usted?');
+    // To Marcar within the app (Inertia, the bar's Inicio), so «Atrás» of the browser comes back to the week from the history of the page, not from the server.
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/punch"]')->waitForText('¿No es usted?');
     $how === 'not me'
         ? $page->press('¿No es usted?')->waitForText('Marcar su jornada')
-        : $page->click('a[href$="/me/acme"]')->waitForText('Cuenta')->press('Cuenta')->waitForText('Su cuenta')->press('Salir')->waitForText('Entre a su portal');
+        : $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/account"]')->waitForText('Su cuenta')->press('Salir')->waitForText('Entre a su portal');
 
     // «Atrás» until the address of that week.
     $page->assertScript(<<<JS
@@ -517,3 +517,18 @@ it('shows nothing of Ana\'s week on «Atrás» once she said «No soy» or left:
         ->assertDontSee('Total de la semana')
         ->assertNoJavaScriptErrors();
 })->with(['not me', 'leave']);
+
+it('is the tab Mi semana of the portal for the person of the session, with its steps above the bar and no «Atrás»', function (bool $dark): void {
+    accessible(anaSeesHerWeek($dark)
+        ->assertSeeIn('nav[aria-label="Secciones del portal"] [aria-current="page"]', 'Mi semana')
+        ->assertNotPresent('header a[href$="/me/acme/punch"]')
+        ->assertScript(<<<'JS'
+            () => {
+                const bar = document.querySelector('[data-slot="worker-tab-bar"]').getBoundingClientRect();
+                const steps = [...document.querySelectorAll('[data-slot="portal-actions"] button')];
+
+                return steps.length > 0 && steps.every((step) => step.getBoundingClientRect().bottom <= bar.top);
+            }
+            JS, true)
+        ->assertScript(spilledOut(), ''), 1);
+})->with(['light' => [false], 'dark' => [true]]);

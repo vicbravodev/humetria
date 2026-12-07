@@ -13,3 +13,11 @@ export function splitSections(sections: WorkerSection[]): {
         tools: sections.filter((section) => !waits(section)),
     };
 }
+
+/** The person's tools but those that lead to the page they are on (`here`), in their order. */
+export function elsewhere(
+    sections: WorkerSection[],
+    here: string,
+): WorkerSection[] {
+    return sections.filter((section) => section.href !== here);
+}

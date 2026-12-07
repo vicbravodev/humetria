@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
+import PortalTabBar from '@/components/humetria/portal-tab-bar';
 import WeekScreen from '@/components/attendance/week-screen';
 import { useWeek } from '@/hooks/use-week';
+import type { PortalLinks } from '@/types';
 
 /**
  * «Mi semana» (criterios 5.2, 5.4 and 8.1; board P4): with a session opened with their key, or after their device verifies
@@ -18,6 +20,7 @@ export default function Week({
     punchUrl,
     correctionOptionsUrl,
     correctionUrl,
+    frame,
 }: {
     company: string;
     /** The company's address segment and where the phone delivers the marks it made without a connection. */
@@ -31,6 +34,8 @@ export default function Week({
     punchUrl: string;
     correctionOptionsUrl: string;
     correctionUrl: string;
+    /** The portal's bar for a person this phone knows: its addresses, and what waits for the person of the session. */
+    frame: { links: PortalLinks; pending?: number } | null;
 }) {
     const state = useWeek({
         slug,
@@ -46,7 +51,16 @@ export default function Week({
     return (
         <>
             <Head title="Mi semana" />
-            <WeekScreen company={company} punchUrl={punchUrl} state={state} />
+            <WeekScreen
+                company={company}
+                punchUrl={punchUrl}
+                state={state}
+                bar={
+                    frame === null ? undefined : (
+                        <PortalTabBar current="week" frame={frame} />
+                    )
+                }
+            />
         </>
     );
 }

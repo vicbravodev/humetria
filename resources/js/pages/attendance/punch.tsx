@@ -1,14 +1,20 @@
 import { Head } from '@inertiajs/react';
+import PortalSectionList from '@/components/humetria/portal-section-list';
+import PortalTabBar from '@/components/humetria/portal-tab-bar';
 import PunchScreen from '@/components/attendance/punch-screen';
+import PushOffer from '@/components/worker-access/push-offer';
 import { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import { useServerNow } from '@/hooks/use-server-now';
 import type { PunchMode, Signer } from '@/lib/attendance/punch';
+import { elsewhere } from '@/lib/worker-access/portal';
+import type { PortalFrame, PortalLinks } from '@/types';
 
 /**
  * A person marks their working day from their linked device (no account), screen by screen: before marking, each test as
  * it passes, the mark taken, or what went wrong and what to do. When nobody is known in this browser, every step is
  * offered. The clock is the server's, in the zone of the person's center. A mark refused can be asked of RH from here, and
- * the agreement, when it was not accepted, is accepted here with the mark.
+ * the agreement, when it was not accepted, is accepted here with the mark. Marcar is the portal's Inicio: the bar for a person this
+ * phone knows, and for the person of the session what waits for them in their tools and the offer of the notices.
  */
 export default function Punch({
     company,
@@ -29,6 +35,7 @@ export default function Punch({
     correctionOptionsUrl,
     correctionUrl,
     timezone,
+    frame,
 }: {
     company: string;
     /** The company's address segment: the phone keeps what it needs to mark without a connection under it. */
@@ -53,6 +60,8 @@ export default function Punch({
     correctionOptionsUrl: string;
     correctionUrl: string;
     timezone: string;
+    /** The portal's bar: with the person's tools for the person of the session, its addresses alone for a phone that only knows them. */
+    frame: PortalFrame | { links: PortalLinks } | null;
 }) {
     const punch = useOfflineAwarePunch({
         slug,
@@ -85,6 +94,27 @@ export default function Punch({
                     timezone,
                 }}
                 now={serverNow}
+                portal={
+                    frame === null
+                        ? undefined
+                        : {
+                              bar: (
+                                  <PortalTabBar current="home" frame={frame} />
+                              ),
+                              content: 'sections' in frame && (
+                                  <>
+                                      <PortalSectionList
+                                          sections={elsewhere(
+                                              frame.sections,
+                                              frame.links.homeUrl,
+                                          )}
+                                          label="Lo que le espera"
+                                      />
+                                      <PushOffer slug={slug} />
+                                  </>
+                              ),
+                          }
+                }
             />
         </>
     );
