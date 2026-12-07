@@ -10,6 +10,7 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use Carbon\CarbonImmutable;
+use Inertia\Inertia;
 
 /**
  * The person's session, kept as the `worker` entry of Laravel's session (decision 4 of the spec): the only class that reads or
@@ -56,8 +57,9 @@ final readonly class WorkerSessionStore implements WorkerSession
     {
         $now = self::stamp(CarbonImmutable::now());
 
-        // The old id is destroyed: it keeps nothing of whoever was in before.
+        // The old id is destroyed: it keeps nothing of whoever was in before, nor does the history of this browser (Inertia).
         session()->regenerate(true);
+        Inertia::clearHistory();
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
         session()->put(self::KEY, [
             'tenant_id' => $this->companies->current()->id,
@@ -89,6 +91,8 @@ final readonly class WorkerSessionStore implements WorkerSession
     {
         session()->forget(self::KEY);
         session()->regenerate(true);
+        // «Atrás» asks the server again instead of showing the person's pages to whoever uses the phone next.
+        Inertia::clearHistory();
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
     }
 

@@ -406,3 +406,26 @@ describe('the phone remembers the name for 30 days (KnownPerson)', function (): 
         expect($response->getCookie(KnownPerson::COOKIE, false)?->getPath())->toBe('/me/autopartes');
     });
 });
+
+describe('the key of the browser history (Inertia)', function (): void {
+    it('is forgotten when a person enters, whoever was in before, and when they leave', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+
+        $this->store->start($this->ana->id, EntryVia::Key, 'key-1');
+        expect(session()->pull(Inertia\Support\SessionKey::CLEAR_HISTORY))->toBeTrue();
+        $this->store->start($bob->id, EntryVia::RequestedLink);
+        expect(session()->pull(Inertia\Support\SessionKey::CLEAR_HISTORY))->toBeTrue();
+        $this->store->end();
+        expect(session()->pull(Inertia\Support\SessionKey::CLEAR_HISTORY))->toBeTrue();
+    });
+
+    it('reaches the next page after «Salir» and after «No soy»', function (string $route): void {
+        enteredAs($this->ana->id);
+        session()->forget(Inertia\Support\SessionKey::CLEAR_HISTORY);
+
+        $this->from(route('attendance.device.punch.show', $this->tenant->slug))->post(route($route, $this->tenant->slug))->assertRedirect();
+
+        $page = $this->get(route('attendance.device.punch.show', $this->tenant->slug))->viewData('page');
+        expect(is_array($page) ? $page['clearHistory'] ?? false : false)->toBeTrue();
+    })->with(['worker.leave', 'attendance.device.punch.forget']);
+});

@@ -486,3 +486,34 @@ it('lets a person whose mark was refused ask RH from Marcar to add it', function
 
     expect(CorrectionRequest::query()->sole())->type->toBe(MarkType::Start)->mark_id->toBeNull();
 });
+
+it('shows nothing of Ana\'s week on «Atrás» once she said «No soy» or left: the history of the phone is forgotten', function (string $how): void {
+    $before = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->subWeek()->toDateString();
+    // The week before comes with the page (her session by key): it is in the page's history entry.
+    $page = anaSeesHerWeek()->click('[aria-label="Semana anterior"]')
+        ->assertScript(eventually("() => location.pathname === '/me/acme/week/{$before}'"), true)
+        ->waitForText('Ana López');
+
+    // To Marcar within the app (Inertia), so «Atrás» comes back to the week from the history of the page, not from the server.
+    $page->click('header a[href$="/me/acme/punch"]')->waitForText('¿No es usted?');
+    $how === 'not me'
+        ? $page->press('¿No es usted?')->waitForText('Marcar su jornada')
+        : $page->click('a[href$="/me/acme"]')->waitForText('Cuenta')->press('Cuenta')->waitForText('Su cuenta')->press('Salir')->waitForText('Entre a su portal');
+
+    // «Atrás» until the address of that week.
+    $page->assertScript(<<<JS
+        () => new Promise((resolve) => {
+            const step = (tries) => {
+                if (location.pathname === '/me/acme/week/{$before}') return resolve(true);
+                if (tries === 0) return resolve(location.pathname);
+                history.back();
+                setTimeout(() => step(tries - 1), 700);
+            };
+            step(6);
+        })
+        JS, true)
+        ->waitForText('Vea su semana')
+        ->assertDontSee('Ana López')
+        ->assertDontSee('Total de la semana')
+        ->assertNoJavaScriptErrors();
+})->with(['not me', 'leave']);
