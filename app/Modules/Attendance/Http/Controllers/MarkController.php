@@ -112,6 +112,9 @@ final readonly class MarkController
             // installed app opens on what they do now. Who taps may still be someone else: the position is always asked when
             // marking (and dropped by the server when the verified person does not need it), and the signature names who marks.
             'person' => $greeted === null ? null : ['name' => $greeted->name, 'next' => PunchDay::of($greeted->id, $timezone)['next']],
+            // What the step of that person rests on (spec 4): a break since the start, more than 60 minutes left, a return. Its
+            // marks and minutes only to the person of the session: a phone that only remembers the name greets, it shows no hours.
+            'today' => $greeted === null ? null : PunchDay::progress($greeted->id, $timezone, $session?->employeeId === $greeted->id),
             // Marcar is the portal's Inicio: the bar, with the person's tools and what waits in them, for the person of the session
             // (even one it cannot greet, a hire not yet placed); a phone that greets someone else (who marked here, the name it
             // remembers) gets the bar's addresses alone.

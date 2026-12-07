@@ -1617,3 +1617,91 @@ describe('returning to work (criterio 5.2)', function (): void {
         anaPunches(['q' => 'not-a-code'])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid');
     });
 });
+
+/** A mark of Ana's `$minutes` after 09:00 of Monday 9 November, in Mexico City. */
+function anaStepMark(MarkType $type, int $minutes = 0): void
+{
+    AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse('2026-11-09 09:00:00', 'America/Mexico_City')->addMinutes($minutes)]);
+}
+
+/** Marcar as this test's browser opens it. */
+function marcarPage(): TestResponse
+{
+    return test()->get(route('attendance.device.punch.show', 'acme'));
+}
+
+describe('the step Marcar suggests (spec 4)', function (): void {
+    it('says early while more than 60 minutes of the schedule are left, measuring the stretch still open as RH would at its end', function (int $worked, bool $early): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        anaStepMark(MarkType::Start);
+        anaStepMark(MarkType::BreakStart, 60);
+        anaStepMark(MarkType::BreakEnd, 90);
+        // 60 minutes worked before the break, the rest after it.
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 10:30:00', 'America/Mexico_City')->addMinutes($worked - 60));
+        enteredAs($this->ana->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.early', $early)
+            ->where('today.hadBreak', true)
+            ->where('today.returning', false)
+            ->where('today.workedMinutes', $worked)
+            ->where('today.scheduledMinutes', 480));
+    })->with([
+        '61 minutes left' => [419, true],
+        '60 minutes left' => [420, false],
+    ]);
+
+    it('says neither early nor not with no schedule, or on a day the schedule leaves at 0', function (?array $minutes): void {
+        if ($minutes !== null) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'minutes_by_weekday' => $minutes]);
+        }
+        anaStepMark(MarkType::Start);
+        enteredAs($this->ana->id);
+        $this->travel(30)->minutes();
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.early', null)
+            ->where('today.hadBreak', false)
+            ->where('today.workedMinutes', 30)
+            ->where('today.scheduledMinutes', null));
+    })->with([
+        'no schedule' => [null],
+        'a schedule of 0 on Monday' => [[1 => 0, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0]],
+    ]);
+
+    it('gives the person of the session the marks of their day, and nobody the marks of a day not begun', function (): void {
+        enteredAs($this->ana->id);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false, 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => null]));
+
+        anaStepMark(MarkType::Start);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.marks', [['type' => 'start', 'time' => '09:00', 'date' => '2026-11-09', 'clock' => null]]));
+    });
+
+    it('tells a day ended within the window of a return from one to begin', function (): void {
+        anaStepMark(MarkType::Start);
+        anaStepMark(MarkType::End, 480);
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 19:00:00', 'America/Mexico_City'));
+        enteredAs($this->ana->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today.returning', true)->where('person.next', ['start']));
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 08:30:00', 'America/Mexico_City'));
+        enteredAs($this->ana->id);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today.returning', false));
+    });
+
+    it('gives a phone that only remembers the name the step, never the marks, the hours or the minutes', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false]));
+    });
+
+    it('says nothing of a day to a phone that knows nobody', function (): void {
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today', null));
+    });
+});
