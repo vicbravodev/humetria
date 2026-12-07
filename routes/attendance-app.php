@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
 use App\Modules\Attendance\Http\Controllers\AppAgreementController;
+use App\Modules\Attendance\Http\Controllers\AppCorrectionController;
 use App\Modules\Attendance\Http\Controllers\AppMarkController;
 use App\Modules\Attendance\Http\Controllers\AppWeekController;
 use App\Modules\Attendance\Http\Middleware\ResolveDeviceTenant;
@@ -25,4 +26,6 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}')->name('attendance.app.')
         Route::get('week', [AppWeekController::class, 'show'])->name('week.show');
         Route::post('week/{start}/answer/challenge', [AppWeekController::class, 'challenge'])->where('start', '\d{4}-\d{2}-\d{2}')->name('week.challenge');
         Route::post('week/{start}/answer', [AppWeekController::class, 'answer'])->where('start', '\d{4}-\d{2}-\d{2}')->name('week.answer');
+        Route::post('corrections/challenge', [AppCorrectionController::class, 'challenge'])->name('corrections.challenge');
+        Route::post('corrections', [AppCorrectionController::class, 'store'])->name('corrections.store');
     });
