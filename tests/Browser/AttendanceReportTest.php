@@ -315,7 +315,9 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
     typeTime($page, '#end-time', '18:00', $mobile)
         ->click('button[type="submit"]:has-text("Agregar salida")')
         ->waitForText('Marca agregada')
-        ->assertSee('marca agregada (fin 18:00')
+        ->click('1 corrección · por RH')
+        ->assertSee('Marca agregada: fin 18:00')
+        ->assertSee('Salió a las 18:00; olvidó marcar su salida.')
         ->assertDontSee('Agregar la salida')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
@@ -342,7 +344,9 @@ it('lets RH correct a mark of a day with no request first, from a phone too', fu
         ->type('#mark-note', 'Llegó a las 7:30; el lector de QR falló ese día.')
         ->click('Corregir marca')
         ->waitForText('Marca corregida')
-        ->assertSee('hora corregida de 08:00 a 07:30')
+        ->assertDontSee('Hora corregida de 08:00 a 07:30')
+        ->click('1 corrección · por RH')
+        ->assertSee('Hora corregida de 08:00 a 07:30')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 

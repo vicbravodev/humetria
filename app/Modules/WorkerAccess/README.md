@@ -125,7 +125,8 @@ El worker se compila aparte (`npm run build:sw`, `PWA_WORKER=sw`) a `public/buil
 
 `/admin/{tenant}/access` (`tenant.worker-access.*`, `routes/worker-access-panel.php`), para toda empresa con o sin
 herramientas; un sindicato recibe 404. `view-worker-access` (owner, hr, viewer) lo ve; `manage-worker-access` (owner, hr)
-actúa. Por persona: con llave, invitada (un enlace `issued` que aún abre) o sin invitar; sus llaves, respaldo y último uso.
+actúa. Por persona: con llave, invitada (un enlace `issued` que aún abre) o sin invitar; sus llaves en uso, respaldo y último uso;
+las revocadas, plegadas con su motivo (las últimas cinco y cuántas más).
 Acciones: invitar (`IssueAccessLink`), invitar a un centro (`InviteCenter`, un job `SendWorkerInvitation` por persona sin
 llave ni invitación vigente, con 3 intentos; si el envío falla, el enlace se revoca y la persona vuelve a «sin invitar»; quien no
 tiene correo pero sí celular recibe la invitación por WhatsApp si la empresa puede mandarla, y las que nada alcanza se cuentan),
