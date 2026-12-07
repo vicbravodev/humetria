@@ -123,6 +123,8 @@ it('redacts each sensitive key', function (string $key): void {
     // Registro de jornada, marks made without a connection: the screen's code, the note of the person and the position, in the
     // integers the phone signs (the delivery's body).
     'qr', 'justification', 'lat_e5', 'lng_e5',
+    // Regresé a trabajar: why a person came back after their end, in their words (criterio 5.2).
+    'return_reason',
     // Avisos push: the address of a phone's push service and its keys identify the phone.
     'endpoint', 'p256dh', 'auth',
     // Clima y pulso: what a person writes, the themes drawn from it, and what a company commits to answer it.
