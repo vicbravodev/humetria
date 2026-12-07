@@ -67,7 +67,7 @@ final readonly class AppAgreementController
 
     private function employeeId(): string
     {
-        return $this->app->current()?->employeeId ?? throw new LogicException('This route takes no session of the app.');
+        return $this->app->current()->employeeId ?? throw new LogicException('This route takes no session of the app.');
     }
 
     private function outdated(): JsonResponse
