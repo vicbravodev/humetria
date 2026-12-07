@@ -1,5 +1,6 @@
 import PunchOfflineNotes from '@/components/attendance/punch-offline-notes';
 import PunchReady from '@/components/attendance/punch-ready';
+import type { PunchPortal } from '@/components/attendance/punch-ready';
 import type { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import type { PunchMode } from '@/lib/attendance/punch';
 
@@ -12,6 +13,7 @@ export default function PunchScreenReady({
     punch,
     page,
     now,
+    portal,
 }: {
     company: string;
     punch: ReturnType<typeof useOfflineAwarePunch>;
@@ -27,6 +29,7 @@ export default function PunchScreenReady({
     };
     /** The server's time now. */
     now: number;
+    portal?: PunchPortal | undefined;
 }) {
     return (
         <PunchReady
@@ -42,6 +45,7 @@ export default function PunchScreenReady({
             timezone={page.timezone}
             now={now}
             readInApp={punch.readInApp}
+            portal={portal}
             notes={
                 <PunchOfflineNotes
                     flow={punch.offline}

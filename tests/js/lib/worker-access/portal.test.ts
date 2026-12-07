@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { splitSections } from '@/lib/worker-access/portal';
+import { elsewhere, splitSections } from '@/lib/worker-access/portal';
 import type { WorkerSection } from '@/types';
 
 const section = (key: string, pending: number | null): WorkerSection => ({
@@ -27,5 +27,22 @@ describe('splitSections', () => {
     it('has nothing waiting when no tool counts anything', () => {
         expect(splitSections([section('team', null)]).waiting).toEqual([]);
         expect(splitSections([])).toEqual({ waiting: [], tools: [] });
+    });
+});
+
+describe('elsewhere', () => {
+    it('leaves out the tools that lead to the page the person is on, in their order', () => {
+        const here = section('agreement', 1);
+        const sections = [
+            section('attendance', 1),
+            here,
+            section('vacations', null),
+        ];
+
+        expect(elsewhere(sections, here.href).map((s) => s.key)).toEqual([
+            'attendance',
+            'vacations',
+        ]);
+        expect(elsewhere(sections, '/me/acme/punch')).toEqual(sections);
     });
 });

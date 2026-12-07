@@ -4,6 +4,7 @@ import PunchProblemView from '@/components/attendance/punch-problem-view';
 import PunchProgress from '@/components/attendance/punch-progress';
 import PunchScreenReady from '@/components/attendance/punch-screen-ready';
 import PunchOfflineScreen from '@/components/attendance/punch-offline-screen';
+import type { PunchPortal } from '@/components/attendance/punch-ready';
 import type { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import type { PunchMode } from '@/lib/attendance/punch';
 import { feedbackProblem } from '@/lib/attendance/punch-problem';
@@ -19,6 +20,7 @@ export default function PunchScreen({
     punch,
     page,
     now,
+    portal,
 }: {
     company: string;
     punch: ReturnType<typeof useOfflineAwarePunch>;
@@ -35,6 +37,8 @@ export default function PunchScreen({
     };
     /** The server's time now. */
     now: number;
+    /** The portal's bar and what the page adds under the day, on the screen before marking only. */
+    portal?: PunchPortal | undefined;
 }) {
     const { feedback, phase, marks } = punch;
     const problem = feedbackProblem(feedback, punch.location);
@@ -106,6 +110,7 @@ export default function PunchScreen({
             punch={punch}
             page={page}
             now={now}
+            portal={portal}
         />
     );
 }

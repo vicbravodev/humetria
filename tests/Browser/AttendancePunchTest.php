@@ -404,3 +404,47 @@ it('tells an expired code apart and opens Marcar again without it, to scan the o
         ->assertScript('() => window.location.search', '')
         ->assertScript('() => document.querySelector("h1").textContent.endsWith(", Ana")', true);
 });
+
+/** Whether the steps at the foot sit fully above the portal's bar, none of them under it. */
+function stepsAboveTheBar(): string
+{
+    return <<<'JS'
+        () => {
+            const bar = document.querySelector('[data-slot="worker-tab-bar"]').getBoundingClientRect();
+            const steps = [...document.querySelectorAll('[data-slot="portal-actions"] button')];
+
+            return steps.length > 0 && steps.every((step) => step.getBoundingClientRect().bottom <= bar.top);
+        }
+        JS;
+}
+
+it('is the Inicio of the person of the session: the bar, what waits for them and the steps above the bar, with no «Atrás»', function (bool $dark): void {
+    App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-30']);
+
+    accessible(phoneAtThePunchScreen($dark)
+        ->assertSeeIn('nav[aria-label="Secciones del portal"] [aria-current="page"]', 'Inicio')
+        ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Mi semana')
+        ->assertSee('Lo que le espera')
+        ->assertSee('Confirme su semana')
+        ->assertNotPresent('header a[href$="/me/acme"]')
+        ->assertScript(stepsAboveTheBar(), true)
+        ->assertScript(spilledOut(), '')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('gives a phone that knows nobody no bar and nothing of anyone, and «Atrás» to the entrance', function (): void {
+    visitPage('attendance/punch', '/me/acme/punch', mobile: true)
+        ->assertNotPresent('nav[aria-label="Secciones del portal"]')
+        ->assertDontSee('Lo que le espera')
+        ->assertPresent('header a[href$="/me/acme"]');
+});
+
+it('takes a person who entered with RH\'s link and has no key yet to create one in two taps: Cuenta, then the key', function (): void {
+    $page = visitPage('worker-access/key', accessLinkPath($this->ana->id), mobile: true, reach: fn (AwaitableWebpage $page) => $page->press('Continuar')->waitForText('cree su llave de acceso'));
+    openPath($page, '/me/acme/punch')->waitForText(', Ana');
+
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/account"]')->waitForText('Su cuenta')
+        ->click('Crear una llave aquí')->waitForText('cree su llave de acceso')
+        ->assertPathIs('/me/acme/key');
+});

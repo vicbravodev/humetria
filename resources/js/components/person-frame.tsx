@@ -85,7 +85,13 @@ export default function PersonFrame({
             {actions !== undefined && (
                 <div
                     data-slot="portal-actions"
-                    className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [view-transition-name:portal-actions] md:px-6"
+                    className={cn(
+                        'sticky bottom-0 z-10 border-t bg-background px-4 pt-3 [view-transition-name:portal-actions] md:px-6',
+                        // Over the bar of tabs, the steps sit above it: the bar floats on the foot of their panel.
+                        bar === undefined
+                            ? 'pb-[max(1rem,env(safe-area-inset-bottom))]'
+                            : 'pb-(--tab-bar-clearance)',
+                    )}
                 >
                     <div className="mx-auto flex w-full max-w-md flex-col gap-2">
                         {actions}
