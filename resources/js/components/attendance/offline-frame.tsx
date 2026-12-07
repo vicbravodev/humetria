@@ -23,10 +23,7 @@ export default function OfflineFrame({
 }) {
     return (
         <div className="flex min-h-dvh flex-col bg-background text-lg leading-7">
-            <header
-                data-slot="person-topbar"
-                className="sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
-            >
+            <header className="person-topbar sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
                 <p className="min-w-0 truncate text-base font-semibold">
                     {company}
                 </p>

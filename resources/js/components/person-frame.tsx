@@ -54,10 +54,7 @@ export default function PersonFrame({
                 bar !== undefined && 'pb-(--tab-bar-clearance)',
             )}
         >
-            <header
-                data-slot="person-topbar"
-                className="sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
-            >
+            <header className="person-topbar sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
                 {back !== undefined && (
                     <Link
                         href={back}

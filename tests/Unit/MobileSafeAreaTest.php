@@ -28,10 +28,10 @@ it('clears the tab bar by one shared offset that includes the safe-area inset', 
 // stick, grow by the notch, and the document must scroll clear of it (WCAG 2.4.11).
 it('keeps the top bar of the person pages stuck over the notch, so iOS does not blur it', function (string $frame): void {
     expect(mobileSafeAreaSource($frame))
-        ->toMatch('/<header\\s+data-slot="person-topbar"\\s+className="sticky top-0 z-20 flex h-\\[calc\\(60px\\+env\\(safe-area-inset-top\\)\\)\\]/')
+        ->toContain('<header className="person-topbar sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))]')
         ->toContain('bg-background pt-[env(safe-area-inset-top)]')
         ->and(mobileSafeAreaSource('resources/css/app.css'))
-        ->toMatch("/html:has\\(\\[data-slot='person-topbar'\\]\\)\\s*\\{\\s*scroll-padding-top: calc\\(60px \\+ env\\(safe-area-inset-top\\)\\);/");
+        ->toMatch("/html:has\\(\\.person-topbar\\)\\s*\\{\\s*scroll-padding-top: calc\\(60px \\+ env\\(safe-area-inset-top\\)\\);/");
 })->with([
     'online' => 'resources/js/components/person-frame.tsx',
     'with no network' => 'resources/js/components/attendance/offline-frame.tsx',

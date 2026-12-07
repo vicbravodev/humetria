@@ -595,7 +595,7 @@ html:has([data-slot='app-topbar']) {
     scroll-padding-top: 4rem;
     scroll-padding-bottom: var(--tab-bar-clearance);
 }
-html:has([data-slot='person-topbar']) {
+html:has(.person-topbar) {
     scroll-padding-top: calc(60px + env(safe-area-inset-top));
 }
 html:has([data-slot='worker-tab-bar']) {
