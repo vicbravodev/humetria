@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Actions\DecideOvertime;
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Enums\OvertimeVerdict;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\WeekController;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
@@ -17,7 +21,9 @@ use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Leave\Models\LeaveHoliday;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
@@ -25,6 +31,7 @@ use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +41,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\OfflineDeliveries;
-use Tests\Support\OfflineTickets;
 use Tests\Support\SoftAuthenticator;
 
 mutates(WeekController::class, PersonWeek::class);
@@ -114,13 +120,33 @@ function anaDigest(string $start = '2026-11-02'): string
 }
 
 /**
- * Ana answers a week with her phone, sending the digest of the week as it is now unless the body says otherwise.
+ * Ana answers a week with her phone, sending the digest of the week as it is now unless the body says otherwise: she reads
+ * her week with her key, the acta of her answer is begun for her, and her key signs it. The refusal of the beginning, when
+ * there is one.
  *
  * @param  array<string, mixed>  $body
  */
 function anaAnswers(string $answer, string $start = '2026-11-02', array $body = []): TestResponse
 {
-    return weekSigned(test()->phone, test()->ana->id, route("attendance.device.week.{$answer}", ['acme', $start]), [...(array_key_exists('digest', $body) ? [] : ['digest' => anaDigest($start)]), ...$body]);
+    $cookie = config()->string('session.cookie');
+    $session = weekSession();
+    // She reads the week she answers: only its answer may be begun here.
+    weekSigned(test()->phone, test()->ana->id, route('attendance.device.week.read', 'acme'), ['start' => $start], $session);
+    $begun = anaBegins($answer, $start, $body, $session);
+
+    return $begun->json('pending') === null ? $begun : test()->withCredentials()->withCookie($cookie, $session)
+        ->postJson(route("attendance.device.week.{$answer}", ['acme', $start]), ['pending' => $begun->json('pending'), 'credential' => test()->phone->get($begun->json('options'), test()->ana->id)]);
+}
+
+/**
+ * The acta of Ana's answer begun in `$session`, with the digest of the week as it is now unless the body says otherwise.
+ *
+ * @param  array<string, mixed>  $body
+ */
+function anaBegins(string $answer, string $start, array $body, string $session): TestResponse
+{
+    return test()->withCredentials()->withCookie(config()->string('session.cookie'), $session)
+        ->postJson(route("attendance.device.week.{$answer}", ['acme', $start]), [...(array_key_exists('digest', $body) ? [] : ['digest' => anaDigest($start)]), ...$body]);
 }
 
 /** Last week: Monday with a break and an hour over, Tuesday of 14 hours, and a Sunday night on her rest day that ends on Monday. */
@@ -220,13 +246,13 @@ describe('reading the week', function (): void {
                     ['id' => $ids[3], 'type' => 'end', 'time' => '19:00', 'clock' => null, 'away' => false, 'nextDay' => false, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null],
                 ],
                 'workedMinutes' => 540, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null,
-                'required' => true, 'uncovered' => false, 'overtimeMinutes' => 60,
+                'required' => true, 'uncovered' => false, 'overtimeMinutes' => 60, 'overtimeApproval' => null,
             ])
             ->assertJsonPath('days.1.workedMinutes', 840)
             ->assertJsonPath('days.1.overtimeMinutes', 360)
             // The day on the person's rest day is all worked, none of it overtime (it is paid apart).
             ->assertJsonPath('days.6.overtimeMinutes', 0)
-            ->assertJsonPath('days.2', ['date' => '2026-11-04', 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'required' => true, 'uncovered' => true, 'overtimeMinutes' => 0])
+            ->assertJsonPath('days.2', ['date' => '2026-11-04', 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'required' => true, 'uncovered' => true, 'overtimeMinutes' => 0, 'overtimeApproval' => null])
             ->assertJsonPath('days.6.marks.1', ['id' => $ids[7], 'type' => 'end', 'time' => '06:00', 'clock' => null, 'away' => false, 'nextDay' => true, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null])
             ->assertJsonPath('days.6.restDay', true)
             ->assertJsonPath('summary', [
@@ -310,6 +336,37 @@ describe('reading the week', function (): void {
         expect(array_column($late->json('days'), 'lateMinutes'))->toBe([20, 0, null, null, null, null, null])
             ->and(array_column($late->json('days'), 'workedMinutes'))->toBe([480, 470, 0, 480, 0, 0, 0])
             ->and(array_column($late->json('days'), 'scheduledMinutes'))->toBe([480, 480, 480, 480, 480, 0, 0]);
+    });
+
+    it('reads the lateness with the tolerance of the person\'s base center, also on a visit to a center with none (criterio 4.1)', function (): void {
+        AttendanceSchedule::query()->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]]);
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'late_tolerance_minutes' => 10, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        $visited = WorkCenter::factory()->for($this->tenant)->create();
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $visited->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 0]);
+        // Monday 15 minutes late at the base; Tuesday 15 minutes late on a visit, same clock.
+        weekPunch($this->ana, MarkType::Start, '2026-11-02 09:15');
+        weekPunch($this->ana, MarkType::End, '2026-11-02 17:15');
+        foreach ([[MarkType::Start, '2026-11-03 09:15'], [MarkType::End, '2026-11-03 17:15']] as [$type, $local]) {
+            AttendanceMark::factory()->create([
+                'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'visit_center_id' => $visited->id,
+                'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(),
+            ]);
+        }
+
+        expect(array_column(anaReadsWeek(['start' => '2026-11-02'])->json('days'), 'lateMinutes'))->toBe([0, 0, null, null, null, null, null]);
+    });
+
+    it('never tells the person of the company\'s internal cap of overtime: it is RH\'s, and only warns (criterio 2.3)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        // Monday from 8 to 19: 3 h of overtime, past the cap.
+        weekPunch($this->ana, MarkType::Start, '2026-11-02 08:00');
+        weekPunch($this->ana, MarkType::End, '2026-11-02 19:00');
+
+        $week = anaReadsWeek(['start' => '2026-11-02']);
+
+        expect($week->json('summary.overtimeMinutes'))->toBe(180)
+            ->and($week->getContent())->not->toContain('overInternalCap')->not->toContain('InternalCap')->not->toContain('tope');
     });
 
     it('holds a rest day to no lateness, whatever start time its weekday has', function (): void {
@@ -407,14 +464,105 @@ describe('reading the week', function (): void {
     });
 });
 
+/** Ana's days of last week by `[start, end]` local times of each date; a null end leaves the day with no end. */
+function weekWorked(array $days): void
+{
+    foreach ($days as $date => [$start, $end]) {
+        weekPunch(test()->ana, MarkType::Start, "{$date} {$start}");
+        if ($end !== null) {
+            weekPunch(test()->ana, MarkType::End, "{$date} {$end}");
+        }
+    }
+}
+
+/** A decision of RH on a day of Ana, with the minutes it decided. */
+function weekDecided(string $date, int $minutes, OvertimeVerdict $verdict, string $reason): void
+{
+    OvertimeDecisionFactory::new()->create([
+        'tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'date' => $date, 'minutes' => $minutes,
+        'decision' => $verdict, 'reason' => $reason, 'decided_by' => memberOf(test()->tenant, TenantRole::Hr)->id,
+    ]);
+}
+
+describe('the authorization of overtime (criterio 2.10)', function (): void {
+    it('tells on each day with overtime where its authorization stands and the reason of RH\'s decision, nothing on the rest', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        // Monday 3 h of overtime, Tuesday 1 h, Wednesday with no end, Thursday the agreed 8 h, Saturday a rest day worked.
+        weekWorked(['2026-11-02' => ['08:00', '19:00'], '2026-11-03' => ['08:00', '17:00'], '2026-11-04' => ['08:00', null], '2026-11-05' => ['08:00', '16:00'], '2026-11-07' => ['10:00', '14:00']]);
+        weekDecided('2026-11-02', 180, OvertimeVerdict::NotAuthorized, 'No había pedido de trabajo después de las 18:00.');
+        // Decided at minutes the day no longer has: it waits again.
+        weekDecided('2026-11-03', 90, OvertimeVerdict::Authorized, 'Cierre de inventario.');
+
+        $days = anaReadsWeek(['start' => '2026-11-02'])->assertOk()->json('days');
+
+        expect(array_column($days, 'overtimeApproval'))->toBe([
+            ['status' => 'not_authorized', 'reason' => 'No había pedido de trabajo después de las 18:00.'],
+            ['status' => 'pending', 'reason' => null],
+            null, null, null, null, null,
+        ])->and(array_column($days, 'overtimeMinutes'))->toBe([180, 60, 0, 0, 0, 0, 0]);
+    });
+
+    it('tells the authorization only when the person\'s base center asks it', function (bool $company, ?bool $center, bool $asked): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => $company, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'overtime_requires_authorization' => $center]);
+        weekWorked(['2026-11-02' => ['08:00', '19:00']]);
+
+        $monday = anaReadsWeek(['start' => '2026-11-02'])->json('days.0');
+
+        expect($monday)->toHaveKey('overtimeApproval')
+            ->and($monday['overtimeApproval'])->toBe($asked ? ['status' => 'pending', 'reason' => null] : null);
+    })->with([
+        'the company asks it' => [true, null, true],
+        'the company asks it but not her center' => [true, false, false],
+        'her center asks it' => [false, true, true],
+        'nobody asks it' => [false, null, false],
+    ]);
+
+    it('has nothing to decide of the day still open, however long it already is', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        // This week: Monday 3 h of overtime; today, Wednesday, 9 h 30 from 00:30 and open again since 11:00.
+        weekWorked(['2026-11-09' => ['08:00', '19:00'], '2026-11-11' => ['00:30', '10:00']]);
+        weekPunch($this->ana, MarkType::Start, '2026-11-11 11:00');
+
+        $days = anaReadsWeek(['start' => '2026-11-09'])->assertOk()->json('days');
+
+        expect($days[0]['overtimeApproval'])->toBe(['status' => 'pending', 'reason' => null])
+            ->and($days[2]['overtimeMinutes'])->toBeGreaterThan(0)
+            ->and($days[2]['overtimeApproval'])->toBeNull();
+    });
+
+    it('does not reopen a confirmed week nor change its version when RH decides: the authorization is not of what was marked', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        weekWorked(['2026-11-02' => ['08:00', '19:00'], '2026-11-03' => ['08:00', '16:00'], '2026-11-04' => ['08:00', '16:00'], '2026-11-05' => ['08:00', '16:00'], '2026-11-06' => ['08:00', '16:00']]);
+        anaAnswers('confirm')->assertOk()->assertJsonPath('status', 'confirmed');
+        $digest = anaDigest();
+
+        resolve(DecideOvertime::class)->handle([['employee_id' => $this->ana->id, 'date' => '2026-11-02', 'minutes' => 180]], OvertimeVerdict::NotAuthorized, 'No se pidió.', memberOf($this->tenant, TenantRole::Hr)->id);
+
+        anaReadsWeek(['start' => '2026-11-02'])->assertOk()
+            ->assertJsonPath('status', 'confirmed')
+            ->assertJsonPath('digest', $digest)
+            ->assertJsonPath('days.0.overtimeApproval', ['status' => 'not_authorized', 'reason' => 'No se pidió.']);
+        expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Confirmed);
+    });
+});
+
 describe('tickets', function (): void {
     it('brings tickets and context with the week read, with a refusal and with an answer, and none with a signature that does not verify', function (): void {
         $shape = ['tickets' => [['ticket', 'issuedAt']], 'context' => ['tenantId', 'employeeId', 'centerId', 'agreementVersion', 'rpId', 'offline', 'qrTypes']];
         anaWorkedLastWeek();
 
         anaReadsWeek()->assertOk()->assertJsonStructure($shape);
-        anaAnswers('confirm')->assertUnprocessable()->assertJsonPath('reason', 'uncovered_days')->assertJsonStructure($shape);
+        // A refusal after her key signed: the week changed between beginning the acta and signing it.
+        $session = weekSession();
+        weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], $session);
+        $begun = anaBegins('dispute', '2026-11-02', ['reason' => 'Los otros días también trabajé.'], $session)->assertOk();
+        weekPunch($this->ana, MarkType::Start, '2026-11-04 09:00');
+        $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson(route('attendance.device.week.dispute', ['acme', '2026-11-02']), ['pending' => $begun->json('pending'), 'credential' => $this->phone->get($begun->json('options'), $this->ana->id)])
+            ->assertUnprocessable()->assertJsonPath('reason', 'week_changed')->assertJsonStructure($shape);
         anaAnswers('dispute', body: ['reason' => 'Los otros días también trabajé.'])->assertOk()->assertJsonStructure($shape);
+        // The beginning of an acta carries none: no key signed it.
+        expect(anaBegins('confirm', '2026-11-02', [], $session)->json())->not->toHaveKey('tickets');
         expect(weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], 'not-the-session')->json())->not->toHaveKey('tickets');
     });
 });
@@ -430,7 +578,10 @@ describe('answering', function (): void {
             ->assertJsonPath('confirmUrl', null)
             ->assertJsonPath('disputeUrl', route('attendance.device.week.dispute', ['acme', '2026-11-02']));
 
-        expect(WeeklyConfirmation::query()->sole())->status->toBe(WeekStatus::Confirmed)->credential_id->toBe($this->device->id)->digest->toBe(anaDigest());
+        // Signed with her key, the answer is its acta (spec «Firma por documento» §8): the row names the acta, not the key.
+        $acta = Signature::query()->sole();
+        expect(WeeklyConfirmation::query()->sole())->status->toBe(WeekStatus::Confirmed)->credential_id->toBeNull()->signature_id->toBe($acta->id)->digest->toBe(anaDigest())
+            ->and($acta)->kind->toBe('attendance.week')->reference->toBe('2026-11-02')->signer_employee_id->toBe($this->ana->id)->stroke->toBeNull();
     });
 
     it('disputes the week with a reason', function (): void {
@@ -445,7 +596,7 @@ describe('answering', function (): void {
     })->with(['none' => [[]], 'too short' => [['reason' => 'No es así']], 'too long' => [['reason' => str_repeat('a', 1001)]]]);
 
     it('rejects the current week', function (string $answer): void {
-        OfflineTickets::without(anaAnswers($answer, '2026-11-09', ['reason' => 'El martes salí a las 20:00.'])->assertUnprocessable())->assertExactJson(['reason' => 'week_not_over']);
+        anaAnswers($answer, '2026-11-09', ['reason' => 'El martes salí a las 20:00.'])->assertUnprocessable()->assertExactJson(['reason' => 'week_not_over']);
         expect(WeeklyConfirmation::query()->count())->toBe(0);
     })->with(['confirm', 'dispute']);
 
@@ -458,7 +609,7 @@ describe('answering', function (): void {
             ->assertJsonPath('blocked', 'day_open')
             ->assertJsonPath('confirmUrl', null)
             ->assertJsonPath('disputeUrl', route('attendance.device.week.dispute', ['acme', '2026-11-02']));
-        OfflineTickets::without(anaAnswers('confirm')->assertUnprocessable())->assertExactJson(['reason' => 'day_open']);
+        anaAnswers('confirm')->assertUnprocessable()->assertExactJson(['reason' => 'day_open']);
 
         weekPunch($this->ana, MarkType::End, '2026-11-09 06:00');
         $this->travelTo(CarbonImmutable::parse('2026-11-09 06:05', 'America/Mexico_City'));
@@ -486,7 +637,7 @@ describe('answering', function (): void {
 
     it('offers no confirmation of a week with no marks, and rejects one, while letting the person dispute it', function (): void {
         anaReadsWeek()->assertOk()->assertJsonPath('blocked', 'no_marks')->assertJsonPath('confirmUrl', null);
-        OfflineTickets::without(anaAnswers('confirm')->assertUnprocessable())->assertExactJson(['reason' => 'no_marks']);
+        anaAnswers('confirm')->assertUnprocessable()->assertExactJson(['reason' => 'no_marks']);
         anaAnswers('dispute', body: ['reason' => 'Faltan mis marcas del lunes y del martes.'])->assertOk()->assertJsonPath('status', 'disputed');
     });
 
@@ -513,28 +664,36 @@ describe('answering', function (): void {
     it('rejects confirming over a dispute', function (): void {
         anaAnswers('dispute', body: ['reason' => 'El martes salí a las 20:00.'])->assertOk();
 
-        OfflineTickets::without(anaAnswers('confirm')->assertUnprocessable())->assertExactJson(['reason' => 'week_disputed']);
+        anaAnswers('confirm')->assertUnprocessable()->assertExactJson(['reason' => 'week_disputed']);
     });
 
     it('answers 404 to a signature replayed, and confirms once', function (): void {
+        anaWithoutSchedule();
+        anaWorkedLastWeek();
         $cookie = config()->string('session.cookie');
         $session = weekSession();
         $options = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.options', 'acme'))->json();
         $credential = $this->phone->get($options, $this->ana->id);
 
         $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.read', 'acme'), ['credential' => $credential])->assertOk();
-        $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['credential' => $credential, 'digest' => anaDigest()])->assertNotFound();
+        $begun = anaBegins('confirm', '2026-11-02', [], $session)->assertOk();
+        $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['pending' => $begun->json('pending'), 'credential' => $credential])->assertNotFound();
 
         expect(WeeklyConfirmation::query()->count())->toBe(0);
     });
 
     it('answers 404 to a signature of a challenge given to mark, not to the week', function (): void {
+        anaWithoutSchedule();
+        anaWorkedLastWeek();
         $cookie = config()->string('session.cookie');
         $session = weekSession();
+        weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], $session);
+        $begun = anaBegins('confirm', '2026-11-02', [], $session)->assertOk();
         $options = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.options', 'acme'))->json();
 
-        $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['credential' => $this->phone->get($options, $this->ana->id), 'digest' => anaDigest()])
+        $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['pending' => $begun->json('pending'), 'credential' => $this->phone->get($options, $this->ana->id)])
             ->assertNotFound();
+        expect(WeeklyConfirmation::query()->count())->toBe(0);
     });
 
     it('answers 404 to a week that is not a date', function (): void {
@@ -562,9 +721,12 @@ describe('who reads and answers', function (): void {
         weekDevice($bobPhone, $bob);
         workIn($this->tenant);
 
-        weekSigned($bobPhone, $bob->id, route('attendance.device.week.read', 'acme'))->assertNotFound();
-        weekSigned($bobPhone, $bob->id, route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
-        weekSigned($this->phone, $this->ana->id, route('attendance.device.week.confirm', ['globex', '2026-11-02']), ['digest' => anaDigest()], slug: 'globex')->assertNotFound();
+        $session = weekSession();
+        weekSigned($bobPhone, $bob->id, route('attendance.device.week.read', 'acme'), [], $session)->assertNotFound();
+        $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
+        $elsewhere = weekSession('globex');
+        weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'globex'), [], $elsewhere, 'globex')->assertNotFound();
+        $this->withCredentials()->withCookie(config()->string('session.cookie'), $elsewhere)->postJson(route('attendance.device.week.confirm', ['globex', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
 
         expect(WeeklyConfirmation::query()->withoutGlobalScopes()->count())->toBe(0);
     });

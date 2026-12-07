@@ -1,5 +1,5 @@
+import DossierPolicy from '@/components/disclosure/dossier-policy';
 import DossierSection from '@/components/disclosure/dossier-section';
-import { countOf } from '@/lib/plural';
 import type { DossierProps } from '@/types';
 
 /**
@@ -7,36 +7,23 @@ import type { DossierProps } from '@/types';
  * link of the page, where each block of 5.7 comes from and the results published. Counts and days; no names.
  */
 export default function DossierEvidence({ data }: { data: DossierProps }) {
-    const { policy, acknowledgments, records, link, contents, results } = data;
+    const {
+        policy,
+        acknowledgments,
+        levels,
+        records,
+        link,
+        contents,
+        results,
+    } = data;
 
     return (
         <>
-            <DossierSection title="Política de prevención (5.1)">
-                {policy === null ? (
-                    <p>Sin política publicada para este centro.</p>
-                ) : (
-                    <p>
-                        Versión {policy.version}, publicada el{' '}
-                        {policy.publishedOn}. Declara los incisos{' '}
-                        {policy.covers.length === 0
-                            ? 'ninguno'
-                            : policy.covers.join(', ')}{' '}
-                        del numeral 5.1.
-                    </p>
-                )}
-                {acknowledgments !== null && (
-                    <p>
-                        Acuses de lectura (no los pide la norma):{' '}
-                        {acknowledgments.confirmed} de{' '}
-                        {countOf(
-                            acknowledgments.active,
-                            'persona activa',
-                            'personas activas',
-                        )}
-                        .
-                    </p>
-                )}
-            </DossierSection>
+            <DossierPolicy
+                policy={policy}
+                acknowledgments={acknowledgments}
+                levels={levels}
+            />
             <DossierSection title="Medios físicos de difusión (10.2)">
                 {records.length === 0 ? (
                     <p>Ninguno registrado.</p>

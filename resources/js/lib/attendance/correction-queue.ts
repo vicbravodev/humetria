@@ -1,7 +1,12 @@
+import { dayName, list } from '@/lib/attendance/correction-blocks';
 import { correctionsQuery } from '@/lib/attendance/corrections';
 import { markName } from '@/lib/attendance/next-step';
-import { shortDay } from '@/lib/attendance/report-week';
-import type { CorrectionRow, OfflineMarkRow, Paginated } from '@/types';
+import type {
+    CorrectionItem,
+    CorrectionRow,
+    OfflineMarkRow,
+    Paginated,
+} from '@/types';
 
 /**
  * How a row of RH's queue of corrections reads (board CorreccionesLista): what is asked, from what to what, how long it
@@ -37,23 +42,60 @@ export function waitUrgency(days: number): {
         : { label: 'En espera', variant: 'warning' };
 }
 
-/** «Agregar su entrada del jue 26» and «Sin entrada → 09:00», or «Corregir su salida del vie 27» and «17:00 → 18:05». */
-export function askText(
-    row: Pick<CorrectionRow, 'type' | 'requestedAt' | 'previousAt'>,
-): { title: string; change: string } {
-    const name = markName(row.type).toLowerCase();
-    const day = shortDay(row.requestedAt.split(' ')[0] ?? '').toLowerCase();
-    const asked = clock(row.requestedAt);
+/** The first and the last of these local moments: «00:36–00:43», or the only one. */
+const stretch = (moments: readonly string[]): string => {
+    const first = clock(moments[0] ?? '');
 
-    return row.previousAt === null
-        ? {
-              title: `Agregar su ${name} del ${day}`,
-              change: `Sin ${name} → ${asked}`,
-          }
-        : {
-              title: `Corregir su ${name} del ${day}`,
-              change: `${clock(row.previousAt)} → ${asked}`,
-          };
+    return moments.length > 1
+        ? `${first}–${clock(moments.at(-1) ?? '')}`
+        : first;
+};
+
+const added = (items: readonly CorrectionItem[]): string =>
+    `agrega ${list(items.map((item) => `${markName(item.type).toLowerCase()} ${clock(item.requestedAt)}`))}`;
+
+/** What a day of several marks changes, from what to what, and what it adds. */
+function changeOf(items: readonly CorrectionItem[]): string {
+    const moved = items.filter((item) => item.previousAt !== null);
+    const missing = items.filter((item) => item.previousAt === null);
+    const parts = [
+        ...(moved.length === 0
+            ? []
+            : [
+                  `${stretch(moved.map((item) => item.previousAt ?? ''))} → ${stretch(moved.map((item) => item.requestedAt))}`,
+              ]),
+        ...(missing.length === 0 ? [] : [added(missing)]),
+    ];
+
+    return parts.join(' · ');
+}
+
+/** «Corregir el miércoles 2 · 4 marcas» and «00:36–00:43 → 08:56–18:58»; of one mark, «Agregar su entrada del jueves 26». */
+export function askText(row: Pick<CorrectionRow, 'day' | 'items'>): {
+    title: string;
+    change: string;
+} {
+    const [only] = row.items;
+    const day = dayName(row.day);
+    const verb = row.items.every((item) => item.previousAt === null)
+        ? 'Agregar'
+        : 'Corregir';
+
+    if (row.items.length !== 1 || only === undefined) {
+        return {
+            title: `${verb} el ${day} · ${row.items.length} marcas`,
+            change: changeOf(row.items),
+        };
+    }
+
+    const name = markName(only.type).toLowerCase();
+    const from =
+        only.previousAt === null ? `Sin ${name}` : clock(only.previousAt);
+
+    return {
+        title: `${verb} su ${name} del ${day}`,
+        change: `${from} → ${clock(only.requestedAt)}`,
+    };
 }
 
 /** «27 de 60» and the requests before and after the one in view, on this page; none for one that is not on it. */

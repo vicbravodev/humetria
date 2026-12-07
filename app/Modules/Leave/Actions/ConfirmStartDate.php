@@ -96,7 +96,7 @@ final readonly class ConfirmStartDate
         }
 
         $period->update($change);
-        LeaveStatement::query()->where('leave_entitlement_id', $period->id)->update(['issued_at' => now(), 'acknowledged_at' => null]);
+        LeaveStatement::query()->where('leave_entitlement_id', $period->id)->update(['issued_at' => now(), 'acknowledged_at' => null, 'signature_id' => null]);
 
         return $gained;
     }

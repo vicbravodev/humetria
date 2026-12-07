@@ -25,6 +25,7 @@ import { teleworkCrumbs } from '@/lib/telework/crumbs';
 export default function Dossier({
     header,
     rows,
+    signatures,
     ...data
 }: {
     header: DossierHeader;
@@ -41,6 +42,8 @@ export default function Dossier({
     evidence: DossierEvidence;
     workCenterId: string;
     printUrl: string;
+    /** How the confirmations were signed, counted by level (spec «Firma por documento» §9); null while there are none. */
+    signatures: string | null;
 }) {
     const tenantSlug = useTenantSlug();
     setLayoutProps({
@@ -67,6 +70,17 @@ export default function Dossier({
                 {rows.map((row) => (
                     <DossierSection key={row.numeral} row={row} data={data} />
                 ))}
+                {signatures !== null && (
+                    <section
+                        aria-label="Firmas"
+                        className="flex break-inside-avoid flex-col gap-2 border-t pt-5"
+                    >
+                        <h2 className="text-card-title">Firmas</h2>
+                        <p className="text-meta text-muted-foreground">
+                            {signatures}
+                        </p>
+                    </section>
+                )}
             </div>
         </>
     );

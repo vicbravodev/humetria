@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Leave\Http\Controllers;
 
-use App\Modules\Leave\Actions\InviteToPortal;
+use App\Modules\Leave\Actions\SendStatements;
 use App\Modules\Leave\Http\Requests\SendLinksRequest;
 use App\Modules\Leave\Support\BalancePages;
 use App\Modules\Leave\Support\LeaveDefaults;
+use App\Modules\Leave\Support\SendSummary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,10 +31,10 @@ final readonly class BalanceController
         ]);
     }
 
-    public function links(SendLinksRequest $request, InviteToPortal $send): RedirectResponse
+    public function links(SendLinksRequest $request, SendStatements $send): RedirectResponse
     {
         $sent = $send->handle($request->employeeIds(), $request->userId());
-        Inertia::flash('toast', ['type' => 'success', 'message' => $sent === 1 ? 'Se envió 1 enlace.' : "Se enviaron {$sent} enlaces."]);
+        Inertia::flash('toast', ['type' => $sent->notified + $sent->invited > 0 ? 'success' : 'info', 'message' => SendSummary::of($sent)]);
 
         return back();
     }

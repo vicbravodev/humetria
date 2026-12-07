@@ -63,25 +63,6 @@ export type TeamLeaveRequest = {
     canApprove: boolean;
 };
 
-/** What the annual statement of a period says (LFT art. 81), in days and dates; the premium is a percent, never an amount. */
-export type StatementSheetData = {
-    company: string;
-    name: string;
-    /** "15 de marzo de 2024": since when their seniority counts. */
-    startedOn: string;
-    years: number;
-    days: number;
-    enjoyFrom: string;
-    enjoyBy: string;
-    premiumPercent: number;
-    issuedOn: string;
-    /** When they confirmed they received it; null while they have not. */
-    acknowledgedOn: string | null;
-};
-
-/** A statement the person has yet to confirm. */
-export type PendingStatement = { id: string; year: number };
-
 /** What RH reads first in Vacaciones: people and days, never an amount. */
 export type LeaveSummary = {
     outToday: number;
@@ -183,25 +164,6 @@ export type LeaveBalanceTab = 'all' | 'missing' | 'statements' | 'terminations';
 /** How the list of balances is narrowed, as the server sends it back. */
 export type LeaveBalanceFilters = { q: string; tab: LeaveBalanceTab };
 
-/** A person in the list of balances: days only, never an amount. */
-export type LeaveBalanceRow = {
-    id: string;
-    name: string;
-    /** False for who left. */
-    active: boolean;
-    /** The name of the policy their vacations follow; «Ley» when the company has none for them. */
-    policy: string;
-    /** What they can still ask for; below zero when they were given days in advance. */
-    available: number;
-    waiting: number;
-    /** The days they were given in advance. */
-    advanced: number;
-    /** The days given in the periods that still hold days: the whole the bar measures; null when not known. */
-    granted: number | null;
-    /** Y-m-d: when their next period starts; null while they have no start date. */
-    nextAnniversary: string | null;
-};
-
 /** A period in the record of a person, newest first. */
 export type LeaveRecordPeriod = {
     id: string;
@@ -247,13 +209,6 @@ export type LeaveRecordRequest = {
     decidedBy: string | null;
     decidedOn: string | null;
     note: string | null;
-};
-
-export type LeaveRecordStatement = {
-    id: string;
-    year: number;
-    issuedOn: string;
-    acknowledgedOn: string | null;
 };
 
 /** What a person who left is owed, in days. */

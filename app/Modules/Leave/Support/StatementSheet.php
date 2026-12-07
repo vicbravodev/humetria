@@ -6,8 +6,9 @@ namespace App\Modules\Leave\Support;
 
 use App\Modules\Leave\Models\LeaveEntitlement;
 use App\Modules\Leave\Models\LeaveStatement;
-use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Organization\Contracts\Seniority;
+use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
 
@@ -18,7 +19,7 @@ use Carbon\CarbonImmutable;
  */
 final readonly class StatementSheet
 {
-    public function __construct(private Companies $companies, private Roster $roster, private Seniority $seniority) {}
+    public function __construct(private Companies $companies, private Newcomers $people, private Seniority $seniority, private SignatureRecords $records) {}
 
     /**
      * @return array{company: string, name: string, startedOn: string, years: int, days: int, enjoyFrom: string, enjoyBy: string, premiumPercent: int, issuedOn: string, acknowledgedOn: string|null}
@@ -30,7 +31,8 @@ final readonly class StatementSheet
 
         return [
             'company' => $this->companies->current()->tradeName,
-            'name' => $this->roster->find($statement->employee_id)->name ?? '',
+            // Read as the person's own portal reads them: a profile still incomplete is named too.
+            'name' => $this->people->find($statement->employee_id)->name ?? '',
             'startedOn' => self::day($started),
             'years' => $period->years_of_service,
             'days' => $period->statutory_days + $period->extra_days,
@@ -39,6 +41,30 @@ final readonly class StatementSheet
             'premiumPercent' => $period->premium_percent,
             'issuedOn' => self::localDay($statement->issued_at),
             'acknowledgedOn' => $statement->acknowledged_at === null ? null : self::localDay($statement->acknowledged_at),
+        ];
+    }
+
+    /**
+     * The acta the person signed the statement with (spec «Firma por documento» §7): the line the sheet says instead of the one to
+     * sign by hand, and its level and folio as RH reads them; null for a confirmation without a signature or none yet. Never
+     * its text nor its stroke.
+     *
+     * @return array{id: string, line: string, label: string}|null
+     */
+    public function acta(LeaveStatement $statement): ?array
+    {
+        $on = $statement->acknowledged_at;
+
+        if ($statement->signature_id === null || $on === null) {
+            return null;
+        }
+
+        $acta = $this->records->summaries([$statement->signature_id])[$statement->signature_id] ?? null;
+
+        return $acta === null ? null : [
+            'id' => $acta->id,
+            'line' => "Firmada por {$acta->signerName} el ".self::localDay($on)." · Acta {$acta->folio}",
+            'label' => "{$acta->levelLabel} · folio {$acta->folio}",
         ];
     }
 

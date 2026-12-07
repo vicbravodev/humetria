@@ -40,10 +40,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $created_by
  * @property int|null $signed_by
  * @property CarbonImmutable|null $signed_at
+ * @property string|null $signature_id the acta the Comisión signed with the account's key; null when signed before there were actas
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'position_id', 'work_center_id', 'scores', 'total', 'level', 'instrument_version', 'status', 'verified_on', 'other_aspects', 'snapshot', 'person_provided_health_data', 'recorded_in_document_id', 'reassessment_due', 'created_by', 'signed_by', 'signed_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'position_id', 'work_center_id', 'scores', 'total', 'level', 'instrument_version', 'status', 'verified_on', 'other_aspects', 'snapshot', 'person_provided_health_data', 'recorded_in_document_id', 'reassessment_due', 'created_by', 'signed_by', 'signed_at', 'signature_id'])]
 #[UseFactory(RiskAssessmentFactory::class)]
 final class RiskAssessment extends Model
 {

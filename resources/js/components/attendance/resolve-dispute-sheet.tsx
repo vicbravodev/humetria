@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { SheetTrigger } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { firstName } from '@/lib/attendance/correction-effects';
+import { firstName } from '@/lib/attendance/punch-view';
 import { resolve } from '@/routes/tenant/attendance/weeks';
 import type { OverviewDispute } from '@/types';
 

@@ -6,6 +6,7 @@ namespace App\Modules\Telework\Support;
 
 use App\Modules\Instruments\Data\Favorable;
 use App\Modules\Organization\Contracts\Roster;
+use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Telework\Models\ChecklistAnswer;
 use App\Modules\Telework\Models\ChecklistApplication;
 use App\Modules\Telework\Models\ChecklistPhoto;
@@ -16,6 +17,7 @@ use App\Modules\Telework\Models\Teleworker;
 use App\Modules\Telework\Models\VisitAuthorization;
 use App\Modules\Telework\Models\Workplace;
 use App\Modules\Telework\Models\WorkplaceReview;
+use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonInterface;
 use LogicException;
 
@@ -26,7 +28,7 @@ use LogicException;
  */
 final readonly class ReviewDetail
 {
-    public function __construct(private Roster $roster, private WorkplaceAddress $address, private WorkplaceStanding $standing) {}
+    public function __construct(private Roster $roster, private WorkplaceAddress $address, private WorkplaceStanding $standing, private SignatureRecords $records, private Companies $companies) {}
 
     /**
      * @return array<string, mixed>
@@ -164,9 +166,15 @@ final readonly class ReviewDetail
     {
         $authorizations = VisitAuthorization::query()->where('workplace_id', $workplace->id)->orderByDesc('requested_at')->orderByDesc('id')->get();
         $used = WorkplaceReview::query()->whereIn('visit_authorization_id', $authorizations->pluck('id')->all())->pluck('visit_authorization_id')->all();
+        // The actas of the signed ones at once: their level and folio, and where the Comisión that reads them prints them.
+        $ids = array_values(array_filter($authorizations->pluck('signature_id')->all(), is_string(...)));
+        $actas = $ids === [] ? [] : $this->records->summaries($ids);
+        $slug = $this->companies->current()->slug;
 
         return array_values($authorizations->map( // @pest-mutate-ignore: UnwrapArrayValues
             fn (VisitAuthorization $authorization): array => [
+                'acta' => ($acta = $actas[$authorization->signature_id ?? ''] ?? null) === null ? null
+                    : ['label' => "{$acta->levelLabel} · folio {$acta->folio}", 'url' => route('tenant.signatures.print', [$slug, $acta->id])],
                 'id' => $authorization->id,
                 'requestedOn' => $this->day($authorization->requested_at),
                 'authorized' => $authorization->authorized(),

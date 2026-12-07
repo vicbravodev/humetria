@@ -19,7 +19,7 @@ beforeEach(function (): void {
 /** @return array<string, mixed> */
 function policyRules(AttendancePolicy $policy): array
 {
-    return $policy->only(['out_of_zone', 'max_accuracy_m', 'require_qr_onsite', 'require_qr_breaks', 'trusted_may_use_browser', 'retention_months', 'late_tolerance_minutes', 'centers_may_override']);
+    return $policy->only(['out_of_zone', 'max_accuracy_m', 'require_qr_onsite', 'require_qr_breaks', 'trusted_may_use_browser', 'retention_months', 'late_tolerance_minutes', 'centers_may_override', 'overtime_requires_authorization', 'internal_overtime_cap_hours']);
 }
 
 it('gives the defaults while RH has not saved a policy: the same the table writes', function (): void {
@@ -30,7 +30,10 @@ it('gives the defaults while RH has not saved a policy: the same the table write
     DB::table('attendance_policies')->insert(['id' => Str::uuid()->toString(), 'tenant_id' => $this->tenant->id, 'created_at' => now(), 'updated_at' => now()]);
 
     expect($defaults)->toBe(policyRules(AttendancePolicy::query()->sole()))
-        ->and($defaults['out_of_zone'])->toBe(OutOfZoneRule::Block);
+        ->and($defaults['out_of_zone'])->toBe(OutOfZoneRule::Block)
+        // Overtime needs no authorization and there is no internal cap until the company sets one (criterios 2.3 and 2.10).
+        ->and($defaults['overtime_requires_authorization'])->toBeFalse()
+        ->and($defaults['internal_overtime_cap_hours'])->toBeNull();
 });
 
 it('gives the policy RH saved', function (): void {

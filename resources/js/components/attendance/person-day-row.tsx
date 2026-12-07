@@ -22,12 +22,15 @@ import type { AttendancePersonProps, PersonDay } from '@/types';
  */
 export default function PersonDayRow({
     day,
+    asked,
     window,
     open,
     onToggle,
     person,
 }: {
     day: PersonDay;
+    /** What waits for RH that day, in words; null with nothing. */
+    asked: string | null;
     window: TrackWindow;
     open: boolean;
     onToggle: () => void;
@@ -72,6 +75,7 @@ export default function PersonDayRow({
                 <PersonDayFigures
                     day={day}
                     part="range"
+                    waits={asked !== null}
                     className="max-lg:col-span-2 max-lg:row-start-2 max-lg:pl-6"
                 />
                 <div className="relative z-10 hidden lg:block">
@@ -102,6 +106,7 @@ export default function PersonDayRow({
                 <div id={`day-${day.date}`}>
                     <PersonDayDetail
                         day={day}
+                        asked={asked}
                         window={window}
                         person={person}
                     />

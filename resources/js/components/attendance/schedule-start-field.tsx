@@ -19,6 +19,7 @@ export default function ScheduleStartField({
             <Label htmlFor="schedule-start">Entra a las</Label>
             <TimePicker
                 id="schedule-start"
+                prompt="Entra a las"
                 className="w-36"
                 value={start}
                 onChange={onChange}

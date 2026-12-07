@@ -28,7 +28,7 @@ describe('overviewKpis: what waits for RH', () => {
         expect(resolve.parts).toEqual([
             {
                 key: 'corrections',
-                label: '3 correcciones',
+                label: '3 correcciones de día',
                 percent: '25',
                 tone: 'bg-primary',
             },
@@ -69,7 +69,7 @@ describe('overviewKpis: what waits for RH', () => {
         }).resolve;
 
         expect(parts.map((part) => part.label)).toEqual([
-            '1 corrección',
+            '1 corrección de día',
             '1 marca sin conexión',
             '2 objeciones',
         ]);

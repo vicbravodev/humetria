@@ -211,7 +211,7 @@ it('asks the person to authorize a visit and shows it in their portal until they
 
     $authorization = VisitAuthorization::query()->sole();
     expect($authorization->authorized())->toBeFalse()
-        ->and(evidencePending()['visits'])->toBe([['id' => $authorization->id, 'workplace' => 'Calle Hidalgo 45, Centro, Querétaro, Querétaro']]);
+        ->and(evidencePending()['visits'])->toBe([['id' => $authorization->id, 'workplace' => 'Calle Hidalgo 45, Centro, Querétaro, Querétaro', 'signUrl' => route('signatures.portal.show', ['tenant' => $this->slug, 'kind' => 'telework.visit', 'reference' => $authorization->id])]]);
     Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'telework.visit_authorization_requested'
         && $context === ['visit_authorization_id' => $authorization->id, 'workplace_id' => $this->workplace->id])->once();
 

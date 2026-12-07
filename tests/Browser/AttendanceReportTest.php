@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -111,6 +112,21 @@ it('shows RH the lateness of a day and the count of each person, apart from the 
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
+
+it('shows RH on a day with overtime whether it is authorized, beside its notes and not as a warning (criterio 2.10)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = reportPanel();
+    AttendancePolicy::factory()->create(['tenant_id' => $plant->tenant_id, 'overtime_requires_authorization' => true]);
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+        ->click('button:has-text("Ana López")')
+        ->assertSee('Extra por autorizar')
+        ->assertSee('8 h · 2 h doble');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+]);
 
 it('shows RH who reviewed a mark made without a connection and when, on its day', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
@@ -286,15 +302,17 @@ it('offers to shorten a period too long for the screen to what the screen shows'
 it('lets RH add the end a day misses, saying beside the time why it refuses one, from a phone too', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 
-    accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+    $page = accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
         ->click('button:has-text("Bob Díaz")')
         ->click('Agregar la salida')
-        ->waitForText('¿Qué día salió?'), 1)
-        ->fill('#end-time', '08:00')
+        ->waitForText('¿Qué día salió?'), 1);
+
+    typeTime($page, '#end-time', '08:00', $mobile)
         ->type('#end-note', 'Salió a las 18:00; olvidó marcar su salida.')
         ->click('button[type="submit"]:has-text("Agregar salida")')
-        ->waitForText('Con esa hora el día queda en desorden')
-        ->fill('#end-time', '18:00')
+        ->waitForText('Con esa hora el día queda en desorden');
+
+    typeTime($page, '#end-time', '18:00', $mobile)
         ->click('button[type="submit"]:has-text("Agregar salida")')
         ->waitForText('Marca agregada')
         ->assertSee('marca agregada (fin 18:00')
@@ -311,15 +329,16 @@ it('lets RH add the end a day misses, saying beside the time why it refuses one,
 it('lets RH correct a mark of a day with no request first, from a phone too', function (bool $dark, bool $mobile): void {
     [$url, $plant] = reportPanel();
 
-    accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
+    $page = accessible(visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
         ->click('button:has-text("Ana López")')
         // Correcting is rare: it waits in the menu of the day.
         ->click('button[aria-label^="Acciones del"] >> nth=0')
         ->click('Corregir una marca')
         ->waitForText('¿Qué marca corriges?')
         // The menu that opened the dialog is still fading out: axe judges colors as painted.
-        ->assertScript(settled(), true), 1)
-        ->fill('#mark-time', '07:30')
+        ->assertScript(settled(), true), 1);
+
+    typeTime($page, '#mark-time', '07:30', $mobile)
         ->type('#mark-note', 'Llegó a las 7:30; el lector de QR falló ese día.')
         ->click('Corregir marca')
         ->waitForText('Marca corregida')

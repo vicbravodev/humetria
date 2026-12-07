@@ -13,23 +13,29 @@ use App\Modules\Attendance\Models\AgreementAcceptance;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePersonCenter;
 use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\KioskTicket;
+use App\Modules\Signatures\Enums\SignatureMethod;
+use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\PortalSigning;
 
 mutates(KioskBadgeController::class, KioskTicket::class, KioskBadgeRequest::class, KioskStepRequest::class);
 
 /*
  * The center's tablet with a badge and a PIN (criterios 4.2, 5.1, 5.2 and 5.5, enmienda C): on a screen RH allowed to take
- * marks, a person without a phone identifies with their badge and PIN, chooses their PIN the first time, accepts the agreement,
+ * marks, a person without a phone identifies with their badge and PIN, chooses their PIN the first time, is sent to sign the agreement,
  * marks with no position (the screen is the place) and answers their current or last week. The screen remembers nobody: each
  * step after the PIN spends a ticket of one use, bound to the screen and the badge. Every way a badge fails gets one answer,
  * and nothing of the person comes before the PIN.
@@ -60,6 +66,22 @@ function atTablet(string $step, array $body = [], string $secret = KIOSK_SECRET)
     return test()->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/kiosk/{$step}", $body);
 }
 
+/** @param  array<string, mixed>  $body */
+function signingAtScreen(string $step, array $body = []): TestResponse
+{
+    return test()->withCredentials()->withCookie('attendance_kiosk', KIOSK_SECRET)->postJson("/a/acme/sign/{$step}", $body);
+}
+
+/** Ana signs the current agreement at «Documentos por firmar» of the same screen, with her badge, PIN and stroke: the acta's id. */
+function signAgreementAtTablet(): string
+{
+    $listed = signingAtScreen('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk();
+    $opened = signingAtScreen('open', ['ticket' => $listed->json('ticket'), 'kind' => 'attendance.agreement', 'reference' => (string) resolve(CurrentAgreement::class)->get()->version])->assertOk();
+    signingAtScreen('sign', ['ticket' => $opened->json('ticket'), 'badge' => BADGE_CODE, 'pin' => BADGE_PIN, 'stroke' => PortalSigning::STROKE])->assertOk();
+
+    return Signature::query()->sole()->id;
+}
+
 /** Ana identified at the tablet, with the agreement accepted: the ticket of her next step. */
 function identified(): string
 {
@@ -82,7 +104,7 @@ describe('identifying', function (): void {
     it('gives the text of the agreement to a person who has not accepted it', function (): void {
         $agreement = resolve(CurrentAgreement::class)->get();
 
-        expect(atTablet('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk()->json('agreement'))->toBe(['version' => $agreement->version, 'body' => $agreement->body]);
+        expect(atTablet('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk()->json('agreement'))->toBe(['version' => $agreement->version, 'body' => $agreement->body."\n\nFirmo que leí este acuerdo y que lo acepto."]);
     });
 
     it('answers every badge that fails the same, with nothing of anyone (criterio 5.5)', function (Closure $arrange, array $body): void {
@@ -165,16 +187,19 @@ describe('the first time', function (): void {
         $this->badge->update(['pin_hash' => null, 'pin_set_at' => null]);
     });
 
-    it('lets the person choose their PIN, then gives the agreement to accept with the ticket', function (): void {
+    it('lets the person choose their PIN, then gives the agreement to sign at «Documentos por firmar» with the ticket', function (): void {
         $response = atTablet('first', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN, 'pin_confirmation' => BADGE_PIN])->assertOk();
 
         expect($response->json('name'))->toBe('Ana López')
             ->and($response->json('agreement.version'))->toBe(resolve(CurrentAgreement::class)->get()->version)
+            ->and($response->json('ticket'))->toBeString()
             ->and($this->badge->refresh()->pin_hash)->not->toBeNull();
 
-        $accepted = atTablet('accept', ['ticket' => $response->json('ticket'), 'version' => $response->json('agreement.version')])->assertOk();
+        $acta = signAgreementAtTablet();
+        $accepted = atTablet('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk();
         expect($accepted->json('agreement'))->toBeNull()->and($accepted->json('ticket'))->toBeString()
-            ->and(AgreementAcceptance::query()->sole())->badge_id->toBe($this->badge->id)->credential_id->toBeNull();
+            ->and(AgreementAcceptance::query()->sole())->signature_id->toBe($acta)->badge_id->toBeNull()->credential_id->toBeNull()
+            ->and(Signature::query()->sole())->method->toBe(SignatureMethod::Badge)->badge_id->toBe($this->badge->id);
     });
 
     it('answers a badge that already has its PIN as any other that fails, and keeps its PIN', function (): void {
@@ -191,15 +216,25 @@ describe('the first time', function (): void {
 });
 
 describe('accepting the agreement', function (): void {
-    it('refuses a version that is no longer the current one, with the current text and a new ticket', function (): void {
+    it('the tablet asks for the agreement through Documentos por firmar: the badge step accepts nothing, and a version no longer current is not signed', function (): void {
         $ticket = identified();
 
-        $response = atTablet('accept', ['ticket' => $ticket, 'version' => 99])->assertStatus(422);
+        // The badge step no longer accepts it: the agreement is signed with its acta at «Documentos por firmar».
+        expect(Route::has('attendance.device.kiosk.badge.accept'))->toBeFalse();
+        // Only the screen's activation link (a GET) answers at that address now: posting there is not allowed, and accepts nothing.
+        atTablet('accept', ['ticket' => $ticket, 'version' => 1])->assertMethodNotAllowed();
+        expect(AgreementAcceptance::query()->count())->toBe(0);
+        $listed = signingAtScreen('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->assertOk();
+        expect(collect($listed->json('documents'))->pluck('kind')->all())->toBe(['attendance.agreement']);
 
-        expect($response->json('reason'))->toBe('agreement_outdated')
-            ->and($response->json('agreement.version'))->toBe(resolve(CurrentAgreement::class)->get()->version)
-            ->and($response->json('ticket'))->toBeString()->not->toBe($ticket)
-            ->and(AgreementAcceptance::query()->count())->toBe(0);
+        // A version no longer current between reading and signing: nothing is signed, and the new one is listed.
+        $opened = signingAtScreen('open', ['ticket' => $listed->json('ticket'), 'kind' => 'attendance.agreement', 'reference' => '1'])->assertOk();
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 36]);
+        signingAtScreen('sign', ['ticket' => $opened->json('ticket'), 'badge' => BADGE_CODE, 'pin' => BADGE_PIN, 'stroke' => PortalSigning::STROKE])
+            ->assertStatus(422)->assertJsonPath('reason', 'changed');
+
+        expect(AgreementAcceptance::query()->count())->toBe(0)->and(Signature::query()->count())->toBe(0)
+            ->and(collect(signingAtScreen('identify', ['badge' => BADGE_CODE, 'pin' => BADGE_PIN])->json('documents'))->pluck('reference')->all())->toBe(['2']);
     });
 });
 
@@ -261,7 +296,7 @@ it('refuses the mark of a person who has not accepted the current agreement, wit
     $response = atTablet('mark', ['ticket' => $ticket, 'type' => 'start'])->assertStatus(422);
 
     expect($response->json('reason'))->toBe('agreement_not_accepted')
-        ->and($response->json('agreement.body'))->toBe(resolve(CurrentAgreement::class)->get()->body)
+        ->and($response->json('agreement.body'))->toBe(resolve(CurrentAgreement::class)->get()->body."\n\nFirmo que leí este acuerdo y que lo acepto.")
         ->and($response->json('ticket'))->toBeString()
         ->and(AttendanceMark::query()->count())->toBe(0);
 });
@@ -329,6 +364,22 @@ describe('the week', function (): void {
         $current = atTablet('week', ['ticket' => $previous->json('ticket'), 'which' => 'current'])->assertOk();
         expect($current->json('week.start'))->toBe('2026-11-09')->and($current->json('status'))->toBe('open')
             ->and($current->json('canConfirm'))->toBeFalse()->and($current->json('canDispute'))->toBeFalse();
+    });
+
+    it('says nothing of the authorization of overtime: the tablet does not change (criterio 2.10)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        // Tuesday from 8:00 to 19:00: 3 h of overtime, decided.
+        foreach (['2026-11-03 08:00' => MarkType::Start, '2026-11-03 19:00' => MarkType::End] as $at => $type) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($at, 'America/Mexico_City')->utc()]);
+        }
+        OvertimeDecisionFactory::new()->notAuthorized()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2026-11-03', 'minutes' => 180]);
+
+        $week = atTablet('week', ['ticket' => identified()])->assertOk();
+
+        expect($week->json('days.1.overtimeMinutes'))->toBe(180)
+            ->and(array_filter($week->json('days'), fn (array $day): bool => array_key_exists('overtimeApproval', $day)))->toBe([])
+            ->and($week->getContent())->not->toContain('Cierre de inventario');
     });
 
     it('takes only the week under way or the one before', function (): void {

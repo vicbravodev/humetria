@@ -7,6 +7,7 @@ import {
     waitText,
     waitUrgency,
 } from '@/lib/attendance/correction-queue';
+import { item } from './correction-fixture';
 
 describe('waitText', () => {
     it('says the days a request waits, in short', () => {
@@ -44,29 +45,48 @@ describe('waitUrgency', () => {
 });
 
 describe('askText', () => {
-    it('says a forgotten mark as one to add, from nothing to the time asked', () => {
-        expect(
-            askText({
-                type: 'start',
-                requestedAt: '2026-11-26 09:00',
-                previousAt: null,
-            }),
-        ).toEqual({
-            title: 'Agregar su entrada del jue 26',
+    const ask = (...items: ReturnType<typeof item>[]) =>
+        askText({ day: '2026-12-02', items });
+
+    it('says one forgotten mark as one to add, from nothing to the time asked', () => {
+        expect(ask(item('a', 'start', '09:00'))).toEqual({
+            title: 'Agregar su entrada del miércoles 2',
             change: 'Sin entrada → 09:00',
         });
     });
 
-    it('says a changed hour from the one it had to the one asked', () => {
-        expect(
-            askText({
-                type: 'end',
-                requestedAt: '2026-11-27 18:05',
-                previousAt: '2026-11-27 17:00',
-            }),
-        ).toEqual({
-            title: 'Corregir su salida del vie 27',
+    it('says one changed hour from the one it had to the one asked', () => {
+        expect(ask(item('a', 'end', '17:00 18:05'))).toEqual({
+            title: 'Corregir su salida del miércoles 2',
             change: '17:00 → 18:05',
+        });
+    });
+
+    it('says a whole day by its stretch, before and asked', () => {
+        expect(
+            ask(
+                item('a', 'start', '00:36 08:56'),
+                item('b', 'break_start', '00:37 12:58'),
+                item('c', 'end', '00:43 18:58'),
+            ),
+        ).toEqual({
+            title: 'Corregir el miércoles 2 · 3 marcas',
+            change: '00:36–00:43 → 08:56–18:58',
+        });
+    });
+
+    it('says what changes and what is added apart, and a day of marks added as such', () => {
+        expect(
+            ask(item('a', 'start', '07:55 07:50'), item('b', 'end', '16:30')),
+        ).toEqual({
+            title: 'Corregir el miércoles 2 · 2 marcas',
+            change: '07:55 → 07:50 · agrega salida 16:30',
+        });
+        expect(
+            ask(item('a', 'start', '09:00'), item('b', 'end', '18:00')),
+        ).toEqual({
+            title: 'Agregar el miércoles 2 · 2 marcas',
+            change: 'agrega entrada 09:00 y salida 18:00',
         });
     });
 });

@@ -19,7 +19,7 @@ use Pest\Browser\Api\AwaitableWebpage;
 /*
  * The center's tablet with a badge and a PIN (criterios 4.2, 5.1, 5.2 and 5.5; board «Sin teléfono»): on a screen RH allowed to
  * take marks, a person without a phone reads or types their badge, types their PIN on the screen's own keypad, chooses it the
- * first time and accepts the agreement, marks, and sees, confirms or disputes their week. Nothing of the person before the PIN,
+ * first time and is sent to sign the agreement, marks, and sees, confirms or disputes their week. Nothing of the person before the PIN,
  * nothing kept after: every step clears back to the QR.
  */
 const TABLET_BADGE = 'K7M2Q9XR4T8P';
@@ -193,7 +193,7 @@ it('marks with the badge and the PIN, names the person only after the PIN, and c
     'phone, dark' => [true, true],
 ]);
 
-it('lets the person choose their PIN the first time, repeat it, and accept the agreement before marking', function (bool $mobile): void {
+it('lets the person choose their PIN the first time, repeat it, and sign the agreement at «Documentos por firmar» before marking', function (bool $mobile): void {
     anasBadge($this, pin: false, accepted: false);
     $page = toPin(visitPage('attendance/kiosk', tabletLink($this->plant), mobile: $mobile)->waitForText('Conectada'));
 
@@ -204,15 +204,28 @@ it('lets the person choose their PIN the first time, repeat it, and accept the a
     $page->click('Intentar de nuevo')->waitForText('Elija su PIN');
     onKeypad($page, '135790')->waitForText('Repita su PIN');
     onKeypad($page, '135790')
-        ->waitForText('Antes de marcar, acepte el acuerdo')
-        ->assertSee('Acuerdo de registro · versión');
+        ->waitForText('Antes de marcar, firme el acuerdo')
+        ->assertSee('Acuerdo de registro · versión')
+        ->assertSee('Firmo que leí este acuerdo y que lo acepto.');
     accessible($page, 1);
 
-    $page->click('Acepto el acuerdo')
+    // Signed apart, with its acta: the badge, the PIN and the stroke at «Documentos por firmar» of the same screen.
+    $page->click('Firmar el acuerdo')->waitForText('Escriba su gafete')
+        ->type('#tablet-badge', 'k7m2-q9xr-4t8p')->click('Continuar')->waitForText('Escriba su PIN');
+    onKeypad($page, '135790')->waitForText('Documentos por firmar');
+    $page->click('text="Acuerdo de registro de jornada, versión 1"')->waitForText('Lea el documento');
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->click('Firmar con mi PIN')->waitForText('Firme con su PIN');
+    onKeypad($page, '135790')->waitForText('Firmado');
+    $page->click('Terminar')->waitForText('Escanee para marcar');
+
+    onKeypad(toPin($page), '135790')
         ->waitForText('Buenos días, Ana López.')
         ->click('Marcar entrada')
         ->waitForText('Entrada registrada · 08:00')
         ->assertNoJavaScriptErrors();
+    expect(App\Modules\Attendance\Models\AgreementAcceptance::query()->sole()->signature_id)->not->toBeNull();
 })->with([
     'tablet' => [false],
     'phone' => [true],

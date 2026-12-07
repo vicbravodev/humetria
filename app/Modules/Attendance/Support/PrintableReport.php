@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
 use Carbon\CarbonImmutable;
 
@@ -201,6 +202,8 @@ final class PrintableReport
             ...($row->restDayMinutes === 0 ? [] : ['Trabajo en día de descanso: '.self::duration($row->restDayMinutes)]),
             ...$row->corrections,
             ...array_diff($row->flags, $saidAbove),
+            // Where its overtime stands (criterio 2.10), always on its day: it is not a flag, so never said above the table.
+            ...array_filter([BuildAuthorityReport::OVERTIME_APPROVALS[$row->overtimeApproval ?? ''] ?? null]),
             ...array_map(fn (array $review): string => "Marca de las {$review['time']} sin conexión: ".(self::DECISIONS[$review['decision']] ?? $review['decision'])." por {$review['reviewer']} el {$review['reviewedAt']}", $row->reviews),
         ];
     }

@@ -114,6 +114,7 @@ describe('the traffic', () => {
                 'attendance_week_to_confirm_v1',
                 'leave_days_granted_v1',
                 'leave_days_expiring_v1',
+                'leave_statement_ready_v1',
             ].map(templateLabel),
         ).toEqual([
             'Invitación a la Guía I por un evento traumático · v1',
@@ -126,6 +127,7 @@ describe('the traffic', () => {
             'Semana de asistencia por confirmar · v1',
             'Días de vacaciones ganados · v1',
             'Días de vacaciones por vencer · v1',
+            'Constancia de vacaciones lista · v1',
         ]);
     });
 

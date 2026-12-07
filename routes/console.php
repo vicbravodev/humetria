@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Announcements\Support\LiveNotices;
 use App\Modules\Attendance\Actions\CloseDays;
 use App\Modules\Attendance\Actions\DispatchCloseDays;
+use App\Modules\Attendance\Actions\DispatchOvertimeSync;
 use App\Modules\Attendance\Actions\ForgetMarkPositions;
 use App\Modules\Billing\Actions\ExpireUsageReservations;
 use App\Modules\Billing\Actions\MeasureStorage;
@@ -160,6 +161,10 @@ Artisan::command('attendance:dispatch-close-days', function (DispatchCloseDays $
     $this->info('Cierres encolados: '.$dispatch->handle());
 })->purpose('Queue the nightly close of each work center whose own clock passed 00:15, once per local day');
 
+Artisan::command('attendance:dispatch-overtime-sync', function (DispatchOvertimeSync $dispatch): void {
+    $this->info('Empresas encoladas: '.$dispatch->handle());
+})->purpose('Queue the sync of the last five weeks of days with overtime of each company where the company or a center asks to authorize it');
+
 Artisan::command('attendance:forget-positions', function (ForgetMarkPositions $forget): void {
     $this->info('Ubicaciones borradas: '.$forget->handle());
 })->purpose('Clear the position of every mark older than its company keeps it (retention_months); the time, type and method stay as evidence');
@@ -271,6 +276,8 @@ Schedule::command('attendance:forget-positions')->dailyAt('03:35')->timezone(con
 // Each center shortly after its own midnight (design of time zones §4, phase 3): every 15 minutes the dispatcher queues the
 // centers whose clock passed 00:15, once per local day (local_runs); a tick missed is made up by the next one.
 Schedule::command('attendance:dispatch-close-days')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+// The days with overtime to authorize follow the marks added live too (criterio 2.10): the last five weeks, every night.
+Schedule::command('attendance:dispatch-overtime-sync')->dailyAt('04:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // A restore, a manual fix or a bug can leave a counter of people or centers off: recount every night, after the day is closed.
 Schedule::command('humetria:reconcile-limits')->dailyAt('03:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Artisan::command('billing:expire-usage-reservations', function (ExpireUsageReservations $expire): void {

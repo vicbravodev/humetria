@@ -53,6 +53,34 @@ it('lets RH change the policy and keeps it', function (): void {
         ->trusted_may_use_browser->toBeTrue()->retention_months->toBe(24)->late_tolerance_minutes->toBe(15);
 });
 
+it('lets RH turn the internal overtime cap on and off, and tells them a center may keep its own', function (bool $dark, bool $mobile): void {
+    $url = signInToPanel();
+
+    visitPage('attendance/policy', "{$url}/attendance/policy", $dark, $mobile)
+        ->assertSee('La base de la empresa; un centro puede tener la suya.')
+        ->click('Tope interno de horas extra')
+        ->fill('#policy-internal_overtime_cap_hours', '6')
+        ->click('Guardar política')
+        ->waitForText('Política guardada')
+        ->assertNoJavaScriptErrors();
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendancePolicy::query()->sole()->internal_overtime_cap_hours)->toBe(6);
+
+    visit("{$url}/attendance/policy")
+        ->assertValue('#policy-internal_overtime_cap_hours', '6')
+        ->click('Tope interno de horas extra')
+        ->assertNotPresent('#policy-internal_overtime_cap_hours')
+        ->click('Guardar política')
+        ->waitForText('Política guardada')
+        ->assertNoJavaScriptErrors();
+
+    expect(AttendancePolicy::query()->sole()->internal_overtime_cap_hours)->toBeNull();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
 it('shows how a mark ends up and what changes, before RH saves', function (): void {
     $url = signInToPanel();
 
@@ -117,6 +145,7 @@ it('lets the owner let the centers change their rules, at once (criterio 4.1)', 
         ->assertSee('Los centros pueden cambiarla')
         ->assertSee('Apagado')
         ->assertSee('Ningún centro tiene reglas propias.')
+        ->assertSee('La conservación, la precisión y el personal de confianza siguen siendo de la empresa.')
         ->click('[aria-label="Los centros pueden cambiarla"]')
         ->waitForText('Tus centros ya pueden tener reglas propias')
         ->assertSee('Encendido')

@@ -1,4 +1,5 @@
 import { weekRequests } from '@/lib/attendance/correction';
+import { approvalOf } from '@/lib/attendance/overtime-approval';
 import type { WeekRequest } from '@/lib/attendance/correction';
 import { sendSigned } from '@/lib/attendance/signed-request';
 import type { SignDeps, SignedRequest } from '@/lib/attendance/signed-request';
@@ -29,7 +30,8 @@ export type WeekMark = {
 /** Every mark made without a connection waits for RH (`pending`), which verifies it or says it is incorrect. */
 export type MarkReview = 'pending' | 'verified' | 'incorrect';
 
-export type WeekDay = {
+/** Also where the authorization of its overtime stands, when the person's center asks it (criterio 2.10). */
+export type WeekDay = ReturnType<typeof approvalOf> & {
     date: string;
     marks: WeekMark[];
     workedMinutes: number;
@@ -157,6 +159,7 @@ function day(json: unknown): WeekDay[] {
                   uncovered: json['uncovered'] === true,
                   ...away(json['absence']),
                   ...late(json['lateMinutes']),
+                  ...approvalOf(json['overtimeApproval']),
               },
           ]
         : [];
@@ -251,7 +254,7 @@ const BY_STATUS: Partial<Record<number, string>> = {
     429: 'throttled',
 };
 
-async function failure(response: Response): Promise<WeekOutcome> {
+export async function failure(response: Response): Promise<WeekOutcome> {
     const body: unknown =
         response.status === 422 ? await response.json() : null;
     const reason = isJson(body)

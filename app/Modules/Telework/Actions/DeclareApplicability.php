@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A work center declares whether someone works away from it more than 40 % of their time (LFT 330-A), so whether NOM-037
- * applies there. Declaring again replaces the declaration, with the new date and author.
+ * applies there. Declaring again replaces the declaration, with the new date and author, and leaves its certificate unsigned.
  */
 final readonly class DeclareApplicability
 {
@@ -28,6 +28,8 @@ final readonly class DeclareApplicability
                 'declared_by' => $userId,
                 'declared_on' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             ]);
+            // A new declaration is a new certificate: the acta of the one before does not sign it.
+            $profile->forceFill(['certificate_signature_id' => null])->save();
 
             $record = ['work_center_id' => $workCenterId, 'has_teleworkers' => $hasTeleworkers];
             $this->audit->handle('telework.applicability_declared', $profile, $record);

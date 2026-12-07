@@ -15,6 +15,7 @@ use App\Modules\Attendance\Http\Controllers\MarkAdditionController;
 use App\Modules\Attendance\Http\Controllers\MarkCorrectionController;
 use App\Modules\Attendance\Http\Controllers\MarkLocationController;
 use App\Modules\Attendance\Http\Controllers\OfflineMarkController;
+use App\Modules\Attendance\Http\Controllers\OvertimeController;
 use App\Modules\Attendance\Http\Controllers\PersonCentersController;
 use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Controllers\PlaceController;
@@ -45,7 +46,8 @@ Route::post('admin/{tenant:slug}/attendance/centers/{workCenter}/zones', [ZoneCo
 Route::put('admin/{tenant:slug}/attendance/centers/{workCenter}/zones/{zone}', [ZoneController::class, 'update'])->where('tenant', $notReserved)->whereUuid(['workCenter', 'zone'])->name('tenant.attendance.zones.update');
 // How a center's people mark: as the company's policy says, or in the field (no zone nor screen needed).
 Route::put('admin/{tenant:slug}/attendance/centers/{workCenter}/mode', CenterModeController::class)->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.attendance.centers.mode');
-// A center's own rules out of zone and of the QR (criterio 4.1): only while the owner lets the centers change them.
+// A center's own rules out of zone, of the QR, of the lateness tolerance and of overtime (authorization and internal cap)
+// (criterio 4.1): only while the owner lets the centers change them.
 Route::put('admin/{tenant:slug}/attendance/centers/{workCenter}/rules', [CenterRulesController::class, 'update'])->where('tenant', $notReserved)->whereUuid('workCenter')->name('tenant.attendance.centers.rules');
 // The places that match an address, to drop a zone there from the map; a few a minute, as Nominatim asks.
 Route::get('admin/{tenant:slug}/attendance/places', PlaceController::class)->where('tenant', $notReserved)->middleware('throttle:20,1')->name('tenant.attendance.places');
@@ -56,16 +58,20 @@ Route::post('admin/{tenant:slug}/attendance/kiosks/{kiosk}/reissue', [KioskContr
 Route::patch('admin/{tenant:slug}/attendance/kiosks/{kiosk}', [KioskController::class, 'update'])->where('tenant', $notReserved)->whereUuid('kiosk')->name('tenant.attendance.kiosks.update');
 Route::delete('admin/{tenant:slug}/attendance/kiosks/{kiosk}', [KioskController::class, 'destroy'])->where('tenant', $notReserved)->whereUuid('kiosk')->name('tenant.attendance.kiosks.destroy');
 
-// The people's requests to correct their record: owner, hr and viewer read the queue; owner and hr resolve each, once.
+// The people's requests to correct their record: owner, hr and viewer read the queue; owner and hr resolve each request, once, those of a day together.
 Route::get('admin/{tenant:slug}/attendance/corrections', [CorrectionController::class, 'index'])->where('tenant', $notReserved)->name('tenant.attendance.corrections.index');
-Route::post('admin/{tenant:slug}/attendance/corrections/{correction}/approve', [CorrectionController::class, 'approve'])->where('tenant', $notReserved)->whereUuid('correction')->name('tenant.attendance.corrections.approve');
-Route::post('admin/{tenant:slug}/attendance/corrections/{correction}/reject', [CorrectionController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('correction')->name('tenant.attendance.corrections.reject');
+Route::post('admin/{tenant:slug}/attendance/corrections/resolve', [CorrectionController::class, 'resolve'])->where('tenant', $notReserved)->name('tenant.attendance.corrections.resolve');
 
 // The marks made without a connection (criterio 5.4): their tabs are those of the queue above (?status=offline|not_accepted).
 // Owner and hr verify one, the selected ones, or say one is incorrect (a correction with the person's note).
 Route::post('admin/{tenant:slug}/attendance/offline-marks/verify', [OfflineMarkController::class, 'verifyMany'])->where('tenant', $notReserved)->name('tenant.attendance.offline.verify-many');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/verify', [OfflineMarkController::class, 'verify'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.verify');
 Route::post('admin/{tenant:slug}/attendance/offline-marks/{mark}/reject', [OfflineMarkController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('mark')->name('tenant.attendance.offline.reject');
+
+// «Horas extra» (criterio 2.10): owner, hr and viewer read the days by state (?tab=pending|decided&search=); owner and hr
+// authorize, or not, one or several at once, with a reason.
+Route::get('admin/{tenant:slug}/attendance/overtime', [OvertimeController::class, 'index'])->where('tenant', $notReserved)->name('tenant.attendance.overtime.index');
+Route::post('admin/{tenant:slug}/attendance/overtime/decisions', [OvertimeController::class, 'decide'])->where('tenant', $notReserved)->name('tenant.attendance.overtime.decide');
 
 // A person of the registro: their week day by day with how each mark was taken, their last eight weeks, their requests and
 // their schedule against what they do. Owner, hr and viewer read it; the zone and the meters, only who manages it.

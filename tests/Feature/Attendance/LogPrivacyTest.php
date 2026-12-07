@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\OfflineDeliveries;
+use Tests\Support\PortalSigning;
 use Tests\Support\SoftAuthenticator;
 use Tests\Support\SoftDeviceKey;
 
@@ -97,7 +98,9 @@ it('logs no position, credential, screen code, access link or kiosk token along 
 
     // She accepts the agreement and marks her start at the door and her end in the afternoon.
     $session = $this->get(route('attendance.device.punch.show', ['acme', 'q' => $qr]))->assertOk()->getCookie($cookie)?->getValue() ?? '';
-    privacySigned($phone, $ana->id, $session, 'attendance.device.agreement.options', route('attendance.device.agreement.accept', 'acme'), ['agreement_version' => 1])->assertOk();
+    // The agreement is signed apart, with a stroke and her key, before her first mark.
+    $begun = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.options', 'acme'), ['stroke' => PortalSigning::STROKE, 'version' => 1])->assertOk()->json();
+    $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.accept', 'acme'), ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $ana->id)])->assertOk();
     $position = ['lat' => 19.4327, 'lng' => -99.1332, 'accuracy' => 12];
     // First she is turned away: outside every zone (about 111 m north), then with a code that is not the screen's.
     $badQr = str_repeat('f', 64);
@@ -113,15 +116,17 @@ it('logs no position, credential, screen code, access link or kiosk token along 
     $week = WeekPeriod::ofDate(CarbonImmutable::parse('2026-11-02'), 'America/Mexico_City');
     $session = $this->get(route('attendance.device.week.show', 'acme'))->assertOk()->getCookie($cookie)?->getValue() ?? '';
     privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'])->assertOk();
-    privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => WeekDigest::of($ana->id, $week)])->assertOk();
+    // Her answer leaves its acta: begun for who read the week here, signed with her key.
+    $begun = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => WeekDigest::of($ana->id, $week)])->assertOk()->json();
+    $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $ana->id)])->assertOk();
     $start = AttendanceMark::query()->orderBy('marked_at')->firstOrFail();
     privacySigned($phone, $ana->id, $session, 'attendance.device.correction.options', route('attendance.device.correction.store', 'acme'), [
-        'mark_id' => $start->id, 'mark_type' => 'start', 'proposed_at' => '2026-11-02 07:55', 'reason' => 'Llegué antes, el QR no cargaba.', 'start' => '2026-11-02',
+        'changes' => [['mark_id' => $start->id, 'mark_type' => 'start', 'proposed_at' => '2026-11-02 07:55']], 'reason' => 'Llegué antes, el QR no cargaba.', 'start' => '2026-11-02',
     ])->assertOk();
 
     // RH approves it and downloads the report.
     $this->actingAs($hr)->from(route('tenant.attendance.corrections.index', 'acme'))
-        ->post(route('tenant.attendance.corrections.approve', ['acme', CorrectionRequest::query()->sole()->id]))->assertRedirect();
+        ->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => CorrectionRequest::query()->sole()->id, 'approve' => true]]])->assertRedirect();
     $this->get(route('tenant.attendance.report.export', ['acme', 'center' => $plant->id, 'from' => '2026-11-02', 'to' => '2026-11-08']))->assertOk()->streamedContent();
 
     $log = File::get($this->logPath);
@@ -174,8 +179,14 @@ it('logs and audits no badge code, PIN, ticket nor screen secret along the table
     auth()->logout();
     $tablet = fn (string $step, array $body): TestResponse => $this->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/kiosk/{$step}", $body);
 
+    $sign = fn (string $step, array $body): TestResponse => $this->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/sign/{$step}", $body);
+
     $first = $tablet('first', ['badge' => $code, 'pin' => '482913', 'pin_confirmation' => '482913'])->assertOk();
-    $accepted = $tablet('accept', ['ticket' => $first->json('ticket'), 'version' => $first->json('agreement.version')])->assertOk();
+    // The agreement is signed at «Documentos por firmar» of the same screen, then she identifies again to mark.
+    $listed = $sign('identify', ['badge' => $code, 'pin' => '482913'])->assertOk();
+    $opened = $sign('open', ['ticket' => $listed->json('ticket'), 'kind' => 'attendance.agreement', 'reference' => (string) $first->json('agreement.version')])->assertOk();
+    $sign('sign', ['ticket' => $opened->json('ticket'), 'badge' => $code, 'pin' => '482913', 'stroke' => PortalSigning::STROKE])->assertOk();
+    $accepted = $tablet('identify', ['badge' => $code, 'pin' => '482913'])->assertOk();
     $refused = $tablet('mark', ['ticket' => $accepted->json('ticket'), 'type' => 'end'])->assertStatus(422);
     $marked = $tablet('mark', ['ticket' => $refused->json('ticket'), 'type' => 'start'])->assertOk();
     $week = $tablet('week', ['ticket' => $marked->json('ticket')])->assertOk();
@@ -188,7 +199,7 @@ it('logs and audits no badge code, PIN, ticket nor screen secret along the table
     foreach (['worker_access.badge_issued', 'attendance.badge_issued', 'attendance.agreement_accepted', 'attendance.kiosk_mark_rejected', 'attendance.mark_recorded', 'attendance.week_disputed', 'attendance.kiosk_badge_refused', 'worker_access.badge_locked'] as $event) {
         expect($log)->toContain("\"{$event}\"");
     }
-    $tickets = [$first->json('ticket'), $accepted->json('ticket'), $refused->json('ticket'), $marked->json('ticket'), $week->json('ticket')];
+    $tickets = [$first->json('ticket'), $listed->json('ticket'), $opened->json('ticket'), $accepted->json('ticket'), $refused->json('ticket'), $marked->json('ticket'), $week->json('ticket')];
     // A PIN as a value of its own (quoted): six digits alone could turn up inside an id or a time by chance.
     expect($code)->toMatch('/^[0-9A-Z]{12}$/')
         ->and($log)->not->toContain($code)->not->toContain('"482913"')->not->toContain('"111111"')->not->toContain($secret)->not->toContain(KioskDevice::hashToken($secret));

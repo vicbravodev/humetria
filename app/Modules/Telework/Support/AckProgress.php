@@ -24,14 +24,27 @@ final readonly class AckProgress
      */
     public function forDocuments(array $documents): array
     {
+        return $this->withGiven($documents)['progress'];
+    }
+
+    /**
+     * The progress of `forDocuments`, and the confirmations given (with how each was given: its acta, its channel), read in
+     * the same query, for a dossier that counts them by level.
+     *
+     * @param  list<TeleworkDocument>  $documents
+     * @return array{progress: array<string, array{acknowledged: int, expected: int}>, given: list<Acknowledgement>}
+     */
+    public function withGiven(array $documents): array
+    {
         $audiences = $this->audience->ofMany($documents);
+        $given = Acknowledgement::query()->whereIn('document_id', array_keys($audiences))->whereNotNull('acknowledged_at')->get(['document_id', 'employee_id', 'user_id', 'signature_id', 'channel'])->all();
         $done = [];
 
-        foreach (Acknowledgement::query()->whereIn('document_id', array_keys($audiences))->whereNotNull('acknowledged_at')->get(['document_id', 'employee_id', 'user_id']) as $ack) {
+        foreach ($given as $ack) {
             $done[$ack->document_id][] = $ack;
         }
 
-        return $this->count($audiences, $done);
+        return ['progress' => $this->count($audiences, $done), 'given' => array_values($given)];
     }
 
     /**

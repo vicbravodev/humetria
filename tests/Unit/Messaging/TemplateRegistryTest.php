@@ -34,7 +34,7 @@ it('enables every registered template but the ones that wait for Meta, and nothi
     $registered = array_keys((new TemplateRegistry)->all());
     $enabled = config()->array('whatsapp.templates.enabled');
 
-    expect(array_values(array_diff($registered, $enabled)))->toBe(['proof_code_v1'])
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['leave_statement_ready_v1', 'proof_code_v1'])
         ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
 });
 
@@ -148,6 +148,9 @@ function catalog(): array
         'attendance_week_to_confirm_v1' => [null, 'Hola, buen día. Su semana de asistencia en {{empresa}} está lista para que la confirme. Puede revisarla en su portal.', ['Confirmar semana', $stop]],
         'leave_days_granted_v1' => [null, 'Hola, buen día. Ya tiene {{dias}} días de vacaciones disponibles en {{empresa}}. Puede consultarlos y pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
         'leave_days_expiring_v1' => [null, 'Hola, buen día. Tiene {{dias}} días de vacaciones en {{empresa}} que vencen el {{fecha}}. Puede pedirlos en su portal.', ['Ver mis vacaciones', $stop]],
+        // Reglas de horas extra, submitted to Meta on 2026-12-05.
+        'attendance_overtime_v1' => [null, 'Hola, buen día. {{empresa}} revisó horas extra de su registro de asistencia. Puede ver la respuesta en su portal.', ['Ver mi semana', $stop]],
+        'leave_statement_ready_v1' => [null, 'Hola, buen día. Su constancia de vacaciones en {{empresa}} está lista. Puede revisarla y confirmar de recibida en su portal.', ['Ver mi constancia', $stop]],
         // Submitted on 2026-11-28 (`2026-11-28-whatsapp-plantillas-levantamiento.md`, D, E and F), as Meta holds them.
         'custom_survey_reminder_anonymous_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta anónima de {{empresa}} sigue pendiente. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],
         'custom_survey_reminder_identified_v1' => [null, 'Hola, buen día. Le recordamos que su encuesta de {{empresa}} sigue pendiente. Sus respuestas llevan su nombre. Puede contestarla hasta el {{fecha_limite}}. Su enlace sigue siendo personal.', ['Continuar', $stop]],
@@ -205,7 +208,6 @@ function portalNotices(): array
         'leave_decision_v1', 'leave_to_decide_v1', 'policy_to_confirm_v1', 'engagement_feedback_v1', 'seating_risks_v1', 'seating_questions_v1',
         'telework_invite_v1', 'telework_reminder_v1', 'telework_answered_v1', 'support_waiting_v1', 'attendance_correction_v1', 'access_link_v1',
         'key_registered_v1', 'attendance_mark_corrected_v1', 'attendance_dispute_answered_v1', 'attendance_missing_exit_v1',
-        'attendance_week_to_confirm_v1', 'leave_days_granted_v1', 'leave_days_expiring_v1',
         'expense_to_approve_v1', 'expense_rejected_v1', 'expense_advance_released_v1', 'expense_proof_due_v1', 'expense_proof_overdue_v1',
         'expense_receipt_rejected_v1', 'expense_approved_v1', 'expense_paid_v1', 'expense_return_due_v1', 'expense_settled_v1',
         'onboarding_documents_v1', 'onboarding_documents_reminder_v1', 'onboarding_document_rejected_v1', 'contract_to_acknowledge_v1',
@@ -216,7 +218,7 @@ function portalNotices(): array
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(60);
+        ->and(count((new TemplateRegistry)->all()))->toBe(62);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -296,9 +298,11 @@ it('names the variables of the new notices in the order of their text', function
 })->with([
     ['leave_days_granted_v1', ['dias', 'empresa']],
     ['leave_days_expiring_v1', ['dias', 'empresa', 'fecha']],
+    ['leave_statement_ready_v1', ['empresa']],
     ['attendance_missing_exit_v1', ['fecha', 'empresa']],
     ['attendance_mark_corrected_v1', ['empresa', 'fecha']],
     ['attendance_week_to_confirm_v1', ['empresa']],
+    ['attendance_overtime_v1', ['empresa']],
     ['trauma_invite_v1', ['empresa', 'fecha_limite']],
     ['seating_invite_v2', ['empresa', 'fecha_limite']],
 ]);

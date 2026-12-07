@@ -58,6 +58,19 @@ export default function PersonWeekSection({
                                 con gafete y PIN en la tableta del centro
                             </span>
                         )}
+                        {week.answerActa !== null &&
+                            (week.answerActa.url === null ? (
+                                <span className="break-words text-muted-foreground">
+                                    {week.answerActa.label}
+                                </span>
+                            ) : (
+                                <a
+                                    href={week.answerActa.url}
+                                    className="inline-flex min-h-11 items-center font-medium break-words text-primary underline-offset-4 hover:underline"
+                                >
+                                    {week.answerActa.label}
+                                </a>
+                            ))}
                         {resolve.count > 0 && (
                             <Badge variant="warning">
                                 <span className="ph-mask">{`${resolve.count} por resolver`}</span>
@@ -93,6 +106,7 @@ export default function PersonWeekSection({
             ) : (
                 <PersonDays
                     days={week.days}
+                    requests={week.requests}
                     person={{ ...person, canManage: props.canManage }}
                 />
             )}

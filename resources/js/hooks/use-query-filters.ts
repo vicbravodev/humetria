@@ -6,7 +6,7 @@ import { debounce } from '@/lib/debounce';
 type Latest<F> = {
     url: string;
     filters: F;
-    toQuery: (filters: F) => Partial<Record<keyof F, string>>;
+    toQuery: (filters: F) => Partial<Record<string, string>>;
 };
 
 /** The visits of a list, built once: each reads the filters the server answered last. */
@@ -31,7 +31,8 @@ function querySearch<F extends { q: string }>(latest: RefObject<Latest<F>>) {
 }
 
 /**
- * A list's filters, each one a visit to the same page with the new query. The text waits for typing to pause
+ * A list's filters, each one a visit to the same page with the new query (`toQuery` names it as the server reads it: the
+ * text may go as `search`). The text waits for typing to pause
  * (300 ms) so the server is asked once per search, not once per key.
  *
  * The waiting search lives as long as the list, and reads the filters the server answered last, so an answer that
@@ -41,7 +42,7 @@ function querySearch<F extends { q: string }>(latest: RefObject<Latest<F>>) {
 export function useQueryFilters<F extends { q: string }>(
     url: string,
     filters: F,
-    toQuery: (filters: F) => Partial<Record<keyof F, string>>,
+    toQuery: (filters: F) => Partial<Record<string, string>>,
 ) {
     const [text, setText] = useState(filters.q);
     const latest = useRef<Latest<F>>({ url, filters, toQuery });

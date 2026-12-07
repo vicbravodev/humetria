@@ -10,8 +10,10 @@ use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Exceptions\OwnRecordRefused;
 use App\Modules\Attendance\Exceptions\ScheduleStartLocked;
+use App\Modules\Attendance\Jobs\SyncOvertime;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\OvertimeRules;
 use App\Modules\Attendance\Support\OwnRecord;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Organization\Contracts\Roster;
@@ -28,7 +30,8 @@ use InvalidArgumentException;
  * date changes it. The date may be in the past, to correct a record; either way the audit trail keeps what was in effect
  * that day and what is now. It cannot start inside, or before, a week the person already confirmed or disputed: that would
  * change what they signed (its digest stops matching) and the report of those weeks; the weeks nobody answered can still be corrected.
- * Never one's own (OwnRecord).
+ * Never one's own (OwnRecord). One that starts in the past changes the days with overtime already counted: while someone
+ * has to authorize them, the person's are synced from that date once it is committed (SyncOvertime).
  */
 final readonly class SaveSchedule
 {
@@ -49,14 +52,15 @@ final readonly class SaveSchedule
             throw new InvalidArgumentException('The person is not in the company.');
         }
 
-        $from = ($validFrom ?? CarbonImmutable::now($this->timezones->forTenant()))->toDateString();
+        $today = CarbonImmutable::now($this->timezones->forTenant())->toDateString();
+        $from = $validFrom?->toDateString() ?? $today;
         $answered = WeeklyConfirmation::query()->where('employee_id', $employeeId)->whereIn('status', [WeekStatus::Confirmed, WeekStatus::Disputed])->max('week_start');
 
         if (is_string($answered) && $from < ($free = CarbonImmutable::parse($answered)->addWeek())->toDateString()) {
             throw new ScheduleStartLocked($employeeId, $free);
         }
 
-        return DB::transaction(function () use ($employeeId, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $from, $userId): AttendanceSchedule {
+        return DB::transaction(function () use ($employeeId, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $from, $today, $userId): AttendanceSchedule {
             $this->own->check($userId, $employeeId, 'save_schedule');
             $before = ScheduleTimeline::of([$employeeId])->on($employeeId, CarbonImmutable::parse($from));
             $beforeSnapshot = $before === null ? null : self::snapshot($before);
@@ -76,6 +80,10 @@ final readonly class SaveSchedule
                 'after' => self::snapshot($schedule),
             ]);
             Log::info('attendance.schedule_saved', ['schedule_id' => $schedule->id, 'employee_id' => $employeeId]);
+
+            if ($from < $today && OvertimeRules::anyRequires()) {
+                SyncOvertime::dispatch($this->tenant->id(), [$employeeId], $from);
+            }
 
             return $schedule;
         });

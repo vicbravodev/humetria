@@ -1,8 +1,25 @@
 import { Link } from '@inertiajs/react';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AttentionItem } from '@/lib/attendance/attention';
 import { cn } from '@/lib/utils';
+
+/** Each tone's sign and colors: what waits for RH, a risk or something missing, and what only tells (never a legal limit). */
+const TONES = {
+    alert: {
+        icon: CircleAlert,
+        className: 'bg-risk-alto-bg text-risk-alto-fg',
+    },
+    warn: {
+        icon: TriangleAlert,
+        className: 'bg-warning text-warning-foreground',
+    },
+    info: { icon: Info, className: 'bg-muted text-muted-foreground' },
+} satisfies Record<
+    AttentionItem['tone'],
+    { icon: LucideIcon; className: string }
+>;
 
 /** One thing that needs RH: what it is, why in a line and the button that settles it; the first one gets the primary one. */
 export default function AttentionRow({
@@ -12,7 +29,7 @@ export default function AttentionRow({
     item: AttentionItem;
     first: boolean;
 }) {
-    const Icon = item.tone === 'alert' ? CircleAlert : TriangleAlert;
+    const { icon: Icon, className } = TONES[item.tone];
     const variant = first ? 'default' : 'outline';
 
     return (
@@ -21,9 +38,7 @@ export default function AttentionRow({
                 aria-hidden
                 className={cn(
                     'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                    item.tone === 'alert'
-                        ? 'bg-risk-alto-bg text-risk-alto-fg'
-                        : 'bg-warning text-warning-foreground',
+                    className,
                 )}
             >
                 <Icon className="size-5" />

@@ -12,7 +12,11 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import { scheduleCaption, scheduleRows } from '@/lib/attendance/person-summary';
+import {
+    scheduleAction,
+    scheduleCaption,
+    scheduleRows,
+} from '@/lib/attendance/person-summary';
 import { cn } from '@/lib/utils';
 import { index as schedules } from '@/routes/tenant/attendance/schedules';
 import type { AttendancePersonProps } from '@/types';
@@ -33,13 +37,16 @@ export default function PersonSchedule({
         | 'badge'
         | 'agreementVersion'
         | 'agreementWithBadge'
+        | 'agreementActa'
         | 'canManage'
         | 'alsoMarksIn'
     >;
 }) {
     const tenantSlug = useTenantSlug();
     const { schedule, person } = props;
-    const unscheduled = schedule.days === null;
+    const later = schedule.startsOn !== null;
+    // Never had one: the only case where there is one to fix.
+    const unscheduled = schedule.days === null && !later;
     const toSchedule = schedules(tenantSlug, {
         query: {
             q: person.name,
@@ -62,18 +69,15 @@ export default function PersonSchedule({
                     </div>
                     <Button asChild variant="outline">
                         <Link href={toSchedule}>
-                            {props.canManage
-                                ? unscheduled
-                                    ? 'Fijar horario'
-                                    : 'Cambiar horario'
-                                : 'Ver en Horarios'}
+                            {scheduleAction(schedule, props.canManage)}
                         </Link>
                     </Button>
                 </div>
-                {unscheduled && (
-                    <Notice tone="warning">
-                        No tiene horario: se cuenta con 8 h al día y el domingo
-                        de descanso.
+                {schedule.days === null && (
+                    <Notice tone={later ? 'info' : 'warning'}>
+                        {later
+                            ? 'Esa semana se cuenta con 8 h al día y el domingo de descanso.'
+                            : 'No tiene horario: se cuenta con 8 h al día y el domingo de descanso.'}
                     </Notice>
                 )}
                 <StackedTable>

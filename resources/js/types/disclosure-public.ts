@@ -121,6 +121,8 @@ export type DossierProps = {
     requirements: BoardRequirement[];
     policy: { version: number; publishedOn: string; covers: string[] } | null;
     acknowledgments: { active: number; confirmed: number } | null;
+    /** The confirmations by how they were given («Firmado con su llave: 2 · Confirmación sin firma: 1»); null without any. */
+    levels: string | null;
     records: {
         mediumLabel: string;
         items: string[];

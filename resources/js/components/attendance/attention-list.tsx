@@ -15,8 +15,10 @@ export default function AttentionList({
     center,
     counts,
     pendingCorrections,
+    lastClosed,
     offlineNeedsReview,
     centersWithoutZones,
+    internalCapExceeded,
     setup,
 }: Pick<
     AttendanceOverviewProps,
@@ -24,8 +26,10 @@ export default function AttentionList({
     | 'center'
     | 'counts'
     | 'pendingCorrections'
+    | 'lastClosed'
     | 'offlineNeedsReview'
     | 'centersWithoutZones'
+    | 'internalCapExceeded'
     | 'setup'
 >) {
     const items = attentionItems(useTenantSlug(), {
@@ -34,8 +38,10 @@ export default function AttentionList({
         center: center?.id ?? '',
         counts,
         pendingCorrections,
+        lastClosed,
         offlineNeedsReview,
         centersWithoutZones,
+        internalCapExceeded,
         findings: setup.findings,
         setup: { ...setupProgress(setup), daysLeft: setup.daysLeft },
     });

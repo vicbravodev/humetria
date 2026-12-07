@@ -37,6 +37,8 @@ export type OverviewPerson = {
     atRisk: boolean;
     /** Without an agreed schedule they are held to 8 h a day with no rest day, until RH sets one. */
     hasSchedule: boolean;
+    /** Without one in the week, when their first starts if it is already there. */
+    scheduleStartsOn: string | null;
     /** Minutes worked each day, Monday to Sunday, and of them the overtime: what the week ribbon draws. */
     days: { worked: number; overtime: number }[];
     /** The days of the week they were away with vacations or a leave (0 Monday to 6 Sunday): not days they missed. */
@@ -45,6 +47,8 @@ export type OverviewPerson = {
     active: boolean;
     /** What they disputed and, once RH resolved it, RH's note; null for a week never disputed. */
     dispute: OverviewDispute | null;
+    /** The hours of the internal cap of their base center the week went past (criterio 2.3); null under it or with none. */
+    overInternalCap: number | null;
 };
 
 /**
@@ -106,6 +110,13 @@ export type AttendanceOverviewProps = {
     filters: { q: string; status: OverviewView };
     counts: Record<OverviewView, number>;
     pendingCorrections: number;
+    /** What the last closed week still lacks, while the one shown is under way; null once it closed. */
+    lastClosed: {
+        start: string;
+        end: string;
+        pending: number;
+        disputed: number;
+    } | null;
     /** Marks made without a connection that nobody reviewed and have flags or are over a week old. */
     offlineNeedsReview: number;
     centersWithoutZones: number;
@@ -119,6 +130,8 @@ export type AttendanceOverviewProps = {
     people: Paginated<OverviewPerson>;
     /** Of everyone in scope this week: near the year's weekly cap of overtime (80 % of it or more), and over it. */
     overtimeCap: { near: number; over: number };
+    /** Of them, whose week went past the internal cap of their base center (criterio 2.3): it only warns. */
+    internalCapExceeded: number;
     /** «Hoy», whatever week is shown: each center in its own zone. */
     today: OverviewToday;
     /** Of them, how many marked today on a visit at a center enabled for them (criterio 4.2). */
@@ -140,7 +153,8 @@ export type OverviewToday = {
     late: number;
     withoutStart: number;
     openYesterday: number;
-    tolerance: number;
+    /** The tolerance the centers in view share; null when they differ (criterio 4.1). */
+    tolerance: number | null;
 };
 
 /** A zone of a center: where it is (its center) only for whoever may change it. */

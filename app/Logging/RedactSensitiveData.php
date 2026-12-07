@@ -188,6 +188,10 @@ final class RedactSensitiveData implements ProcessorInterface
         'file_name', // @pest-mutate-ignore: RemoveArrayItem
         'file_path', // @pest-mutate-ignore: RemoveArrayItem
         'provider_message_id', // @pest-mutate-ignore: RemoveArrayItem
+        // Firmas: the stroke a person drew (it is how they sign), the answer of their key and the words they signed.
+        'stroke', // @pest-mutate-ignore: RemoveArrayItem
+        'assertion', // @pest-mutate-ignore: RemoveArrayItem
+        'frozen_text', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     public function __invoke(LogRecord $record): LogRecord

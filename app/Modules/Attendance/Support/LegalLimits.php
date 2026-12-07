@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Enums\ShiftType;
+use App\Modules\Tenancy\Contracts\Timezones;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
@@ -39,6 +41,18 @@ final class LegalLimits
     public static function weeklyOvertimeCapMinutes(int $year): int
     {
         return self::WEEKLY_OVERTIME_HOURS[self::reformYear($year)] * 60;
+    }
+
+    /** The same cap in whole hours: the most a company's internal cap may be (criterio 2.3). */
+    public static function weeklyOvertimeCapHours(int $year): int
+    {
+        return self::WEEKLY_OVERTIME_HOURS[self::reformYear($year)];
+    }
+
+    /** The same cap for the year in course where the company is: the most an internal cap, the company's or a center's, may be. */
+    public static function currentWeeklyOvertimeCapHours(Timezones $timezones): int
+    {
+        return self::weeklyOvertimeCapHours(CarbonImmutable::now($timezones->forTenant())->year);
     }
 
     /**

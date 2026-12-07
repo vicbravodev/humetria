@@ -39,6 +39,8 @@ $approved = [
     'attendance_dispute_answered_v1',
     'attendance_missing_exit_v1',
     'attendance_week_to_confirm_v1',
+    // Listed by the owner's decision (2026-12-05) while Meta still reviews it: until approved, its sends fail and go by mail.
+    'attendance_overtime_v1',
     'leave_days_granted_v1',
     'leave_days_expiring_v1',
     'expense_to_approve_v1',

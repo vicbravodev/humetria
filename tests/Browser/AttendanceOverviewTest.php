@@ -13,6 +13,12 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Tests\Support\OfflineDeliveries;
 
+/** The Monday of last week, the one overviewPanel fills (the panel opens on the week going). */
+function lastWeek(): string
+{
+    return CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
+}
+
 /** RH's panel with a center whose people worked last week: Ana confirmed, Carla worked 13 h on Tuesday; only Ana has a schedule. */
 function overviewPanel(): string
 {
@@ -36,7 +42,7 @@ function overviewPanel(): string
 it('shows RH the week by state and its people', function (bool $dark, bool $mobile): void {
     $url = overviewPanel();
 
-    visitPage('attendance/index', "{$url}/attendance", $dark, $mobile)
+    visitPage('attendance/index', "{$url}/attendance?week=".lastWeek(), $dark, $mobile)
         ->assertSee('Asistencia')
         ->assertSee('Topes en riesgo')
         ->assertSee('Ana López')
@@ -58,6 +64,24 @@ it('shows RH the week by state and its people', function (bool $dark, bool $mobi
     'dark, desktop' => [true, false],
     'light, phone' => [false, true],
     'dark, phone' => [true, true],
+]);
+
+it('tells RH who went past the internal cap, apart from the legal warnings and only to tell (criterio 2.3)', function (bool $dark, bool $mobile): void {
+    $url = overviewPanel();
+    // Carla's 5 h of overtime go past a cap of 4.
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->where('slug', 'acme')->value('id'), 'internal_overtime_cap_hours' => 4]);
+
+    visitPage('attendance/index', "{$url}/attendance?week=".lastWeek(), $dark, $mobile)
+        ->assertSee('1 persona pasó tu tope interno de horas extra')
+        ->assertSee('Solo te avisa')
+        ->assertSee('Pasó tu tope de 4 h')
+        ->assertSee('Un día de más de 12 h')
+        ->assertScript(overviewRowHas('Carla Ruiz', 'Pasó tu tope de 4 h'), true)
+        ->assertScript(overviewRowHas('Ana López', 'Pasó tu tope'), false);
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
 ]);
 
 it('asks RH to verify the marks made without a connection that have flags, with a number and the way to them', function (bool $dark, bool $mobile): void {
@@ -119,7 +143,7 @@ it('says under today\'s figures how many marked today on a visit at another cent
 });
 
 it('opens a week that ended on its figures, with today one choice away', function (): void {
-    visitPage('attendance/index', overviewPanel().'/attendance')
+    visitPage('attendance/index', overviewPanel().'/attendance?week='.lastWeek())
         ->assertSee('Semanas confirmadas')
         ->click('Hoy')
         ->assertSee('Sin llegar')
@@ -162,7 +186,7 @@ it('keeps the answer column and its actions inside the table with long notices a
     AttendanceSchedule::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $daniela->id]);
     WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $daniela->id, 'week_start' => $monday->toDateString(), 'reason' => 'El jueves me quedé hasta las 19:10 por la junta de ventas; el registro dice que salí antes.']);
 
-    $page = resizeTo(visit("{$url}/attendance")->assertSee('Persona por persona'), $width)->assertSee('Rebasó el tope semanal de horas extra')->assertSee('Resolver')->assertSee('Fijar horario');
+    $page = resizeTo(visit("{$url}/attendance?week={$monday->toDateString()}")->assertSee('Persona por persona'), $width)->assertSee('Rebasó el tope semanal de horas extra')->assertSee('Resolver')->assertSee('Fijar horario');
 
     // Every action of a row is whole inside the frame of the table, and the frame has nothing to scroll sideways.
     $page->assertScript(<<<'JS'
@@ -213,9 +237,9 @@ it('takes RH from a person\'s name to their page, on the same week', function ()
     $url = overviewPanel();
     $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
 
-    visit("{$url}/attendance")
+    visit("{$url}/attendance?week={$monday}")
         ->click('Carla Ruiz')
-        ->waitForText('Últimas 8 semanas')
+        ->waitForText('Últimas semanas')
         ->assertPathBeginsWith("{$url}/attendance/people/")
         ->assertQueryStringHas('week', $monday)
         ->assertSee('Carla Ruiz')
@@ -227,7 +251,7 @@ it('takes RH to the weeks at risk from what asks for their attention, and to the
     $url = overviewPanel();
 
     // The first thing that asks for RH's attention is the weeks at risk; the weeks without an answer follow.
-    visit("{$url}/attendance")
+    visit("{$url}/attendance?week=".lastWeek())
         ->click('Ver quiénes')
         ->waitForText('Carla Ruiz')
         ->assertQueryStringHas('status', 'at_risk')
@@ -257,7 +281,7 @@ it('takes RH from the sidebar to the overview and to the corrections', function 
         ->waitForText('Persona por persona')
         ->assertPathIs("{$url}/attendance")
         ->click('[data-sidebar="sidebar"] >> text=Correcciones')
-        ->waitForText('Nada por resolver')
+        ->waitForText('No hay correcciones pendientes')
         ->assertPathIs("{$url}/attendance/corrections")
         ->assertNoJavaScriptErrors();
 });
@@ -268,7 +292,7 @@ it('shows RH a disputed week with its reason and resolves it with a note, from a
     $bob = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::query()->where('name', 'Planta Norte')->value('id'), 'name' => 'Bob Díaz', 'job_title' => 'Almacenista']);
     $week = WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $bob->id, 'week_start' => CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString()]);
 
-    $page = accessible(visitPage('attendance/index', "{$url}/attendance?status=disputed", $dark, $mobile)
+    $page = accessible(visitPage('attendance/index', "{$url}/attendance?week=".lastWeek().'&status=disputed', $dark, $mobile)
         ->assertSee('Bob Díaz')
         ->assertSee('El martes salí a las 18:00, no a las 16:00.')
         ->click('Resolver')
@@ -291,7 +315,7 @@ it('tells a viewer a week was disputed, never in the person\'s words, and offers
     WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $tenant->id, 'employee_id' => $bob->id, 'week_start' => CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString()]);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Viewer));
 
-    accessible(visitPage('attendance/index', "{$url}/attendance?status=disputed")
+    accessible(visitPage('attendance/index', "{$url}/attendance?week=".lastWeek().'&status=disputed')
         ->assertSee('Bob Díaz')
         ->assertSee('Objetó la semana.')
         ->assertDontSee('El martes salí a las 18:00, no a las 16:00.')

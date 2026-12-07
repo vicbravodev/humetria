@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Tenancy\Contracts\Timezones;
@@ -15,13 +16,15 @@ use LogicException;
 /**
  * «Hoy» of RH's overview and of Humi, each center read in its own zone (criterios 2.6 and 5.2), counts only. Expected are
  * the people whose schedule has a working day today with a start time and who are not away with vacations or a leave;
- * of them, who already started (and, as the report reads lateness, who started past the tolerance, a visit at the visited
- * center's clock), and who has not though
- * their start time and the tolerance passed (the tolerance exact is not late). Whoever works today with no start time,
+ * of them, who already started (and, as the report reads lateness, who started past the tolerance of their base center, a
+ * visit at the visited center's clock), and who has not though
+ * their start time and that tolerance passed (the tolerance exact is not late, criterio 4.1). The tolerance said is the
+ * one the centers in view share, null when they differ. Whoever works today with no start time,
  * by their schedule or held to 8 h a day and Sunday to rest without one (criterio 2.9), is counted apart: nobody can tell
  * they are late. A night shift is waited for from its own start, today's. Yesterday's days with no end are the ones whose
  * end was forgotten (criterio 5.2): followed by a start today, or open `attendance.punch.forgotten_end_hours`; a night
- * still going is not one. Six queries whatever the number of people or centers, none for nobody.
+ * still going is not one. Six queries whatever the number of people or centers (seven when the company lets its centers
+ * change their rules), none for nobody.
  */
 final readonly class TodayAtWork
 {
@@ -29,7 +32,7 @@ final readonly class TodayAtWork
 
     /**
      * @param  array<string, list<string>>  $byCenter  the ids of the active people of each center in view, by center id
-     * @return array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int}
+     * @return array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int|null}
      */
     public function of(array $byCenter): array
     {
@@ -45,16 +48,20 @@ final readonly class TodayAtWork
         $schedules = ScheduleTimeline::of($people);
         $marks = EffectiveMarks::byDayBetween($people, min($todays)->subDay(), max($todays), $schedules);
         $away = $this->away($people, min($todays), max($todays));
-        $counts['tolerance'] = CompanyPolicy::current()->late_tolerance_minutes;
+        $rules = CenterPolicy::forMany(array_keys($byCenter));
+        $tolerances = array_unique(array_map(fn (AttendancePolicy $policy): int => $policy->late_tolerance_minutes, $rules));
+        $counts['tolerance'] = count($tolerances) === 1 ? reset($tolerances) : null;
         // A start on a visit is measured at the visited center's clock (criterio 2.6); a center in view costs no query more.
         $visitZones = WorkedDay::visitZones(array_merge([], ...array_merge([], ...array_map(array_values(...), array_values($marks)))));
 
         foreach ($byCenter as $centerId => $ids) {
             $today = $todays[$centerId] ?? throw new LogicException("Center [{$centerId}] has no zone.");
+            // The keys are the people's base centers: their tolerance, also on a visit (criterio 4.1).
+            $tolerance = $rules[$centerId]->late_tolerance_minutes;
 
             foreach ($ids as $id) {
                 $counts['openYesterday'] += self::forgotten($marks[$id][$today->subDay()->toDateString()] ?? [], $marks[$id][$today->toDateString()] ?? [], $now) ? 1 : 0;
-                $counts = isset($away[$id][$today->toDateString()]) ? $counts : self::expect($counts, $today, $now, $schedules->on($id, $today), $marks[$id][$today->toDateString()] ?? [], $visitZones);
+                $counts = isset($away[$id][$today->toDateString()]) ? $counts : self::expect($counts, $today, $now, $schedules->on($id, $today), $marks[$id][$today->toDateString()] ?? [], $visitZones, $tolerance);
             }
         }
 
@@ -94,14 +101,15 @@ final readonly class TodayAtWork
     /**
      * Where one person of today adds to the counts: nothing on a rest day.
      *
-     * @param  array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int}  $counts
+     * @param  array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int|null}  $counts
      * @param  list<AttendanceMark>  $marks  today's
      * @param  array<string, string>  $visitZones  the zones of the centers visited, by id
-     * @return array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int}
+     * @param  int  $tolerance  of the person's base center
+     * @return array{expected: int, arrived: int, notArrived: int, late: int, withoutStart: int, openYesterday: int, tolerance: int|null}
      */
-    private static function expect(array $counts, CarbonImmutable $today, CarbonImmutable $now, ?AttendanceSchedule $schedule, array $marks, array $visitZones): array
+    private static function expect(array $counts, CarbonImmutable $today, CarbonImmutable $now, ?AttendanceSchedule $schedule, array $marks, array $visitZones, int $tolerance): array
     {
-        $day = WorkedDay::hours($today, $marks, $schedule, $counts['tolerance'], false, $visitZones);
+        $day = WorkedDay::hours($today, $marks, $schedule, $tolerance, false, $visitZones);
         $start = $schedule?->starts_by_weekday[$today->isoWeekday()] ?? null;
 
         if ($day->restDay) {
@@ -115,7 +123,7 @@ final readonly class TodayAtWork
         $arrived = array_any($marks, fn (AttendanceMark $mark): bool => $mark->type === MarkType::Start);
         // As lateness is read (WorkedDay): whole minutes past the start, late beyond the tolerance. With no mark yet nobody knows
         // where they will go: waited for at their own center's clock (criterio 2.6).
-        $due = intdiv($now->getTimestamp() - $today->setTime(intdiv($start, 60), $start % 60)->getTimestamp(), 60) > $counts['tolerance'];
+        $due = intdiv($now->getTimestamp() - $today->setTime(intdiv($start, 60), $start % 60)->getTimestamp(), 60) > $tolerance;
 
         return [
             ...$counts,

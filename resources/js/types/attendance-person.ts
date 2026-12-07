@@ -54,7 +54,7 @@ export type PersonDay = Omit<WeekDay, 'marks'> & {
     visitStart?: { center: string; at: number } | null;
 };
 
-/** One of the person's last eight weeks: its days for the ribbon, its hours, what is left to resolve and their answer. */
+/** One of the person's last weeks: its days for the ribbon, its hours, what is left to resolve and their answer. */
 export type PersonWeekLine = {
     start: string;
     end: string;
@@ -64,7 +64,11 @@ export type PersonWeekLine = {
     restDayMinutes: number;
     missingEnds: number;
     toVerify: number;
+    /** Of a week that ended with no marks, the days of an agreed schedule left without cover. */
+    uncoveredDays: number;
     status: string;
+    /** The hours of the internal cap of their base center the week went past (criterio 2.3); null under it or with none. */
+    overInternalCap: number | null;
 };
 
 /** A request of the person to correct their record, at the hour of their center. */
@@ -86,6 +90,8 @@ export type PersonSchedule = {
     validFrom: string | null;
     remote: boolean;
     real: { start: number | null; end: number | null; days: number }[];
+    /** With none in effect the week shown, when their first starts if it is already there. */
+    startsOn: string | null;
 };
 
 /** The badge in use for the center's tablet (criterio 5.5): since when, whether the PIN was chosen, its lock; never its code. */
@@ -113,6 +119,8 @@ export type AttendancePersonProps = {
         answeredAt: string | null;
         /** Answered with the badge and the PIN at the center's tablet instead of a key (criterio 6.1). */
         answeredWithBadge: boolean;
+        /** The acta of the answer signed with the key: its level and folio; where it prints, only to whoever manages the registro. */
+        answerActa: { label: string; url: string | null } | null;
         /** Whether the person disputed the week: also for whoever may not read their words. */
         disputed: boolean;
         disputeReason: string | null;
@@ -124,6 +132,8 @@ export type AttendancePersonProps = {
         summary: WeekSummary;
     };
     weeks: PersonWeekLine[];
+    /** The hire date, when the weeks start there instead of eight back. */
+    weeksSince: string | null;
     corrections: Paginated<PersonCorrection>;
     pendingCorrections: number;
     schedule: PersonSchedule;
@@ -137,5 +147,7 @@ export type AttendancePersonProps = {
     agreementVersion: number | null;
     /** Whether they accepted it with the badge and the PIN at the center's tablet (criterio 6.1). */
     agreementWithBadge: boolean;
+    /** The acta of their signature of it, for RH to read: its level and folio, and where it prints; null before the actas. */
+    agreementActa: { label: string; url: string } | null;
     canManage: boolean;
 };

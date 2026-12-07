@@ -21,7 +21,7 @@ final readonly class AuthorityRow
      * @param  string  $confirmation  confirmado, objetada or sin confirmar
      * @param  string  $weekDigest  the version of the week the person confirmed; empty unless confirmed
      * @param  list<string>  $flags  what an inspector should notice, in plain Spanish
-     * @param  int|null  $lateMinutes  past the start time and the company's tolerance; null with no start time. Informational: not a flag
+     * @param  int|null  $lateMinutes  past the start time and the tolerance of the person's base center; null with no start time. Informational: not a flag
      */
     public function __construct(
         public string $employeeId,
@@ -51,5 +51,7 @@ final readonly class AuthorityRow
         public array $marks = [],
         /** @var list<array{time: string, decision: string, reviewer: string, reviewedAt: string}> who reviewed each of the day's marks made without a connection, what they decided (verified or incorrect) and when (local Y-m-d H:i), in order of the marks; the mark's own time. Never their note */
         public array $reviews = [],
+        /** Where the day's overtime stands when the person's base center asks to authorize it today (criterio 2.10): pending, authorized or not_authorized; null when it is not asked or the day has none to decide. Never RH's reason */
+        public ?string $overtimeApproval = null,
     ) {}
 }

@@ -41,7 +41,7 @@ final class PersonWeek
      */
     public static function of(string $employeeId, string $name, WeekPeriod $week, string $slug): array
     {
-        $view = self::view($employeeId, $name, $week);
+        $view = self::view($employeeId, $name, $week, overtimeAsked: OvertimeRules::requiring([$employeeId]) !== []);
         $start = $week->start()->toDateString();
         $blocked = $view['status'] === 'pending' && $view['blocked'] === null;
 
@@ -65,10 +65,18 @@ final class PersonWeek
      * `$visitStarts` adds to each day, for la línea del día of RH's page, its start agreed at the clock of the center it began a
      * visit at, told at the week's clock (WorkedDay::visitStart), or null.
      *
+     * `$acta` adds the id of the acta of the answer (`signatureId`), for RH's page to read its folio: never to the person's device
+     * nor the tablet, which read the week without it.
+     *
+     * `$overtimeAsked` adds to each day where its overtime's authorization stands (criterio 2.10), when the person's base center
+     * asks it: `{status, reason}` of a day with overtime that can be decided (not one still open or with no end), null on the
+     * rest; the reason only with `$words`. Null leaves it out, as the center's tablet does. Never part of the week's digest:
+     * deciding is not about what was marked, and never reopens a confirmed week.
+     *
      * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
-     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
+     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, signatureId?: string|null, summary: array<string, mixed>}
      */
-    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false): array
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false, bool $acta = false, ?bool $overtimeAsked = null): array
     {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
@@ -76,14 +84,16 @@ final class PersonWeek
         $latest = EffectiveMarks::latestIds([$employeeId])[$employeeId] ?? null;
         $absences = WeekDigest::absences($employeeId, $week);
         $away = AbsentDays::of($absences, $week)[$employeeId] ?? [];
+        $person = resolve(Roster::class)->find($employeeId) ?? throw new LogicException("Employee [{$employeeId}] is not of the company.");
         $completeness = WeekCompleteness::of(
             $week, $byDay, $schedules, $employeeId, $away,
-            resolve(Absences::class)->holidaysBetween($week->start(), $week->end()), resolve(Roster::class)->find($employeeId)?->hiredOn,
+            resolve(Absences::class)->holidaysBetween($week->start(), $week->end()), $person->hiredOn,
         );
         // Without Vacaciones y permisos nobody can justify a day: it is neither asked nor listed (criterio 5.2).
         $completeness = resolve(Companies::class)->current()->allows('vacations') ? $completeness : $completeness->withoutUncovered();
-        // The tolerance is read only when a schedule has start times: a week without them costs no query more.
-        $tolerance = $schedules->hasStartTimes() ? CompanyPolicy::current()->late_tolerance_minutes : 0;
+        // The tolerance of their base center, also on a visit (criterio 4.1), read only when a schedule has start times: a
+        // week without them costs no query more.
+        $tolerance = $schedules->hasStartTimes() ? BaseRules::of([$employeeId => $person->workCenterId])[$employeeId]->late_tolerance_minutes : 0;
         // A start on a visit is measured at the visited center's clock (criterio 2.6): its zone, none read without visits.
         $visitZones = $schedules->hasStartTimes() ? WorkedDay::visitZones(array_merge([], ...array_values($byDay))) : [];
         $reviews = self::reviews($byDay);
@@ -116,6 +126,11 @@ final class PersonWeek
         $summary = HoursCalculator::week($hours, $schedules->on($employeeId, $week->end())->shift_type ?? ShiftType::Day, LegalLimits::yearOfWeek($week->start()));
         // Of each day's minutes, how many were overtime (for the bar of the week): the calculator's, never a second count.
         $days = array_map(fn (array $day): array => [...$day, 'overtimeMinutes' => $summary->overtimeByDay[$day['date']] ?? 0], $days);
+
+        if ($overtimeAsked !== null) {
+            $approvals = self::approvals($employeeId, $overtimeAsked ? OvertimeWeeks::fromSummary($summary, $byDay) : [], $words);
+            $days = array_map(fn (array $day): array => [...$day, 'overtimeApproval' => $approvals[$day['date']] ?? null], $days);
+        }
         $answer = WeeklyConfirmation::query()->where('employee_id', $employeeId)->where('week_start', $week->start()->toDateString())->first();
         $status = $answer?->status->value ?? ($week->isOver() ? 'pending' : 'open');
         $start = $week->start()->toDateString();
@@ -139,6 +154,7 @@ final class PersonWeek
             'uncoveredDays' => $completeness->uncoveredDays(),
             'days' => $days,
             'requests' => self::requests($employeeId, $week, $marks, $timezone, $words),
+            ...$acta ? ['signatureId' => $answer?->signature_id] : [],
             'summary' => [
                 'ordinaryMinutes' => $summary->ordinaryMinutes,
                 'overtimeMinutes' => $summary->overtimeMinutes,
@@ -148,6 +164,21 @@ final class PersonWeek
                 'flags' => array_map(fn (OverLimit $flag): string => $flag->value, $summary->flags),
             ],
         ];
+    }
+
+    /**
+     * Where the authorization of each day with overtime stands, read from the decisions only: the minutes are this week's,
+     * counted live. A week with none reads nothing.
+     *
+     * @param  array<string, int>  $minutes  by date
+     * @return array<string, array{status: string, reason: string|null}>
+     */
+    private static function approvals(string $employeeId, array $minutes, bool $words): array
+    {
+        return $minutes === [] ? [] : array_map(fn (array $state): array => [
+            'status' => $state['status']->value,
+            'reason' => $words ? $state['reason'] : null,
+        ], OvertimeStates::of([$employeeId => $minutes])[$employeeId]);
     }
 
     /**
@@ -199,32 +230,47 @@ final class PersonWeek
     }
 
     /**
-     * The person's requests to correct the week: of a time in it, or of one of its marks. RH's note with the resolved ones.
+     * The person's requests to correct the week: of a time or a day in it, or of one of its marks, each with its day and the
+     * hour its mark had. RH's note with the resolved ones.
      *
      * @param  list<AttendanceMark>  $marks
-     * @return list<array{id: string, markId: string|null, type: string, date: string, time: string, status: string, note: string|null}>
+     * @return list<array{id: string, markId: string|null, type: string, day: string, date: string, time: string, previous: string|null, status: string, superseded: bool, note: string|null}>
      */
     private static function requests(string $employeeId, WeekPeriod $week, array $marks, string $timezone, bool $words): array
     {
         $ids = array_map(fn (AttendanceMark $mark): string => $mark->id, $marks);
+        $requests = array_values(CorrectionRequest::query()->where('employee_id', $employeeId)
+            ->where(fn (Builder $query) => $query->whereBetween('proposed_at', [$week->startUtc(), $week->nextStartUtc()->subMicrosecond()])
+                ->orWhereBetween('day', [$week->start()->toDateString(), $week->end()->toDateString()])
+                ->orWhereIn('mark_id', $ids))
+            ->orderBy('created_at')->orderBy('id')
+            ->get(['id', 'mark_id', 'type', 'proposed_at', 'day', 'status', 'note', 'resolved_at', 'created_at'])->all());
         // A request of a mark is shown at the hour where the mark was taken, as it was asked; one of a mark added, the week's.
         $zones = [];
         foreach ($marks as $mark) {
             $zones[$mark->corrects_mark_id ?? $mark->id] = $zones[$mark->id] = $mark->timezone;
         }
+        $corrected = array_values(array_filter(array_map(fn (CorrectionRequest $request): ?string => $request->mark_id, $requests)));
+        // The mark a request corrects, also once another replaced it.
+        $originals = $corrected === [] ? [] : AttendanceMark::query()->where('employee_id', $employeeId)->whereIn('id', $corrected)
+            ->get(['id', 'marked_at', 'timezone'])->keyBy('id')->all();
 
-        return array_values(CorrectionRequest::query()->where('employee_id', $employeeId)
-            ->where(fn (Builder $query) => $query->whereBetween('proposed_at', [$week->startUtc(), $week->nextStartUtc()->subMicrosecond()])->orWhereIn('mark_id', $ids))
-            ->orderBy('created_at')->orderBy('id')
-            ->get(['id', 'mark_id', 'type', 'proposed_at', 'status', 'note'])
-            ->map(fn (CorrectionRequest $request): array => [
+        return array_map(function (CorrectionRequest $request) use ($requests, $zones, $originals, $timezone, $words): array {
+            $original = $originals[$request->mark_id ?? ''] ?? null;
+            $at = $request->proposed_at->setTimezone($original->timezone ?? $zones[$request->mark_id ?? ''] ?? $timezone);
+
+            return [
                 'id' => $request->id,
                 'markId' => $request->mark_id,
                 'type' => $request->type->value,
-                'date' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->toDateString(),
-                'time' => $request->proposed_at->setTimezone($zones[$request->mark_id ?? ''] ?? $timezone)->format('H:i'),
+                'day' => $request->dayDate(),
+                'date' => $at->toDateString(),
+                'time' => $at->format('H:i'),
+                'previous' => $original === null ? null : $original->marked_at?->setTimezone($original->timezone)->format('H:i'),
                 'status' => $request->status->value,
+                'superseded' => $request->supersededIn($requests),
                 'note' => $words ? $request->note : null,
-            ])->all());
+            ];
+        }, $requests);
     }
 }

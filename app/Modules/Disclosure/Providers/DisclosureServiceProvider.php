@@ -10,10 +10,12 @@ use App\Modules\Disclosure\Listeners\RequestOnPublication;
 use App\Modules\Disclosure\Listeners\RequestPolicyFromNewStaff;
 use App\Modules\Disclosure\Support\CenterWorkerSection;
 use App\Modules\Disclosure\Support\CompanyDisclosureStanding;
+use App\Modules\Disclosure\Support\PolicySignableSource;
 use App\Modules\Disclosure\Support\PolicyWorkerSection;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Events\EmployeeMoved;
 use App\Modules\Organization\Events\EmployeeReactivated;
+use App\Modules\Signatures\Contracts\SignableSource;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -31,6 +33,8 @@ final class DisclosureServiceProvider extends ServiceProvider
     {
         $this->app->tag([PolicyWorkerSection::class, CenterWorkerSection::class], 'worker.sections');
         $this->app->bind(DisclosureStanding::class, CompanyDisclosureStanding::class);
+        // The acknowledgment of the policy is signed (module Signatures).
+        $this->app->tag([PolicySignableSource::class], SignableSource::TAG);
     }
 
     public function boot(): void

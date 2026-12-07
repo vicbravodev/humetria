@@ -15,6 +15,8 @@ use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\MarkReview;
 use App\Modules\Attendance\Models\MissingExitNotice;
+use App\Modules\Attendance\Models\OvertimeDay;
+use App\Modules\Attendance\Models\OvertimeDecision;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
@@ -125,6 +127,21 @@ it('does not read the weekly confirmations of another company with a query', fun
 
     workIn($b);
     expect(WeeklyConfirmation::query()->count())->toBe(1);
+});
+
+it('does not read the overtime days or their decisions of another company with a query', function (): void {
+    $a = Tenant::factory()->create();
+    $b = Tenant::factory()->create();
+    $dayOfB = OvertimeDay::factory()->create(['tenant_id' => $b->id]);
+    $decisionOfB = OvertimeDecision::factory()->create(['tenant_id' => $b->id, 'employee_id' => $dayOfB->employee_id]);
+
+    workIn($a);
+    expect(OvertimeDay::query()->find($dayOfB->id))->toBeNull()
+        ->and(OvertimeDecision::query()->find($decisionOfB->id))->toBeNull();
+
+    workIn($b);
+    expect(OvertimeDay::query()->count())->toBe(1)
+        ->and(OvertimeDecision::query()->count())->toBe(1);
 });
 
 it('does not read the correction requests of another company with a query', function (): void {

@@ -3,7 +3,7 @@ import KioskHeader from '@/components/attendance/kiosk-header';
 import KioskOffline from '@/components/attendance/kiosk-offline';
 import KioskStatus from '@/components/attendance/kiosk-status';
 import KioskTablet from '@/components/attendance/kiosk-tablet';
-import Logo from '@/components/humetria/logo';
+import WallFrame from '@/components/humetria/wall-frame';
 import type { KioskBadge } from '@/hooks/use-kiosk-badge';
 import type { KioskCode } from '@/lib/attendance/kiosk';
 import { kioskView, secondsLeft } from '@/lib/attendance/kiosk';
@@ -29,6 +29,7 @@ export default function KioskScreen({
     clock,
     onRetry,
     tablet,
+    signUrl,
 }: {
     company: string;
     center: string;
@@ -46,6 +47,8 @@ export default function KioskScreen({
     onRetry: () => void;
     /** The steps with a badge and a PIN; null where the screen does not take marks. */
     tablet: KioskBadge | null;
+    /** «Documentos por firmar» on this screen, offered with the badge. */
+    signUrl: string;
 }) {
     const view = kioskView(code, online);
     const left =
@@ -54,45 +57,42 @@ export default function KioskScreen({
             : secondsLeft(code.expiresIn * 1000, now - receivedAt);
 
     return (
-        <main className="flex min-h-dvh flex-col gap-8 bg-background p-6 text-foreground sm:p-10">
-            <KioskHeader
-                company={company}
-                center={center}
-                online={online}
-                now={clock}
-                timezone={timezone}
-                timezoneLabel={timezoneLabel}
-            />
-            <section className="flex flex-1 items-center">
-                {tablet !== null && tablet.view.step !== 'rest' ? (
-                    <KioskTablet
-                        tablet={tablet}
-                        hour={Number(
-                            clockNow(new Date(clock), timezone).time.slice(
-                                0,
-                                2,
-                            ),
-                        )}
-                    />
-                ) : view === 'offline' ? (
-                    <KioskOffline
-                        lastValidAt={lastValidAt}
-                        timezone={timezone}
-                        onRetry={onRetry}
-                    />
-                ) : (
-                    <KioskCodePanel
-                        code={view === 'code' ? code : null}
-                        left={left}
-                        qrSeconds={qrSeconds}
-                        onNoPhone={tablet === null ? null : tablet.start}
-                    />
-                )}
-            </section>
-            <footer className="flex items-center justify-between gap-4">
-                {online ? <KioskStatus online /> : <span />}
-                <Logo kind="seal" className="h-4" />
-            </footer>
-        </main>
+        <WallFrame
+            header={
+                <KioskHeader
+                    company={company}
+                    center={center}
+                    online={online}
+                    now={clock}
+                    timezone={timezone}
+                    timezoneLabel={timezoneLabel}
+                />
+            }
+            status={online ? <KioskStatus online /> : null}
+        >
+            {tablet !== null && tablet.view.step !== 'rest' ? (
+                <KioskTablet
+                    tablet={tablet}
+                    signUrl={signUrl}
+                    hour={Number(
+                        clockNow(new Date(clock), timezone).time.slice(0, 2),
+                    )}
+                />
+            ) : view === 'offline' ? (
+                <KioskOffline
+                    lastValidAt={lastValidAt}
+                    timezone={timezone}
+                    onRetry={onRetry}
+                />
+            ) : (
+                <KioskCodePanel
+                    code={view === 'code' ? code : null}
+                    left={left}
+                    qrSeconds={qrSeconds}
+                    onNoPhone={tablet === null ? null : tablet.start}
+                    signUrl={signUrl}
+                />
+            )}
+        </WallFrame>
     );
 }

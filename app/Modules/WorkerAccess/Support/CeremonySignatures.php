@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Support;
 
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Data\BoundSignature;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use App\Modules\WorkerAccess\Exceptions\InvalidCredential;
 use Carbon\CarbonImmutable;
@@ -22,6 +23,20 @@ final readonly class CeremonySignatures implements WorkerSignatures
     {
         try {
             return $this->ceremony->verifyAssertion($context, $response);
+        } catch (InvalidCredential) {
+            return null;
+        }
+    }
+
+    public function boundOptions(string $context, string $challenge): array
+    {
+        return $this->ceremony->boundOptions($context, $challenge);
+    }
+
+    public function verifyBound(string $context, string $challenge, array $response): ?BoundSignature
+    {
+        try {
+            return $this->ceremony->verifyBound($context, $challenge, $response);
         } catch (InvalidCredential) {
             return null;
         }

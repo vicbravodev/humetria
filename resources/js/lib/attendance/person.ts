@@ -222,11 +222,15 @@ export type DayRow =
 const folds = (day: PersonDay): boolean =>
     day.restDay && day.marks.length === 0 && (day.absence ?? null) === null;
 
-/** The week's days in order, the rest days with no marks together at the end: the whole week fits at a glance. */
-export function dayRows(days: readonly PersonDay[]): DayRow[] {
-    const rest = days.filter(folds);
+/** The week's days in order, the rest days with no marks (nor a correction asked) together at the end. */
+export function dayRows(
+    days: readonly PersonDay[],
+    asked: readonly string[] = [],
+): DayRow[] {
+    const folded = (day: PersonDay) => folds(day) && !asked.includes(day.date);
+    const rest = days.filter(folded);
     const rows: DayRow[] = days
-        .filter((day) => !folds(day))
+        .filter((day) => !folded(day))
         .map((day) => ({ kind: 'day', day }));
 
     return rest.length === 0 ? rows : [...rows, { kind: 'rest', days: rest }];

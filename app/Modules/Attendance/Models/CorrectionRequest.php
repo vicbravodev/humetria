@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $mark_id
  * @property MarkType $type
  * @property CarbonImmutable $proposed_at
+ * @property CarbonImmutable|null $day the day of the shift it belongs to; none in a row written before it was kept
  * @property string $reason
  * @property string|null $credential_id
  * @property CorrectionStatus $status
@@ -35,12 +36,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'mark_id', 'type', 'proposed_at', 'reason', 'credential_id', 'status', 'resolved_by', 'resolved_at', 'note', 'resulting_mark_id'])]
+#[Fillable(['tenant_id', 'employee_id', 'mark_id', 'type', 'proposed_at', 'day', 'reason', 'credential_id', 'status', 'resolved_by', 'resolved_at', 'note', 'resulting_mark_id'])]
 #[UseFactory(CorrectionRequestFactory::class)]
 final class CorrectionRequest extends Model
 {
     /** @use HasFactory<CorrectionRequestFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
+
+    /** The zone a row with no day is read in: what the spec of the day of a correction fixed for those written before it. */
+    public const string UNDATED_ZONE = 'America/Mexico_City';
 
     protected $table = 'attendance_correction_requests';
 
@@ -55,8 +59,27 @@ final class CorrectionRequest extends Model
             'type' => MarkType::class,
             'status' => CorrectionStatus::class,
             'proposed_at' => 'immutable_datetime',
+            'day' => 'immutable_date',
             'resolved_at' => 'immutable_datetime',
             'resolved_by' => 'integer',
         ];
+    }
+
+    /**
+     * Whether this rejected request was asked again after and approved, of the same mark (or the same type added) on the
+     * same day: it says nothing of the day any more.
+     *
+     * @param  array<array-key, self>  $requests
+     */
+    public function supersededIn(array $requests): bool
+    {
+        return $this->status === CorrectionStatus::Rejected && array_any($requests, fn (self $again): bool => $again->status === CorrectionStatus::Approved
+            && $again->mark_id === $this->mark_id && $again->type === $this->type && $again->dayDate() === $this->dayDate() && $again->created_at >= $this->resolved_at);
+    }
+
+    /** The day of the shift the request belongs to (Y-m-d); the date of the time proposed in a row written before it was kept. */
+    public function dayDate(): string
+    {
+        return ($this->day ?? $this->proposed_at->setTimezone(self::UNDATED_ZONE))->toDateString();
     }
 }
