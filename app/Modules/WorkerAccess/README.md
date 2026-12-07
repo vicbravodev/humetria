@@ -51,7 +51,9 @@ la persona llega ahí una vez. `WorkerSession` se lee una vez por petición (`Su
 web ni CSRF y sin CORS; toda petición dice su versión (`X-App-Version`; por debajo de `worker_access.app.min_version`, 426) y
 todo error es `{"code": "..."}`.
 
-- **Registro:** `invitations/preview` enseña la empresa de una invitación de RH y da un reto, sin gastarla; `registrations`
+- **Registro:** `invitations/preview` enseña la empresa de una invitación de RH y da un reto, sin gastarla, por su token o por
+  su código corto (`WorkerAccessLink::codeFor`, 8 caracteres derivados del enlace, guardado solo su hash; entonces devuelve
+  el token); `registrations`
   (`Actions/RegisterAppPhone`) verifica la firma, gasta el enlace, reemplaza el teléfono anterior, guarda la llave, abre sesión
   y avisa por correo con «No fui yo», todo o nada.
 - **Entrada:** `sessions/challenge` y `sessions` (`Actions/EnterWithAppPhone`); el teléfono firma `session:` + los 32 bytes

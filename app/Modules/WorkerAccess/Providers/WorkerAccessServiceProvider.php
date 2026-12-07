@@ -104,13 +104,18 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         });
 
         // The app, opening and spending an invitation: per address 30 a minute; per invitation 10, whatever the address. Only
-        // the token's hash names its counter.
+        // the token's hash names its counter. A short code (40 bits) is guessed, not stolen: per address 10 a minute, and the
+        // whole platform worker_access.app.code_tries_per_minute, whatever the address.
         RateLimiter::for('worker-api-invitation', function (Request $request): array {
             $token = $request->input('token');
 
             return [
                 Limit::perMinute(30)->by('worker-api-invitation-ip:'.$request->ip()),
                 ...(is_string($token) ? [Limit::perMinute(10)->by('worker-api-invitation-token:'.hash('sha256', $token))] : []),
+                ...($request->has('code') ? [
+                    Limit::perMinute(10)->by('worker-api-invitation-code-ip:'.$request->ip()),
+                    Limit::perMinute(config()->integer('worker_access.app.code_tries_per_minute'))->by('worker-api-invitation-code'),
+                ] : []),
             ];
         });
 

@@ -49,10 +49,12 @@ return [
     'max_keys' => (int) env('WORKER_ACCESS_MAX_KEYS', 1),
 
     /*
-    | The native app: the lowest version the server still answers (426 below it).
+    | The native app: the lowest version the server still answers (426 below it), and how many invitation codes the whole
+    | platform tries in a minute, whatever the address (a code is short: its limit is what keeps it from being guessed).
     */
     'app' => [
         'min_version' => (string) env('WORKER_APP_MIN_VERSION', '1.0.0'),
+        'code_tries_per_minute' => (int) env('WORKER_APP_CODE_TRIES_PER_MINUTE', 300),
     ],
 
     /*

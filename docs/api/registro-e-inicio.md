@@ -80,6 +80,22 @@ mala) es `signature_invalid`.
 - Sirve para los dos enlaces que ya salen (`me/{slug}/link/{token}` y `access/{token}`): la app extrae el token.
 - Solo enlaces `issued` (Recursos Humanos). **No nombra a la persona.** Reto de 5 min, ligado al enlace.
 
+**Con el código corto (2026-12-07, decisión del dueño):** en lugar del token, `{ "code": "K7Q4-MP2X" }` (nunca los dos: 422).
+Cada enlace de Recursos Humanos trae un código de 8 caracteres (base 32 de Crockford: dígitos y letras sin I, L, O ni U),
+derivado del enlace como su token y guardado solo como hash. Es **la misma invitación escrita corta**: un solo uso, vence
+con el enlace, y una invitación nueva lo anula. Sale en el correo de la invitación («Si usa la app de Humetría…») y junto al
+enlace que Recursos Humanos entrega en mano; el WhatsApp no lo lleva (su plantilla está aprobada por Meta) y ahí el enlace
+abre la app.
+
+- La app lo manda como lo escribió la persona: el servidor quita espacios y guiones, pasa a mayúsculas y lee O como 0, I y L
+  como 1.
+- 200 igual que con el token, **más `"token"`**: el de su enlace, para que la app siga como con el enlace (registro §2.2
+  con ese token). Con el token no viene.
+- Código desconocido, mal escrito o de una invitación que ya no sirve: el mismo 410 `invitation_unusable`.
+- Límites aparte (§5): 10 códigos por minuto por dirección y `worker_access.app.code_tries_per_minute` (300) en toda la
+  plataforma, porque un código corto se adivina, no se roba. En logs solo `link_id` y `via` (`code` o `link`), nunca el
+  código.
+
 ### 2.2 `POST /registrations` — gasta el enlace y registra el teléfono, todo o nada
 
 ```json
@@ -154,7 +170,7 @@ mala) es `signature_invalid`.
 
 | Rutas | Por dirección | Además |
 |---|---|---|
-| invitaciones y registro | 30/min | 10/min por hash del token de invitación |
+| invitaciones y registro | 30/min | 10/min por hash del token de invitación; con código, 10/min por dirección y 300/min en toda la plataforma |
 | retos y entrada | 300/min | 12/min por llave |
 | con sesión | 600/min | 60/min por sesión |
 
