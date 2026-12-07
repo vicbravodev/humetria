@@ -32,8 +32,16 @@ teléfonos reales. El diseño está en `docs/superpowers/specs/2026-11-20-worker
   El ícono es el de la empresa (el `notice-icon` del cascarón guardado: su `any` de 192), o el de Humetría si no subió uno o no hay
   cascarón guardado; se lee de la caché, nunca de la red, y si la lectura falla el aviso sale igual con el de Humetría.
 - **Marcar conoce a la persona** de la sesión del portal (o de quien marcó en ese navegador): la saluda y ofrece solo su siguiente
-  paso, nunca sus marcas; «¿No es usted?» deja de saludarla hasta que alguien marque. Quien firma la marca sigue siendo quien
-  verifica la llave.
+  paso, nunca sus marcas; «¿No es usted?» cierra su sesión, borra el nombre recordado y deja de saludarla hasta que alguien marque.
+  Quien firma la marca sigue siendo quien verifica la llave.
+- **Una firma abre la sesión**: marcar o leer «Mi semana» con la llave abre la sesión de la persona como entrar con ella (id nuevo,
+  30 min sin uso, 8 h, prueba reciente); si ya era de llave de esa persona solo renueva la prueba. La tableta del centro y la
+  entrega sin conexión nunca abren sesión ni dejan cookie.
+- **El teléfono recuerda el nombre 30 días**: toda sesión abierta con llave deja la cookie `worker_known` (cifrada, httpOnly,
+  ruta `/me/{slug}`) con la persona, la llave y cuándo se dejó. Solo saluda con el nombre y el siguiente paso: no abre sesión ni
+  enseña marcas. Deja de valer si esa llave se revoca, si `valid_after` se movió después, si la persona se da de baja, si la
+  empresa se bloquea o a los 30 días (el servidor lo revisa, no confía en el navegador). Un enlace nunca la deja; «Salir» y
+  «¿No es usted?» la borran.
 - **Cola de marcas** en el teléfono (almacenamiento del navegador): las marcas hechas sin conexión esperan ahí hasta entregarse.
 - **Boletos**: `POST /me/{slug}/tickets` (`attendance.device.tickets`). Un boleto firmado con `APP_KEY` es la cota inferior de la
   hora de una marca sin conexión: el servidor lo entrega con cada respuesta firmada y el teléfono guarda los últimos.
@@ -114,6 +122,8 @@ el pase ni el QR (los que traen `employee_id` lo traen como cualquier log de asi
 
 | Señal | Cuándo | Datos útiles |
 |---|---|---|
+| `worker_access.entered` | Se abrió una sesión (`via: key` también al abrirla una firma de marca o de semana) | `via`, `key_id` |
+| `worker_access.left` | «Salir» o «¿No es usted?» cerró una sesión | — |
 | `attendance.offline_mark_received` | Una marca sin conexión entró | `basis`, `interval_minutes`, `queue_age_minutes`, `signer_type`, `review_flags` |
 | `attendance.offline_mark_rejected` | Una marca llegó y no se aceptó | `reason`, `queue_age_minutes`, `signer_type`; con fila también `basis`, `interval_minutes` |
 | `attendance.offline_mark_already_recorded` | La copia en la cola era de una marca hecha con conexión | `type` |
