@@ -1,6 +1,6 @@
-# API de la persona trabajadora — rebanada 2: marcar (propuesta)
+# API de la persona trabajadora — rebanada 2: marcar
 
-**Propuesta del 2026-12-07, pendiente del visto bueno del dueño.** Sigue las reglas comunes de `registro-e-inicio.md` §1
+**Aprobada por el dueño el 2026-12-07.** §1 y §2 están construidas (`routes/attendance-app.php`, `AppMarkController`); §3, el acuerdo, sigue. Sigue las reglas comunes de `registro-e-inicio.md` §1
 (base, versión, errores, firmas, privacidad). Reusa la lógica de Marcar de la web (`MarkController`, `MarkPolicyCheck`,
 `RecordMark`): el mismo QR, las mismas zonas, la misma secuencia y la misma evidencia. Nada de esto cambia reglas de jornada.
 
@@ -13,7 +13,7 @@
   "now": "2026-12-07T15:02:00Z",
   "center": "Planta Apodaca", "timezone": "America/Monterrey",
   "mode": "onsite",
-  "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-07T14:02:00Z" } ],
+  "marks": [ { "type": "start", "time": "08:02", "date": "2026-12-07", "clock": null } ],
   "next": ["break_start", "end"],
   "qrTypes": ["start", "end"],
   "agreement": null
@@ -25,6 +25,8 @@
   solo para esas.
 - `agreement`: `null` si ya aceptó el acuerdo vigente; si no, `{ "version": 4, "body": "…" }` para leerlo y firmarlo antes de
   la primera marca (§3).
+- `marks`: las de su día, como Marcar de la web (`PunchDay`): la hora y la fecha del lugar donde se tomó cada una, y `clock`
+  con la zona cuando no es la de su centro («14:00 · hora de Tijuana»); `null` en la suya.
 - `next` manda, como en el inicio: la app no calcula la secuencia.
 
 ## 2. Marcar
@@ -51,8 +53,7 @@
 201:
 
 ```json
-{ "mark": { "type": "start", "time": "08:02", "at": "2026-12-07T14:02:00Z" },
-  "marks": [ … ], "next": ["break_start", "end"],
+{ "marks": [ … ], "next": ["break_start", "end"],
   "flag": null, "evidence": "strong" }
 ```
 
@@ -62,7 +63,8 @@
 
 422 `{ "code": "mark_rejected", "reason": "…", "next": [ … ] }` con `reason` de la web: `agreement_not_accepted` (trae
 `agreement`), `qr_required`, `qr_invalid`, `qr_expired`, `qr_other_center` (trae `center`), `center_not_ready`,
-`no_location`, `outside_zone`, `accuracy_too_low` y los de secuencia. La app pone el texto por `reason`. Firma o reto malos:
+`no_location`, `outside_zone`, `accuracy_too_low` y los de secuencia (`day_already_open`, `day_not_open`,
+`already_on_break`, `not_on_break`). La app pone el texto por `reason`. Firma o reto malos:
 `signature_invalid` / `challenge_expired` (§1).
 
 ## 3. El acuerdo

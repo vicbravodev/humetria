@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+// Required from bootstrap/app.php with the API of the app (routes/worker-api.php), outside the `web` group: Marcar from the
+// app (contract docs/api/marcar.md). No session, cookies nor forgery token: the company from the slug (ResolveDeviceTenant,
+// which also asks for the registro de jornada), the person from the phone's session (`worker.app`) and each mark signed by
+// the phone. Every name starts with attendance.app.
+
+use App\Http\Middleware\AssignRequestId;
+use App\Modules\Attendance\Http\Controllers\AppMarkController;
+use App\Modules\Attendance\Http\Middleware\ResolveDeviceTenant;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('api/worker/v1/companies/{tenant:slug}')->name('attendance.app.')
+    ->middleware([AssignRequestId::class, 'worker.app.version', 'throttle:attendance-app', ResolveDeviceTenant::class, 'worker.app'])
+    ->group(function (): void {
+        Route::get('punch', [AppMarkController::class, 'show'])->name('punch.show');
+        Route::post('punch/challenge', [AppMarkController::class, 'challenge'])->name('punch.challenge');
+        Route::post('punch', [AppMarkController::class, 'store'])->name('punch.store');
+    });

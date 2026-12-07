@@ -44,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The API of the person's app, outside the `web` group.
         then: function (): void {
             require __DIR__.'/../routes/worker-api.php';
+            require __DIR__.'/../routes/attendance-app.php';
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
