@@ -1,14 +1,20 @@
 import { Form } from '@inertiajs/react';
+import PortalSignLink from '@/components/humetria/portal-sign-link';
 import { Button } from '@/components/ui/button';
 import { acknowledge } from '@/routes/portal/policy';
 
-/** The person's confirmation, stuck to the foot of the screen while it is pending (criterio C-53). */
+/**
+ * The confirmation without a signature of a person with no key (criterio C-53), stuck to the foot of the screen while it is
+ * pending, with the way to sign it instead.
+ */
 export default function PortalConfirm({
     slug,
     documentId,
+    signUrl,
 }: {
     slug: string;
     documentId: string;
+    signUrl: string;
 }) {
     return (
         <Form
@@ -30,10 +36,7 @@ export default function PortalConfirm({
                     >
                         Confirmar que la leí
                     </Button>
-                    <p className="text-center text-muted-foreground">
-                        Queda registrado que la recibió y la leyó. No tiene que
-                        firmar nada.
-                    </p>
+                    <PortalSignLink signUrl={signUrl} primary={false} />
                 </>
             )}
         </Form>

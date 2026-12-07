@@ -26,11 +26,15 @@ final readonly class CenterAccess
 
     public function find(Request $request, string $workCenterId): WorkCenterSummary
     {
-        $center = $this->workCenters->findActive($workCenterId);
-        abort_if($center === null, 404);
-        $limit = $this->visible->limitedTo($this->userId($request));
-        abort_unless($limit === null || in_array($center->id, $limit, true), 404);
+        return $this->visibleTo($this->userId($request), $workCenterId) ?? abort(404);
+    }
 
-        return $center;
+    /** The center, while it is in use and `$userId` may see it in Ley Silla (an acta of it to print, too); null otherwise. */
+    public function visibleTo(int $userId, string $workCenterId): ?WorkCenterSummary
+    {
+        $center = $this->workCenters->findActive($workCenterId);
+        $limit = $this->visible->limitedTo($userId);
+
+        return $center !== null && ($limit === null || in_array($center->id, $limit, true)) ? $center : null;
     }
 }

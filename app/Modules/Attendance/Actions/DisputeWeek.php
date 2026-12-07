@@ -30,16 +30,19 @@ final readonly class DisputeWeek
 {
     public const int MIN_REASON = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
+    public const int MAX_REASON = 1000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+
     public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones) {}
 
     /**
-     * `$credentialId` is the key that signed, or `$badgeId` the badge and PIN at the center's tablet: exactly one.
+     * `$credentialId` is the key that signed, `$badgeId` the badge and PIN at the center's tablet, or `$signatureId` the acta of
+     * the answer: exactly one.
      *
      * @throws WeekRejected
      */
-    public function handle(string $employeeId, CarbonImmutable $weekStart, string $reason, ?string $credentialId, string $digest, ?string $badgeId = null): WeeklyConfirmation
+    public function handle(string $employeeId, CarbonImmutable $weekStart, string $reason, ?string $credentialId, string $digest, ?string $badgeId = null, ?string $signatureId = null): WeeklyConfirmation
     {
-        $signer = WeeklyConfirmation::signer($credentialId, $badgeId);
+        $signer = WeeklyConfirmation::signer($credentialId, $badgeId, $signatureId);
         $reason = trim($reason);
 
         if (mb_strlen($reason) < self::MIN_REASON) {

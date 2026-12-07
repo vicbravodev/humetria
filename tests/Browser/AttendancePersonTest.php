@@ -44,14 +44,15 @@ function personPanel(TenantRole $role = TenantRole::Owner): string
     $mark(MarkType::Start, $monday->addDay()->setTime(8, 12), ['method' => MarkMethod::Qr, 'zone_id' => null, 'distance_m' => 230.4]);
     CorrectionRequest::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'type' => MarkType::End, 'proposed_at' => $monday->addDay()->setTime(16, 30)->utc(), 'reason' => 'Se me acabó la batería.']);
 
-    return "{$url}/attendance/people/{$ana->id}";
+    // On the week that is filled: the page opens on the one going.
+    return "{$url}/attendance/people/{$ana->id}?week={$monday->toDateString()}";
 }
 
 it('shows RH a person\'s week day by day, a day opened under its row with how each mark was taken', function (bool $dark, bool $mobile): void {
     $page = visitPage('attendance/person', personPanel(), $dark, $mobile)
         ->assertSee('Abigail Ramos Vargas')
         ->assertSee('Auxiliar de almacén · Centro de distribución')
-        ->assertSee('Últimas 8 semanas')
+        ->assertSee('Últimas semanas')
         ->assertSee('Sin salida')
         ->assertSee('Sábado y domingo')
         ->assertSee('Por resolver')
@@ -71,6 +72,66 @@ it('shows RH a person\'s week day by day, a day opened under its row with how ea
     'dark, phone' => [true, true],
 ]);
 
+it('says of a week that it went past the internal cap of the person\'s center, apart from what is left to resolve (criterio 2.3)', function (bool $dark, bool $mobile): void {
+    $url = personPanel();
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
+    $wednesday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->addDays(2);
+    // Ten hours on Wednesday: 2 h 42 min of overtime in the week, past a cap of 2.
+    foreach ([[MarkType::Start, 7], [MarkType::End, 17]] as [$type, $hour]) {
+        AttendanceMark::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'work_center_id' => $ana->work_center_id, 'type' => $type, 'marked_at' => $wednesday->setTime($hour, 0)->utc()]);
+    }
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $ana->tenant_id, 'internal_overtime_cap_hours' => 2]);
+
+    // On the week, beside its overtime; and on its line of the last weeks.
+    visitPage('attendance/person', $url, $dark, $mobile)->assertSee('Pasó tu tope de 2 h')
+        ->click('Últimas semanas')->assertSee('Falta 1 salida')->assertSee('Pasó tu tope de 2 h')->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+]);
+
+it('tells on its day where the authorization of its overtime stands, and lets RH decide it there with the queue\'s dialog (criterio 2.10)', function (bool $dark, bool $mobile): void {
+    $url = personPanel();
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->sole()->id, 'overtime_requires_authorization' => true]);
+
+    // Monday from 7:58 to 16:40: 42 min of overtime, waiting.
+    visitPage('attendance/person', $url, $dark, $mobile)
+        ->assertSee('Extra por autorizar')
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->press('No autorizar')
+        ->waitForText('No autorizar el extra')
+        ->assertSee('Abigail Ramos Vargas · lunes')
+        ->fill('#overtime-reason', 'No había pedido de trabajo.')
+        ->press('No autorizar extra')
+        ->waitForText('Extra no autorizado')
+        ->assertSee('Motivo: No había pedido de trabajo.')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('shows whoever only reads where the authorization of a day stands, never a way to decide it', function (): void {
+    $url = personPanel(TenantRole::Viewer);
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => Tenant::query()->sole()->id, 'overtime_requires_authorization' => true]);
+
+    visitPage('attendance/person', $url)
+        ->assertSee('Extra por autorizar')
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->assertDontSee('No autorizar')
+        ->assertNoJavaScriptErrors();
+});
+
+it('says on its day that a correction waits, with the hours asked, from a phone to a computer', function (int $width): void {
+    $page = resizeTo(visitPage('attendance/person', personPanel()), $width, 900)->assertSee('Corrección pendiente');
+
+    $page->click('[aria-label^="Abrir el martes"]')
+        ->assertSee('Corrección pendiente: pide 16:30')
+        ->assertNoJavaScriptErrors()
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([375, 1350]);
+
 it('keeps each day\'s start and end on one line beside the menu of a tablet, without squeezing them into a column', function (): void {
     $page = resizeTo(visitPage('attendance/person', personPanel()), 768, 1024)->assertSee('07:58 – 16:40');
 
@@ -79,7 +140,7 @@ it('keeps each day\'s start and end on one line beside the menu of a tablet, wit
 
 it('opens the last eight weeks, the person\'s requests and the schedule against what they do', function (): void {
     visitPage('attendance/person', personPanel())
-        ->click('Últimas 8 semanas')
+        ->click('Últimas semanas')
         ->assertSee('Sus días')
         ->assertSee('Falta 1 salida')
         ->click('#person-tab-corrections')
@@ -92,6 +153,14 @@ it('opens the last eight weeks, the person\'s requests and the schedule against 
         ->assertScript(cspViolations(), '[]');
 });
 
+it('fits «Últimas semanas» without a side scroll, each week named in full', function (int $width): void {
+    visit(personPanel())->resize($width, 900)
+        ->click('Últimas semanas')
+        ->assertSee('Cada barra es un día')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-slot="table-container"], [data-slot="table-cell"]\')].filter((box) => box.scrollWidth > box.clientWidth + 1).map((box) => `${box.dataset.slot} ${box.scrollWidth}>${box.clientWidth} ${box.textContent.slice(0, 30)}`).join(" | ")', '')
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with(['320 px' => 320, '375 px' => 375, '768 px' => 768, '1024 px' => 1024, '1350 px' => 1350, '2000 px' => 2000]);
+
 it('names apart, in each of the last eight weeks, the hours worked on a rest day (criterio 2.9)', function (): void {
     $url = personPanel();
     $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
@@ -101,7 +170,7 @@ it('names apart, in each of the last eight weeks, the hours worked on a rest day
     }
 
     visitPage('attendance/person', $url)
-        ->click('Últimas 8 semanas')
+        ->click('Últimas semanas')
         ->assertSee('Sus días')
         ->assertSee('4 h en descanso')
         ->assertNoJavaScriptErrors();
@@ -325,3 +394,20 @@ describe('the badge for the center\'s tablet (criterio 5.5)', function (): void 
             ->assertNoJavaScriptErrors();
     });
 });
+
+it('links RH to the acta of the agreement and of the week\'s answer, each a link a finger reaches on a phone', function (bool $dark): void {
+    $url = personPanel();
+    $ana = App\Modules\Organization\Models\Employee::query()->where('name', 'Abigail Ramos Vargas')->sole();
+    $monday = CarbonImmutable::now('America/Mexico_City')->startOfWeek()->subWeek()->toDateString();
+    $agreement = App\Modules\Signatures\Models\Signature::factory()->create(['tenant_id' => $ana->tenant_id, 'signer_employee_id' => $ana->id, 'kind' => 'attendance.agreement', 'reference' => '1', 'title' => 'Acuerdo de registro de jornada, versión 1', 'verification_code' => 'ACUERDO00001']);
+    resolve(App\Modules\Attendance\Actions\AcceptAgreement::class)->handle($ana->id, null, resolve(App\Modules\Attendance\Support\CurrentAgreement::class)->get()->version, signatureId: $agreement->id);
+    $answer = App\Modules\Signatures\Models\Signature::factory()->create(['tenant_id' => $ana->tenant_id, 'signer_employee_id' => $ana->id, 'kind' => 'attendance.week', 'reference' => $monday, 'title' => "Confirmación de la semana del {$monday}", 'stroke' => null, 'verification_code' => 'SEMANA000001']);
+    App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $ana->tenant_id, 'employee_id' => $ana->id, 'week_start' => $monday, 'status' => App\Modules\Attendance\Enums\WeekStatus::Confirmed, 'confirmed_at' => now(), 'digest' => str_repeat('a', 64), 'signature_id' => $answer->id]);
+
+    visitPage('attendance/person', $url, $dark, mobile: true)
+        ->assertPresent('a[href*="'.$answer->id.'"]')
+        ->click('#person-tab-schedule')
+        ->assertPresent('a[href*="'.$agreement->id.'"]')
+        ->assertScript(smallTouchTargets(), '')
+        ->assertNoJavaScriptErrors();
+})->with(['light' => [false], 'dark' => [true]]);

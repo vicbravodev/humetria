@@ -327,7 +327,7 @@ it('asks over the portal with the sheet the thumb drags, a dialog on a computer'
         ->toContain('<BottomSheet')
         ->not->toContain('side="bottom"');
 })->with([
-    'attendance/correction-sheet.tsx', 'attendance/week-dispute-sheet.tsx', 'attendance/punch-offline-sheet.tsx',
+    'attendance/day-correction-sheet.tsx', 'attendance/week-dispute-sheet.tsx', 'attendance/punch-offline-sheet.tsx',
     'leave/request-sheet.tsx',
 ]);
 

@@ -1,5 +1,6 @@
 import { WhenMounted } from '@inertiajs/react';
 import Logo from '@/components/humetria/logo';
+import FooterOperator from '@/components/landing/footer-operator';
 import FooterTools from '@/components/landing/footer-tools';
 import { WRAP } from '@/components/landing/landing-layout';
 import SocialLinks from '@/components/landing/social-links';
@@ -25,8 +26,12 @@ const linkClass =
  */
 export default function LandingFooter({
     sectionBase = '',
+    legalName = null,
+    legalAddress = null,
 }: {
     sectionBase?: string;
+    legalName?: string | null;
+    legalAddress?: string | null;
 }) {
     return (
         <footer className="border-t pt-10 pb-8">
@@ -91,6 +96,7 @@ export default function LandingFooter({
                         <ThemeSwitch />
                     </WhenMounted>
                 </div>
+                <FooterOperator name={legalName} address={legalAddress} />
                 <div className="grid gap-1.5 text-sm text-muted-foreground md:col-span-2 md:flex md:flex-wrap md:justify-between md:gap-4 md:border-t md:pt-5">
                     <p>Hecho en México · {currentYear()} Humetría</p>
                     <p>

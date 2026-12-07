@@ -50,6 +50,11 @@ Disposiciones, Segunda.)*
   personas se evalúan, se informan y se canalizan como las demás, y sus medidas preventivas se exigen igual. Si el centro
   deja de declararse industrial, la excepción se borra y el puesto toma su resultado de la Figura 1.
 - Un centro sin personas de pie queda registrado como «sin puestos en bipedestación», con fecha. No se le exige más.
+- **Cómo se firma la constancia de que no aplica** (diseño «Firma por documento», §7). **Nuestro:** la declaración surte
+  efecto al guardarse, como antes; firmar su constancia es un paso aparte que solo hace quien declaró, en el panel, con
+  trazo y su llave de acceso (nunca en la tableta). Se le pide mientras el centro sigue sin personas de pie, no se registró
+  un puesto desde entonces y no está firmada. Declarar de nuevo deja la constancia sin firma. Firmada, la constancia
+  impresa lleva el nivel, la fecha y el folio de su acta en lugar de la línea para firmar a mano.
 
 **C-04. Fechas.** *(Fuente: Decreto, transitorios; Disposiciones, transitorio único; DOF 19-12-2024 y 17-07-2025.)*
 
@@ -137,6 +142,12 @@ en la Disposición («por ejemplo»), y ningún asiento se rechaza por no cumpli
 - **Nuestro:** la plataforma reutiliza a la Comisión que ya existe para NOM-037 (mismos integrantes y centros asignados);
   no crea el acta de constitución ni el programa anual de recorridos de la NOM-019: avisa si el centro no tiene
   integrantes asignados.
+- **Cómo se firma la evaluación** (diseño «Firma por documento», §7). **Nuestro:** solo la firma un integrante de la
+  Comisión asignado al centro, en el panel: lee el registro con las siete condicionantes, el total, el nivel y la edición
+  de las tablas del DOF, traza su firma y la confirma con la llave de acceso de su cuenta. Sin llave no queda firmada (la
+  contraseña no basta). La evaluación guarda el id de su acta de firma (folio y QR); si algo del registro cambia entre
+  leerla y confirmar, no se firma. Las evaluaciones firmadas antes de las actas no tienen acta y así se rotulan.
+  `tests/Feature/Seating/AssessmentSignatureTest.php`.
 
 **C-10. Medidas preventivas.** *(Fuente: Disposiciones, Quinta G.)* «Entre otras»: diseñar o adecuar estaciones de
 trabajo para incorporar asientos, alternar tareas, calzado ergonómico, pisos amortiguados y un programa de pausas activas
@@ -153,7 +164,13 @@ es un ejemplo de la Disposición: ni la Disposición ni la LFT fijan número ni 
 **C-11. Informar, señalizar, canalizar.** *(Fuente: Disposiciones, Quinta H, I y J.)*
 
 - Informar a las personas en bipedestación de los riesgos y las medidas. **Nuestro:** acuse por persona con fecha y
-  hora (confirmación en el portal personal, no firma avanzada).
+  hora en el portal personal. **Cómo se firma** (diseño «Firma por documento», §7): la persona lee el resultado de su
+  evaluación vigente (fecha, nivel y medidas), traza su firma y la confirma con su llave, o firma en la tableta del centro
+  con su gafete y su PIN; el acuse guarda el id de su acta (folio y QR). Quien no tiene llave sigue confirmando con un
+  toque, rotulado «Confirmación sin firma» (sin acta); quien tiene llave ya no puede confirmar sin firmar. Solo una
+  evaluación nueva firmada pide otro acuse: cambiar las medidas no lo pide. Los acuses de un toque anteriores a las actas
+  son confirmaciones sin firma. El expediente cuenta evaluaciones y acuses por nivel, sin nombres, y dice que cada acta
+  se verifica por su folio y QR solo cuando hay alguna. `tests/Feature/Seating/RisksSignatureTest.php`.
 - Señalizar las áreas de asientos cuando son distintas al puesto. **Nuestro:** casilla en el inventario y foto opcional.
 - Canalizar a atención médica cuando haya signos o síntomas posiblemente relacionados. **Nuestro:** registro de la
   canalización con fecha y nota; el detalle de salud no se copia al resto de la plataforma (C-18). Cuenta para la

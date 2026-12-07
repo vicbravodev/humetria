@@ -6,18 +6,22 @@ import type { DossierLink, SeatingDossierDocument } from '@/types';
 type Levels = { low: number; medium: number; high: number };
 
 /**
- * What the dossier adds to the requirements: how many assessed people fall in each risk level (no names), the documents with
- * their incisos, what stays inside the application as links, and the note on the fine.
+ * What the dossier adds to the requirements: how many assessed people fall in each risk level and how their assessments and
+ * acknowledgments were signed (no names), the documents with their incisos, what stays inside the application as links, and
+ * the note on the fine.
  */
 export default function DossierExtras({
     workCenterId,
     levels,
+    signatures,
     documents,
     links,
     fineNote,
 }: {
     workCenterId: string;
     levels: Levels;
+    /** How they were signed, by level, in sentences; null while nothing was signed. */
+    signatures: string | null;
     documents: SeatingDossierDocument[];
     links: DossierLink[];
     fineNote: string;
@@ -34,6 +38,7 @@ export default function DossierExtras({
                     Bajo {levels.low} · Medio {levels.medium} · Alto{' '}
                     {levels.high}
                 </p>
+                {signatures !== null && <p className="text-sm">{signatures}</p>}
             </section>
             {documents.length > 0 && (
                 <section className="flex break-inside-avoid flex-col gap-2 border-t pt-5">

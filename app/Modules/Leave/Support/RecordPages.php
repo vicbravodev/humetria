@@ -16,12 +16,15 @@ use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Contracts\Seniority;
 use App\Modules\Organization\Data\RosterEntry;
+use App\Modules\Signatures\Contracts\SignatureRecords;
+use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * The record of one person for RH: their periods with their windows, the ledger of every movement of their days, their
- * requests with who answered, their annual statements with the acknowledgment and, if they left, what they are owed in
+ * requests with who answered, their annual statements with the acknowledgment (how: the level and folio of its acta, or
+ * without a signature) and, if they left, what they are owed in
  * days. Days and dates only, never an amount. Whoever may only view reads no notes and not which leave it was (criterio
  * C-22).
  *
@@ -34,10 +37,10 @@ final readonly class RecordPages
 {
     public const int PER_PAGE = 10;
 
-    public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies, private StartDateCorrection $correction) {}
+    public function __construct(private Roster $roster, private Seniority $seniority, private PolicyResolver $policies, private StartDateCorrection $correction, private SignatureRecords $records, private Companies $companies) {}
 
     /**
-     * @return array{person: array{id: string, name: string, active: bool, jobTitle: string, area: string, policy: string, startedOn: string|null}, canManage: bool, balance: array{available: int, advanced: int, waiting: int}, types: list<array{id: string, name: string}>, periods: list<Period>, entries: LengthAwarePaginator<int, Entry>, requests: LengthAwarePaginator<int, Request>, statements: list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null}>, termination: Termination|null, startDateReview: array{id: string, startOn: string, previousOn: string|null, periods: list<array{anniversaryOn: string, fromYears: int, toYears: int, fromDays: int, toDays: int}>, unplaced: list<string>, canConfirm: bool}|null}
+     * @return array{person: array{id: string, name: string, active: bool, jobTitle: string, area: string, policy: string, startedOn: string|null}, canManage: bool, balance: array{available: int, advanced: int, waiting: int}, types: list<array{id: string, name: string}>, periods: list<Period>, entries: LengthAwarePaginator<int, Entry>, requests: LengthAwarePaginator<int, Request>, statements: list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null, ackLabel: string|null, actaUrl: string|null}>, termination: Termination|null, firstPeriod: array{on: string, owedBefore: string|null}|null, startDateReview: array{id: string, startOn: string, previousOn: string|null, periods: list<array{anniversaryOn: string, fromYears: int, toYears: int, fromDays: int, toDays: int}>, unplaced: list<string>, canConfirm: bool}|null}
      */
     public function show(RosterEntry $person, bool $canManage): array
     {
@@ -63,9 +66,33 @@ final readonly class RecordPages
             'periods' => self::periods($balances),
             'entries' => $this->entries($person->id, $years, $canManage),
             'requests' => $this->requests($person->id, $canManage),
-            'statements' => self::statements($person->id, $years),
+            'statements' => $this->statements($person->id, $years),
             'termination' => self::termination($person->id, $canManage),
+            'firstPeriod' => $balances === [] && $person->active && $start !== null ? self::firstPeriod($start) : null,
             'startDateReview' => $this->correction->review($person->id, $start, $canManage),
+        ];
+    }
+
+    /**
+     * For someone with no period yet: the day of their first one, with its statement, and, when they already had anniversaries
+     * before the company started, that day: what was owed then is only loaded as an opening balance (criterio C-21).
+     *
+     * Null while an anniversary since then is due and not yet granted (the nightly run does): no later date is promised.
+     *
+     * @return array{on: string, owedBefore: string|null}|null
+     */
+    private static function firstPeriod(CarbonImmutable $start): ?array
+    {
+        $since = LeaveSetting::query()->first()?->tracking_since;
+        $today = PeriodWindow::today();
+
+        if ($since !== null && PeriodWindow::anniversaries($start, $since, $today) !== []) {
+            return null;
+        }
+
+        return [
+            'on' => PeriodWindow::nextAnniversary($start, $today)->toDateString(),
+            'owedBefore' => $since !== null && $start->addYearNoOverflow()->toDateString() < $since->toDateString() ? $since->toDateString() : null,
         ];
     }
 
@@ -142,17 +169,32 @@ final readonly class RecordPages
     }
 
     /**
+     * Each statement with how it was received: the level and folio of its acta, with the link to print it, or «Confirmación
+     * sin firma». Every acta is read at once.
+     *
      * @param  array<string, int>  $years
-     * @return list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null}>
+     * @return list<array{id: string, year: int, issuedOn: string, acknowledgedOn: string|null, ackLabel: string|null, actaUrl: string|null}>
      */
-    private static function statements(string $employeeId, array $years): array
+    private function statements(string $employeeId, array $years): array
     {
-        return array_values(LeaveStatement::query()->where('employee_id', $employeeId)->orderByDesc('issued_at')->orderByDesc('id')->get()->map(fn (LeaveStatement $statement): array => [
-            'id' => $statement->id,
-            'year' => $years[$statement->leave_entitlement_id] ?? 0,
-            'issuedOn' => self::day($statement->issued_at),
-            'acknowledgedOn' => $statement->acknowledged_at === null ? null : self::day($statement->acknowledged_at),
-        ])->all());
+        $statements = LeaveStatement::query()->where('employee_id', $employeeId)->orderByDesc('issued_at')->orderByDesc('id')->get();
+        $ids = array_values(array_filter($statements->map(fn (LeaveStatement $statement): ?string => $statement->signature_id)->all()));
+        $actas = $ids === [] ? [] : $this->records->summaries($ids);
+        // The company is only read when there is an acta to link.
+        $slug = $actas === [] ? '' : $this->companies->current()->slug;
+
+        return array_values($statements->map(function (LeaveStatement $statement) use ($years, $actas, $slug): array {
+            $acta = $actas[$statement->signature_id ?? ''] ?? null;
+
+            return [
+                'id' => $statement->id,
+                'year' => $years[$statement->leave_entitlement_id] ?? 0,
+                'issuedOn' => self::day($statement->issued_at),
+                'acknowledgedOn' => $statement->acknowledged_at === null ? null : self::day($statement->acknowledged_at),
+                'ackLabel' => $statement->acknowledged_at === null ? null : ($acta === null ? 'Confirmación sin firma' : "{$acta->levelLabel} · folio {$acta->folio}"),
+                'actaUrl' => $acta === null ? null : route('tenant.signatures.print', [$slug, $acta->id]),
+            ];
+        })->all());
     }
 
     /**

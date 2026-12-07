@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Modules\Campaigns\Models\Participant;
 use App\Modules\Seating\Models\PositionAssignment;
+use App\Modules\Seating\Models\RiskAcknowledgment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
 use App\Modules\Telework\Models\CommitteeAssignment;
@@ -16,6 +17,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Tests\Support\PanelSigning;
 
 const HEALTH_SECRETS = ['NOTA-SALUD-SECRETA', 'OTROS-ASPECTOS-SECRETOS', 'NOTA-CANALIZACION-SECRETA', 'DESCRIPCION-REPORTE-SECRETA'];
 
@@ -54,8 +56,12 @@ function runHealthFlows(object $test): void
         'other_aspects' => 'OTROS-ASPECTOS-SECRETOS', 'verified_on' => '2026-02-27', 'person_provided_health_data' => true,
     ]);
     $test->actingAs($test->cora)->post(route('tenant.seating.assessments.sign', [$test->tenant, $draft->id]))->assertSessionHasNoErrors();
+    // The button leads to the acta: the Comisión signs it with a stroke and its account's passkey (spec «Firma por documento» §7).
+    PanelSigning::sign($test->cora, 'acme', 'seating.assessment', $draft->id)->assertOk();
+    expect($draft->refresh()->signature_id)->not->toBeNull();
     $test->actingAs($test->hr)->post(route('tenant.seating.referrals.store', [$test->tenant, $draft->id]), ['referred' => true, 'referred_on' => '2026-03-01', 'note' => 'NOTA-CANALIZACION-SECRETA'])->assertSessionHasNoErrors();
     $test->post(route('portal.seating.acknowledgments.store', $test->slug))->assertSessionHasNoErrors();
+    expect(RiskAcknowledgment::query()->where('assessment_id', $draft->id)->exists())->toBeTrue();
     $test->post(route('portal.seating.reports.store', $test->slug), ['description' => 'DESCRIPCION-REPORTE-SECRETA'])->assertSessionHasNoErrors();
     $test->actingAs($test->hr)->post(route('tenant.seating.survey.launch', [$test->tenant, $test->center->id]), ['closes_on' => '2026-03-12'])->assertSessionHasNoErrors();
     $participant = Participant::query()->where('employee_id', $test->ana->id)->sole();

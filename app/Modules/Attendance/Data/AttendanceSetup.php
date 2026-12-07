@@ -6,7 +6,7 @@ namespace App\Modules\Attendance\Data;
 
 /**
  * `policyReviewed` says RH saved the company's policy («Puesta en marcha»); `unscheduled` counts the active people of the
- * centers in use without a schedule; `pendingCorrections` the requests to correct a mark that wait for RH; `disputedWeeks`
+ * centers in use without a schedule; `pendingCorrections` the days (a person and a day) with corrections that wait for RH; `disputedWeeks`
  * the weeks people disputed that wait for RH to resolve them, of any week; `offlineNeedsReview` the marks made without a
  * connection that nobody reviewed and have flags or arrived over a week ago (a count, never whose); `centersWithoutZones`
  * the centers in use, not in the field, with no zone to mark in; and, of the week that last ended, `unconfirmedWeeks` the
@@ -15,10 +15,13 @@ namespace App\Modules\Attendance\Data;
  * passed with no start, `lateToday` who started past them, `openYesterday` yesterday's days left with no end (TodayAtWork).
  * Of this week: `nearOvertimeCap` the people from 80 % of the year's weekly cap of overtime, `overOvertimeCap` those over
  * it (criterio 2.3). Of the last 4 weeks: `driftedSchedules` the people whose average day is more than 30 min away from
- * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules out of zone or of
- * the QR apply (criterio 4.1: the company lets them, not in the field). `peopleInMoreCenters` the active people who may also
+ * their schedule («Desfasados», ScheduleDrift). `centersWithOwnRules` the centers in use whose own rules apply, of zone or
+ * QR or of tolerance or overtime (criterio 4.1: the company lets them; in the field only those of tolerance and overtime). `peopleInMoreCenters` the active people who may also
  * mark in another center besides their own (criterio 4.2). `peopleWithBadge` the active people with a badge in use for the
- * center's tablet, and `tabletMarksThisWeek` the marks made there this week (criterios 4.2 and 5.5). Built with named arguments.
+ * center's tablet, and `tabletMarksThisWeek` the marks made there this week (criterios 4.2 and 5.5). `overInternalCap` the
+ * people whose overtime this week went past the internal cap of their base center (criterio 2.3: it only warns, never
+ * whom). `overtimeToAuthorize` the days with overtime that wait for RH's decision, of whoever's base center asks it
+ * (criterio 2.10). Built with named arguments.
  */
 final readonly class AttendanceSetup
 {
@@ -41,5 +44,7 @@ final readonly class AttendanceSetup
         public int $peopleInMoreCenters = 0,
         public int $peopleWithBadge = 0,
         public int $tabletMarksThisWeek = 0,
+        public int $overInternalCap = 0,
+        public int $overtimeToAuthorize = 0,
     ) {}
 }

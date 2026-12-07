@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $has_teleworkers
  * @property int $declared_by
  * @property CarbonImmutable $declared_on
+ * @property string|null $certificate_signature_id the acta of its certificate, signed by whoever declared it; null while unsigned
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

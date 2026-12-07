@@ -3,7 +3,7 @@ import { keepAnswer } from '@/hooks/use-offline-store';
 import { getKey } from '@/hooks/use-punch';
 import { xsrfToken } from '@/lib/assistant/xsrf';
 import { correctionBody, correctionReason } from '@/lib/attendance/correction';
-import type { CorrectionDraft } from '@/lib/attendance/correction';
+import type { DayDraft } from '@/lib/attendance/correction';
 import type { PunchFeedback } from '@/lib/attendance/punch-state';
 import { sendWeek } from '@/lib/attendance/week';
 import { weekMessage } from '@/lib/attendance/week-messages';
@@ -22,7 +22,7 @@ export function usePunchCorrection({
     const [working, setWorking] = useState(false);
     const [feedback, setFeedback] = useState<PunchFeedback | null>(null);
 
-    const ask = async (draft: CorrectionDraft): Promise<boolean> => {
+    const ask = async (draft: DayDraft): Promise<boolean> => {
         if (!('PublicKeyCredential' in window)) {
             setFeedback({ kind: 'error', text: weekMessage('unsupported') });
 

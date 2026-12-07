@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Telework\Actions;
 
+use App\Modules\Telework\Enums\TeleworkerStatus;
+use App\Modules\Telework\Models\Teleworker;
 use App\Modules\Telework\Models\VisitAuthorization;
 use App\Modules\Telework\Models\Workplace;
 use App\Modules\Telework\Support\OpenedPortal;
@@ -15,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * The person authorizes the visit from their portal: the time and the address they confirmed from are kept as evidence
  * (like an acknowledgement, designer decision 6). The address can be unknown (null); it is never logged. A cancelled request is gone for the person.
+ * Signed with a stroke and their key (spec «Firma por documento» §7), the acta goes with it and no address is kept.
  */
 final readonly class ConfirmVisitAuthorization
 {
@@ -24,9 +27,25 @@ final readonly class ConfirmVisitAuthorization
      */
     public function handle(OpenedPortal $portal, string $authorizationId, ?string $ip): void
     {
-        $teleworkerId = $portal->teleworkerId ?? throw new ModelNotFoundException;
+        $this->confirm($portal->teleworkerId ?? throw new ModelNotFoundException, $authorizationId, $ip, null);
+    }
 
-        DB::transaction(function () use ($teleworkerId, $authorizationId, $ip): void {
+    /**
+     * The same, for the person by their employee id while they telework, with the acta of their signature.
+     *
+     * @throws ModelNotFoundException when the person does not telework, or as `handle()`.
+     * @throws ValidationException as `handle()`.
+     */
+    public function byEmployee(string $employeeId, string $authorizationId, ?string $ip, ?string $signatureId = null): void
+    {
+        $teleworker = Teleworker::query()->where('employee_id', $employeeId)->where('status', '!=', TeleworkerStatus::Ended)->firstOrFail(['id']);
+
+        $this->confirm($teleworker->id, $authorizationId, $ip, $signatureId);
+    }
+
+    private function confirm(string $teleworkerId, string $authorizationId, ?string $ip, ?string $signatureId): void
+    {
+        DB::transaction(function () use ($teleworkerId, $authorizationId, $ip, $signatureId): void {
             $authorization = VisitAuthorization::query()
                 ->whereNull('cancelled_at')
                 ->whereIn('workplace_id', Workplace::query()->where('teleworker_id', $teleworkerId)->whereNull('retired_at')->select('id'))
@@ -37,9 +56,10 @@ final readonly class ConfirmVisitAuthorization
                 throw ValidationException::withMessages(['visit' => 'Esta visita ya está autorizada.']);
             }
 
-            $authorization->update(['confirmed_at' => now(), 'confirmed_ip' => $ip]);
+            $authorization->forceFill(['confirmed_at' => now(), 'confirmed_ip' => $ip, 'signature_id' => $signatureId])->save();
 
-            Log::info('telework.visit_authorization_confirmed', ['visit_authorization_id' => $authorization->id, 'workplace_id' => $authorization->workplace_id]);
+            Log::info('telework.visit_authorization_confirmed', ['visit_authorization_id' => $authorization->id, 'workplace_id' => $authorization->workplace_id]
+                + ($signatureId === null ? [] : ['signature_id' => $signatureId]));
         });
     }
 }

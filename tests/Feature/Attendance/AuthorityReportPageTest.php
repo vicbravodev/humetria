@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\CenterMode;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Http\Controllers\ReportController;
+use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\ReportPages;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -19,6 +23,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Testing\AssertableInertia;
@@ -26,8 +31,8 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(ReportController::class, ReportPages::class);
 
-/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), who accepted the agreement with a badge and a PIN once for each pass (criterio 6.1), and the zone of the center, read once; one more: how each mark of the page's days was taken; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01). */
-const REPORT_PAGE_QUERIES = 43;
+/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), who accepted the agreement with a badge and a PIN once for each pass (criterio 6.1), and the zone of the center, read once; one more: how each mark of the page's days was taken; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01); and, with a day of overtime to decide, the company's policy once for each pass, to know whether a base center asks to authorize it (criterio 2.10). */
+const REPORT_PAGE_QUERIES = 45;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.
@@ -173,6 +178,35 @@ describe('the page', function (): void {
             ->where('people.data.0.days.0.flags', ['Trabajó en domingo (prima dominical, art. 71)']));
     });
 
+    it('never carries the company\'s internal cap of overtime: it is not the law\'s (criterio 2.3)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'internal_overtime_cap_hours' => 1]);
+        // Tuesday from 8 to 19: 3 h of overtime, past the cap.
+        pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 19:00');
+        $this->actingAs($this->hr);
+
+        $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('people.data.0.name', 'Ana López'));
+
+        expect($response->getContent())->not->toContain('InternalCap')->not->toContain('tope interno')->not->toContain('Pasó tu tope');
+    });
+
+    it('says where each day\'s overtime stands, only informing: no warning, no filter, the same figures and never the reason (criterio 2.10)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 17:00');
+        pageDay($this->ana, '2027-01-27 08:00', '2027-01-27 16:00');
+        OvertimeDecisionFactory::new()->notAuthorized()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2027-01-26', 'minutes' => 60, 'reason' => 'Motivo reservado de RH']);
+        $this->actingAs($this->hr);
+        $period = ['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31'];
+
+        $response = $this->get(authorityReportUrl($period))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.days.0.overtimeApproval', 'not_authorized')->where('people.data.0.days.0.flags', [])
+            ->where('people.data.0.days.1.overtimeApproval', null)
+            ->where('summary.flaggedPeople', 0)->where('summary.overtimeMinutes', 60)->where('summary.ordinaryMinutes', 960));
+
+        expect($response->getContent())->not->toContain('Motivo reservado');
+        $this->get(authorityReportUrl([...$period, 'show' => 'flagged']))->assertInertia(fn (AssertableInertia $page) => $page->where('people.total', 0));
+    });
+
     it('says on each day that the person accepted the agreement with a badge and a PIN, only informing, never the badge (criterio 6.1)', function (): void {
         $badge = agreementAcceptedWithBadge($this->ana->id);
         pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 16:00');
@@ -265,7 +299,7 @@ describe('the page', function (): void {
                     ['id' => $first->id, 'type' => 'start', 'date' => '2027-01-26', 'time' => '08:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
                     ['id' => AttendanceMark::query()->where('employee_id', $this->ana->id)->where('type', MarkType::End)->orderBy('marked_at')->value('id'), 'type' => 'end', 'date' => '2027-01-26', 'time' => '18:00', 'kind' => 'online', 'qr' => 'read', 'location' => 'out_of_zone'],
                 ],
-                'reviews' => [],
+                'reviews' => [], 'overtimeApproval' => null,
             ])
             // The marks in force: the correction, not the mark it replaced.
             ->where('people.data.0.days.1.marks.0.time', '08:00')
@@ -421,6 +455,21 @@ describe('the page', function (): void {
         $this->actingAs($this->hr);
 
         $this->expectsDatabaseQueryCount(REPORT_PAGE_QUERIES);
+        $this->get(authorityReportUrl(['center' => $this->plant->id]))->assertOk();
+    })->with(['3 people' => [2], '40 people' => [39]]);
+
+    it('reads the rules of the people\'s base centers in a fixed number of queries, however many people (criterio 4.1)', function (int $more): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'centers_may_override' => true]);
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 20]);
+        foreach ([$this->ana, ...EmployeeFactory::new()->count($more)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id])] as $person) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $person->id, 'starts_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => null, 7 => null]]);
+            pageDay($person, '2027-01-26 08:15', '2027-01-26 17:00');
+        }
+        $this->actingAs($this->hr);
+
+        // With start times each pass reads the policy and the centers' rows, which also say who is asked to authorize their
+        // overtime: the centers' rows are one query more for each of the two passes.
+        $this->expectsDatabaseQueryCount(REPORT_PAGE_QUERIES + 2);
         $this->get(authorityReportUrl(['center' => $this->plant->id]))->assertOk();
     })->with(['3 people' => [2], '40 people' => [39]]);
 });

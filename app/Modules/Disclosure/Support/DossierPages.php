@@ -6,6 +6,7 @@ namespace App\Modules\Disclosure\Support;
 
 use App\Actions\RecordAudit;
 use App\Models\AuditEntry;
+use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Disclosure\Enums\DocumentKind;
 use App\Modules\Disclosure\Enums\RequirementState;
 use App\Modules\Disclosure\Models\DisseminationRecord;
@@ -35,6 +36,7 @@ final readonly class DossierPages
         private Board $board,
         private Requirements $requirements,
         private PolicyStanding $standing,
+        private DeliveryStanding $delivery,
         private ProgramMeasureFeed $program,
         private ComplaintChannelFeed $channel,
         private Companies $companies,
@@ -88,6 +90,7 @@ final readonly class DossierPages
             'requirements' => array_values(array_map(fn (Requirement $requirement): array => $requirement->toArray(), array_filter($this->requirements->for($facts), fn (Requirement $requirement): bool => ! $readyOnly || $requirement->state === RequirementState::Met))),
             'policy' => $facts->policy === null ? null : ['version' => $facts->policy->version, 'publishedOn' => Days::moment($facts->policy->publishedAt), 'covers' => $facts->policy->covers],
             'acknowledgments' => $facts->acknowledgments,
+            'levels' => self::levels($this->delivery->levels($facts->policy === null ? [] : [$center->id => $facts->policy])[$center->id] ?? []),
             'records' => array_values(DisseminationRecord::query()->where('work_center_id', $center->id)->orderByDesc('done_on')->orderByDesc('id')->when($latest, fn (Builder $query, int $limit) => $query->limit($limit))->get()->map(fn (DisseminationRecord $record): array => [
                 'mediumLabel' => $record->medium->label(),
                 'items' => $record->covered_items,
@@ -99,6 +102,33 @@ final readonly class DossierPages
             'results' => $this->results($facts),
             'note' => self::NOTE,
         ];
+    }
+
+    /**
+     * The confirmations by how they were given, in a sentence («Firmado con su llave: 2 · Confirmación sin firma: 1.»), and how
+     * an acta is verified only when there is one; null while nobody confirmed.
+     *
+     * @param  array<string, int>  $counts
+     */
+    public static function levels(array $counts): ?string
+    {
+        if ($counts === []) {
+            return null;
+        }
+
+        $line = implode(' · ', array_map(fn (string $label, int $count): string => "{$label}: {$count}", array_keys($counts), $counts)).'.';
+
+        return self::hasActas($counts) ? $line.' '.DisclosureStanding::ACTAS_NOTE : $line;
+    }
+
+    /**
+     * Whether any of those counts is of a signed acta: any label but a confirmation without one.
+     *
+     * @param  array<string, int>  $counts
+     */
+    private static function hasActas(array $counts): bool
+    {
+        return array_diff_key($counts, [DisclosureStanding::UNSIGNED => 0, DisclosureStanding::PAPER => 0]) !== [];
     }
 
     /**

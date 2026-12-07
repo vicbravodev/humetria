@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Support;
 
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Data\BoundSignature;
 use App\Modules\WorkerAccess\Data\CredentialData;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use App\Modules\WorkerAccess\Enums\KeyKind;
@@ -125,6 +126,52 @@ final readonly class WebAuthnCeremony
      */
     public function verifyAssertion(string $context, array $response): SignedBy
     {
+        $device = $this->signed("assert:{$context}", $response);
+
+        return new SignedBy($device->id, $device->employee_id);
+    }
+
+    /**
+     * The options for `navigator.credentials.get()` around `$challenge`, a challenge the caller built (the fingerprint of
+     * what is signed), remembered as `assertionOptions` does under its own context.
+     *
+     * @param  string  $challenge  the 32 raw bytes of the challenge
+     * @return array<mixed>
+     */
+    public function boundOptions(string $context, string $challenge): array
+    {
+        $this->remember("bound:{$context}", $challenge);
+
+        return $this->toBrowser($this->requestOptions($challenge));
+    }
+
+    /**
+     * The key that signed exactly `$challenge`, given in `$context` by `boundOptions`, verified as `verifyAssertion` does, with
+     * what it takes to verify the signature again later.
+     *
+     * @param  string  $challenge  the 32 raw bytes given to `boundOptions`
+     * @param  array<mixed>  $response  the browser's PublicKeyCredential as JSON
+     *
+     * @throws InvalidCredential for any answer that does not verify
+     */
+    public function verifyBound(string $context, string $challenge, array $response): BoundSignature
+    {
+        $device = $this->signed("bound:{$context}", $response, $challenge);
+
+        // The person's id is the key's user handle (see `creationOptions`).
+        return new BoundSignature($device->credential_id, $device->employee_id, $device->public_key, $device->employee_id);
+    }
+
+    /**
+     * The device that signed a challenge given in `$context` (and, when `$expected` is given, exactly that one), after the
+     * challenge is consumed and the signature verified; the device's counter and last use move on.
+     *
+     * @param  array<mixed>  $response
+     *
+     * @throws InvalidCredential for any answer that does not verify
+     */
+    private function signed(string $context, array $response, ?string $expected = null): WorkerCredential
+    {
         $credential = $this->credential($response);
         $assertion = $credential->response;
 
@@ -133,9 +180,14 @@ final readonly class WebAuthnCeremony
         }
 
         $challenge = $assertion->clientDataJSON->challenge;
-        $this->consume("assert:{$context}", $challenge);
 
-        return DB::transaction(function () use ($credential, $assertion, $challenge): SignedBy {
+        if ($expected !== null && ! hash_equals($expected, $challenge)) {
+            throw new InvalidCredential;
+        }
+
+        $this->consume($context, $challenge);
+
+        return DB::transaction(function () use ($credential, $assertion, $challenge): WorkerCredential {
             // Locked: two signatures of the same key at once are checked one after the other against the counter.
             $device = WorkerCredential::query()->where('kind', KeyKind::Passkey)->where('credential_id', self::encode($credential->rawId))->whereNull('revoked_at')->lockForUpdate()->first();
             $person = $device === null ? null : $this->people->find($device->employee_id);
@@ -149,7 +201,7 @@ final readonly class WebAuthnCeremony
 
             $device->update(['sign_count' => $record->counter, 'backup_state' => $record->backupStatus === true, 'last_used_at' => CarbonImmutable::now()]);
 
-            return new SignedBy($device->id, $device->employee_id);
+            return $device;
         });
     }
 

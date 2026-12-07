@@ -49,12 +49,11 @@ final readonly class CorrectionRequestController
         $person = $this->roster->find($signed->employeeId) ?? abort(404);
         AttachOfflineTickets::signedBy($person->id);
         $timezone = $this->timezones->forCenter($person->workCenterId);
-        // The time asked is the hour the form showed: the zone where the mark was taken, or the center's for a mark added.
-        $markZone = $request->markId() === null ? null : EffectiveMarks::of($person->id)->whereKey($request->markId())->value('timezone');
-        $proposedAt = $request->proposedAt(is_string($markZone) ? $markZone : $timezone);
+        $ids = $request->markIds();
+        $changes = $request->changes($ids === [] ? [] : EffectiveMarks::of($person->id)->whereKey($ids)->pluck('timezone', 'id')->all(), $timezone);
 
         try {
-            $ask->handle($person->id, $request->markId(), $request->type(), $proposedAt, $request->reason(), $signed->credentialId);
+            $ask->handle($person->id, $changes, $request->reason(), $signed->credentialId);
         } catch (CorrectionRejected $rejected) {
             abort_if($rejected->reason === 'mark_not_found', 404);
 
@@ -62,7 +61,7 @@ final readonly class CorrectionRequestController
         }
 
         $start = $request->start();
-        $week = $start === null ? WeekPeriod::containing($proposedAt, $timezone) : WeekPeriod::ofDate($start, $timezone);
+        $week = $start === null ? WeekPeriod::containing($changes[0]->at, $timezone) : WeekPeriod::ofDate($start, $timezone);
 
         return response()->json(PersonWeek::of($person->id, $person->name, $week, $tenant))->header('Cache-Control', 'no-store, private');
     }

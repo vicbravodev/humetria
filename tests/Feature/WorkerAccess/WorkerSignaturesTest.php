@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Data\BoundSignature;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\CeremonySignatures;
@@ -143,5 +144,84 @@ describe('verifyChallenge', function (): void {
         $signed = $this->signatures->verify('s', $this->phone->get($this->signatures->options('s'), $this->ana->id));
 
         expect($signed)->revokedAt->toBeNull();
+    });
+});
+
+describe('bound challenge', function (): void {
+    beforeEach(function (): void {
+        $this->challenge = hash('sha256', 'humetria-signature-v1|a document', true);
+        $this->answer = fn (string $context = 'sign-1', ?string $challenge = null): array => $this->phone->get($this->signatures->boundOptions($context, $challenge ?? $this->challenge), $this->ana->id);
+    });
+
+    it('signs the challenge the caller built and returns the key\'s public key', function (): void {
+        $options = $this->signatures->boundOptions('sign-1', $this->challenge);
+
+        expect($options['challenge'])->toBe(Base64UrlSafe::encodeUnpadded($this->challenge))
+            ->and($options)->toHaveKeys(['rpId', 'userVerification']);
+
+        $signed = $this->signatures->verifyBound('sign-1', $this->challenge, $this->phone->get($options, $this->ana->id));
+
+        expect($signed)->toBeInstanceOf(BoundSignature::class)
+            ->credentialId->toBe($this->credential->credential_id)
+            ->employeeId->toBe($this->ana->id)
+            ->publicKey->toBe($this->credential->public_key)
+            ->userHandle->toBe($this->ana->id)
+            ->and($this->credential->fresh()?->last_used_at)->not->toBeNull();
+    });
+
+    it('refuses an answer to another challenge in the same context', function (): void {
+        $other = hash('sha256', 'another document', true);
+        $this->signatures->boundOptions('sign-1', $other);
+        $answer = ($this->answer)();
+
+        expect($this->signatures->verifyBound('sign-1', $other, $answer))->toBeNull()
+            ->and($this->signatures->verifyBound('sign-1', $this->challenge, $answer))->not->toBeNull();
+    });
+
+    it('refuses the same answer twice', function (): void {
+        $answer = ($this->answer)();
+
+        expect($this->signatures->verifyBound('sign-1', $this->challenge, $answer))->not->toBeNull()
+            ->and($this->signatures->verifyBound('sign-1', $this->challenge, $answer))->toBeNull();
+    });
+
+    it('refuses after 60 seconds', function (): void {
+        $answer = ($this->answer)();
+        $this->travel(61)->seconds();
+
+        expect($this->signatures->verifyBound('sign-1', $this->challenge, $answer))->toBeNull();
+    });
+
+    it('refuses a revoked key', function (): void {
+        $this->credential->update(['revoked_at' => now()]);
+
+        expect($this->signatures->verifyBound('sign-1', $this->challenge, ($this->answer)()))->toBeNull();
+    });
+
+    it('refuses a person who left', function (): void {
+        DB::table('employees')->where('id', $this->ana->id)->update(['deactivated_at' => now()]);
+
+        expect($this->signatures->verifyBound('sign-1', $this->challenge, ($this->answer)()))->toBeNull();
+    });
+
+    it('refuses a challenge given in another context', function (): void {
+        expect($this->signatures->verifyBound('another', $this->challenge, ($this->answer)('sign-1')))->toBeNull();
+    });
+
+    it('refuses a challenge given by the online options of the same context', function (): void {
+        $options = $this->signatures->options('sign-1');
+        $online = Base64UrlSafe::decodeNoPadding(is_string($options['challenge']) ? $options['challenge'] : '');
+
+        expect($this->signatures->verifyBound('sign-1', $online, $this->phone->get($options, $this->ana->id)))->toBeNull();
+    });
+
+    it('answers null, never an exception, for garbage', function (): void {
+        $broken = ['id' => 'AQ', 'rawId' => 'AQ', 'type' => 'public-key', 'response' => ['clientDataJSON' => 'e30', 'authenticatorData' => 'AA', 'signature' => 'AA']];
+        $this->signatures->boundOptions('sign-1', $this->challenge);
+        $tampered = $this->phone->get(['challenge' => Base64UrlSafe::encodeUnpadded($this->challenge)], $this->ana->id, tamper: true);
+
+        expect($this->signatures->verifyBound('sign-1', $this->challenge, []))->toBeNull()
+            ->and($this->signatures->verifyBound('sign-1', $this->challenge, $broken))->toBeNull()
+            ->and($this->signatures->verifyBound('sign-1', $this->challenge, $tampered))->toBeNull();
     });
 });

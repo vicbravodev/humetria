@@ -9,6 +9,8 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\ReportController;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PrintableReport;
@@ -18,6 +20,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 
 mutates(ReportController::class, PrintableReport::class);
@@ -268,4 +271,21 @@ it('gives a person away the whole period their own sheet with a dash in each fig
         ->assertDontSee('<b>0 días</b>', false)
         ->assertDontSee('0 %')
         ->assertDontSee('0 de 0');
+});
+
+it('says on each day with overtime where its authorization stands, day by day and never above the table nor with the reason (criterio 2.10)', function (): void {
+    AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    foreach (['2027-01-26', '2027-01-27', '2027-01-28'] as $date) {
+        foreach ([[MarkType::Start, "{$date} 08:00"], [MarkType::End, "{$date} 17:00"]] as [$type, $local]) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc()]);
+        }
+    }
+    OvertimeDecisionFactory::new()->notAuthorized()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2027-01-26', 'minutes' => 60, 'reason' => 'Motivo reservado de RH']);
+
+    $html = $this->actingAs($this->hr)->get(printUrl($this))->assertOk()->assertDontSee('Motivo reservado')->getContent();
+
+    expect(substr_count((string) $html, '<li>Extra por autorizar</li>'))->toBe(3)
+        ->and(substr_count((string) $html, '<li>Extra no autorizado</li>'))->toBe(1)
+        ->and((string) $html)->not->toContain('Extra por autorizar:');
 });

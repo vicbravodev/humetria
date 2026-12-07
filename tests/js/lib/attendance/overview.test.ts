@@ -3,9 +3,13 @@ import {
     absentNote,
     flagLabel,
     hoursSplit,
+    rowHours,
+    scheduleSearch,
     hoursText,
+    internalCapNote,
     overviewQuery,
     overviewRibbon,
+    quietWeek,
     weekBadge,
     weekLinkLabel,
     weekNotes,
@@ -60,6 +64,13 @@ describe('hoursText', () => {
 });
 
 describe('weekBadge', () => {
+    it('says Sin marcas of an ended week with none: there is nothing to confirm', () => {
+        expect(weekBadge('no_marks', true)).toEqual({
+            label: 'Sin marcas',
+            variant: 'secondary',
+        });
+    });
+
     it('says where a person stands with the week', () => {
         expect(weekBadge('confirmed', true)).toEqual({
             label: 'Confirmada',
@@ -99,6 +110,46 @@ describe('weekNotes', () => {
             'Cerca del tope de horas extra',
         ]);
         expect(weekNotes({ flags: [], atRisk: false })).toEqual([]);
+    });
+});
+
+describe('internalCapNote', () => {
+    it('says the internal cap a week went past, with its hours, and nothing under it', () => {
+        expect(internalCapNote(6)).toBe('Pasó tu tope de 6 h');
+        expect(internalCapNote(1)).toBe('Pasó tu tope de 1 h');
+        expect(internalCapNote(null)).toBeNull();
+    });
+});
+
+describe('quietWeek', () => {
+    const calm = {
+        flags: [],
+        atRisk: false,
+        hasSchedule: true,
+        scheduleStartsOn: null,
+        absentDays: [],
+        dispute: null,
+        overInternalCap: null,
+    };
+
+    it('is quiet with nothing to tell of the week', () => {
+        expect(quietWeek(calm)).toBe(true);
+    });
+
+    it('is not with any notice, the internal cap passed included', () => {
+        expect(quietWeek({ ...calm, overInternalCap: 6 })).toBe(false);
+        expect(quietWeek({ ...calm, atRisk: true })).toBe(false);
+        expect(quietWeek({ ...calm, absentDays: [1] })).toBe(false);
+        expect(quietWeek({ ...calm, hasSchedule: false })).toBe(false);
+        expect(quietWeek({ ...calm, scheduleStartsOn: '2026-11-09' })).toBe(
+            false,
+        );
+        expect(
+            quietWeek({
+                ...calm,
+                dispute: { id: 'w1', reason: null, resolution: null },
+            }),
+        ).toBe(false);
     });
 });
 
@@ -167,5 +218,35 @@ describe('the hours worked on a rest day (criterio 2.9)', () => {
             total: '51 h',
             extra: '5 h extra · 6 h en descanso',
         });
+    });
+});
+
+describe('rowHours', () => {
+    const none = { ordinaryMinutes: 0, overtimeMinutes: 0, restDayMinutes: 0 };
+
+    it('says a week under way with nothing yet as that, not as no hours', () => {
+        expect(rowHours(none, false)).toEqual({
+            total: '—',
+            extra: 'Sin marcas esta semana',
+        });
+        expect(rowHours(none, true)).toEqual({
+            total: 'Sin horas',
+            extra: null,
+        });
+        expect(rowHours({ ...none, ordinaryMinutes: 480 }, false)).toEqual({
+            total: '8 h',
+            extra: null,
+        });
+    });
+});
+
+describe('scheduleSearch', () => {
+    it('looks among the unscheduled only for whoever has no schedule at all', () => {
+        expect(scheduleSearch({ name: 'Ana', scheduleStartsOn: null })).toEqual(
+            { q: 'Ana', status: 'unscheduled' },
+        );
+        expect(
+            scheduleSearch({ name: 'Ana', scheduleStartsOn: '2026-12-04' }),
+        ).toEqual({ q: 'Ana' });
     });
 });

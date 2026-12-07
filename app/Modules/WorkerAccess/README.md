@@ -45,6 +45,7 @@ a la persona el usuario de la petición). Sin sesión, la página lleva a la ent
 sesión y solo por 10 minutos, nunca en `url.intended` del panel); al entrar con llave, con un enlace pedido o tras crear la llave de un enlace de RH,
 la persona llega ahí una vez. `WorkerSession` se lee una vez por petición (`Support/RequestWorkerSession`).
 
+<<<<<<< HEAD
 ## API de la app
 
 `/api/worker/v1` (`routes/worker-api.php`), contrato en `docs/api/registro-e-inicio.md`: **manda**. Sin cookies, sin sesión
@@ -63,6 +64,13 @@ todo error es `{"code": "..."}`.
   (`WorkerSections`); una sección `external` (encuestas, denuncias, página del centro) sigue en la web y viaja con su
   dirección, que la app no guarda ni registra.
 - Ni el token de invitación, la llave pública, el reto, la firma, el token de sesión ni `externalUrl` llegan a logs o bitácora.
+=======
+## Confirmación sin firma
+
+Un acuse que se firma (módulo `Signatures`) conserva su ruta vieja de un toque solo para quien **no tiene llave en uso**: el
+alias **`worker.keyless:{página}`** (`Http/Middleware/RequireNoKey`), después de `RequireWorkerSession`, responde 409 a quien
+tiene una, con la dirección de la página del módulo donde firma (`X-Inertia-Location`, así una visita de Inertia va ahí).
+>>>>>>> origin/main
 
 ## Prueba reciente
 

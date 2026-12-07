@@ -33,9 +33,10 @@ describe('supportFacts', () => {
         expect(
             texts(support({ schedule: { start: null, minutes: 0 } }))[0],
         ).toBe('Ese día descansa según su horario.');
-        expect(texts(support({ schedule: null }))[0]).toBe(
+        expect(texts(support({ schedule: null })).slice(0, 2)).toEqual([
+            'Ese día no tenía horario fijado; se cuenta con 8 h.',
             'Los últimos 4 martes salió entre las 16:28 y las 16:41.',
-        );
+        ]);
     });
 
     it('says on how many of the weekdays it happened, one time, or none, with the verb of the mark asked', () => {

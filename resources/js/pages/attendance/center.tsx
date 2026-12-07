@@ -39,6 +39,7 @@ export default function AttendanceCenter({
     tolerance,
     mode,
     rules,
+    timeRules,
 }: AttendanceCenterPageProps) {
     const tenantSlug = useTenantSlug();
     const state = centerState(
@@ -106,6 +107,7 @@ export default function AttendanceCenter({
                     <CenterRules
                         centerId={center.id}
                         rules={rules}
+                        timeRules={timeRules}
                         mode={mode}
                         zones={zones.total}
                         canManage={canManage}

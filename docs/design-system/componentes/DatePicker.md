@@ -60,11 +60,32 @@ borran igual y no leen lo que se pega. `tests/Unit/NativeDatePickersTest.php` pr
 ## TimePicker
 
 **Recibe:** `id`, `name` (opcional), `defaultValue` o `value` + `onChange` (`HH:mm`, 24 h), `step` (minutos que mueven
-las flechas; 15), `required`, `invalid`, `describedBy`.
+las flechas; 15), `required`, `invalid`, `describedBy`, `prompt` (de qué es la hora: nombra la rejilla y encabeza la
+hoja; sin él, «Elige una hora») y `voice` (el portal pasa `usted`).
 
-- Solo texto, con reloj de ícono y `hh:mm` de ejemplo; en el teléfono abre el teclado numérico (`inputmode="numeric"`).
-- `ArrowUp`/`ArrowDown` mueven un cuarto de hora y dan la vuelta a la medianoche; sin hora, empiezan en 08:00.
-- Con `name`, el formulario envía el texto mismo: al salir del campo o con `Enter` ya quedó como `HH:mm`.
+- Se escribe o se elige. Campo de texto con `hh:mm` de ejemplo y, a la derecha, el botón «Abrir las horas» (reloj).
+- **Debajo del campo, la hora en palabras** (`sayTime`: «6:58 de la mañana», «12:58 del mediodía», «6:58 de la tarde»,
+  «12:30 de la noche»), unida al campo con `aria-describedby`. Así una hora de la mañana no pasa por la de la tarde. Sin
+  una hora válida no se dice nada. La lectura y la cuenta de minutos se calculan en el navegador: llevan `ph-mask` para
+  que la grabación del panel no las muestre.
+- **La rejilla** (`TimeGrid`): las 24 horas en dos mitades, «Antes del mediodía» y «Del mediodía en adelante», cada una
+  con su hora de 24 y debajo en am/pm (sin puntos: «12 pm» tiene que caber en 44 px); los minutos de cinco en cinco
+  y «Un minuto menos / más» para el exacto (en escritorio, a un lado de las horas). Sin
+  hora elegida los minutos esperan. Nada la cierra al elegir. Botones de 44 px o más en ambos sentidos; las horas, seis por
+  renglón; cada bloque (horas, minutos) es una sola parada de `Tab` y las flechas lo recorren. El lector de pantalla oye
+  cada botón entero: «18 horas, 6 de la tarde», «05 minutos».
+- **En escritorio** un clic en el campo abre la rejilla en un popover sin quitarle el foco, para seguir escribiendo; el
+  botón o `Alt+ArrowDown` llevan el foco a la hora elegida (o las 08). `Escape` la cierra y devuelve el foco.
+  `ArrowUp`/`ArrowDown` en el campo siguen moviendo un cuarto de hora y dan la vuelta a la medianoche; sin hora, empiezan
+  en 08:00.
+- **En el teléfono** (< 768 px) el campo no abre el teclado: abre una hoja inferior con la hora grande (se puede escribir,
+  con teclado numérico), la misma hora en palabras, la rejilla, «Borrar» (si no es requerido) y «Listo». En un teléfono
+  chico la hoja se desplaza.
+- **La hoja trabaja sobre una copia:** el campo cambia solo con «Listo» (o «Borrar»); cerrarla con la X, `Escape` o
+  tocando fuera conserva la hora que tenía. Si lo escrito no es una hora, «Listo» no la cierra: dice por qué y el campo no
+  se vacía. En un campo requerido, «Listo» tampoco lo deja vacío: «Elige una hora: no puede quedar vacía.» (el portal,
+  «Elija»).
+- Con `name`, el formulario envía el texto mismo, ya como `HH:mm`.
 
 ## Movimiento y pruebas
 

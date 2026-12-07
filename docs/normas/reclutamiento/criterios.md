@@ -317,9 +317,14 @@ nationality and address are captured» y «probation over the legal limit is ref
 
 ### C-16. El acuse del contrato con la llave no sustituye la firma en papel · Nuestro
 
-**Qué hacemos.** Con el contrato completo, la persona lo lee en «Mi ingreso» y firma con su llave de acceso un acuse de
-que lo recibió y lo leyó; la llave firma ese texto exacto (su huella SHA-256 va en el reto). Se guardan la llave que
-firmó, la fecha, la huella y el texto que leyó, cifrado. Si después RH cambia los términos del contrato y el texto queda
+**Qué hacemos.** Con el contrato completo, la persona lo lee en «Mi ingreso» y firma un acuse de que lo recibió y lo
+leyó (diseño «Firma por documento», §7): lee el contrato, traza su firma y la confirma con su llave de acceso. El reto que
+firma la llave es la huella del manifiesto del acta, que incluye la huella del texto exacto que leyó, y el texto queda
+congelado (cifrado) en el acta. Nunca en la tableta del centro (el salario quedaría en una pantalla compartida) y nunca
+como «Confirmación sin firma»: quien no tiene llave la crea antes de firmar. El acuse guarda el id del acta, la fecha, la
+huella y el texto que leyó, cifrado; los acuses anteriores a las actas conservan la llave que los firmó y nunca se rotulan
+«sin firma». RH ve en «Contrato» el nivel y el folio del acta y la puede imprimir quien revisa los documentos; la persona
+la ve e imprime desde «Mi ingreso»; cada acta se verifica por su folio y QR. Si después RH cambia los términos del contrato y el texto queda
 distinto del que leyó, el acuse deja de valer: el expediente vuelve a «Mi ingreso» para que firme otro, y RH ve el acuse
 pendiente. Si la persona ya tiene otro expediente abierto, este no se reabre y RH lo ve pendiente igual. Un cambio hecho
 en otra parte (la dirección del centro, el puesto, la razón social, la oferta) no invalida un acuse ya firmado. La
@@ -329,12 +334,13 @@ el acuse en su portal», mientras haya uno que pedir: le llega por correo y, si 
 (C-17).
 
 **Lo que es nuestro.** Todo: la ley pide el contrato por escrito (C-15), y lo que vale ante la autoridad laboral es el
-firmado en papel. El acuse es evidencia de entrega, no una firma electrónica del contrato.
+firmado en papel (hasta que un abogado diga otra cosa). El acuse es evidencia de entrega, no una firma electrónica del
+contrato.
 
 **Prueba obligatoria.** `tests/Feature/Onboarding/EmploymentContractTest.php`: «acknowledgement needs a valid passkey
 signature for this contract», «a changed contract needs a new acknowledgement», «reopens «Mi ingreso» when RH changes
 the terms of a completed file, for a new acknowledgement» y «does not outdate the acknowledgement when the center address
-or the job title change elsewhere» y «has the key sign the exact text shown: a signature over another hash is refused».
+or the job title change elsewhere» y «has the key sign the exact text shown: a signature over another hash is refused»; `tests/Feature/Onboarding/ContractSignatureTest.php`.
 
 ## E. Avisos de ingreso
 
@@ -447,3 +453,5 @@ del diseño de avisos (2026-11-30).
   hábiles (art. 2 fr. VIII) y el plazo está en el art. 31; la cancelación y el bloqueo son del art. 24, no del 25. C-07:
   la ley sí liga el bloqueo a la prescripción (arts. 2 fr. III y 24); los 30 días quedan pendientes de decisión, igual
   que el aviso al borrar tras una cancelación. C-12: duraciones en el art. 39-A, escrito en el 39-C, no repetición en el 39-D. Ningún comportamiento cambió.
+- **2026-12-05 · C-16.** El acuse del contrato es un acta de firma (diseño «Firma por documento»): trazo y llave, cuyo
+  reto es la huella del manifiesto con el texto; nunca en la tableta ni sin firma. La firma válida sigue en papel.

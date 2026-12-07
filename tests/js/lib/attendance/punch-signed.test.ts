@@ -103,26 +103,13 @@ describe('punchDay, the date and the clock of each mark', () => {
     });
 });
 
-describe('punch, accepting the agreement with the mark', () => {
-    it('sends the version read with the mark, for one signature to accept and mark', async () => {
-        const fetcher = serverAnswering();
-
-        await punch(
-            { ...request, agreementVersion: 3 },
-            { fetcher, getKey: signs, xsrf: null },
-        );
-
-        expect(sentBody(fetcher)).toMatchObject({
-            mark_type: 'start',
-            agreement_version: 3,
-        });
-    });
-
-    it('sends no version when none was read', async () => {
+describe('punch, the agreement signed apart', () => {
+    it('a mark never carries a version of the agreement: it is signed apart, before marking', async () => {
         const fetcher = serverAnswering();
 
         await punch(request, { fetcher, getKey: signs, xsrf: null });
 
+        expect(sentBody(fetcher)).toMatchObject({ mark_type: 'start' });
         expect(sentBody(fetcher)).not.toHaveProperty('agreement_version');
     });
 });

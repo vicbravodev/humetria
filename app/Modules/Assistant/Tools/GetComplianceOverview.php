@@ -29,7 +29,7 @@ final readonly class GetComplianceOverview implements Tool
 
     public function description(): string
     {
-        return 'Estado de cumplimiento de la empresa por norma o módulo (NOM-035 y su difusión, NOM-037, Ley Silla, vacaciones, quejas, pulso, clima, encuestas, asistencia, organigrama, compensación, gastos, reclutamiento e ingresos de personal nuevo; solo los que la empresa tiene): al día, en curso, pendiente o no aplica, con las cifras que lo explican y el enlace a la pantalla. Incluye roles y permisos: qué puede hacer quien pregunta, área por área, y para el dueño cuántos roles propios hay y cuántas personas tienen cada rol. No recibe argumentos.';
+        return 'Estado de cumplimiento de la empresa por norma o módulo (NOM-035 y su difusión, NOM-037, Ley Silla, vacaciones, quejas, pulso, clima, encuestas, asistencia, organigrama, compensación, gastos, reclutamiento e ingresos de personal nuevo; solo los que la empresa tiene) y las firmas de documentos (actas firmadas por módulo, con llave o en tableta, y cuántas esperan firma): al día, en curso, pendiente o no aplica, con las cifras que lo explican y el enlace a la pantalla. Incluye roles y permisos: qué puede hacer quien pregunta, área por área, y para el dueño cuántos roles propios hay y cuántas personas tienen cada rol. No recibe argumentos.';
     }
 
     public function handle(Request $request): string

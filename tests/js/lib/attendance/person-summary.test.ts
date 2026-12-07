@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     lineTodo,
+    lineWarns,
+    scheduleAction,
     scheduleCaption,
     scheduleRows,
+    startsText,
     weekToResolve,
 } from '@/lib/attendance/person-summary';
 import type { PersonDay, PersonMark, PersonSchedule } from '@/types';
@@ -56,18 +59,24 @@ describe('weekToResolve', () => {
                     id: 'r1',
                     markId: null,
                     type: 'end',
+                    day: '2026-11-24',
                     date: '2026-11-24',
                     time: '16:30',
+                    previous: null,
                     status: 'pending',
+                    superseded: false,
                     note: null,
                 },
                 {
                     id: 'r2',
                     markId: null,
                     type: 'start',
+                    day: '2026-11-26',
                     date: '2026-11-26',
                     time: '08:00',
+                    previous: null,
                     status: 'approved',
+                    superseded: false,
                     note: null,
                 },
             ],
@@ -99,18 +108,24 @@ describe('weekToResolve', () => {
                         id: 'r1',
                         markId: null,
                         type: 'end',
+                        day: '2026-11-24',
                         date: '2026-11-24',
                         time: '16:30',
+                        previous: null,
                         status: 'pending',
+                        superseded: false,
                         note: null,
                     },
                     {
                         id: 'r2',
                         markId: null,
                         type: 'end',
+                        day: '2026-11-25',
                         date: '2026-11-25',
                         time: '16:30',
+                        previous: null,
                         status: 'pending',
+                        superseded: false,
                         note: null,
                     },
                 ],
@@ -136,6 +151,47 @@ describe('lineTodo', () => {
     });
 });
 
+describe('lineTodo of a week with no marks', () => {
+    const line = { missingEnds: 0, toVerify: 0 };
+
+    it('says how many days of an agreed schedule were left uncovered', () => {
+        expect(lineTodo({ ...line, uncoveredDays: 1 })).toBe(
+            '1 día laborable sin cubrir (había horario)',
+        );
+        expect(lineTodo({ ...line, uncoveredDays: 5 })).toBe(
+            '5 días laborables sin cubrir (había horario)',
+        );
+        expect(lineTodo({ ...line, uncoveredDays: 0 })).toBe('—');
+    });
+});
+
+describe('a schedule that starts later', () => {
+    it('offers to see it, and to fix one only to whoever has none', () => {
+        const none = { days: null, startsOn: null };
+
+        expect(scheduleAction(none, true)).toBe('Fijar horario');
+        expect(
+            scheduleAction({ days: null, startsOn: '2026-12-04' }, true),
+        ).toBe('Ver horario');
+        expect(scheduleAction({ days: [], startsOn: null }, true)).toBe(
+            'Cambiar horario',
+        );
+        expect(scheduleAction(none, false)).toBe('Ver en Horarios');
+    });
+
+    it('is said by its day, never as no schedule', () => {
+        expect(startsText('2026-12-04')).toBe('Su horario empieza el 4 dic');
+        expect(
+            scheduleCaption({
+                days: null,
+                validFrom: null,
+                remote: false,
+                startsOn: '2026-12-04',
+            }),
+        ).toBe('Su horario empieza el 4 dic.');
+    });
+});
+
 describe('scheduleRows', () => {
     const schedule = (
         overrides: Partial<PersonSchedule> = {},
@@ -150,6 +206,7 @@ describe('scheduleRows', () => {
         ],
         validFrom: '2026-10-01',
         remote: false,
+        startsOn: null,
         real: [
             { start: 482, end: 1020, days: 4 },
             { start: 520, end: 1050, days: 3 },
@@ -200,7 +257,13 @@ describe('scheduleRows', () => {
 });
 
 describe('scheduleCaption', () => {
-    const base = { days: [], real: [], remote: false, validFrom: null };
+    const base = {
+        startsOn: null,
+        days: [],
+        real: [],
+        remote: false,
+        validFrom: null,
+    };
 
     it('says since when the schedule applies, and that it is remote', () => {
         expect(
@@ -210,5 +273,13 @@ describe('scheduleCaption', () => {
         expect(scheduleCaption({ ...base, days: null })).toBe(
             'Sin horario pactado.',
         );
+    });
+});
+
+describe('lineWarns', () => {
+    it('warns of what RH can act on; days left uncovered of a week with no marks are only said', () => {
+        expect(lineWarns({ missingEnds: 1, toVerify: 0 })).toBe(true);
+        expect(lineWarns({ missingEnds: 0, toVerify: 2 })).toBe(true);
+        expect(lineWarns({ missingEnds: 0, toVerify: 0 })).toBe(false);
     });
 });

@@ -14,11 +14,14 @@ export default function PortalSection({
     slug,
     company,
     canNotify,
+    hasKey,
     pending,
 }: {
     slug: string;
     company: string;
     canNotify: boolean;
+    /** Whether the person has a key in use: with one, what they confirm here is signed. */
+    hasKey: boolean;
     pending: PortalPending;
 }) {
     const empty = nothingPending(pending);
@@ -57,6 +60,7 @@ export default function PortalSection({
                 <PortalHome
                     slug={slug}
                     canNotify={canNotify}
+                    hasKey={hasKey}
                     pending={pending}
                 />
             )}

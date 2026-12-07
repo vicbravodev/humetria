@@ -1,3 +1,5 @@
+import OvertimeApprovalBadge from '@/components/attendance/overtime-approval-badge';
+import { Badge } from '@/components/ui/badge';
 import { dayNote, dayRange } from '@/lib/attendance/person';
 import { duration } from '@/lib/attendance/week-text';
 import { cn } from '@/lib/utils';
@@ -11,14 +13,17 @@ const hoursOf = (day: PersonDay) => ({
             : '',
 });
 
-/** A day's start and end with what it misses under them, or its hours with the overtime under them. */
+/** A day's start and end with what it misses under them, or its hours with the overtime and its authorization under them. */
 export default function PersonDayFigures({
     day,
     part,
+    waits = false,
     className,
 }: {
     day: PersonDay;
     part: 'range' | 'hours';
+    /** A correction of the day waits for RH. */
+    waits?: boolean;
     className?: string;
 }) {
     const note = dayNote(day);
@@ -46,6 +51,21 @@ export default function PersonDayFigures({
             >
                 {shown.under}
             </span>
+            {hours && (
+                <OvertimeApprovalBadge
+                    approval={day.overtimeApproval ?? null}
+                />
+            )}
+            {waits && (
+                <>
+                    <Badge variant="warning" className="self-start lg:hidden">
+                        Corrección pendiente
+                    </Badge>
+                    <span className="text-caption text-warning-foreground max-lg:hidden">
+                        Corrección pendiente
+                    </span>
+                </>
+            )}
         </div>
     );
 }

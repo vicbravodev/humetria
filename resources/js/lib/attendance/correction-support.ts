@@ -31,9 +31,9 @@ const month = (value: string): string =>
         new Date(`${value}-01T12:00:00Z`),
     );
 
-function scheduleText(schedule: CorrectionSupport['schedule']): string | null {
+function scheduleText(schedule: CorrectionSupport['schedule']): string {
     if (schedule === null) {
-        return null;
+        return 'Ese día no tenía horario fijado; se cuenta con 8 h.';
     }
 
     if (schedule.minutes === 0) {
@@ -107,12 +107,9 @@ export function supportFacts(
     type: string,
     date: string,
 ): SupportFact[] {
-    const facts: SupportFact[] = [];
-    const schedule = scheduleText(support.schedule);
-
-    if (schedule !== null) {
-        facts.push({ kind: 'schedule', text: schedule });
-    }
+    const facts: SupportFact[] = [
+        { kind: 'schedule', text: scheduleText(support.schedule) },
+    ];
 
     facts.push({
         kind: 'pattern',

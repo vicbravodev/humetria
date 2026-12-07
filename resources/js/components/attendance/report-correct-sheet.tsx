@@ -62,6 +62,7 @@ export default function ReportCorrectSheet({
                         <Label htmlFor="mark-time">Nueva hora</Label>
                         <TimePicker
                             id="mark-time"
+                            prompt="Nueva hora"
                             value={time}
                             onChange={setTime}
                             className="w-36"

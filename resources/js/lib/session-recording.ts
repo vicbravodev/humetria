@@ -35,6 +35,8 @@ const UNRECORDED = [
     // The QR screen of a center, where a person without a phone marks with their badge and PIN and sees their week. Nobody
     // is signed in there, so it never records; listed so an RH session left open in the tablet's browser cannot change that.
     'attendance/kiosk',
+    // Marcar, where the person signs the agreement before marking: its text, their stroke and their name.
+    'attendance/punch',
     'expenses/',
     // The process of a vacancy names its candidates (the editor of a vacancy shares the prefix and names none).
     'recruitment/vacancy',
@@ -50,6 +52,8 @@ const UNRECORDED = [
     'tenancy/pending',
     // The WhatsApp chats of the staff with whoever asked for a demo: what they write, their phone and their files.
     'conversations/',
+    // Signing a document and checking an acta: the text a person signs, their stroke and their name (panel, portal, tablet).
+    'signatures/',
 ];
 
 /** What the recording carries to PostHog: the frames and their session, nothing about the page or the person. */

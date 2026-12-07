@@ -1,31 +1,176 @@
-import { firstName } from '@/lib/attendance/correction-effects';
+import { clashOf } from '@/lib/attendance/correction-clash';
+import {
+    clock,
+    minutesOf,
+    recordMarks,
+    type Verdict,
+} from '@/lib/attendance/correction-day';
+import { daySpan, workedMinutes } from '@/lib/attendance/day-sequence';
 import { markName } from '@/lib/attendance/next-step';
-import { dayTitle } from '@/lib/attendance/week-text';
-import type { CorrectionDetail, CorrectionEffect } from '@/types';
+import { firstName } from '@/lib/attendance/punch-view';
+import { dayTitle, duration } from '@/lib/attendance/week-text';
+import type { CorrectionDetail, CorrectionItem, CorrectionRow } from '@/types';
 
-/**
- * The three blocks at the top of a request (board Corrección): what the record says, what the person asks and what
- * approving it would do. Every word comes from what the server sent; nothing here counts hours of its own.
- */
+/** The words of a person's day of corrections: its title, the three blocks that say it at a glance, as it waits. */
 
-export type CorrectionBlocks = {
-    record: { value: string; note: string };
-    asks: { value: string; quote: string | null };
-    /** Null once resolved: there is nothing left to approve. */
-    approve: { value: string; note: string } | null;
-};
+export type CorrectionBlock = { title: string; value: string; note: string };
 
 /** «16:30» of the server's local «Y-m-d H:i». */
-const clock = (local: string): string => local.split(' ')[1] ?? '';
+export const clockOf = (local: string): string => local.split(' ')[1] ?? '';
 
-function approveValue(effect: CorrectionEffect): string {
-    if (!effect.sequenceOk) {
-        return 'No se podrá aprobar';
+/** «miércoles 2», of «Y-m-d». */
+export function dayName(date: string): string {
+    return dayTitle(date).split(' ').slice(0, 2).join(' ').toLowerCase();
+}
+
+/** «4 de diciembre a las 09:24», of «Y-m-d H:i». */
+export function moment(local: string): string {
+    const date = dayTitle(local.split(' ')[0] ?? '')
+        .split(' ')
+        .slice(1)
+        .join(' ');
+
+    return `${date} a las ${clockOf(local)}`;
+}
+
+/** «a», «a y b», «a, b y c». */
+export function list(parts: readonly string[]): string {
+    return parts.length < 2
+        ? (parts[0] ?? '')
+        : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1) ?? ''}`;
+}
+
+export const lower = (type: string): string => markName(type).toLowerCase();
+
+/** «Víctor pide corregir su miércoles 2 · 4 marcas». */
+export function requestTitle(row: CorrectionRow): string {
+    const first = firstName(row.person.name);
+    const [only] = row.items;
+    const verb = row.items.every((item) => item.previousAt === null)
+        ? 'agregar'
+        : 'corregir';
+
+    return row.items.length === 1 && only !== undefined
+        ? `${first} pide ${verb} su ${lower(only.type)} del ${dayName(row.day)}`
+        : `${first} pide ${verb} su ${dayName(row.day)} · ${row.items.length} marcas`;
+}
+
+/** The post, when it was asked and what the person wrote, each reason once (only whoever manages receives them). */
+export function requestSubtitle(row: CorrectionRow): string {
+    const reasons = new Set(
+        row.items.flatMap((item) =>
+            item.reason === null ? [] : [`«${item.reason}»`],
+        ),
+    );
+
+    return [
+        row.person.jobTitle,
+        `pidió el ${moment(row.askedAt)}`,
+        ...reasons,
+    ].join(' · ');
+}
+
+function recordBlock(detail: CorrectionDetail): CorrectionBlock {
+    const marks = recordMarks(detail);
+    const title = 'El registro dice';
+
+    if (marks.length === 0) {
+        return {
+            title,
+            value: 'Sin marcas',
+            note: 'Ese día no hay nada en su registro',
+        };
     }
 
-    return effect.afterApproval === 'missing_end'
-        ? 'Seguiría sin salida'
-        : 'El día queda completo';
+    const span = daySpan(marks);
+    const note = list(
+        marks
+            .filter((mark) => mark.type === 'start' || mark.type === 'end')
+            .map((mark, place) => {
+                const name = markName(mark.type);
+
+                return `${place === 0 ? name : name.toLowerCase()} ${clock(mark.at)}`;
+            }),
+    );
+    const lacks = marks.some((mark) => mark.type === 'start')
+        ? 'Sin salida'
+        : 'Sin entrada';
+
+    return {
+        title,
+        value:
+            span === null
+                ? lacks
+                : `${duration(workedMinutes(marks))} trabajados`,
+        note,
+    };
+}
+
+const find = (
+    items: readonly CorrectionItem[],
+    type: string,
+): string | null => {
+    const item = items.find((asked) => asked.type === type);
+
+    return item === undefined ? null : clockOf(item.requestedAt);
+};
+
+/** The one mark that does not fit and where it falls; null with none, or when the record cannot say where. */
+function clashed(detail: CorrectionDetail, verdict: Verdict) {
+    const culprit = verdict.problem?.culprit ?? null;
+    const clash = culprit === null ? null : clashOf(detail, culprit);
+
+    return culprit === null || clash === null ? null : { culprit, ...clash };
+}
+
+function clashAsks({
+    culprit,
+    asks,
+}: NonNullable<ReturnType<typeof clashed>>): CorrectionBlock {
+    return {
+        title: 'Pide',
+        value: `${markName(culprit.type)} a las ${clockOf(culprit.requestedAt)}`,
+        note: asks,
+    };
+}
+
+function asksBlock(detail: CorrectionDetail): CorrectionBlock {
+    const title = 'Pide';
+    const { items } = detail;
+    const [only] = items;
+
+    if (items.length === 1 && only !== undefined) {
+        return {
+            title,
+            value: `${markName(only.type)} a las ${clockOf(only.requestedAt)}`,
+            note:
+                only.previousAt === null
+                    ? 'No está en su registro'
+                    : `En lugar de las ${clockOf(only.previousAt)}`,
+        };
+    }
+
+    const ordered = [...items].sort(
+        (a, b) =>
+            minutesOf(a.requestedAt, detail.day) -
+            minutesOf(b.requestedAt, detail.day),
+    );
+    const [start, end] = [find(ordered, 'start'), find(ordered, 'end')];
+    const [out, back] = [
+        find(ordered, 'break_start'),
+        find(ordered, 'break_end'),
+    ];
+    const each = list(
+        ordered.map(
+            (item) => `${lower(item.type)} ${clockOf(item.requestedAt)}`,
+        ),
+    );
+    const meal =
+        out !== null && back !== null ? `Comida de ${out} a ${back}` : each;
+
+    return start !== null && end !== null
+        ? { title, value: `${start} a ${end}`, note: meal }
+        : { title, value: `${items.length} marcas`, note: each };
 }
 
 function weeksNote(weeks: number): string {
@@ -38,49 +183,57 @@ function weeksNote(weeks: number): string {
         : `Se reabren ${weeks} semanas para que las responda`;
 }
 
-export function correctionBlocks(detail: CorrectionDetail): CorrectionBlocks {
-    const name = markName(detail.type);
-    const { effect } = detail;
+function resultBlock(
+    detail: CorrectionDetail,
+    verdict: Verdict,
+): CorrectionBlock {
+    const title = 'Si lo resuelves así';
+
+    if (verdict.approved === 0) {
+        return {
+            title,
+            value: 'Queda como está',
+            note:
+                detail.items.length === 1
+                    ? 'Se rechaza la marca'
+                    : `Se rechazan las ${detail.items.length}`,
+        };
+    }
+
+    if (verdict.problem !== null) {
+        return {
+            title,
+            value: 'No se puede aprobar',
+            note:
+                clashed(detail, verdict)?.result ??
+                'Mira abajo qué marca lo impide',
+        };
+    }
 
     return {
-        record:
-            detail.previousAt === null
-                ? {
-                      value: `Sin ${name.toLowerCase()}`,
-                      note: `${firstName(detail.person.name)} olvidó marcarla`,
-                  }
-                : {
-                      value: `${name} ${clock(detail.previousAt)}`,
-                      note: 'Así cuenta hoy en su registro',
-                  },
-        asks: {
-            value: `${name} a las ${clock(detail.requestedAt)}`,
-            quote: detail.reason,
-        },
-        approve:
-            effect === null
-                ? null
-                : {
-                      value: approveValue(effect),
-                      note: weeksNote(effect.reopensWeeks.length),
-                  },
+        title,
+        value:
+            daySpan(verdict.points) === null
+                ? 'Seguiría sin salida'
+                : duration(verdict.worked),
+        note: weeksNote(detail.effect?.reopensWeeks.length ?? 0),
     };
 }
 
-/** «martes 24»: the day the request falls in (the one its shift began, when the server sends it). */
-function dayName(date: string): string {
-    return dayTitle(date).split(' ').slice(0, 2).join(' ').toLowerCase();
+export function correctionBlocks(
+    detail: CorrectionDetail,
+    verdict: Verdict,
+): CorrectionBlock[] {
+    const clash = clashed(detail, verdict);
+
+    return [
+        recordBlock(detail),
+        clash === null ? asksBlock(detail) : clashAsks(clash),
+        resultBlock(detail, verdict),
+    ];
 }
 
-/** «Abigail pide agregar su salida del martes 24». */
-export function requestTitle(detail: CorrectionDetail): string {
-    const date = detail.day?.date ?? detail.requestedAt.split(' ')[0] ?? '';
-    const verb = detail.previousAt === null ? 'agregar' : 'corregir';
-
-    return `${firstName(detail.person.name)} pide ${verb} su ${markName(detail.type).toLowerCase()} del ${dayName(date)}`;
-}
-
-/** «El martes 24, antes y después en la misma escala». */
+/** «El miércoles 2, antes y después en la misma escala». */
 export function compareTitle(date: string): string {
     return `El ${dayName(date)}, antes y después en la misma escala`;
 }

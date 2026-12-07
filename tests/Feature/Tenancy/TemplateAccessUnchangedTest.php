@@ -51,7 +51,7 @@ it('opens to each template role the routes it opened before', function (string $
         'tenant.assistant.chat', 'tenant.assistant.chat.stop', 'tenant.assistant.conversations.destroy',
         'tenant.assistant.conversations.index', 'tenant.assistant.conversations.show', 'tenant.assistant.facts',
         'tenant.assistant.feedback', 'tenant.assistant.index', 'tenant.attendance.center', 'tenant.attendance.centers',
-        'tenant.attendance.corrections.index', 'tenant.attendance.index', 'tenant.attendance.people.show', 'tenant.attendance.policy.show',
+        'tenant.attendance.corrections.index', 'tenant.attendance.index', 'tenant.attendance.overtime.index', 'tenant.attendance.people.show', 'tenant.attendance.policy.show',
         'tenant.attendance.schedules.index', 'tenant.attendance.setup', 'tenant.campaigns.index',
         'tenant.campaigns.program', 'tenant.campaigns.report', 'tenant.campaigns.report.print', 'tenant.campaigns.results', 'tenant.campaigns.show',
         'tenant.climate.comments', 'tenant.climate.commitments.index', 'tenant.climate.export', 'tenant.climate.index',

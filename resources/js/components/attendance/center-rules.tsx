@@ -1,66 +1,40 @@
-import { Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link } from '@inertiajs/react';
 import CenterRuleRow from '@/components/attendance/center-rule-row';
 import CenterRulesReasonDialog from '@/components/attendance/center-rules-reason-dialog';
-import type { LooseningChange } from '@/components/attendance/center-rules-reason-dialog';
+import { useCenterRuleRows } from '@/hooks/use-center-rule-rows';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
-import {
-    RULE_TITLES,
-    loosens,
-    ruleChoices,
-    rulesWith,
-} from '@/lib/attendance/center-rules';
-import type { RuleChoice } from '@/lib/attendance/center-rules';
-import { rules as saveRules } from '@/routes/tenant/attendance/centers';
 import { show as policy } from '@/routes/tenant/attendance/policy';
-import type { CenterMarkMode, CenterRule, CenterRules as Rules } from '@/types';
+import type { CenterMarkMode, CenterRules as Rules, TimeRules } from '@/types';
 
 /**
- * The three rules a center may keep of its own (criterio 4.1): out of zone, the QR on the start and end, the QR on the
- * breaks. Tightening one saves at once; loosening one asks why first. Locked in the field, without the owner's permission,
- * and the QR of a center without zones.
+ * The rules a center may keep of its own (criterio 4.1): its lateness tolerance, out of zone, the QR on the start and end and
+ * on the breaks, and its overtime (authorization and internal cap). Tightening one saves at once; loosening one asks why
+ * first. In the field only the tolerance and the overtime show. Locked without the owner's permission, and the QR of a center
+ * without zones.
  */
 export default function CenterRules({
     centerId,
     rules,
+    timeRules,
     mode,
     zones,
     canManage,
 }: {
     centerId: string;
     rules: Rules;
+    timeRules: TimeRules;
     mode: CenterMarkMode;
     zones: number;
     canManage: boolean;
 }) {
     const tenantSlug = useTenantSlug();
-    const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
-    const [loosening, setLoosening] = useState<LooseningChange | null>(null);
-    const context = { allowed: rules.allowed, field: mode === 'field', zones };
-    const choose = (rule: CenterRule, choice: RuleChoice) => {
-        const sent = rulesWith(rules.items, rule.key, choice);
-
-        if (loosens(rule, choice)) {
-            const label = ruleChoices(rule).find((c) => c.value === choice);
-            setLoosening({
-                title: RULE_TITLES[rule.key],
-                value: label?.label ?? '',
-                sent,
-            });
-
-            return;
-        }
-
-        router.put(
-            saveRules.url({ tenant: tenantSlug, workCenter: centerId }),
-            sent,
-            {
-                preserveScroll: true,
-                onError: (refused) => setErrors(refused),
-                onSuccess: () => setErrors({}),
-            },
-        );
-    };
+    const { rows, errors, loosening, close } = useCenterRuleRows({
+        centerId,
+        rules,
+        timeRules,
+        mode,
+        zones,
+    });
 
     return (
         <div className="flex flex-col gap-4 border-t pt-6">
@@ -68,7 +42,7 @@ export default function CenterRules({
                 <h3 className="text-sm font-medium">Reglas de este centro</h3>
                 <p className="text-sm text-pretty text-muted-foreground">
                     {rules.allowed ? (
-                        'Cada regla se hereda de la política de la empresa o es propia de este centro. Aflojar una pide un motivo y queda en la bitácora.'
+                        `Cada regla se hereda de la política de la empresa o es propia de este centro. Aflojar una pide un motivo y queda en la bitácora.${mode === 'field' ? ' En campo solo aplican la tolerancia y las horas extra.' : ''}`
                     ) : (
                         <>
                             Todos los centros marcan con la{' '}
@@ -85,26 +59,27 @@ export default function CenterRules({
                 </p>
             </div>
             <div className="divide-y">
-                {rules.items.map((rule) => (
+                {rows.map((row, index) => (
                     <CenterRuleRow
-                        key={rule.key}
-                        rule={rule}
-                        context={context}
+                        key={row.id}
+                        id={row.id}
+                        title={row.title}
+                        reading={row.reading}
+                        choices={row.choices}
+                        choice={row.choice}
+                        onChoose={row.onChoose}
                         canManage={canManage}
                         error={
-                            errors[rule.key] ??
-                            (rule.key === 'out_of_zone'
-                                ? errors['rules']
-                                : undefined)
+                            errors[row.name] ??
+                            (index === 0 ? errors['rules'] : undefined)
                         }
-                        onChoose={choose}
                     />
                 ))}
             </div>
             <CenterRulesReasonDialog
                 centerId={centerId}
                 change={loosening}
-                onOpenChange={(open) => !open && setLoosening(null)}
+                onOpenChange={(open) => !open && close()}
             />
         </div>
     );

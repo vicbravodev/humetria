@@ -69,7 +69,7 @@ it('shows who marked at a center today on a visit, with their own center and sin
         ->assertSee('1 persona de otro centro puede marcar aquí con las reglas de este centro; su semana va en el reporte de su centro.')
         ->assertSee('Oficinas Tijuana')
         ->click('Luis Mena')
-        ->waitForText('Últimas 8 semanas')
+        ->waitForText('Últimas semanas')
         ->assertNoJavaScriptErrors();
 })->with(['light, desktop' => [false, false], 'dark, phone' => [true, true]]);
 
@@ -525,6 +525,32 @@ it('shows RH the rules of a center, inherited, its own and locked (criterio 4.1)
     'dark, phone' => [true, true],
 ]);
 
+it('puts each rule\'s menu under its text when the card is narrow, beside it when wide, never over its state nor with a side scroll', function (bool $mobile, int $width): void {
+    [$url, $plant] = centerPanel(withZone: false);
+    centersMayChangeRules($plant);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'late_tolerance_minutes' => 15]);
+
+    $page = visitPage('attendance/center', $url, mobile: $mobile)->assertSee('15 min · retardo a partir del minuto 16');
+    ($mobile ? $page : resizeTo($page, $width))
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        // No state badge is under a menu: the menu sits beside the text or under it, never across it.
+        ->assertScript(<<<'JS'
+            () => {
+                const card = document.querySelector('section[aria-labelledby="como-marcan"]');
+                const badges = [...card.querySelectorAll('[data-slot="badge"]')].map((badge) => badge.getBoundingClientRect());
+                const menus = [...card.querySelectorAll('[aria-labelledby^="regla-"]')].map((menu) => menu.getBoundingClientRect());
+                return menus.length > 0 && badges.every((b) => menus.every((m) => b.right <= m.left || m.right <= b.left || b.bottom <= m.top || m.bottom <= b.top));
+            }
+            JS, true)
+        // The value of a rule reads in one line, not a word or two per line.
+        ->assertScript('() => { const value = [...document.querySelectorAll("p")].find((p) => p.textContent === "15 min · retardo a partir del minuto 16"); return value.getBoundingClientRect().height < parseFloat(getComputedStyle(value).lineHeight) * 1.5; }', true);
+})->with([
+    '375 px' => [true, 375],
+    '768 px' => [false, 768],
+    '1024 px' => [false, 1024],
+    '1350 px' => [false, 1350],
+]);
+
 it('tells RH the company keeps the rules, and what the center keeps unapplied, while the owner does not let the centers', function (): void {
     [$url, $plant] = centerPanel();
     AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Company, 'require_qr_onsite' => false]);
@@ -554,4 +580,60 @@ it('asks RH why before loosening a rule, and keeps it once they say', function (
 
     workIn(Tenant::query()->where('slug', 'acme')->sole());
     expect(AttendanceCenterMode::query()->sole()->out_of_zone?->value)->toBe('allow_and_flag');
+})->with(['desktop' => false, 'phone' => true]);
+
+it('shows a center in the field only its tolerance and its overtime rules, that apply there (criterio 4.1)', function (bool $dark, bool $mobile): void {
+    [$url, $plant] = centerPanel(withZone: false);
+    centersMayChangeRules($plant);
+    AttendanceCenterMode::factory()->create(['tenant_id' => $plant->tenant_id, 'work_center_id' => $plant->id, 'mode' => CenterMode::Field, 'late_tolerance_minutes' => 15]);
+
+    visitPage('attendance/center', $url, $dark, $mobile)
+        ->assertSee('Tolerancia de retardo')
+        ->assertSee('15 min · retardo a partir del minuto 16')
+        ->assertSee('La empresa: 10 min.')
+        ->assertSee('Autorización de horas extra')
+        ->assertSee('Tope interno de horas extra')
+        ->assertDontSee('Fuera de zona')
+        ->assertDontSee('QR en la comida');
+})->with([
+    'light, desktop' => [false, false],
+    'dark, phone' => [true, true],
+]);
+
+it('asks RH why before raising a center\'s tolerance, and keeps it once they say', function (): void {
+    [$url, $plant] = centerPanel();
+    centersMayChangeRules($plant);
+
+    visitPage('attendance/center', $url)
+        ->assertSee('10 min · retardo a partir del minuto 11')
+        ->click('[aria-labelledby="regla-late_tolerance_minutes"]')
+        ->click('[role="option"]:has(span:text-is("20 min"))')
+        ->waitForText('¿Por qué afloja esta regla?')
+        ->assertSee('Tolerancia de retardo: «20 min».')
+        ->fill('reason', 'Acuerdo con el sindicato.')
+        ->click('Aflojar la regla')
+        ->waitForText('Reglas del centro guardadas.')
+        ->assertSee('20 min · retardo a partir del minuto 21')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendanceCenterMode::query()->sole()->late_tolerance_minutes)->toBe(20);
+});
+
+it('saves a center\'s internal cap at once when it tightens, with no reason asked', function (bool $mobile): void {
+    [$url, $plant] = centerPanel();
+    centersMayChangeRules($plant);
+
+    visitPage('attendance/center', $url, mobile: $mobile)
+        ->click('[aria-labelledby="regla-internal_overtime_cap_hours"]')
+        ->click('[role="option"]:has(span:text-is("6 h"))')
+        ->waitForText('Reglas del centro guardadas.')
+        ->assertSee('6 h a la semana')
+        ->assertSee('La empresa: sin tope.')
+        ->assertDontSee('¿Por qué afloja esta regla?')
+        ->assertNoJavaScriptErrors();
+
+    workIn(Tenant::query()->where('slug', 'acme')->sole());
+    expect(AttendanceCenterMode::query()->sole()->internal_overtime_cap_hours)->toBe(6);
 })->with(['desktop' => false, 'phone' => true]);

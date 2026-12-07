@@ -47,6 +47,7 @@ export default function AnnouncementMoment({
                     </Label>
                     <TimePicker
                         id={`announcement-${which}-time`}
+                        prompt="Hora"
                         name={`${which}_time`}
                         defaultValue={announcement?.[`${which}_time`]}
                         required

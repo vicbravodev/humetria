@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
- * Records that a person accepted the version of the agreement they read, with the key that signed it or, at the center's
- * tablet, their badge and PIN (exactly one), and when (criterio 5.1): before their first mark, and again when the text changes. Only the current version: a person who read an older one
- * reads the new one first. Accepting a version again keeps the first acceptance.
+ * Records that a person accepted the version of the agreement they read, and when (criterio 5.1): before their first mark, and
+ * again when the text changes. Signed by exactly one of the acta of their signature (spec «Firma por documento» §7, with their
+ * key or at the center's tablet), or, as before the actas (the demo's story), the key or the badge and PIN alone. Only the
+ * current version: a person who read an older one reads the new one first. Accepting a version again keeps the first acceptance.
  */
 final readonly class AcceptAgreement
 {
@@ -23,12 +24,14 @@ final readonly class AcceptAgreement
 
     /**
      * @throws AgreementOutdated when `$version` is not the company's current agreement
-     * @throws InvalidArgumentException unless exactly one of a key or a badge signed it
+     * @throws InvalidArgumentException unless exactly one of a key, a badge or an acta signed it
      */
-    public function handle(string $employeeId, ?string $credentialId, int $version, ?string $badgeId = null): AgreementAcceptance
+    public function handle(string $employeeId, ?string $credentialId, int $version, ?string $badgeId = null, ?string $signatureId = null): AgreementAcceptance
     {
-        if (($credentialId === null) === ($badgeId === null)) {
-            throw new InvalidArgumentException('An acceptance is signed by a key or by a badge, never both nor neither.');
+        $signer = array_filter(['key_id' => $credentialId, 'badge_id' => $badgeId, 'signature_id' => $signatureId], fn (?string $id): bool => $id !== null);
+
+        if (count($signer) !== 1) {
+            throw new InvalidArgumentException('An acceptance is signed by one of a key, a badge or an acta.');
         }
 
         $agreement = $this->agreement->get();
@@ -49,10 +52,11 @@ final readonly class AcceptAgreement
             'employee_id' => $employeeId,
             'credential_id' => $credentialId,
             'badge_id' => $badgeId,
+            'signature_id' => $signatureId,
             'accepted_at' => CarbonImmutable::now(),
         ]);
 
-        Log::info('attendance.agreement_accepted', ['acceptance_id' => $acceptance->id, 'employee_id' => $employeeId, ...($badgeId === null ? ['key_id' => $credentialId] : ['badge_id' => $badgeId]), 'version' => $version]);
+        Log::info('attendance.agreement_accepted', ['acceptance_id' => $acceptance->id, 'employee_id' => $employeeId, ...$signer, 'version' => $version]);
 
         return $acceptance;
     }

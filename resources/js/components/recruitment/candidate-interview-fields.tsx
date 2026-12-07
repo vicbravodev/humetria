@@ -37,6 +37,7 @@ export default function CandidateInterviewFields({
                 >
                     <TimePicker
                         id="interview-starts"
+                        prompt="Empieza"
                         name="starts"
                         defaultValue={values.starts}
                         invalid={errors['starts'] !== undefined}
@@ -49,6 +50,7 @@ export default function CandidateInterviewFields({
                 >
                     <TimePicker
                         id="interview-ends"
+                        prompt="Termina"
                         name="ends"
                         defaultValue={values.ends}
                         invalid={errors['ends'] !== undefined}

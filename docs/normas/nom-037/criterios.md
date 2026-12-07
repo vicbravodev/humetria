@@ -108,6 +108,12 @@ decisión de si en su centro de trabajo se cuenta con las posibilidades y necesi
 el caso, le aplicará la norma» [RC, promovente 68, l. 3533]. Un centro sin personas teletrabajadoras no tiene
 obligaciones de NOM-037.
 
+**Cómo se firma la constancia de que no aplica** (diseño «Firma por documento», §7). **Nuestro:** la declaración surte
+efecto al guardarse, como antes; firmar su constancia es un paso aparte que solo hace quien declaró, en el panel, con trazo
+y su llave de acceso (nunca en la tableta). Se le pide mientras el centro sigue declarado sin teletrabajo, no se registró a
+nadie desde entonces y no está firmada. Declarar de nuevo deja la constancia sin firma. Firmada, la constancia impresa lleva
+el nivel, la fecha y el folio de su acta en lugar de la línea para firmar a mano.
+
 ### C-03. El lugar de trabajo es fijo y privado; una persona puede tener varios · Norma + STPS
 
 **Qué hacemos.** Cada persona registra uno o más **lugares de trabajo** (domicilio u otro lugar fijo, como una oficina
@@ -278,6 +284,13 @@ previa y por escrito de la persona [DOF, 5.5 a); 6.1]. Humetría la registra com
 fue, autorización y resultado). No la sustituye: la lista se contesta de todos modos, porque es la evidencia que se
 guarda [DOF, 10.2].
 
+**Cómo se firma la autorización de la visita** (diseño «Firma por documento», §7). **Nuestro:** la persona con llave de
+acceso firma, desde su teléfono y nunca en la tableta, con trazo y su llave: «Autorizo la visita de la Comisión de
+Seguridad e Higiene a mi lugar de trabajo en {domicilio}, que me pidió el {fecha y hora de la solicitud}, para revisar
+que cumpla con la NOM-037-STPS-2023.» La solicitud no guarda fecha de la visita ni motivo propio, por eso se firma la
+fecha en que se pidió y el motivo de la norma. Sin llave, sigue autorizando sin firma (fecha, hora e IP). El acta la
+imprimen RH y la Comisión del centro de la persona.
+
 ### C-13. Sin validación no hay teletrabajo en ese lugar · Norma
 
 **Qué hacemos.** Un lugar sin validación vigente aparece «Pendiente de validar», y uno no validado aparece «No apto».
@@ -391,6 +404,13 @@ teletrabajan) y registra quién confirmó haberla recibido y leído, con fecha.
 10.3, 5.2]. «la deben conocer todos los trabajadores del centro de trabajo (incluidas las personas trabajadoras bajo
 la modalidad de teletrabajo)» [DOF, 10.3, obs. a 5.2].
 
+**Cómo se firma el acuse de un documento** (diseño «Firma por documento», §7). **Nuestro:** la persona con llave de acceso
+firma que leyó cada versión (la política, la información de riesgos del C-23 y los otros documentos del C-21) con trazo y
+su llave, desde su teléfono o en la tableta de su centro; el integrante de la Comisión firma en el panel con su llave, nunca
+en la tableta. Un PDF se firma por la huella SHA-256 de su archivo, que nunca se reemplaza ni se borra; un texto escrito con
+preguntas, por sus secciones. Sin llave, la persona sigue confirmando sin firma (fecha, hora e IP) y se le invita a firmar.
+El expediente del centro cuenta los acuses por nivel (con su llave, en la tableta, sin firma, en papel), nunca quién.
+
 ### C-21. Los otros documentos que pide la norma · Norma
 
 **Qué hacemos.** El expediente tiene un lugar, con su lista de contenido mínimo, para cada documento:
@@ -427,6 +447,13 @@ entregados» [LFT, 330-E fr. IV].
 
 **Criterio STPS.** Si la empresa no entrega, «deberá justificar ante la autoridad del trabajo los motivos, pero
 estaría en incumplimiento» [RC, promovente 58, l. 3528].
+
+**Cómo se firma la respuesta sobre el equipo** (diseño «Firma por documento», §7). **Nuestro:** la persona con llave de
+acceso elige en su portal si lo recibió o no lo acepta (con su motivo, obligatorio y de hasta 500 caracteres) y firma esa
+respuesta desde su teléfono, nunca en la tableta, con trazo y su llave: «Recibí {artículo} ({descripción}) el {fecha de
+entrega}.» o «No recibo {artículo} ({descripción}). Motivo: {motivo}.» La respuesta solo queda guardada en el artículo
+cuando queda el acta. Sin llave, responde como antes, sin firma (fecha, hora e IP). El acta la imprime quien administra el
+teletrabajo, y el expediente cuenta las respuestas por nivel (con su llave, sin firma), nunca quién.
 
 ---
 

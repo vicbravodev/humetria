@@ -11,6 +11,7 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Notifications\Models\PushSubscription;
+use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -216,9 +217,9 @@ it('says which day the correction asked from Marcar is about', function (): void
     $page->press('button:has-text("Entrada")')
         ->waitForText('Está fuera de la zona')
         ->press('Pedir una corrección')
-        ->waitForText('Pedir a Recursos Humanos que agregue su marca')
-        // «Día: jueves 12 de noviembre»: the day of the mark refused, in the company's time.
-        ->assertScript('() => /Día: [a-záéíóúñ]+ \\d{1,2} de [a-záéíóúñ]+/.test(document.body.innerText)', true)
+        // «Corregir el jueves 12»: the day of the mark refused, in the company's time.
+        ->waitForText('¿Qué marca le faltó?')
+        ->assertScript('() => /Corregir el [a-záéíóúñ]+ \\d{1,2}/.test(document.body.innerText)', true)
         ->assertNoJavaScriptErrors();
 });
 
@@ -315,7 +316,7 @@ function countSignatures(): string
     return '() => { window.signatures = 0; const real = window.fetch; window.fetch = (url, init) => { if (String(url).endsWith("/options")) { window.signatures++; } return real(url, init); }; }';
 }
 
-it('accepts the agreement and marks the step that proceeds with one signature, whatever step was tapped (hallazgo 27)', function (): void {
+it('the agreement is signed apart, with a stroke and the key, before the step that proceeds is marked', function (): void {
     $enroll = accessLinkPath($this->ana->id);
     $page = visitPage('worker-access/link', $enroll, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
     // Linked, without the agreement accepted.
@@ -328,19 +329,30 @@ it('accepts the agreement and marks the step that proceeds with one signature, w
         ->script(countSignatures());
 
     accessible($page->press('button:has-text("Salir a comer")')
-        ->waitForText('Antes de marcar, acepte el acuerdo')
+        ->waitForText('Antes de marcar, firme el acuerdo')
         ->assertSee('Acuerdo de registro · versión 1')
         ->assertSee('Valor de prueba')
         ->assertSee('En una marca hecha sin conexión, la hora que usted indica se acota')
         ->assertDontSee('La hora la pone el servidor, no su teléfono')
+        // The person reads all of what the acta keeps, the line it adds included.
+        ->assertSee('Firmo que leí este acuerdo y que lo acepto.')
+        ->assertSee('Lea el acuerdo')
         ->assertSee('Ahora no')
-        ->assertScript(smallTouchTargets(), ''), 1)
-        ->press('Acepto y marcar entrada')
+        ->assertButtonDisabled('Firmar el acuerdo')
+        ->assertScript(smallTouchTargets(), ''), 1);
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->press('Firmar el acuerdo')
+        ->waitForText('Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.')
+        ->press('button:has-text("Entrada")')
         ->waitForText('Entrada registrada')
-        ->assertScript('() => window.signatures', 2)
+        // The refused mark, the agreement and the mark: each its own signature.
+        ->assertScript('() => window.signatures', 3)
         ->assertNoJavaScriptErrors();
 
-    expect(AgreementAcceptance::query()->where('employee_id', $this->ana->id)->count())->toBe(1)
+    $acta = Signature::query()->sole();
+    expect(AgreementAcceptance::query()->where('employee_id', $this->ana->id)->sole()->signature_id)->toBe($acta->id)
+        ->and($acta->kind)->toBe('attendance.agreement')->and($acta->stroke)->not->toBeNull()
         ->and(AttendanceMark::query()->sole()->type)->toBe(MarkType::Start);
 });
 

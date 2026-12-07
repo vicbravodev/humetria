@@ -40,6 +40,7 @@ final readonly class PortalOnboarding
         $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first();
         $identity = $this->identity->for($person->employeeId);
         $draft = $this->sheet->for($file);
+        $acknowledged = $contract?->acknowledgement()['state'] === 'signed';
 
         return [
             'slug' => $slug,
@@ -63,16 +64,17 @@ final readonly class PortalOnboarding
                 'genderConfirmed' => $contract?->gender_confirmed,
                 'beneficiaries' => $contract->beneficiaries ?? [],
             ],
-            // Their contract as RH prints it, to read and acknowledge with their key once it has its ten fractions.
+            // Their contract as RH prints it, to read and sign its acknowledgement once it has its ten fractions; signed, its acta.
             'contractSheet' => [
                 'printable' => $draft->printable(),
                 'kind' => $draft->kind,
                 'contract' => $draft->text(),
                 'worker' => $draft->worker,
                 'sha256' => $draft->printable() ? $draft->sha256() : null,
-                'acknowledged' => $contract?->acknowledgement()['state'] === 'signed',
-                'optionsUrl' => route('portal.onboarding.contract.options', $slug),
-                'acknowledgeUrl' => route('portal.onboarding.contract.acknowledge', $slug),
+                'acknowledged' => $acknowledged,
+                'signUrl' => $draft->printable() && ! $acknowledged
+                    ? route('signatures.portal.show', ['tenant' => $slug, 'kind' => ContractSignableSource::KIND, 'reference' => $file->id]) : null,
+                'actaUrl' => $acknowledged && $contract->acknowledged_signature_id !== null ? route('signatures.portal.print', [$slug, $contract->acknowledged_signature_id]) : null,
                 // The acknowledgement takes a key: without one in use, where to create it.
                 'hasKey' => $this->keys->hasPasskey($person->employeeId),
                 'keyUrl' => route('worker.key.show', $slug),

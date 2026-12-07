@@ -55,8 +55,8 @@ function resolveKpi(input: OverviewKpiInput): OverviewKpis['resolve'] {
             value: input.pendingCorrections,
             label: plural(
                 input.pendingCorrections,
-                'corrección',
-                'correcciones',
+                'corrección de día',
+                'correcciones de día',
             ),
             tone: 'bg-primary',
         },

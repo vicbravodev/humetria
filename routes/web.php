@@ -12,16 +12,18 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
 
+// Who operates Humetría (legal name and address), from the configuration; null while unset or blank.
+$legal = static fn (string $key): ?string => is_string($value = config("mail.legal.{$key}")) && trim($value) !== '' ? trim($value) : null;
+
 // The tags of the head of a public page come from PageSeo, and this file is the only place that calls it.
-Route::get('/', function (): Response {
+// The landing names its operator: Meta's business verification asks for the legal name on the website.
+Route::get('/', function () use ($legal): Response {
     Analytics::flashLead();
 
-    return Inertia::render('landing', ['seo' => PageSeo::for('home')]);
+    return Inertia::render('landing', ['legalName' => $legal('name'), 'legalAddress' => $legal('address'), 'seo' => PageSeo::for('home')]);
 })->middleware(RememberDemoAttribution::class)->name('home');
 // The notice of privacy: fixed text; the controller of the data (legal name and address) comes from the configuration.
-Route::get('/privacy-notice', function (): Response {
-    $legal = static fn (string $key): ?string => is_string($value = config("mail.legal.{$key}")) && trim($value) !== '' ? trim($value) : null;
-
+Route::get('/privacy-notice', function () use ($legal): Response {
     return Inertia::render('privacy-notice', ['legalName' => $legal('name'), 'legalAddress' => $legal('address'), 'seo' => PageSeo::for('privacy-notice')]);
 })->name('privacy-notice');
 // What Humetría plans to add: fixed text in the page, nothing from the database, nothing from a person.
@@ -70,6 +72,9 @@ require __DIR__.'/complaints-public.php';
 require __DIR__.'/recruitment-public.php';
 require __DIR__.'/recruitment-portal.php';
 require __DIR__.'/onboarding-portal.php';
+require __DIR__.'/signatures-portal.php';
+require __DIR__.'/signatures-public.php';
+require __DIR__.'/signatures-tablet.php';
 require __DIR__.'/shared-report.php';
 require __DIR__.'/compensation-shared.php';
 

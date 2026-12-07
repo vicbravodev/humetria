@@ -208,6 +208,20 @@ y de acuerdo con ella el período de vacaciones que les corresponda y la fecha e
 hoja imprimible. Los saldos iniciales cargados por archivo no generan constancia: son de periodos anteriores al uso de
 la herramienta.
 
+**Cómo se firma** (diseño «Firma por documento», §7). La persona lee la constancia, traza su firma y la confirma con su
+llave, o firma en la tableta del centro con su gafete y su PIN. El texto que firma son las líneas de la constancia en ese
+momento (persona, antigüedad, días, disfrute, prima y fecha de emisión) y queda congelado en el acta: la constancia se
+calcula al vuelo, el acta es la versión firmada. El acuse guarda el id del acta, y la hoja impresa dice «Firmada por
+{nombre} el {fecha} · Acta {folio}» en lugar de la línea para firmar a mano. Quien no tiene llave sigue confirmando con un
+toque, rotulado «Confirmación sin firma» (sin acta); quien tiene llave ya no puede confirmar sin firmar. Los acuses de un
+toque anteriores a las actas son confirmaciones sin firma. Solo la reemisión (C-21) pide otra firma: mover saldos no la
+pide. RH ve en el expediente de la persona el nivel y el folio del acta de cada constancia, y la puede imprimir; cada acta
+se verifica por su folio y QR. `tests/Feature/Leave/StatementSignatureTest.php`.
+
+**Cómo se avisa.** «Enviar constancia» avisa a quien ya tiene llave que su constancia está lista (correo y, con el template
+aprobado, WhatsApp), sin crear ningún enlace de acceso; a quien no tiene llave le manda la invitación al portal; a quien
+tiene llave y nada por confirmar no le manda nada. El expediente de quien aún no tiene periodo dice cuándo sale el primero.
+
 ### C-11. Prescripción a los 18 meses del aniversario: se marca, nunca se borra · Ley + Nuestro
 
 **Qué hacemos.** Cada periodo guarda una fecha: el aniversario más 18 meses. Pasada esa fecha, lo que quede de saldo se
@@ -365,7 +379,7 @@ aniversario que ya tiene periodo no recibe otro. Cada periodo se ubica en el ani
 suyo: si es su mismo año (una corrección de días) se queda como está; si cambia de año y su día es ese aniversario, pasa a
 ese año; cualquier otro queda para que RH lo revise. RH confirma la fecha en el expediente de la persona: entonces cada
 periodo toma su año con los días de ese año según la política con que se otorgó (C-15), la diferencia queda como ajuste a
-nombre de quien confirma, su constancia se emite de nuevo (C-10) y se otorga lo que la fecha deje pendiente. Ejemplo: Ana
+nombre de quien confirma, su constancia se emite de nuevo (C-10; la firma anterior queda en su acta y se pide otra) y se otorga lo que la fecha deje pendiente. Ejemplo: Ana
 entró el 1 jun 2020 y recibió su año 5 (20 días) el 1 jun 2025; RH corrige la fecha al 1 jun 2019 y confirma: ese periodo
 pasa al año 6 y suma 2 días.
 
@@ -431,6 +445,9 @@ están cubiertos.
 - **2026-11-30 · C-07 y C-21.** Reingreso: tras una baja liquidada no se otorgan los aniversarios del tiempo fuera, y quien
   vuelve con fecha de ingreso nueva empieza otra relación desde su año 1 (antes ese año chocaba con el de la relación
   anterior y no se otorgaba). Decisión del dueño (auditoría VAC-M2).
+
+- **2026-12-05 · C-10.** Antes «Enviar constancia» mandaba siempre una invitación de acceso, incluso sin constancia o con
+  llave ya creada. Ahora avisa de la constancia o invita, según el caso. Decisión del dueño.
 
 - **2026-11-30 · C-17.** Los días adelantados cuentan como usados al aprobar: antes, al llegar el periodo nuevo, una
   solicitud que solo cabía en él se aprobaba sin pasar por la política ni dejar quién la autorizó (auditoría VAC-M1).

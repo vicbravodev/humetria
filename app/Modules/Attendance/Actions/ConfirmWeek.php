@@ -47,14 +47,15 @@ final readonly class ConfirmWeek
     public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones, private Absences $absences, private Roster $roster, private Companies $companies) {}
 
     /**
-     * `$credentialId` is the key that signed, or `$badgeId` the badge and PIN at the center's tablet: exactly one.
+     * `$credentialId` is the key that signed, `$badgeId` the badge and PIN at the center's tablet, or `$signatureId` the acta of
+     * the answer: exactly one. A week already confirmed is given back as it was, with its first moment and signer.
      *
      * @throws WeekRejected
-     * @throws InvalidArgumentException unless exactly one of a key or a badge signed it
+     * @throws InvalidArgumentException unless exactly one of a key, a badge or an acta signed it
      */
-    public function handle(string $employeeId, CarbonImmutable $weekStart, ?string $credentialId, string $digest, ?string $badgeId = null): WeeklyConfirmation
+    public function handle(string $employeeId, CarbonImmutable $weekStart, ?string $credentialId, string $digest, ?string $badgeId = null, ?string $signatureId = null): WeeklyConfirmation
     {
-        $signer = WeeklyConfirmation::signer($credentialId, $badgeId);
+        $signer = WeeklyConfirmation::signer($credentialId, $badgeId, $signatureId);
         $week = WeekPeriod::ofDate($weekStart, $this->timezones->of($employeeId));
 
         if (! $week->isOver()) {

@@ -139,6 +139,7 @@ function PickerSheet({
   title,
   hint,
   onClear,
+  onDone,
   children,
 }: {
   open: boolean
@@ -146,6 +147,8 @@ function PickerSheet({
   title: string
   hint: string
   onClear?: (() => void) | undefined
+  /** What «Listo» does before closing; `false` keeps the sheet open. */
+  onDone?: (() => boolean) | undefined
   children: React.ReactNode
 }) {
   return (
@@ -180,7 +183,11 @@ function PickerSheet({
               Borrar
             </Button>
           )}
-          <Button type="button" size="lg" onClick={() => onOpenChange(false)}>
+          <Button type="button" size="lg" onClick={() => {
+              if (onDone?.() !== false) {
+                onOpenChange(false)
+              }
+            }}>
             Listo
           </Button>
         </SheetFooter>

@@ -74,6 +74,14 @@ arch('Assistant uses of Surveys only its standing')
     ->not->toUse('App\Modules\Surveys')
     ->ignoring(['App\Modules\Surveys\Contracts\SurveysStanding', 'App\Modules\Surveys\Data\SurveysSummary']);
 
+// An acta names the person who signed: nothing may tie one to an anonymous answer, so the modules that keep those answers
+// (and the complaints channel) never use Signatures.
+foreach (['Responses', 'Engagement', 'Campaigns', 'Surveys', 'Complaints'] as $anonymous) {
+    arch("{$anonymous} does not use Signatures")
+        ->expect("App\\Modules\\{$anonymous}")
+        ->not->toUse('App\Modules\Signatures');
+}
+
 // Humi never reads a salary: the tabulator by category and level is for the modules that set one (a vacancy's range).
 arch('Assistant does not read the salary of a category and level')
     ->expect('App\Modules\Assistant')

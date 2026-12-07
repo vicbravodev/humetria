@@ -1,5 +1,6 @@
 import type { RibbonDay } from '@/lib/attendance/week-ribbon';
 import { duration } from '@/lib/attendance/week-text';
+import type { OverviewPerson } from '@/types';
 
 export type OverviewFilters = {
     q: string;
@@ -74,6 +75,32 @@ export function hoursSplit(
     };
 }
 
+/** The hours of a person's row: of a week under way with nothing marked yet, that, not «Sin horas». */
+export function rowHours(
+    person: {
+        ordinaryMinutes: number;
+        overtimeMinutes: number;
+        restDayMinutes: number;
+    },
+    over: boolean,
+): ReturnType<typeof hoursSplit> {
+    const { ordinaryMinutes, overtimeMinutes, restDayMinutes } = person;
+
+    return !over && ordinaryMinutes + overtimeMinutes + restDayMinutes === 0
+        ? { total: '—', extra: 'Sin marcas esta semana' }
+        : hoursSplit(ordinaryMinutes, overtimeMinutes, restDayMinutes);
+}
+
+/** The search of a person in Horarios: among the unscheduled, unless theirs is already there to start. */
+export function scheduleSearch(person: {
+    name: string;
+    scheduleStartsOn: string | null;
+}): { q: string; status?: 'unscheduled' } {
+    return person.scheduleStartsOn === null
+        ? { q: person.name, status: 'unscheduled' }
+        : { q: person.name };
+}
+
 export type WeekBadge = {
     label: string;
     variant: 'success' | 'destructive' | 'warning' | 'secondary';
@@ -83,6 +110,7 @@ const BADGES: Record<string, WeekBadge> = {
     confirmed: { label: 'Confirmada', variant: 'success' },
     disputed: { label: 'Objetada', variant: 'destructive' },
     away: { label: 'Ausente', variant: 'secondary' },
+    no_marks: { label: 'Sin marcas', variant: 'secondary' },
 };
 
 /** Where a person stands with the week: silence is not conformity, and nobody answers a week still in course. */
@@ -105,6 +133,37 @@ export function weekNotes(person: {
     }
 
     return person.atRisk ? ['Cerca del tope de horas extra'] : [];
+}
+
+/**
+ * «Pasó tu tope de 6 h»: the internal weekly cap of the person's base center their week went past (criterio 2.3); null under
+ * it or with none. Not a legal limit: it is said apart from them, in a quieter tone.
+ */
+export function internalCapNote(hours: number | null): string | null {
+    return hours === null ? null : `Pasó tu tope de ${hours} h`;
+}
+
+/** Whether a person's week has nothing to tell RH: no notice, no internal cap passed, no day away, no dispute. */
+export function quietWeek(
+    person: Pick<
+        OverviewPerson,
+        | 'flags'
+        | 'atRisk'
+        | 'hasSchedule'
+        | 'scheduleStartsOn'
+        | 'absentDays'
+        | 'dispute'
+        | 'overInternalCap'
+    >,
+): boolean {
+    return (
+        person.hasSchedule &&
+        person.scheduleStartsOn === null &&
+        weekNotes(person).length === 0 &&
+        person.overInternalCap === null &&
+        person.absentDays.length === 0 &&
+        person.dispute === null
+    );
 }
 
 /** A person's week for the ribbon, with the days they were away marked. */

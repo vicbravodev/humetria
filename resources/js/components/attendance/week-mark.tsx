@@ -1,4 +1,3 @@
-import { Pencil } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { markName } from '@/lib/attendance/next-step';
 import { reviewBadge } from '@/lib/attendance/offline-marks';
@@ -7,18 +6,9 @@ import type { WeekMark as Mark } from '@/lib/attendance/week';
 
 /**
  * One mark of a day on its line of time (board «Asistencia: su semana»): the time large on the left, its name and how it was
- * taken in words under it, why RH corrected it, and the pencil of 44 px that asks for its correction (none while one waits).
+ * taken in words under it, and why RH corrected it.
  */
-export default function WeekMark({
-    mark,
-    asked,
-    onAsk,
-}: {
-    mark: Mark;
-    /** A request of this mark waits for RH: none more. */
-    asked: boolean;
-    onAsk: () => void;
-}) {
+export default function WeekMark({ mark }: { mark: Mark }) {
     const badge = reviewBadge(mark);
     const how = [
         markHow(
@@ -47,16 +37,6 @@ export default function WeekMark({
                         </small>
                     )}
                 </span>
-                {!asked && (
-                    <button
-                        type="button"
-                        aria-label={`Pedir corrección de ${markName(mark.type).toLowerCase()} de las ${mark.time}`}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        onClick={onAsk}
-                    >
-                        <Pencil aria-hidden className="size-5" />
-                    </button>
-                )}
             </div>
             {mark.reviewNote !== undefined && (
                 <p className="pb-2 text-base text-muted-foreground">

@@ -8,6 +8,8 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\ReportController;
 use App\Modules\Attendance\Models\AttendanceMark;
+use App\Modules\Attendance\Models\AttendancePolicy;
+use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AuthorityCsv;
@@ -21,6 +23,7 @@ use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\MarkReviewFactory;
+use Database\Factories\Attendance\OvertimeDecisionFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Tests\Support\OfflineDeliveries;
 
@@ -29,7 +32,7 @@ mutates(ReportController::class, AuthorityCsv::class);
 /** The CSV's header row, as a spreadsheet reads it. */
 const AUTHORITY_CSV_HEADER = 'Persona,Puesto,Fecha,Inicio,Fin,Fecha de fin,Zona horaria,Pausas (min),Trabajado (min),Trabajado (h:mm),Ordinarias (min),Ordinarias (h:mm),'
     .'Extra doble (min),Extra doble (h:mm),Extra triple (min),Extra triple (h:mm),Día de descanso (min),Día de descanso (h:mm),'
-    .'Evidencia,Correcciones,Detalle de correcciones,Conformidad,Huella de la semana confirmada,Avisos,Ausencia,Revisión sin conexión,Revisó,Revisada el';
+    .'Evidencia,Correcciones,Detalle de correcciones,Conformidad,Huella de la semana confirmada,Avisos,Ausencia,Revisión sin conexión,Revisó,Revisada el,Autorización de extra';
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2027-02-01 18:00:00', 'UTC'));
@@ -85,8 +88,8 @@ describe('the file', function (): void {
         $response = $this->get(exportUrl(plantWeek($this)))->assertOk();
 
         expect($response->streamedContent())->toBe("\u{FEFF}".AUTHORITY_CSV_HEADER."\n"
-            .'Ana López,Operadora,2027-01-06,23:50,08:20,2027-01-07,UTC−06:00 · America/Mexico_City,30,480,8:00,480,8:00,0,0:00,0,0:00,0,0:00,Fuerte,0,,objetada,,,,,,'."\n"
-            .'Ana López,Operadora,2027-01-08,08:00,,,UTC−06:00 · America/Mexico_City,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,Corregida,1,"hora corregida de 08:15 a 08:00 (por RH): Llegó a las 8, el lector falló.",objetada,,Sin marca de fin,,,,'."\n");
+            .'Ana López,Operadora,2027-01-06,23:50,08:20,2027-01-07,UTC−06:00 · America/Mexico_City,30,480,8:00,480,8:00,0,0:00,0,0:00,0,0:00,Fuerte,0,,objetada,,,,,,,'."\n"
+            .'Ana López,Operadora,2027-01-08,08:00,,,UTC−06:00 · America/Mexico_City,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,Corregida,1,"hora corregida de 08:15 a 08:00 (por RH): Llegó a las 8, el lector falló.",objetada,,Sin marca de fin,,,,,'."\n");
     });
 
     it('says Vacaciones or Permiso on a day of an approved absence, never the type of the leave, and that the person marked in it', function (): void {
@@ -101,9 +104,9 @@ describe('the file', function (): void {
 
         $lines = explode("\n", $this->get(exportUrl(plantWeek($this)))->streamedContent());
 
-        expect($lines[1])->toEndWith(',Marcó durante una ausencia,Vacaciones,,,')
-            ->and($lines[2])->toEndWith(',Marcó durante una ausencia,Permiso,,,')
-            ->and($lines[3])->toEndWith(',sin confirmar,,,,,,')
+        expect($lines[1])->toEndWith(',Marcó durante una ausencia,Vacaciones,,,,')
+            ->and($lines[2])->toEndWith(',Marcó durante una ausencia,Permiso,,,,')
+            ->and($lines[3])->toEndWith(',sin confirmar,,,,,,,')
             ->and(implode("\n", $lines))->not->toContain('Maternidad');
     });
 
@@ -114,8 +117,8 @@ describe('the file', function (): void {
         $this->actingAs($this->hr);
 
         expect($this->get(exportUrl(plantWeek($this)))->streamedContent())->toBe("\u{FEFF}".AUTHORITY_CSV_HEADER."\n"
-            .'Ana López,Operadora,2027-01-05,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Vacaciones,,,'."\n"
-            .'Ana López,Operadora,2027-01-06,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Permiso,,,'."\n");
+            .'Ana López,Operadora,2027-01-05,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Vacaciones,,,,'."\n"
+            .'Ana López,Operadora,2027-01-06,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Permiso,,,,'."\n");
     });
 
     it('puts the marks made without a connection in the «Avisos» column, with who signed and whether RH has verified them', function (): void {
@@ -128,8 +131,8 @@ describe('the file', function (): void {
 
         $lines = explode("\n", $this->get(exportUrl(plantWeek($this)))->streamedContent());
 
-        expect($lines[1])->toContain(',Media,')->toEndWith(',Marcó sin conexión (firmó con su llave de acceso); Con marcas sin conexión por verificar,,,,')
-            ->and($lines[2])->toContain(',Básica,')->toEndWith(',Marcó sin conexión (firmó con su llave de acceso); Marca sin conexión verificada por RH,,Verificada (08:00),Miembro hr,2027-01-06 10:30');
+        expect($lines[1])->toContain(',Media,')->toEndWith(',Marcó sin conexión (firmó con su llave de acceso); Con marcas sin conexión por verificar,,,,,')
+            ->and($lines[2])->toContain(',Básica,')->toEndWith(',Marcó sin conexión (firmó con su llave de acceso); Marca sin conexión verificada por RH,,Verificada (08:00),Miembro hr,2027-01-06 10:30,');
     });
 
     it('says in the «Avisos» column which center a day was visited, in the base center\'s file (criterio 6.1)', function (): void {
@@ -188,8 +191,8 @@ describe('the file', function (): void {
         $content = $this->get(exportUrl(plantWeek($this)))->streamedContent();
         $lines = explode("\n", $content);
 
-        expect($lines[0])->toEndWith(',Revisión sin conexión,Revisó,Revisada el')
-            ->and($lines[1])->toEndWith(',Verificada (08:00); Incorrecta (16:00),Rosa Revisora; Miembro hr,2027-01-06 10:30; 2027-01-06 19:05')
+        expect($lines[0])->toEndWith(',Revisión sin conexión,Revisó,Revisada el,Autorización de extra')
+            ->and($lines[1])->toEndWith(',Verificada (08:00); Incorrecta (16:00),Rosa Revisora; Miembro hr,2027-01-06 10:30; 2027-01-06 19:05,')
             ->and($content)->not->toContain('Nota privada');
     });
 
@@ -202,7 +205,7 @@ describe('the file', function (): void {
 
         $lines = explode("\n", $this->get(exportUrl(plantWeek($this)))->streamedContent());
 
-        expect($lines[1])->toEndWith(',Incorrecta (08:00),Miembro hr,2027-01-06 10:30');
+        expect($lines[1])->toEndWith(',Incorrecta (08:00),Miembro hr,2027-01-06 10:30,');
     });
 
     it('leaves the review columns empty on a mark nobody reviewed, and says the reviewer no longer has access when they left', function (): void {
@@ -216,9 +219,33 @@ describe('the file', function (): void {
         $content = $this->get(exportUrl(plantWeek($this)))->streamedContent();
         $lines = explode("\n", $content);
 
-        expect($lines[1])->toEndWith('por verificar,,,,')
-            ->and($lines[2])->toEndWith(',Verificada (08:00),Persona de RH (ya no tiene acceso),2027-01-07 10:30')
+        expect($lines[1])->toEndWith('por verificar,,,,,')
+            ->and($lines[2])->toEndWith(',Verificada (08:00),Persona de RH (ya no tiene acceso),2027-01-07 10:30,')
             ->and($content)->not->toContain('Secreta');
+    });
+
+    it('says in its last column whether each day\'s overtime is authorized, not authorized or still to authorize, never the reason nor among the warnings (criterio 2.10)', function (): void {
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        foreach (['2027-01-04', '2027-01-05', '2027-01-06'] as $date) {
+            csvMark($this->ana, MarkType::Start, "{$date} 08:00");
+            csvMark($this->ana, MarkType::End, "{$date} 17:00");
+        }
+        csvMark($this->ana, MarkType::Start, '2027-01-07 08:00');
+        csvMark($this->ana, MarkType::End, '2027-01-07 16:00');
+        OvertimeDecisionFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2027-01-04', 'minutes' => 60, 'reason' => 'Motivo reservado de RH']);
+        OvertimeDecisionFactory::new()->notAuthorized()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'date' => '2027-01-05', 'minutes' => 60, 'reason' => 'Motivo reservado de RH']);
+        $this->actingAs($this->hr);
+
+        $content = $this->get(exportUrl(plantWeek($this)))->streamedContent();
+        $lines = explode("\n", $content);
+
+        expect($lines[0])->toEndWith(',Revisada el,Autorización de extra')
+            ->and($lines[1])->toEndWith(',540,9:00,480,8:00,60,1:00,0,0:00,0,0:00,Fuerte,0,,sin confirmar,,,,,,,Extra autorizado')
+            ->and($lines[2])->toEndWith(',sin confirmar,,,,,,,Extra no autorizado')
+            ->and($lines[3])->toEndWith(',sin confirmar,,,,,,,Extra por autorizar')
+            ->and($lines[4])->toEndWith(',sin confirmar,,,,,,,')
+            ->and($content)->not->toContain('Motivo reservado');
     });
 
     it('sends it as a download nobody keeps, named after the center and the period with safe characters only', function (): void {

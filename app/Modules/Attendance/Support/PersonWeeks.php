@@ -13,16 +13,19 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\MarkReview;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Leave\Contracts\Absences;
+use App\Modules\Tenancy\Contracts\Companies;
 use Carbon\CarbonImmutable;
 use LogicException;
 
 /**
- * A person's last eight weeks, up to the one in view, the newest first: each split as criterio 2.9 splits it, its days for
+ * A person's last weeks, up to eight and up to the one in view, the newest first, from the week of their hire (an earlier one with
+ * marks is kept): each split as criterio 2.9 splits it, its days for
  * the week ribbon (with the days away), the days left with no end (not the one still open now), the marks made without
- * a connection that wait for RH and the person's answer (`away` for a week they were away and worked nothing in). And what
+ * a connection that wait for RH and the person's answer (`away` for a week they were away and worked nothing in, `no_marks`
+ * for one that ended with none, with the days left uncovered when the company asks them: WeekCompleteness). And what
  * the person did on average each weekday of the last four (the first start and the last end of the days with both), to set
- * beside the agreed schedule. Read in six queries whatever their marks: the marks in two, the last mark, the reviews, the
- * answers and the absences.
+ * beside the agreed schedule. Read in a fixed number of queries whatever their marks: the marks in two, the last mark, the
+ * reviews, the answers, the absences and, with Vacaciones y permisos, the holidays.
  */
 final class PersonWeeks
 {
@@ -33,9 +36,10 @@ final class PersonWeeks
     private const int AVERAGED = 4; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
     /**
-     * @return array{weeks: list<array<string, mixed>>, real: list<array{start: int|null, end: int|null, days: int}>}
+     * @param  int|null  $internalCap  the hours of the internal weekly cap of the person's base center (criterio 2.3); null with none
+     * @return array{weeks: list<array<string, mixed>>, viewed: string, since: string|null, real: list<array{start: int|null, end: int|null, days: int}>} `viewed` is the status of the week in view, `since` the hire date when it cut the list
      */
-    public static function of(string $employeeId, WeekPeriod $last, ScheduleTimeline $schedules): array
+    public static function of(string $employeeId, WeekPeriod $last, ScheduleTimeline $schedules, ?CarbonImmutable $hiredOn, ?int $internalCap): array
     {
         $timezone = $last->timezone();
         $periods = array_map(fn (int $back): WeekPeriod => WeekPeriod::ofDate($last->start()->subWeeks($back), $timezone), range(0, self::WEEKS - 1));
@@ -50,9 +54,13 @@ final class PersonWeeks
             ->get(['week_start', 'status'])
             ->mapWithKeys(fn (WeeklyConfirmation $answer): array => [$answer->week_start->toDateString() => $answer->status->value])->all();
         $absences = resolve(Absences::class)->between($first->start(), $last->end(), [$employeeId]);
+        // Without Vacaciones y permisos nobody can justify a day: none is counted as uncovered (criterio 5.2).
+        $holidays = resolve(Companies::class)->current()->allows('vacations') ? resolve(Absences::class)->holidaysBetween($first->start(), $last->end()) : null;
         $weeks = [];
+        $viewed = 'open';
+        $cut = false;
 
-        foreach ($periods as $period) {
+        foreach ($periods as $back => $period) {
             $away = AbsentDays::of($absences, $period)[$employeeId] ?? [];
             $days = [];
             $hours = [];
@@ -69,6 +77,19 @@ final class PersonWeeks
             $summary = HoursCalculator::week($hours, $schedules->on($employeeId, $period->end())->shift_type ?? ShiftType::Day, LegalLimits::yearOfWeek($period->start()));
             $start = $period->start()->toDateString();
             $weekMarks = array_merge([], ...array_map(fn (DayHours $day): array => $byDay[$day->date->toDateString()] ?? [], $hours));
+            $status = $answers[$start] ?? self::unanswered($period, $days, $hours, $weekMarks !== []);
+            $viewed = $back === 0 ? $status : $viewed;
+
+            // Before the person was hired there is no week of theirs, unless it has marks.
+            if ($hiredOn !== null && $period->end()->toDateString() < $hiredOn->toDateString() && $weekMarks === []) {
+                $cut = true;
+
+                continue;
+            }
+
+            $uncovered = $status === 'no_marks' && $holidays !== null
+                ? count(WeekCompleteness::of($period, $byDay, $schedules, $employeeId, $away, $holidays, $hiredOn)->uncoveredDays())
+                : 0;
             $weeks[] = [
                 'start' => $start,
                 'end' => $period->end()->toDateString(),
@@ -82,21 +103,25 @@ final class PersonWeeks
                 'restDayMinutes' => $summary->restDayMinutes,
                 'missingEnds' => $missing,
                 'toVerify' => count(array_filter($weekMarks, fn (AttendanceMark $mark): bool => in_array($mark->id, $offline, true) && ! isset($reviews[$mark->id]))),
-                'status' => $answers[$start] ?? self::unanswered($period, $days, $hours),
+                'uncoveredDays' => $uncovered,
+                'status' => $status,
+                // The internal cap it went past, null under it: it only warns, never a legal limit.
+                'overInternalCap' => TeamWeek::overInternalCap($summary, $internalCap),
             ];
         }
 
-        return ['weeks' => $weeks, 'real' => self::real($byDay, array_slice($periods, 0, self::AVERAGED))];
+        return ['weeks' => $weeks, 'viewed' => $viewed, 'since' => $cut ? $hiredOn?->toDateString() : null, 'real' => self::real($byDay, array_slice($periods, 0, self::AVERAGED))];
     }
 
     /**
      * A week with no answer: open while in course; once over, `away` when the person was away and worked nothing in it (no
-     * week opens without marks, so there is nothing to answer, #240), else waiting for their answer.
+     * week opens without marks, so there is nothing to answer, #240), `no_marks` with none (it cannot be confirmed), else
+     * waiting for their answer.
      *
      * @param  list<bool>  $away  each day, whether they were away
      * @param  list<DayHours>  $hours
      */
-    private static function unanswered(WeekPeriod $period, array $away, array $hours): string
+    private static function unanswered(WeekPeriod $period, array $away, array $hours, bool $marked): string
     {
         if (! $period->isOver()) {
             return 'open';
@@ -104,7 +129,11 @@ final class PersonWeeks
 
         $worked = array_sum(array_map(fn (DayHours $day): int => $day->workedMinutes, $hours));
 
-        return in_array(true, $away, true) && $worked === 0 ? 'away' : WeekStatus::Pending->value;
+        if (in_array(true, $away, true) && $worked === 0) {
+            return 'away';
+        }
+
+        return $marked ? WeekStatus::Pending->value : 'no_marks';
     }
 
     /**

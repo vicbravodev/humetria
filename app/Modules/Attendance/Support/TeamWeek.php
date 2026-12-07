@@ -69,6 +69,35 @@ final class TeamWeek
     }
 
     /**
+     * The hours of the internal weekly cap (criterio 2.3) a week went past: only once its overtime is more than them (6:00
+     * with a cap of 6 is not, 6:01 is); null under it or with no cap. It only warns: no legal flag nor pay changes.
+     */
+    public static function overInternalCap(WeekSummary $summary, ?int $capHours): ?int
+    {
+        return $capHours !== null && $summary->overtimeMinutes > $capHours * 60 ? $capHours : null;
+    }
+
+    /**
+     * Of each week, the internal cap of the person's base center it went past, read today also of a past week, as BaseRules
+     * reads it: its queries, however many people.
+     *
+     * @param  array<string, WeekSummary>  $summaries  by employee id
+     * @param  array<string, string>  $bases  the base center of each person, by employee id
+     * @return array<string, int|null> by employee id, of the weeks given
+     */
+    public static function overInternalCaps(array $summaries, array $bases): array
+    {
+        $rules = BaseRules::of(array_intersect_key($bases, $summaries));
+        $over = [];
+
+        foreach ($summaries as $employeeId => $summary) {
+            $over[$employeeId] = self::overInternalCap($summary, isset($rules[$employeeId]) ? $rules[$employeeId]->internal_overtime_cap_hours : null);
+        }
+
+        return $over;
+    }
+
+    /**
      * Where a week stands against the year's weekly cap of overtime (criterio 2.3): `over` once it went past it, `near` from
      * 80 % of it, null below.
      */

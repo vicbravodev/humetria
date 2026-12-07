@@ -5,9 +5,11 @@ import type { PortalDocument } from '@/types';
 export default function PortalDocuments({
     documents,
     slug,
+    hasKey,
 }: {
     documents: PortalDocument[];
     slug: string;
+    hasKey: boolean;
 }) {
     if (documents.length === 0) {
         return null;
@@ -24,6 +26,7 @@ export default function PortalDocuments({
                         key={document.id}
                         document={document}
                         slug={slug}
+                        hasKey={hasKey}
                     />
                 ))}
             </ul>

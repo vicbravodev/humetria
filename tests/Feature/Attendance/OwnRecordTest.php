@@ -82,7 +82,7 @@ function decisionsOnARecord(): array
         'resolve a request to correct' => ['resolve_correction', function (User $by, Employee $person): mixed {
             $request = CorrectionRequest::factory()->create(['tenant_id' => $person->tenant_id, 'employee_id' => $person->id]);
 
-            return resolve(ResolveCorrection::class)->handle($request->id, false, $by->id, 'No procede así.');
+            return resolve(ResolveCorrection::class)->handle([$request->id => false], $by->id, 'No procede así.');
         }],
         'correct a mark' => ['correct_mark', function (User $by, Employee $person): mixed {
             $mark = ownMark($person, MarkType::Start, '2026-11-02 09:20');
@@ -221,8 +221,8 @@ describe('the panel', function (): void {
 
         expect(AuditEntry::query()->count())->toBe(0);
     })->with([
-        'approve a request' => [fn (object $test) => $test->post(route('tenant.attendance.corrections.approve', ['acme', CorrectionRequest::factory()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->mine->id])->id]))],
-        'reject a request' => [fn (object $test) => $test->post(route('tenant.attendance.corrections.reject', ['acme', CorrectionRequest::factory()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->mine->id])->id]), ['note' => 'No procede así.'])],
+        'approve a request' => [fn (object $test) => $test->post(route('tenant.attendance.corrections.resolve', 'acme'), ['decisions' => [['id' => CorrectionRequest::factory()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->mine->id])->id, 'approve' => true]]])],
+        'reject a request' => [fn (object $test) => $test->post(route('tenant.attendance.corrections.resolve', 'acme'), [...['decisions' => [['id' => CorrectionRequest::factory()->create(['tenant_id' => $test->tenant->id, 'employee_id' => $test->mine->id])->id, 'approve' => false]]], 'note' => 'No procede así.'])],
         'correct a mark' => [fn (object $test) => $test->post(route('tenant.attendance.marks.correct', ['acme', ownMark($test->mine, MarkType::Start, '2026-11-02 09:20')->id]), ['at' => '2026-11-02 09:00', 'note' => 'Llegó a las 9, lo vi.'])],
         'add a mark' => [fn (object $test) => $test->post(route('tenant.attendance.marks.add', ['acme', $test->mine->id]), ['type' => 'start', 'at' => '2026-11-04 09:00', 'note' => 'Olvidó marcar su entrada.'])],
         'verify a mark made without a connection' => [fn (object $test) => $test->post(route('tenant.attendance.offline.verify', ['acme', OfflineDeliveries::accepted($test->mine, '2026-11-03 09:00')->mark_id]))],
@@ -251,7 +251,7 @@ describe('the panel', function (): void {
     it('still refuses a viewer, and finds no record of another company', function (): void {
         $foreign = CorrectionRequest::factory()->create();
 
-        $this->post(route('tenant.attendance.corrections.reject', ['acme', $foreign->id]), ['note' => 'No procede así.'])->assertNotFound();
+        $this->post(route('tenant.attendance.corrections.resolve', 'acme'), [...['decisions' => [['id' => $foreign->id, 'approve' => false]]], 'note' => 'No procede así.'])->assertNotFound();
         $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))
             ->post(route('tenant.attendance.marks.add', ['acme', $this->mine->id]), [])->assertForbidden();
     });

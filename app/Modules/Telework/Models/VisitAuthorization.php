@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $document_path
  * @property CarbonImmutable|null $cancelled_at
  * @property int|null $cancelled_by
+ * @property string|null $signature_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

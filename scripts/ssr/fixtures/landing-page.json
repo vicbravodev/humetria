@@ -22,6 +22,8 @@
         },
         "tenant": null,
         "tenants": [],
+        "legalName": null,
+        "legalAddress": null,
         "seo": {
             "title": "Humetría: título de prueba",
             "description": "Descripción de prueba & más.",
