@@ -139,7 +139,7 @@ const PROBLEMS: Record<string, Problem> = {
         kind: 'verify',
         tone: 'warning',
         title: 'No se confirmó que es usted',
-        text: 'Su teléfono no recibió su huella, su rostro o su PIN. Inténtelo de nuevo.',
+        text: 'No se registró ninguna marca. Su teléfono no recibió su huella, su rostro o su PIN. Inténtelo de nuevo.',
         actions: [RETRY],
     },
     throttled: {
