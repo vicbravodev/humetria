@@ -237,10 +237,14 @@ describe('a signature opens the session (WorkerSignIn)', function (): void {
     it('replaces the session of another person in the same browser', function (): void {
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Bob Ruiz']);
         $this->store->start($bob->id, EntryVia::Key, 'bob-key');
+        session()->save();
+        $old = session()->getId();
 
         $this->signIn->open(new SignedBy($this->key->id, $this->ana->id));
+        session()->save();
 
-        expect($this->signIn->withKey()?->employeeId)->toBe($this->ana->id);
+        expect($this->signIn->withKey()?->employeeId)->toBe($this->ana->id)
+            ->and(session()->getHandler()->read($old))->toBe('');
     });
 
     it('starts again a session by key that no longer holds', function (): void {

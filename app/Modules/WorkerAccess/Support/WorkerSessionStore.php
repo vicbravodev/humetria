@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  * writes it. It holds only while all of this does: it is of the company of the request, it was used in the last 30 minutes
  * and opened in the last 8 hours (config/worker_access.php), it opened after the person's `valid_after`, the person is still
  * active and the company is not blocked. Its last recent proof (`proof_at`) is set by entering with a key and by prove(). Otherwise the entry is forgotten and the request goes on as a visitor's. Every
- * request it holds for moves its last use on. Entering and leaving change the session id; leaving forgets only this entry and destroys the old id. Every start by key
+ * request it holds for moves its last use on. Entering and leaving change the session id and destroy the old one; leaving forgets only this entry. Every start by key
  * leaves the remembered person (KnownPerson).
  */
 final readonly class WorkerSessionStore implements WorkerSession
@@ -56,7 +56,8 @@ final readonly class WorkerSessionStore implements WorkerSession
     {
         $now = self::stamp(CarbonImmutable::now());
 
-        session()->regenerate();
+        // The old id is destroyed: it keeps nothing of whoever was in before.
+        session()->regenerate(true);
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
         session()->put(self::KEY, [
             'tenant_id' => $this->companies->current()->id,
