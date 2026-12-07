@@ -48,8 +48,8 @@ function singleLinkEvaluationInvitation(Employee $person, Campaign $campaign, bo
 function singleLinkStartSections(): array
 {
     $sections = [];
-    test()->get(route('worker.home', asPerson(test()->ana->id)))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
-        $sections = collect($page->toArray()['props']['sections'])->keyBy('key')->all();
+    test()->get(route('worker.pending', asPerson(test()->ana->id)))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
+        $sections = collect($page->toArray()['props']['frame']['sections'])->keyBy('key')->all();
     });
 
     return $sections;
@@ -129,7 +129,7 @@ describe('NOM-035 evaluation', function (): void {
         $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
         $theirs = singleLinkEvaluationInvitation($beto, $campaign);
 
-        $this->get(route('worker.home', asPerson($this->ana->id)))->assertInertia(function (Assert $page) use ($theirs): void {
+        $this->get(route('worker.pending', asPerson($this->ana->id)))->assertInertia(function (Assert $page) use ($theirs): void {
             expect(json_encode($page->toArray()['props'], JSON_THROW_ON_ERROR))->not->toContain($theirs->surveyToken());
         });
         expect(singleLinkStartSections())->not->toHaveKey('survey');
@@ -192,7 +192,7 @@ describe('climate and pulse survey, in the person\'s start', function (): void {
         $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
         $theirs = singleLinkClimateInvitation($beto, $survey);
 
-        $this->get(route('worker.home', asPerson($this->ana->id)))->assertInertia(function (Assert $page) use ($theirs): void {
+        $this->get(route('worker.pending', asPerson($this->ana->id)))->assertInertia(function (Assert $page) use ($theirs): void {
             expect(json_encode($page->toArray()['props'], JSON_THROW_ON_ERROR))->not->toContain($theirs->surveyToken());
         });
         expect(singleLinkStartSections())->not->toHaveKey('engagement');

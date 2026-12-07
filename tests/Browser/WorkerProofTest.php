@@ -21,7 +21,8 @@ it('asks a person who entered with a link to confirm it is them with a code, and
         ->assertSee('Enviarme un código')
         ->assertDontSee('Confirmar con mi huella'), 1);
 
-    provedWithCode($page, 'Todavía sin marcas');
+    // On to the start: Marcar, where the company keeps the registro de jornada.
+    provedWithCode($page, 'Listo para su entrada');
 })->with([
     'light desktop' => [false, false],
     'dark mobile' => [true, true],

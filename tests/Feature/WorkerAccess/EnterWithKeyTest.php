@@ -75,8 +75,9 @@ it('opens the session of the person whose key signed, with a new session id, log
     $session = resolve(WorkerSessionStore::class)->open();
     expect($session?->identity->employeeId)->toBe($this->ana->id)->and($session?->credentialId)->toBe($this->key->id);
     Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->key->id]);
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->component('worker-access/home')
-        ->where('company', 'Acme')->where('name', 'Ana López')->etc());
+    // The start is Marcar, the Inicio, where the company keeps the registro de jornada.
+    $this->followingRedirects()->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->component('attendance/punch')
+        ->where('company', 'Acme')->where('person.name', 'Ana López')->etc());
     $this->get(route('worker.account', 'acme'))->assertInertia(fn (Assert $page) => $page->component('worker-access/account')
         ->where('company', 'Acme')->where('name', 'Ana López')->where('leaveUrl', route('worker.leave', 'acme'))->etc());
 });

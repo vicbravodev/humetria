@@ -75,14 +75,14 @@ it('answers the same to an email asked for, whoever it is', function (): void {
         ->assertSee('Si ese correo es de una persona de la empresa');
 });
 
-it('opens a link with «Continuar», and its start names the person', function (bool $dark, bool $mobile): void {
+it('opens a link with «Continuar», and its start, Marcar where the company keeps the registro de jornada, names the person', function (bool $dark, bool $mobile): void {
     anaLink('browser-token', requested: true);
 
     $page = accessible(visitPage('worker-access/link', '/me/acme/link/browser-token', $dark, $mobile)
         ->assertSee('Su enlace está listo')
         ->assertScript(stateCentered(), ['balanced' => true, 'icon' => 80, 'align' => 'center']), 1);
 
-    $page->press('Continuar')->waitForText('Todavía sin marcas')->assertSee('Cuenta')
+    $page->press('Continuar')->waitForText('Listo para su entrada')->assertPathIs('/me/acme/punch')->assertSee(', Ana')->assertSee('Cuenta')
         ->assertPresent('footer a[href="/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=portal"][target="_blank"][rel="noopener noreferrer"]');
 })->with([
     'light desktop' => [false, false],
@@ -111,7 +111,7 @@ it('welcomes a person with the link RH issued by the three steps that follow, na
 it('shows the start with the session open and its bar, and «Salir» in Cuenta leaves no name behind', function (bool $dark, bool $mobile): void {
     anaLink('home-token', requested: true);
 
-    $page = accessible(visitPage('worker-access/home', '/me/acme/link/home-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Todavía sin marcas'))
+    $page = accessible(visitPage('attendance/punch', '/me/acme/link/home-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Listo para su entrada'))
         ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Inicio')
         ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Pendientes')
         ->assertDontSee('Salir')
@@ -128,7 +128,7 @@ it('opens «Pendientes» as a page of its own, up to date or with what waits', f
     anaLink('pending-token', requested: true);
     WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-30']);
 
-    accessible(visitPage('worker-access/pending', '/me/acme/link/pending-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Todavía sin marcas')->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/pending"]')->waitForText('Lo que espera su respuesta'))
+    accessible(visitPage('worker-access/pending', '/me/acme/link/pending-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Listo para su entrada')->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/pending"]')->waitForText('Lo que espera su respuesta'))
         ->assertPathIs('/me/acme/pending')
         ->assertSee('Confirme su semana')
         ->assertSee('Acuerdo por firmar')
@@ -152,7 +152,7 @@ it('says the person is up to date in «Pendientes» when nothing waits', functio
 it('opens «Cuenta» as a page of its own, with who entered and no «Mis marcas»', function (bool $dark, bool $mobile): void {
     anaLink('account-token', requested: true);
 
-    accessible(visitPage('worker-access/account', '/me/acme/link/account-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Todavía sin marcas')->click('Cuenta')->waitForText('Su cuenta'))
+    accessible(visitPage('worker-access/account', '/me/acme/link/account-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText('Listo para su entrada')->click('Cuenta')->waitForText('Su cuenta'))
         ->assertPathIs('/me/acme/account')
         ->assertSee('Ana López')
         ->assertSee('Mis avisos')
@@ -167,16 +167,19 @@ it('opens «Cuenta» as a page of its own, with who entered and no «Mis marcas�
     'light mobile' => [false, true],
 ]);
 
-it('has no Marcar tab: where the company has attendance Inicio takes the person to mark, beside Mi semana', function (): void {
+it('has no Marcar tab: where the company has attendance the start is Marcar, its Inicio, beside Mi semana', function (): void {
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
     anaLink('marcar-token', requested: true);
 
-    $page = visitPage('worker-access/home', '/me/acme/link/marcar-token', mobile: true, reach: fn ($page) => $page->press('Continuar')->waitForText('Todavía sin marcas'))
+    $page = visitPage('attendance/punch', '/me/acme/link/marcar-token', mobile: true, reach: fn ($page) => $page->press('Continuar')->waitForText('Listo para su entrada'))
+        ->assertPathIs('/me/acme/punch')
         ->assertDontSeeIn('nav[aria-label="Secciones del portal"]', 'Marcar')
         ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Mi semana')
+        ->assertPresent('nav[aria-label="Secciones del portal"] a[aria-current="page"][href$="/me/acme/punch"]')
         ->assertScript('() => document.querySelectorAll(\'nav[aria-label="Secciones del portal"] > div\').length', 4);
 
-    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/punch"]')->assertPathIs('/me/acme/punch');
+    // The start of the portal, opened again, is Marcar too.
+    openPath($page, '/me/acme')->waitForText('Listo para su entrada')->assertPathIs('/me/acme/punch');
 });
 
 it('has three tabs and no Mi semana in a company without attendance', function (): void {
@@ -188,7 +191,7 @@ it('has three tabs and no Mi semana in a company without attendance', function (
         ->assertScript('() => document.querySelectorAll(\'nav[aria-label="Secciones del portal"] > div\').length', 3);
 });
 
-it('opens the start on the moment of the person\'s day, with what they did and the step that follows', function (array $marks, string $title, string $step, bool $dark, bool $mobile): void {
+it('opens the start, Marcar, on the moment of the person\'s day, with the step that follows', function (array $marks, string $title, string $step, bool $dark, bool $mobile): void {
     // Midday in Mexico City: the marks, minutes before now, never fall on the day before.
     $this->travelTo(CarbonImmutable::parse('2026-11-25 18:00:00', 'UTC'));
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
@@ -198,7 +201,7 @@ it('opens the start on the moment of the person\'s day, with what they did and t
     }
     anaLink('moment-token', requested: true);
 
-    visitPage('worker-access/home', '/me/acme/link/moment-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText($title))
+    visitPage('attendance/punch', '/me/acme/link/moment-token', $dark, $mobile, fn ($page) => $page->press('Continuar')->waitForText($title))
         ->assertSee($step)
         ->assertSeeIn('[aria-label="Su jornada"]', $title);
 })->with([
@@ -206,7 +209,8 @@ it('opens the start on the moment of the person\'s day, with what they did and t
     'working' => [[MarkType::Start], 'Está trabajando', 'Salir a comer'],
     'on a break' => [[MarkType::Start, MarkType::BreakStart], 'Está en su comida', 'Regresar de comer'],
     'back' => [[MarkType::Start, MarkType::BreakStart, MarkType::BreakEnd], 'Está trabajando', 'Marcar salida'],
-    'done' => [[MarkType::Start, MarkType::End], 'Jornada terminada', 'Ver mi semana'],
+    // Marcar does not tell an ended day apart yet without its marks: the next step is a new start (task 6 brings «Jornada terminada»).
+    'done' => [[MarkType::Start, MarkType::End], 'Listo para su entrada', 'Marcar entrada'],
 ])->with([
     'light mobile' => [false, true],
     'dark mobile' => [true, true],
@@ -262,7 +266,7 @@ function anaStartOn(On|PendingAwaitablePage $pending): AwaitableWebpage
     anaLink('install-token', requested: true);
 
     $page = $pending->assertNoJavaScriptErrors();
-    $page->press('Continuar')->waitForText('Todavía sin marcas');
+    $page->press('Continuar')->waitForText('Pendientes');
 
     return $page;
 }
@@ -353,7 +357,7 @@ function pushPhone(AwaitableWebpage $page, bool $marked = true, string $permissi
 /** Leaves the start and comes back, so it reads the phone again. */
 function reopenStart(AwaitableWebpage $page): AwaitableWebpage
 {
-    return $page->click('Cuenta')->waitForText('Su cuenta')->back()->waitForText('Todavía sin marcas');
+    return $page->click('Cuenta')->waitForText('Su cuenta')->back()->waitForText('Listo para su entrada');
 }
 
 /** Waits until the page's request to the notices is over (the server then has what it will keep), and says how many phones Ana has. */

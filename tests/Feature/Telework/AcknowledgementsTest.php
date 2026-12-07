@@ -325,11 +325,11 @@ it('lists what is pending in the portal, newest versions only, and shows it gone
     $slug = asPerson($ana->id);
 
     // Not a teleworker: the start offers the section while a document waits for them.
-    $this->get(route('worker.home', $slug))->assertInertia(fn (Assert $page) => $page
-        ->where('sections.0.key', 'telework')
-        ->where('sections.0.href', route('portal.telework.show', $slug))
-        ->where('sections.0.description', 'Documentos por confirmar')
-        ->where('sections.0.pending', 1)
+    $this->get(route('worker.pending', $slug))->assertInertia(fn (Assert $page) => $page
+        ->where('frame.sections.0.key', 'telework')
+        ->where('frame.sections.0.href', route('portal.telework.show', $slug))
+        ->where('frame.sections.0.description', 'Documentos por confirmar')
+        ->where('frame.sections.0.pending', 1)
         ->etc());
     $this->get(route('portal.telework.show', $slug))->assertInertia(fn (Assert $page) => $page
         ->has('pending.documents', 1)
@@ -340,7 +340,7 @@ it('lists what is pending in the portal, newest versions only, and shows it gone
     $this->post(route('portal.documents.acknowledge', [$slug, $latest->id]))->assertRedirect(route('portal.telework.show', $slug));
 
     $this->get(route('portal.telework.show', $slug))->assertInertia(fn (Assert $page) => $page->has('pending.documents', 0));
-    $this->get(route('worker.home', $slug))->assertInertia(fn (Assert $page) => $page->where('sections', fn ($sections): bool => ! collect($sections)->contains('key', 'telework'))->etc());
+    $this->get(route('worker.pending', $slug))->assertInertia(fn (Assert $page) => $page->where('frame.sections', fn ($sections): bool => ! collect($sections)->contains('key', 'telework'))->etc());
     expect($risk->id)->not->toBe($latest->id);
 });
 

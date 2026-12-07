@@ -22,11 +22,11 @@ beforeEach(function (): void {
     $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana López']);
 });
 
-/** @return list<array<string, mixed>> The sections of the person's start whose key is the agreement's. */
+/** @return list<array<string, mixed>> The sections of the person's tools (their Pendientes: the start is Marcar) whose key is the agreement's. */
 function agreementSections(): array
 {
     $sections = [];
-    test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
+    test()->get(route('worker.pending', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
         $sections = array_values(array_filter($page->toArray()['props']['frame']['sections'], fn (array $section): bool => $section['key'] === 'agreement'));
     });
 
@@ -63,5 +63,5 @@ it('comes before the week to confirm: it is signed before anything is marked', f
     WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-30']);
     enteredAs($this->ana->id);
 
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.sections.0.key', 'agreement')->where('frame.sections.1.key', 'attendance')->etc());
+    $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.sections.0.key', 'agreement')->where('frame.sections.1.key', 'attendance')->etc());
 });
