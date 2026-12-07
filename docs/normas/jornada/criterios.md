@@ -358,14 +358,14 @@ en su siguiente marca):
 - en *Qué se guarda*, se agrega: «En la tableta no se toma su ubicación; se guarda en qué pantalla marcó.»;
 - en *Cómo se corrige*, se agrega: «Quien registra en la tableta confirma u objeta ahí su semana.»
 
-Con «Regresé a trabajar» (5.2, v0.17), en *Qué se guarda* se agrega: «Si después de marcar su salida regresa a trabajar el
-mismo día, se guarda el motivo que usted escriba; lo ve Recursos Humanos.» Es una **versión nueva**: quien aceptó la anterior
-vuelve a aceptar en su siguiente marca.
-
 *Justificación:* sin esa vía, quien no tiene teléfono no podría aceptar el registro y su registro no sería «acordado»
 (1.3). Una aceptación con gafete y PIN prueba el acuerdo **con menos fuerza** que una llave de acceso: un gafete y un PIN se
 pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado lea esta vía antes del primer cliente que la
 use.
+
+Con «Regresé a trabajar» (5.2, v0.17), en *Qué se guarda* se agrega: «Si después de marcar su salida regresa a trabajar el
+mismo día, se guarda el motivo que usted escriba; lo ve Recursos Humanos.» Es una **versión nueva**: quien aceptó la anterior
+vuelve a aceptar en su siguiente marca.
 
 **5.2 Conformidad semanal** · Humetría · cada semana la persona revisa su registro y lo **confirma** u **objeta** con
 motivo. Cada respuesta con su llave deja su **acta** (spec «Firma por documento» §8; decisión del dueño, 2026-12-05): sin
@@ -728,7 +728,7 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   y la etiqueta de la autorización en el reporte; **8.1**, Mi semana muestra el estado y el motivo. El texto del acuerdo
   (5.1) no cambia: no cambia lo que se registra.
 - 2026-12-07 · v0.17 · **5.2**, «Regresé a trabajar» (decisión del dueño, 2026-12-04/07): una entrada nueva tras una
-  jornada cerrada es un regreso si cae en el mismo día de jornada o antes de 8 h sin acercarse a la entrada de otro día; con
+  jornada cerrada es un regreso si cae en el mismo día de jornada o antes de 8 h sin estar a ±4 h de la entrada de otro día; con
   conexión pide un motivo, sin conexión y en la tableta nunca se rechaza; el servidor calcula la señal y solo guarda el
   motivo, que lee quien administra Asistencia. **5.1**, el texto del acuerdo lo dice en *Qué se guarda*: versión nueva,
   todos vuelven a aceptar.
