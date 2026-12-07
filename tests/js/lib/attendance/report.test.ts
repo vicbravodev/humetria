@@ -13,6 +13,12 @@ import {
 } from '@/lib/attendance/report';
 import type { ReportDay } from '@/types';
 
+const voided = {
+    change: 'Marca anulada: inicio 08:00',
+    requested: false,
+    reason: 'error',
+};
+
 const day = (overrides: Partial<ReportDay> = {}): ReportDay => ({
     date: '2027-01-26',
     start: '08:00',
@@ -118,7 +124,7 @@ describe('dayTimes', () => {
                     endDate: null,
                     marks: [],
                     absence: 'vacation',
-                    corrections: ['marca de inicio anulada (por RH): error'],
+                    corrections: [voided],
                 }),
             ),
         ).toBe('— – sin fin');
@@ -223,9 +229,7 @@ describe('a day away with nothing else to tell', () => {
 
     it('is not one with something to read, nor one without an absence', () => {
         expect(isAwayOnly({ ...day, absence: null })).toBe(false);
-        expect(isAwayOnly({ ...day, corrections: ['marca anulada'] })).toBe(
-            false,
-        );
+        expect(isAwayOnly({ ...day, corrections: [voided] })).toBe(false);
         expect(isAwayOnly({ ...day, flags: ['Sin marca de fin'] })).toBe(false);
     });
 });

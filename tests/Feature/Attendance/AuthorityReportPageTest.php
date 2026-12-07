@@ -304,7 +304,7 @@ describe('the page', function (): void {
             // The marks in force: the correction, not the mark it replaced.
             ->where('people.data.0.days.1.marks.0.time', '08:00')
             ->where('people.data.0.days.1.lateMinutes', null)
-            ->where('people.data.0.days.1.corrections', ['hora corregida de 08:20 a 08:00 (por RH): El lector falló.'])
+            ->where('people.data.0.days.1.corrections', [['change' => 'Hora corregida de 08:20 a 08:00', 'requested' => false, 'reason' => 'El lector falló.']])
             ->where('people.data.1.days.0.flags', ['Sin marca de fin'])
             ->where('generatedAt', ['utc' => '2027-02-01 18:00', 'local' => '2027-02-01 12:00'])
             ->where('timezone', ['value' => 'America/Mexico_City', 'label' => 'Hora del Centro, UTC−6 · Ciudad de México'])
