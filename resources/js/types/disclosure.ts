@@ -115,6 +115,8 @@ export type PolicyAcknowledgment = {
     documentId: string;
     state: 'pending' | 'confirmed';
     on: string | null;
+    /** Where the person sees and prints their acta; null when it was confirmed without a signature (or is pending). */
+    actaUrl: string | null;
 };
 
 export type PortalPolicyProps = {
@@ -128,6 +130,10 @@ export type PortalPolicyProps = {
         sections: PolicyTextSection[];
     } | null;
     acknowledgment: PolicyAcknowledgment | null;
+    /** Whether the person has a key in use: with one they sign; without one they may confirm without a signature. */
+    hasKey: boolean;
+    /** Where to read, draw and sign the policy, while their confirmation is pending. */
+    signUrl: string | null;
 };
 
 /** How far the confirmations of a version are, over the people active today in its centers. */

@@ -89,7 +89,7 @@ it('tells each area only to whoever may see it in the panel', function (string $
 it('tells a role that sees attendance only attendance, never NOM-035 nor the other areas', function (): void {
     $keys = overviewKeys(humiScopeOf($this->a, humiPersonWith($this->a, $this->owner, ['use-assistant', 'view-attendance'])));
 
-    expect($keys)->toBe(['complaints', 'attendance', 'compensation', 'access']);
+    expect($keys)->toBe(['complaints', 'attendance', 'compensation', 'signatures', 'access']);
 });
 
 it('keeps telling the templates what they always told', function (TenantRole $role, array $keys): void {
@@ -98,9 +98,9 @@ it('keeps telling the templates what they always told', function (TenantRole $ro
     expect(overviewKeys($scope))->toBe($keys);
 })->with([
     // The brand and WhatsApp only to the owner, who changes them (Configuración › Marca, Canales).
-    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access', 'brand', 'whatsapp']],
-    'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
-    'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'access']],
+    'owner' => [TenantRole::Owner, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'signatures', 'access', 'brand', 'whatsapp']],
+    'hr' => [TenantRole::Hr, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'signatures', 'access']],
+    'viewer' => [TenantRole::Viewer, ['nom035', 'disclosure', 'nom037', 'seating', 'vacations', 'complaints', 'pulse', 'climate', 'attendance', 'org_chart', 'compensation', 'expenses', 'recruitment', 'onboarding', 'signatures', 'access']],
 ]);
 
 it('never tells NOM-035 to the Comisión nor to the handler of complaints given Humi besides their template', function (TenantRole $role): void {

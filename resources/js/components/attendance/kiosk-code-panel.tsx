@@ -21,12 +21,15 @@ export default function KioskCodePanel({
     left,
     qrSeconds,
     onNoPhone,
+    signUrl,
 }: {
     code: KioskCode | null;
     left: number;
     qrSeconds: number;
     /** Only where RH allowed the screen to take marks with a badge and a PIN. */
     onNoPhone: (() => void) | null;
+    /** Where the same badge signs documents on this screen. */
+    signUrl: string;
 }) {
     return (
         <div
@@ -61,7 +64,9 @@ export default function KioskCodePanel({
                 {code !== null && (
                     <KioskCountdown left={left} window={qrSeconds} />
                 )}
-                {onNoPhone !== null && <KioskNoPhone onStart={onNoPhone} />}
+                {onNoPhone !== null && (
+                    <KioskNoPhone onStart={onNoPhone} signUrl={signUrl} />
+                )}
             </div>
             <div
                 data-kiosk-qr

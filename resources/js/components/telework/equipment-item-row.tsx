@@ -1,5 +1,6 @@
 import { Armchair } from 'lucide-react';
 import IconTile from '@/components/humetria/icon-tile';
+import ActaLink from '@/components/telework/acta-link';
 import { Badge } from '@/components/ui/badge';
 import { describeDate } from '@/lib/calendar-date';
 import { equipmentTone } from '@/lib/telework/equipment';
@@ -22,6 +23,11 @@ export default function EquipmentItemRow({ item }: { item: EquipmentRow }) {
                 {item.refusalReason !== null && (
                     <p className="mt-1 text-meta">
                         Motivo: {item.refusalReason}
+                    </p>
+                )}
+                {item.acta !== null && (
+                    <p className="mt-1 text-meta text-muted-foreground">
+                        {item.acta.label} · <ActaLink url={item.acta.url} />
                     </p>
                 )}
             </div>

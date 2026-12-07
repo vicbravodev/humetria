@@ -9,19 +9,23 @@ export type CertificateCenter = {
 
 /**
  * A certificate that a standard does not apply to a work center (rediseño v2, decisiones A2 y D6), as it is printed on a
- * letter sheet: the standard, the company and the center, what was declared, when and by whom.
+ * letter sheet: the standard, the company and the center, what was declared, when and by whom, and the line to sign by hand
+ * or, once signed with a key, the line of its acta.
  */
 export default function CertificateSheet({
     standard,
     center,
     declaredOn,
     declaredBy,
+    signed = null,
     children,
 }: {
     standard: string;
     center: CertificateCenter;
     declaredOn: string;
     declaredBy: string | null;
+    /** The level, the day and the folio of its acta, once signed; the line to sign by hand while null. */
+    signed?: string | null;
     /** What was declared, in one paragraph. */
     children: ReactNode;
 }) {
@@ -58,11 +62,15 @@ export default function CertificateSheet({
                 norma empieza en ese centro. Esta constancia guarda la
                 declaración tal como se hizo, con su fecha.
             </p>
-            <div className="mt-6 grid gap-1 border-t pt-3 sm:w-80">
-                <p className="text-sm text-muted-foreground">
-                    Nombre y firma de quien declara
-                </p>
-            </div>
+            {signed === null ? (
+                <div className="mt-6 grid gap-1 border-t pt-3 sm:w-80">
+                    <p className="text-sm text-muted-foreground">
+                        Nombre y firma de quien declara
+                    </p>
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground">{signed}</p>
+            )}
         </article>
     );
 }

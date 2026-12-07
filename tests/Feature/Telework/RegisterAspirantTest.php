@@ -444,6 +444,7 @@ it('sends the teleworker page in full: the person, their equipment, their notice
                 'statusLabel' => App\Modules\Telework\Enums\EquipmentStatus::Refused->label(),
                 'refusalReason' => 'Prefiere la suya.',
                 'respondedOn' => '2026-01-13',
+                'acta' => null,
             ]],
             'notices' => [[
                 'id' => $notice->id,

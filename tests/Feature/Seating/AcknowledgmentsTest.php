@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PanelSigning;
 
 mutates(RequestAcknowledgment::class, RequestAcknowledgmentsForCenter::class, AcknowledgeRisks::class, SendRisksToConfirm::class, PortalAcknowledgmentController::class, PortalAssessment::class);
 
@@ -53,8 +54,9 @@ it('queues the link once when an assessment is signed, with two more tries after
     $cora = memberOf($this->tenant, TenantRole::Committee);
     CommitteeAssignment::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id, 'user_id' => $cora->id]);
 
-    $this->actingAs($cora)->post(route('tenant.seating.assessments.sign', [$this->tenant, $draft->id]))->assertSessionHasNoErrors();
-    $this->post(route('tenant.seating.assessments.sign', [$this->tenant, $draft->id]));
+    $device = PanelSigning::passkey($cora);
+    PanelSigning::sign($cora, $this->tenant->slug, 'seating.assessment', $draft->id, $device)->assertOk();
+    PanelSigning::begin($cora, $this->tenant->slug, 'seating.assessment', $draft->id)->assertNotFound();
 
     Queue::assertPushed(SendRisksToConfirm::class, 1);
     Queue::assertPushed(SendRisksToConfirm::class, fn (SendRisksToConfirm $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id

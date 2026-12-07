@@ -10,6 +10,7 @@ export const PRINTED_AUDIT_LABELS: Record<string, string> = {
     'seating.certificate_printed': 'Constancia de Ley Silla impresa',
     'seating.regulation_printed': 'Reglamento interior de Ley Silla impreso',
     'leave.statement_printed': 'Constancia de vacaciones impresa',
+    'signatures.printed': 'Acta de firma impresa',
     'disclosure.poster_printed': 'Cartel de difusión impreso',
     'compensation.comparison_printed': 'Comparación de escenarios impresa',
     'results.report_printed': 'Informe 7.7 de NOM-035 impreso',

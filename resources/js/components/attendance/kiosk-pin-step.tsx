@@ -1,5 +1,5 @@
 import KioskStepFrame from '@/components/attendance/kiosk-step-frame';
-import PinPad from '@/components/attendance/pin-pad';
+import PinPad from '@/components/humetria/pin-pad';
 import { Button } from '@/components/ui/button';
 
 const TEXTS = {

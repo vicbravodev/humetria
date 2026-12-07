@@ -12,5 +12,8 @@ describe('sealUrl', () => {
         expect(sealUrl('login')).toBe(
             '/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=login',
         );
+        expect(sealUrl('verificacion')).toBe(
+            '/?utm_source=sello&utm_medium=producto&utm_campaign=hecho-con&utm_content=verificacion',
+        );
     });
 });

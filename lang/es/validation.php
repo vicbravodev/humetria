@@ -241,6 +241,10 @@ return [
     ],
 
     'attributes' => [
+        // Signing a document: the drawn signature, the person's answer, and the signature begun.
+        'stroke' => 'trazo',
+        'answer' => 'respuesta',
+        'pending' => 'firma iniciada',
         'at' => 'hora',
         // Pendientes: the tool chosen and the page of the list.
         'tool' => 'herramienta',
@@ -403,6 +407,8 @@ return [
         'keys.auth' => 'llave de avisos',
         'credential' => 'llave de acceso',
         'ticket' => 'boleto',
+        'badge' => 'gafete',
+        'reference' => 'referencia',
         'queue.count' => 'marcas en cola',
         'queue.oldest_age_minutes' => 'antigüedad de la cola',
         'public_key' => 'llave del teléfono',

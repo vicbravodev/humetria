@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A work center declares its sector (criterio C-03) and whether it has people working standing; where nobody does, the
- * sector may be left undeclared. Declaring again replaces the declaration, with the new date and author. The nature of the
+ * sector may be left undeclared. Declaring again replaces the declaration, with the new date and author, and leaves its certificate unsigned. The nature of the
  * work counts only in an industrial center: a center that is not one any more loses the exemptions of its positions, and
  * each takes its result of Figura 1 from its own answers.
  */
@@ -34,6 +34,8 @@ final readonly class DeclareProfile
                 'declared_by' => $userId,
                 'declared_on' => Today::date(),
                 'note' => $note,
+                // A new declaration is a new certificate: whoever declared signs it again (spec «Firma por documento» §7).
+                'certificate_signature_id' => null,
             ]);
 
             if ($sector !== Sector::Industrial) {

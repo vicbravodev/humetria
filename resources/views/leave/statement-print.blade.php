@@ -10,6 +10,6 @@
 
     <x-slot:close>
         <p class="note">Esta constancia la entrega la empresa cada año, como lo pide el artículo 81 de la Ley Federal del Trabajo.</p>
-        <div class="sign"><div>{{ $statement['acknowledgedOn'] === null ? 'Nombre y firma de quien recibe' : 'Recibida por '.$statement['name'].' el '.$statement['acknowledgedOn'] }}</div></div>
+        <div class="sign"><div>{{ $signedLine ?? ($statement['acknowledgedOn'] === null ? 'Nombre y firma de quien recibe' : 'Recibida por '.$statement['name'].' el '.$statement['acknowledgedOn']) }}</div></div>
     </x-slot:close>
 </x-print.document>

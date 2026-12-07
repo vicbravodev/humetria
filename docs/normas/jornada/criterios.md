@@ -333,16 +333,22 @@ tope interno (4.1) **sí aplican** en campo, de la empresa o propias (decisión 
 
 **5.1 Aceptación antes de la primera marca** · Humetría · antes de su primera marca, la persona acepta el acuerdo de
 registro electrónico: medios, datos que se registran (incluida la ubicación), cómo se corrige, quién ve, plazo de
-conservación y su valor de prueba. Lo acepta al marcar, con su propia llave (una firma de esa sola acción); sin la
-aceptación de la **versión vigente** no puede marcar. Si el texto cambia (por ejemplo, el plazo de conservación), la
-siguiente marca pide aceptar la versión nueva. Se guarda el texto, su versión, la llave con que firmó y el momento. Sin conexión: la marca puede guardarse en el teléfono
+conservación y su valor de prueba. Lo **firma aparte, antes de marcar** (decisión del dueño, 2026-12-05; spec «Firma por
+documento» §7): lee el acuerdo completo, traza su firma (o dice «No puedo trazar») y la confirma con su propia llave; la marca
+ya no lleva la aceptación. Se firma una vez por versión y nunca como una «confirmación sin firma». Cada firma deja su
+**acta** (folio, texto congelado, trazo, nivel de firma), que la persona y quien lee el registro pueden ver e imprimir; sin la
+aceptación de la **versión vigente** no puede marcar y la marca rechazada le muestra el texto a firmar. Si el texto cambia
+(por ejemplo, el plazo de conservación), la siguiente marca pide firmar la versión nueva. Se guarda el texto, su versión, el
+acta con que firmó y el momento; las aceptaciones de antes de las actas (con la llave o el gafete guardados en la
+aceptación) siguen valiendo para su versión. Sin conexión: la marca puede guardarse en el teléfono
 hasta entregarse; la hora la declara la persona y el servidor la acota (3.3.1); la posición se captura en el teléfono; y existe
 un plan B con una llave propia del teléfono para quien su llave de acceso no firma sin conexión. Una versión del acuerdo
 publicada mientras la persona estaba sin conexión no rechaza una marca anterior.
 
 *Aceptación en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro
-(4.2) acepta el acuerdo ahí, firmado con su gafete y su PIN (5.5) en lugar de la llave del teléfono; se guarda el gafete
-con que se firmó. El texto del acuerdo dice entonces, en una **versión nueva** (quien aceptó la anterior vuelve a aceptar
+(4.2) acepta el acuerdo ahí, firmado con su gafete y su PIN (5.5) en lugar de la llave del teléfono; se guardaba el gafete
+con que se firmó. Desde las actas se firma en «Documentos por firmar» de la misma pantalla, con gafete, PIN y trazo, y el
+acta dice «Firmado en la tableta»: el reporte a la autoridad la sigue contando como aceptada con gafete (6.1). El texto del acuerdo dice entonces, en una **versión nueva** (quien aceptó la anterior vuelve a aceptar
 en su siguiente marca):
 
 - en *Cómo se registra*, se agrega: «Si no usa teléfono, puede registrar en la tableta de su centro de trabajo con su gafete
@@ -358,7 +364,10 @@ pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado le
 use.
 
 **5.2 Conformidad semanal** · Humetría · cada semana la persona revisa su registro y lo **confirma** u **objeta** con
-motivo. Lo confirmado es contenido «acordado» (1.3). Lo objetado queda a la vista de RH hasta resolverse: RH ve el
+motivo. Cada respuesta con su llave deja su **acta** (spec «Firma por documento» §8; decisión del dueño, 2026-12-05): sin
+trazo, congela la semana tal como la leyó, su versión y lo que contestó, con el motivo de una objeción; las actas anteriores
+de la misma semana se conservan. Solo quien administra el registro abre el acta de otra persona, porque lleva el motivo
+(criterio v0.12, M4). En la tableta del centro se contesta como antes, con gafete y PIN, sin acta. Lo confirmado es contenido «acordado» (1.3). Lo objetado queda a la vista de RH hasta resolverse: RH ve el
 motivo, recibe un aviso y la resuelve con una nota que la persona lee; la semana vuelve a pendiente para que la persona la
 confirme o la objete otra vez. Lo acordado incluye las ausencias aprobadas de la semana: aprobar o cancelar una ausencia,
 o corregir una marca, reabre la semana confirmada u objetada; una marca sin conexión que llega después de confirmar una

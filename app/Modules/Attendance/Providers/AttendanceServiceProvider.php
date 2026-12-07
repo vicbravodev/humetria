@@ -9,6 +9,7 @@ use App\Modules\Attendance\Contracts\AttendanceActivity;
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Contracts\AttendanceUsage;
 use App\Modules\Attendance\Contracts\OvertimeAuthorization;
+use App\Modules\Attendance\Contracts\PairedScreens;
 use App\Modules\Attendance\Contracts\PlaceSearch;
 use App\Modules\Attendance\Events\CorrectionResolved;
 use App\Modules\Attendance\Events\DayClosed;
@@ -29,16 +30,20 @@ use App\Modules\Attendance\Listeners\SyncOnOfflineMark;
 use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
 use App\Modules\Attendance\Listeners\TellOvertimeAnswer;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
+use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Attendance\Support\CompanyAttendanceActivity;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
 use App\Modules\Attendance\Support\CompanyAttendanceUsage;
+use App\Modules\Attendance\Support\CookiePairedScreens;
 use App\Modules\Attendance\Support\NominatimPlaceSearch;
 use App\Modules\Attendance\Support\OvertimeRules;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\PunchWorkerSection;
+use App\Modules\Attendance\Support\WeekSignableSource;
 use App\Modules\Leave\Events\AbsenceChanged;
 use App\Modules\Organization\Events\EmployeeMoved;
+use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Events\BadgeLocked;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -61,10 +66,12 @@ final class AttendanceServiceProvider extends ServiceProvider
         $this->app->bind(AttendanceUsage::class, CompanyAttendanceUsage::class);
         $this->app->bind(OvertimeAuthorization::class, OvertimeRules::class);
         $this->app->bind(PlaceSearch::class, NominatimPlaceSearch::class);
+        $this->app->bind(PairedScreens::class, CookiePairedScreens::class);
         $this->app->bind(WorkerDays::class, PunchWorkerDay::class);
         // «Marcar» in the person's start.
         $this->app->tag([PunchWorkerSection::class], 'worker.sections');
         $this->app->tag([AttendancePendingWork::class], PendingWork::TAG);
+        $this->app->tag([AgreementSignableSource::class, WeekSignableSource::class], SignableSource::TAG);
     }
 
     public function boot(): void

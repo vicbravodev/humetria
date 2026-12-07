@@ -26,9 +26,11 @@ function idleText(step: string, left: number | null): string | null {
 export default function KioskTablet({
     tablet,
     hour,
+    signUrl,
 }: {
     tablet: KioskBadge;
     hour: number;
+    signUrl: string;
 }) {
     const { view, busy } = tablet;
     const left = useIdleRest(
@@ -79,5 +81,12 @@ export default function KioskTablet({
         );
     }
 
-    return <KioskPersonStep tablet={tablet} hour={hour} idle={idle} />;
+    return (
+        <KioskPersonStep
+            tablet={tablet}
+            hour={hour}
+            idle={idle}
+            signUrl={signUrl}
+        />
+    );
 }

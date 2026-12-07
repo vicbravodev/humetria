@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Support;
 
 use App\Modules\Campaigns\Contracts\CampaignRecords;
 use App\Modules\Campaigns\Data\CampaignRecord;
+use App\Modules\Disclosure\Contracts\DisclosureStanding;
 use App\Modules\Organization\Contracts\Headcount;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Illuminate\Support\Facades\Gate;
@@ -24,6 +25,7 @@ final readonly class RoutePage
         private Nom035Rows $rows,
         private PanelUrgencies $urgencies,
         private Headcount $headcount,
+        private DisclosureStanding $disclosure,
     ) {}
 
     /**
@@ -91,6 +93,11 @@ final readonly class RoutePage
         if ($facts->policyInfo !== null) {
             $info = $facts->policyInfo;
             $printed[1] = "Versión {$info['version']} · publicada el {$info['publishedOn']} · {$info['confirmed']} de {$info['expected']} ".($info['expected'] === 1 ? 'persona la leyó' : 'personas la leyeron');
+            // How they confirmed it (spec «Firma por documento» §6), read only for the dossier.
+            $levels = $info['confirmed'] === 0 ? [] : $this->disclosure->policyLevels([$center->id])[$center->id] ?? [];
+            $levels === [] || $printed[1] .= ' ('.implode(' · ', array_map(fn (string $label, int $count): string => "{$label}: {$count}", array_keys($levels), $levels)).')';
+            // How an acta is verified, only when there is one: any label but a confirmation without an acta.
+            array_diff_key($levels, [DisclosureStanding::UNSIGNED => 0, DisclosureStanding::PAPER => 0]) === [] || $printed[1] .= '. '.DisclosureStanding::ACTAS_NOTE;
         }
 
         if ($evaluated !== null) {

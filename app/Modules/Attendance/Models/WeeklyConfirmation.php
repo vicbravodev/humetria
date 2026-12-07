@@ -33,6 +33,7 @@ use InvalidArgumentException;
  * @property string|null $reason
  * @property string|null $credential_id
  * @property string|null $badge_id The badge and PIN that answered at the center's tablet instead of a key (criterio 5.2, enmienda C).
+ * @property string|null $signature_id The acta of the last answer signed with the key (spec «Firma por documento» §8); the earlier ones stay in `signatures`.
  * @property string|null $digest
  * @property string|null $resolution_note
  * @property int|null $resolved_by
@@ -40,7 +41,7 @@ use InvalidArgumentException;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'week_start', 'status', 'confirmed_at', 'disputed_at', 'reason', 'credential_id', 'badge_id', 'digest', 'resolution_note', 'resolved_by', 'resolved_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'week_start', 'status', 'confirmed_at', 'disputed_at', 'reason', 'credential_id', 'badge_id', 'signature_id', 'digest', 'resolution_note', 'resolved_by', 'resolved_at'])]
 #[UseFactory(WeeklyConfirmationFactory::class)]
 final class WeeklyConfirmation extends Model
 {
@@ -54,8 +55,8 @@ final class WeeklyConfirmation extends Model
     /** What an answer of the person clears: the resolution of a dispute is about the answer before it. */
     public const array NO_RESOLUTION = ['resolution_note' => null, 'resolved_by' => null, 'resolved_at' => null];
 
-    /** What a week back to pending no longer carries: who signed the answer, a key or a badge. */
-    public const array NO_SIGNER = ['credential_id' => null, 'badge_id' => null];
+    /** What a week back to pending no longer carries: who signed the answer, a key, a badge or an acta. */
+    public const array NO_SIGNER = ['credential_id' => null, 'badge_id' => null, 'signature_id' => null];
 
     /** The row of a person's week, created pending when there is none, locked until the transaction ends. */
     public static function lockedFor(string $tenantId, string $employeeId, WeekPeriod $week): self
@@ -67,19 +68,22 @@ final class WeeklyConfirmation extends Model
     }
 
     /**
-     * Who signs an answer, a key or a badge at the center's tablet: its columns, and its id as the log and the audit trail name it.
+     * Who signs an answer, a key or a badge at the center's tablet, or the acta of a signature (spec «Firma por documento» §8):
+     * its columns, and its id as the log and the audit trail name it.
      *
-     * @return array{columns: array{credential_id: string|null, badge_id: string|null}, ids: array<string, string>}
+     * @return array{columns: array{credential_id: string|null, badge_id: string|null, signature_id: string|null}, ids: array<string, string>}
      *
      * @throws InvalidArgumentException unless exactly one is given
      */
-    public static function signer(?string $credentialId, ?string $badgeId): array
+    public static function signer(?string $credentialId, ?string $badgeId, ?string $signatureId = null): array
     {
-        return match (true) {
-            $credentialId !== null && $badgeId === null => ['columns' => ['credential_id' => $credentialId, 'badge_id' => null], 'ids' => ['key_id' => $credentialId]],
-            $badgeId !== null && $credentialId === null => ['columns' => ['credential_id' => null, 'badge_id' => $badgeId], 'ids' => ['badge_id' => $badgeId]],
-            default => throw new InvalidArgumentException('An answer is signed by a key or by a badge, never both nor neither.'),
-        };
+        $ids = array_filter(['key_id' => $credentialId, 'badge_id' => $badgeId, 'signature_id' => $signatureId], fn (?string $id): bool => $id !== null);
+
+        if (count($ids) !== 1) {
+            throw new InvalidArgumentException('An answer is signed by a key, a badge or an acta: exactly one.');
+        }
+
+        return ['columns' => ['credential_id' => $credentialId, 'badge_id' => $badgeId, 'signature_id' => $signatureId], 'ids' => $ids];
     }
 
     /**

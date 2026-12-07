@@ -45,6 +45,8 @@ final class ComplianceRoutes
             'tenant.onboarding.*',
             // Pendientes gathers what the tools above send; a union has none of them.
             'tenant.pending.*',
+            // An account signs documents of the tools above (spec «Firma por documento»); a union has none of them.
+            'tenant.signatures.*',
         ];
     }
 }

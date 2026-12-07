@@ -1,23 +1,22 @@
+import { Link } from '@inertiajs/react';
 import AgreementCard from '@/components/attendance/agreement-card';
 import { Button } from '@/components/ui/button';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
 
 /**
  * Before the first mark, or when its text changed (criterio 5.1): the agreement whole, in a card that scrolls inside the
- * screen, and two actions at its foot. Accepting is signed with the badge and the PIN just typed; «Ahora no» goes on without
- * it (a mark asks for it again).
+ * screen, and two actions at its foot. It is signed apart, with its acta, at «Documentos por firmar» of this same screen (the
+ * badge, the PIN and the stroke); «Ahora no» goes on without it (a mark asks for it again).
  */
 export default function KioskAgreementStep({
     agreement,
-    busy,
     idle,
-    onAccept,
+    signUrl,
     onLater,
 }: {
     agreement: Agreement;
-    busy: boolean;
     idle: string | null;
-    onAccept: () => void;
+    signUrl: string;
     onLater: () => void;
 }) {
     return (
@@ -27,10 +26,12 @@ export default function KioskAgreementStep({
                     Acuerdo de registro · versión {agreement.version}
                 </p>
                 <h1 className="text-title-portal text-balance sm:text-report-title">
-                    Antes de marcar, acepte el acuerdo
+                    Antes de marcar, firme el acuerdo
                 </h1>
                 <p className="text-lg text-muted-foreground">
-                    Léalo completo. Lo puede pedir impreso a Recursos Humanos.
+                    Léalo completo. Se firma en «Documentos por firmar» con su
+                    gafete, su PIN y su firma trazada. Lo puede pedir impreso a
+                    Recursos Humanos.
                 </p>
             </div>
             <section
@@ -44,16 +45,14 @@ export default function KioskAgreementStep({
                 <Button
                     size="lg"
                     className="h-14 text-lead font-semibold"
-                    disabled={busy}
-                    onClick={onAccept}
+                    asChild
                 >
-                    Acepto el acuerdo
+                    <Link href={signUrl}>Firmar el acuerdo</Link>
                 </Button>
                 <Button
                     variant="outline"
                     size="lg"
                     className="h-14 text-lead"
-                    disabled={busy}
                     onClick={onLater}
                 >
                     Ahora no

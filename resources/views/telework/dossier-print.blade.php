@@ -150,4 +150,9 @@
             @endswitch
         @endif
     @endforeach
+
+    @if ($signatures !== null)
+        <h2>Firmas</h2>
+        <p>{{ $signatures }}</p>
+    @endif
 </x-print.document>

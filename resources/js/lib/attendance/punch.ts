@@ -43,7 +43,7 @@ export type PunchOutcome =
           kind: 'failed';
           reason: string;
           person: Signer | null;
-          /** The agreement to accept, when that is why the mark was refused. */
+          /** The agreement to sign, when that is why the mark was refused. */
           agreement?: Agreement;
           /** The center whose code it was, when it was another center's. */
           center?: string;
@@ -55,8 +55,6 @@ export type PunchRequest = {
     type: MarkType;
     qr: string | null;
     position: Reading | null;
-    /** The version of the agreement the person read, accepted with the same signature as the mark. */
-    agreementVersion?: number;
 };
 
 export type PunchDeps = SignDeps;
@@ -170,9 +168,6 @@ export async function punch(
                     mark_type: request.type,
                     ...(request.qr === null ? {} : { q: request.qr }),
                     ...request.position,
-                    ...(request.agreementVersion === undefined
-                        ? {}
-                        : { agreement_version: request.agreementVersion }),
                 },
             },
             deps,
@@ -219,7 +214,7 @@ const MESSAGES: Record<string, string> = {
     already_on_break: 'Ya marcó su salida a comer.',
     not_on_break: 'Aún no marca su salida a comer.',
     agreement_not_accepted:
-        'Para marcar, primero acepte el acuerdo de registro electrónico.',
+        'Para marcar, primero firme el acuerdo de registro electrónico.',
     not_verified:
         'No se pudo verificar su dispositivo. Si aún no lo vincula, pida a Recursos Humanos su enlace para vincularlo.',
     cancelled:

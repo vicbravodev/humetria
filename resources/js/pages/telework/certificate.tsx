@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FileSignature, PenLine } from 'lucide-react';
 import CertificateSheet from '@/components/humetria/certificate-sheet';
 import type { CertificateCenter } from '@/components/humetria/certificate-sheet';
 import PrintButton from '@/components/humetria/print-button';
@@ -15,6 +15,15 @@ type Props = {
     declaredBy: string | null;
     /** The address of its printed sheet. */
     printUrl: string;
+    /** Where whoever declared it signs it, while it is unsigned; null for anyone else. */
+    signUrl: string | null;
+    /** Its signature's acta, once signed: never the stroke nor the acta's text. */
+    acta: {
+        folio: string;
+        levelLabel: string;
+        signedAt: string;
+        actaUrl: string;
+    } | null;
 };
 
 /** The certificate that NOM-037 does not apply to a center, to print (decisiones A2 y D6). */
@@ -39,7 +48,25 @@ export default function TeleworkCertificate(props: Props) {
                             Volver al panel
                         </Link>
                     </Button>
-                    <PrintButton href={props.printUrl} />
+                    <div className="flex flex-wrap items-center gap-3">
+                        {props.signUrl !== null && (
+                            <Button asChild>
+                                <Link href={props.signUrl}>
+                                    <PenLine aria-hidden />
+                                    Firmar la constancia
+                                </Link>
+                            </Button>
+                        )}
+                        {props.acta !== null && (
+                            <Button variant="outline" asChild>
+                                <a href={props.acta.actaUrl}>
+                                    <FileSignature aria-hidden />
+                                    Ver el acta de firma
+                                </a>
+                            </Button>
+                        )}
+                        <PrintButton href={props.printUrl} />
+                    </div>
                 </div>
                 {/* TODO-LEGAL: la redacción de la constancia la valida un abogado antes de producción. */}
                 <CertificateSheet
@@ -47,6 +74,11 @@ export default function TeleworkCertificate(props: Props) {
                     center={props.workCenter}
                     declaredOn={props.declaredOn}
                     declaredBy={props.declaredBy}
+                    signed={
+                        props.acta === null
+                            ? null
+                            : `${props.acta.levelLabel} el ${props.acta.signedAt} · folio ${props.acta.folio}. Esta acta de firma se verifica con su folio y su código QR.`
+                    }
                 >
                     Se declaró que en este centro de trabajo nadie labora fuera
                     de sus instalaciones más del 40 % de su tiempo. Por eso no

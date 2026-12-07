@@ -27,6 +27,7 @@ use App\Modules\Assistant\Support\Readers\OrgChartReader;
 use App\Modules\Assistant\Support\Readers\PulseReader;
 use App\Modules\Assistant\Support\Readers\RecruitmentReader;
 use App\Modules\Assistant\Support\Readers\SeatingReader;
+use App\Modules\Assistant\Support\Readers\SignaturesReader;
 use App\Modules\Assistant\Support\Readers\SurveysReader;
 use App\Modules\Assistant\Support\Readers\VacationsReader;
 use App\Modules\Assistant\Support\Readers\WhatsAppReader;
@@ -87,6 +88,8 @@ final class AssistantServiceProvider extends ServiceProvider
             $app->make(RecruitmentReader::class),
             // Ingreso goes with Reclutamiento: told only to a company that has it.
             $app->make(OnboardingReader::class),
+            // Nor are the actas: each module's line is told only to a company that has it and to whoever sees its area.
+            $app->make(SignaturesReader::class),
             // Roles y permisos are not a module: every company has them.
             $app->make(AccessReader::class),
             // Nor is the brand: every company has one, and only its owner changes it.

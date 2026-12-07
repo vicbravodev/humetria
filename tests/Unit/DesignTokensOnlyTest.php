@@ -209,7 +209,7 @@ it('recognises a KPI figure written by hand and lets the kpi step through', func
 
 /** A file that keeps a big figure by hand, with the reason it is not a KPI. */
 const KPI_BY_HAND_EXCEPTIONS = [
-    'components/attendance/kiosk-header.tsx' => 'The kiosk\'s clock, read from across the room: a clock, not a KPI.',
+    'components/humetria/wall-clock.tsx' => 'The clock of the tablet on the wall (the kiosk and its «Documentos por firmar»), read from across the room: a clock, not a KPI.',
     'components/attendance/punch-done.tsx' => 'The time of the mark just taken, the answer of the screen (design-system.md, «Portal de la persona trabajadora»): a clock, not a KPI.',
     'components/worker-access/home-day-card.tsx' => 'The running timer of the day on the portal\'s home: a clock, not a KPI.',
 ];

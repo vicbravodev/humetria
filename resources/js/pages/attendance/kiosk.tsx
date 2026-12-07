@@ -7,6 +7,7 @@ import { useNow } from '@/hooks/use-now';
 import { useWakeLock } from '@/hooks/use-wake-lock';
 import { clockOffset } from '@/lib/attendance/punch-view';
 import { show as kioskShow } from '@/routes/attendance/device/kiosk';
+import { show as tabletShow } from '@/routes/signatures/tablet';
 
 /**
  * The QR screen of a work center: no account, its token in an httpOnly cookie; it stays on and turns its code by itself. Its
@@ -65,6 +66,7 @@ export default function Kiosk({
                 clock={now + offset}
                 onRetry={retry}
                 tablet={mayPunch ? tablet : null}
+                signUrl={tabletShow.url(slug)}
             />
         </>
     );

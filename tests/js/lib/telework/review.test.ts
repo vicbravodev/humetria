@@ -114,6 +114,7 @@ describe('authorizationState', () => {
         viaPortal: false,
         hasDocument: false,
         used: false,
+        acta: null,
     };
 
     it.each<[Partial<ReviewAuthorization>, string]>([

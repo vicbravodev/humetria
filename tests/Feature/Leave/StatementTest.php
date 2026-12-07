@@ -77,7 +77,7 @@ it('keeps only the moment the person confirmed they received it, and logs it', f
     expect($statement->refresh()->acknowledged_at?->toDateTimeString())->toBe('2026-03-16 15:30:00')
         ->and($statement->issued_at->toDateTimeString())->toBe('2026-03-15 18:00:00')
         // No address nor device: only when.
-        ->and(Schema::getColumnListing('leave_statements'))->toBe(['id', 'tenant_id', 'employee_id', 'leave_entitlement_id', 'issued_at', 'acknowledged_at']);
+        ->and(Schema::getColumnListing('leave_statements'))->toBe(['id', 'tenant_id', 'employee_id', 'leave_entitlement_id', 'issued_at', 'acknowledged_at', 'signature_id']);
     Log::shouldHaveReceived('info')->with('leave.statement_acknowledged', ['statement_id' => $statement->id, 'employee_id' => $this->ana->id])->once();
 });
 

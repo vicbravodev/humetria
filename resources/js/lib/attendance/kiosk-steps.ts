@@ -24,12 +24,7 @@ export type KioskView =
     | { step: 'problem'; reason: string };
 
 /** A step after the PIN, by the end of its address (`a/{slug}/kiosk/…`). */
-export type KioskPath =
-    | 'accept'
-    | 'mark'
-    | 'week'
-    | 'week/confirm'
-    | 'week/dispute';
+export type KioskPath = 'mark' | 'week' | 'week/confirm' | 'week/dispute';
 
 /**
  * Where an answer leaves the tablet: what it shows, the person as the server tells it now, the ticket of the next step (none
@@ -112,22 +107,20 @@ function done(
 ): KioskOutcome {
     const ticket = ticketOf(body);
 
-    if (path === 'accept' || path === 'mark') {
+    if (path === 'mark') {
         const person = kioskPerson(body) ?? context.person;
         const flag = typeof body['flag'] === 'string' ? body['flag'] : null;
 
-        return path === 'accept'
-            ? outcome(welcome(person), person, ticket)
-            : outcome(
-                  {
-                      step: 'marked',
-                      type: context.type,
-                      time: person.marks.at(-1)?.time ?? '',
-                      flag,
-                  },
-                  person,
-                  ticket,
-              );
+        return outcome(
+            {
+                step: 'marked',
+                type: context.type,
+                time: person.marks.at(-1)?.time ?? '',
+                flag,
+            },
+            person,
+            ticket,
+        );
     }
 
     const week = kioskWeek(body);
@@ -165,7 +158,7 @@ function refused(
         : context.person.next;
     const person = { ...context.person, next };
 
-    if (path === 'accept' || path === 'mark') {
+    if (path === 'mark') {
         return outcome(refusedMark(reason, body), person, ticket);
     }
 
