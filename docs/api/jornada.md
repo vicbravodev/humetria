@@ -1,0 +1,146 @@
+# API de la persona trabajadora — rebanada 3: Mi semana, correcciones, vacaciones y marcas sin conexión
+
+Sigue las reglas comunes de `registro-e-inicio.md` §1 (base, versión, errores, firmas, privacidad) y las de `marcar.md`. Reusa la
+lógica del portal web (Mi semana, `WeekController`; correcciones, `CorrectionRequestController`; Mis vacaciones,
+`PortalVacationsController`; marcas sin conexión, `OfflineController`): las mismas reglas, los mismos motivos de rechazo, las
+mismas actas. Lo único que cambia es quién firma: **la llave del teléfono de la sesión** en lugar de la llave de acceso del
+navegador. Nada de esto cambia reglas de jornada ni de vacaciones. Diseño: lienzo de la app, tableros «Mi semana»,
+«Correcciones», «Vacaciones» y «Por enviar».
+
+Prefijos de firma (los bytes ASCII seguidos de los 32 bytes crudos del reto, como en `marcar.md`): `sign:` para toda acta
+(confirmar u objetar la semana, como el acuerdo) y `correction:` para pedir una corrección. Una firma pedida para una cosa no
+sirve para otra.
+
+## 1. Mi semana (criterios 5.2 y 8.1)
+
+### 1.1 Leer una semana
+
+`GET /companies/{slug}/week?start=2026-11-02` (con sesión) → 200. `start` es cualquier fecha de la semana (`Y-m-d`); sin él,
+la última semana que ya terminó. La sesión basta para leerla: se abrió firmando con la llave tras la huella o el rostro.
+
+```json
+{ "name": "Ana López",
+  "week": { "start": "2026-11-02", "end": "2026-11-08" },
+  "status": "pending", "answeredAt": null, "answeredWithBadge": false,
+  "disputeReason": null, "resolution": null,
+  "digest": "64 hex", "blocked": null, "uncoveredDays": [],
+  "days": [ { "date": "2026-11-02", "marks": [ … ], "workedMinutes": 480, "scheduledMinutes": 480, "restDay": false,
+              "lateMinutes": 0, "missingEnd": false, "absence": null, "required": true, "uncovered": false,
+              "overtimeMinutes": 0, "overtimeApproval": null } ],
+  "requests": [ … ],
+  "summary": { "ordinaryMinutes": 2400, "overtimeMinutes": 0, "doubleMinutes": 0, "tripleMinutes": 0, "restDayMinutes": 0, "flags": [] },
+  "mayConfirm": true, "mayDispute": true,
+  "previous": "2026-10-26", "next": null }
+```
+
+- Los campos de la semana son los de Mi semana del portal (`PersonWeek`), sin direcciones: `status` es `open` (no ha
+  terminado), `pending`, `confirmed` o `disputed`; `blocked` dice por qué aún no se puede confirmar (`no_marks`, `day_open`,
+  `uncovered_days`). `requests` son sus correcciones de esa semana con su estado (§2).
+- `mayConfirm`: la semana terminó, está pendiente y nada la bloquea. `mayDispute`: está pendiente o confirmada.
+- `previous` y `next`: el lunes de la semana anterior y de la siguiente; `next` es `null` mientras la semana no termina.
+- Nunca dónde se tomó cada marca ni con qué aparato.
+
+### 1.2 Confirmar u objetar
+
+1. `POST /companies/{slug}/week/{start}/answer/challenge` → 200 `{ "pending", "challenge", "challengeExpiresAt" }`
+
+```json
+{ "answer": "confirm", "digest": "64 hex" }
+{ "answer": "dispute", "digest": "64 hex", "reason": "El martes salí a las 19:00, no a las 17:00." }
+```
+
+   `digest` es el de la semana que leyó; `reason` (objetar), de 10 a 1000 caracteres. `challenge` es la huella del acta,
+   como en el acuerdo.
+2. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge`.
+3. `POST /companies/{slug}/week/{start}/answer` `{ "pending", "signature" }` → 201 `{ "week": { … } }`, la semana ya
+   respondida. Deja su acta con método `app_key`, como el acuerdo.
+
+Rechazos (en los dos pasos): 422 `{ "code": "week_rejected", "reason": "…" }` con `reason` de Mi semana: `week_not_over`,
+`week_disputed`, `already_disputed`, `no_marks`, `day_open`, `uncovered_days`, `week_changed`. Con `week_changed` y
+`uncovered_days` trae además `week`, como está ahora, para leerla de nuevo. Confirmar una semana ya confirmada no es error:
+200 (paso 1) o 201 (paso 3) con `{ "week" }`. Firma mala, otro teléfono o un `pending` ajeno o vencido: 422
+`signature_invalid`.
+
+## 2. Correcciones (criterio 5.4)
+
+La persona pide a RH corregir una marca equivocada o agregar una que le faltó, desde Mi semana o desde una marca rechazada.
+
+1. `POST /companies/{slug}/corrections/challenge` → 200 `{ "challenge", "challengeExpiresAt" }` (60 s, un uso).
+2. La app pide la huella o el rostro y firma `correction:` + los 32 bytes del reto.
+3. `POST /companies/{slug}/corrections`
+
+```json
+{ "challenge": "…", "signature": "…",
+  "changes": [ { "markId": "uuid o null", "type": "end", "proposedAt": "2026-11-03 19:00" } ],
+  "reason": "Olvidé marcar mi salida.",
+  "start": "2026-11-02" }
+```
+
+- `changes`: de 1 a 10. `markId` es la marca equivocada; `null` para una que faltó. `proposedAt` es la hora que propone tal
+  como la leía su reloj (`Y-m-d H:i`): la zona donde se tomó la marca, o la de su centro para una que agrega.
+- `reason`, de 10 a 500 caracteres. `start`: la semana que devuelve (si falta, la de la primera hora propuesta).
+
+201 `{ "week": { … } }`: la semana con su solicitud en `requests`. Rechazo: 422 `{ "code": "correction_rejected",
+"reason": "…" }` con los motivos de la web: `reason_invalid`, `future_time`, `too_old` (más de 35 días), `too_many_pending` (10 sin
+respuesta), `sequence_invalid`, `type_mismatch`, `already_requested`.
+Una marca que no es suya: 404. Firma o reto malos: `signature_invalid` / `challenge_expired`.
+
+Las respuestas de RH llegan en `requests` de cada semana: con su estado (`pending`, `approved` o `rejected`, y por cambio
+cuando RH aprobó solo una parte) y la nota de RH cuando la hay, como en Mi semana del portal.
+
+## 3. Vacaciones (LFT arts. 76 a 81; `docs/normas/vacaciones`)
+
+Para una empresa con Vacaciones y permisos; sin el módulo, 404. Pedir y cancelar piden **prueba reciente** (403
+`proof_required`, `registro-e-inicio.md` §3), como en el portal.
+
+### 3.1 Lo que la pantalla necesita
+
+`GET /companies/{slug}/vacations?page=1` → 200
+
+```json
+{ "today": "2026-12-07",
+  "periods": [ { "year": 2026, "granted": 14, "available": 9, "enjoyBy": "2027-06-15", "mayPrescribe": false } ],
+  "advanced": 0, "waiting": 3,
+  "requests": { "data": [ { "id": "uuid", "type": null, "startsOn": "2026-12-22", "endsOn": "2026-12-24",
+                            "workingDays": 3, "status": "pending", "statusLabel": "Pendiente", "hadBalance": true,
+                            "rejectionReason": null, "canCancel": true } ],
+                "page": 1, "lastPage": 1, "total": 1 },
+  "types": [ { "id": "uuid", "name": "Permiso con goce" } ],
+  "holidays": [ "2026-12-25" ] }
+```
+
+- `available` es lo que le queda por periodo; `waiting`, días pedidos sin respuesta (no salen del saldo hasta que se decide).
+- `type`: `null` son vacaciones; si no, el nombre del permiso. `holidays`: los días festivos de hoy a un año, para el
+  calendario.
+
+### 3.2 Antes de pedir
+
+`POST /companies/{slug}/vacations/preview` `{ "startsOn", "endsOn", "leaveTypeId": null }` → 200
+`{ "workingDays": 3, "hadBalance": true, "shortBy": 0, "continuousNotice": false }`. No escribe nada.
+
+### 3.3 Pedir y cancelar
+
+- `POST /companies/{slug}/vacations/requests` `{ "startsOn", "endsOn", "leaveTypeId": null, "note": "" }` → 201
+  `{ "request": { … } }`, la solicitud como en la lista.
+- `POST /companies/{slug}/vacations/requests/{id}/cancel` → 200 `{ "request": { … } }`. Una que no es suya: 404. Ya
+  decidida o pasada: 422 `{ "code": "already_decided" }`.
+
+Rechazo al pedir o al previsualizar: 422 `{ "code": "leave_refused", "reason": "…" }` con `reason` del portal: `in_the_past`,
+`before_hire`, `overlaps`, `no_working_days`, `too_long`, `type_unavailable`. La app pone el texto por `reason` (los mismos
+del portal: «La fecha de inicio ya pasó…»).
+
+## 4. Marcas sin conexión (criterio 3.3.1)
+
+Por escribir en esta misma rebanada, antes de construirla: boletos y entrega firmados con la llave del teléfono, sin sesión
+(la entrega puede ocurrir en segundo plano, cuando la llave no puede abrir una).
+
+## 5. Pendientes y expediente
+
+Por escribir en esta misma rebanada, antes de construirla.
+
+## 6. Límites
+
+| Rutas | Por dirección | Además |
+|---|---|---|
+| semana y correcciones | 600/min | 30/min por sesión (los de `marcar.md`) |
+| vacaciones | los de la sesión de la app (`worker-api-session`) | |
