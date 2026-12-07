@@ -25,7 +25,7 @@ const COMPLIANCE: LandingFamily = {
     short: 'Normas',
     hint: 'Cuestionarios y listas que pide la STPS',
     icon: ShieldCheck,
-    tools: ['nom_035', 'nom_037', 'ley_silla', 'attendance'],
+    tools: ['nom_035', 'nom_037', 'ley_silla'],
 };
 
 export const FAMILIES: readonly LandingFamily[] = [
@@ -36,7 +36,7 @@ export const FAMILIES: readonly LandingFamily[] = [
         short: 'Escucha',
         hint: 'Anónimo o con nombre, avisado de antemano',
         icon: EyeOff,
-        tools: ['complaints', 'engagement', 'surveys'],
+        tools: ['engagement', 'surveys', 'complaints'],
     },
     {
         key: 'talent',
@@ -50,9 +50,9 @@ export const FAMILIES: readonly LandingFamily[] = [
         key: 'operations',
         name: 'Personas y sueldos',
         short: 'Operación',
-        hint: 'Vacaciones, estructura, compensación y gastos',
+        hint: 'Jornada, vacaciones, organigrama, compensación y gastos',
         icon: Layers,
-        tools: ['leave', 'org_chart', 'compensation', 'expenses'],
+        tools: ['attendance', 'leave', 'org_chart', 'compensation', 'expenses'],
     },
 ];
 
