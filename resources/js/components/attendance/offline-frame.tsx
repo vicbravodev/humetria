@@ -23,7 +23,10 @@ export default function OfflineFrame({
 }) {
     return (
         <div className="flex min-h-dvh flex-col bg-background text-lg leading-7">
-            <header className="flex h-[60px] shrink-0 items-center justify-between gap-3 border-b bg-card px-4">
+            <header
+                data-slot="person-topbar"
+                className="sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
+            >
                 <p className="min-w-0 truncate text-base font-semibold">
                     {company}
                 </p>
@@ -41,13 +44,13 @@ export default function OfflineFrame({
                 {children}
             </main>
             {actions !== undefined && (
-                <div className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-4 md:px-6">
+                <div className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6">
                     <div className="mx-auto flex w-full max-w-md flex-col gap-2">
                         {actions}
                     </div>
                 </div>
             )}
-            <footer className="flex justify-center px-4 py-3.5">
+            <footer className="flex justify-center px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <Logo kind="seal" className="h-4" />
             </footer>
         </div>
