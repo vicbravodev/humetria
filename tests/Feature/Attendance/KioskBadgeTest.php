@@ -253,6 +253,17 @@ describe('marking', function (): void {
             ->work_center_id->toBe($this->plant->id)->latitude->toBeNull()->credential_id->toBeNull()->visit_center_id->toBeNull()->away_center_id->toBeNull();
     });
 
+    it('never refuses a return after a day closed the same day, and keeps no reason (criterio 5.2)', function (): void {
+        foreach ([[MarkType::Start, '08:00'], [MarkType::End, '10:00']] as [$type, $time]) {
+            AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse("2026-11-11 {$time}", 'America/Mexico_City')]);
+        }
+
+        atTablet('mark', ['ticket' => identified(), 'type' => 'start', 'return_reason' => 'Volví por una entrega.'])->assertOk();
+
+        expect(AttendanceMark::query()->count())->toBe(3)
+            ->and(AttendanceMark::query()->whereNotNull('return_reason')->count())->toBe(0);
+    });
+
     it('refuses a mark out of sequence with its reason, the person\'s next steps and a new ticket', function (): void {
         $response = atTablet('mark', ['ticket' => identified(), 'type' => 'end'])->assertStatus(422);
 
