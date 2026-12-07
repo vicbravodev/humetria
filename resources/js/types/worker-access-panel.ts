@@ -12,6 +12,8 @@ export type AccessKey = {
     registeredAt: string;
     lastUsedAt: string | null;
     revokedAt: string | null;
+    /** `reissued`, `revoked_by_hr`, `not_me` or `left_company`; null while in use. */
+    revokedReason: string | null;
 };
 
 /** A person on «Accesos»: whether they have an email (their invitation goes there), where they stand, their keys. */
@@ -31,6 +33,8 @@ export type AccessPerson = {
         hoursLeft: number | null;
     } | null;
     keys: AccessKey[];
+    /** The revoked keys older than the ones sent. */
+    olderKeys: number;
 };
 
 export type WorkerAccessPageProps = {

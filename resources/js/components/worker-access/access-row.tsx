@@ -1,14 +1,10 @@
 import Initials from '@/components/humetria/initials';
 import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
-import AccessKeyItem from '@/components/worker-access/access-key-item';
+import AccessKeys from '@/components/worker-access/access-keys';
 import InviteButton from '@/components/worker-access/invite-button';
 import ReissueButton from '@/components/worker-access/reissue-button';
-import {
-    accessStatus,
-    inviteCaption,
-    nextForPerson,
-} from '@/lib/worker-access/access';
+import { accessStatus, inviteCaption } from '@/lib/worker-access/access';
 import type { AccessPerson } from '@/types';
 
 /** A person: who, where, their invitation, their keys (each revocable while active), where they stand, and what RH can do. */
@@ -38,22 +34,7 @@ export default function AccessRow({
                 {inviteCaption(person)}
             </TableCell>
             <TableCell className="min-w-64 whitespace-normal max-md:w-full">
-                {person.keys.length === 0 ? (
-                    <span className="text-sm text-muted-foreground">
-                        {nextForPerson(person)}
-                    </span>
-                ) : (
-                    <ul className="flex flex-col gap-3">
-                        {person.keys.map((key) => (
-                            <AccessKeyItem
-                                key={key.id}
-                                accessKey={key}
-                                owner={person.name}
-                                canManage={canManage}
-                            />
-                        ))}
-                    </ul>
-                )}
+                <AccessKeys person={person} canManage={canManage} />
             </TableCell>
             <TableCell>
                 <Badge variant={status.variant}>{status.label}</Badge>
