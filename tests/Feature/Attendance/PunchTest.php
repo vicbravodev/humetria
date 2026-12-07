@@ -492,6 +492,15 @@ describe('a verified mark opens the person\'s session', function (): void {
         expect(session()->has('worker'))->toBeFalse();
     });
 
+    it('leaves a session opened with a link the person asked for as it was when the signature does not verify', function (): void {
+        enteredAs($this->ana->id, EntryVia::RequestedLink);
+
+        punchWith(new SoftAuthenticator, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertNotFound();
+
+        expect(resolve(WorkerSignIn::class)->withKey())->toBeNull()
+            ->and(resolve(WorkerSessionStore::class)->open()?->via)->toBe(EntryVia::RequestedLink);
+    });
+
     it('greets with only the remembered name its name and next step, never the marks', function (): void {
         $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
         $this->travel(31)->minutes();
