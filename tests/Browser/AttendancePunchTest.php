@@ -210,6 +210,23 @@ it('shows Bob his own name and steps when he marks on the phone that remembers A
     expect(AttendanceMark::query()->where('employee_id', '!=', $this->ana->id)->sole()->zone_id)->not->toBeNull();
 });
 
+it('marks twice in a row without reloading: the first mark opens the session with a new id and a new CSRF token, and the second goes through', function (): void {
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+    $page->script('() => { window.samePage = true; }');
+
+    $page->press('button:has-text("Entrada")')
+        ->waitForText('Entrada registrada')
+        ->press('Listo')
+        ->waitForText('Está trabajando')
+        ->press('button:has-text("Salir a comer")')
+        ->waitForText('Salida a comer registrada')
+        ->assertScript('() => window.samePage === true', true)
+        ->assertNoJavaScriptErrors();
+
+    expect(AttendanceMark::query()->where('employee_id', $this->ana->id)->pluck('type')->all())->toBe([MarkType::Start, MarkType::BreakStart]);
+});
+
 it('says which day the correction asked from Marcar is about', function (): void {
     $page = phoneAtThePunchScreen();
     standingAt($page, 19.4336, -99.1332);
