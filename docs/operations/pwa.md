@@ -122,8 +122,8 @@ el pase ni el QR (los que traen `employee_id` lo traen como cualquier log de asi
 
 | Señal | Cuándo | Datos útiles |
 |---|---|---|
-| `worker_access.entered` | Se abrió una sesión (`via: key` también al abrirla una firma de marca o de semana) | `via`, `key_id` |
-| `worker_access.left` | «Salir» o «¿No es usted?» cerró una sesión | — |
+| `worker_access.entered` | Se abrió una sesión (`via: key` también al abrirla una firma de marca o de semana) | `employee_id`, `via`, `key_id` (solo con llave) |
+| `worker_access.left` | «Salir» o «¿No es usted?» cerró una sesión | `employee_id` |
 | `attendance.offline_mark_received` | Una marca sin conexión entró | `basis`, `interval_minutes`, `queue_age_minutes`, `signer_type`, `review_flags` |
 | `attendance.offline_mark_rejected` | Una marca llegó y no se aceptó | `reason`, `queue_age_minutes`, `signer_type`; con fila también `basis`, `interval_minutes` |
 | `attendance.offline_mark_already_recorded` | La copia en la cola era de una marca hecha con conexión | `type` |
