@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { pendingTotal, splitSections } from '@/lib/worker-access/portal';
+import { splitSections } from '@/lib/worker-access/portal';
 import type { WorkerSection } from '@/types';
 
 const section = (key: string, pending: number | null): WorkerSection => ({
@@ -27,18 +27,5 @@ describe('splitSections', () => {
     it('has nothing waiting when no tool counts anything', () => {
         expect(splitSections([section('team', null)]).waiting).toEqual([]);
         expect(splitSections([])).toEqual({ waiting: [], tools: [] });
-    });
-});
-
-describe('pendingTotal', () => {
-    it('adds what waits in every tool', () => {
-        expect(
-            pendingTotal([
-                section('a', 1),
-                section('b', null),
-                section('c', 2),
-            ]),
-        ).toBe(3);
-        expect(pendingTotal([])).toBe(0);
     });
 });

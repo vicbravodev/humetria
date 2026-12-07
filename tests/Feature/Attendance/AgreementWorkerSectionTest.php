@@ -27,7 +27,7 @@ function agreementSections(): array
 {
     $sections = [];
     test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
-        $sections = array_values(array_filter($page->toArray()['props']['sections'], fn (array $section): bool => $section['key'] === 'agreement'));
+        $sections = array_values(array_filter($page->toArray()['props']['frame']['sections'], fn (array $section): bool => $section['key'] === 'agreement'));
     });
 
     return $sections;
@@ -63,5 +63,5 @@ it('comes before the week to confirm: it is signed before anything is marked', f
     WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-30']);
     enteredAs($this->ana->id);
 
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('sections.0.key', 'agreement')->where('sections.1.key', 'attendance')->etc());
+    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.sections.0.key', 'agreement')->where('frame.sections.1.key', 'attendance')->etc());
 });

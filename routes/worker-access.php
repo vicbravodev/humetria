@@ -18,6 +18,7 @@ use App\Modules\WorkerAccess\Http\Controllers\InstallableAppController;
 use App\Modules\WorkerAccess\Http\Controllers\KeyController;
 use App\Modules\WorkerAccess\Http\Controllers\NoticeLinkController;
 use App\Modules\WorkerAccess\Http\Controllers\NotMeController;
+use App\Modules\WorkerAccess\Http\Controllers\PortalController;
 use App\Modules\WorkerAccess\Http\Controllers\ProofController;
 use App\Modules\WorkerAccess\Http\Controllers\ShortLinkController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireWorkerSession;
@@ -36,6 +37,13 @@ Route::middleware(['throttle:worker-enter', ResolveWorkerTenant::class])->group(
     Route::post('me/{tenant:slug}/enter/options', [EntryController::class, 'options'])->name('worker.enter.options');
     Route::post('me/{tenant:slug}/enter', [EntryController::class, 'store'])->name('worker.enter');
     Route::post('me/{tenant:slug}/leave', [EntryController::class, 'leave'])->name('worker.leave');
+});
+
+// «Pendientes» and «Cuenta», the tabs of the person's bar: they take the person's session (a visitor goes to enter and comes
+// back here). Per address.
+Route::middleware(['throttle:worker-enter', ResolveWorkerTenant::class, RequireWorkerSession::class])->group(function (): void {
+    Route::get('me/{tenant:slug}/pending', [PortalController::class, 'pending'])->name('worker.pending');
+    Route::get('me/{tenant:slug}/account', [PortalController::class, 'account'])->name('worker.account');
 });
 
 // Asking for a link by email: per address and per email (only its hash names the counter).

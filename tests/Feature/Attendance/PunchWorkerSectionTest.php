@@ -28,7 +28,7 @@ function startSections(): array
 {
     $sections = [];
     test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
-        $sections = collect($page->toArray()['props']['sections'])->keyBy('key')->all();
+        $sections = collect($page->toArray()['props']['frame']['sections'])->keyBy('key')->all();
     });
 
     return $sections;

@@ -36,6 +36,8 @@ final class PageFrame
         'attendance/week', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/enter', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/home', // @pest-mutate-ignore: RemoveArrayItem
+        'worker-access/pending', // @pest-mutate-ignore: RemoveArrayItem
+        'worker-access/account', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/link', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/key', // @pest-mutate-ignore: RemoveArrayItem
         'worker-access/not-me', // @pest-mutate-ignore: RemoveArrayItem

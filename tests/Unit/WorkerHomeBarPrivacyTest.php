@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 /*
  * The portal's bottom bar and account tab carry the person's name. Anonymous screens (surveys, Ley Silla's notice,
- * complaints, shared reports) must never wear them: only the portal home may.
+ * complaints, shared reports) must never wear them: only the portal's own pages (its start, Pendientes and Cuenta) may.
  */
-it('uses the portal tab bar only on the portal home', function (): void {
+it('uses the portal tab bar only on the portal\'s own pages: its start, Pendientes and Cuenta', function (): void {
     $users = [];
 
     foreach (frontendSourceFiles() as $file) {
@@ -15,5 +15,5 @@ it('uses the portal tab bar only on the portal home', function (): void {
         }
     }
 
-    expect($users)->toBe(['components/worker-access/home-screen.tsx']);
+    expect($users)->toBe(['components/worker-access/home-pending.tsx', 'components/worker-access/home-screen.tsx', 'components/worker-access/home-account.tsx']);
 });

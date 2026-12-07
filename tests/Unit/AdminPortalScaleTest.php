@@ -66,7 +66,7 @@ it('writes the proof code of the portal in font-mono, which needs no tracking of
 function workerAccessPortalComponents(): array
 {
     $root = (string) realpath(__DIR__.'/../../resources/js');
-    $pending = array_map(fn (string $page): string => "pages/worker-access/{$page}.tsx", ['enter', 'home', 'key', 'link', 'not-me', 'proof']);
+    $pending = array_map(fn (string $page): string => "pages/worker-access/{$page}.tsx", ['enter', 'home', 'pending', 'account', 'key', 'link', 'not-me', 'proof']);
     $seen = [];
 
     while ($pending !== []) {
@@ -77,7 +77,7 @@ function workerAccessPortalComponents(): array
         }
 
         $seen[$path] = true;
-        preg_match_all("#from '@/(components/worker-access/[\w/-]+)'#", (string) file_get_contents($root.'/'.$path), $imports);
+        preg_match_all("#from '@/(components/(?:worker-access/[\w/-]+|humetria/portal-[\w-]+))'#", (string) file_get_contents($root.'/'.$path), $imports);
 
         foreach ($imports[1] as $import) {
             $pending[] = $import.'.tsx';
@@ -93,7 +93,7 @@ function workerAccessPortalComponents(): array
 // The portal reads at 16 px (design-system.md, «Portal de la persona trabajadora»): nothing of its home or of entering it
 // goes in small, meta or caption, nor in capitals. Only the bar at the foot names its tabs under their icons in caption,
 // as the tab bar a phone draws, with the count of Pendientes in caption as every counter.
-const PORTAL_BAR = ['components/worker-access/portal-tab-bar.tsx', 'components/worker-access/portal-tab-content.tsx'];
+const PORTAL_BAR = ['components/humetria/portal-tab-bar.tsx'];
 
 it('reads the home of the portal and the screens to enter it at 16 px', function (): void {
     $root = (string) realpath(__DIR__.'/../../resources/js');
@@ -106,7 +106,7 @@ it('reads the home of the portal and the screens to enter it at 16 px', function
         }
     }
 
-    expect(workerAccessPortalComponents())->toContain('components/worker-access/home-account.tsx', ...PORTAL_BAR)
+    expect(workerAccessPortalComponents())->toContain('components/worker-access/home-account.tsx', 'components/humetria/portal-section-list.tsx', ...PORTAL_BAR)
         ->and($offenders)->toBe([]);
 });
 
