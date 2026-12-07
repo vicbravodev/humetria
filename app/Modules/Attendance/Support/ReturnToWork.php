@@ -37,7 +37,7 @@ final class ReturnToWork
         $end = EffectiveMarks::of($employeeId)->latest('marked_at')->first(['type', 'marked_at']);
         $closedEnd = $end?->type === MarkType::End ? $end->marked_at : null;
         $closedStart = $closedEnd === null ? null
-            : EffectiveMarks::of($employeeId)->where('type', MarkType::Start)->where('marked_at', '<', $closedEnd->utc()->format('Y-m-d H:i:s.uP'))->latest('marked_at')->first(['marked_at'])?->marked_at;
+            : EffectiveMarks::of($employeeId)->where('type', MarkType::Start)->latest('marked_at')->first(['marked_at'])?->marked_at;
 
         return $closedEnd !== null && $closedStart !== null
             && self::is($at, $closedStart, $closedEnd, ScheduleTimeline::of([$employeeId])->on($employeeId, $at->setTimezone($timezone)), $timezone);
