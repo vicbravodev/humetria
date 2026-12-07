@@ -55,6 +55,11 @@ return [
     'app' => [
         'min_version' => (string) env('WORKER_APP_MIN_VERSION', '1.0.0'),
         'code_tries_per_minute' => (int) env('WORKER_APP_CODE_TRIES_PER_MINUTE', 300),
+        // Which app opens the invitation's links when it is installed (/.well-known): iOS by its app ids (TEAMID.bundle),
+        // Android by its package and the SHA-256 of the certificates that sign it (EAS, Play). Empty: the links open the web.
+        'ios_app_ids' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('WORKER_APP_IOS_APP_IDS', ''))))),
+        'android_package' => (string) env('WORKER_APP_ANDROID_PACKAGE', 'mx.humetria.app'),
+        'android_cert_sha256' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('WORKER_APP_ANDROID_CERT_SHA256', ''))))),
     ],
 
     /*

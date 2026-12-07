@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\WorkerAccess\Http\Controllers\Api\AppLinksController;
+
+mutates(AppLinksController::class);
+
+/*
+ * The invitation's link opens the app when it is installed (iOS universal links, Android App Links): the site says which app
+ * may open which addresses. Without the app's ids configured it says nothing, and the link opens the web as always.
+ */
+beforeEach(function (): void {
+    config([
+        'worker_access.app.ios_app_ids' => ['ABCDE12345.mx.humetria.app'],
+        'worker_access.app.android_package' => 'mx.humetria.app',
+        'worker_access.app.android_cert_sha256' => ['AA:BB:CC'],
+    ]);
+});
+
+it('tells iOS that the app opens the invitation\'s links, and only them', function (): void {
+    $this->get('/.well-known/apple-app-site-association')->assertOk()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertExactJson(['applinks' => ['details' => [[
+            'appIDs' => ['ABCDE12345.mx.humetria.app'],
+            'components' => [['/' => '/access/*'], ['/' => '/me/*/link/*']],
+        ]]]]);
+});
+
+it('tells Android which app, signed with which certificate, opens the site\'s links', function (): void {
+    $this->get('/.well-known/assetlinks.json')->assertOk()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertExactJson([[
+            'relation' => ['delegate_permission/common.handle_all_urls'],
+            'target' => ['namespace' => 'android_app', 'package_name' => 'mx.humetria.app', 'sha256_cert_fingerprints' => ['AA:BB:CC']],
+        ]]);
+});
+
+it('says nothing while the app\'s ids are not configured: the link opens the web', function (string $path, string $key): void {
+    config(["worker_access.app.{$key}" => []]);
+
+    $this->get($path)->assertNotFound();
+})->with([
+    'iOS' => ['/.well-known/apple-app-site-association', 'ios_app_ids'],
+    'Android' => ['/.well-known/assetlinks.json', 'android_cert_sha256'],
+]);
+
+it('reads the ids from the environment, comma separated, none out of the box', function (): void {
+    expect(config('worker_access.app.android_package'))->toBe('mx.humetria.app');
+
+    putenv('WORKER_APP_IOS_APP_IDS=AB.mx.humetria.app, CD.mx.humetria.app');
+    putenv('WORKER_APP_ANDROID_CERT_SHA256=AA:BB');
+    $config = require base_path('config/worker_access.php');
+    putenv('WORKER_APP_IOS_APP_IDS');
+    putenv('WORKER_APP_ANDROID_CERT_SHA256');
+    $empty = require base_path('config/worker_access.php');
+
+    expect($config['app']['ios_app_ids'])->toBe(['AB.mx.humetria.app', 'CD.mx.humetria.app'])
+        ->and($config['app']['android_cert_sha256'])->toBe(['AA:BB'])
+        ->and($empty['app']['ios_app_ids'])->toBe([])
+        ->and($empty['app']['android_cert_sha256'])->toBe([]);
+});
