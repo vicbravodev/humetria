@@ -69,8 +69,8 @@ function surveysCard(): ?array
 {
     enteredAs(test()->ana->id);
     $card = null;
-    test()->get(route('worker.home', test()->tenant->slug))->assertOk()->assertInertia(function (Assert $page) use (&$card): void {
-        $card = collect($page->toArray()['props']['sections'])->firstWhere('key', 'custom_surveys');
+    test()->get(route('worker.pending', test()->tenant->slug))->assertOk()->assertInertia(function (Assert $page) use (&$card): void {
+        $card = collect($page->toArray()['props']['frame']['sections'])->firstWhere('key', 'custom_surveys');
     });
 
     return $card;

@@ -9,18 +9,20 @@ use App\Modules\WorkerAccess\Contracts\PortalFrame;
 use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The person's entrance, `me/{slug}`: with a session, their start; without one, the screen to enter, which names nobody
- * (whoever entered on this device before leaves no trace on it).
+ * The person's entrance, `me/{slug}`: with a session, their start (Marcar, where the company keeps the registro de jornada: the bar's
+ * Inicio); without one, the screen to enter, which names nobody (whoever entered on this device before leaves no trace on it), even
+ * on a phone that remembers the person.
  */
 final readonly class HomeController
 {
     public function __construct(private Companies $companies, private WorkerSessionStore $sessions) {}
 
-    public function __invoke(string $tenant, PortalFrame $frame, WorkerDays $days): Response
+    public function __invoke(string $tenant, PortalFrame $frame, WorkerDays $days): Response|RedirectResponse
     {
         $session = $this->sessions->open();
 
@@ -31,6 +33,13 @@ final readonly class HomeController
                 'enterUrl' => route('worker.enter', $tenant),
                 'linkUrl' => route('worker.link.request', $tenant),
             ]);
+        }
+
+        $links = $frame->links();
+
+        // Inicio is Marcar where the company keeps the registro de jornada (Mi semana is there only then).
+        if ($links->weekUrl !== null) {
+            return redirect()->to($links->homeUrl);
         }
 
         $day = $days->of($session->identity);

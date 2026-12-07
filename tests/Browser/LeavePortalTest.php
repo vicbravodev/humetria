@@ -331,7 +331,8 @@ it('leads from the start of the person\'s pages to vacations and back', function
     $home = preg_replace('#/vacations$#', '', $portal['url']) ?? '';
     $enter = enteringTo($portal['ana']->id, ', Ana');
 
-    visitPage('worker-access/home', $home, $dark, $mobile, $enter)
+    // The start is Marcar, the Inicio, which lists the person's tools.
+    visitPage('attendance/punch', $home, $dark, $mobile, $enter)
         ->assertSee(', Ana')
         ->assertSee('Mis vacaciones')
         ->assertDontSee('teletrabajo')

@@ -60,7 +60,7 @@ it('tells a person without a mobile that their notices come by mail, with no swi
 it('turns a topic off from «Cuenta» and keeps it off', function (): void {
     $person = noticesPersonForBrowser();
 
-    $page = visitPage('worker-access/home', '/me/acme', false, true, enteringProvedTo($person, 'Cuenta'))
+    $page = visitPage('attendance/punch', '/me/acme', false, true, enteringProvedTo($person, 'Cuenta'))
         ->press('Cuenta')
         ->click('Mis avisos')
         ->waitForText('Puede apagarlos')

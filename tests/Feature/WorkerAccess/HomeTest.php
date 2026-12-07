@@ -9,12 +9,14 @@ use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Contracts\PortalFrame;
+use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Contracts\WorkerSection;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Data\WorkerSectionLink;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\CompanyPortalFrame;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WorkerSections;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceMarkFactory;
@@ -114,9 +116,45 @@ it('lists nothing while no tool offers anything, and Cuenta still lets the perso
         ->etc());
 });
 
+describe('Marcar is the Inicio where the company keeps the registro de jornada', function (): void {
+    beforeEach(function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    });
+
+    it('sends the person of the session to Marcar, whichever way they entered', function (EntryVia $via): void {
+        enteredAs($this->ana->id, $via);
+
+        $this->get(route('worker.home', 'acme'))->assertRedirect(route('attendance.device.punch.show', 'acme'));
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertOk();
+    })->with([EntryVia::Key, EntryVia::IssuedLink, EntryVia::RequestedLink]);
+
+    it('keeps the start for a company without it', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/home')->etc());
+    });
+
+    it('shows a visitor the entrance that names nobody, even on a phone that remembers the person', function (): void {
+        $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/enter')->etc());
+
+        $key = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $known = json_encode(['t' => $this->tenant->id, 'e' => $this->ana->id, 'k' => $key->id, 'at' => now()->getTimestamp()], JSON_THROW_ON_ERROR);
+        // The phone does remember her: Marcar greets her by name.
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (Assert $page) => $page->where('person.name', 'Ana López')->etc());
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('worker.home', 'acme'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('worker-access/enter')->etc())
+            ->assertDontSee('Ana López');
+    });
+});
+
 describe('Pendientes and Cuenta, pages of their own', function (): void {
-    it('sends a visitor to enter, and back to the page once they do', function (string $route): void {
+    it('sends a visitor to enter, keeping the page to take them back to once they do (IntendedDestinationTest enters)', function (string $route): void {
         $this->get(route($route, 'acme'))->assertRedirect(route('worker.home', 'acme'));
+
+        expect(session('worker_destination'))->toBe(route($route, 'acme'));
     })->with(['worker.pending', 'worker.account']);
 
     it('lists in Pendientes what waits across the tools, with the frame of the bar', function (): void {
@@ -181,10 +219,10 @@ it('reads the start with the same queries whatever the tools offer', function (i
  * hiring manager (Contratación, which reads the company only for one who is); whether the company has a vacancy open for
  * its people (Vacantes internas, which reads the company only when it has); then the open invitations of the
  * person to a NOM-035 evaluation, to a climate or pulse survey and to a custom survey, and the complaints channel, which read
- * the company only when there is something to show; and twice more the company (its row and its tools) to know whether it
- * has Asistencia: for the person's day, and for the bar (Inicio is Marcar, and Mi semana is there).
+ * the company only when there is something to show; and three times more the company (its row and its tools) to know whether it
+ * has Asistencia: whether the start is Marcar, for the person's day, and for the bar (Inicio is Marcar, and Mi semana is there).
  */
-const WORKER_HOME_QUERIES = 42;
+const WORKER_HOME_QUERIES = 44;
 
 it('tells Cuenta whether the person already has a key in use, so it offers another device instead of a first key', function (string $case, bool $has): void {
     match ($case) {
@@ -218,7 +256,7 @@ describe('the frame of the portal: its bar and what waits', function (): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
         enteredAs($this->ana->id);
 
-        $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.links', [
+        $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.links', [
             'homeUrl' => route('attendance.device.punch.show', 'acme'),
             'weekUrl' => route('attendance.device.week.show', 'acme'),
             'pendingUrl' => route('worker.pending', 'acme'),
@@ -278,15 +316,12 @@ describe('the day on the start', function (): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
     });
 
-    /** The day the start tells the session open now. */
+    /** The day WorkerDays tells of Ana, as JSON reads it (with the registro de jornada the start is Marcar, which tells its own). */
     function homeDay(): mixed
     {
-        $day = null;
-        test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$day): void {
-            $day = $page->toArray()['props']['day'];
-        });
+        $day = resolve(WorkerDays::class)->of(new WorkerIdentity(test()->tenant->id, test()->ana->id, 'Acme', 'Ana López'));
 
-        return $day;
+        return $day === null ? null : ['center' => $day->center, 'marks' => $day->marks, 'next' => $day->next];
     }
 
     it('says nothing of a day for a company without attendance', function (): void {
@@ -313,6 +348,8 @@ describe('the day on the start', function (): void {
 
     it('gives the start the server clock, so the hours count with the server\'s time', function (): void {
         $this->travelTo(CarbonImmutable::parse('2026-11-25 15:00:00', 'UTC'));
+        // Without the registro de jornada: with it, the start is Marcar, which gives its own clock.
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
         enteredAs($this->ana->id);
 
         $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page

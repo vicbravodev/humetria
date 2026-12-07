@@ -266,7 +266,7 @@ section('«Contratación» in the portal', function (): void {
         resolve(DisableHiringManager::class)->handle(HiringManager::query()->sole(), $this->owner->id);
         $slug = asPerson($this->boss->id);
 
-        $this->get(route('worker.home', $slug))->assertInertia(fn (Assert $page) => $page->where('sections', fn ($sections) => collect($sections)->where('key', 'hiring')->isEmpty()));
+        $this->get(route('worker.pending', $slug))->assertInertia(fn (Assert $page) => $page->where('frame.sections', fn ($sections) => collect($sections)->where('key', 'hiring')->isEmpty()));
         $this->get(route('portal.hiring.show', $slug))->assertNotFound();
         $this->get(route('portal.hiring.vacancies.show', [$slug, $this->mine->id]))->assertNotFound();
         $this->get(route('portal.hiring.applications.show', [$slug, $this->daniel->id]))->assertNotFound();
@@ -285,14 +285,14 @@ section('«Contratación» in the portal', function (): void {
         resolve(CompanyModules::class)->syncPlan($this->a->id, ['nom035'], CarbonImmutable::now(config()->string('app.display_timezone')));
         $slug = asPerson($this->boss->id);
 
-        $this->get(route('worker.home', $slug))->assertInertia(fn (Assert $page) => $page->where('sections', fn ($sections) => collect($sections)->where('key', 'hiring')->isEmpty()));
+        $this->get(route('worker.pending', $slug))->assertInertia(fn (Assert $page) => $page->where('frame.sections', fn ($sections) => collect($sections)->where('key', 'hiring')->isEmpty()));
         $this->get(route('portal.hiring.show', $slug))->assertNotFound();
     });
 
     it('with the flag the start offers «Contratación», with the scorecards that wait for the boss', function (): void {
         hiringTeam($this);
 
-        $this->get(route('worker.home', asPerson($this->boss->id)))->assertInertia(fn (Assert $page) => $page->where('sections', fn ($sections) => collect($sections)->where('key', 'hiring')->values()->all() === [[
+        $this->get(route('worker.pending', asPerson($this->boss->id)))->assertInertia(fn (Assert $page) => $page->where('frame.sections', fn ($sections) => collect($sections)->where('key', 'hiring')->values()->all() === [[
             'key' => 'hiring', 'label' => 'Contratación', 'description' => 'Sus plazas y sus candidatos', 'href' => route('portal.hiring.show', 'acme'), 'pending' => 2,
         ]]));
     });

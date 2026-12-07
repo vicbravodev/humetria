@@ -23,11 +23,11 @@ beforeEach(function (): void {
     $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana López']);
 });
 
-/** @return array<string, array<string, mixed>> The sections of the person's start, keyed by their key. */
+/** @return array<string, array<string, mixed>> The sections of the person's tools (their Pendientes: the start is Marcar), keyed by their key. */
 function startSections(): array
 {
     $sections = [];
-    test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
+    test()->get(route('worker.pending', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
         $sections = collect($page->toArray()['props']['frame']['sections'])->keyBy('key')->all();
     });
 
