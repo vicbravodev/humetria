@@ -65,6 +65,10 @@ it('sells the tools added in December 2026 at their own address, in their family
     'surveys' => ['surveys', 'encuestas', 'Escucha a tu gente'],
 ]);
 
+it('names Registro de jornada in the family the landing lists it in', function (): void {
+    expect(ToolPages::page('attendance')['family'])->toBe('Personas y sueldos');
+});
+
 it('links Reclutamiento and Ingreso de personal to each other: a hire from outside opens its file', function (): void {
     expect(array_column(ToolPages::page('recruitment')['related'], 'key'))->toContain('onboarding')
         ->and(array_column(ToolPages::page('onboarding')['related'], 'key'))->toContain('recruitment');
