@@ -38,10 +38,12 @@ use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
+use App\Modules\WorkerAccess\Contracts\PortalFrame;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -82,12 +84,13 @@ final readonly class MarkController
      * The page that reads the device's position and the camera (the QR of the center's screen): the panel's
      * Permissions-Policy denies both, and SecurityHeaders opens them to their own origin for every page under `/me/{slug}`.
      */
-    public function show(Request $request, string $tenant): SymfonyResponse
+    public function show(Request $request, string $tenant, PortalFrame $frame): SymfonyResponse
     {
         $person = $this->remembered($request);
+        $session = $this->session->current();
         // Who this page speaks to, for how they mark and their clock: who marked here, or else the person of the portal's
         // session (never shown as them: whoever taps signs).
-        $known = $person ?? $this->fromPortal();
+        $known = $person ?? $this->fromPortal($session);
         $greeted = $person ?? ($request->session()->get(self::DECLINED_KEY) === true ? null : $known);
         // The day and the clock of that person, in their center's zone; the company's before anyone is known.
         $timezone = $known === null ? $this->timezones->forTenant() : $this->timezones->forCenter($known->workCenterId);
@@ -109,6 +112,13 @@ final readonly class MarkController
             // installed app opens on what they do now. Who taps may still be someone else: the position is always asked when
             // marking (and dropped by the server when the verified person does not need it), and the signature names who marks.
             'person' => $greeted === null ? null : ['name' => $greeted->name, 'next' => PunchDay::of($greeted->id, $timezone)['next']],
+            // Marcar is the portal's Inicio: the bar, with the person's tools and what waits in them only for the person of the
+            // session; a phone that greets someone else (who marked here, the name it remembers) gets the bar's addresses alone.
+            'frame' => match (true) {
+                $session !== null && $greeted?->id === $session->employeeId => $frame->for($session),
+                $greeted !== null => ['links' => $frame->links()],
+                default => null,
+            },
             'optionsUrl' => route('attendance.device.punch.options', $tenant),
             'punchUrl' => route('attendance.device.punch.store', $tenant),
             'forgetUrl' => route('attendance.device.punch.forget', $tenant),
@@ -117,8 +127,9 @@ final readonly class MarkController
             'ticketsUrl' => route('attendance.device.tickets', $tenant),
             'deliverUrl' => route('attendance.device.punch.offline', $tenant),
             'weekUrl' => route('attendance.device.week.show', $tenant),
-            // Where a person without a key here adds one from a session; the first one comes only from RH's link.
-            'enterUrl' => route('worker.home', $tenant),
+            // Where a person without a key here adds one: Cuenta, with a session (the start would lead back here); the entrance
+            // without one. The first key comes only from RH's link.
+            'enterUrl' => route($session === null ? 'worker.home' : 'worker.account', $tenant),
             'correctionOptionsUrl' => route('attendance.device.correction.options', $tenant),
             'correctionUrl' => route('attendance.device.correction.store', $tenant),
             'agreementOptionsUrl' => route('attendance.device.agreement.options', $tenant),
@@ -271,9 +282,9 @@ final readonly class MarkController
      * The person whose portal session is open in this browser (WorkerSession forgets one who left), or else the one this phone
      * remembers (only their name and next step reach the page); null for none.
      */
-    private function fromPortal(): ?RosterEntry
+    private function fromPortal(?WorkerIdentity $session): ?RosterEntry
     {
-        $employeeId = $this->session->current()->employeeId ?? $this->signIn->remembered();
+        $employeeId = $session->employeeId ?? $this->signIn->remembered();
 
         return $employeeId === null ? null : $this->roster->find($employeeId);
     }

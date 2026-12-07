@@ -16,6 +16,7 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\PunchDay;
 use App\Modules\Attendance\Support\PunchWorkerDay;
@@ -540,6 +541,65 @@ describe('a verified mark opens the person\'s session', function (): void {
         expect(session()->has('worker'))->toBeFalse();
         Log::shouldHaveReceived('info')->with('worker_access.left', ['employee_id' => $this->ana->id]);
     });
+});
+
+describe('Marcar is the Inicio of the portal', function (): void {
+    /** The bar's addresses, the same for whoever opens it. */
+    function punchBarLinks(): array
+    {
+        return [
+            'homeUrl' => route('attendance.device.punch.show', 'acme'),
+            'weekUrl' => route('attendance.device.week.show', 'acme'),
+            'pendingUrl' => route('worker.pending', 'acme'),
+            'accountUrl' => route('worker.account', 'acme'),
+        ];
+    }
+
+    it('gives the person of the session the bar, their tools and how many things wait in them', function (): void {
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+        enteredAs($this->ana->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('frame.links', punchBarLinks())
+            ->where('frame.sections.0.key', 'attendance')
+            ->where('frame.pending', 1));
+    });
+
+    it('gives a phone that only remembers the person the addresses of the bar: no tools, no count', function (): void {
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('frame', ['links' => punchBarLinks()]));
+    });
+
+    it('gives a phone that knows nobody no bar, nor one where the person said it is not them', function (): void {
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
+
+        anaPunches()->assertOk();
+        $this->post(route('attendance.device.punch.forget', 'acme'))->assertRedirect();
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
+    });
+
+    it('never gives the tools of the session to someone else greeted in this browser', function (): void {
+        $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'week_start' => '2026-11-02']);
+        anaPunches()->assertOk();
+        enteredAs($beto->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person.name', 'Ana López')
+            ->where('frame', ['links' => punchBarLinks()]));
+    });
+
+    it('sends a person of the session without a key to Cuenta to add one, never to the start that leads back here', function (EntryVia $via): void {
+        enteredAs($this->ana->id, $via);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('enterUrl', route('worker.account', 'acme')));
+    })->with([EntryVia::IssuedLink, EntryVia::Key]);
 });
 
 describe('on site', function (): void {
