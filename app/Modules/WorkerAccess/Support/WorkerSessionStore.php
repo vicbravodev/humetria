@@ -43,6 +43,8 @@ final readonly class WorkerSessionStore implements WorkerSession
 
         if ($session === null) {
             session()->forget(self::KEY);
+            // Ended by itself (without use, by its hours, or the person left the company): «Atrás» asks the server again too.
+            Inertia::clearHistory();
 
             return null;
         }

@@ -419,6 +419,30 @@ describe('the key of the browser history (Inertia)', function (): void {
         expect(session()->pull(Inertia\Support\SessionKey::CLEAR_HISTORY))->toBeTrue();
     });
 
+    it('is forgotten when the session ends by itself after 30 minutes without use', function (): void {
+        $this->store->start($this->ana->id, EntryVia::Key, 'key-1');
+        session()->forget(Inertia\Support\SessionKey::CLEAR_HISTORY);
+
+        $this->travel(31)->minutes();
+
+        expect($this->store->open())->toBeNull()
+            ->and(session()->pull(Inertia\Support\SessionKey::CLEAR_HISTORY))->toBeTrue();
+    });
+
+    it('is forgotten when the session ends by itself after its 8 hours, however much it is used', function (): void {
+        $this->store->start($this->ana->id, EntryVia::Key, 'key-1');
+        session()->forget(Inertia\Support\SessionKey::CLEAR_HISTORY);
+
+        foreach (range(1, 19) as $use) {
+            $this->travel(25)->minutes();
+            expect($this->store->open())->not->toBeNull();
+        }
+        $this->travel(25)->minutes();
+
+        expect($this->store->open())->toBeNull()
+            ->and(session()->pull(Inertia\Support\SessionKey::CLEAR_HISTORY))->toBeTrue();
+    });
+
     it('reaches the next page after «Salir» and after «No soy»', function (string $route): void {
         enteredAs($this->ana->id);
         session()->forget(Inertia\Support\SessionKey::CLEAR_HISTORY);
