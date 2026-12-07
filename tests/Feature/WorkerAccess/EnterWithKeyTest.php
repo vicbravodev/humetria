@@ -7,6 +7,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\RouteWorkerLinks;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
@@ -76,6 +77,13 @@ it('opens the session of the person whose key signed, with a new session id, log
     Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->key->id]);
     $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->component('worker-access/home')
         ->where('company', 'Acme')->where('name', 'Ana López')->where('leaveUrl', route('worker.leave', 'acme')));
+});
+
+it('leaves the phone remembering the person for 30 days, on the company\'s path', function (): void {
+    $cookie = enterWith($this->phone, $this->ana->id)->assertOk()->getCookie(KnownPerson::COOKIE);
+
+    expect($cookie?->getPath())->toBe('/me/acme')
+        ->and(json_decode((string) $cookie?->getValue(), true))->toMatchArray(['t' => $this->tenant->id, 'e' => $this->ana->id, 'k' => $this->key->id]);
 });
 
 it('gives the same answer to every signature that does not verify, and opens no session', function (string $case): void {
