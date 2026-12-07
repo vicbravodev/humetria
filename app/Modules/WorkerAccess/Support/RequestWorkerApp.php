@@ -9,7 +9,6 @@ use App\Modules\WorkerAccess\Data\WorkerAppProof;
 use App\Modules\WorkerAccess\Data\WorkerAppSigner;
 use App\Modules\WorkerAccess\Enums\KeyKind;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
-use Illuminate\Http\Request;
 
 /** The app's session that RequireAppSession left in this request, and the signatures of its phone. */
 final readonly class RequestWorkerApp implements WorkerApp
@@ -17,7 +16,8 @@ final readonly class RequestWorkerApp implements WorkerApp
     /** Seconds a challenge of the app is good for: one tap and the person's finger or face. */
     private const int CHALLENGE_SECONDS = 60;
 
-    public function __construct(private Request $request, private AppChallenges $challenges) {}
+    // The request is read when asked, never kept: a controller holding this may outlive one request (Octane, tests).
+    public function __construct(private AppChallenges $challenges) {}
 
     public function current(): ?WorkerAppSigner
     {
@@ -57,7 +57,7 @@ final readonly class RequestWorkerApp implements WorkerApp
 
     private function session(): ?AppSession
     {
-        $session = $this->request->attributes->get(AppSession::ATTRIBUTE);
+        $session = request()->attributes->get(AppSession::ATTRIBUTE);
 
         return $session instanceof AppSession ? $session : null;
     }

@@ -28,7 +28,7 @@ final readonly class CreateAccessLink
     {
         // RH's link carries a short code too: never that of another link, of any company, that may still open.
         do {
-            $id = Str::uuid()->toString();
+            $id = (string) Str::uuid();
         } while ($kind === LinkKind::Issued && WorkerAccessLink::pendingCodeTaken(WorkerAccessLink::codeFor($id)));
 
         $token = WorkerAccessLink::tokenFor($id);
