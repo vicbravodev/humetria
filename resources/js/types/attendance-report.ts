@@ -3,6 +3,13 @@ import type { MarkPlace, MarkQr } from './attendance-person';
 import type { Paginated } from './demos';
 
 /** One day of a person in the report for the authority: local dates and times, minutes as criterio 2.9 splits them. */
+/** One thing a correction changed: what, whether the person asked for it, and the reason given. */
+export type ReportCorrection = {
+    change: string;
+    requested: boolean;
+    reason: string;
+};
+
 export type ReportDay = {
     date: string;
     start: string | null;
@@ -16,7 +23,7 @@ export type ReportDay = {
     restDayMinutes: number;
     /** Fuerte, Media, Básica or Corregida: the weakest of the day's marks; empty for a day away with no marks. */
     evidence: string;
-    corrections: string[];
+    corrections: ReportCorrection[];
     /** Empty only for a day away in a week with no mark: nobody had to answer it. */
     confirmation: 'confirmado' | 'objetada' | 'sin confirmar' | '';
     flags: string[];

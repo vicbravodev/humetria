@@ -864,6 +864,9 @@ describe('what was corrected', function (): void {
             ->start->toBe('08:00')->corrections->toBe([
                 'marca agregada (inicio 08:00, por RH): Sí vino, a las 8.',
                 'marca anulada (inicio 08:12, por RH): Marcó por error.',
+            ])->changes->toBe([
+                ['change' => 'Marca agregada: inicio 08:00', 'requested' => false, 'reason' => 'Sí vino, a las 8.'],
+                ['change' => 'Marca anulada: inicio 08:12', 'requested' => false, 'reason' => 'Marcó por error.'],
             ]));
     });
 
