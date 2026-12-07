@@ -137,11 +137,13 @@ final readonly class WeekController
      */
     private function begin(Request $request, WeekSignableSource $source, DocumentSignatures $signatures, array $answer, CarbonImmutable $week, string $tenant): JsonResponse
     {
-        $employeeId = PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
+        // Who holds a session opened with their key stays the reader of the week they last read for as long as it lasts.
+        $withKey = $this->signIn->withKey()?->employeeId;
+        $employeeId = $withKey ?? PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
         $person = $this->roster->find($employeeId) ?? abort(404);
         $monday = WeekPeriod::ofDate($week, $this->timezones->forCenter($person->workCenterId))->start()->toDateString();
         // Only the week read here with the key: any other week shows nothing of itself.
-        abort_unless(PunchMemory::readerOf($request->session(), $monday) === $employeeId, 404);
+        abort_unless(PunchMemory::readerOf($request->session(), $monday, $withKey) === $employeeId, 404);
         $document = $source->find(WeekSignableSource::KIND, $monday, Signer::person($employeeId), $answer);
 
         if ($document === null) {

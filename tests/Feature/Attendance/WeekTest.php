@@ -821,6 +821,41 @@ it('opens the person\'s session by key when they read their week with it, and lo
     Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->device->id]);
 });
 
+it('begins the acta of the week read for whoever has a session by key, past the minutes the reading alone is kept', function (): void {
+    anaWithoutSchedule();
+    anaWorkedLastWeek();
+    $session = weekSession();
+    weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'], $session)->assertOk();
+
+    $this->travel(config()->integer('attendance.punch.remember_minutes') + 1)->minutes();
+
+    $url = route('attendance.device.week.confirm', ['acme', '2026-11-02']);
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    $bobPhone = new SoftAuthenticator;
+    weekDevice($bobPhone, $bob);
+    // Only her key completes it: another person's key is a 404 that keeps nothing.
+    $begun = anaBegins('confirm', '2026-11-02', [], $session)->assertOk()->assertJsonStructure(['pending', 'options'])->json();
+    $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson($url, ['pending' => $begun['pending'], 'credential' => $bobPhone->get($begun['options'], $bob->id)])->assertNotFound();
+    expect(WeeklyConfirmation::query()->count())->toBe(0);
+    $begun = anaBegins('confirm', '2026-11-02', [], $session)->assertOk()->json();
+    $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson($url, ['pending' => $begun['pending'], 'credential' => $this->phone->get($begun['options'], $this->ana->id)])
+        ->assertOk()->assertJsonPath('status', 'confirmed');
+    // Only the week read: any other is a 404, session or not.
+    anaBegins('confirm', '2026-10-26', ['digest' => anaDigest('2026-10-26')], $session)->assertNotFound();
+});
+
+it('begins nothing once the session by key ended and the minutes the reading is kept are over', function (): void {
+    anaWithoutSchedule();
+    anaWorkedLastWeek();
+    $session = weekSession();
+    weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'], $session)->assertOk();
+
+    $this->travel(max(config()->integer('worker_access.session.idle_minutes'), config()->integer('attendance.punch.remember_minutes')) + 1)->minutes();
+
+    anaBegins('confirm', '2026-11-02', [], $session)->assertNotFound();
+    expect(Signature::query()->count())->toBe(0);
+});
+
 it('opens no session for a reading whose signature does not verify', function (): void {
     weekSigned(new SoftAuthenticator, $this->ana->id, route('attendance.device.week.read', 'acme'))->assertNotFound();
 
