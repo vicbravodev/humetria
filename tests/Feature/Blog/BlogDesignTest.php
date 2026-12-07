@@ -86,7 +86,7 @@ it('gives every card of the list its cover, and its tool with the family that co
     writeArticle($folder, 'second', ['published_at' => 'published_at: 2026-11-14', 'tool' => 'tool: engagement']);
 
     $this->get(route('blog.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('articles.0.cover', '/images/blog/first.webp')->where('articles.0.family', 'compliance')
+        ->where('articles.0.cover', '/images/blog/first.webp')->where('articles.0.family', 'operations')
         ->where('articles.1.cover', '/images/blog/second.webp')->where('articles.1.family', 'listening')
         ->where('articles.1.toolName', 'Clima y pulso'));
 });

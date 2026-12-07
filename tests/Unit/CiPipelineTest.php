@@ -60,6 +60,10 @@ it('passes the required check when the change was only documentation and the job
     expect(ciPasses(['changes' => 'success', 'checks' => 'skipped', 'tests' => 'skipped', 'browser' => 'skipped', 'ssr' => 'skipped'], 'false'))->toBeTrue();
 });
 
+it('passes the required check when the change was only documentation and the jobs were cancelled', function (): void {
+    expect(ciPasses(['changes' => 'success', 'checks' => 'cancelled', 'tests' => 'cancelled', 'browser' => 'cancelled', 'ssr' => 'cancelled'], 'false'))->toBeTrue();
+});
+
 it('fails the required check', function (array $results, ?string $code): void {
     expect(ciPasses($results, $code))->toBeFalse();
 })->with([

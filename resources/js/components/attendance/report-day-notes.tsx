@@ -1,4 +1,5 @@
 import { Clock, TriangleAlert } from 'lucide-react';
+import ReportDayCorrections from '@/components/attendance/report-day-corrections';
 import { Badge } from '@/components/ui/badge';
 import { lateLabel } from '@/lib/attendance/late';
 import { approvalBadge } from '@/lib/attendance/overtime-approval';
@@ -8,8 +9,8 @@ import { absenceLabel } from '@/lib/attendance/week-text';
 import type { ReportDay } from '@/types';
 
 /**
- * What a day says besides its hours, in one line under it and only when there is something: away or late, its corrections,
- * what an inspector should notice, where its overtime stands (criterio 2.10) and who reviewed its marks made without a connection.
+ * What a day says besides its hours, in one line under it and only when there is something: away or late,
+ * what an inspector should notice, where its overtime stands (criterio 2.10) and who reviewed its marks made without a connection; its corrections close it, folded.
  */
 export default function ReportDayNotes({ day }: { day: ReportDay }) {
     const reviews = day.reviews ?? [];
@@ -38,11 +39,6 @@ export default function ReportDayNotes({ day }: { day: ReportDay }) {
                     <Badge variant="warning">{late}</Badge>
                 </li>
             )}
-            {day.corrections.map((correction) => (
-                <li key={correction} className="text-foreground">
-                    {correction}
-                </li>
-            ))}
             {day.flags.map((flag) => (
                 <li
                     key={flag}
@@ -69,6 +65,11 @@ export default function ReportDayNotes({ day }: { day: ReportDay }) {
             {reviews.map((review) => (
                 <li key={reviewText(review)}>{reviewText(review)}</li>
             ))}
+            {day.corrections.length > 0 && (
+                <li className="basis-full text-foreground">
+                    <ReportDayCorrections corrections={day.corrections} />
+                </li>
+            )}
         </ul>
     );
 }

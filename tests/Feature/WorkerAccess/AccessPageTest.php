@@ -40,7 +40,7 @@ beforeEach(function (): void {
     EmployeeFactory::new()->deactivated()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Ex Empleado']);
     // Ana: her phone (a key of one device) and an old one revoked. Carla: a synced key of her account, revoked.
     $this->phone = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'iPhone de Ana', 'registered_at' => CarbonImmutable::parse('2026-11-02 15:00:00', 'UTC'), 'last_used_at' => CarbonImmutable::parse('2026-11-10 14:05:00', 'UTC')]);
-    $this->old = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'Moto viejo', 'registered_at' => CarbonImmutable::parse('2026-10-01 15:00:00', 'UTC'), 'revoked_at' => CarbonImmutable::parse('2026-11-01 15:00:00', 'UTC')]);
+    $this->old = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'Moto viejo', 'registered_at' => CarbonImmutable::parse('2026-10-01 15:00:00', 'UTC'), 'revoked_at' => CarbonImmutable::parse('2026-11-01 15:00:00', 'UTC'), 'revoked_reason' => 'revoked_by_hr']);
     $this->synced = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->carla->id, 'label' => 'Pixel', 'backup_eligible' => true, 'backup_state' => true, 'registered_at' => CarbonImmutable::parse('2026-10-20 15:00:00', 'UTC'), 'revoked_at' => CarbonImmutable::parse('2026-11-05 15:00:00', 'UTC')]);
     $this->hr = memberOf($this->tenant, TenantRole::Hr);
     Notification::fake();
@@ -96,12 +96,13 @@ describe('the list', function (): void {
             ->where('people.data.0', [
                 'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte', 'hasEmail' => true, 'reachableByWhatsApp' => false, 'status' => 'with_key', 'link' => null,
                 'keys' => [
-                    ['id' => $this->phone->id, 'label' => 'iPhone de Ana', 'synced' => false, 'registeredAt' => '2026-11-02 09:00', 'lastUsedAt' => '2026-11-10 08:05', 'revokedAt' => null],
-                    ['id' => $this->old->id, 'label' => 'Moto viejo', 'synced' => false, 'registeredAt' => '2026-10-01 09:00', 'lastUsedAt' => null, 'revokedAt' => '2026-11-01 09:00'],
+                    ['id' => $this->phone->id, 'label' => 'iPhone de Ana', 'synced' => false, 'registeredAt' => '2026-11-02 09:00', 'lastUsedAt' => '2026-11-10 08:05', 'revokedAt' => null, 'revokedReason' => null],
+                    ['id' => $this->old->id, 'label' => 'Moto viejo', 'synced' => false, 'registeredAt' => '2026-10-01 09:00', 'lastUsedAt' => null, 'revokedAt' => '2026-11-01 09:00', 'revokedReason' => 'revoked_by_hr'],
                 ],
+                'olderKeys' => 0,
             ])
             ->where('people.data.1', [
-                'id' => $this->bob->id, 'name' => 'Bob Díaz', 'jobTitle' => 'Almacenista', 'center' => 'Planta Norte', 'hasEmail' => false, 'reachableByWhatsApp' => false, 'status' => 'not_invited', 'link' => null, 'keys' => [],
+                'id' => $this->bob->id, 'name' => 'Bob Díaz', 'jobTitle' => 'Almacenista', 'center' => 'Planta Norte', 'hasEmail' => false, 'reachableByWhatsApp' => false, 'status' => 'not_invited', 'link' => null, 'keys' => [], 'olderKeys' => 0,
             ])
             ->where('people.data.2.status', 'not_invited')
             ->where('people.data.2.keys.0.synced', true));
@@ -109,6 +110,17 @@ describe('the list', function (): void {
         expect($response->getContent())->not->toContain($this->phone->credential_id)->not->toContain($this->phone->public_key)
             ->not->toContain('credential_id')->not->toContain('public_key')->not->toContain('publicKey')
             ->not->toContain('ana@acme.test');
+    });
+
+    it('sends the keys in use and only the last five revoked, the latest first, with how many older ones there are', function (): void {
+        foreach (range(1, 7) as $day) {
+            WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => "Vieja {$day}", 'registered_at' => CarbonImmutable::parse("2026-09-0{$day} 15:00:00", 'UTC'), 'revoked_at' => CarbonImmutable::parse("2026-09-1{$day} 15:00:00", 'UTC'), 'revoked_reason' => 'reissued']);
+        }
+        $this->actingAs($this->hr);
+
+        $this->get(accessUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('people.data.0.keys', fn ($keys): bool => $keys->pluck('label')->all() === ['iPhone de Ana', 'Moto viejo', 'Vieja 7', 'Vieja 6', 'Vieja 5', 'Vieja 4'])
+            ->where('people.data.0.olderKeys', 3));
     });
 
     it('says where each person stands before their key: no link, a link sent and when it ends, or a link that expired', function (): void {
