@@ -9,6 +9,7 @@ use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\EntryVia;
+use App\Modules\WorkerAccess\Events\WorkerSessionClosed;
 use App\Modules\WorkerAccess\Models\WorkerAccessState;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
@@ -41,6 +42,8 @@ final readonly class KeySignIn implements WorkerSignIn
         $person = $this->session->current();
         $this->store->end();
         KnownPerson::forget($this->companies->current()->slug);
+        // What other modules keep of the person in this session goes too (Attendance: who marked or read their week here).
+        event(new WorkerSessionClosed);
 
         if ($person !== null) {
             Log::info('worker_access.left', ['employee_id' => $person->employeeId]);
