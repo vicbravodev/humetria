@@ -191,7 +191,7 @@ it('has three tabs and no Mi semana in a company without attendance', function (
         ->assertScript('() => document.querySelectorAll(\'nav[aria-label="Secciones del portal"] > div\').length', 3);
 });
 
-it('opens the start, Marcar, on the moment of the person\'s day, with the step that follows', function (array $marks, string $title, string $step, bool $dark, bool $mobile): void {
+it('opens the start, Marcar, on the moment of the person\'s day, with what they did and the step that follows', function (array $marks, string $title, string $step, bool $dark, bool $mobile): void {
     // Midday in Mexico City: the marks, minutes before now, never fall on the day before.
     $this->travelTo(CarbonImmutable::parse('2026-11-25 18:00:00', 'UTC'));
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
@@ -209,8 +209,7 @@ it('opens the start, Marcar, on the moment of the person\'s day, with the step t
     'working' => [[MarkType::Start], 'Está trabajando', 'Salir a comer'],
     'on a break' => [[MarkType::Start, MarkType::BreakStart], 'Está en su comida', 'Regresar de comer'],
     'back' => [[MarkType::Start, MarkType::BreakStart, MarkType::BreakEnd], 'Está trabajando', 'Marcar salida'],
-    // Marcar does not tell an ended day apart yet without its marks: the next step is a new start (task 6 brings «Jornada terminada»).
-    'done' => [[MarkType::Start, MarkType::End], 'Listo para su entrada', 'Marcar entrada'],
+    'done' => [[MarkType::Start, MarkType::End], 'Jornada terminada', 'Ver mi semana'],
 ])->with([
     'light mobile' => [false, true],
     'dark mobile' => [true, true],

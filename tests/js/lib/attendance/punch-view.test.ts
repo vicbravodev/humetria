@@ -94,6 +94,17 @@ describe('dayStatus', () => {
         });
     });
 
+    it('tells a day ended, within the window of a return, from one to begin, without its marks (a phone that only knows the name)', () => {
+        expect(dayStatus(['start'], null, true)).toEqual({
+            kind: 'done',
+            title: 'Jornada terminada',
+            text: 'Su salida quedó registrada.',
+        });
+        expect(dayStatus(['start'], null, false).title).toBe(
+            'Listo para su entrada',
+        );
+    });
+
     it('does not say a thing of an empty day', () => {
         expect(dayStatus(['start'], []).title).toBe('Listo para su entrada');
     });

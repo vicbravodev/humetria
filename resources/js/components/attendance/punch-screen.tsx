@@ -6,7 +6,7 @@ import PunchScreenReady from '@/components/attendance/punch-screen-ready';
 import PunchOfflineScreen from '@/components/attendance/punch-offline-screen';
 import type { PunchPortal } from '@/components/attendance/punch-ready';
 import type { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
-import type { PunchMode } from '@/lib/attendance/punch';
+import type { PunchMode, PunchToday } from '@/lib/attendance/punch';
 import { feedbackProblem } from '@/lib/attendance/punch-problem';
 import { feedbackAgreement } from '@/lib/attendance/punch-state';
 
@@ -29,6 +29,7 @@ export default function PunchScreen({
         mode: PunchMode;
         scannedAt: string | null;
         qrTypes: string[] | null;
+        today: PunchToday | null;
         weekUrl: string;
         enterUrl: string;
         correctionOptionsUrl: string;

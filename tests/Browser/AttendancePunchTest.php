@@ -464,3 +464,58 @@ it('closes the Inicio of the person of the session with how to install the app, 
         ->assertScript('() => [...document.querySelectorAll("main section")].at(-1).textContent.includes("Instale la app")', true), 1);
 
 });
+
+/** Ana at work for an hour, of a schedule of 8 every day: more than 60 minutes are left. */
+function anaAnHourIn(): void
+{
+    AttendanceSchedule::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 480, 7 => 480]]);
+    AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::now()->subHour()]);
+}
+
+it('asks before an early end, and «No, volver» marks nothing; confirming marks with the one verification', function (bool $dark): void {
+    anaAnHourIn();
+    $page = phoneAtThePunchScreen($dark);
+    standingAt($page, 19.4327, -99.1332);
+    $page->script(countSignatures());
+
+    // The meal first while more than an hour is left; the end, smaller, asks.
+    accessible($page->assertSee('Salir a comer')
+        ->press('button:has-text("Marcar salida")')
+        ->waitForText('¿Terminar su jornada?')
+        ->assertSee('Lleva 1 h de 8 h.')
+        ->assertSee('No, volver')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1)
+        ->click('[data-bottom-sheet] button:has-text("No, volver")')
+        ->assertDontSee('¿Terminar su jornada?')
+        ->assertScript('() => window.signatures', 0);
+    expect(AttendanceMark::query()->count())->toBe(1);
+
+    $page->press('button:has-text("Marcar salida")')
+        ->waitForText('¿Terminar su jornada?')
+        ->click('[data-bottom-sheet] button:has-text("Marcar salida")')
+        ->waitForText('Salida registrada')
+        ->assertScript('() => window.signatures', 1);
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->type)->toBe(MarkType::End);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('leaves «No se registró ninguna marca» when the person does not confirm it is them', function (): void {
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+    $page->script('() => { navigator.credentials.get = () => Promise.reject(new DOMException("closed", "NotAllowedError")); }');
+
+    accessible($page->press('button:has-text("Entrada")')
+        ->waitForText('No se registró ninguna marca')
+        ->assertSee('No se confirmó que es usted'), 1);
+    expect(AttendanceMark::query()->count())->toBe(0);
+});
+
+it('asks the server again for the step when the app comes back to the front', function (): void {
+    $page = phoneAtThePunchScreen();
+    $page->assertSee('Marcar entrada');
+    // Marked elsewhere meanwhile (the kiosk of the center).
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::now()]);
+
+    $page->script('() => document.dispatchEvent(new Event("visibilitychange"))');
+    $page->waitForText('Salir a comer')->assertSee('Está trabajando')->assertDontSee('Marcar entrada');
+});

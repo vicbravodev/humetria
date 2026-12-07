@@ -2,20 +2,21 @@ import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { keepAnswer } from '@/hooks/use-offline-store';
 import { forgetPushHere, rememberMarkHere } from '@/hooks/use-push-offer';
+import { refreshPerson, useFreshPerson } from '@/hooks/use-fresh-person';
 import { xsrfToken } from '@/lib/assistant/xsrf';
 import { currentPosition } from '@/lib/attendance/geolocation';
 import type { LocationError } from '@/lib/attendance/geolocation';
 import { firstStepNotice, stepThatProceeds } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
-import { punch, punchMessage } from '@/lib/attendance/punch';
+import { dayMarks, punch, punchMessage } from '@/lib/attendance/punch';
 import type { PunchPhase } from '@/lib/attendance/punch-phase';
-import type {
-    PunchDeps,
-    PunchMode,
-    PunchOutcome,
-    Signer,
-} from '@/lib/attendance/punch';
-import { stateAfter } from '@/lib/attendance/punch-state';
+import type { PunchDeps, PunchMode, Signer } from '@/lib/attendance/punch';
+import {
+    asksAgain,
+    stateAfter,
+    unsupportedState,
+    withPagePerson,
+} from '@/lib/attendance/punch-state';
 import type { PunchState } from '@/lib/attendance/punch-state';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
 import { PUNCH_TIMEOUTS } from '@/lib/attendance/signed-request';
@@ -62,25 +63,6 @@ async function locate(ask: boolean) {
     return located.ok
         ? { position: located.position, error: null }
         : { position: null, error: located.error };
-}
-
-/** The screen of a browser that cannot use passkeys: nothing is asked of the server. */
-function unsupportedState(state: PunchState): PunchState {
-    return {
-        ...state,
-        feedback: {
-            kind: 'error',
-            text: punchMessage('unsupported'),
-            reason: 'unsupported',
-        },
-    };
-}
-
-/** A remote person is asked for their position again only when a mark was refused for lack of one (someone else tapped). */
-function asksAgain(asked: boolean, outcome: PunchOutcome): boolean {
-    return (
-        asked || (outcome.kind === 'failed' && outcome.reason === 'no_location')
-    );
 }
 
 /**
@@ -160,6 +142,29 @@ function agreementMoves(
     };
 }
 
+/** «Intentar de nuevo»: marks again what was tried, unless the server already said it does not proceed (it says which goes first). */
+function retryMark(
+    {
+        state,
+        setState,
+    }: { state: PunchState; setState: (state: PunchState) => void },
+    tapped: MarkType,
+    mark: (type: MarkType) => Promise<void>,
+) {
+    const next = state.person?.next ?? [];
+
+    if (stepThatProceeds(tapped, next) === tapped) {
+        void mark(tapped);
+
+        return;
+    }
+
+    setState({
+        ...state,
+        feedback: { kind: 'error', text: firstStepNotice(next) },
+    });
+}
+
 /**
  * Marks from this device. The position is asked at every tap (whoever taps may not be who the screen shows) and kept
  * nowhere, except for a remote person, whose position the server drops: theirs is not asked, unless a mark is refused
@@ -177,6 +182,7 @@ export function usePunch({
     forgetUrl,
     qr,
     initial,
+    initialMarks,
     mode,
     onOffline = null,
 }: {
@@ -185,6 +191,8 @@ export function usePunch({
     forgetUrl: string;
     qr: string | null;
     initial: Signer | null;
+    /** The marks of the day of the person of the session, as the page sends them; none for anyone else. */
+    initialMarks?: unknown[] | undefined;
     mode: PunchMode;
     /** What to do with a mark that could not reach the server, with the code read for it; null: it fails. */
     onOffline?: ((type: MarkType, code: string | null) => void) | null;
@@ -192,7 +200,11 @@ export function usePunch({
     const [state, setState] = useState<PunchState>({
         ...NOBODY,
         person: initial,
+        marks: dayMarks(initialMarks),
     });
+    useFreshPerson(initial, (person) =>
+        setState(withPagePerson(state, person, dayMarks(initialMarks))),
+    );
     const [phase, setPhase] = useState<PunchPhase | null>(null);
     const [location, setLocation] = useState<LocationError | null>(null);
     const [asksPosition, setAsksPosition] = useState(mode !== 'remote');
@@ -232,6 +244,11 @@ export function usePunch({
         setAsksPosition(asksAgain(asksPosition, outcome));
         setState(stateAfter(outcome));
 
+        // An answer that names the person: the page's day of them, for the step (spec 4).
+        if (outcome.kind === 'done' || outcome.person !== null) {
+            void refreshPerson();
+        }
+
         if (outcome.kind === 'done') {
             // The first accepted mark is when the start may offer the notices.
             rememberMarkHere();
@@ -260,9 +277,6 @@ export function usePunch({
         }
     };
 
-    const next = state.person?.next ?? [];
-    const proceeds = stepThatProceeds(tapped, next);
-
     return {
         ...state,
         phase,
@@ -276,13 +290,7 @@ export function usePunch({
         mark,
         ...agreementMoves(state, setState),
         forget: () => forgetHere(forgetUrl, () => setState(NOBODY)),
-        retry: () =>
-            proceeds === tapped
-                ? void mark(tapped)
-                : setState({
-                      ...state,
-                      feedback: { kind: 'error', text: firstStepNotice(next) },
-                  }),
+        retry: () => retryMark({ state, setState }, tapped, mark),
         dismiss: () => setState({ ...state, feedback: null }),
     };
 }
