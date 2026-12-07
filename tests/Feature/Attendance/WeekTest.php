@@ -894,3 +894,34 @@ it('opens no session for a reading whose signature does not verify', function ()
 
     expect(session()->has('worker'))->toBeFalse();
 });
+
+describe('the portal\'s bar on Mi semana', function (): void {
+    it('gives the person of the session the bar with what waits in their tools', function (EntryVia $via): void {
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-10-26']);
+        enteredAs($this->ana->id, $via, $via === EntryVia::Key ? $this->device->id : null);
+
+        $this->get(route('attendance.device.week.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('frame.links.weekUrl', route('attendance.device.week.show', 'acme'))
+            ->where('frame.links.homeUrl', route('attendance.device.punch.show', 'acme'))
+            // Ana has not signed the agreement here: it waits too.
+            ->where('frame.sections.0.key', 'agreement')
+            ->where('frame.sections.1.key', 'attendance')
+            ->where('frame.pending', 2));
+    })->with([EntryVia::Key, EntryVia::IssuedLink]);
+
+    it('gives a phone that only remembers the person the addresses of the bar, and one that knows nobody none', function (): void {
+        $this->get(route('attendance.device.week.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
+
+        $known = anaReadsWeek()->assertOk()->getCookie(App\Modules\WorkerAccess\Support\KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(App\Modules\WorkerAccess\Support\KnownPerson::COOKIE, $known)->get(route('attendance.device.week.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('frame', ['links' => [
+                'homeUrl' => route('attendance.device.punch.show', 'acme'),
+                'weekUrl' => route('attendance.device.week.show', 'acme'),
+                'pendingUrl' => route('worker.pending', 'acme'),
+                'accountUrl' => route('worker.account', 'acme'),
+            ]]));
+    });
+});

@@ -21,6 +21,7 @@ use App\Modules\Signatures\Data\Signer;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
+use App\Modules\WorkerAccess\Contracts\PortalFrame;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
@@ -59,10 +60,11 @@ final readonly class WeekController
      * to begin its answer, as a signed reading does; with none, or one opened with a link, `week` is null and the page asks for it.
      * With the week, nothing keeps the answer (no-store), as with a signed reading.
      */
-    public function show(Request $request, string $tenant, ?string $start = null): SymfonyResponse
+    public function show(Request $request, PortalFrame $frame, string $tenant, ?string $start = null): SymfonyResponse
     {
         $date = $start === null ? null : self::period($start);
         $person = $this->signIn->withKey();
+        $session = $this->session->current();
 
         $page = Inertia::render('attendance/week', [
             'company' => $this->companies->current()->tradeName,
@@ -77,6 +79,9 @@ final readonly class WeekController
             'punchUrl' => route('attendance.device.punch.show', $tenant),
             'correctionOptionsUrl' => route('attendance.device.correction.options', $tenant),
             'correctionUrl' => route('attendance.device.correction.store', $tenant),
+            // The portal's bar: with the person's tools for the person of the session, its addresses alone for a phone that
+            // remembers them, none for a phone that knows nobody.
+            'frame' => $session !== null ? $frame->for($session) : ($this->signIn->remembered() === null ? null : ['links' => $frame->links()]),
         ])->toResponse($request);
 
         if ($person !== null) {
