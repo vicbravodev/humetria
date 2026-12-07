@@ -119,6 +119,8 @@ export type AttendancePersonProps = {
         answeredAt: string | null;
         /** Answered with the badge and the PIN at the center's tablet instead of a key (criterio 6.1). */
         answeredWithBadge: boolean;
+        /** The acta of the answer signed with the key: its level and folio; where it prints, only to whoever manages the registro. */
+        answerActa: { label: string; url: string | null } | null;
         /** Whether the person disputed the week: also for whoever may not read their words. */
         disputed: boolean;
         disputeReason: string | null;
@@ -145,5 +147,7 @@ export type AttendancePersonProps = {
     agreementVersion: number | null;
     /** Whether they accepted it with the badge and the PIN at the center's tablet (criterio 6.1). */
     agreementWithBadge: boolean;
+    /** The acta of their signature of it, for RH to read: its level and folio, and where it prints; null before the actas. */
+    agreementActa: { label: string; url: string } | null;
     canManage: boolean;
 };

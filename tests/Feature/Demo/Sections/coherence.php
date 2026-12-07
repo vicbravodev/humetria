@@ -40,6 +40,7 @@ use App\Modules\Responses\Models\AnonymousResponse;
 use App\Modules\Seating\Enums\AssessmentStatus;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Signatures\Models\Signature;
 use App\Modules\Telework\Enums\DocumentKind as TeleworkDocumentKind;
 use App\Modules\Telework\Enums\TeleworkerStatus;
 use App\Modules\Telework\Models\ChecklistApplication;
@@ -272,6 +273,8 @@ return [
             'tenant.telework.documents.file' => ['document' => [$teleworkPolicy]],
             'tenant.telework.writing.show' => ['kind' => array_map(fn (TeleworkDocumentKind $kind): string => $kind->value, TeleworkDocumentKind::cases())],
             'tenant.tool-settings.show' => ['tool' => array_keys(ToolSettings::PERMISSIONS)],
+            // The first acta of the policy signed at the tablet (Difusión).
+            'tenant.signatures.print' => ['acta' => [Signature::query()->orderBy('signed_at')->orderBy('id')->firstOrFail()->id]],
         ];
         $noFile = 'downloads a file the demo never uploads';
         $left = [
@@ -352,6 +355,10 @@ return [
             // The inspection report of NOM-037 is uploaded, not written: it has no template.
             DemoRoster::OWNER.' tenant.telework.writing.show inspection_report' => '404',
             DemoRoster::HR.' tenant.telework.writing.show inspection_report' => '404',
+            // The signing page signs the document of its query (`?kind=…&reference=…`): opened without one, there is no
+            // document, so it answers 404 by design.
+            DemoRoster::OWNER.' tenant.signatures.show' => '404',
+            DemoRoster::HR.' tenant.signatures.show' => '404',
         ];
         foreach ([DemoRoster::OWNER, DemoRoster::HR] as $member) {
             // The data-quality page opens on its first issue; a center's route of a standard is that standard's own page.

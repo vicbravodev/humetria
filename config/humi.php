@@ -61,6 +61,7 @@ return [
         'Roles y permisos' => 'docs/normas/permisos/criterios.md',
         'Reclutamiento' => 'docs/normas/reclutamiento/criterios.md',
         'NMX-R-025' => 'docs/normas/nmx-r-025/criterios.md',
+        'Firmas' => 'docs/normas/firmas/criterios.md',
     ],
 
 ];

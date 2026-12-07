@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { idleDeadline } from '@/lib/signatures/tablet-idle';
 
-const TOUCHES = ['pointerdown', 'keydown', 'input'] as const;
+// Scrolling counts too: reading a long document is use. `scroll` does not bubble, so it is heard on the way down.
+const TOUCHES = ['pointerdown', 'keydown', 'input', 'wheel', 'scroll'] as const;
 
 /**
- * Clears a step of the center's tablet after `seconds` without a touch (a tap, a key or typing restarts the count); null never.
+ * Clears a step of the center's tablet after `seconds` without a touch (a tap, a key, typing or scrolling restarts the count); null never.
  * Gives the seconds left, for a step that says when it clears. A new `key` (the step) starts the count again.
  */
 export function useIdleRest(
@@ -28,12 +30,20 @@ export function useIdleRest(
             last = Date.now();
             setCount({ key, left: seconds });
         };
-        TOUCHES.forEach((type) => document.addEventListener(type, touched));
+        TOUCHES.forEach((type) =>
+            document.addEventListener(type, touched, {
+                capture: true,
+                passive: true,
+            }),
+        );
         const tick = window.setInterval(() => {
-            const remaining = Math.ceil(seconds - (Date.now() - last) / 1000);
-            setCount({ key, left: Math.max(0, remaining) });
+            const now = Date.now();
+            setCount({
+                key,
+                left: Math.max(0, Math.ceil(seconds - (now - last) / 1000)),
+            });
 
-            if (remaining <= 0) {
+            if (idleDeadline(last, now, seconds * 1000)) {
                 window.clearInterval(tick);
                 latest.current();
             }
@@ -41,7 +51,7 @@ export function useIdleRest(
 
         return () => {
             TOUCHES.forEach((type) =>
-                document.removeEventListener(type, touched),
+                document.removeEventListener(type, touched, { capture: true }),
             );
             window.clearInterval(tick);
         };

@@ -735,9 +735,31 @@ it('walks the critical path: the Comisión assesses, the person confirms and rep
         'other_aspects' => 'Ninguno.', 'verified_on' => now()->subDay()->toDateString(),
     ]);
 
-    visit("{$url}/seating/assessments/{$draft->id}")
+    // The Comisión signs with its account's passkey (spec «Firma por documento» §7): it links one in Seguridad, on localhost,
+    // where WebAuthn accepts the relying party, and then signs the assessment with a stroke and that key.
+    Pest\Browser\Playwright\Playwright::setHost('localhost');
+    $page = visit('/admin/settings/security')
+        ->fill('password', 'password')
+        ->press('@confirm-password-button')
+        ->assertScript(pathBecomes('/admin/settings/security'), true);
+    withFingerprintReader($page);
+    config(['passkeys.relying_party_id' => 'localhost', 'passkeys.allowed_origins' => config('fortify.passkeys.allowed_origins')]);
+    $page->press('Agregar llave')
+        ->fill('#passkey-name', 'Llave de la Comisión')
+        ->press('Registrar llave de acceso')
+        ->waitForText('Llave de la Comisión');
+
+    openPath($page, "{$url}/seating/assessments/{$draft->id}")
         ->press('Firmar evaluación')
         ->press('Firmar')
+        ->waitForText('Firmar documento')
+        ->assertSee('14 de 21');
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->click('Confirmar con mi llave')
+        ->waitForText('Tu firma quedó registrada en su acta.')
+        ->click('Volver')
+        ->waitForText('Ver el acta de firma')
         ->assertSee('14 de 21')
         ->assertNoJavaScriptErrors();
 
@@ -829,4 +851,8 @@ it('tells a center with nobody to assess apart from a search that found nobody',
         ->assertSee('Nadie coincide')
         ->assertDontSee('Sin personas que evaluar')
         ->assertNoJavaScriptErrors();
+});
+
+afterEach(function (): void {
+    Pest\Browser\Playwright\Playwright::setHost(null);
 });

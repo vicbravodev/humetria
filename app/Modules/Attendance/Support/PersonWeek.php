@@ -65,15 +65,18 @@ final class PersonWeek
      * `$visitStarts` adds to each day, for la línea del día of RH's page, its start agreed at the clock of the center it began a
      * visit at, told at the week's clock (WorkedDay::visitStart), or null.
      *
+     * `$acta` adds the id of the acta of the answer (`signatureId`), for RH's page to read its folio: never to the person's device
+     * nor the tablet, which read the week without it.
+     *
      * `$overtimeAsked` adds to each day where its overtime's authorization stands (criterio 2.10), when the person's base center
      * asks it: `{status, reason}` of a day with overtime that can be decided (not one still open or with no end), null on the
      * rest; the reason only with `$words`. Null leaves it out, as the center's tablet does. Never part of the week's digest:
      * deciding is not about what was marked, and never reopens a confirmed week.
      *
      * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
-     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, summary: array<string, mixed>}
+     * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, signatureId?: string|null, summary: array<string, mixed>}
      */
-    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false, ?bool $overtimeAsked = null): array
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false, bool $acta = false, ?bool $overtimeAsked = null): array
     {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
@@ -151,6 +154,7 @@ final class PersonWeek
             'uncoveredDays' => $completeness->uncoveredDays(),
             'days' => $days,
             'requests' => self::requests($employeeId, $week, $marks, $timezone, $words),
+            ...$acta ? ['signatureId' => $answer?->signature_id] : [],
             'summary' => [
                 'ordinaryMinutes' => $summary->ordinaryMinutes,
                 'overtimeMinutes' => $summary->overtimeMinutes,

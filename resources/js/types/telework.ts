@@ -57,6 +57,8 @@ export type PortalPhotoRequest = {
 export type PortalVisit = {
     id: string;
     workplace: string;
+    /** Where the person signs the authorization (spec «Firma por documento» §7). */
+    signUrl: string;
 };
 
 export type PortalPending = {
@@ -93,7 +95,12 @@ export type EquipmentRow = {
     /** The person's reason when they refused it. */
     refusalReason: string | null;
     respondedOn: string | null;
+    /** The acta of the person's signed answer: its level and folio, and where to print it. */
+    acta: RowActa | null;
 };
+
+/** An acta as a row of the panel shows it ("Firmado con su llave · folio …") and where to print it. */
+export type RowActa = { label: string; url: string };
 
 export type TeleworkerStatus = 'aspirant' | 'active' | 'ended';
 
@@ -237,6 +244,8 @@ export type ReviewAuthorization = {
     viaPortal: boolean;
     hasDocument: boolean;
     used: boolean;
+    /** The acta of the person's signature, when they signed it: its level and folio, and where to print it. */
+    acta: RowActa | null;
 };
 
 export type ReviewDetail = {

@@ -12,6 +12,7 @@ use App\Modules\Disclosure\Models\Document;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
+use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
@@ -27,7 +28,7 @@ final readonly class DisseminationPages
 {
     private const int PER_PAGE = 15; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private AckProgress $progress, private Roster $roster, private WorkCenters $workCenters, private PolicyStanding $policies, private DeliveryStanding $delivery, private ResultsStanding $results, private Companies $companies) {}
+    public function __construct(private AckProgress $progress, private Roster $roster, private WorkCenters $workCenters, private PolicyStanding $policies, private DeliveryStanding $delivery, private ResultsStanding $results, private Companies $companies, private SignatureRecords $signatures) {}
 
     /**
      * @param  'all'|'pending'|'confirmed'  $status
@@ -44,6 +45,8 @@ final readonly class DisseminationPages
 
         $people = $this->roster->page(new RosterQuery(employeeIds: $this->progress->requested($version, $status), search: $search), self::PER_PAGE);
         $requests = Acknowledgment::query()->where('document_id', $version->id)->whereIn('employee_id', array_map(fn (RosterEntry $person): string => $person->id, $people->items()))->get()->keyBy('employee_id');
+        $signed = array_values(array_filter($requests->map(fn (Acknowledgment $ack): ?string => $ack->signature_id)->all()));
+        $actas = $signed === [] ? [] : $this->signatures->summaries($signed);
 
         return [
             'version' => ['id' => $version->id, 'version' => $version->version, 'publishedOn' => $version->published_at === null ? null : Days::moment($version->published_at), 'centers' => $version->centers()->count()],
@@ -51,15 +54,17 @@ final readonly class DisseminationPages
             'progress' => $this->progress->of($version),
             'counts' => $this->progress->counts($version),
             'filters' => ['status' => $status, 'q' => $search],
-            'people' => $people->through(function (RosterEntry $person) use ($requests): array {
+            'people' => $people->through(function (RosterEntry $person) use ($requests, $actas): array {
                 $ack = $requests->get($person->id);
+                $acta = $ack?->signature_id === null ? null : $actas[$ack->signature_id] ?? null;
 
                 return [
                     'id' => $person->id,
                     'name' => $person->name,
                     'jobTitle' => $person->jobTitle,
                     'state' => $ack?->acknowledged_at === null ? 'pending' : 'confirmed',
-                    'channelLabel' => match ($ack?->channel) {
+                    // Signed, its level and folio (the acta itself, its text and its stroke, stay in Signatures).
+                    'channelLabel' => $acta !== null ? "{$acta->levelLabel} · folio {$acta->folio}" : match ($ack?->channel) {
                         'portal' => 'Desde su enlace',
                         'manual' => 'En papel',
                         default => null,

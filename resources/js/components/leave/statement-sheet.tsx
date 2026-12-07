@@ -1,3 +1,4 @@
+import FolioText from '@/components/humetria/folio-text';
 import type { ReactNode } from 'react';
 import { countOf } from '@/lib/plural';
 import type { StatementSheetData } from '@/types';
@@ -9,9 +10,12 @@ import Notice from '@/components/humetria/notice';
  */
 export default function StatementSheet({
     sheet,
+    signedLine = null,
     children,
 }: {
     sheet: StatementSheetData;
+    /** Signed, what its acta says instead of the line to sign by hand. */
+    signedLine?: string | null;
     /** What RH reads of the acknowledgment, inside the document and not on paper. */
     children?: ReactNode;
 }) {
@@ -56,9 +60,14 @@ export default function StatementSheet({
             )}
             <div className="mt-6 grid gap-1 border-t pt-3 sm:w-80">
                 <p className="text-sm text-muted-foreground">
-                    {sheet.acknowledgedOn === null
-                        ? 'Nombre y firma de quien recibe'
-                        : `Recibida por ${sheet.name} el ${sheet.acknowledgedOn}`}
+                    <FolioText
+                        text={
+                            signedLine ??
+                            (sheet.acknowledgedOn === null
+                                ? 'Nombre y firma de quien recibe'
+                                : `Recibida por ${sheet.name} el ${sheet.acknowledgedOn}`)
+                        }
+                    />
                 </p>
             </div>
         </article>

@@ -6,9 +6,11 @@ import type { PortalPending } from '@/types';
 export default function PortalAsked({
     pending,
     slug,
+    hasKey,
 }: {
     pending: PortalPending;
     slug: string;
+    hasKey: boolean;
 }) {
     if (pending.photos.length === 0 && pending.visits.length === 0) {
         return null;
@@ -28,7 +30,12 @@ export default function PortalAsked({
                     />
                 ))}
                 {pending.visits.map((visit) => (
-                    <PortalVisitCard key={visit.id} visit={visit} slug={slug} />
+                    <PortalVisitCard
+                        key={visit.id}
+                        visit={visit}
+                        slug={slug}
+                        hasKey={hasKey}
+                    />
                 ))}
             </ul>
         </section>

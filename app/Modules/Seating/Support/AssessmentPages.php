@@ -15,6 +15,7 @@ use App\Modules\Seating\Models\PositionAssignment;
 use App\Modules\Seating\Models\RiskAssessment;
 use App\Modules\Seating\Models\SeatingDocument;
 use App\Modules\Seating\Models\StandingPosition;
+use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
 use Illuminate\Support\Facades\Gate;
 
@@ -26,7 +27,7 @@ final readonly class AssessmentPages
 {
     private const int PEOPLE_PER_PAGE = 15;
 
-    public function __construct(private Roster $roster, private SeatingAssessment $instrument, private AssessmentSnapshot $snapshot, private AssessmentAccess $access) {}
+    public function __construct(private Roster $roster, private SeatingAssessment $instrument, private AssessmentSnapshot $snapshot, private AssessmentAccess $access, private Companies $companies) {}
 
     /**
      * @return array<string, mixed>
@@ -100,6 +101,8 @@ final readonly class AssessmentPages
             'referrals' => $this->referrals($assessment->employee_id),
             'canRefer' => Gate::allows('manage-seating') || $this->access->canAssess($userId, $assessment->work_center_id),
             'canResend' => $signed && Gate::allows('manage-seating'),
+            // The acta the Comisión signed with its key; an assessment signed before there were actas has none.
+            'actaUrl' => $assessment->signature_id === null ? null : route('tenant.signatures.print', [$this->companies->current()->slug, $assessment->signature_id]),
             'minutesTitle' => $assessment->recorded_in_document_id === null ? null : SeatingDocument::query()->find($assessment->recorded_in_document_id)?->title,
             'canRecordMinutes' => $signed && $this->access->canAssess($userId, $assessment->work_center_id),
             'canPropose' => $this->access->canAssess($userId, $assessment->work_center_id),

@@ -18,7 +18,9 @@ y firmar en papel, y el acuse de la persona en su portal. RH ve el avance y revi
 
 El módulo no publica eventos. Lee de otros solo por contrato: `Organization\Contracts\Newcomers` e `IdentityDocuments`
 (CURP, RFC y NSS viven en el empleado, cifrados), `Recruitment\Contracts\HiredOffers` (la oferta aceptada) y `HiredFiles`
-(el CV con que fue contratada), y `WorkerAccess\Contracts\WorkerSignatures` para el acuse con su llave.
+(el CV con que fue contratada), y `Signatures\Contracts\SignatureRecords` para el nivel y el folio del acta del acuse.
+`Support\ContractSignableSource` (`onboarding.contract`, etiquetado `SignableSource::TAG`) entrega a `Signatures` el
+contrato por firmar.
 
 ## Cuándo se abre un expediente
 
@@ -38,8 +40,8 @@ pestaña «Cancelados») ni para Humi, y nada lo reabre. Si la persona regresa, 
   aceptar o rechazar cada documento, «Completar contrato» y «Pedir el acuse en su portal», y los ajustes del catálogo de
   documentos.
 - `routes/onboarding-portal.php` (portal de la persona trabajadora, `/me/{slug}/onboarding`): «Mi ingreso», donde sube sus
-  documentos y captura sus datos, detrás de prueba reciente (`worker.proof`); y el acuse del contrato, que se firma con su
-  llave sobre el texto exacto que leyó.
+  documentos y captura sus datos, detrás de prueba reciente (`worker.proof`). El acuse del contrato se firma en las páginas
+  de firma de la persona (`signatures.portal.show`, `onboarding.contract`).
 
 ## Permisos
 
@@ -59,7 +61,9 @@ pestaña «Cancelados») ni para Humi, y nada lo reabre. Si la persona regresa, 
 - **Contrato.** Se arma con la oferta aceptada, lo que capturó la persona y lo que escribe RH; mientras falte una
   fracción no se imprime y la pantalla dice cuál falta y qué le falta. El periodo de prueba respeta el límite de C-12. Se
   imprime con el navegador en el membrete de la empresa (C-15).
-- **Acuse** (C-16). Guarda la llave que firmó, la fecha, la huella SHA-256 y el texto que leyó, cifrado. Un cambio de RH a
+- **Acuse** (C-16). Es un acta de firma: trazo y llave de la persona, nunca en la tableta ni sin firma (sin llave, la crea
+  antes). Guarda el id del acta, la fecha, la huella SHA-256 y el texto que leyó, cifrado; los acuses anteriores a las
+  actas conservan la llave que los firmó. Imprime el acta de otra persona quien revisa los documentos. Un cambio de RH a
   los términos lo deja sin valor y reabre «Mi ingreso»; un cambio hecho en otra parte (centro, puesto, razón social) no. La
   pantalla dice que no sustituye la firma en papel. El expediente se completa con todos los documentos obligatorios
   aceptados y un acuse vigente.

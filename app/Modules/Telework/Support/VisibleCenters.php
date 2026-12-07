@@ -30,6 +30,14 @@ final readonly class VisibleCenters
         return Gate::allows('manage-telework') || ! Gate::allows('review-workplaces') ? null : $this->gate->workCenterIds($userId);
     }
 
+    /** Whether the center is in use and the user may see it in NOM-037, as its pages answer (an acta of it to print, too). */
+    public function sees(int $userId, string $workCenterId): bool
+    {
+        $limit = $this->limitedTo($userId);
+
+        return $this->workCenters->findActive($workCenterId) !== null && ($limit === null || in_array($workCenterId, $limit, true));
+    }
+
     /**
      * The centers in use the user may see, by name, a page at a time.
      *

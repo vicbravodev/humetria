@@ -102,8 +102,8 @@ describe('opened', () => {
 describe('stepped: the agreement and the mark', () => {
     const context = { person: ana, week: null, type: 'start' };
 
-    it('greets the person once the agreement is accepted', () => {
-        expect(stepped('accept', { kind: 'ok', body: day }, context)).toEqual(
+    it('greets the person once the agreement is signed at «Documentos por firmar» and they identify again', () => {
+        expect(opened({ kind: 'ok', body: day })).toEqual(
             expect.objectContaining({
                 view: { step: 'greeting', refusal: null },
                 ticket: 't2',
@@ -157,7 +157,7 @@ describe('stepped: the agreement and the mark', () => {
         for (const reason of ['agreement_not_accepted', 'agreement_outdated']) {
             expect(
                 stepped(
-                    reason === 'agreement_outdated' ? 'accept' : 'mark',
+                    'mark',
                     {
                         kind: 'refused',
                         reason,

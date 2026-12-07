@@ -21,6 +21,7 @@ use Database\Factories\Recruitment\StageTransitionFactory;
 use Database\Factories\Responses\AnonymousResponseFactory;
 use Database\Factories\Responses\TraumaScreeningFactory;
 use Database\Factories\Seating\RiskAssessmentFactory;
+use Database\Factories\Signatures\SignatureFactory;
 use Database\Factories\Surveys\AnonymousCommentFactory as SurveyCommentFactory;
 use Database\Factories\Surveys\AnonymousResponseFactory as SurveyResponseFactory;
 use Database\Factories\Tenancy\TenantFactory;
@@ -104,6 +105,7 @@ function insertOnlyTables(): array
         'leave_entries' => ['leave_entries', fn (): string => LeaveEntryFactory::new()->createOne()->id, 'leave_entries is append-only', 'id = id', true],
         'messaging_delivery_events' => ['messaging_delivery_events', fn (): string => DeliveryEventFactory::new()->createOne()->id, 'messaging_delivery_events is append-only', 'status = status', true],
         'stage_transitions' => ['stage_transitions', fn (): string => StageTransitionFactory::new()->createOne()->id, 'stage_transitions is append-only', 'id = id', true],
+        'signatures' => ['signatures', fn (): string => SignatureFactory::new()->createOne()->id, 'signatures is insert-only', 'id = id', true],
         'usage_events' => ['usage_events', fn (): string => UsageEventFactory::new()->createOne()->id, 'usage_events is append-only', 'id = id', true],
         'disclosure_documents' => ['disclosure_documents', fn (): string => DocumentFactory::new()->published()->createOne()->id, 'a published version is final', 'id = id', false],
         'disclosure_document_centers' => ['disclosure_document_centers', fn (): string => DocumentCenterFactory::new()->createOne()->id, 'a published version is final', 'id = id', false],

@@ -22,14 +22,21 @@ describe('nothingPending', () => {
             nothingPending({
                 ...empty,
                 documents: [
-                    { id: 'd', title: 'Política', publishedOn: '2026-05-04' },
+                    {
+                        id: 'd',
+                        title: 'Política',
+                        publishedOn: '2026-05-04',
+                        signUrl: '/me/acme/firmar',
+                    },
                 ],
             }),
         ).toBe(false);
         expect(
             nothingPending({
                 ...empty,
-                visits: [{ id: 'v', workplace: 'Casa' }],
+                visits: [
+                    { id: 'v', workplace: 'Casa', signUrl: '/me/acme/firmar' },
+                ],
             }),
         ).toBe(false);
     });

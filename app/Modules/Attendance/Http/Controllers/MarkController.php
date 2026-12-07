@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Http\Controllers;
 
-use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Actions\RecordMark;
 use App\Modules\Attendance\Data\MarkContext;
 use App\Modules\Attendance\Data\Position;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WorkMode;
-use App\Modules\Attendance\Exceptions\AgreementOutdated;
 use App\Modules\Attendance\Exceptions\InvalidMarkSequence;
 use App\Modules\Attendance\Exceptions\MarkRejected;
 use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
@@ -20,6 +18,7 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CompanyPolicy;
@@ -28,6 +27,7 @@ use App\Modules\Attendance\Support\Geofence;
 use App\Modules\Attendance\Support\MarkPolicyCheck;
 use App\Modules\Attendance\Support\PersonCenters;
 use App\Modules\Attendance\Support\PunchDay;
+use App\Modules\Attendance\Support\PunchMemory;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Organization\Contracts\Roster;
@@ -54,7 +54,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * the company only from the slug (ResolveDeviceTenant); the body validated; the signature verified against a challenge
  * given to this browser's session, which alone names the person (their key's user handle), never the body; the person's
  * current work center then decides which code and which zones count; a person who has not accepted the current
- * agreement is refused first, with its text (criterio 5.1); the policy decides how the mark is taken
+ * agreement is refused first, with its text to sign apart (criterio 5.1); the policy decides how the mark is taken
  * (MarkPolicyCheck); RecordMark stamps the server's time and keeps the sequence. A signature that does not verify, of a
  * revoked device, of a person who left or of another company gets the same 404. Logs carry ids and reasons only: never a
  * position, the code or the key.
@@ -66,8 +66,6 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 final readonly class MarkController
 {
-    private const string SESSION_KEY = 'attendance.person';
-
     /** The code this browser scanned when it opened the page, while it counted: its center and when (hallazgo 27). */
     private const string SCAN_KEY = 'attendance.scan';
 
@@ -91,7 +89,7 @@ final readonly class MarkController
         $timezone = $known === null ? $this->timezones->forTenant() : $this->timezones->forCenter($known->workCenterId);
         $q = $request->query('q');
         $qr = is_string($q) && $q !== '' && strlen($q) <= 128 ? $q : null;
-        // A code that counts now is kept for this browser a few minutes: accepting the agreement and marking may outlast it.
+        // A code that counts now is kept for this browser a few minutes: signing the agreement and marking may outlast it.
         $scanned = $qr === null ? null : $this->centerOf($qr, null, CarbonImmutable::now());
 
         if ($scanned !== null) {
@@ -138,7 +136,7 @@ final readonly class MarkController
     /** «¿No es usted?»: this browser forgets who marked in it, at once. */
     public function forget(Request $request): RedirectResponse
     {
-        $request->session()->forget(self::SESSION_KEY);
+        PunchMemory::forgetEverybody($request->session());
         $request->session()->put(self::DECLINED_KEY, true);
 
         return back();
@@ -149,7 +147,7 @@ final readonly class MarkController
         return response()->json($signatures->options($request->session()->getId()))->header('Cache-Control', 'no-store, private');
     }
 
-    public function store(MarkRequest $request, WorkerSignatures $signatures, RecordMark $record, AgreementStatus $agreements, CurrentAgreement $agreement, AcceptAgreement $accept): JsonResponse
+    public function store(MarkRequest $request, WorkerSignatures $signatures, RecordMark $record, AgreementStatus $agreements, CurrentAgreement $agreement): JsonResponse
     {
         $signed = $signatures->verify($request->session()->getId(), $request->credential());
 
@@ -164,7 +162,7 @@ final readonly class MarkController
         // Whoever answers from here on (the mark, a refusal) hands the phone its tickets and context.
         AttachOfflineTickets::signedBy($person->id);
         $timezone = $this->timezones->forCenter($person->workCenterId);
-        $request->session()->put(self::SESSION_KEY, ['id' => $person->id, 'at' => CarbonImmutable::now()->getTimestamp()]);
+        PunchMemory::remember($request->session(), $person->id);
         $request->session()->forget(self::DECLINED_KEY);
 
         $qr = $request->qr();
@@ -182,10 +180,10 @@ final readonly class MarkController
         $schedule = $this->schedule($person->id, $timezone);
 
         try {
-            // The agreement first: a person who has not accepted it is not sent to fix the code or the position for nothing.
-            // The version they read may come with the mark, accepted with this same signature before it (hallazgo 27).
+            // The agreement first: a person who has not accepted it is not sent to fix the code or the position for nothing. It
+            // is signed apart, with its own acta (AgreementController), never with the mark.
             if (! $agreements->accepted($person->id)) {
-                $this->accept($accept, $person->id, $signed->credentialId, $request->agreementVersion());
+                throw new MarkRejected('agreement_not_accepted');
             }
 
             $context = match (true) {
@@ -204,8 +202,8 @@ final readonly class MarkController
                 'reason' => $rejected->reason,
                 'name' => $person->name,
                 'next' => PunchDay::of($person->id, $timezone)['next'],
-                // What to read and accept, for the screen to show it.
-                ...($current === null ? [] : ['agreement' => ['version' => $current->version, 'body' => $current->body]]),
+                // What to read and sign, for the screen to show it.
+                ...($current === null ? [] : ['agreement' => ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)]]),
                 // Whose code it was, for the screen to send the person to the one of their center.
                 ...($rejected->reason === 'qr_other_center' && $away !== null ? ['center' => $away->name] : []),
             ], 422);
@@ -241,38 +239,16 @@ final readonly class MarkController
      */
     private function remembered(Request $request): ?RosterEntry
     {
-        $memory = $request->session()->get(self::SESSION_KEY);
-        $id = is_array($memory) && is_int($memory['at'] ?? null) && CarbonImmutable::now()->getTimestamp() - $memory['at'] < config()->integer('attendance.punch.remember_minutes') * 60
-            ? $memory['id'] ?? null
-            : null;
-        $person = is_string($id) ? $this->roster->find($id) : null;
+        $id = PunchMemory::employeeId($request->session());
+        $person = $id === null ? null : $this->roster->find($id);
 
         if ($person === null || ! $person->active || ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) === 0) {
-            $request->session()->forget(self::SESSION_KEY);
+            PunchMemory::forget($request->session());
 
             return null;
         }
 
         return $person;
-    }
-
-    /**
-     * Accepts the version of the agreement read, with the key that signed the mark; refused with the current text when none
-     * came or it is not the current one.
-     *
-     * @throws MarkRejected
-     */
-    private function accept(AcceptAgreement $accept, string $employeeId, string $credentialId, ?int $version): void
-    {
-        if ($version === null) {
-            throw new MarkRejected('agreement_not_accepted');
-        }
-
-        try {
-            $accept->handle($employeeId, $credentialId, $version);
-        } catch (AgreementOutdated) {
-            throw new MarkRejected('agreement_not_accepted');
-        }
     }
 
     /** The person whose portal session is open in this browser (WorkerSession forgets one who left); null for none. */

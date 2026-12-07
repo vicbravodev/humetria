@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Http\Controllers;
 
-use App\Modules\Attendance\Actions\AcceptAgreement;
 use App\Modules\Attendance\Actions\ConfirmWeek;
 use App\Modules\Attendance\Actions\DisputeWeek;
 use App\Modules\Attendance\Actions\RecordMark;
 use App\Modules\Attendance\Data\MarkContext;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
-use App\Modules\Attendance\Exceptions\AgreementOutdated;
 use App\Modules\Attendance\Exceptions\InvalidMarkSequence;
 use App\Modules\Attendance\Exceptions\MarkRejected;
 use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Http\Requests\KioskBadgeRequest;
 use App\Modules\Attendance\Http\Requests\KioskStepRequest;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CurrentAgreement;
@@ -39,7 +38,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The center's tablet with a badge and a PIN (criterios 4.2, 5.1, 5.2 and 5.5, enmienda C). Only a screen of the company in use,
+ * The center's tablet with a badge and a PIN (criterios 4.2, 5.1, 5.2 and 5.5, enmienda C); the agreement is signed apart, at
+ * «Documentos por firmar» of the same screen. Only a screen of the company in use,
  * of a center in use, that RH allowed to take marks (its httpOnly cookie) gets past the first line; anything else is the same
  * 404, before a badge is read. A badge and its PIN name the person; every way they fail gets `not_recognized` and nothing else.
  * The screen remembers nobody: every answer after the PIN hands out a ticket of one use (KioskTicket) for the next step, and a
@@ -65,26 +65,14 @@ final readonly class KioskBadgeController
         return $this->opened($kiosk, $this->badges->choosePin($request->badge(), $request->pin()));
     }
 
-    public function accept(KioskStepRequest $request, AcceptAgreement $accept): JsonResponse
-    {
-        [$kiosk, $signed, $person] = $this->step($request);
-
-        try {
-            $accept->handle($person->id, null, $request->version(), $signed->badgeId);
-        } catch (AgreementOutdated) {
-            return self::json(['reason' => 'agreement_outdated', 'agreement' => $this->text(), 'ticket' => KioskTicket::issue($kiosk->id, $signed->badgeId)], 422);
-        }
-
-        return $this->state($kiosk, $signed, $person);
-    }
-
     public function mark(KioskStepRequest $request, RecordMark $record): JsonResponse
     {
         [$kiosk, $signed, $person] = $this->step($request);
         $timezone = $this->timezones->forCenter($person->workCenterId);
 
         try {
-            // The agreement first, as in Marcar: a person who has not accepted it is not told about the center for nothing.
+            // The agreement first, as in Marcar: a person who has not accepted it is not told about the center for nothing. It is
+            // signed with its acta at «Documentos por firmar» of this same screen, never in these steps.
             if (! $this->agreements->accepted($person->id)) {
                 throw new MarkRejected('agreement_not_accepted');
             }
@@ -194,7 +182,7 @@ final readonly class KioskBadgeController
         return $this->state($kiosk, $signed, $person);
     }
 
-    /** Who the badge named, their day and next steps, the agreement while it waits for them, and the ticket of the next step. */
+    /** Who the badge named, their day and next steps, the agreement while it waits for their signature, and the ticket of the next step. */
     private function state(KioskDevice $kiosk, BadgeSigned $signed, RosterEntry $person): JsonResponse
     {
         return self::json([
@@ -269,7 +257,7 @@ final readonly class KioskBadgeController
     {
         $current = $this->agreement->get();
 
-        return ['version' => $current->version, 'body' => $current->body];
+        return ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)];
     }
 
     /** @param  array<string, mixed>  $body */

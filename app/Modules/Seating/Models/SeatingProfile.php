@@ -26,10 +26,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $declared_by
  * @property CarbonImmutable $declared_on
  * @property string|null $note
+ * @property string|null $certificate_signature_id the acta of the certificate «no aplica», signed by whoever declared; null until then
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'work_center_id', 'sector', 'no_standing_positions', 'declared_by', 'declared_on', 'note'])]
+#[Fillable(['tenant_id', 'work_center_id', 'sector', 'no_standing_positions', 'declared_by', 'declared_on', 'note', 'certificate_signature_id'])]
 #[UseFactory(SeatingProfileFactory::class)]
 final class SeatingProfile extends Model
 {

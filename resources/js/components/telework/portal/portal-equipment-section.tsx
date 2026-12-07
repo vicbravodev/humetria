@@ -5,9 +5,11 @@ import type { PortalEquipment } from '@/types';
 export default function PortalEquipmentSection({
     equipment,
     slug,
+    hasKey,
 }: {
     equipment: PortalEquipment[];
     slug: string;
+    hasKey: boolean;
 }) {
     if (equipment.length === 0) {
         return null;
@@ -24,6 +26,7 @@ export default function PortalEquipmentSection({
                         key={item.id}
                         item={item}
                         slug={slug}
+                        hasKey={hasKey}
                     />
                 ))}
             </ul>

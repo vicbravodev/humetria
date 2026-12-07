@@ -53,7 +53,6 @@ Route::middleware(['throttle:attendance-kiosk-code', ResolveDeviceTenant::class]
 Route::middleware(['throttle:attendance-kiosk-badge', ResolveDeviceTenant::class])->group(function (): void {
     Route::post('a/{tenant:slug}/kiosk/identify', [KioskBadgeController::class, 'identify'])->name('attendance.device.kiosk.badge.identify');
     Route::post('a/{tenant:slug}/kiosk/first', [KioskBadgeController::class, 'first'])->name('attendance.device.kiosk.badge.first');
-    Route::post('a/{tenant:slug}/kiosk/accept', [KioskBadgeController::class, 'accept'])->name('attendance.device.kiosk.badge.accept');
     Route::post('a/{tenant:slug}/kiosk/mark', [KioskBadgeController::class, 'mark'])->name('attendance.device.kiosk.badge.mark');
     Route::post('a/{tenant:slug}/kiosk/week', [KioskBadgeController::class, 'week'])->name('attendance.device.kiosk.badge.week');
     Route::post('a/{tenant:slug}/kiosk/week/confirm', [KioskBadgeController::class, 'confirm'])->name('attendance.device.kiosk.badge.confirm');
@@ -69,7 +68,8 @@ Route::middleware(['throttle:attendance-punch', ResolveDeviceTenant::class, Atta
     Route::post('me/{tenant:slug}/punch/options', [MarkController::class, 'options'])->name('attendance.device.punch.options');
     Route::post('me/{tenant:slug}/punch', [MarkController::class, 'store'])->name('attendance.device.punch.store');
     Route::post('me/{tenant:slug}/punch/forget', [MarkController::class, 'forget'])->name('attendance.device.punch.forget');
-    // The agreement, accepted from Marcar before the first mark (and again when its text changes): a signature of its own.
+    // The agreement, signed apart from Marcar before the first mark (and again when its text changes): its own acta, with the
+    // stroke and the key of the person Marcar remembers or whose portal is open.
     Route::post('me/{tenant:slug}/agreement/options', [AgreementController::class, 'options'])->name('attendance.device.agreement.options');
     Route::post('me/{tenant:slug}/agreement', [AgreementController::class, 'accept'])->name('attendance.device.agreement.accept');
 });

@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PanelSigning;
 
 const QUERIES_DOCUMENTS = 19;
 const QUERIES_ACKNOWLEDGEMENTS = 22;
@@ -112,7 +113,9 @@ it('acknowledges in the panel as a Comisión member, once, and only what was ask
     $policy = published();
     $this->actingAs($cora);
 
-    $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasNoErrors()->assertRedirect(route('tenant.telework.documents.index', $this->tenant));
+    // The member signs it with the account's key (spec «Firma por documento» §7): confirming opens it to read and sign.
+    $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasNoErrors()->assertRedirect(PanelSigning::urls($this->tenant->slug, 'telework.document', $document->id)['show']);
+    PanelSigning::sign($cora, $this->tenant->slug, 'telework.document', $document->id)->assertOk();
     $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasErrors('document');
     $this->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $policy->id]))->assertNotFound();
 
@@ -242,6 +245,7 @@ it('seats a Comisión member after publication, who then confirms in the panel a
     expect(resolve(AckProgress::class)->of($document))->toBe(['acknowledged' => 1, 'expected' => 2]);
     Queue::assertPushed(App\Modules\Telework\Jobs\SendPortalReminder::class, fn ($job): bool => $job->userId === $cora->id);
     $this->actingAs($cora)->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $document->id]))->assertSessionHasNoErrors();
+    PanelSigning::sign($cora, $this->tenant->slug, 'telework.document', $document->id)->assertOk();
     expect(resolve(AckProgress::class)->of($document))->toBe(['acknowledged' => 2, 'expected' => 2]);
 });
 
@@ -461,8 +465,8 @@ it('lists the Comisión members expected for the risk information by name, with 
     resolve(Acknowledge::class)->inPanel($ana->id, $document->id, null);
     $this->actingAs($this->hr);
     $url = fn (array $query = []) => route('tenant.telework.documents.acknowledgements.index', [$this->tenant, $document->id, ...$query]);
-    $anaRow = ['name' => 'Ana Comisión', 'status' => 'acknowledged', 'acknowledgedOn' => '2026-05-10'];
-    $zoeRow = ['name' => 'Zoe Lara', 'status' => 'pending', 'acknowledgedOn' => null];
+    $anaRow = ['name' => 'Ana Comisión', 'status' => 'acknowledged', 'acknowledgedOn' => '2026-05-10', 'channelLabel' => 'Panel', 'actaUrl' => null];
+    $zoeRow = ['name' => 'Zoe Lara', 'status' => 'pending', 'acknowledgedOn' => null, 'channelLabel' => null, 'actaUrl' => null];
 
     $this->get($url())->assertInertia(fn (Assert $page) => $page->where('committee', [$anaRow, $zoeRow]));
     $this->get($url(['status' => 'pending']))->assertInertia(fn (Assert $page) => $page->where('committee', [$zoeRow]));
@@ -483,8 +487,8 @@ it('sends the document and each person in full', function (): void {
         ->where('document', ['id' => $document->id, 'title' => 'Política de Teletrabajo · versión 1', 'workCenter' => 'Planta Norte', 'publishedOn' => '2026-05-10'])
         ->where('today', '2026-05-10')
         ->where('people.data', [
-            ['id' => $ana->id, 'employeeId' => $ana->id, 'name' => 'Ana Ruiz', 'jobTitle' => 'Analista', 'status' => 'acknowledged', 'channel' => 'portal', 'channelLabel' => AckChannel::Portal->label(), 'acknowledgedOn' => '2026-05-10'],
-            ['id' => $beto->id, 'employeeId' => $beto->id, 'name' => 'Beto Soto', 'jobTitle' => 'Diseñador', 'status' => 'pending', 'channel' => null, 'channelLabel' => null, 'acknowledgedOn' => null],
+            ['id' => $ana->id, 'employeeId' => $ana->id, 'name' => 'Ana Ruiz', 'jobTitle' => 'Analista', 'status' => 'acknowledged', 'channel' => 'portal', 'channelLabel' => AckChannel::Portal->label(), 'actaUrl' => null, 'acknowledgedOn' => '2026-05-10'],
+            ['id' => $beto->id, 'employeeId' => $beto->id, 'name' => 'Beto Soto', 'jobTitle' => 'Diseñador', 'status' => 'pending', 'channel' => null, 'channelLabel' => null, 'actaUrl' => null, 'acknowledgedOn' => null],
         ]));
 });
 
@@ -517,8 +521,14 @@ it('confirms in a toast what was recorded', function (): void {
         ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Se registró 1 acuse.']]);
     $this->actingAs($this->hr)->post($url, ['employee_ids' => [$bea->id, $cleo->id], 'date' => '2026-05-10', 'note' => 'Hoja'])
         ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Se registraron 2 acuses.']]);
+    // A member's confirmation is signed with the account's key (spec «Firma por documento» §7): its page says it, not a toast.
     $this->actingAs($cora)->post(route('tenant.telework.documents.acknowledge', [$this->tenant, $risk->id]))
-        ->assertSessionHas(Inertia\Support\SessionKey::FLASH_DATA, ['toast' => ['type' => 'success', 'message' => 'Listo, quedó tu confirmación.']]);
+        ->assertRedirect(PanelSigning::urls($this->tenant->slug, 'telework.document', $risk->id)['show']);
+    PanelSigning::sign($cora, $this->tenant->slug, 'telework.document', $risk->id)->assertOk();
+    $acta = App\Modules\Signatures\Models\Signature::query()->sole();
+    $this->actingAs($cora)->get(PanelSigning::urls($this->tenant->slug, 'telework.document', $risk->id)['show'])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('signed.method', 'Firmado con su llave')
+        ->where('signed.folio', App\Modules\Signatures\Support\SignatureFolio::of($acta)));
 });
 
 it('answers 404 for paper acknowledgements of every pending person of a document that does not exist', function (): void {

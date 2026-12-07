@@ -23,6 +23,9 @@
 
     <h2>Niveles de riesgo de las personas evaluadas</h2>
     <p>Bajo {{ $levels['low'] }} · Medio {{ $levels['medium'] }} · Alto {{ $levels['high'] }}</p>
+    @if ($signatures !== null)
+        <p>{{ $signatures }}</p>
+    @endif
 
     @if ($documents !== [])
         <h2>Documentos</h2>

@@ -11,7 +11,7 @@ import { feedbackAgreement } from '@/lib/attendance/punch-state';
 
 /**
  * The screen of Marcar that fits the moment: each test as it passes while a mark is checked, the mark taken, what went
- * wrong and what to do, the agreement to accept and mark with, or the screen before marking (where a step that does not
+ * wrong and what to do, the agreement to sign before marking, or the screen before marking (where a step that does not
  * proceed is said).
  */
 export default function PunchScreen({
@@ -73,10 +73,14 @@ export default function PunchScreen({
         return (
             <PunchAgreement
                 company={company}
+                slug={page.slug}
                 agreement={agreement}
-                step={punch.step}
-                onAccept={() => punch.accept(agreement.version)}
-                onLater={punch.dismiss}
+                on={{
+                    signed: punch.agreementSigned,
+                    outdated: punch.agreementOutdated,
+                    forgotten: punch.agreementForgotten,
+                    later: punch.dismiss,
+                }}
             />
         );
     }

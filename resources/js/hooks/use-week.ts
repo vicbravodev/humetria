@@ -6,14 +6,15 @@ import { xsrfToken } from '@/lib/assistant/xsrf';
 import { correctionBody, correctionReason } from '@/lib/attendance/correction';
 import type { DayDraft } from '@/lib/attendance/correction';
 import { sendWeek } from '@/lib/attendance/week';
+import { answerWeek } from '@/lib/attendance/week-answer';
 import { weekMessage } from '@/lib/attendance/week-messages';
 import type { WeekView } from '@/lib/attendance/week';
 
 export type WeekAction = 'read' | 'confirm' | 'dispute' | 'correct';
 
 /**
- * «Mi semana»: every read and every answer asks the device for a signature of its own; nothing of the person is kept in
- * the browser, only on screen until the page closes.
+ * «Mi semana»: every read and every answer asks the device for a signature of its own, and every answer leaves its acta;
+ * nothing of the person is kept in the browser, only on screen until the page closes.
  */
 export function useWeek({
     slug,
@@ -53,21 +54,27 @@ export function useWeek({
         setWorking(action);
         setError(null);
         setNotice(null);
-        const outcome = await sendWeek(
-            {
-                // A correction is signed on a challenge of its own.
-                optionsUrl:
-                    action === 'correct' ? correctionOptionsUrl : optionsUrl,
-                url,
-                body,
-            },
-            {
-                fetcher: fetch.bind(window),
-                getKey,
-                xsrf: xsrfToken(document.cookie),
-                onAnswer: keepAnswer,
-            },
-        );
+        const deps = {
+            fetcher: fetch.bind(window),
+            getKey,
+            xsrf: xsrfToken(document.cookie),
+            onAnswer: keepAnswer,
+        };
+        // An answer is signed on its acta's own challenge; a read and a correction, on one of the week's or the correction's.
+        const outcome =
+            action === 'confirm' || action === 'dispute'
+                ? await answerWeek(url, body, deps)
+                : await sendWeek(
+                      {
+                          optionsUrl:
+                              action === 'correct'
+                                  ? correctionOptionsUrl
+                                  : optionsUrl,
+                          url,
+                          body,
+                      },
+                      deps,
+                  );
         setWorking(null);
 
         if (outcome.kind === 'failed') {

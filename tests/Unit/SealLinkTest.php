@@ -52,6 +52,7 @@ it('keeps the seal a plain image on the wall, with no network and in the middle 
 
     expect($code)->toContain('kind="seal"')->not->toContain('sealUrl(')->not->toMatch('/<Seal\b[^>]*\blink=/');
 })->with([
-    'components/attendance/kiosk-screen.tsx',
+    // The frame of the tablet on the wall: the kiosk's code and its «Documentos por firmar».
+    'components/humetria/wall-frame.tsx',
     'components/attendance/offline-frame.tsx',
 ]);

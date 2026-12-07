@@ -22,6 +22,7 @@ use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Organization\Enums\StaffGroup;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
@@ -39,6 +40,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\OfflineTickets;
+use Tests\Support\PortalSigning;
 use Tests\Support\SoftAuthenticator;
 
 mutates(MarkController::class, PunchDay::class);
@@ -116,17 +118,39 @@ function punchWith(SoftAuthenticator $phone, string $userHandle, array $body, ?s
     ]);
 }
 
-/** The phone accepts `$version` of the agreement as the page does: options for its session, the key signs (with `$userHandle`). */
+/**
+ * Begins signing `$version` of the agreement as the page does, in a session where Marcar remembers the person: the stroke and
+ * the version read.
+ */
+function beginAgreement(int $version, string $session): TestResponse
+{
+    return test()->withCredentials()->withCookie(config()->string('session.cookie'), $session)
+        ->postJson(route('attendance.device.agreement.options', 'acme'), ['stroke' => PortalSigning::STROKE, 'version' => $version]);
+}
+
+/**
+ * The phone signs `$version` of the agreement apart, as the page does: Marcar remembers the person in `$session` (one mark
+ * refused, by default), the stroke begins it, and the key signs the acta's challenge (with `$userHandle`).
+ */
 function acceptWith(SoftAuthenticator $phone, string $userHandle, int $version, ?string $session = null): TestResponse
 {
     $cookie = config()->string('session.cookie');
-    $session ??= punchSession();
-    $options = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.options', 'acme'))
-        ->assertOk()->assertHeader('Cache-Control', 'no-store, private')->json();
+
+    if ($session === null) {
+        $session = punchSession();
+        punchWith($phone, $userHandle, ['q' => punchQr(test()->tenant->id, test()->plant->id), ...PUNCH_INSIDE], $session);
+    }
+
+    $begun = beginAgreement($version, $session)->assertHeader('Cache-Control', 'no-store, private');
+
+    // Already accepted, or a version that is not the current one: the answer of the first step.
+    if (! is_array($begun->json('options'))) {
+        return $begun;
+    }
 
     return test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.accept', 'acme'), [
-        'agreement_version' => $version,
-        'credential' => $phone->get($options, $userHandle),
+        'pending' => $begun->json('pending'),
+        'credential' => $phone->get($begun->json('options'), $userHandle),
     ]);
 }
 
@@ -1003,7 +1027,7 @@ describe('the agreement', function (): void {
         $agreement = resolve(CurrentAgreement::class)->get();
 
         OfflineTickets::without(punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertUnprocessable())
-            ->assertExactJson(['reason' => 'agreement_not_accepted', 'name' => 'Bob Ruiz', 'next' => ['start'], 'agreement' => ['version' => $agreement->version, 'body' => $agreement->body]]);
+            ->assertExactJson(['reason' => 'agreement_not_accepted', 'name' => 'Bob Ruiz', 'next' => ['start'], 'agreement' => ['version' => $agreement->version, 'body' => $agreement->body."\n\nFirmo que leí este acuerdo y que lo acepto."]]);
 
         expect(AttendanceMark::query()->count())->toBe(0);
     });
@@ -1024,45 +1048,66 @@ describe('the agreement', function (): void {
         anaPunches()->assertOk();
     });
 
-    it('accepts the current version with the key that signed, once, and then lets the person mark', function (): void {
+    it('the agreement is signed once per version with stroke and key, then the mark goes through', function (): void {
         Log::spy();
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bob Ruiz']);
         $bobPhone = new SoftAuthenticator;
         $bobDevice = punchDevice($bobPhone, $bob, accepted: false);
         $version = resolve(CurrentAgreement::class)->get()->version;
+        $session = punchSession();
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertUnprocessable()->assertJsonPath('reason', 'agreement_not_accepted');
 
-        $first = acceptWith($bobPhone, $bob->id, $version)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $first = acceptWith($bobPhone, $bob->id, $version, $session)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         OfflineTickets::without($first)->assertExactJson(['accepted' => true]);
-        OfflineTickets::without(acceptWith($bobPhone, $bob->id, $version)->assertOk())->assertExactJson(['accepted' => true]);
+        // Once per version: asked again, it is already accepted, and no second acta is begun (nor signed: no tickets with it).
+        acceptWith($bobPhone, $bob->id, $version, $session)->assertOk()->assertExactJson(['accepted' => true]);
         // The tickets come with the acceptance: what the phone needs to mark without a connection, with the version just accepted.
         expect($first->json('tickets'))->toHaveCount(8)->and($first->json('context'))->toMatchArray(['employeeId' => $bob->id, 'agreementVersion' => $version]);
 
         $acceptance = AgreementAcceptance::query()->where('employee_id', $bob->id)->sole();
-        expect($acceptance)->credential_id->toBe($bobDevice->id);
-        Log::shouldHaveReceived('info')->once()->with('attendance.agreement_accepted', ['acceptance_id' => $acceptance->id, 'employee_id' => $bob->id, 'key_id' => $bobDevice->id, 'version' => $version]);
-        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertOk();
+        $acta = Signature::query()->sole();
+        expect($acceptance)->credential_id->toBeNull()->badge_id->toBeNull()->signature_id->toBe($acta->id)
+            ->and($acta)->kind->toBe('attendance.agreement')->reference->toBe((string) $version)->signer_employee_id->toBe($bob->id)
+            ->key_credential_id->toBe($bobDevice->credential_id)->stroke->not->toBeNull()
+            ->and($acta->text)->toStartWith(resolve(CurrentAgreement::class)->get()->body);
+        Log::shouldHaveReceived('info')->with('attendance.agreement_accepted', ['acceptance_id' => $acceptance->id, 'employee_id' => $bob->id, 'signature_id' => $acta->id, 'version' => $version])->once();
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
     });
 
-    it('accepts the version read and takes the mark with one signature: the acceptance first, with the key that signed (hallazgo 27)', function (): void {
+    it('a new version asks to sign again', function (): void {
+        $version = resolve(CurrentAgreement::class)->get()->version;
+        AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 36]);
+        $session = punchSession();
+
+        anaPunches([], $session)->assertUnprocessable()->assertJsonPath('reason', 'agreement_not_accepted')->assertJsonPath('agreement.version', $version + 1);
+        acceptWith($this->phone, $this->ana->id, $version + 1, $session)->assertOk();
+
+        expect(Signature::query()->sole()->reference)->toBe((string) ($version + 1))
+            ->and(AgreementAcceptance::query()->where('employee_id', $this->ana->id)->count())->toBe(2);
+        anaPunches([], $session)->assertOk();
+    });
+
+    it('a mark that carries the version read accepts nothing: the agreement is signed apart first', function (): void {
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bob Ruiz']);
         $bobPhone = new SoftAuthenticator;
-        $bobDevice = punchDevice($bobPhone, $bob, accepted: false);
+        punchDevice($bobPhone, $bob, accepted: false);
         $version = resolve(CurrentAgreement::class)->get()->version;
 
         punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE, 'agreement_version' => $version])
-            ->assertOk()->assertJsonPath('name', 'Bob Ruiz')->assertJsonPath('marks.0.type', 'start');
+            ->assertUnprocessable()->assertJsonPath('reason', 'agreement_not_accepted')->assertJsonPath('agreement.version', $version);
 
-        $acceptance = AgreementAcceptance::query()->where('employee_id', $bob->id)->sole();
-        expect($acceptance->credential_id)->toBe($bobDevice->id)
-            ->and($acceptance->accepted_at?->lessThanOrEqualTo(AttendanceMark::query()->sole()->marked_at))->toBeTrue();
+        expect(AgreementAcceptance::query()->where('employee_id', $bob->id)->count())->toBe(0)->and(AttendanceMark::query()->count())->toBe(0);
     });
 
-    it('keeps the acceptance when the mark that came with it is refused, so only the mark is tried again', function (): void {
+    it('keeps the acceptance when the mark after it is refused, so only the mark is tried again', function (): void {
         $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
         $bobPhone = new SoftAuthenticator;
         punchDevice($bobPhone, $bob, accepted: false);
+        $session = punchSession();
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session);
+        acceptWith($bobPhone, $bob->id, resolve(CurrentAgreement::class)->get()->version, $session)->assertOk();
 
-        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_OUTSIDE, 'agreement_version' => resolve(CurrentAgreement::class)->get()->version])
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_OUTSIDE], $session)
             ->assertUnprocessable()->assertJsonPath('reason', 'outside_zone');
 
         expect(AgreementAcceptance::query()->where('employee_id', $bob->id)->count())->toBe(1)->and(AttendanceMark::query()->count())->toBe(0);
@@ -1080,14 +1125,24 @@ describe('the agreement', function (): void {
 
     it('answers 409 with the current text to an acceptance of a version that is not the current one, and records nothing', function (): void {
         AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 36]);
+        $session = punchSession();
+        anaPunches([], $session)->assertUnprocessable();
+        // Before signing: a version read that is not the current one.
+        beginAgreement(1, $session)->assertConflict()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 2, 'body' => resolve(CurrentAgreement::class)->get()->body."\n\nFirmo que leí este acuerdo y que lo acepto."]]);
+        // While signing: the text changed between the stroke and the key.
+        $begun = beginAgreement(2, $session)->assertOk()->json();
+        AttendancePolicy::query()->sole()->update(['retention_months' => 48]);
         $current = resolve(CurrentAgreement::class)->get();
 
-        $outdated = acceptWith($this->phone, $this->ana->id, 1)->assertConflict();
+        $outdated = $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson(route('attendance.device.agreement.accept', 'acme'), [
+            'pending' => $begun['pending'], 'credential' => $this->phone->get($begun['options'], $this->ana->id),
+        ])->assertConflict();
         expect($outdated->json('context'))->toMatchArray(['employeeId' => $this->ana->id, 'agreementVersion' => null]);
         OfflineTickets::without($outdated)
-            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 2, 'body' => $current->body]]);
+            ->assertExactJson(['reason' => 'agreement_outdated', 'agreement' => ['version' => 3, 'body' => $current->body."\n\nFirmo que leí este acuerdo y que lo acepto."]]);
 
-        expect(AgreementAcceptance::query()->where('agreement_id', $current->id)->count())->toBe(0);
+        expect(AgreementAcceptance::query()->where('agreement_id', $current->id)->count())->toBe(0)->and(Signature::query()->count())->toBe(0);
     });
 
     it('answers 404 to an acceptance whose signature does not verify, of a revoked key or of a person who left', function (): void {
@@ -1095,25 +1150,81 @@ describe('the agreement', function (): void {
         $version = resolve(CurrentAgreement::class)->get()->version;
         $session = punchSession();
         $cookie = config()->string('session.cookie');
-        $options = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.options', 'acme'))->json();
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $bobPhone = new SoftAuthenticator;
+        punchDevice($bobPhone, $bob, accepted: false);
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session);
+        $begun = beginAgreement($version, $session)->json();
 
         // Signed by an unknown phone.
         $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.accept', 'acme'), [
-            'agreement_version' => $version, 'credential' => (new SoftAuthenticator)->get($options, $this->ana->id),
+            'pending' => $begun['pending'], 'credential' => (new SoftAuthenticator)->get($begun['options'], $bob->id),
         ])->assertNotFound();
         // A challenge given to mark does not accept the agreement.
+        $begun = beginAgreement($version, $session)->json();
         $markOptions = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.options', 'acme'))->json();
         $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.agreement.accept', 'acme'), [
-            'agreement_version' => $version, 'credential' => $this->phone->get($markOptions, $this->ana->id),
+            'pending' => $begun['pending'], 'credential' => $bobPhone->get($markOptions, $bob->id),
         ])->assertNotFound();
-        $this->ana->update(['deactivated_at' => now()]);
-        acceptWith($this->phone, $this->ana->id, $version)->assertNotFound();
+        $bob->update(['deactivated_at' => now()]);
+        beginAgreement($version, $session)->assertNotFound();
 
-        expect(AgreementAcceptance::query()->count())->toBe($count);
+        expect(AgreementAcceptance::query()->count())->toBe($count)->and(Signature::query()->count())->toBe(0);
     });
 
-    it('validates the version and the signature', function (): void {
-        $this->postJson(route('attendance.device.agreement.accept', 'acme'), [])->assertUnprocessable()->assertJsonValidationErrors(['agreement_version', 'credential']);
+    it('the agreement signed by a key of another person than the one Marcar remembers is refused', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $bobPhone = new SoftAuthenticator;
+        punchDevice($bobPhone, $bob, accepted: false);
+        $carla = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $carlaPhone = new SoftAuthenticator;
+        punchDevice($carlaPhone, $carla, accepted: false);
+        $session = punchSession();
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertUnprocessable();
+        $begun = beginAgreement(resolve(CurrentAgreement::class)->get()->version, $session)->assertOk()->json();
+
+        // Carla's key on the acta begun for Bob, whom this browser remembers.
+        $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson(route('attendance.device.agreement.accept', 'acme'), [
+            'pending' => $begun['pending'], 'credential' => $carlaPhone->get($begun['options'], $carla->id),
+        ])->assertNotFound();
+
+        expect(AgreementAcceptance::query()->whereIn('employee_id', [$bob->id, $carla->id])->count())->toBe(0)->and(Signature::query()->count())->toBe(0);
+    });
+
+    it('begins the agreement only for the person Marcar remembers or whose portal is open, and completes only what this browser began', function (): void {
+        $version = resolve(CurrentAgreement::class)->get()->version;
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $bobPhone = new SoftAuthenticator;
+        punchDevice($bobPhone, $bob, accepted: false);
+
+        // Nobody known in this browser, or the memory of Marcar is over.
+        beginAgreement($version, punchSession())->assertNotFound();
+        $session = punchSession();
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session);
+        $this->travel(config()->integer('attendance.punch.remember_minutes'))->minutes();
+        beginAgreement($version, $session)->assertNotFound();
+        // A pending of another browser is not completed here.
+        $other = punchSession();
+        punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $other);
+        $begun = beginAgreement($version, $other)->assertOk()->json();
+        // Another browser: a session of its own, which began nothing.
+        $this->flushSession();
+        $this->withCredentials()->withCookie(config()->string('session.cookie'), Str::random(40))->postJson(route('attendance.device.agreement.accept', 'acme'), [
+            'pending' => $begun['pending'], 'credential' => $bobPhone->get($begun['options'], $bob->id),
+        ])->assertNotFound();
+        expect(Signature::query()->count())->toBe(0);
+
+        // The person whose portal is open signs from it.
+        asPerson($bob->id);
+        $begun = $this->postJson(route('attendance.device.agreement.options', 'acme'), ['stroke' => PortalSigning::STROKE, 'version' => $version])->assertOk()->json();
+        $this->postJson(route('attendance.device.agreement.accept', 'acme'), ['pending' => $begun['pending'], 'credential' => $bobPhone->get($begun['options'], $bob->id)])->assertOk();
+        expect(AgreementAcceptance::query()->where('employee_id', $bob->id)->sole()->signature_id)->toBe(Signature::query()->sole()->id);
+    });
+
+    it('validates the version, the stroke, the pending and the signature', function (): void {
+        $this->postJson(route('attendance.device.agreement.options', 'acme'), [])->assertUnprocessable()->assertJsonValidationErrors(['version', 'stroke']);
+        $this->postJson(route('attendance.device.agreement.options', 'acme'), ['version' => 1, 'stroke' => ['w' => 5]])->assertUnprocessable()->assertJsonValidationErrors(['stroke']);
+        $this->postJson(route('attendance.device.agreement.accept', 'acme'), [])->assertUnprocessable()->assertJsonValidationErrors(['pending', 'credential']);
     });
 
     it('gives the agreement only with its own refusal', function (): void {

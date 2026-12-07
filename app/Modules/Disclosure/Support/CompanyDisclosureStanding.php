@@ -33,6 +33,11 @@ final readonly class CompanyDisclosureStanding implements DisclosureStanding
         return $summaries;
     }
 
+    public function policyLevels(array $workCenterIds): array
+    {
+        return $this->delivery->levels($this->policies->inForce($workCenterIds));
+    }
+
     public function publishedOn(array $campaignIds): array
     {
         $days = [];
