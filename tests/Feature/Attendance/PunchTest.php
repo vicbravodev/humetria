@@ -511,6 +511,16 @@ describe('a verified mark opens the person\'s session', function (): void {
         expect(session()->has('worker'))->toBeFalse();
     });
 
+    it('does not let the remembered name begin the agreement: it only greets', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCredentials()->withCookie(KnownPerson::COOKIE, $known)
+            ->postJson(route('attendance.device.agreement.options', 'acme'), ['stroke' => PortalSigning::STROKE, 'version' => resolve(CurrentAgreement::class)->get()->version])
+            ->assertNotFound();
+    });
+
     it('does not greet with the remembered name once its key is revoked', function (): void {
         $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
         $this->travel(31)->minutes();
