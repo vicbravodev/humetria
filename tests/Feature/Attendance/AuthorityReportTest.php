@@ -805,7 +805,8 @@ describe('what was corrected', function (): void {
         reportMark($this->ana, MarkType::End, '2027-01-05 16:00');
 
         expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(fn ($row) => $row
-            ->corrections->toBe(['hora corregida de 08:12 a 08:00 (a petición de la persona): Pedí corregir mi entrada.']));
+            ->corrections->toBe(['hora corregida de 08:12 a 08:00 (a petición de la persona): Pedí corregir mi entrada.'])
+            ->changes->toBe([['change' => 'Hora corregida de 08:12 a 08:00', 'requested' => true, 'reason' => 'Pedí corregir mi entrada.']]));
     });
 
     it('keeps a voided end on its day, with its time and reason', function (): void {

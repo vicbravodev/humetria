@@ -28,7 +28,7 @@ export default function ReportDayCorrections({
                 {groupCorrections(corrections).map((group) => (
                     <li
                         key={`${group.requested} ${group.reason}`}
-                        className="grid gap-x-6 gap-y-1 border-t py-2 pl-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+                        className="grid gap-x-6 gap-y-1 border-t py-2 pl-5 md:grid-cols-2"
                     >
                         <div className="break-words">
                             <span className="block text-caption text-muted-foreground first-letter:uppercase">
