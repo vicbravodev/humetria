@@ -6,6 +6,8 @@ import {
     keyKind,
     keyUse,
     nextForPerson,
+    previousKeys,
+    revokedReasonText,
     reissueText,
     revokeKeyText,
 } from '@/lib/worker-access/access';
@@ -71,6 +73,7 @@ const key = {
     registeredAt: '2026-11-09 11:18',
     lastUsedAt: null,
     revokedAt: null,
+    revokedReason: null,
 };
 
 describe('the road of a person to their key', () => {
@@ -229,5 +232,24 @@ describe('revoking a key and reissuing an access', () => {
         ).toBe(
             'Todas las llaves de Eva Ríos dejan de servir y se cierran sus sesiones abiertas. Le llega por WhatsApp un enlace nuevo para crear su llave otra vez; funciona una vez y vence en 48 h.',
         );
+    });
+});
+
+describe('the keys a person had before', () => {
+    it('says how many there are, the ones not sent too', () => {
+        expect(previousKeys(1)).toBe('1 llave anterior');
+        expect(previousKeys(14)).toBe('14 llaves anteriores');
+    });
+
+    it('says why each stopped working, and nothing for a reason it does not know', () => {
+        expect(revokedReasonText('reissued')).toBe(
+            'Se le mandó un acceso nuevo',
+        );
+        expect(revokedReasonText('revoked_by_hr')).toBe('La revocó RH');
+        expect(revokedReasonText('not_me')).toBe('La persona dijo «No fui yo»');
+        expect(revokedReasonText('left_company')).toBe(
+            'Se dio de baja a la persona',
+        );
+        expect(revokedReasonText(null)).toBeNull();
     });
 });

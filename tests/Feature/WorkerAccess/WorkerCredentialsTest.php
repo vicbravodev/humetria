@@ -37,7 +37,7 @@ it('counts the active and the revoked keys of each person, and leaves out who ha
 it('lists the keys of the people asked, the active first and then the newest', function (): void {
     $old = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'Old', 'registered_at' => now()->subDays(5)]);
     $new = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'New', 'registered_at' => now()->subDay(), 'backup_eligible' => true]);
-    $revoked = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'Gone', 'registered_at' => now(), 'revoked_at' => now()]);
+    $revoked = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'label' => 'Gone', 'registered_at' => now(), 'revoked_at' => now(), 'revoked_reason' => 'reissued']);
 
     $listed = $this->credentials->ofEmployees([$this->ana->id, $this->beto->id]);
 
@@ -45,7 +45,9 @@ it('lists the keys of the people asked, the active first and then the newest', f
         ->and(array_map(fn (CredentialSummary $key): string => $key->id, $listed[$this->ana->id]))->toBe([$new->id, $old->id, $revoked->id])
         ->and($listed[$this->ana->id][0])->label->toBe('New')->synced->toBeTrue()->revokedAt->toBeNull()
         ->and($listed[$this->ana->id][1]->synced)->toBeFalse()
-        ->and($listed[$this->ana->id][2]->revokedAt?->toIso8601String())->toBe('2026-11-07T15:00:00+00:00');
+        ->and($listed[$this->ana->id][2]->revokedAt?->toIso8601String())->toBe('2026-11-07T15:00:00+00:00')
+        ->and($listed[$this->ana->id][2]->revokedReason)->toBe('reissued')
+        ->and($listed[$this->ana->id][0]->revokedReason)->toBeNull();
 });
 
 it('never shows the keys of another company', function (): void {
