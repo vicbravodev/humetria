@@ -31,7 +31,7 @@ it('keeps the top bar of the person pages stuck over the notch, so iOS does not 
         ->toContain('<header className="person-topbar sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))]')
         ->toContain('bg-background pt-[env(safe-area-inset-top)]')
         ->and(mobileSafeAreaSource('resources/css/app.css'))
-        ->toMatch("/html:has\\(\\.person-topbar\\)\\s*\\{\\s*scroll-padding-top: calc\\(60px \\+ env\\(safe-area-inset-top\\)\\);/");
+        ->toMatch('/html:has\\(\\.person-topbar\\)\\s*\\{\\s*scroll-padding-top: calc\\(60px \\+ env\\(safe-area-inset-top\\)\\);/');
 })->with([
     'online' => 'resources/js/components/person-frame.tsx',
     'with no network' => 'resources/js/components/attendance/offline-frame.tsx',
