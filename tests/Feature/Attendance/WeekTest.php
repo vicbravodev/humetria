@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\OvertimeVerdict;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\WeekController;
+use App\Modules\Attendance\Listeners\ForgetReaders;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
@@ -45,7 +46,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\OfflineDeliveries;
 use Tests\Support\SoftAuthenticator;
 
-mutates(WeekController::class, PersonWeek::class);
+mutates(WeekController::class, PersonWeek::class, ForgetReaders::class);
 
 beforeEach(function (): void {
     config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
@@ -284,6 +285,17 @@ describe('with a session opened with the key', function (): void {
         $this->postJson(route('attendance.device.week.dispute', ['acme', '2026-11-02']), ['digest' => anaDigest(), 'reason' => 'El lunes salí a las 18:00.'])->assertNotFound();
         expect(Signature::query()->count())->toBe(0);
     })->with([EntryVia::Key, EntryVia::RequestedLink]);
+
+    it('begins nothing of the week Ana saw once she leaves with «Salir»', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk();
+
+        $this->post(route('worker.leave', 'acme'))->assertRedirect();
+
+        $this->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
+        $this->postJson(route('attendance.device.week.dispute', ['acme', '2026-11-02']), ['digest' => anaDigest(), 'reason' => 'El lunes salí a las 18:00.'])->assertNotFound();
+        expect(Signature::query()->count())->toBe(0);
+    });
 
     it('shows nothing with a session opened with a link, nor in another company', function (string $case): void {
         $globex = Tenant::factory()->create(['slug' => 'globex']);
