@@ -584,6 +584,17 @@ describe('Marcar is the Inicio of the portal', function (): void {
         $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
     });
 
+    it('gives the person of the session their tools even where Marcar cannot greet them (a hire not yet placed)', function (): void {
+        $hire = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'gender' => null, 'area_id' => null]);
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $hire->id, 'week_start' => '2026-11-02']);
+        enteredAs($hire->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person', null)
+            ->where('frame.links', punchBarLinks())
+            ->where('frame.pending', 1));
+    });
+
     it('never gives the tools of the session to someone else greeted in this browser', function (): void {
         $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
         WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'week_start' => '2026-11-02']);
