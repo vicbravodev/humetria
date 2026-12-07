@@ -267,7 +267,7 @@ describe('a signature opens the session (WorkerSignIn)', function (): void {
         $this->signIn->close();
 
         expect($this->store->open())->toBeNull()
-            ->and(Cookie::queued(KnownPerson::COOKIE, null, '/me/autopartes')?->getExpiresTime())->toBeLessThan(time());
+            ->and(Cookie::queued(KnownPerson::COOKIE, null, '/me/autopartes')?->getExpiresTime())->toBeLessThan(now()->getTimestamp());
         Log::shouldHaveReceived('info')->with('worker_access.left', ['employee_id' => $this->ana->id]);
     });
 
