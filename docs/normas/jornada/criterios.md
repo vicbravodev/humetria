@@ -1,10 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-<<<<<<< HEAD
-Versión 0.15 · 4 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
-=======
-Versión 0.16 · 5 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
->>>>>>> origin/main
+Versión 0.17 · 7 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -718,16 +714,6 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   habilitado se mide con el reloj del centro visitado. Antes se medía con el del centro base, y quien vive en la Ciudad de
   México y llegaba puntual a Tijuana aparecía con dos horas de retardo. Los días, las semanas y las horas siguen en la zona
   del centro base; «Sin llegar» en «Hoy» sigue con el reloj del centro base.
-<<<<<<< HEAD
-- 2026-12-04 · v0.15 · **llave del teléfono de la app** (decisión del dueño; diseño
-  `docs/superpowers/specs/2026-12-03-worker-native-app-design.md`):
-  - **5.1**: la llave del teléfono, registrada solo con invitación de Recursos Humanos y una activa por persona, sustituye a
-    la passkey en la app; queda escrito el texto del acuerdo que se publica cuando la app permita marcar.
-  - **5.3**: cuenta como identidad fuerte; el plan B del portal web sigue siendo media. Sin atestación de la tienda en la
-    primera versión.
-  - Pendiente: **4.3 y 4.4** (nadie marcará desde computadora ni navegador) se enmiendan con la etapa de asistencia de la
-    app; hasta el corte rigen como están.
-=======
 - 2026-12-04 · v0.15 · **5.4** (decisión del dueño, 2026-12-04): la corrección se pide y se resuelve por día completo, se
   valida como quedaría el día y se avisa una sola vez. Cada marca sigue siendo una corrección nueva; el texto del acuerdo no
   cambia. Se pide así porque, solicitud por solicitud, un día con varias marcas mal no se podía corregir: cada una por
@@ -740,4 +726,11 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   todos); **4.5**, esas tres sí aplican en campo; **5.4**, nadie decide sobre sus propias horas extra; **6.1**, la columna
   y la etiqueta de la autorización en el reporte; **8.1**, Mi semana muestra el estado y el motivo. El texto del acuerdo
   (5.1) no cambia: no cambia lo que se registra.
->>>>>>> origin/main
+- 2026-12-07 · v0.17 · **llave del teléfono de la app** (decisión del dueño del 2026-12-04; diseño
+  `docs/superpowers/specs/2026-12-03-worker-native-app-design.md`):
+  - **5.1**: la llave del teléfono, registrada solo con invitación de Recursos Humanos y una activa por persona, sustituye a
+    la passkey en la app; queda escrito el texto del acuerdo que se publica cuando la app permita marcar.
+  - **5.3**: cuenta como identidad fuerte; el plan B del portal web sigue siendo media. Sin atestación de la tienda en la
+    primera versión.
+  - Pendiente: **4.3 y 4.4** (nadie marcará desde computadora ni navegador) se enmiendan con la etapa de asistencia de la
+    app; hasta el corte rigen como están.
