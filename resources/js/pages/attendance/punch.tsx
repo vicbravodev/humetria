@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import InstallGuide from '@/components/humetria/install-guide';
 import PortalSectionList from '@/components/humetria/portal-section-list';
 import PortalTabBar from '@/components/humetria/portal-tab-bar';
 import PunchScreen from '@/components/attendance/punch-screen';
@@ -14,7 +15,8 @@ import type { PortalFrame, PortalLinks } from '@/types';
  * it passes, the mark taken, or what went wrong and what to do. When nobody is known in this browser, every step is
  * offered. The clock is the server's, in the zone of the person's center. A mark refused can be asked of RH from here, and
  * the agreement, when it was not accepted, is accepted here with the mark. Marcar is the portal's Inicio: the bar for a person this
- * phone knows, and for the person of the session what waits for them in their tools and the offer of the notices.
+ * phone knows, and for the person of the session what waits for them in their tools, the offer of the notices and, last, how to
+ * install the app (until it is installed).
  */
 export default function Punch({
     company,
@@ -111,6 +113,7 @@ export default function Punch({
                                           label="Lo que le espera"
                                       />
                                       <PushOffer slug={slug} />
+                                      <InstallGuide company={company} />
                                   </>
                               ),
                           }
