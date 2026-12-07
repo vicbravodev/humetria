@@ -27,6 +27,7 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
@@ -90,17 +91,20 @@ function weekSession(string $slug = 'acme'): string
 }
 
 /**
- * The phone signs a challenge of the week's options for its session and sends it to `$url` with `$body`.
+ * The phone signs a challenge of the week's options for its session and sends it to `$url` with `$body`. A reading whose
+ * signature verifies opens the person's session with a new id: like the browser, `$session` then follows the cookie the answer sets.
  *
  * @param  array<string, mixed>  $body
  */
-function weekSigned(SoftAuthenticator $phone, string $userHandle, string $url, array $body = [], ?string $session = null, string $slug = 'acme'): TestResponse
+function weekSigned(SoftAuthenticator $phone, string $userHandle, string $url, array $body = [], ?string &$session = null, string $slug = 'acme'): TestResponse
 {
     $cookie = config()->string('session.cookie');
     $session ??= weekSession($slug);
     $options = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.options', $slug))->assertOk()->json();
+    $response = test()->withCredentials()->withCookie($cookie, $session)->postJson($url, ['credential' => $phone->get($options, $userHandle), ...$body]);
+    $session = $response->getCookie($cookie)?->getValue() ?? $session;
 
-    return test()->withCredentials()->withCookie($cookie, $session)->postJson($url, ['credential' => $phone->get($options, $userHandle), ...$body]);
+    return $response;
 }
 
 /**
@@ -563,7 +567,8 @@ describe('tickets', function (): void {
         anaAnswers('dispute', body: ['reason' => 'Los otros días también trabajé.'])->assertOk()->assertJsonStructure($shape);
         // The beginning of an acta carries none: no key signed it.
         expect(anaBegins('confirm', '2026-11-02', [], $session)->json())->not->toHaveKey('tickets');
-        expect(weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], 'not-the-session')->json())->not->toHaveKey('tickets');
+        $notTheSession = 'not-the-session';
+        expect(weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], $notTheSession)->json())->not->toHaveKey('tickets');
     });
 });
 
@@ -759,4 +764,19 @@ describe('throttling', function (): void {
             ->and($limits[0])->maxAttempts->toBe(300)->key->toBe('attendance-week-ip:'.$request->ip())
             ->and($limits[1])->maxAttempts->toBe(30)->key->toBe('attendance-week-key:'.hash('sha256', 'abc'));
     });
+});
+
+it('opens the person\'s session by key when they read their week with it, and logs it', function (): void {
+    Log::spy();
+
+    anaReadsWeek()->assertOk();
+
+    expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->device->id]);
+});
+
+it('opens no session for a reading whose signature does not verify', function (): void {
+    weekSigned(new SoftAuthenticator, $this->ana->id, route('attendance.device.week.read', 'acme'))->assertNotFound();
+
+    expect(session()->has('worker'))->toBeFalse();
 });

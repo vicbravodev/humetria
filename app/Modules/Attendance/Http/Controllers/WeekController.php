@@ -22,6 +22,7 @@ use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -76,9 +77,11 @@ final readonly class WeekController
         return response()->json($signatures->options(self::context($request)))->header('Cache-Control', 'no-store, private');
     }
 
-    public function read(WeekRequest $request, WorkerSignatures $signatures, string $tenant): JsonResponse
+    public function read(WeekRequest $request, WorkerSignatures $signatures, WorkerSignIn $signIn, string $tenant): JsonResponse
     {
         $signed = $this->verified($request, $signatures, $request->credential());
+        // The key proved who reads: it opens their session, as entering with it does.
+        $signIn->open($signed);
         // Who read it may answer it in the next minutes: its acta is begun for them, and only their key completes it.
         // None asked for: the last week that is over, the one to answer. Only this week's answer may be begun from here.
         [$person, $period] = $this->periodOf($signed->employeeId, $request->start());
