@@ -93,6 +93,13 @@ final class AttendanceServiceProvider extends ServiceProvider
         // and guessing a token is slowed down before any is read.
         RateLimiter::for('attendance-device', fn (Request $request): Limit => Limit::perMinute(120)->by('attendance-device:'.$request->ip()));
 
+        // Marcar from the app (docs/api/marcar.md §4): per address, so a center behind one router fits, and per session, read
+        // before anything else; only the hash of the token names its counter.
+        RateLimiter::for('attendance-app', fn (Request $request): array => [
+            Limit::perMinute(600)->by('attendance-app-ip:'.$request->ip()),
+            Limit::perMinute(30)->by('attendance-app-session:'.hash('sha256', (string) $request->bearerToken())),
+        ]);
+
         // Typing the code of a new screen: six digits, so guessing is what to slow. Each code dies after 5 tries in its company
         // whatever the address (ActivateKioskByCode); these only slow whoever keeps trying: 5 a minute and 20 an hour per
         // address, and 10 every 10 minutes per company, which a tablet that mistypes a couple of times never reaches.

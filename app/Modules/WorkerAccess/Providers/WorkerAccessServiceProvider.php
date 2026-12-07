@@ -11,6 +11,7 @@ use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
 use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
+use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Contracts\WorkerInvitations;
@@ -18,6 +19,8 @@ use App\Modules\WorkerAccess\Contracts\WorkerKeys;
 use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Http\Middleware\RequireAppSession;
+use App\Modules\WorkerAccess\Http\Middleware\RequireAppVersion;
 use App\Modules\WorkerAccess\Http\Middleware\RequireNoKey;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
 use App\Modules\WorkerAccess\Listeners\AnnounceUndeliveredNotice;
@@ -33,6 +36,7 @@ use App\Modules\WorkerAccess\Support\EloquentNoticeMutes;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
 use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
 use App\Modules\WorkerAccess\Support\PortalNoticeSender;
+use App\Modules\WorkerAccess\Support\RequestWorkerApp;
 use App\Modules\WorkerAccess\Support\RequestWorkerSession;
 use App\Modules\WorkerAccess\Support\RouteWorkerLinks;
 use App\Modules\WorkerAccess\Support\WorkerInvitationLinks;
@@ -61,6 +65,7 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerCredentials::class, CompanyWorkerCredentials::class);
         $this->app->bind(WorkerBadges::class, CompanyWorkerBadges::class);
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
+        $this->app->bind(WorkerApp::class, RequestWorkerApp::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
         // Scoped: it keeps the company's topics for the request or the job, never across them.
@@ -76,6 +81,9 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $router->aliasMiddleware('worker.proof', RequireRecentProof::class);
         // A confirmation without a signature, in another module's pages, is only for a person with no key in use.
         $router->aliasMiddleware('worker.keyless', RequireNoKey::class);
+        // Another module's routes of the app's API (docs/api/): its version, and the session of the phone after the company.
+        $router->aliasMiddleware('worker.app.version', RequireAppVersion::class);
+        $router->aliasMiddleware('worker.app', RequireAppSession::class);
 
         // Someone who left the company has no access: their keys, links and sessions stop with the departure.
         Event::listen(EmployeeDeactivated::class, RevokeOnDeactivation::class);

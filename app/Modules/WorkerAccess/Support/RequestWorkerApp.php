@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\WorkerAccess\Support;
+
+use App\Modules\WorkerAccess\Contracts\WorkerApp;
+use App\Modules\WorkerAccess\Data\WorkerAppSigner;
+use App\Modules\WorkerAccess\Enums\KeyKind;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
+use Illuminate\Http\Request;
+
+/** The app's session that RequireAppSession left in this request, and the signatures of its phone. */
+final readonly class RequestWorkerApp implements WorkerApp
+{
+    /** Seconds a challenge of the app is good for: one tap and the person's finger or face. */
+    private const int CHALLENGE_SECONDS = 60;
+
+    public function __construct(private Request $request, private AppChallenges $challenges) {}
+
+    public function current(): ?WorkerAppSigner
+    {
+        $session = $this->session();
+
+        return $session === null ? null : new WorkerAppSigner($session->identity->employeeId, $session->identity->personName, $session->keyId);
+    }
+
+    public function challenge(string $purpose): array
+    {
+        return $this->challenges->issue($this->subject($purpose), self::CHALLENGE_SECONDS);
+    }
+
+    public function verify(string $purpose, string $challenge, string $signature): string
+    {
+        $session = $this->session();
+        $bytes = $session === null ? null : $this->challenges->take($this->subject($purpose), $challenge);
+
+        if ($session === null || $bytes === null) {
+            return 'challenge_expired';
+        }
+
+        // RequireAppSession already found the phone not revoked in this request: its key is read once more only for the signature.
+        $key = WorkerCredential::query()->where('kind', KeyKind::Device)->whereKey($session->keyId)->whereNull('revoked_at')->first();
+        $publicKey = $key === null ? null : DeviceKeyCrypto::publicKeyFrom($key->public_key);
+
+        return $publicKey !== null && DeviceKeyCrypto::verifies($publicKey, "{$purpose}:{$bytes}", $signature) ? 'signed' : 'signature_invalid';
+    }
+
+    private function session(): ?AppSession
+    {
+        $session = $this->request->attributes->get(AppSession::ATTRIBUTE);
+
+        return $session instanceof AppSession ? $session : null;
+    }
+
+    private function subject(string $purpose): string
+    {
+        return "{$purpose}:".($this->session()?->keyId ?? 'none');
+    }
+}
