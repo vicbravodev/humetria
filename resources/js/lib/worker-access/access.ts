@@ -37,6 +37,8 @@ const REVOKED: Record<string, string> = {
     revoked_by_hr: 'La revocó RH',
     not_me: 'La persona dijo «No fui yo»',
     left_company: 'Se dio de baja a la persona',
+    replaced: 'La persona registró otro teléfono en la app',
+    removed: 'La persona quitó este teléfono de la app',
 };
 
 /** Why a key stopped working, in words; null when it is not known. */
