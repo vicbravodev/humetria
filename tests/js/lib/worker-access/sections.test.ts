@@ -12,6 +12,11 @@ describe('sectionIcon', () => {
         expect(sectionIcon('attendance')).not.toBe(sectionIcon('telework'));
     });
 
+    it('gives the agreement to sign its own icon, apart from the week to confirm', () => {
+        expect(sectionIcon('agreement')).not.toBe(sectionIcon('attendance'));
+        expect(sectionIcon('agreement')).not.toBe(sectionIcon('telework'));
+    });
+
     it('gives the internal vacancies their own icon, apart from hiring', () => {
         expect(sectionIcon('internal-jobs')).not.toBe(sectionIcon('hiring'));
         expect(sectionIcon('internal-jobs')).not.toBe(sectionIcon('telework'));

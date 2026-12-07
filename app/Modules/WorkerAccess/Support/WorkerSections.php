@@ -17,7 +17,7 @@ use Throwable;
 final readonly class WorkerSections
 {
     /** The order of the tools in the start; one this list does not know goes last. */
-    private const array ORDER = ['onboarding', 'telework', 'attendance', 'survey', 'engagement', 'custom_surveys', 'vacations', 'expenses', 'team', 'hiring', 'internal-jobs', 'seating', 'policy', 'climate', 'feedback', 'support', 'center', 'complaints'];
+    private const array ORDER = ['onboarding', 'telework', 'agreement', 'attendance', 'survey', 'engagement', 'custom_surveys', 'vacations', 'expenses', 'team', 'hiring', 'internal-jobs', 'seating', 'policy', 'climate', 'feedback', 'support', 'center', 'complaints'];
 
     /**
      * @param  iterable<WorkerSection>  $sections  what each module offers, tagged `worker.sections`
