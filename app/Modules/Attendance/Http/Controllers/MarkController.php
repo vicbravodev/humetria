@@ -41,6 +41,7 @@ use App\Modules\Tenancy\Data\WorkCenterSummary;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -73,7 +74,7 @@ final readonly class MarkController
     /** «¿No es usted?» said in this browser: the portal's person is not greeted until someone marks in it. */
     private const string DECLINED_KEY = 'attendance.declined';
 
-    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private WorkerCredentials $credentials, private Timezones $timezones, private WorkCenters $workCenters, private WorkerSession $session) {}
+    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private WorkerCredentials $credentials, private Timezones $timezones, private WorkCenters $workCenters, private WorkerSession $session, private WorkerSignIn $signIn) {}
 
     /**
      * The page that reads the device's position and the camera (the QR of the center's screen): the panel's
@@ -134,9 +135,10 @@ final readonly class MarkController
         return $page->toResponse($request);
     }
 
-    /** «¿No es usted?»: this browser forgets who marked in it, at once. */
+    /** «¿No es usted?»: this browser forgets who marked in it, at once: the portal's session closes and the phone forgets the name. */
     public function forget(Request $request): RedirectResponse
     {
+        $this->signIn->close();
         PunchMemory::forgetEverybody($request->session());
         $request->session()->put(self::DECLINED_KEY, true);
 
@@ -160,6 +162,8 @@ final readonly class MarkController
 
         $person = $this->roster->find($signed->employeeId);
         abort_if($person === null || ! $person->active, 404);
+        // The signature proved who it is: it opens their session, as entering with the key does (even if the mark is refused).
+        $this->signIn->open($signed);
         // Whoever answers from here on (the mark, a refusal) hands the phone its tickets and context.
         AttachOfflineTickets::signedBy($person->id);
         $timezone = $this->timezones->forCenter($person->workCenterId);
@@ -261,12 +265,15 @@ final readonly class MarkController
         return $person;
     }
 
-    /** The person whose portal session is open in this browser (WorkerSession forgets one who left); null for none. */
+    /**
+     * The person whose portal session is open in this browser (WorkerSession forgets one who left), or else the one this phone
+     * remembers (only their name and next step reach the page); null for none.
+     */
     private function fromPortal(): ?RosterEntry
     {
-        $identity = $this->session->current();
+        $employeeId = $this->session->current()->employeeId ?? $this->signIn->remembered();
 
-        return $identity === null ? null : $this->roster->find($identity->employeeId);
+        return $employeeId === null ? null : $this->roster->find($employeeId);
     }
 
     /**
