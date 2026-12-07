@@ -68,6 +68,25 @@ it('tells the way to mark at the center\'s tablet with a badge and a PIN, what i
         ->toContain('Cada semana usted revisa su registro y lo confirma u objeta. Quien registra en la tableta confirma u objeta ahí su semana.');
 });
 
+it('tells that the reason to return to work after the end of the day is kept and HR sees it, as a new version that whoever accepted the previous one signs again (criterio 5.2, v0.17)', function (): void {
+    $sentence = 'Si después de marcar su salida regresa a trabajar el mismo día, se guarda el motivo que usted escriba; lo ve Recursos Humanos.';
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $previous = AttendanceAgreement::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'version' => 1,
+        'body' => implode("\n\n", [
+            'Qué se guarda. El tipo de marca, la hora y la ubicación: las coordenadas, su precisión y la zona del centro de trabajo donde marcó, tomadas solo en el momento en que usted marca. Si su centro de trabajo marca en campo, la ubicación se guarda aunque usted marque fuera de las zonas del centro. Nunca se toma su ubicación en otro momento ni en segundo plano. En la tableta no se toma su ubicación; se guarda en qué pantalla marcó.',
+        ]),
+    ]);
+    AgreementAcceptance::query()->create(['tenant_id' => $this->tenant->id, 'agreement_id' => $previous->id, 'employee_id' => $ana->id, 'credential_id' => WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $ana->id])->id, 'accepted_at' => now()]);
+
+    $current = resolve(CurrentAgreement::class)->get();
+
+    expect($current->body)->toContain('En la tableta no se toma su ubicación; se guarda en qué pantalla marcó. '.$sentence."\n\n")
+        ->and($current)->version->toBe(2)
+        ->and(resolve(AgreementStatus::class)->accepted($ana->id))->toBeFalse();
+});
+
 it('publishes a new version when the text changes, and whoever accepted the old one has to accept again', function (): void {
     $ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
     $old = AttendanceAgreement::query()->create([
