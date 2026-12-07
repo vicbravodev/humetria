@@ -21,6 +21,7 @@ use App\Modules\Signatures\Data\Signer;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
+use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Data\SignedBy;
@@ -51,7 +52,7 @@ final readonly class WeekController
     /** The answer each pending acta was begun with, by pending id: to say why a signed one kept nothing. */
     private const string ANSWERS = 'attendance.week.answers';
 
-    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones, private WorkerSignIn $signIn) {}
+    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones, private WorkerSignIn $signIn, private WorkerSession $session) {}
 
     /**
      * With a session opened with the person's key, their week comes with the page, read with no signature, and who read it is kept
@@ -147,6 +148,9 @@ final readonly class WeekController
         // Who holds a session opened with their key stays the reader of the week they last read for as long as it lasts.
         $withKey = $this->signIn->withKey()?->employeeId;
         $employeeId = $withKey ?? PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
+        // Somebody else entered in this browser since (with a link too): what the reader saw is not theirs to answer.
+        $current = $this->session->current();
+        abort_if($current !== null && $current->employeeId !== $employeeId, 404);
         $person = $this->roster->find($employeeId) ?? abort(404);
         $monday = WeekPeriod::ofDate($week, $this->timezones->forCenter($person->workCenterId))->start()->toDateString();
         // Only the week read here with the key: any other week shows nothing of itself.

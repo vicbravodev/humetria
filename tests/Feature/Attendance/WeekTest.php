@@ -273,6 +273,18 @@ describe('with a session opened with the key', function (): void {
             ->assertJsonPath('status', 'confirmed');
     });
 
+    it('begins nothing of the week Ana saw once another person enters in her browser, with a key or a link', function (EntryVia $via): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk();
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+        enteredAs($bob->id, $via, $via === EntryVia::Key ? weekDevice(new SoftAuthenticator, $bob)->id : null);
+
+        $this->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
+        $this->postJson(route('attendance.device.week.dispute', ['acme', '2026-11-02']), ['digest' => anaDigest(), 'reason' => 'El lunes salí a las 18:00.'])->assertNotFound();
+        expect(Signature::query()->count())->toBe(0);
+    })->with([EntryVia::Key, EntryVia::RequestedLink]);
+
     it('shows nothing with a session opened with a link, nor in another company', function (string $case): void {
         $globex = Tenant::factory()->create(['slug' => 'globex']);
         $case === 'link' ? enteredAs($this->ana->id, EntryVia::RequestedLink) : enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
