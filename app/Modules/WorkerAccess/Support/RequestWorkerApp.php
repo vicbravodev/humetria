@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Support;
 
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
+use App\Modules\WorkerAccess\Data\WorkerAppProof;
 use App\Modules\WorkerAccess\Data\WorkerAppSigner;
 use App\Modules\WorkerAccess\Enums\KeyKind;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
@@ -35,15 +36,23 @@ final readonly class RequestWorkerApp implements WorkerApp
         $session = $this->session();
         $bytes = $session === null ? null : $this->challenges->take($this->subject($purpose), $challenge);
 
-        if ($session === null || $bytes === null) {
+        if ($bytes === null) {
             return 'challenge_expired';
         }
 
-        // RequireAppSession already found the phone not revoked in this request: its key is read once more only for the signature.
-        $key = WorkerCredential::query()->where('kind', KeyKind::Device)->whereKey($session->keyId)->whereNull('revoked_at')->first();
+        return $this->proof($purpose, $bytes, $signature) === null ? 'signature_invalid' : 'signed';
+    }
+
+    public function proof(string $purpose, string $bytes, string $signature): ?WorkerAppProof
+    {
+        $session = $this->session();
+        // RequireAppSession already found the phone in use in this request: its key is read once more only for the signature.
+        $key = $session === null ? null : WorkerCredential::query()->where('kind', KeyKind::Device)->whereKey($session->keyId)->whereNull('revoked_at')->first();
         $publicKey = $key === null ? null : DeviceKeyCrypto::publicKeyFrom($key->public_key);
 
-        return $publicKey !== null && DeviceKeyCrypto::verifies($publicKey, "{$purpose}:{$bytes}", $signature) ? 'signed' : 'signature_invalid';
+        return $key !== null && $publicKey !== null && DeviceKeyCrypto::verifies($publicKey, "{$purpose}:{$bytes}", $signature)
+            ? new WorkerAppProof($key->employee_id, $key->id, $key->public_key)
+            : null;
     }
 
     private function session(): ?AppSession

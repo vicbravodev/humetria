@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Contracts;
 
+use App\Modules\WorkerAccess\Data\WorkerAppProof;
 use App\Modules\WorkerAccess\Data\WorkerAppSigner;
 use Carbon\CarbonImmutable;
 
@@ -33,4 +34,10 @@ interface WorkerApp
      * @return 'signed'|'challenge_expired'|'signature_invalid'
      */
     public function verify(string $purpose, string $challenge, string $signature): string;
+
+    /**
+     * The phone of this session, when its key signed `{purpose}:` and `$bytes`: a challenge the caller drew and spends once
+     * itself (an acta's hash); null otherwise.
+     */
+    public function proof(string $purpose, string $bytes, string $signature): ?WorkerAppProof;
 }
