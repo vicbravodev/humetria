@@ -84,6 +84,25 @@ const step = (type: MarkType, label: string = ACTIONS[type]): Step => ({
     label,
 });
 
+/** At work: back from a break the end first, before it the meal first unless 60 minutes or fewer are left. */
+function working(day: StepDay): SuggestedSteps {
+    if (day.hadBreak) {
+        return {
+            primary: step('end'),
+            others: [step('break_start', 'Otra pausa')],
+            confirm: day.early === true ? ['end', 'break_start'] : [],
+        };
+    }
+
+    return day.early === false
+        ? { primary: step('end'), others: [step('break_start')], confirm: [] }
+        : {
+              primary: step('break_start'),
+              others: [step('end')],
+              confirm: day.early === true ? ['end'] : [],
+          };
+}
+
 /**
  * The step that helps now, by the table of spec 4: while working without a break and more than 60 minutes are left, the meal
  * first and the end asks; with 60 or fewer, the end first. From the meal the end always asks. Back from it, the end first and
@@ -103,25 +122,7 @@ export function suggestedSteps(day: StepDay): SuggestedSteps {
     }
 
     if (has('break_start') && has('end')) {
-        if (day.hadBreak) {
-            return {
-                primary: step('end'),
-                others: [step('break_start', 'Otra pausa')],
-                confirm: day.early === true ? ['end', 'break_start'] : [],
-            };
-        }
-
-        return day.early === false
-            ? {
-                  primary: step('end'),
-                  others: [step('break_start')],
-                  confirm: [],
-              }
-            : {
-                  primary: step('break_start'),
-                  others: [step('end')],
-                  confirm: day.early === true ? ['end'] : [],
-              };
+        return working(day);
     }
 
     if (day.returning && next.length === 1 && has('start')) {

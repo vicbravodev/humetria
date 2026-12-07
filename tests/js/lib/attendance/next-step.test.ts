@@ -84,91 +84,95 @@ describe('firstStepNotice', () => {
     });
 });
 
+const working = {
+    next: ['break_start', 'end'],
+    hadBreak: false,
+    early: null,
+    returning: false,
+};
+
+/** One case per row of the table of spec 4. */
+const ROWS = [
+    {
+        row: 'no marks',
+        day: { ...working, next: ['start'] },
+        primary: 'Marcar entrada',
+        others: [],
+        confirm: [],
+    },
+    {
+        row: 'working, no break, more than 60 min left',
+        day: { ...working, early: true },
+        primary: 'Salir a comer',
+        others: ['end:Marcar salida'],
+        confirm: ['end'],
+    },
+    {
+        row: 'working, no break, 60 min or less left',
+        day: { ...working, early: false },
+        primary: 'Marcar salida',
+        others: ['break_start:Salir a comer'],
+        confirm: [],
+    },
+    {
+        row: 'on the break',
+        day: { ...working, next: ['break_end', 'end'], early: false },
+        primary: 'Regresar de comer',
+        others: ['end:Terminar mi jornada'],
+        confirm: ['end'],
+    },
+    {
+        row: 'back from the break, more than 60 min left',
+        day: { ...working, hadBreak: true, early: true },
+        primary: 'Marcar salida',
+        others: ['break_start:Otra pausa'],
+        confirm: ['end', 'break_start'],
+    },
+    {
+        row: 'back from the break, 60 min or less left',
+        day: { ...working, hadBreak: true, early: false },
+        primary: 'Marcar salida',
+        others: ['break_start:Otra pausa'],
+        confirm: [],
+    },
+    {
+        row: 'day ended, within the window of a return',
+        day: { ...working, next: ['start'], hadBreak: true, returning: true },
+        primary: null,
+        others: ['start:Regresé a trabajar'],
+        confirm: [],
+    },
+    {
+        row: 'no schedule, working: the meal first, nothing asked',
+        day: working,
+        primary: 'Salir a comer',
+        others: ['end:Marcar salida'],
+        confirm: [],
+    },
+    {
+        row: 'no schedule, on the break: asked, always',
+        day: { ...working, next: ['break_end', 'end'] },
+        primary: 'Regresar de comer',
+        others: ['end:Terminar mi jornada'],
+        confirm: ['end'],
+    },
+    {
+        row: 'no schedule, back from the break: nothing asked',
+        day: { ...working, hadBreak: true },
+        primary: 'Marcar salida',
+        others: ['break_start:Otra pausa'],
+        confirm: [],
+    },
+];
+
 describe('suggestedSteps (spec 4, one case per row of its table)', () => {
-    const day = {
-        next: ['break_start', 'end'],
-        hadBreak: false,
-        early: null,
-        returning: false,
-    };
     const shape = (steps: ReturnType<typeof suggestedSteps>) => ({
         primary: steps.primary?.label ?? null,
         others: steps.others.map((step) => `${step.type}:${step.label}`),
         confirm: steps.confirm,
     });
 
-    it.each([
-        {
-            row: 'no marks',
-            day: { ...day, next: ['start'] },
-            primary: 'Marcar entrada',
-            others: [],
-            confirm: [],
-        },
-        {
-            row: 'working, no break, more than 60 min left',
-            day: { ...day, early: true },
-            primary: 'Salir a comer',
-            others: ['end:Marcar salida'],
-            confirm: ['end'],
-        },
-        {
-            row: 'working, no break, 60 min or less left',
-            day: { ...day, early: false },
-            primary: 'Marcar salida',
-            others: ['break_start:Salir a comer'],
-            confirm: [],
-        },
-        {
-            row: 'on the break',
-            day: { ...day, next: ['break_end', 'end'], early: false },
-            primary: 'Regresar de comer',
-            others: ['end:Terminar mi jornada'],
-            confirm: ['end'],
-        },
-        {
-            row: 'back from the break, more than 60 min left',
-            day: { ...day, hadBreak: true, early: true },
-            primary: 'Marcar salida',
-            others: ['break_start:Otra pausa'],
-            confirm: ['end', 'break_start'],
-        },
-        {
-            row: 'back from the break, 60 min or less left',
-            day: { ...day, hadBreak: true, early: false },
-            primary: 'Marcar salida',
-            others: ['break_start:Otra pausa'],
-            confirm: [],
-        },
-        {
-            row: 'day ended, within the window of a return',
-            day: { ...day, next: ['start'], hadBreak: true, returning: true },
-            primary: null,
-            others: ['start:Regresé a trabajar'],
-            confirm: [],
-        },
-        {
-            row: 'no schedule, working: the meal first, nothing asked',
-            day,
-            primary: 'Salir a comer',
-            others: ['end:Marcar salida'],
-            confirm: [],
-        },
-        {
-            row: 'no schedule, on the break: asked, always',
-            day: { ...day, next: ['break_end', 'end'] },
-            primary: 'Regresar de comer',
-            others: ['end:Terminar mi jornada'],
-            confirm: ['end'],
-        },
-        {
-            row: 'no schedule, back from the break: nothing asked',
-            day: { ...day, hadBreak: true },
-            primary: 'Marcar salida',
-            others: ['break_start:Otra pausa'],
-            confirm: [],
-        },
-    ])('$row', ({ day, primary, others, confirm }) => {
+    it.each(ROWS)('$row', ({ day, primary, others, confirm }) => {
         expect(shape(suggestedSteps(day))).toEqual({
             primary,
             others,
