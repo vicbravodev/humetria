@@ -37,6 +37,8 @@ teléfonos reales. El diseño está en `docs/superpowers/specs/2026-11-20-worker
 - **Una firma abre la sesión**: marcar o leer «Mi semana» con la llave abre la sesión de la persona como entrar con ella (id nuevo,
   30 min sin uso, 8 h, prueba reciente); si ya era de llave de esa persona solo renueva la prueba. La tableta del centro y la
   entrega sin conexión nunca abren sesión ni dejan cookie.
+- **«Mi semana» con sesión de llave** se ve y cambia de semana sin firmar; con sesión de enlace de correo, o sin sesión, pide la
+  llave. Confirmar y «No estoy de acuerdo» siempre firman su acta.
 - **El teléfono recuerda el nombre 30 días**: toda sesión abierta con llave deja la cookie `worker_known` (cifrada, httpOnly,
   ruta `/me/{slug}`) con la persona, la llave y cuándo se dejó. Solo saluda con el nombre y el siguiente paso: no abre sesión ni
   enseña marcas. Deja de valer si esa llave se revoca, si `valid_after` se movió después, si la persona se da de baja, si la

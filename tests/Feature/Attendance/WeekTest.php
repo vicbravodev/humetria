@@ -28,6 +28,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
 use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
+use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
@@ -188,7 +189,7 @@ it('counts a night shift entered after midnight on the night it belongs to, in �
 });
 
 describe('the page', function (): void {
-    it('opens with nothing of anybody until a key signs', function (): void {
+    it('opens with nothing of anybody without a session opened with a key', function (): void {
         $this->get(route('attendance.device.week.show', 'acme'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('attendance/week')
@@ -200,7 +201,7 @@ describe('the page', function (): void {
                 // The company's segment and where the phone delivers its queue: the page counts and delivers the person's marks.
                 ->where('slug', 'acme')
                 ->where('deliverUrl', route('attendance.device.punch.offline', 'acme'))
-                ->missing('week')
+                ->where('week', null)
                 ->missing('days'));
     });
 
@@ -227,6 +228,51 @@ describe('the page', function (): void {
         $this->get(route('attendance.device.punch.show', 'acme'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('weekUrl', route('attendance.device.week.show', 'acme')));
     });
+});
+
+describe('with a session opened with the key', function (): void {
+    beforeEach(function (): void {
+        anaWithoutSchedule();
+        anaWorkedLastWeek();
+    });
+
+    it('shows the week asked for with no signature, and keeps who read it to begin its answer', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-04']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week', PersonWeek::of($this->ana->id, 'Ana López', WeekPeriod::ofDate(CarbonImmutable::parse('2026-11-02'), 'America/Mexico_City'), 'acme')));
+
+        expect(session('attendance.week.person'))->toMatchArray(['id' => $this->ana->id, 'week' => '2026-11-02']);
+    });
+
+    it('shows the last week that is over when none is asked for', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week.week.start', '2026-11-02')->where('week.name', 'Ana López'));
+    });
+
+    it('still asks for the key to confirm a week it showed: the answer is begun, and only her signature completes it', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk();
+        $url = route('attendance.device.week.confirm', ['acme', '2026-11-02']);
+
+        $begun = $this->postJson($url, ['digest' => anaDigest()])->assertOk()->assertJsonStructure(['pending', 'options'])->json();
+        expect(WeeklyConfirmation::query()->count())->toBe(0);
+
+        $this->postJson($url, ['pending' => $begun['pending'], 'credential' => $this->phone->get($begun['options'], $this->ana->id)])->assertOk()
+            ->assertJsonPath('status', 'confirmed');
+    });
+
+    it('shows nothing with a session opened with a link, nor in another company', function (string $case): void {
+        $globex = Tenant::factory()->create(['slug' => 'globex']);
+        $case === 'link' ? enteredAs($this->ana->id, EntryVia::RequestedLink) : enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', [$case === 'link' ? 'acme' : $globex->slug, '2026-11-02']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week', null));
+
+        expect(session()->has('attendance.week.person'))->toBeFalse();
+    })->with(['link', 'another company']);
 });
 
 describe('reading the week', function (): void {

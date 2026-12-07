@@ -34,12 +34,13 @@ use Inertia\Response;
 
 /**
  * «Mi semana» (criterios 5.2 and 8.1): a person sees one of their weeks and confirms or disputes it from their linked
- * device, with no account. The page shows nothing until a key signs; each read takes a signature of its own (a fresh
- * challenge of this browser's session, good once, for the week only: a challenge given to mark does not serve here), and
- * each confirmation and each dispute leaves its acta (spec «Firma por documento» §8): begun for who read the week here, its
- * challenge the acta's hash, completed with their key. The signature alone names the person; a reading's verified signature opens
- * their session by key (WorkerSignIn), as entering with the key does. A signature
- * that does not verify, of a revoked device, of a person who left or of another company gets the same 404, as in Marcar.
+ * device, with no account. With a session opened with their key (WorkerSignIn) the page brings their week with no signature;
+ * with none, or one opened with a link, it shows nothing until a key signs, and each read takes a signature of its own (a fresh
+ * challenge of this browser's session, good once, for the week only: a challenge given to mark does not serve here). Each
+ * confirmation and each dispute leaves its acta (spec «Firma por documento» §8): begun for who read the week here, its challenge
+ * the acta's hash, completed with their key. The signature alone names the person; a reading's verified signature opens their
+ * session by key, as entering with the key does. A signature that does not verify, of a revoked device, of a person who left or
+ * of another company gets the same 404, as in Marcar.
  * An answer carries the digest of the week read; when the week changed since, it is refused with the week as it is now.
  */
 final readonly class WeekController
@@ -50,17 +51,21 @@ final readonly class WeekController
     /** The answer each pending acta was begun with, by pending id: to say why a signed one kept nothing. */
     private const string ANSWERS = 'attendance.week.answers';
 
-    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones) {}
+    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones, private WorkerSignIn $signIn) {}
 
-    public function show(string $tenant, ?string $start = null): Response
+    /**
+     * With a session opened with the person's key, their week comes with the page, read with no signature, and who read it is kept
+     * to begin its answer, as a signed reading does; with none, or one opened with a link, `week` is null and the page asks for it.
+     */
+    public function show(Request $request, string $tenant, ?string $start = null): Response
     {
-        if ($start !== null) {
-            self::period($start);
-        }
+        $date = $start === null ? null : self::period($start);
+        $person = $this->signIn->withKey();
 
         return Inertia::render('attendance/week', [
             'company' => $this->companies->current()->tradeName,
             'start' => $start,
+            'week' => $person === null ? null : $this->remembered($request, $person->employeeId, $date, $tenant),
             // The company's segment and where the phone delivers its queue: the page counts the person's marks that wait (it
             // does not let them confirm the week with any) and delivers them as it opens.
             'slug' => $tenant,
@@ -78,17 +83,28 @@ final readonly class WeekController
         return response()->json($signatures->options(self::context($request)))->header('Cache-Control', 'no-store, private');
     }
 
-    public function read(WeekRequest $request, WorkerSignatures $signatures, WorkerSignIn $signIn, string $tenant): JsonResponse
+    public function read(WeekRequest $request, WorkerSignatures $signatures, string $tenant): JsonResponse
     {
         $signed = $this->verified($request, $signatures, $request->credential());
         // The key proved who reads: it opens their session, as entering with it does.
-        $signIn->open($signed);
+        $this->signIn->open($signed);
+
         // Who read it may answer it in the next minutes: its acta is begun for them, and only their key completes it.
         // None asked for: the last week that is over, the one to answer. Only this week's answer may be begun from here.
-        [$person, $period] = $this->periodOf($signed->employeeId, $request->start());
+        return response()->json($this->remembered($request, $signed->employeeId, $request->start(), $tenant))->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * The week of `$employeeId` holding `$week` (the last one over with none), keeping in this browser who read it and which.
+     *
+     * @return array<string, mixed>
+     */
+    private function remembered(Request $request, string $employeeId, ?CarbonImmutable $week, string $tenant): array
+    {
+        [$person, $period] = $this->periodOf($employeeId, $week);
         PunchMemory::rememberWeek($request->session(), $person->id, $period->start()->toDateString());
 
-        return response()->json(PersonWeek::of($person->id, $person->name, $period, $tenant))->header('Cache-Control', 'no-store, private');
+        return PersonWeek::of($person->id, $person->name, $period, $tenant);
     }
 
     /** Without a signature, begins the acta of the confirmation; with the key's, completes the one this browser began. */
