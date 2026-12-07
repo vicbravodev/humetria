@@ -1,6 +1,5 @@
 import { Fingerprint } from 'lucide-react';
 import WeekConfirmButton from '@/components/attendance/week-confirm-button';
-import SignSteps from '@/components/humetria/sign-steps';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { WeekAction } from '@/hooks/use-week';
@@ -36,16 +35,9 @@ export default function WeekActions({
     return (
         <>
             {(actions.includes('confirm') || actions.includes('dispute')) && (
-                <div className="flex flex-col gap-2">
-                    <SignSteps
-                        steps={['Lea su semana', 'Firme con su llave']}
-                        current={1}
-                    />
-                    <p className="text-muted-foreground">
-                        Su respuesta queda en un acta con su semana tal como la
-                        lee.
-                    </p>
-                </div>
+                <p className="text-muted-foreground">
+                    Su respuesta queda en un acta con su semana tal como la lee.
+                </p>
             )}
             {actions.includes('read') && (
                 <Button

@@ -50,7 +50,7 @@ afterEach(function (): void {
 
 it('opens «Mi semana» showing nothing of anybody until the device signs', function (bool $dark, bool $mobile): void {
     accessible(visitPage('attendance/week', '/me/acme/week', $dark, $mobile)
-        ->assertSee('Mi semana')
+        ->assertSee('Vea su semana')
         ->assertSee('Ver mi semana')
         // A state screen, centered, with the way back to Marcar at the top (hallazgo 17): not a button in its body.
         ->assertPresent('header a[href$="/me/acme/punch"]')
@@ -133,12 +133,47 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
         ->assertSee('Confirmada')
         ->assertSee('RH ya puede ver su confirmación. Si algo cambia, pida una corrección y, si activó los avisos, le avisamos cuando respondan.')
         ->assertDontSee('Al confirmar, RH ve')
+        // Confirmed, the week has no foot.
         ->assertDontSee('Confirmar mi semana')
-        ->assertSee('No estoy de acuerdo')
+        ->assertDontSee('No estoy de acuerdo')
         ->assertNoJavaScriptErrors(), 1);
 
     expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Confirmed);
 })->with(['light' => [false], 'dark' => [true]]);
+
+it('answers at the foot with «Confirmar mi semana» and «No estoy de acuerdo», with no steps to read and sign', function (): void {
+    anaSeesHerWeek()
+        ->assertSee('Confirmar mi semana')
+        ->assertSee('No estoy de acuerdo')
+        ->assertDontSee('Lea su semana')
+        ->assertDontSee('Firme con su llave')
+        ->assertNoJavaScriptErrors();
+});
+
+it('moves Ana between her weeks with no signature once her key opened one, and asks for it again when her session ended', function (): void {
+    $monday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start();
+    $before = $monday->subWeek()->toDateString();
+    $page = anaSeesHerWeek();
+
+    $page->click('[aria-label="Semana anterior"]')
+        ->assertScript(eventually("() => location.pathname === '/me/acme/week/{$before}'"), true)
+        ->waitForText('Total de la semana')
+        ->assertDontSee('Ver mi semana')
+        ->assertNoJavaScriptErrors();
+
+    // Half an hour without use ends her session: the next week asks for her key again, never a 404 nor an empty week.
+    $this->travel(config()->integer('worker_access.session.idle_minutes') + 1)->minutes();
+
+    accessible($page->click('[aria-label="Semana siguiente"]')
+        ->waitForText('Vea su semana')
+        ->assertSee('Ver mi semana')
+        ->assertDontSee('Total de la semana')
+        ->assertDontSee('Ana López')
+        ->assertNoJavaScriptErrors(), 1)
+        ->press('Ver mi semana')
+        ->waitForText('Total de la semana')
+        ->assertSee('09:00 a 19:00');
+});
 
 it('tells Ana on each day with overtime whether it was authorized and RH\'s reason, opened by itself (criterio 2.10)', function (bool $dark): void {
     AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
@@ -303,9 +338,8 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
         ->waitForText('Solicitud aprobada');
 
     $monday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->toDateString();
+    // Her session by key is still open: the week shows with no signature.
     openPath($page, "/me/acme/week/{$monday}")
-        ->waitForText('Ver mi semana')
-        ->press('Ver mi semana')
         ->waitForText('Total de la semana')
         ->assertSee('Sin confirmar')
         ->assertSee('Corregida por RH')

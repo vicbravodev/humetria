@@ -7,7 +7,7 @@ const ARROW =
 
 /**
  * The bar of the week (hallazgo 21): which one it is between ‹ and › of 44 px, instead of buttons stacked. The next one only
- * once it started; opening another asks for the person's signature again.
+ * once it started; each is a visit of the page, which brings the week while the session opened with the key lasts.
  */
 export default function WeekNav({
     start,

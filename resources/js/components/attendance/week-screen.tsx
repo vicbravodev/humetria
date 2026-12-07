@@ -15,7 +15,7 @@ import { weekActions, weekFeedback } from '@/lib/attendance/week-text';
 
 /**
  * «Mi semana» (hallazgos 17, 21 y 22). Before the device verifies the person, a state screen centered with the way to open
- * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» at the foot. «Atrás» goes back to Marcar. A
+ * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» at the foot; a confirmed week has no foot. «Atrás» goes back to Marcar. A
  * correction and a dispute are asked in a sheet from the bottom, one at a time.
  */
 export default function WeekScreen({
@@ -31,6 +31,8 @@ export default function WeekScreen({
     const [disputing, setDisputing] = useState(false);
     const { week, working } = state;
     const disputeUrl = week?.disputeUrl ?? null;
+    const foot =
+        week?.status !== 'confirmed' && weekActions(week, false).length > 0;
 
     return (
         <WorkerFrame
@@ -39,7 +41,7 @@ export default function WeekScreen({
             back={punchUrl}
             centered={week === null}
             actions={
-                weekActions(week, false).length > 0 ? (
+                foot ? (
                     <WeekActions
                         week={week}
                         working={working}
