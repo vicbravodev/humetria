@@ -6,10 +6,10 @@ use App\Modules\Demos\Models\DemoRequest;
 
 /** The tools section groups the tools in four families, in this order. */
 const LANDING_FAMILIES = [
-    'compliance' => ['nom_035', 'nom_037', 'ley_silla', 'attendance'],
-    'listening' => ['complaints', 'engagement', 'surveys'],
+    'compliance' => ['nom_035', 'nom_037', 'ley_silla'],
+    'listening' => ['engagement', 'surveys', 'complaints'],
     'talent' => ['recruitment', 'onboarding'],
-    'operations' => ['leave', 'org_chart', 'compensation', 'expenses'],
+    'operations' => ['attendance', 'leave', 'org_chart', 'compensation', 'expenses'],
 ];
 
 /*
@@ -276,7 +276,7 @@ it('keeps the hero film still when the visitor asks for reduced motion', functio
 it('counts the tools it sells in letters, in the section title and in the menu', function (): void {
     visitPage('landing', '/')
         ->assertSeeIn('#herramientas-title', 'Trece herramientas, una sola plantilla')
-        ->assertSeeIn('[data-test=family-operations]', 'Vacaciones, estructura, compensación y gastos')
+        ->assertSeeIn('[data-test=family-operations]', 'Jornada, vacaciones, organigrama, compensación y gastos')
         ->click('@tools-menu')
         ->assertSeeIn('@tools-menu-all', 'Ver las trece herramientas')
         ->assertScript('() => /nueve|trece/.test(document.querySelector("[data-test=hero-video]").textContent)', false);
