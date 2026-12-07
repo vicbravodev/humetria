@@ -143,4 +143,4 @@ Por escribir en esta misma rebanada, antes de construirla.
 | Rutas | Por dirección | Además |
 |---|---|---|
 | semana y correcciones | 600/min | 30/min por sesión (los de `marcar.md`) |
-| vacaciones | los de la sesión de la app (`worker-api-session`) | |
+| vacaciones | los de la sesión de la app (`worker-api-session`, `registro-e-inicio.md`) | |
