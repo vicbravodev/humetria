@@ -57,6 +57,31 @@ it('emails the person a link RH issued, good once for 48 hours, and never gives 
     });
 });
 
+it('writes in the mail the short code of the same invitation, for whoever opens it in the app', function (): void {
+    resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
+
+    $link = WorkerAccessLink::query()->sole();
+    Notification::assertSentOnDemand(WorkerInvitation::class, function (WorkerInvitation $notice, array $channels, object $notifiable) use ($link): bool {
+        expect(implode(' ', $notice->toMail($notifiable)->outroLines))->toContain('app de Humetría')->toContain((string) $link->code());
+
+        return true;
+    });
+});
+
+it('gives RH the short code of the link of a person without email, as it gives the link', function (): void {
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'email' => null]);
+
+    $outcome = resolve(WorkerInvitations::class)->send($beto->id, $this->rh->id);
+
+    expect($outcome->code)->not->toBeNull()->toBe(WorkerAccessLink::query()->sole()->code());
+});
+
+it('leaves the code out of a mail whose link no longer derives it', function (): void {
+    $notice = new WorkerInvitation('https://humetria.test/me/acme/link/x', 'Ana', resolve(App\Modules\Tenancy\Contracts\Companies::class)->current());
+
+    expect(implode(' ', $notice->toMail(Notification::route('mail', 'ana@acme.mx'))->outroLines))->not->toContain('código');
+});
+
 it('shows RH the link once for a person without email, and the audit trail says RH delivered it', function (): void {
     $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'email' => null]);
 
