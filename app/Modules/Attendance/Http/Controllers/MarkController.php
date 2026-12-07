@@ -29,6 +29,7 @@ use App\Modules\Attendance\Support\PersonCenters;
 use App\Modules\Attendance\Support\PunchDay;
 use App\Modules\Attendance\Support\PunchMemory;
 use App\Modules\Attendance\Support\QrToken;
+use App\Modules\Attendance\Support\ReturnToWork;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
@@ -191,7 +192,16 @@ final readonly class MarkController
                 $visit !== null => self::visiting($visit, $this->decide($person, $visit, $schedule, $qr !== null ? true : null, false, AttendanceZone::query()->where('work_center_id', $visit)->get()->all(), $request->position(), $signed->credentialId, $request->type())),
                 default => $this->decide($person, $person->workCenterId, $schedule, $qrValid, $qr !== null && $qrValid === false && QrToken::expired($qr, $this->tenant->id(), $person->workCenterId, $now), $zones, $request->position(), $signed->credentialId, $request->type()),
             };
-            $record->handle($person->id, $request->type(), $context);
+            // A start after a day closed with its end asks why the person came back (criterio 5.2), only once the mark would
+            // be taken; any other mark drops the reason.
+            $return = $request->type() === MarkType::Start && ReturnToWork::applies($person->id, $now, $timezone);
+            $reason = $request->returnReason();
+
+            if ($return && $reason === null) {
+                throw new MarkRejected('return_reason_required');
+            }
+
+            $record->handle($person->id, $request->type(), $return ? $context->withReturnReason($reason) : $context);
         } catch (MarkRejected|InvalidMarkSequence $rejected) {
             Log::info('attendance.mark_rejected', ['employee_id' => $person->id, 'key_id' => $signed->credentialId, 'type' => $request->type()->value, 'reason' => $rejected->reason]);
 

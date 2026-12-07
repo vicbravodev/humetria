@@ -1370,3 +1370,60 @@ describe('a center enabled for the person (criterio 4.2, enmienda B; 2.6)', func
         expect(AttendanceMark::query()->sole())->visit_center_id->toBeNull()->method->toBe(MarkMethod::Remote);
     });
 });
+
+describe('returning to work (criterio 5.2)', function (): void {
+    beforeEach(function (): void {
+        anaPunches()->assertOk();
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 18:00:00', 'America/Mexico_City'));
+        anaPunches(['mark_type' => 'end'])->assertOk();
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 20:00:00', 'America/Mexico_City'));
+    });
+
+    it('asks for the reason of a start after a day closed the same day, and keeps nothing without it', function (): void {
+        Log::spy();
+
+        anaPunches()->assertUnprocessable()->assertJsonPath('reason', 'return_reason_required')->assertJsonPath('name', 'Ana López')->assertJsonPath('next', ['start']);
+
+        expect(AttendanceMark::query()->count())->toBe(2);
+        Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context = []): bool => $message === 'attendance.mark_rejected' && $context['reason'] === 'return_reason_required')->once();
+    });
+
+    it('keeps the reason of a return', function (): void {
+        anaPunches(['return_reason' => 'Volví a cerrar el inventario.'])->assertOk();
+
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe('Volví a cerrar el inventario.');
+    });
+
+    it('takes a reason of 500 characters and refuses one of 501 with nothing kept', function (): void {
+        anaPunches(['return_reason' => str_repeat('a', 501)])->assertUnprocessable()->assertJsonValidationErrors(['return_reason' => 'motivo del regreso']);
+        expect(AttendanceMark::query()->count())->toBe(2);
+
+        anaPunches(['return_reason' => str_repeat('a', 500)])->assertOk();
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe(str_repeat('a', 500));
+    });
+
+    it('takes a reason of only spaces as none', function (): void {
+        anaPunches(['return_reason' => '   '])->assertUnprocessable()->assertJsonPath('reason', 'return_reason_required');
+    });
+
+    it('drops the reason of a start that is no return', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 09:00:00', 'America/Mexico_City'));
+
+        anaPunches(['return_reason' => 'Nada que ver.'])->assertOk();
+
+        expect(AttendanceMark::query()->whereNotNull('return_reason')->count())->toBe(0);
+    });
+
+    it('asks for no reason on the end of a return', function (): void {
+        anaPunches(['return_reason' => 'Volví a cerrar el inventario.'])->assertOk();
+        $this->travel(1)->hour();
+
+        anaPunches(['mark_type' => 'end', 'return_reason' => 'Ya terminé.'])->assertOk();
+
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBeNull();
+    });
+
+    it('asks for the reason only of a mark that would be taken: a wrong code is refused first', function (): void {
+        anaPunches(['q' => 'not-a-code'])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid');
+    });
+});
