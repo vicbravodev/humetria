@@ -12,7 +12,7 @@ export type AccessKey = {
     registeredAt: string;
     lastUsedAt: string | null;
     revokedAt: string | null;
-    /** `reissued`, `revoked_by_hr`, `not_me` or `left_company`; null while in use. */
+    /** `reissued`, `revoked_by_hr`, `not_me`, `left_company`, or for the app's phone `replaced` or `removed`; null while in use. */
     revokedReason: string | null;
 };
 
