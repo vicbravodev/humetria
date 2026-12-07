@@ -26,9 +26,13 @@ use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
+use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Http\Request;
@@ -101,21 +105,25 @@ function punchQr(string $tenantId, string $workCenterId): string
 
 /**
  * The phone marks as the page does: options for its session, the key signs (with `$userHandle`), and the mark is sent
- * with `$body`.
+ * with `$body`. A mark whose signature verifies opens the person's session with a new id: like the browser, `$session` then
+ * follows the cookie the answer sets.
  *
  * @param  array<string, mixed>  $body
  */
-function punchWith(SoftAuthenticator $phone, string $userHandle, array $body, ?string $session = null, string $slug = 'acme'): TestResponse
+function punchWith(SoftAuthenticator $phone, string $userHandle, array $body, ?string &$session = null, string $slug = 'acme'): TestResponse
 {
     $cookie = config()->string('session.cookie');
     $session ??= punchSession($slug);
     $options = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.options', $slug))->assertOk()->json();
 
-    return test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.store', $slug), [
+    $response = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.store', $slug), [
         'mark_type' => 'start',
         'credential' => $phone->get($options, $userHandle),
         ...$body,
     ]);
+    $session = $response->getCookie($cookie)?->getValue() ?? $session;
+
+    return $response;
 }
 
 /**
@@ -159,7 +167,7 @@ function acceptWith(SoftAuthenticator $phone, string $userHandle, int $version, 
  *
  * @param  array<string, mixed>  $body
  */
-function anaPunches(array $body = [], ?string $session = null): TestResponse
+function anaPunches(array $body = [], ?string &$session = null): TestResponse
 {
     return punchWith(test()->phone, test()->ana->id, ['q' => punchQr(test()->tenant->id, test()->plant->id), ...PUNCH_INSIDE, ...$body], $session);
 }
@@ -323,7 +331,10 @@ describe('the page', function (): void {
     it('stops greeting the person of the portal\'s session when they say it is not them, until someone marks in this browser', function (): void {
         enteredAs($this->ana->id);
         $session = punchSession();
-        $show = fn () => $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'));
+        // The mark opens the session with a new id: the page follows it, as the browser does.
+        $show = function () use (&$session) {
+            return $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'));
+        };
 
         $show()->assertInertia(fn (AssertableInertia $page) => $page->where('person.name', 'Ana López'));
 
@@ -345,6 +356,8 @@ describe('the page', function (): void {
     });
 
     it('remembers for 10 minutes who marked in this browser: their name and next step only, never their marks', function (): void {
+        // The session the mark opens greets too: it lasts less here, so only the memory of Marcar is left to answer.
+        config(['worker_access.session.idle_minutes' => 5]);
         $session = punchSession();
         punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
         $this->travel(9)->minutes();
@@ -363,7 +376,7 @@ describe('the page', function (): void {
 
     it('remembers the person for the minutes of config/attendance.php (10 by default)', function (): void {
         expect(config('attendance.punch.remember_minutes'))->toBe(10);
-        config(['attendance.punch.remember_minutes' => 1]);
+        config(['attendance.punch.remember_minutes' => 1, 'worker_access.session.idle_minutes' => 0]);
         $session = punchSession();
         punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
         $this->travel(60)->seconds();
@@ -426,6 +439,88 @@ describe('the page', function (): void {
         $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
     })->with(['revoked', 'deactivated']);
+});
+
+describe('a verified mark opens the person\'s session', function (): void {
+    it('opens a session by key with the key that signed, and logs it', function (): void {
+        Log::spy();
+
+        anaPunches()->assertOk();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id)
+            ->and(resolve(WorkerSessionStore::class)->open()?->credentialId)->toBe($this->device->id);
+        Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->device->id]);
+    });
+
+    it('opens it with a new session id, and a second mark in a row keeps it', function (): void {
+        $first = anaPunches();
+        $cookie = config()->string('session.cookie');
+        $id = $first->assertOk()->getCookie($cookie)?->getValue() ?? throw new LogicException;
+
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE, 'mark_type' => 'end'], $id)->assertOk()
+            ->assertCookie($cookie, $id);
+    });
+
+    it('opens it even when the mark is refused: the signature proved who it is', function (): void {
+        anaPunches(PUNCH_OUTSIDE)->assertUnprocessable();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    });
+
+    it('turns a session opened with a link into one by key', function (): void {
+        enteredAs($this->ana->id, EntryVia::RequestedLink);
+        expect(resolve(WorkerSignIn::class)->withKey())->toBeNull();
+
+        anaPunches()->assertOk();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    });
+
+    it('replaces the session of another person in the same browser', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        enteredAs($bob->id);
+
+        anaPunches()->assertOk();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    });
+
+    it('opens nothing for a signature that does not verify', function (): void {
+        punchWith(new SoftAuthenticator, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertNotFound()
+            ->assertCookieMissing(KnownPerson::COOKIE);
+
+        expect(session()->has('worker'))->toBeFalse();
+    });
+
+    it('greets with only the remembered name its name and next step, never the marks', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', ['name' => 'Ana López', 'next' => ['break_start', 'end']]));
+        expect(session()->has('worker'))->toBeFalse();
+    });
+
+    it('does not greet with the remembered name once its key is revoked', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+        resolve(RevokeCredential::class)->handle($this->device->id);
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
+    });
+
+    it('closes the session and forgets the name at «No soy», logging who left', function (): void {
+        anaPunches()->assertOk();
+        Log::spy();
+
+        $this->post(route('attendance.device.punch.forget', 'acme'))->assertRedirect()->assertCookieExpired(KnownPerson::COOKIE);
+
+        expect(session()->has('worker'))->toBeFalse();
+        Log::shouldHaveReceived('info')->with('worker_access.left', ['employee_id' => $this->ana->id]);
+    });
 });
 
 describe('on site', function (): void {
@@ -1197,11 +1292,11 @@ describe('the agreement', function (): void {
         $bobPhone = new SoftAuthenticator;
         punchDevice($bobPhone, $bob, accepted: false);
 
-        // Nobody known in this browser, or the memory of Marcar is over.
+        // Nobody known in this browser, or the memory of Marcar and the session the mark opened are over.
         beginAgreement($version, punchSession())->assertNotFound();
         $session = punchSession();
         punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session);
-        $this->travel(config()->integer('attendance.punch.remember_minutes'))->minutes();
+        $this->travel(config()->integer('worker_access.session.idle_minutes') + 1)->minutes();
         beginAgreement($version, $session)->assertNotFound();
         // A pending of another browser is not completed here.
         $other = punchSession();
