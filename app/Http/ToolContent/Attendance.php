@@ -21,7 +21,7 @@ final class Attendance
             'title' => 'Registro electrónico de jornada para 2027',
             'description' => 'Desde el 1 de enero de 2027 la LFT pide registrar de forma electrónica la jornada de cada persona. Tu gente marca desde su celular y tú tienes el reporte.',
             'name' => 'Registro de jornada',
-            'family' => 'Cumple la norma',
+            'family' => 'Personas y sueldos',
             'chip' => 'Desde el 1 de enero de 2027 · LFT, art. 132, fr. XXXIV',
             'h1' => 'El registro de jornada que pide la ley, desde el celular de tu gente',
             'lead' => 'Desde 2027 la ley pide registrar de forma electrónica el inicio y el fin de la jornada de cada persona. Tu gente marca desde su teléfono, sin reloj checador; tú tienes un registro que no se puede alterar y el reporte para la autoridad con un botón.',
