@@ -115,7 +115,8 @@ it('logs no position, credential, screen code, access link or kiosk token along 
     $this->travelTo(CarbonImmutable::parse('2026-11-09 18:00:00', 'UTC'));
     $week = WeekPeriod::ofDate(CarbonImmutable::parse('2026-11-02'), 'America/Mexico_City');
     $session = $this->get(route('attendance.device.week.show', 'acme'))->assertOk()->getCookie($cookie)?->getValue() ?? '';
-    privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'])->assertOk();
+    // Reading with her key opens her session with a new id: the phone follows it, as the browser does.
+    $session = privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'])->assertOk()->getCookie($cookie)?->getValue() ?? $session;
     // Her answer leaves its acta: begun for who read the week here, signed with her key.
     $begun = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => WeekDigest::of($ana->id, $week)])->assertOk()->json();
     $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $ana->id)])->assertOk();
