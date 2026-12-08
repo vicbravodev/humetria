@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
+import { Fragment } from 'react';
 import Notice from '@/components/humetria/notice';
 import WeekRibbon from '@/components/humetria/week-ribbon';
 import type { WeekView } from '@/lib/attendance/week';
@@ -27,7 +28,16 @@ export default function WeekPortalTotal({ week }: { week: WeekView }) {
                         {total}
                     </p>
                     <p className="text-base text-muted-foreground">
-                        {totalBreakdown(week)}
+                        {totalBreakdown(week)
+                            .split(' · ')
+                            .map((item, index) => (
+                                <Fragment key={item}>
+                                    {index > 0 && ' · '}
+                                    <span className="whitespace-nowrap">
+                                        {item}
+                                    </span>
+                                </Fragment>
+                            ))}
                     </p>
                 </div>
                 <WeekRibbon days={ribbonDays(week.days)} size="sm" />

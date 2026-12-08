@@ -137,3 +137,39 @@ function linkThePhone(AwaitableWebpage $page, string $employeeId): AwaitableWebp
 
     return $page;
 }
+
+/**
+ * A script that names the runs of text matching `$pattern` (a JavaScript regular expression, no flags) inside the elements
+ * of `$within` that the page broke across lines: «5 h 51 min extra» split after «min», «h.» alone on its line. Empty when
+ * each run sits on one line. The text is read across the element's nodes, so a run cut by a tag still counts as one.
+ */
+function brokenRuns(string $within, string $pattern): string
+{
+    return str_replace(
+        ['__WITHIN__', '__PATTERN__'],
+        [json_encode($within, JSON_THROW_ON_ERROR), json_encode($pattern, JSON_THROW_ON_ERROR)],
+        <<<'JS'
+            () => [...document.querySelectorAll(__WITHIN__)].flatMap((element) => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                const nodes = [];
+                let text = '';
+                while (walker.nextNode()) {
+                    nodes.push({ node: walker.currentNode, from: text.length });
+                    text += walker.currentNode.textContent;
+                }
+                const at = (index) => {
+                    const found = nodes.findLast(({ node, from }) => from <= index && index <= from + node.textContent.length);
+                    return [found.node, index - found.from];
+                };
+
+                return [...text.matchAll(new RegExp(__PATTERN__, 'g'))].filter((match) => {
+                    const range = document.createRange();
+                    range.setStart(...at(match.index));
+                    range.setEnd(...at(match.index + match[0].length));
+                    const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.bottom)));
+                    return lines.size > 1;
+                }).map((match) => match[0]);
+            }).join(' | ')
+            JS,
+    );
+}
