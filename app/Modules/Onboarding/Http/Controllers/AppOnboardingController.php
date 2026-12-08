@@ -65,7 +65,14 @@ final readonly class AppOnboardingController
     /** What the module refused, by field, in its words («usted»), for the app to show under each field. */
     private static function refused(ValidationException $refused): JsonResponse
     {
-        return self::json(['code' => 'onboarding_refused', 'fields' => array_map(fn (array $messages): string => $messages[0] ?? '', $refused->errors())], 422);
+        $messages = $refused->validator->errors();
+        $fields = [];
+
+        foreach ($messages->keys() as $field) {
+            $fields[$field] = $messages->first($field);
+        }
+
+        return self::json(['code' => 'onboarding_refused', 'fields' => $fields], 422);
     }
 
     /** @param  array<string, mixed>  $body */
