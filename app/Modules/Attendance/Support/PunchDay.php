@@ -41,7 +41,7 @@ final class PunchDay
             $from = ! $forgotten && $start !== null && $start->lessThan($from) ? $start->utc() : $from;
         }
 
-        return [EffectiveMarks::of($employeeId)->where('marked_at', '>=', $from)->orderBy('marked_at')->get(['type', 'marked_at', 'timezone', 'method', 'credential_id']), $next];
+        return [EffectiveMarks::of($employeeId)->where('marked_at', '>=', $from)->orderBy('marked_at')->get(['type', 'marked_at', 'timezone', 'method', 'credential_id', 'zone_id']), $next];
     }
 
     /**
