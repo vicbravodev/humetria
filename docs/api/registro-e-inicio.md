@@ -57,10 +57,14 @@ mala) es `signature_invalid`.
   "logo": { "url": "https://…/logo.png", "width": 120, "height": 32 },
   "logoDark": null,
   "colors": { "light": { "primary": "#0b7a6f", "onPrimary": "#ffffff", "soft": "#e7f2f1" },
-              "dark":  { "primary": "#3ccfbd", "onPrimary": "#0f1716", "soft": "#17312e" } } }
+              "dark":  { "primary": "#3ccfbd", "onPrimary": "#0f1716", "soft": "#17312e" },
+              "band":  { "color": "#0b7a6f", "onColor": "#ffffff" } } }
 ```
 `logo`, `logoDark` y `colors` son `null` cuando la empresa no los puso: la app se ve Humetría. Los colores ya vienen ajustados a
-4.5:1 por el servidor. `initials` las calcula el servidor; la app no las recalcula.
+4.5:1 por el servidor. `band` es el color tal como lo eligió la empresa, para una franja de color con texto encima (la banda
+de Hoy), y `onColor` el texto que mejor se lee sobre él (oscuro sobre un lima o un amarillo, blanco sobre un azul): un color
+claro no se oscurece ahí. `initials` las calcula el servidor (las dos primeras palabras que nombran a la empresa, sin «de»,
+«del», «la», «y»…: «Limonar del Pacífico» es LP); la app no las recalcula.
 
 **`person`**: `{ "firstName": "Mariana", "fullName": "Mariana Ríos" }`. El expediente solo tiene el nombre completo:
 `firstName` es su primera palabra que no sea un título (Ing., Lic., Dr., Dra., Mtro., Mtra., C.P.), como hoy en el portal
