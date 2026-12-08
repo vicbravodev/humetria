@@ -14,7 +14,7 @@ use App\Modules\WorkerAccess\Models\WorkerAccessLink;
 
 /**
  * What the WhatsApp job needs to send a portal invitation, read when it runs (the queue never carries it): the person's mobile,
- * the company's name, the link's short code when worker_invite_v3 is on, and the link's token for the button (`access/{token}`). Null when the link no longer opens or the person
+ * the company's name, the link's short code when worker_invite_v4 is on, and the link's token for the button (`access/{token}`). Null when the link no longer opens or the person
  * left the roster.
  */
 final readonly class WorkerInvitationLinks implements InvitationLinks
@@ -23,7 +23,7 @@ final readonly class WorkerInvitationLinks implements InvitationLinks
     private const string TEMPLATE = 'worker_invite_v2';
 
     /** The same invitation with the short code of the link, once Meta approves it and it is enabled. */
-    private const string TEMPLATE_WITH_CODE = 'worker_invite_v3';
+    private const string TEMPLATE_WITH_CODE = 'worker_invite_v4';
 
     public function __construct(private Roster $roster, private Companies $companies, private TemplateCatalog $templates) {}
 
