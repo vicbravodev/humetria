@@ -10,6 +10,7 @@ export type LastStep = { next: string[]; hadBreak: boolean; at: number };
 
 /** Older than this, what the phone knew is of another day: the hours after which an end is taken as forgotten (16). */
 const STALE_MS = 16 * 60 * 60 * 1000;
+const CLOCK_SLACK_MS = 5 * 60 * 1000;
 
 /** The buttons of Marcar without a connection: those shown, and the others folded under a title. */
 export type OfflineSteps = {
@@ -40,7 +41,13 @@ const UNKNOWN: OfflineSteps = {
  * known, the entry and the end with the meal's marks folded. Nothing is refused: every mark stays one tap away.
  */
 export function offlineSteps(last: LastStep | null, now: number): OfflineSteps {
-    if (last === null || now - last.at >= STALE_MS) {
+    // A datum from well after the phone's clock (a clock moved back) says nothing of now; a little after is the screen's
+    // clock, renewed each minute, behind a mark just saved.
+    if (
+        last === null ||
+        last.at - now > CLOCK_SLACK_MS ||
+        now - last.at >= STALE_MS
+    ) {
         return UNKNOWN;
     }
 
