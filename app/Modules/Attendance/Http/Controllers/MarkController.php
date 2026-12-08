@@ -128,8 +128,9 @@ final readonly class MarkController
                 $greeted !== null => ['links' => $frame->links()],
                 default => null,
             },
-            // A phone that knows nobody identifies first with the entrance with the key (spec 4), and then reloads Marcar.
-            'identify' => $greeted === null ? ['optionsUrl' => route('worker.enter.options', $tenant), 'enterUrl' => route('worker.enter', $tenant)] : null,
+            // A phone that knows nobody identifies first with the entrance with the key (spec 4), and then reloads Marcar. The person
+            // of a session is identified already, even one Marcar cannot greet (a hire not yet placed).
+            'identify' => $greeted === null && $session === null ? ['optionsUrl' => route('worker.enter.options', $tenant), 'enterUrl' => route('worker.enter', $tenant)] : null,
             'optionsUrl' => route('attendance.device.punch.options', $tenant),
             'punchUrl' => route('attendance.device.punch.store', $tenant),
             'forgetUrl' => route('attendance.device.punch.forget', $tenant),

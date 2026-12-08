@@ -1,3 +1,4 @@
+import PunchCannotMark from '@/components/attendance/punch-cannot-mark';
 import PunchIdentify from '@/components/attendance/punch-identify';
 import PunchOfflineNotes from '@/components/attendance/punch-offline-notes';
 import PunchReady from '@/components/attendance/punch-ready';
@@ -7,7 +8,7 @@ import type { PunchMode, PunchToday } from '@/lib/attendance/punch';
 
 /**
  * The screen before marking, and between marks, with what is said of the marks made without a connection: the queue, the ones
- * the server did not accept and the way to ask whether this phone is ready. A phone that knows nobody only identifies (spec 4).
+ * the server did not accept and the way to ask whether this phone is ready. A phone that knows nobody only identifies (spec 4); the person of the session it cannot greet is told they cannot mark yet.
  */
 export default function PunchScreenReady({
     company,
@@ -35,8 +36,10 @@ export default function PunchScreenReady({
     now: number;
     portal?: PunchPortal | undefined;
 }) {
-    if (punch.person === null && page.identify !== null) {
-        return (
+    if (punch.person === null) {
+        return page.identify === null ? (
+            <PunchCannotMark company={company} portal={portal} />
+        ) : (
             <PunchIdentify
                 company={company}
                 identify={page.identify}

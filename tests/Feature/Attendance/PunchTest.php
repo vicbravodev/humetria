@@ -627,6 +627,16 @@ describe('Marcar is the Inicio of the portal', function (): void {
             ->where('frame.pending', 1));
     });
 
+    it('offers no identifying to the person of the session Marcar cannot greet (a hire not yet placed): they are already identified', function (): void {
+        $hire = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'gender' => null, 'area_id' => null]);
+        enteredAs($hire->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person', null)
+            ->where('identify', null)
+            ->where('frame.links', punchBarLinks()));
+    });
+
     it('never gives the tools of the session to someone else greeted in this browser', function (): void {
         $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
         WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'week_start' => '2026-11-02']);
