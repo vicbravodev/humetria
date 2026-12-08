@@ -6,9 +6,9 @@ import type { DayStatus } from '@/lib/attendance/punch-view';
 
 const LOOKS = {
     ready: { icon: LogIn, tone: 'accent' },
-    working: { icon: Clock, tone: 'ok' },
+    working: { icon: Clock, tone: 'accent' },
     break: { icon: Coffee, tone: 'warning' },
-    done: { icon: Flag, tone: 'ok' },
+    done: { icon: Flag, tone: 'accent' },
     agreement: { icon: PenLine, tone: 'accent' },
 } as const satisfies Record<
     DayStatus['kind'] | 'agreement',
