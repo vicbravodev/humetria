@@ -225,6 +225,16 @@ export function absenceLabel(absence: WeekDay['absence']): string | null {
     return absence === 'leave' ? 'Permiso' : null;
 }
 
+/**
+ * Whether the steps to sign are shown: only while the week has no answer. A confirmed week still offers «No estoy de
+ * acuerdo», so the buttons alone do not say it.
+ */
+export function weekAwaitsAnswer(
+    view: Pick<WeekView, 'status'> | null,
+): boolean {
+    return view?.status === 'pending';
+}
+
 /** Why «Confirmar» is turned off: the block and the titles of the days it names. */
 export type ConfirmBlock = { reason: string; dates: string[] };
 

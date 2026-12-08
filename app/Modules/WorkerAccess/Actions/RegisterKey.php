@@ -11,12 +11,11 @@ use App\Modules\WorkerAccess\Exceptions\TooManyKeys;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Notifications\KeyRegistered;
 use App\Modules\WorkerAccess\Support\KeyAllowance;
+use App\Modules\WorkerAccess\Support\NotMeLink;
 use App\Modules\WorkerAccess\Support\PortalPeople;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\URL;
 use InvalidArgumentException;
 
 /**
@@ -68,7 +67,6 @@ final readonly class RegisterKey
             return;
         }
 
-        $notMe = rtrim(config()->string('app.url'), '/').URL::temporarySignedRoute('worker.not-me.show', CarbonImmutable::now()->addDays(30), ['tenant' => $company->slug, 'credential' => $credential->id], absolute: false);
-        Notification::route('mail', $person->email)->notify(new KeyRegistered($credential->label, $credential->registered_at, $person->name, $company, $notMe));
+        Notification::route('mail', $person->email)->notify(new KeyRegistered($credential->label, $credential->registered_at, $person->name, $company, NotMeLink::for($company, $credential->id)));
     }
 }

@@ -21,6 +21,6 @@ final readonly class PortalPeople
     {
         $entry = $this->newcomers->find($employeeId);
 
-        return $entry === null || $entry->name === null ? null : new PortalPerson($entry->id, $entry->name, $entry->email, $entry->active);
+        return $entry === null || $entry->name === null ? null : new PortalPerson($entry->id, $entry->name, $entry->email, $entry->active, $entry->workCenterId);
     }
 }

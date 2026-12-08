@@ -23,7 +23,7 @@ export type MarkPlace =
     | 'kiosk';
 
 /** What signed a mark: the person's passkey, the phone's key (plan B without a connection) or the badge and PIN at the tablet. */
-export type MarkKey = 'passkey' | 'device_key' | 'badge';
+export type MarkKey = 'passkey' | 'device_key' | 'app_key' | 'badge';
 
 /**
  * A mark as RH's page of a person shows it: «Mi semana»'s, with how it was taken; a mark RH made says none of the three.

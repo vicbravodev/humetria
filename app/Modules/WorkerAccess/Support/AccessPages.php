@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Gate;
  */
 final readonly class AccessPages
 {
+    private const int REVOKED_SHOWN = 5;
+
     private const int PER_PAGE = 25;
 
     /** with_key: a key in use; invited: no key in use and a link RH issued that still opens; not_invited: the rest. */
@@ -63,7 +65,8 @@ final readonly class AccessPages
                 'reachableByWhatsApp' => $person->email === null && $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v2')) !== [],
                 'status' => $states[$person->id] ?? 'not_invited',
                 'link' => isset($links[$person->id]) ? self::link($links[$person->id]) : null,
-                'keys' => $keys[$person->id] ?? [],
+                'keys' => $keys[$person->id]['keys'] ?? [],
+                'olderKeys' => $keys[$person->id]['older'] ?? 0,
             ]),
             'canManage' => Gate::allows('manage-worker-access'),
             'linkHours' => config()->integer('worker_access.links.issued_hours'),
@@ -128,17 +131,18 @@ final readonly class AccessPages
     }
 
     /**
-     * The keys of the people of a page, the active first and then the newest; local times. One query.
+     * The keys of the people of a page, local times, one query: those in use, then the last ones revoked, the latest first;
+     * `older` counts the revoked ones left out, so a person who loses their key often does not grow their row without end.
      *
      * @param  list<string>  $people
-     * @return array<string, list<array{id: string, label: string, synced: bool, registeredAt: string, lastUsedAt: string|null, revokedAt: string|null}>>
+     * @return array<string, array{keys: list<array{id: string, label: string, synced: bool, registeredAt: string, lastUsedAt: string|null, revokedAt: string|null, revokedReason: string|null}>, older: int}>
      */
     private function keysOf(array $people): array
     {
         $zone = config()->string('app.display_timezone');
         $local = fn (?CarbonImmutable $at): ?string => $at?->setTimezone($zone)->format('Y-m-d H:i');
 
-        return array_map(fn (array $keys): array => array_map(fn (CredentialSummary $key): array => [
+        $row = fn (CredentialSummary $key): array => [
             'id' => $key->id,
             'label' => $key->label,
             // A key that may be backed up lives in the person's passkey account, not provably on one device.
@@ -146,6 +150,18 @@ final readonly class AccessPages
             'registeredAt' => $key->registeredAt->setTimezone($zone)->format('Y-m-d H:i'),
             'lastUsedAt' => $local($key->lastUsedAt),
             'revokedAt' => $local($key->revokedAt),
-        ], $keys), $this->credentials->ofEmployees($people));
+            'revokedReason' => $key->revokedReason,
+        ];
+
+        return array_map(function (array $keys) use ($row): array {
+            $active = array_values(array_filter($keys, fn (CredentialSummary $key): bool => $key->revokedAt === null));
+            $revoked = array_values(array_filter($keys, fn (CredentialSummary $key): bool => $key->revokedAt !== null));
+            usort($revoked, fn (CredentialSummary $a, CredentialSummary $b): int => $b->revokedAt <=> $a->revokedAt);
+
+            return [
+                'keys' => array_map($row, [...$active, ...array_slice($revoked, 0, self::REVOKED_SHOWN)]),
+                'older' => max(0, count($revoked) - self::REVOKED_SHOWN),
+            ];
+        }, $this->credentials->ofEmployees($people));
     }
 }

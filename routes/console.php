@@ -251,6 +251,8 @@ Artisan::command('expenses:route-requests', function (RouteExpenseRequests $rout
     $this->info("Solicitudes movidas: {$done['moved']}, avisos al dueño: {$done['ownerAlerts']}, recordatorios: {$done['reminders']}, vencidas: {$done['overdue']}");
 })->purpose('Move each expense request whose manager cannot take it or let it run out to the next one up, tell the owner what accounting cannot take, remind of the proof due soon and mark the advances overdue');
 
+// Sessions of the app that ended more than a day ago.
+Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:40')->onOneServer()->withoutOverlapping();
 Schedule::command('campaigns:close-expired')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('campaigns:send-digests')->weeklyOn(1, '9:00')->timezone(config()->string('app.display_timezone'))->onOneServer();
 Schedule::command('campaigns:remind-next-evaluations')->dailyAt('08:15')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();

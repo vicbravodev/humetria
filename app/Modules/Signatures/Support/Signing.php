@@ -17,6 +17,7 @@ use App\Modules\Signatures\Enums\SignatureMethod;
 use App\Modules\Signatures\Exceptions\DocumentWithdrawn;
 use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use Closure;
@@ -32,10 +33,14 @@ use ParagonIE\ConstantTime\Base64UrlSafe;
  * A person (or an account) signs a document with their key: the acta's id is drawn when the signature begins, so the manifest
  * (with it as nonce) is fixed and its hash is the challenge the key signs. On completing, the key must be the signer's, and the
  * module, asked again with the same signer and answer, must give the same text and file; the acta and the module's
- * acknowledgement are written together or not at all. On the tablet the badge and its PIN stand for the key, with no challenge.
+ * acknowledgement are written together or not at all. From the app, the phone's key signs the hash (`sign:` in front). On the
+ * tablet the badge and its PIN stand for the key, with no challenge.
  */
 final readonly class Signing implements DocumentSignatures
 {
+    /** What the phone of the app signs an acta's hash as: `sign:` and its 32 bytes, so a signature to mark or enter is no acta's. */
+    public const string APP_PURPOSE = 'sign';
+
     public function __construct(
         private CurrentTenant $tenant,
         private Newcomers $people,
@@ -43,6 +48,7 @@ final readonly class Signing implements DocumentSignatures
         private AccountKeys $accountKeys,
         private WorkerBadges $badges,
         private PendingStore $pending,
+        private WorkerApp $app,
     ) {}
 
     public function beginWithWorkerKey(SignableDocument $document, string $employeeId, ?Stroke $stroke): PendingSignature
@@ -52,6 +58,33 @@ final readonly class Signing implements DocumentSignatures
         $id = $this->pending->put($pending);
 
         return new PendingSignature($id, $this->keys->boundOptions(self::context($id), $this->challenge($pending)));
+    }
+
+    public function beginWithAppPhone(SignableDocument $document, string $employeeId, ?Stroke $stroke): PendingSignature
+    {
+        self::ensureStroke($document, $stroke);
+        $pending = new PendingSigning($document, Signer::person($employeeId), $this->personName($employeeId), $stroke, Str::uuid()->toString());
+
+        return new PendingSignature($this->pending->put($pending), ['challenge' => Base64UrlSafe::encodeUnpadded($this->challenge($pending))]);
+    }
+
+    public function completeWithAppPhone(string $pendingId, string $signature, Closure $apply): SignatureResult
+    {
+        $pending = $this->pending->take($pendingId);
+        $proof = $pending === null ? null : $this->app->proof(self::APP_PURPOSE, $this->challenge($pending), $signature);
+
+        // Only the phone of the person who began signs: a pending of someone else is no one's to complete.
+        if ($pending === null || $proof === null || $proof->employeeId !== $pending->signer->employeeId) {
+            return new SignatureResult('unverified', null);
+        }
+
+        // The copy of the key and the signature it made: the acta verifies with them alone (StoredAssertion).
+        return $this->conclude($pending, SignatureMethod::AppKey, [
+            'key_credential_id' => $proof->credentialId,
+            'key_public_key' => $proof->publicKey,
+            'key_user_handle' => $proof->employeeId,
+            'assertion' => ['signature' => $signature],
+        ], $apply);
     }
 
     public function beginWithAccountKey(SignableDocument $document, int $userId, ?Stroke $stroke): ?PendingSignature

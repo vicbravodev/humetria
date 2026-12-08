@@ -41,6 +41,6 @@ final readonly class SurveysWorkerSection implements WorkerSection
             return null;
         }
 
-        return new WorkerSectionLink('custom_surveys', 'Encuestas pendientes', 'Contéstelas antes de que cierren', route('surveys.respond.show', $first->surveyToken()), $open->count());
+        return new WorkerSectionLink('custom_surveys', 'Encuestas pendientes', 'Contéstelas antes de que cierren', route('surveys.respond.show', $first->surveyToken()), $open->count(), external: true);
     }
 }

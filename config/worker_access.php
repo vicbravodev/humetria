@@ -49,6 +49,20 @@ return [
     'max_keys' => (int) env('WORKER_ACCESS_MAX_KEYS', 1),
 
     /*
+    | The native app: the lowest version the server still answers (426 below it), and how many invitation codes the whole
+    | platform tries in a minute, whatever the address (a code is short: its limit is what keeps it from being guessed).
+    */
+    'app' => [
+        'min_version' => (string) env('WORKER_APP_MIN_VERSION', '1.0.0'),
+        'code_tries_per_minute' => (int) env('WORKER_APP_CODE_TRIES_PER_MINUTE', 300),
+        // Which app opens the invitation's links when it is installed (/.well-known): iOS by its app ids (TEAMID.bundle),
+        // Android by its package and the SHA-256 of the certificates that sign it (EAS, Play). Empty: the links open the web.
+        'ios_app_ids' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('WORKER_APP_IOS_APP_IDS', ''))))),
+        'android_package' => (string) env('WORKER_APP_ANDROID_PACKAGE', 'mx.humetria.app'),
+        'android_cert_sha256' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('WORKER_APP_ANDROID_CERT_SHA256', ''))))),
+    ],
+
+    /*
     | Switches the installed app's service worker off in every phone (/me/{slug}/sw.js then answers a worker that deletes its
     | caches and unregisters, and the pages stop registering it). It never switches off the delivery of offline marks.
     */

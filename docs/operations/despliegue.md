@@ -46,6 +46,10 @@ los del commit que producción sirve en ese momento.
 - **Nunca** fijes `HUMETRIA_TAG` en el *Environment* de producción: con una etiqueta fija las promociones no entran, la revisión
   falla y cada noche termina en un regreso.
 
+- **Obligar a actualizar la app de la persona:** `WORKER_APP_MIN_VERSION` (por omisión `1.0.0`) en el *Environment*. Por debajo
+  de esa versión toda la API (`/api/worker/v1`) responde 426 `upgrade_required`. Súbela solo cuando la versión nueva ya esté
+  en las dos tiendas: quien no pueda actualizar se queda sin entrar en la app.
+
 ## 3. Migraciones
 
 El regreso cambia las imágenes, **no deshace el esquema**. Por eso:

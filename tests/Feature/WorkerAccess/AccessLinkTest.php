@@ -58,6 +58,24 @@ it('tells the page whether the link is the one RH issued, the first use, or one 
         ->assertInertia(fn (Assert $page) => $page->where('opens', true)->where('firstUse', $first)->etc());
 })->with([['issued', true], ['requested', false]]);
 
+it('shows the short code of the link RH issued, for whoever opens the invitation without the app (WhatsApp does not carry it)', function (): void {
+    $issued = linkOf($this->ana, 'issued-token');
+    $issued->forceFill(['code_hash' => WorkerAccessLink::hashCode(WorkerAccessLink::codeFor($issued->id))])->save();
+    $code = $issued->code();
+
+    expect($code)->not->toBeNull();
+    $this->get(route('worker.link.show', ['acme', 'issued-token']))
+        ->assertInertia(fn (Assert $page) => $page->where('opens', true)->where('appCode', $code)->etc());
+});
+
+it('shows no code for a link the person asked for, one issued before the codes, or one that does not work', function (string $token): void {
+    linkOf(EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]), 'requested-token', fn ($factory) => $factory->requested());
+    linkOf($this->ana, 'old-token');
+
+    $this->get(route('worker.link.show', ['acme', $token]))
+        ->assertInertia(fn (Assert $page) => $page->where('appCode', null)->etc());
+})->with(['requested-token', 'old-token', 'unknown']);
+
 it('never says it is a first use for a link that does not work', function (): void {
     $this->get(route('worker.link.show', ['acme', 'unknown']))
         ->assertInertia(fn (Assert $page) => $page->where('opens', false)->where('firstUse', false)->etc());

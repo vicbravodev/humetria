@@ -297,7 +297,7 @@ final readonly class ReportPages
             'tripleMinutes' => $row->tripleMinutes,
             'restDayMinutes' => $row->restDayMinutes,
             'evidence' => $row->evidence,
-            'corrections' => $row->corrections,
+            'corrections' => $row->changes,
             'confirmation' => $row->confirmation,
             'flags' => $row->flags,
             'lateMinutes' => $row->lateMinutes,

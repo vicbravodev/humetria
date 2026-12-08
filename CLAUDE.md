@@ -96,7 +96,9 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   el enlace personal (`/s/r/{token}`) toma una sola respuesta y el abierto con su QR (`/s/{token}`) sirve a todos mientras la
   aplicación esté abierta; su tableta (`/s/k/{slug}/…`) entra con la cookie cifrada que dejó el panel, buena para una sola
   aplicación, con throttle por dirección; `complaints-public.php`, el canal de denuncias;
-  `recruitment-public.php`, la página de empleos de cada empresa, la postulación y el seguimiento del candidato;
+  `worker-api.php`, la API de la app de la persona (`/api/worker/v1`), sin cuenta, cookies ni CSRF: la invitación va en el
+  cuerpo, se entra firmando con la llave del teléfono y la sesión es un `Bearer` (`RequireAppSession`, nunca el usuario de la
+  petición); `recruitment-public.php`, la página de empleos de cada empresa, la postulación y el seguimiento del candidato;
   `shared-report.php` y `compensation-shared.php`, reportes por enlace temporal; `sso.php`, el inicio de sesión con el proveedor de la empresa (callback con `state`, `nonce` y PKCE); `workers.php`, la página de trabajadores;
   `attendance-device.php`, los checadores: la pantalla del QR de un centro (`/a/{slug}`, con su cookie) y Marcar y Mi semana de la
   persona (`/me/{slug}/…`), firmados por acción; los boletos y la entrega de marcas sin conexión van sin sesión, cookies ni
@@ -149,7 +151,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
 - `Telework`: NOM-037: teletrabajadores, lista de verificación, documentos, comité, su sección del portal.
 - `Tenancy`: empresas, centros de trabajo, miembros y roles, módulos y límites por empresa (`CompanyModules`).
 - `WorkerAccess`: identidad de la persona trabajadora sin cuenta: llaves, enlaces de un solo uso, sesión y prueba reciente;
-  el inicio de su portal en `/me/{slug}` (ver su README).
+  el inicio de su portal en `/me/{slug}` y la API de su app: registro del teléfono, entrada e inicio (ver su README).
 
 Cada módulo manda sus correos con su carpeta `Notifications/`; el módulo `Notifications` solo manda avisos push, nunca correo ni WhatsApp.
 No hay SMS. WhatsApp sale solo por `Messaging`.

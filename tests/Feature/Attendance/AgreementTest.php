@@ -68,7 +68,7 @@ it('tells the way to mark at the center\'s tablet with a badge and a PIN, what i
         ->toContain('Cada semana usted revisa su registro y lo confirma u objeta. Quien registra en la tableta confirma u objeta ahí su semana.');
 });
 
-it('tells that the reason to return to work after the end of the day is kept and HR sees it, as a new version that whoever accepted the previous one signs again (criterio 5.2, v0.17)', function (): void {
+it('tells that the reason to return to work after the end of the day is kept and HR sees it, as a new version that whoever accepted the previous one signs again (criterio 5.2, v0.18)', function (): void {
     $sentence = 'Si después de marcar su salida regresa a trabajar el mismo día, se guarda el motivo que usted escriba; lo ve Recursos Humanos.';
     $ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
     $previous = AttendanceAgreement::query()->create([

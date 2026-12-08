@@ -204,6 +204,9 @@ describe('a mark in words', () => {
             place: 'Fuera de la zona',
             key: 'La llave del teléfono (plan B)',
         });
+        expect(markEvidence(mark({ key: 'app_key' })).key).toBe(
+            'La llave de la app en su teléfono',
+        );
         expect(
             markEvidence(mark({ qr: null, location: null, key: null })),
         ).toEqual({ qr: '—', place: '—', key: '—' });

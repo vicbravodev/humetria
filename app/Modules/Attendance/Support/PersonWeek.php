@@ -56,6 +56,26 @@ final class PersonWeek
     }
 
     /**
+     * The week as the app reads it (contract docs/api/jornada.md §1): what «Mi semana» shows, with whether it may be confirmed or
+     * disputed now and the Mondays of the weeks around it instead of the portal's addresses.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forApp(string $employeeId, string $name, WeekPeriod $week): array
+    {
+        $view = self::view($employeeId, $name, $week, overtimeAsked: OvertimeRules::requiring([$employeeId]) !== []);
+
+        return [
+            // The person reads their own words: whether they disputed is said by them.
+            ...array_diff_key($view, ['disputed' => true]),
+            'mayConfirm' => $view['status'] === 'pending' && $view['blocked'] === null,
+            'mayDispute' => in_array($view['status'], ['pending', 'confirmed'], true),
+            'previous' => $week->start()->subWeek()->toDateString(),
+            'next' => $week->isOver() ? $week->start()->addWeek()->toDateString() : null,
+        ];
+    }
+
+    /**
      * The same week with no address of the person's device: what RH's panel reads of it. `$extra` adds to each mark what
      * the caller reads of all the week's marks at once (by mark id).
      *
