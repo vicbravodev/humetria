@@ -125,7 +125,7 @@ it('asks for a recent proof', function (): void {
 });
 
 it('is not there once the file is complete', function (): void {
-    $this->file->update(['status' => 'complete']);
+    $this->file->update(['status' => 'complete', 'completed_at' => now()]);
 
     appOnboarding('GET')->assertNotFound();
 });
