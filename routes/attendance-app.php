@@ -11,6 +11,7 @@ use App\Http\Middleware\AssignRequestId;
 use App\Modules\Attendance\Http\Controllers\AppAgreementController;
 use App\Modules\Attendance\Http\Controllers\AppCorrectionController;
 use App\Modules\Attendance\Http\Controllers\AppMarkController;
+use App\Modules\Attendance\Http\Controllers\AppSignedController;
 use App\Modules\Attendance\Http\Controllers\AppWeekController;
 use App\Modules\Attendance\Http\Controllers\OfflineController;
 use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
@@ -31,6 +32,9 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}')->name('attendance.app.')
         Route::post('week/{start}/answer', [AppWeekController::class, 'answer'])->where('start', '\d{4}-\d{2}-\d{2}')->name('week.answer');
         Route::post('corrections/challenge', [AppCorrectionController::class, 'challenge'])->name('corrections.challenge');
         Route::post('corrections', [AppCorrectionController::class, 'store'])->name('corrections.store');
+        // «Mis firmas» (docs/api/firmas.md §4): the marks the person signed and the corrections they asked for.
+        Route::get('marks/signed', [AppSignedController::class, 'marks'])->name('marks.signed');
+        Route::get('corrections', [AppSignedController::class, 'corrections'])->name('corrections.index');
     });
 
 // The delivery of the marks the app made without a connection (contract docs/api/jornada.md §4): with no session, since it may
