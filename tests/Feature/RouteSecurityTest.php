@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\WorkerAccess\Http\Middleware\RequireAppSession;
 use App\Modules\WorkerAccess\Http\Middleware\RequireWorkerSession;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Routing\Route as LaravelRoute;
@@ -39,6 +40,8 @@ function publicRouteNames(): array
         'passkey.login', // guest: passkey sign-in submit
         'passkey.login-options', // guest: passkey sign-in challenge
         'well-known.passkeys', // spec-mandated discovery document for password managers
+        'worker.app-links.apple', // guest: iOS reads at the site's root which app opens the invitation's links (universal links); only app ids and two path patterns, no data of anyone; 404 while not configured
+        'worker.app-links.android', // guest: Android reads at the site's root which app, by its package and certificate, opens the site's links (App Links); no data of anyone; 404 while not configured
         'reply-to.show', // guest: quien lee la dirección de respuesta que pidió una empresa puede no tener cuenta; la firma (7 días, ligada a esa dirección) es la credencial; abrirlo no confirma nada; throttled
         'reply-to.confirm', // guest: confirma esa dirección con un clic; la misma firma, que muere si la dirección cambia; throttled
         'invitations.show', // guest: invitation link from the email; the token is the credential
@@ -88,6 +91,7 @@ function publicRouteNames(): array
         'attendance.device.week.dispute', // guest: igual que confirmar, con el motivo dentro del texto que el acta congela; sin firma empieza el acta solo para quien leyó su semana aquí; con la firma la completa solo con la llave de esa persona y en el navegador que la empezó (si no, 404); throttled por IP y por llave
         'attendance.device.tickets', // guest: sin sesión, cookies ni CSRF (tras un apagón puede no haberlas): cambia un boleto vigente de la persona, de cualquier edad dentro del horizonte, por un lote nuevo y el contexto; un boleto no sirve sin la firma de una marca y uno más nuevo solo estrecha la cota inferior; la empresa del slug (404 sin el módulo); otro sitio, 403 (RejectCrossSiteRequests); throttled por IP
         'attendance.device.punch.offline', // guest: sin sesión, cookies ni CSRF (tras un apagón puede no haberlas): cada marca del lote (≤ 20) la autoriza su firma, con llave de acceso o con la llave del dispositivo y su pase, más un boleto HMAC de un solo uso que nombra empresa y persona; la persona sale de la firma, la empresa del slug (404 sin el módulo); otro sitio, 403 (RejectCrossSiteRequests); responde por marca; throttled por IP
+        'attendance.app.punch.offline', // guest: la entrega de las marcas que la app hizo sin conexión, sin sesión, cookies ni CSRF (puede ir en segundo plano, cuando la llave no abre sesión): cada marca del lote (≤ 20) la autoriza la firma de la llave del teléfono de la app (`offline:` y la huella de la marca) más un boleto HMAC de un solo uso que nombra empresa y persona; la persona sale de la firma, la empresa del slug (404 sin el módulo); responde por marca; throttled por IP
         'attendance.device.correction.options', // guest: da las opciones WebAuthn para firmar una solicitud de corrección, sin persona ni llaves listadas; el desafío queda ligado a la sesión del navegador y solo sirve para corregir (no para marcar ni para la semana), es de un solo uso y vence en 60 s; throttled por IP
         'attendance.device.correction.store', // guest: la persona pide a RH corregir una marca suya o una que olvidó, con motivo y una firma propia de esta acción (un solo uso); la persona sale solo de la firma; una firma inválida, un dispositivo revocado, una persona dada de baja, otra empresa o una marca que no es suya dan el mismo 404; nunca ubicación; throttled por IP y por llave
         'worker.home', // guest: la entrada de la persona trabajadora a su empresa (sin cuenta ni credencial en la dirección); sin sesión muestra la pantalla de entrada sin el nombre de nadie; con sesión (validada en cada petición), su inicio, que redirige a Marcar donde la empresa lleva el registro de jornada; con el nombre recordado y sin sesión, la misma entrada; una empresa desconocida o bloqueada da el mismo 404; throttled por IP
@@ -142,6 +146,10 @@ function publicRouteNames(): array
         'surveys.kiosk.show', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; no-store y sin referrer
         'surveys.kiosk.submit', // guest: tableta: la credencial es la cookie cifrada del equipo, vale para una aplicación abierta y la valida cada petición; bajo el candado de la aplicación
         'surveys.open.submit', // guest: enlace abierto: sirve muchas veces por diseño, solo con la aplicación abierta, con throttle por enlace y por dirección; bajo el candado de la aplicación
+        'worker.api.invitations.preview', // guest: la app sin sesión muestra la empresa de una invitación; el token del cuerpo es la credencial, no se gasta ni nombra a la persona; sin sesión, cookies ni CSRF; throttle por dirección y por invitación
+        'worker.api.registrations.store', // guest: la app registra el teléfono con la invitación; el token del cuerpo es la credencial de un solo uso, con la firma de la llave sobre un reto; sin sesión, cookies ni CSRF; throttle por dirección y por invitación
+        'worker.api.sessions.challenge', // guest: la app pide el reto para entrar; la respuesta es igual exista o no la llave; sin sesión, cookies ni CSRF; throttle por dirección y por llave
+        'worker.api.sessions.store', // guest: la app entra firmando el reto con la llave de su teléfono (la credencial); sin sesión, cookies ni CSRF; throttle por dirección y por llave
         'operations.status', // guest: el monitor externo (Cloudflare) sin cuenta; solo dice si las colas procesan y el scheduler late, sin nombres, conteos, empresas ni personas; throttle por dirección y no-store
     ];
 }
@@ -168,13 +176,13 @@ function appRoutes(): array
  * Resolved the way the router runs them: groups expanded (and aliases, once the HTTP kernel registered them), so `auth` inside a middleware group
  * (Horizon wraps its routes in a `horizon` group built from config/horizon.php) counts too. A page of the person who works
  * (`me/{slug}/...`) takes their session instead (RequireWorkerSession: without it, to enter; it never makes the person the
- * user of the request).
+ * user of the request). The app's API takes the session of its phone the same way (RequireAppSession: without it, 401).
  */
 function requiresAuthentication(LaravelRoute $route): bool
 {
     return collect(Route::gatherRouteMiddleware($route))
         ->contains(fn (mixed $middleware): bool => is_string($middleware)
-            && (in_array($middleware, ['auth', Authenticate::class, RequireWorkerSession::class], true) || Str::startsWith($middleware, ['auth:', Authenticate::class.':'])));
+            && (in_array($middleware, ['auth', Authenticate::class, RequireWorkerSession::class, RequireAppSession::class], true) || Str::startsWith($middleware, ['auth:', Authenticate::class.':'])));
 }
 
 test('every route has a name', function () {
@@ -215,7 +223,7 @@ test('the sessionless routes take no session, cookies nor forgery check', functi
         ->and($middleware)->not->toContain(Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class)
         ->and($middleware)->not->toContain(Illuminate\View\Middleware\ShareErrorsFromSession::class)
         ->and($middleware)->not->toContain(Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
-})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.status.pool.leave', 'careers.status.whatsapp', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link']);
+})->with(['worker.app.manifest', 'worker.app.sw', 'worker.app.offline', 'careers.index', 'careers.show', 'careers.apply', 'careers.status.enter', 'careers.status.open', 'careers.status.show', 'careers.status.withdraw', 'careers.status.data', 'careers.status.ai', 'careers.status.pool', 'careers.status.pool.leave', 'careers.status.whatsapp', 'careers.data.enter', 'careers.data.download', 'careers.status.offers.accept', 'careers.status.offers.decline', 'careers.status.link', 'worker.api.invitations.preview', 'worker.api.registrations.store', 'worker.api.sessions.challenge', 'worker.api.sessions.store', 'worker.api.home', 'worker.api.session.destroy', 'worker.api.device.destroy', 'attendance.app.punch.show', 'attendance.app.punch.challenge', 'attendance.app.punch.store', 'attendance.app.agreement.challenge', 'attendance.app.agreement.accept', 'attendance.app.week.show', 'attendance.app.week.challenge', 'attendance.app.week.answer', 'attendance.app.corrections.challenge', 'attendance.app.corrections.store', 'attendance.app.punch.tickets', 'attendance.app.punch.offline', 'leave.app.show', 'leave.app.preview', 'leave.app.requests.store', 'leave.app.requests.cancel', 'onboarding.app.show', 'onboarding.app.documents.store', 'onboarding.app.data.update', 'signatures.app.show', 'signatures.app.challenge', 'signatures.app.store']);
 
 test('the person\'s pages that take their session also enter the company of their address first', function () {
     $pages = collect(appRoutes())->filter(fn (LaravelRoute $route): bool => in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true));
@@ -319,7 +327,7 @@ const CREDENTIAL_PARAMETER = '/token|code|secret|key|credential|signature|hash|l
 function addressesWithCredentials(): array
 {
     return collect(appRoutes())
-        ->filter(fn (LaravelRoute $route): bool => in_array($route->getName(), publicRouteNames(), true) || in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true))
+        ->filter(fn (LaravelRoute $route): bool => in_array($route->getName(), publicRouteNames(), true) || in_array(RequireWorkerSession::class, Route::gatherRouteMiddleware($route), true) || in_array(RequireAppSession::class, Route::gatherRouteMiddleware($route), true))
         ->filter(fn (LaravelRoute $route): bool => collect($route->parameterNames())->contains(fn (string $name): bool => $name !== 'tenant'
             && (preg_match(CREDENTIAL_PARAMETER, $name) === 1 || ! in_array($route->wheres[$name] ?? null, ['[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}', '\d{4}-\d{2}-\d{2}'], true))))
         ->map(fn (LaravelRoute $route): string => (string) $route->getName())

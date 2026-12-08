@@ -27,6 +27,24 @@ interface DocumentSignatures
     public function beginWithWorkerKey(SignableDocument $document, string $employeeId, ?Stroke $stroke): PendingSignature;
 
     /**
+     * As `beginWithWorkerKey`, for the person signing with the phone of their app: the options carry only `challenge`, the
+     * manifest's hash in base64url, which the phone signs as `sign:` and its 32 bytes (`completeWithAppPhone`).
+     *
+     * @throws InvalidArgumentException for a stroke on a document signed without one, or a person outside the company
+     */
+    public function beginWithAppPhone(SignableDocument $document, string $employeeId, ?Stroke $stroke): PendingSignature;
+
+    /**
+     * As `complete`, with the signature of the phone of the app's session in this request (r‖s in base64url): it must be the
+     * phone of the person who began; otherwise, or for a pending that is gone, it is `unverified` and nothing is written.
+     *
+     * @param  Closure(string, SignableDocument): bool  $apply  given the acta's id and the document signed
+     *
+     * @throws LogicException when two modules hand out the document's kind (a wiring error)
+     */
+    public function completeWithAppPhone(string $pendingId, string $signature, Closure $apply): SignatureResult;
+
+    /**
      * As `beginWithWorkerKey`, for an account signing with one of its passkeys (laravel/passkeys); null when the account has
      * none (or does not exist): a password is not a signature.
      *

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Data\CorrectionNote;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
@@ -88,7 +89,7 @@ final readonly class CorrectionHistory
      * What the corrections among a day's marks changed, each step of a chain in order, with the instant to sort by.
      *
      * @param  list<AttendanceMark>  $marks
-     * @return list<array{int, string}>
+     * @return list<array{int, CorrectionNote}>
      */
     public function notesFor(array $marks): array
     {
@@ -105,9 +106,9 @@ final readonly class CorrectionHistory
     }
 
     /**
-     * A person's voided marks: the id of the voiding correction, when the original was, what it was, its center and the line that says so.
+     * A person's voided marks: the id of the voiding correction, when the original was, what it was, its center and the note that says so.
      *
-     * @return list<array{id: string, at: CarbonImmutable, type: string, center: string, timezone: string, text: string}>
+     * @return list<array{id: string, at: CarbonImmutable, type: string, center: string, timezone: string, note: CorrectionNote}>
      */
     public function voidsOf(string $employeeId): array
     {
@@ -121,7 +122,7 @@ final readonly class CorrectionHistory
                     'type' => $type,
                     'center' => $correction['originalCenter'] ?? '',
                     'timezone' => $correction['timezone'],
-                    'text' => 'marca anulada ('.(self::TYPES[$type] ?? $type).' '.self::local($correction['originalAt'], $correction['timezone']).', '.self::author($correction['requested']).'): '.$correction['reason'],
+                    'note' => self::mark('anulada', (self::TYPES[$type] ?? $type).' '.self::local($correction['originalAt'], $correction['timezone']), $correction['requested'], $correction['reason']),
                 ];
             }
         }
@@ -138,7 +139,7 @@ final readonly class CorrectionHistory
     /**
      * The steps that led to an effective correction, first to last.
      *
-     * @return list<string>
+     * @return list<CorrectionNote>
      */
     private function chain(string $id): array
     {
@@ -147,20 +148,36 @@ final readonly class CorrectionHistory
 
         while (($correction = $this->corrections[$id] ?? null) !== null && ! isset($seen[$id])) {
             $seen[$id] = true;
-            $author = self::author($correction['requested']);
             $at = $correction['at'] === null ? '' : self::local($correction['at'], $correction['timezone']);
 
             if ($correction['corrects'] === null || $correction['originalAt'] === null) {
-                array_unshift($steps, 'marca agregada ('.(self::TYPES[$correction['type']] ?? $correction['type'])." {$at}, {$author}): {$correction['reason']}");
+                array_unshift($steps, self::mark('agregada', (self::TYPES[$correction['type']] ?? $correction['type'])." {$at}", $correction['requested'], $correction['reason']));
 
                 break;
             }
 
-            array_unshift($steps, 'hora corregida de '.self::local($correction['originalAt'], $correction['timezone'])." a {$at} ({$author}): {$correction['reason']}");
+            $change = 'hora corregida de '.self::local($correction['originalAt'], $correction['timezone'])." a {$at}";
+            array_unshift($steps, new CorrectionNote(
+                "{$change} (".self::author($correction['requested'])."): {$correction['reason']}",
+                ucfirst($change),
+                $correction['requested'],
+                $correction['reason'],
+            ));
             $id = $correction['corrects'];
         }
 
         return $steps;
+    }
+
+    /** A mark added or voided, as «marca agregada (fin 17:00, por RH): <motivo>». */
+    private static function mark(string $done, string $which, bool $requested, string $reason): CorrectionNote
+    {
+        return new CorrectionNote(
+            "marca {$done} ({$which}, ".self::author($requested)."): {$reason}",
+            "Marca {$done}: {$which}",
+            $requested,
+            $reason,
+        );
     }
 
     private static function author(bool $requested): string

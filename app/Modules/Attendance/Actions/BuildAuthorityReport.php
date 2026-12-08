@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Actions;
 
 use App\Modules\Attendance\Data\AuthorityRow;
+use App\Modules\Attendance\Data\CorrectionNote;
 use App\Modules\Attendance\Data\DayHours;
 use App\Modules\Attendance\Data\WeekSummary;
 use App\Modules\Attendance\Enums\EvidenceLevel;
@@ -130,6 +131,7 @@ final readonly class BuildAuthorityReport
     private const array SIGNED_WITH = [
         SignerType::Passkey->value => 'firmó con su llave de acceso', // @pest-mutate-ignore: RemoveArrayItem
         SignerType::DeviceKey->value => 'con la llave del dispositivo', // @pest-mutate-ignore: RemoveArrayItem
+        SignerType::AppKey->value => 'con la llave de la app en su teléfono', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** At most the people of attendance.report.chunk_size per chunk, and at most this many person-weeks of marks held at once: a long period takes fewer people per chunk. */
@@ -321,7 +323,7 @@ final readonly class BuildAuthorityReport
                     $center = $marks === [] ? ($dayVoids[0]['center'] ?? (isset($away[$id][$date]) ? $person->workCenterId : null)) : $marks[0]->work_center_id;
 
                     if ($date >= $period[0] && $date <= $period[1] && $center === $workCenterId) {
-                        $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['text']], $dayVoids)];
+                        $notes = [...$history->notesFor($marks), ...array_map(fn (array $void): array => [$void['at']->getTimestamp(), $void['note']], $dayVoids)];
                         usort($notes, fn (array $a, array $b): int => $a[0] <=> $b[0]);
                         if (isset($toDecide[$date])) {
                             $decidable[$id][$date] = $toDecide[$date];
@@ -419,8 +421,8 @@ final readonly class BuildAuthorityReport
      * voided stays one day.
      *
      * @param  array<string, list<AttendanceMark>>  $days
-     * @param  list<array{id: string, at: CarbonImmutable, type: string, center: string, timezone: string, text: string}>  $voids
-     * @return array{array<string, list<AttendanceMark>>, array<string, list<array{id: string, at: CarbonImmutable, type: string, center: string, timezone: string, text: string}>>}
+     * @param  list<array{id: string, at: CarbonImmutable, type: string, center: string, timezone: string, note: CorrectionNote}>  $voids
+     * @return array{array<string, list<AttendanceMark>>, array<string, list<array{id: string, at: CarbonImmutable, type: string, center: string, timezone: string, note: CorrectionNote}>>}
      */
     private static function withVoids(array $days, array $voids): array
     {
@@ -478,7 +480,7 @@ final readonly class BuildAuthorityReport
     /**
      * @param  list<AttendanceMark>  $marks  the day's effective marks, in order of time; none when all were voided
      * @param  array{int, int}  $overtime  the day's overtime minutes and how many of them are paid double
-     * @param  list<string>  $corrections  what was corrected or voided in the day, in order
+     * @param  list<CorrectionNote>  $corrections  what was corrected or voided in the day, in order
      * @param  'vacation'|'leave'|null  $absence
      * @param  list<string>  $voidIds  the corrections that voided a mark of the day
      * @param  array<string, array{signer: string, decision: string|null, review: array{at: int, time: string, decision: string, reviewer: string, reviewedAt: string}|null}>  $offline  by mark id: see offlineMarks()
@@ -518,7 +520,7 @@ final readonly class BuildAuthorityReport
             tripleMinutes: $minutes - $double,
             restDayMinutes: $day->restDay ? $day->workedMinutes : 0,
             evidence: $awayOnly ? '' : self::evidence($marks, $corrections !== []),
-            corrections: $corrections,
+            corrections: array_map(fn (CorrectionNote $note): string => $note->text, $corrections),
             confirmation: match ($answer?->status) {
                 WeekStatus::Confirmed => 'confirmado',
                 WeekStatus::Disputed => 'objetada',
@@ -544,6 +546,7 @@ final readonly class BuildAuthorityReport
             marks: array_map(fn (AttendanceMark $mark): array => ['id' => $mark->id, 'type' => $mark->type->value, 'date' => $local($mark)->toDateString(), 'time' => $local($mark)->format('H:i')], $marks),
             reviews: self::reviews([...array_map(fn (AttendanceMark $mark): string => $mark->id, $marks), ...$voidIds], $offline),
             overtimeApproval: $overtimeApproval,
+            changes: array_map(fn (CorrectionNote $note): array => ['change' => $note->change, 'requested' => $note->requested, 'reason' => $note->reason], $corrections),
         );
     }
 

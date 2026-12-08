@@ -108,6 +108,16 @@ it('welcomes a person with the link RH issued by the three steps that follow, na
     'dark mobile' => [true, true],
 ]);
 
+it('gives the code of the link RH issued for the app, below its steps', function (): void {
+    $link = WorkerAccessLink::factory()->withToken('code-token')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+    $link->forceFill(['code_hash' => WorkerAccessLink::hashCode(WorkerAccessLink::codeFor($link->id))])->save();
+
+    accessible(visitPage('worker-access/link', '/me/acme/link/code-token', mobile: true)
+        ->assertSee('¿Usa la app de Humetría?')
+        ->assertSee((string) $link->code())
+        ->assertScript(spilledOut(), ''), 1);
+});
+
 it('shows the start with the session open and its bar, and «Salir» in Cuenta leaves no name behind', function (bool $dark, bool $mobile): void {
     anaLink('home-token', requested: true);
 

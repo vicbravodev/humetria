@@ -14,7 +14,7 @@ use Database\Factories\Organization\EmployeeFactory;
 mutates(ReturnToWork::class);
 
 /*
- * «Regresé a trabajar» (criterio 5.2, v0.17): a new start after a day closed with its end is a return when it falls on the
+ * «Regresé a trabajar» (criterio 5.2, v0.18): a new start after a day closed with its end is a return when it falls on the
  * same working day, or less than 8 h after the end and not within ±4 h of the start time of another day's shift.
  */
 

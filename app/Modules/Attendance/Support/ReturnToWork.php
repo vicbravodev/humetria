@@ -10,7 +10,7 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use Carbon\CarbonImmutable;
 
 /**
- * «Regresé a trabajar» (criterio 5.2, v0.17): a new start after a day closed with its end is a return when it falls on the same
+ * «Regresé a trabajar» (criterio 5.2, v0.18): a new start after a day closed with its end is a return when it falls on the same
  * working day, or less than 8 h after the end and not within the shift window of the start time of another day. The working
  * day of an instant is the date whose start time is within `attendance.shift_start_window_hours` of it (the nearest, its own
  * date first), or its local date with none, as EffectiveMarks reads a start. A day whose end was forgotten is not closed.

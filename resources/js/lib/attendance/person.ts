@@ -146,6 +146,7 @@ const PLACE: Record<MarkPlace, string> = {
 const KEY: Record<MarkKey, string> = {
     passkey: 'Su llave de acceso',
     device_key: 'La llave del teléfono (plan B)',
+    app_key: 'La llave de la app en su teléfono',
     badge: 'Su gafete y su PIN',
 };
 

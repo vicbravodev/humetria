@@ -8,6 +8,7 @@ export default function AccessLink({
     opens,
     firstUse,
     firstStep,
+    appCode,
     homeUrl,
 }: {
     company: string;
@@ -17,6 +18,8 @@ export default function AccessLink({
     firstUse: boolean;
     /** The last of those steps: their first entry, or their documents for someone who is joining. */
     firstStep: 'attendance' | 'onboarding';
+    /** The short code of the link RH issued, to type in the app instead (WhatsApp cannot carry it); null otherwise. */
+    appCode: string | null;
     homeUrl: string;
 }) {
     return (
@@ -27,6 +30,7 @@ export default function AccessLink({
                     company={company}
                     firstUse={firstUse}
                     firstStep={firstStep}
+                    appCode={appCode}
                 />
             ) : (
                 <LinkProblem company={company} homeUrl={homeUrl} />

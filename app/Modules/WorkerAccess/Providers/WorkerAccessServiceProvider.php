@@ -7,11 +7,14 @@ namespace App\Modules\WorkerAccess\Providers;
 use App\Modules\Messaging\Contracts\InvitationLinks;
 use App\Modules\Messaging\Events\WhatsAppMessageFailed;
 use App\Modules\Organization\Events\EmployeeDeactivated;
+use App\Modules\WorkerAccess\Contracts\AppPhoneSignatures;
+use App\Modules\WorkerAccess\Contracts\DeviceKeys;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
 use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Contracts\PortalFrame;
 use App\Modules\WorkerAccess\Contracts\PortalNotices;
 use App\Modules\WorkerAccess\Contracts\WorkerAccessActivity;
+use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Modules\WorkerAccess\Contracts\WorkerBadges;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Contracts\WorkerInvitations;
@@ -20,6 +23,8 @@ use App\Modules\WorkerAccess\Contracts\WorkerLinks;
 use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
+use App\Modules\WorkerAccess\Http\Middleware\RequireAppSession;
+use App\Modules\WorkerAccess\Http\Middleware\RequireAppVersion;
 use App\Modules\WorkerAccess\Http\Middleware\RequireNoKey;
 use App\Modules\WorkerAccess\Http\Middleware\RequireRecentProof;
 use App\Modules\WorkerAccess\Listeners\AnnounceUndeliveredNotice;
@@ -33,10 +38,13 @@ use App\Modules\WorkerAccess\Support\CompanyWorkerAccessActivity;
 use App\Modules\WorkerAccess\Support\CompanyWorkerBadges;
 use App\Modules\WorkerAccess\Support\CompanyWorkerCredentials;
 use App\Modules\WorkerAccess\Support\EloquentNoticeMutes;
+use App\Modules\WorkerAccess\Support\KeyAppPhoneSignatures;
 use App\Modules\WorkerAccess\Support\KeySignIn;
 use App\Modules\WorkerAccess\Support\LinkInvitations;
+use App\Modules\WorkerAccess\Support\OpenSslDeviceKeys;
 use App\Modules\WorkerAccess\Support\PortalNoticeLinks;
 use App\Modules\WorkerAccess\Support\PortalNoticeSender;
+use App\Modules\WorkerAccess\Support\RequestWorkerApp;
 use App\Modules\WorkerAccess\Support\RequestWorkerSession;
 use App\Modules\WorkerAccess\Support\RouteWorkerLinks;
 use App\Modules\WorkerAccess\Support\WorkerInvitationLinks;
@@ -67,6 +75,9 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $this->app->bind(WorkerSession::class, RequestWorkerSession::class);
         $this->app->bind(WorkerSignIn::class, KeySignIn::class);
         $this->app->bind(PortalFrame::class, CompanyPortalFrame::class);
+        $this->app->bind(WorkerApp::class, RequestWorkerApp::class);
+        $this->app->bind(AppPhoneSignatures::class, KeyAppPhoneSignatures::class);
+        $this->app->bind(DeviceKeys::class, OpenSslDeviceKeys::class);
         $this->app->bind(WorkerLinks::class, RouteWorkerLinks::class);
         $this->app->bind(WorkerInvitations::class, LinkInvitations::class);
         // Scoped: it keeps the company's topics for the request or the job, never across them.
@@ -82,6 +93,9 @@ final class WorkerAccessServiceProvider extends ServiceProvider
         $router->aliasMiddleware('worker.proof', RequireRecentProof::class);
         // A confirmation without a signature, in another module's pages, is only for a person with no key in use.
         $router->aliasMiddleware('worker.keyless', RequireNoKey::class);
+        // Another module's routes of the app's API (docs/api/): its version, and the session of the phone after the company.
+        $router->aliasMiddleware('worker.app.version', RequireAppVersion::class);
+        $router->aliasMiddleware('worker.app', RequireAppSession::class);
 
         // Someone who left the company has no access: their keys, links and sessions stop with the departure.
         Event::listen(EmployeeDeactivated::class, RevokeOnDeactivation::class);
@@ -108,6 +122,39 @@ final class WorkerAccessServiceProvider extends ServiceProvider
                 ...(is_string($key) ? [Limit::perMinute(12)->by('worker-enter-key:'.hash('sha256', $key))] : []),
             ];
         });
+
+        // The app, opening and spending an invitation: per address 30 a minute; per invitation 10, whatever the address. Only
+        // the token's hash names its counter. A short code (40 bits) is guessed, not stolen: per address 10 a minute, and the
+        // whole platform worker_access.app.code_tries_per_minute, whatever the address.
+        RateLimiter::for('worker-api-invitation', function (Request $request): array {
+            $token = $request->input('token');
+
+            return [
+                Limit::perMinute(30)->by('worker-api-invitation-ip:'.$request->ip()),
+                ...(is_string($token) ? [Limit::perMinute(10)->by('worker-api-invitation-token:'.hash('sha256', $token))] : []),
+                ...($request->has('code') ? [
+                    Limit::perMinute(10)->by('worker-api-invitation-code-ip:'.$request->ip()),
+                    Limit::perMinute(config()->integer('worker_access.app.code_tries_per_minute'))->by('worker-api-invitation-code'),
+                ] : []),
+            ];
+        });
+
+        // The app, entering: per address 300 a minute (a shift behind one router); per phone 12, whatever the address. Only the
+        // hash of the phone's id names its counter.
+        RateLimiter::for('worker-api-enter', function (Request $request): array {
+            $key = $request->input('deviceKeyId');
+
+            return [
+                Limit::perMinute(300)->by('worker-api-enter-ip:'.$request->ip()),
+                ...(is_string($key) ? [Limit::perMinute(12)->by('worker-api-enter-key:'.hash('sha256', mb_strtolower($key)))] : []),
+            ];
+        });
+
+        // The app, with a session: per address 600 a minute, and per session 60. Only the token's hash names its counter.
+        RateLimiter::for('worker-api-session', fn (Request $request): array => [
+            Limit::perMinute(600)->by('worker-api-session-ip:'.$request->ip()),
+            Limit::perMinute(60)->by('worker-api-session:'.hash('sha256', (string) $request->bearerToken())),
+        ]);
 
         // Asking for a link: per address 10 a minute; per email 5 an hour, whatever the address. Only the hash of the email
         // (as it is compared: trimmed and in lower case) names its counter.

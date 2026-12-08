@@ -12,7 +12,8 @@ Firmas: el **acta** de cada documento que una persona (o una cuenta) firma, y su
   sin presión, velocidad ni tiempos (`Data\Stroke`).
 - Cómo se firmó (`SignatureMethod`): con llave (de la persona o de la cuenta, nivel fuerte), que guarda la respuesta completa, una
   copia de la llave pública y dónde firmó (`key_rp_id`, `key_origin`) para volver a verificar aunque la llave se revoque o se borre
-  o cambie el dominio; o en la tableta con gafete y PIN (nivel
+  o cambie el dominio; con la llave del teléfono de la app (`app_key`, nivel fuerte), que guarda la copia de la llave pública, la
+  persona como _user handle_ y la firma (`assertion.signature`), sin `rp_id` ni origen; o en la tableta con gafete y PIN (nivel
   medio), que guarda el gafete.
 - Código de verificación único y la hora UTC. **Sin dirección IP** y sin `updated_at`.
 - Solo inserción (trigger de Postgres): nadie la cambia, borra ni vacía; solo las filas de la empresa demo se borran, para reiniciarla.
@@ -43,6 +44,10 @@ vigente.
   vía Fortify, `Support\AccountKeys`): el reto es la huella y solo se permiten las llaves de esa cuenta. `null` si la cuenta no
   tiene llave: la contraseña no basta. El acta copia la llave pública y el _user handle_ (un HMAC binario, guardado en base64url),
   porque la fila `passkeys` se borra con la cuenta.
+- `beginWithAppPhone` y `completeWithAppPhone`, desde la app (`docs/api/marcar.md` §3): el reto es la huella en base64url y el
+  teléfono de la sesión de la app firma `sign:` + sus 32 bytes (`Signing::APP_PURPOSE`; una firma de marca o de entrada no es
+  acta). Lo comprueba `WorkerAccess` (`WorkerApp::proof`): debe ser el teléfono vigente de la persona que empezó, si no es
+  `unverified`; lo demás, como `complete`.
 - `signWithBadge`, en la tableta: el PIN ya lo verificó la tableta, así que no hay reto; el gafete debe seguir en uso y ser de esa
   persona (`WorkerBadges::stillValid`), si no (o con un id que no es UUID) es `unverified` y no se escribe nada; el trazo es obligatorio y el documento debe
   firmarse en tableta (`onTablet`). Vuelve a pedir el documento al módulo y escribe acta (nivel medio, con el gafete, sin respuesta
@@ -51,7 +56,8 @@ vigente.
   con el mismo firmante y la misma respuesta, debe dar el mismo texto y archivo (si no, `changed`); el acta y el acuse se escriben
   juntos o nada: `$apply($signatureId, $frozen)` recibe el documento congelado, el que se firmó, y es el que el módulo acusa. Log `signatures.recorded` con `signature_id`, `kind` y `method`, nunca texto, trazo ni respuesta.
 - `Support\StoredAssertion::holds` vuelve a verificar un acta desde sus columnas: el manifiesto, el texto (si aún se descifra) y, con
-  llave, la respuesta guardada contra la copia de la llave pública, en el `rp_id` y el origen guardados; nunca pregunta si la llave
+  llave, la respuesta guardada contra la copia de la llave pública, en el `rp_id` y el origen guardados (la del teléfono de la app,
+  su firma de `sign:` + la huella con `WorkerAccess\Contracts\DeviceKeys`); nunca pregunta si la llave
   sigue viva ni cuál es el dominio de hoy.
 
 ## Las páginas (`Support\SignPages`, `Support\ActaPrint`)

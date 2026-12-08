@@ -5,30 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Modules\Attendance\Actions\RecordMark;
-use App\Modules\Attendance\Data\MarkContext;
-use App\Modules\Attendance\Data\Position;
-use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Exceptions\InvalidMarkSequence;
 use App\Modules\Attendance\Exceptions\MarkRejected;
 use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
 use App\Modules\Attendance\Http\Requests\MarkRequest;
-use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceSchedule;
-use App\Modules\Attendance\Models\AttendanceZone;
-use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CenterPolicy;
 use App\Modules\Attendance\Support\CompanyPolicy;
 use App\Modules\Attendance\Support\CurrentAgreement;
-use App\Modules\Attendance\Support\Geofence;
 use App\Modules\Attendance\Support\MarkPolicyCheck;
-use App\Modules\Attendance\Support\PersonCenters;
+use App\Modules\Attendance\Support\MarkTaking;
 use App\Modules\Attendance\Support\PunchDay;
 use App\Modules\Attendance\Support\PunchMemory;
-use App\Modules\Attendance\Support\QrToken;
 use App\Modules\Attendance\Support\ReturnToWork;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Organization\Contracts\Roster;
@@ -78,7 +70,7 @@ final readonly class MarkController
     /** «¿No es usted?» said in this browser: the portal's person is not greeted until someone marks in it. */
     private const string DECLINED_KEY = 'attendance.declined';
 
-    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private WorkerCredentials $credentials, private Timezones $timezones, private WorkCenters $workCenters, private WorkerSession $session, private WorkerSignIn $signIn) {}
+    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private WorkerCredentials $credentials, private Timezones $timezones, private WorkCenters $workCenters, private WorkerSession $session, private WorkerSignIn $signIn, private MarkTaking $taking) {}
 
     /**
      * The page that reads the device's position and the camera (the QR of the center's screen): the panel's
@@ -98,7 +90,7 @@ final readonly class MarkController
         $q = $request->query('q');
         $qr = is_string($q) && $q !== '' && strlen($q) <= 128 ? $q : null;
         // A code that counts now is kept for this browser a few minutes: signing the agreement and marking may outlast it.
-        $scanned = $qr === null ? null : $this->centerOf($qr, null, CarbonImmutable::now());
+        $scanned = $qr === null ? null : $this->taking->centerOf($qr, null, CarbonImmutable::now());
 
         if ($scanned !== null) {
             $request->session()->put(self::SCAN_KEY, ['q' => $qr, 'center' => $scanned->id, 'at' => CarbonImmutable::now()->getTimestamp()]);
@@ -199,15 +191,7 @@ final readonly class MarkController
 
         $qr = $request->qr();
         $now = CarbonImmutable::now();
-        $scan = $qr === null ? null : $this->scan($request, $qr, $now);
-        $qrValid = $qr === null ? null : ($scan !== null ? $scan->id === $person->workCenterId : QrToken::verify($qr, $this->tenant->id(), $person->workCenterId, $now));
-        // A code that is not of the person's center may be of another one of the company: a trip, not a lie (hallazgo 26).
-        $other = $qr !== null && ! $qrValid ? $scan ?? $this->centerOf($qr, $person->workCenterId, $now) : null;
-        $zones = AttendanceZone::query()->where('work_center_id', $person->workCenterId)->get()->all();
-        // A center enabled for the person (criterio 4.2): by its code, or with no code by its zones, the base's first.
-        $visits = PersonCenters::of($person->id, $person->workCenterId);
-        $visit = $other !== null ? (in_array($other->id, $visits, true) ? $other->id : null) : ($qr === null ? self::visitedZone($visits, $zones, $request->position()) : null);
-        $away = $visit === null ? $other : null;
+        $scene = $this->taking->scene($person, $qr, $qr === null ? null : $this->scan($request, $qr, $now), $request->position());
         // How they work today, by the schedule in effect today at their center.
         $schedule = $this->schedule($person->id, $timezone);
 
@@ -218,11 +202,7 @@ final readonly class MarkController
                 throw new MarkRejected('agreement_not_accepted');
             }
 
-            $context = match (true) {
-                $away !== null => MarkPolicyCheck::away($schedule, CenterPolicy::for($person->workCenterId), $away->id, $request->position(), $signed->credentialId),
-                $visit !== null => self::visiting($visit, $this->decide($person, $visit, $schedule, $qr !== null ? true : null, false, AttendanceZone::query()->where('work_center_id', $visit)->get()->all(), $request->position(), $signed->credentialId, $request->type())),
-                default => $this->decide($person, $person->workCenterId, $schedule, $qrValid, $qr !== null && $qrValid === false && QrToken::expired($qr, $this->tenant->id(), $person->workCenterId, $now), $zones, $request->position(), $signed->credentialId, $request->type()),
-            };
+            $context = $this->taking->context($person, $scene, $schedule, $request->position(), $signed->credentialId, $request->type());
             // A start after a day closed with its end asks why the person came back (criterio 5.2), only once the mark would
             // be taken; any other mark drops the reason.
             $return = $request->type() === MarkType::Start && ReturnToWork::applies($person->id, $now, $timezone);
@@ -246,29 +226,15 @@ final readonly class MarkController
                 // What to read and sign, for the screen to show it.
                 ...($current === null ? [] : ['agreement' => ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)]]),
                 // Whose code it was, for the screen to send the person to the one of their center.
-                ...($rejected->reason === 'qr_other_center' && $away !== null ? ['center' => $away->name] : []),
+                ...($rejected->reason === 'qr_other_center' && $scene->away !== null ? ['center' => $scene->away->name] : []),
             ], 422);
         }
-
-        $onsite = in_array($context->method, [MarkMethod::QrAndGeofence, MarkMethod::Qr, MarkMethod::Geofence], true);
 
         return response()->json([
             'name' => $person->name,
             ...PunchDay::of($person->id, $timezone),
-            // For the screen now and the panel later: a mark in a field center (the person is not told: it is their mode), a
-            // center with no zones, a mark taken with no position, or outside every zone.
-            'flag' => match (true) {
-                // Taken at another center of the company: flagged «fuera de su centro», never a lateness.
-                $context->awayCenterId !== null => 'away_center',
-                // At a center enabled for the person: «De visita», information only (criterio 4.2).
-                $context->visitCenterId !== null => 'visit',
-                in_array($context->method, [MarkMethod::Field, MarkMethod::FieldUnlocated], true) => 'field',
-                ! $onsite => null,
-                $zones === [] => 'center_without_zones',
-                $context->latitude === null => 'no_location',
-                $context->zoneId === null => 'outside_zone',
-                default => null,
-            },
+            // For the screen now and the panel later (MarkTaking::flag).
+            'flag' => MarkTaking::flag($context, $scene),
             // How much the mark proves, for the person to read in words (never where it was taken).
             'evidence' => $context->method->evidence()->value,
         ]);
@@ -290,7 +256,7 @@ final readonly class MarkController
     }
 
     /**
-     * The person who marked in this browser in the last 10 minutes, while they are active and have a device in use;
+     * The person who marked in this browser in the last 10 minutes, while they are active and have a passkey in use;
      * forgotten otherwise.
      */
     private function remembered(Request $request): ?RosterEntry
@@ -298,7 +264,7 @@ final readonly class MarkController
         $id = PunchMemory::employeeId($request->session());
         $person = $id === null ? null : $this->roster->find($id);
 
-        if ($person === null || ! $person->active || ($this->credentials->countsByEmployee([$person->id])[$person->id]->active ?? 0) === 0) {
+        if ($person === null || ! $person->active || ! $this->credentials->hasPasskey($person->id)) {
             PunchMemory::forget($request->session());
 
             return null;
@@ -316,93 +282,6 @@ final readonly class MarkController
         $employeeId = $session->employeeId ?? $this->signIn->remembered();
 
         return $employeeId === null ? null : $this->roster->find($employeeId);
-    }
-
-    /**
-     * How the policy takes the mark at `$centerId`, the person's own or one enabled for them, by its rules, zones, screens and
-     * mode (criterios 4.1 and 4.2); a code of it that no longer counts is told apart.
-     *
-     * @param  array<array-key, AttendanceZone>  $zones  the zones of `$centerId`
-     *
-     * @throws MarkRejected
-     */
-    private function decide(RosterEntry $person, string $centerId, ?AttendanceSchedule $schedule, ?bool $qrValid, bool $expired, array $zones, ?Position $position, string $credentialId, MarkType $type): MarkContext
-    {
-        try {
-            return MarkPolicyCheck::decide(
-                $schedule,
-                CenterPolicy::for($centerId),
-                $person->trusted,
-                $qrValid,
-                $zones,
-                $position,
-                $credentialId,
-                KioskDevice::inUseIn($centerId),
-                AttendanceCenterMode::isField($centerId),
-                $type,
-            );
-        } catch (MarkRejected $rejected) {
-            throw $rejected->reason === 'qr_invalid' && $expired ? new MarkRejected('qr_expired') : $rejected;
-        }
-    }
-
-    /**
-     * A mark taken at `$centerId`, enabled for the person, is «De visita» there when it was taken on site or in the field; remote
-     * work and trusted staff by the browser are where they always are.
-     */
-    private static function visiting(string $centerId, MarkContext $context): MarkContext
-    {
-        if (in_array($context->method, [MarkMethod::Remote, MarkMethod::TrustedBrowser], true)) {
-            return $context;
-        }
-
-        return new MarkContext($context->method, $context->zoneId, $context->latitude, $context->longitude, $context->accuracy, $context->distance, $context->credentialId, visitCenterId: $centerId);
-    }
-
-    /**
-     * With no code, the first center enabled for the person whose zones hold the position, accurately enough (criterio 4.2);
-     * none while the base's own zones hold it, or with no position.
-     *
-     * @param  list<string>  $centerIds  the centers enabled for the person, in RH's order
-     * @param  array<array-key, AttendanceZone>  $baseZones
-     */
-    private static function visitedZone(array $centerIds, array $baseZones, ?Position $position): ?string
-    {
-        if ($position === null || $centerIds === []) {
-            return null;
-        }
-
-        $accuracy = CompanyPolicy::current()->max_accuracy_m;
-
-        if (self::holds($baseZones, $position, $accuracy)) {
-            return null;
-        }
-
-        $zones = AttendanceZone::query()->whereIn('work_center_id', $centerIds)->get()->groupBy('work_center_id');
-
-        return array_find($centerIds, fn (string $id): bool => self::holds($zones->get($id)?->all() ?? [], $position, $accuracy));
-    }
-
-    /** @param  array<array-key, AttendanceZone>  $zones */
-    private static function holds(array $zones, Position $position, int $accuracy): bool
-    {
-        if ($zones === []) {
-            return false;
-        }
-
-        $reading = Geofence::evaluate($zones, $position->latitude, $position->longitude, $position->accuracyM, $accuracy);
-
-        return $reading->inside && $reading->accuracyOk;
-    }
-
-    /** The center of the company in use, other than `$except`, whose code this is now; null for none. */
-    private function centerOf(string $qr, ?string $except, CarbonImmutable $now): ?WorkCenterSummary
-    {
-        // ponytail: two HMACs per center of the company; fine for hundreds of centers, an index of codes past that.
-        return array_find(
-            $this->workCenters->all(),
-            fn (WorkCenterSummary $center): bool => ! $center->archived && $center->id !== $except && QrToken::verify($qr, $this->tenant->id(), $center->id, $now),
-        );
     }
 
     /** The center of `$qr` when this browser scanned it on opening the page within the minutes of config/attendance.php; null otherwise. */

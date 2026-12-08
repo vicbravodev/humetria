@@ -8,7 +8,7 @@ namespace App\Modules\WorkerAccess\Data;
 final readonly class PortalFrameData
 {
     /**
-     * @param  list<WorkerSectionLink>  $sections
+     * @param  list<array{key: string, label: string, description: string, href: string, pending: int|null}>  $sections
      */
     public function __construct(
         public PortalLinks $links,

@@ -18,6 +18,7 @@ use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CurrentAgreement;
+use App\Modules\Attendance\Support\MarkTaking;
 use App\Modules\Attendance\Support\PunchDay;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\QrToken;
@@ -48,7 +49,7 @@ use Tests\Support\OfflineTickets;
 use Tests\Support\PortalSigning;
 use Tests\Support\SoftAuthenticator;
 
-mutates(MarkController::class, PunchDay::class);
+mutates(MarkController::class, MarkTaking::class, PunchDay::class);
 
 /** Inside the plant's 50 m zone (about 11 m north of its center), and about 111 m north of it, outside. */
 const PUNCH_INSIDE = ['lat' => 19.4327, 'lng' => -99.1332, 'accuracy' => 12];
@@ -403,6 +404,17 @@ describe('the page', function (): void {
                 ->missing('person.id'));
 
         $this->travel(1)->seconds();
+        $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
+    });
+
+    it('forgets who marked once the only key left is the phone of the app: the browser cannot sign with it', function (): void {
+        $session = punchSession();
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
+        workIn($this->tenant);
+        WorkerCredential::query()->where('employee_id', $this->ana->id)->update(['revoked_at' => now(), 'revoked_reason' => 'revoked_by_hr']);
+        WorkerCredential::factory()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
         $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
     });

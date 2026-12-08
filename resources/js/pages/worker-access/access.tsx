@@ -44,6 +44,17 @@ export default function WorkerAccess(props: WorkerAccessPageProps) {
                         persona: con él entra y crea su llave. Funciona una sola
                         vez, vence en {props.linkHours} h y no se vuelve a
                         mostrar.
+                        {link.code !== null && (
+                            <>
+                                {' '}
+                                Si usa la app de Humetría, también puede
+                                escribir el código{' '}
+                                <span className="font-mono font-semibold">
+                                    {link.code}
+                                </span>
+                                .
+                            </>
+                        )}
                     </OneTimeLink>
                 )}
                 <AccessPeople {...props} />

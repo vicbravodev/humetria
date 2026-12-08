@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\WorkerAccess\Data\BoundSignature;
 use App\Modules\WorkerAccess\Data\CredentialData;
 use App\Modules\WorkerAccess\Data\SignedBy;
+use App\Modules\WorkerAccess\Enums\KeyKind;
 use App\Modules\WorkerAccess\Exceptions\InvalidCredential;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
@@ -188,7 +189,7 @@ final readonly class WebAuthnCeremony
 
         return DB::transaction(function () use ($credential, $assertion, $challenge): WorkerCredential {
             // Locked: two signatures of the same key at once are checked one after the other against the counter.
-            $device = WorkerCredential::query()->where('credential_id', self::encode($credential->rawId))->whereNull('revoked_at')->lockForUpdate()->first();
+            $device = WorkerCredential::query()->where('kind', KeyKind::Passkey)->where('credential_id', self::encode($credential->rawId))->whereNull('revoked_at')->lockForUpdate()->first();
             $person = $device === null ? null : $this->people->find($device->employee_id);
 
             if ($device === null || $person === null || ! $person->active) {
@@ -226,6 +227,7 @@ final readonly class WebAuthnCeremony
         }
 
         $device = WorkerCredential::query()
+            ->where('kind', KeyKind::Passkey)
             ->where('credential_id', self::encode($credential->rawId))
             ->where(fn (Builder $revoked) => $revoked->whereNull('revoked_at')->orWhere('revoked_at', '>', $ticketIssuedAt))
             ->first();

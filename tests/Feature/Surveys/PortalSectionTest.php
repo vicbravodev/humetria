@@ -89,6 +89,12 @@ it('offers the pending surveys at the personal link of the first invitation, wit
     ]);
 });
 
+it('says that the survey lives on the web, so the app opens it outside', function (): void {
+    surveysPortalInvitation(surveysPortalApplication());
+
+    expect(resolve(SurveysWorkerSection::class)->for(new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana López'))?->external)->toBeTrue();
+});
+
 it('leads to a link that works, and leaves the link of the message alive: it never rotates it', function (): void {
     [$invitation, $token] = surveysPortalInvitation(surveysPortalApplication());
 

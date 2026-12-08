@@ -16,6 +16,7 @@ const MAY_READ_BLOCKED = [
     'app/Modules/Notifications/Jobs/DeliverPush.php' => 'a notice goes to the person\'s own phone, whichever tool raised it: it is no module, only a blocked company loses it',
     'app/Modules/WorkerAccess/Jobs/SendRequestedLink.php' => 'the person\'s identity is every company\'s: it is no module, only a blocked company loses it',
     'app/Modules/WorkerAccess/Support/KeySignIn.php' => 'the remembered person is part of their identity, every company\'s: it is no module, only a blocked company loses it',
+    'app/Modules/WorkerAccess/Support/AppInvitations.php' => 'the person\'s identity is every company\'s: it is no module, only a blocked company loses it',
     'app/Modules/WorkerAccess/Support/WorkerSessionStore.php' => 'the person\'s identity is every company\'s: it is no module, only a blocked company loses it',
     'app/Modules/Surveys/Support/SendingStop.php' => 'it does ask about the module, through CompanyModules::enabled: stopped() reads a company with no plan as unrestricted, and custom surveys are only had by grant',
 ];

@@ -12,5 +12,6 @@ final readonly class PortalPerson
         public string $name,
         public ?string $email,
         public bool $active,
+        public ?string $workCenterId = null,
     ) {}
 }

@@ -43,6 +43,7 @@ export function badgeText(view: 'offline' | 'not_accepted'): string {
 const SIGNERS: Record<string, string> = {
     passkey: 'Firmada con su llave de acceso',
     device_key: 'Firmada con la llave del dispositivo',
+    app_key: 'Firmada con la llave de la app',
 };
 
 /** Which kind of key signed a mark; never which key. */

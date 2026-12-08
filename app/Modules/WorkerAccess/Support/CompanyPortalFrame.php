@@ -35,7 +35,8 @@ final readonly class CompanyPortalFrame implements PortalFrame
 
         return new PortalFrameData(
             $this->links(),
-            $sections,
+            // The web's own pages: whether the app has a screen for a tool (`external`) is the app's to read, not the page's.
+            array_map(fn (WorkerSectionLink $link): array => ['key' => $link->key, 'label' => $link->label, 'description' => $link->description, 'href' => $link->href, 'pending' => $link->pending], $sections),
             array_sum(array_map(fn (WorkerSectionLink $section): int => $section->pending ?? 0, $sections)),
         );
     }

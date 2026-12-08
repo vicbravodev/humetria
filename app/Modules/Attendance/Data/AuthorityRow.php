@@ -53,5 +53,7 @@ final readonly class AuthorityRow
         public array $reviews = [],
         /** Where the day's overtime stands when the person's base center asks to authorize it today (criterio 2.10): pending, authorized or not_authorized; null when it is not asked or the day has none to decide. Never RH's reason */
         public ?string $overtimeApproval = null,
+        /** @var list<array{change: string, requested: bool, reason: string}> the parts of each of `corrections`, in the same order, for the screen: never in the CSV */
+        public array $changes = [],
     ) {}
 }

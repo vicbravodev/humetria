@@ -17,6 +17,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -198,4 +199,15 @@ describe('climate and pulse survey, in the person\'s start', function (): void {
         expect(singleLinkStartSections())->not->toHaveKey('engagement');
     });
 
+});
+
+it('says that the evaluation, the climate survey and the complaints channel live on the web, so the app opens them outside', function (): void {
+    ComplaintChannel::factory()->forTenant($this->tenant->id)->active()->create();
+    singleLinkEvaluationInvitation($this->ana, Campaign::factory()->active()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]));
+    singleLinkClimateInvitation($this->ana, Survey::factory()->active()->create(['tenant_id' => $this->tenant->id]));
+    $person = new WorkerIdentity($this->tenant->id, $this->ana->id, 'Acme', 'Ana Ruiz');
+
+    expect(resolve(ComplaintsWorkerSection::class)->for($person)?->external)->toBeTrue()
+        ->and(resolve(CampaignsSurveySection::class)->for($person)?->external)->toBeTrue()
+        ->and(resolve(EngagementSurveySection::class)->for($person)?->external)->toBeTrue();
 });
