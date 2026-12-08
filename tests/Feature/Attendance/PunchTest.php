@@ -1770,11 +1770,35 @@ describe('the step Marcar suggests (spec 4)', function (): void {
     it('gives the person of the session the marks of their day, and nobody the marks of a day not begun', function (): void {
         enteredAs($this->ana->id);
         marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false, 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => null]));
+            ->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false, 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => null, 'schedule' => null]));
 
         anaStepMark(MarkType::Start);
         marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('today.marks', [['type' => 'start', 'time' => '09:00', 'date' => '2026-11-09', 'clock' => null]]));
+    });
+
+    it('gives the person of the session the schedule of today: its minutes and when it starts, none on a rest day', function (?array $starts, array $minutes, ?array $schedule): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'minutes_by_weekday' => $minutes, 'starts_by_weekday' => $starts]);
+        enteredAs($this->ana->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today.schedule', $schedule));
+    })->with([
+        'eight hours from 9:00' => [[1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null], [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], ['minutes' => 480, 'startsAt' => '09:00']],
+        'no start set' => [null, [1 => 450, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], ['minutes' => 450, 'startsAt' => null]],
+        'a rest day' => [null, [1 => 0, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], null],
+    ]);
+
+    it('names the center of the person the page greets, to the phone that only remembers the name too, and none to a phone that knows nobody', function (): void {
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('center', null));
+
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('center', 'Planta Norte'));
+
+        $this->travel(31)->minutes();
+        $this->flushSession();
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false])->where('center', 'Planta Norte'));
+
     });
 
     it('tells a day ended within the window of a return from one to begin', function (): void {

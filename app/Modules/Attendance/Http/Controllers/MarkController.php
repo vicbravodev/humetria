@@ -115,6 +115,8 @@ final readonly class MarkController
             'person' => $greeted === null ? null : ['name' => $greeted->name, 'next' => PunchDay::of($greeted->id, $timezone)['next']],
             // What the step of that person rests on (spec 4): a break since the start, more than 60 minutes left, a return. Its
             // marks and minutes only to the person of the session: a phone that only remembers the name greets, it shows no hours.
+            // The center of that person, beside the date: where they mark.
+            'center' => $greeted === null ? null : $this->workCenters->findActive($greeted->workCenterId)?->name,
             'today' => $greeted === null ? null : PunchDay::progress($greeted->id, $timezone, $session?->employeeId === $greeted->id),
             // The agreement the person of the session has not accepted, to read and sign before the steps (spec 4), when they have a
             // key to sign it with: the one AgreementController would begin, so none while someone else marked here last. A phone
