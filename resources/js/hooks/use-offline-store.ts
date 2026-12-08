@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { punchDay } from '@/lib/attendance/punch';
-import { lastStepOf } from '@/lib/attendance/punch-offline';
+import type { MarkType } from '@/lib/attendance/next-step';
+import {
+    lastStepOf,
+    stepAfterOfflineMark,
+} from '@/lib/attendance/punch-offline';
 import { absorb } from '@/lib/pwa/absorb';
 import { offlineStore } from '@/lib/pwa/offline-store';
 import type { KeyValueStore, OfflineStore } from '@/lib/pwa/offline-store';
@@ -146,6 +150,21 @@ export async function forgetPerson(slug: string): Promise<void> {
         announceStoreChange();
     } catch {
         // No storage: nothing was kept.
+    }
+}
+
+/** A mark saved without a connection advances the step the phone knows (after «Salir a comer», «Regresar de comer»). Best effort. */
+export async function rememberOfflineStep(
+    slug: string,
+    type: MarkType,
+): Promise<void> {
+    try {
+        const store = offlineStore(await openIdbStore(offlineDatabase(slug)));
+
+        await store.saveLastStep(stepAfterOfflineMark(type, Date.now()));
+        announceStoreChange();
+    } catch {
+        // No storage: nothing to advance.
     }
 }
 

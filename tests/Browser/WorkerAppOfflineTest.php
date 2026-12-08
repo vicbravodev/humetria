@@ -349,7 +349,7 @@ it('asks the shell for the screen\'s code only on the marks the policy asks it f
 
     // One it asks for opens the reader first (the camera is a canvas that draws the code), and with the code read the key signs at once.
     withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
-    $page->press('button:has-text("Salida")')->waitForText('Guardada sin conexión');
+    $page->press('button:has-text("Terminar mi jornada")')->waitForText('Guardada sin conexión');
     $page->press('Listo')->assertSee('2 marcas sin enviar');
 });
 
@@ -385,4 +385,18 @@ it('carries the reason of a return made without a connection in the note of the 
     $page->assertScript(eventually('() => document.body.innerText.includes("Recibida.")'), true);
 
     expect(AttendanceOfflineMark::query()->sole())->outcome->toBe('accepted')->justification->toBe('Volví a cerrar el inventario.');
+});
+
+it('advances the step the phone knows with a mark saved without a connection: after «Salir a comer», «Regresar de comer»', function (): void {
+    $page = phoneWithTickets();
+    openPath($page, '/me/acme/offline')->waitForText('No hay internet');
+    withoutNetwork($page);
+    $page->script("() => { history.pushState({}, '', '/me/acme/punch'); window.dispatchEvent(new PopStateEvent('popstate')); }");
+    $page->waitForText('Marcar sin internet')->assertSeeIn('.sticky.bottom-0', 'Salir a comer');
+
+    markOffline($page, 'Salir a comer', 'Salida a comer sin internet');
+    $page->press('Listo')
+        ->waitForText('Regresar de comer')
+        ->assertScript('() => document.querySelector(".sticky.bottom-0 button")?.textContent.trim()', 'Regresar de comer')
+        ->assertSee('Otra marca');
 });

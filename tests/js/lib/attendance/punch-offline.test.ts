@@ -5,6 +5,7 @@ import {
     lastStepOf,
     offlineSteps,
     readLastStep,
+    stepAfterOfflineMark,
 } from '@/lib/attendance/punch-offline';
 import type { SignedKey } from '@/lib/webauthn';
 
@@ -207,5 +208,38 @@ describe('readLastStep', () => {
         expect(readLastStep({ ...kept, hadBreak: 'no' })).toBeNull();
         expect(readLastStep({ next: ['start'], hadBreak: false })).toBeNull();
         expect(readLastStep({ ...kept, at: '5' })).toBeNull();
+    });
+});
+
+describe('stepAfterOfflineMark, a mark saved without a connection', () => {
+    it('advances what the phone knows: after «Salir a comer» it offers «Regresar de comer»', () => {
+        const after = stepAfterOfflineMark('break_start', 7);
+
+        expect(after).toEqual({
+            next: ['break_end', 'end'],
+            hadBreak: true,
+            at: 7,
+        });
+        expect(offlineSteps(after, 7).shown[0]?.label).toBe(
+            'Regresar de comer',
+        );
+    });
+
+    it('follows the order of the marks, with a break counted until the day ends or starts again', () => {
+        expect(stepAfterOfflineMark('start', 7)).toEqual({
+            next: ['break_start', 'end'],
+            hadBreak: false,
+            at: 7,
+        });
+        expect(stepAfterOfflineMark('break_end', 7)).toEqual({
+            next: ['break_start', 'end'],
+            hadBreak: true,
+            at: 7,
+        });
+        expect(stepAfterOfflineMark('end', 7)).toEqual({
+            next: ['start'],
+            hadBreak: false,
+            at: 7,
+        });
     });
 });

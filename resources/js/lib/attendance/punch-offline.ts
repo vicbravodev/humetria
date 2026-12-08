@@ -3,7 +3,7 @@ import type { MarkType, Step } from '@/lib/attendance/next-step';
 import type { PunchDay } from '@/lib/attendance/punch';
 
 /**
- * What the phone last knew of its person's day, from the server's answer to a mark: what may come next, whether a break was
+ * What the phone last knew of its person's day, from the server's answer to a mark or a mark it saved without a connection: what may come next, whether a break was
  * taken since the start, and when the phone learned it (its own clock, in milliseconds). No name: the shell names nobody.
  */
 export type LastStep = { next: string[]; hadBreak: boolean; at: number };
@@ -81,6 +81,26 @@ export function lastStepOf(
         hadBreak: types
             .slice(Math.max(types.lastIndexOf('start'), 0))
             .includes('break_start'),
+        at,
+    };
+}
+
+/** What may come after each mark (MarkType::allowedAfter on the server). */
+const AFTER: Record<MarkType, string[]> = {
+    start: ['break_start', 'end'],
+    break_start: ['break_end', 'end'],
+    break_end: ['break_start', 'end'],
+    end: ['start'],
+};
+
+/**
+ * What the phone knows once it saved a mark without a connection, at `at`: the step after it (after «Salir a comer»,
+ * «Regresar de comer»), a break counted from the meal until the day ends or starts again.
+ */
+export function stepAfterOfflineMark(type: MarkType, at: number): LastStep {
+    return {
+        next: AFTER[type],
+        hadBreak: type === 'break_start' || type === 'break_end',
         at,
     };
 }
