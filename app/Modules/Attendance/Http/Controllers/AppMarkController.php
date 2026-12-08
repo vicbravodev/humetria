@@ -10,6 +10,7 @@ use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Exceptions\InvalidMarkSequence;
 use App\Modules\Attendance\Exceptions\MarkRejected;
 use App\Modules\Attendance\Http\Requests\AppMarkRequest;
+use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CurrentAgreement;
@@ -57,6 +58,7 @@ final readonly class AppMarkController
             'mode' => $remote ? 'remote' : 'onsite',
             ...PunchDay::of($person->id, $timezone),
             'qrTypes' => array_map(fn (MarkType $type): string => $type->value, MarkPolicyCheck::qrTypesOf($person, $timezone)),
+            'zones' => $remote ? [] : self::zones($person->workCenterId),
             'agreement' => $this->agreements->accepted($person->id) ? null : $this->current(),
         ]);
     }
@@ -133,6 +135,19 @@ final readonly class AppMarkController
         $signer = $this->app->current() ?? throw new LogicException('This route takes no session of the app.');
 
         return [$signer, $this->roster->find($signer->employeeId) ?? abort(404)];
+    }
+
+    /**
+     * The circles of the person's own center, for the phone to remind them to mark when they arrive (geofence on the phone: the
+     * position never leaves it for this).
+     *
+     * @return array<int, array{latitude: float, longitude: float, radius: int}>
+     */
+    private static function zones(string $workCenterId): array
+    {
+        return AttendanceZone::query()->where('work_center_id', $workCenterId)->orderBy('name')->orderBy('id')->get()
+            ->map(fn (AttendanceZone $zone): array => ['latitude' => $zone->latitude, 'longitude' => $zone->longitude, 'radius' => $zone->radius_m])
+            ->values()->all();
     }
 
     /** @return array{version: int, body: string} the current agreement, to read and sign */

@@ -16,6 +16,7 @@
   "marks": [ { "type": "start", "time": "08:02", "date": "2026-12-07", "clock": null } ],
   "next": ["break_start", "end"],
   "qrTypes": ["start", "end"],
+  "zones": [ { "latitude": 25.7, "longitude": -100.2, "radius": 50 } ],
   "agreement": null
 }
 ```
@@ -23,6 +24,9 @@
 - `mode`: `onsite` o `remote` (remoto: ni QR ni zona; la app no pide la cámara).
 - `qrTypes`: las marcas que piden leer el QR de la pantalla del centro (criterio 4.1). La app abre la cámara antes de firmar
   solo para esas.
+- `zones`: los círculos de su centro (radio en metros), ordenados por nombre; `[]` en remoto o sin zonas. Solo sirven para
+  que el teléfono le recuerde marcar al llegar (geocerca del teléfono, que la persona activa en la app); la posición no sale
+  del teléfono por esto. Marcar sigue decidiendo la zona en el servidor.
 - `agreement`: `null` si ya aceptó el acuerdo vigente; si no, `{ "version": 4, "body": "…" }` para leerlo y firmarlo antes de
   la primera marca (§3).
 - `marks`: las de su día, como Marcar de la web (`PunchDay`): la hora y la fecha del lugar donde se tomó cada una, y `clock`

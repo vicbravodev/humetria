@@ -88,7 +88,20 @@ describe('the screen', function (): void {
             'marks' => [],
             'next' => ['start'],
             'qrTypes' => ['start', 'end'],
+            'zones' => [['latitude' => 19.4326, 'longitude' => -99.1332, 'radius' => 50]],
             'agreement' => null,
+        ]);
+    });
+
+    it('gives only the zones of the person\'s own center, for the reminder on arrival', function (): void {
+        $warehouse = WorkCenter::factory()->for($this->tenant)->create();
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $warehouse->id, 'latitude' => 20.1, 'longitude' => -100.2]);
+        $this->zone->update(['name' => 'Acceso norte']);
+        AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Patio de carga', 'latitude' => 19.5, 'longitude' => -99.2, 'radius_m' => 120]);
+
+        appPunchApi('GET', 'punch')->assertJsonPath('zones', [
+            ['latitude' => 19.4326, 'longitude' => -99.1332, 'radius' => 50],
+            ['latitude' => 19.5, 'longitude' => -99.2, 'radius' => 120],
         ]);
     });
 
@@ -101,10 +114,10 @@ describe('the screen', function (): void {
             ->assertJsonPath('next', ['break_start', 'end']);
     });
 
-    it('says a remote person is asked for no code', function (): void {
+    it('says a remote person is asked for no code and reminded at no place', function (): void {
         AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_mode' => WorkMode::Remote]);
 
-        appPunchApi('GET', 'punch')->assertJsonPath('mode', 'remote')->assertJsonPath('qrTypes', []);
+        appPunchApi('GET', 'punch')->assertJsonPath('mode', 'remote')->assertJsonPath('qrTypes', [])->assertJsonPath('zones', []);
     });
 
     it('gives the agreement to read and sign to a person who has not accepted the current one', function (): void {
