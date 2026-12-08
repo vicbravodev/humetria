@@ -76,6 +76,44 @@ final class ReturnToWork
         return $returns;
     }
 
+    /**
+     * What the person wrote on returning, by mark id, for whoever manages the registro only: a correction keeps no reason, so
+     * one of a return RH corrected is read from the mark the person made, down its chain of corrections (one query a link,
+     * and none when no return was corrected). A return with none written (at the tablet, without a connection) is left out.
+     *
+     * @param  list<AttendanceMark>  $returns
+     * @return array<string, string>
+     */
+    public static function reasons(array $returns): array
+    {
+        [$reasons, $pending] = [[], []];
+
+        foreach ($returns as $mark) {
+            if ($mark->return_reason !== null) {
+                $reasons[$mark->id] = $mark->return_reason;
+            } elseif ($mark->corrects_mark_id !== null) {
+                $pending[$mark->id] = $mark->corrects_mark_id;
+            }
+        }
+
+        while ($pending !== []) {
+            $links = AttendanceMark::query()->whereIn('id', array_values($pending))->get(['id', 'corrects_mark_id', 'return_reason'])->keyBy('id');
+
+            foreach ($pending as $id => $linked) {
+                $link = $links->get($linked);
+                unset($pending[$id]);
+
+                if ($link?->return_reason !== null) {
+                    $reasons[$id] = $link->return_reason;
+                } elseif ($link?->corrects_mark_id !== null) {
+                    $pending[$id] = $link->corrects_mark_id;
+                }
+            }
+        }
+
+        return $reasons;
+    }
+
     /** The date whose shift starts nearest the instant, within the window; null when none does. */
     private static function shiftDay(CarbonImmutable $at, ?AttendanceSchedule $schedule, string $timezone): ?string
     {
