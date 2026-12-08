@@ -38,7 +38,7 @@ export default function ProofSteps({
                 onClick={() => void proof.sign()}
             >
                 {proof.working && <Spinner className="size-6" />}
-                Confirmar con mi huella
+                Confirmar que soy yo
             </Button>
             {proof.keyFailure !== null && (
                 <StatusLine text={proofKeyMessage(proof.keyFailure)} problem />

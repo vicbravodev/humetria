@@ -30,7 +30,7 @@ export default function EntryScreen({
                     onClick={() => void entry.enter()}
                 >
                     {entry.working && <Spinner className="size-6" />}
-                    Entrar con mi huella
+                    Entrar a mi portal
                 </Button>
             }
         >
