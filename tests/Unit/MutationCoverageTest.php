@@ -40,6 +40,7 @@ function mutationExemptClasses(): array
         ],
         'DTO o valor de solo constructor: no decide nada, lo arma y lo lee lógica que sí se muta.' => [
             'App\Modules\WorkerAccess\Support\AppRegistration',
+            'App\Modules\Attendance\Support\MarkScene',
             'App\Modules\Campaigns\Support\OpenedSurvey',
             'App\Modules\Complaints\Support\ChannelSettings',
             'App\Modules\Complaints\Support\ComplaintInput',

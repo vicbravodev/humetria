@@ -286,11 +286,13 @@ describe('inviting a person', function (): void {
 
         $link = $this->get(accessUrl())->assertOk()->inertiaPage()['flash']['accessLink'] ?? null;
         expect($link)->toBeArray()->and($link['name'])->toBe('Bob Díaz')->and($link['url'])->toStartWith(config('app.url').'/me/acme/link/')
+            ->and($link['code'])->toBe(WorkerAccessLink::query()->sole()->code())->toMatch('/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/')
             ->and(WorkerAccessLink::query()->sole()->token_hash)->toBe(hash('sha256', basename($link['url'])))
             ->and(AuditEntry::query()->where('event', 'worker_access.link_issued')->sole())->actor_id->toBe($this->hr->id)->metadata->toBe(['employee_id' => $this->bob->id, 'delivered_by_rh' => true])
             ->and(auditContent(AuditEntry::query()->get()))->not->toContain(basename($link['url']));
         Notification::assertNothingSent();
         Log::shouldNotHaveReceived('info', fn (string $message, array $context = []): bool => str_contains(json_encode($context, JSON_THROW_ON_ERROR), basename($link['url'])));
+        Log::shouldNotHaveReceived('info', fn (string $message, array $context = []): bool => str_contains(json_encode($context, JSON_THROW_ON_ERROR), str_replace('-', '', $link['code'])));
 
         $this->get(accessUrl())->assertInertia(fn (AssertableInertia $page) => $page->missingFlash('accessLink'));
     });

@@ -59,8 +59,8 @@ final readonly class RequestLeave
         $today = PeriodWindow::today()->toDateString();
         $note = trim($note ?? '');
 
-        if ($recordedBy === null && $startsOn->toDateString() < $today) {
-            throw new RequestRefused('in_the_past');
+        if ($recordedBy === null) {
+            self::refuseThePast($startsOn);
         }
 
         $request = DB::transaction(function () use ($employeeId, $leaveTypeId, $startsOn, $endsOn, $note, $recordedBy, $today): LeaveRequest {
@@ -115,10 +115,12 @@ final readonly class RequestLeave
      *
      * @return array{workingDays: int, hadBalance: bool|null, allocation: list<AllocationLine>, shortBy: int, continuousNotice: bool}
      *
-     * @throws RequestRefused
+     * @throws RequestRefused in_the_past and what the request would refuse
      */
     public function preview(string $employeeId, ?string $leaveTypeId, CarbonImmutable $startsOn, CarbonImmutable $endsOn): array
     {
+        // Only the person previews: what they could not ask, they are told before asking.
+        self::refuseThePast($startsOn);
         $plan = $this->plan($employeeId, $leaveTypeId, $startsOn, $endsOn);
 
         return [
@@ -210,5 +212,17 @@ final readonly class RequestLeave
         }
 
         return false;
+    }
+
+    /**
+     * The person asks from today on; RH may record what already happened.
+     *
+     * @throws RequestRefused in_the_past
+     */
+    private static function refuseThePast(CarbonImmutable $startsOn): void
+    {
+        if ($startsOn->toDateString() < PeriodWindow::today()->toDateString()) {
+            throw new RequestRefused('in_the_past');
+        }
     }
 }

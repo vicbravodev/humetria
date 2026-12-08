@@ -6,7 +6,7 @@ namespace App\Modules\WorkerAccess\Http\Requests\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The token in the body is the credential: anyone may send one. */
+/** The token in the body, or the short code of the same invitation, is the credential: anyone may send one, never both. */
 final class PreviewInvitationRequest extends FormRequest
 {
     public function authorize(): bool
@@ -17,6 +17,9 @@ final class PreviewInvitationRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return ['token' => ['required', 'string', 'max:200']];
+        return [
+            'token' => ['required_without:code', 'prohibits:code', 'string', 'max:200'],
+            'code' => ['required_without:token', 'string', 'max:20'],
+        ];
     }
 }

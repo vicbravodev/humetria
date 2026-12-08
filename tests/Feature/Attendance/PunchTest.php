@@ -17,6 +17,7 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\CurrentAgreement;
+use App\Modules\Attendance\Support\MarkTaking;
 use App\Modules\Attendance\Support\PunchDay;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Attendance\Support\QrToken;
@@ -43,7 +44,7 @@ use Tests\Support\OfflineTickets;
 use Tests\Support\PortalSigning;
 use Tests\Support\SoftAuthenticator;
 
-mutates(MarkController::class, PunchDay::class);
+mutates(MarkController::class, MarkTaking::class, PunchDay::class);
 
 /** Inside the plant's 50 m zone (about 11 m north of its center), and about 111 m north of it, outside. */
 const PUNCH_INSIDE = ['lat' => 19.4327, 'lng' => -99.1332, 'accuracy' => 12];

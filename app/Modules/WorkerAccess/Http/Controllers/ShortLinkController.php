@@ -29,6 +29,6 @@ final readonly class ShortLinkController
             return redirect()->route('worker.link.show', [$this->companies->enter($link->tenant_id)->slug, $token]);
         }
 
-        return Inertia::render('worker-access/link', ['company' => config()->string('app.name'), 'opens' => false, 'firstUse' => false, 'homeUrl' => route('home')]);
+        return Inertia::render('worker-access/link', ['company' => config()->string('app.name'), 'opens' => false, 'firstUse' => false, 'appCode' => null, 'homeUrl' => route('home')]);
     }
 }
