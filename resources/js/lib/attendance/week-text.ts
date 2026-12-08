@@ -71,12 +71,11 @@ export function weekTitle(start: string, end: string): string {
         : `Del ${from.day} de ${MONTHS[from.month - 1] ?? ''} al ${toText}`;
 }
 
-/** «el 11 de noviembre a las 12:05», from the server's local «Y-m-d H:i». */
+/** «el miércoles 11 de noviembre a las 12:05» (board 5), from the server's local «Y-m-d H:i». */
 function moment(answeredAt: string | null): string {
     const [date = '', time = ''] = (answeredAt ?? '').split(' ');
-    const { month, day } = parts(date);
 
-    return `el ${day} de ${MONTHS[month - 1] ?? ''} a las ${time}`;
+    return `el ${dayTitle(date).toLowerCase()} a las ${time}`;
 }
 
 /** Where the week stands, in a word and a sentence. Silence is not conformity: a week nobody answered is «Sin confirmar». */
