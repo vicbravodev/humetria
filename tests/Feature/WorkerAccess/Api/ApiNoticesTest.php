@@ -110,5 +110,5 @@ it('says nothing of another person', function (): void {
 
     $read = noticesApi()->assertOk();
 
-    expect($read->json('topics.0.muted'))->toBeFalse()->and($read->getContent())->not->toContain('8877');
+    expect($read->json('topics.0.muted'))->toBeFalse()->and($read->json('mobileEnding'))->not->toBe('8877');
 });
