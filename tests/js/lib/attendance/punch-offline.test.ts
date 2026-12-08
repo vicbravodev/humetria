@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { punch, punchMessage } from '@/lib/attendance/punch';
 import type { PunchRequest } from '@/lib/attendance/punch';
+import {
+    lastStepOf,
+    offlineSteps,
+    readLastStep,
+} from '@/lib/attendance/punch-offline';
 import type { SignedKey } from '@/lib/webauthn';
 
 const key: SignedKey = {
@@ -53,5 +58,154 @@ describe('punch, when there is no network', () => {
         expect(punchMessage('offline')).toBe(
             'No hay internet. Intente de nuevo cuando tenga señal.',
         );
+    });
+});
+
+describe('offlineSteps, what the phone last knew (spec 4)', () => {
+    const HOUR = 3_600_000;
+    const at = 1_794_050_400_000;
+    const labels = (steps: { label: string }[]) => steps.map((s) => s.label);
+    const unknown = {
+        shown: [
+            { type: 'start', label: 'Entrada' },
+            { type: 'end', label: 'Salida' },
+        ],
+        folded: {
+            title: 'Marcas de comida',
+            steps: [
+                { type: 'break_start', label: 'Salir a comer' },
+                { type: 'break_end', label: 'Regresar de comer' },
+            ],
+        },
+    };
+
+    it('offers the entry and the end, the meal folded, when the phone knows nothing', () => {
+        expect(offlineSteps(null, at)).toEqual(unknown);
+    });
+
+    it('gives the step that helps now from what it knew less than 16 hours ago, and every other mark under «Otra marca»', () => {
+        const steps = offlineSteps(
+            { next: ['break_start', 'end'], hadBreak: false, at },
+            at + 16 * HOUR - 1,
+        );
+
+        expect(labels(steps.shown)).toEqual(['Salir a comer', 'Marcar salida']);
+        expect(steps.folded.title).toBe('Otra marca');
+        expect(labels(steps.folded.steps)).toEqual([
+            'Marcar entrada',
+            'Regresar de comer',
+        ]);
+    });
+
+    it('takes what it knew 16 hours ago or more for another day: never the meal of yesterday', () => {
+        expect(
+            offlineSteps(
+                { next: ['break_end', 'end'], hadBreak: true, at },
+                at + 16 * HOUR,
+            ),
+        ).toEqual(unknown);
+    });
+
+    it('offers the end of the meal from a break, and the end first once back from it', () => {
+        expect(
+            labels(
+                offlineSteps(
+                    { next: ['break_end', 'end'], hadBreak: true, at },
+                    at,
+                ).shown,
+            ),
+        ).toEqual(['Regresar de comer', 'Terminar mi jornada']);
+        expect(
+            labels(
+                offlineSteps(
+                    { next: ['break_start', 'end'], hadBreak: true, at },
+                    at,
+                ).shown,
+            ),
+        ).toEqual(['Marcar salida', 'Otra pausa']);
+    });
+
+    it('offers the entry after a day ended, with no form of a return: nothing is refused without a connection', () => {
+        const steps = offlineSteps(
+            { next: ['start'], hadBreak: false, at },
+            at,
+        );
+
+        expect(labels(steps.shown)).toEqual(['Marcar entrada']);
+        expect(labels(steps.folded.steps)).toEqual([
+            'Salir a comer',
+            'Regresar de comer',
+            'Marcar salida',
+        ]);
+    });
+
+    it('offers the entry and the end when what it knew names no mark', () => {
+        expect(
+            offlineSteps({ next: ['nap'], hadBreak: false, at }, at),
+        ).toEqual(unknown);
+    });
+});
+
+describe('lastStepOf', () => {
+    const mark = (type: string) => ({ type, time: '09:00' });
+
+    it('keeps what may come next, when, and a break taken since the last start only', () => {
+        expect(
+            lastStepOf(
+                {
+                    marks: [
+                        mark('start'),
+                        mark('break_start'),
+                        mark('break_end'),
+                    ],
+                    next: ['break_start', 'end'],
+                },
+                5,
+            ),
+        ).toEqual({ next: ['break_start', 'end'], hadBreak: true, at: 5 });
+        expect(
+            lastStepOf(
+                {
+                    marks: [
+                        mark('start'),
+                        mark('break_start'),
+                        mark('break_end'),
+                        mark('end'),
+                        mark('start'),
+                    ],
+                    next: ['break_start', 'end'],
+                },
+                5,
+            ).hadBreak,
+        ).toBe(false);
+    });
+
+    it('counts a break of a day whose start is not among its marks', () => {
+        expect(
+            lastStepOf(
+                { marks: [mark('break_start')], next: ['break_end', 'end'] },
+                5,
+            ).hadBreak,
+        ).toBe(true);
+        expect(
+            lastStepOf({ marks: [mark('end')], next: ['start'] }, 5).hadBreak,
+        ).toBe(false);
+    });
+});
+
+describe('readLastStep', () => {
+    it('reads a record it kept and nothing else', () => {
+        const kept = { next: ['start'], hadBreak: false, at: 5 };
+
+        expect(readLastStep(kept)).toEqual(kept);
+        expect(readLastStep(null)).toBeNull();
+        expect(readLastStep('start')).toBeNull();
+        expect(readLastStep({ hadBreak: false, at: 5 })).toBeNull();
+        expect(readLastStep({ ...kept, next: [1] })).toBeNull();
+        expect(readLastStep({ ...kept, next: 'start' })).toBeNull();
+        expect(readLastStep({ next: ['start'], at: 5 })).toBeNull();
+        expect(readLastStep({ ...kept, hadBreak: 'no' })).toBeNull();
+        expect(readLastStep({ next: ['start'], hadBreak: false })).toBeNull();
+        expect(readLastStep({ ...kept, at: '5' })).toBeNull();
     });
 });
