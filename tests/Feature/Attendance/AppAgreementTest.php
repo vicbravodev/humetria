@@ -11,6 +11,7 @@ use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Signatures\Enums\SignatureMethod;
 use App\Modules\Signatures\Models\Signature;
+use App\Modules\Signatures\Support\SignatureFolio;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
@@ -63,10 +64,12 @@ it('gives the hash of the acta to sign, for the signatures\' minute', function (
 });
 
 it('accepts the agreement with an acta signed by the phone of the session, and the person may mark', function (): void {
-    appAccepts()->assertCreated()->assertExactJson(['accepted' => true]);
+    $accepted = appAccepts()->assertCreated();
 
     $acta = Signature::query()->sole();
-    expect(resolve(AgreementStatus::class)->accepted($this->ana->id))->toBeTrue()
+    $accepted->assertExactJson(['accepted' => true, 'acta' => ['id' => $acta->id, 'folio' => SignatureFolio::of($acta)]]);
+    expect(SignatureFolio::of($acta))->toStartWith('ACT-2026-')
+        ->and(resolve(AgreementStatus::class)->accepted($this->ana->id))->toBeTrue()
         ->and($acta->method)->toBe(SignatureMethod::AppKey)
         ->and($acta->key_credential_id)->toBe($this->key->id)
         ->and($acta->stroke)->toBeNull()
@@ -80,6 +83,17 @@ it('keeps the person\'s stroke in the acta when they drew one', function (): voi
     appAgreementApi('agreement', ['pending' => $begun->json('pending'), 'signature' => $this->phone->sign('sign:'.Base64UrlSafe::decodeNoPadding($begun->json('challenge')))])->assertCreated();
 
     expect(Signature::query()->sole()->stroke)->not->toBeNull();
+});
+
+it('says there is no acta of its own when another signature accepted it first', function (): void {
+    $first = appAgreementApi('agreement/challenge', ['version' => $this->version])->assertOk();
+    $second = appAgreementApi('agreement/challenge', ['version' => $this->version])->assertOk();
+    $sign = fn (TestResponse $begun): TestResponse => appAgreementApi('agreement', ['pending' => $begun->json('pending'), 'signature' => $this->phone->sign('sign:'.Base64UrlSafe::decodeNoPadding($begun->json('challenge')))]);
+
+    $sign($first)->assertCreated()->assertJsonPath('acta.id', Signature::query()->sole()->id);
+    $sign($second)->assertCreated()->assertExactJson(['accepted' => true, 'acta' => null]);
+
+    expect(Signature::query()->count())->toBe(1);
 });
 
 it('refuses a stroke it cannot read', function (): void {
