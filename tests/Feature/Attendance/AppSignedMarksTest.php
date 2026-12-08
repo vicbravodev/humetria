@@ -77,7 +77,9 @@ it('lists no mark the person did not sign, nor anybody else\'s', function (): vo
     $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
     anasMark('2026-12-06 15:00:00', ['method' => MarkMethod::KioskBadge, 'credential_id' => null, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id]);
-    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'credential_id' => 'otra']);
+    $luis = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $luisKey = WorkerCredential::factory()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $luis->id]);
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $luis->id, 'credential_id' => $luisKey->id]);
 
     expect(signedApi('marks/signed')->assertOk()->json('marks'))->toHaveCount(2);
 });
