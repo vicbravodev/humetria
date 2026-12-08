@@ -34,6 +34,7 @@ beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['trade_name' => 'Revisión de tiendas', 'slug' => 'revision-tiendas']);
     workIn($this->tenant);
     $this->reviewer = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Revisor de tiendas']);
+    $this->owner = ownerOf($this->tenant);
     config(['worker_access.app.review' => ['code' => 'rv7k-2m9q', 'company' => 'revision-tiendas', 'employee' => $this->reviewer->id]]);
 });
 
@@ -66,6 +67,7 @@ describe('the review code', function (): void {
             ->and($response->json('person'))->toBe(['firstName' => 'Revisor'])
             ->and($response->json('token'))->toBe(WorkerAccessLink::tokenFor($link->id))
             ->and($link->kind)->toBe(LinkKind::Issued)
+            ->and($link->issued_by)->toBe($this->owner->id)
             ->and($link->used_at)->toBeNull();
     })->with(['as shown' => ['RV7K-2M9Q'], 'small, with spaces' => [' rv7k 2m9q ']]);
 
@@ -91,6 +93,7 @@ describe('the review code', function (): void {
         'no person' => [fn () => config(['worker_access.app.review.employee' => ''])],
         'a person of another company' => [fn () => config(['worker_access.app.review.employee' => EmployeeFactory::new()->create(['tenant_id' => Tenant::factory()])->id])],
         'a person who left' => [fn (object $test) => $test->reviewer->update(['deactivated_at' => now()])],
+        'a company where nobody issues invitations' => [fn () => App\Modules\Tenancy\Models\TenantMembership::query()->delete()],
         'a blocked company' => [fn (object $test) => $test->tenant->forceFill(['restriction' => App\Modules\Tenancy\Enums\TenantRestriction::Suspended, 'restriction_reason' => 'Suspendida', 'restricted_at' => now()])->save()],
     ]);
 
@@ -122,7 +125,7 @@ describe('the reviewer\'s phones', function (): void {
 
     it('are only the reviewer\'s privilege: anyone else\'s new phone replaces the one they had', function (): void {
         $ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana']);
-        $old = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $ana->id, 'kind' => KeyKind::Device, 'credential_id' => 'device:old']);
+        $old = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $ana->id, 'kind' => KeyKind::Device, 'platform' => App\Modules\WorkerAccess\Enums\PhonePlatform::Android, 'credential_id' => 'device:old']);
         $link = WorkerAccessLink::factory()->withToken('ana-token')->create(['tenant_id' => $this->tenant->id, 'employee_id' => $ana->id, 'kind' => LinkKind::Issued, 'expires_at' => now()->addHours(48)]);
         $phone = new SoftDeviceKey;
 
