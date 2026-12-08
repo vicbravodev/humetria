@@ -1,8 +1,6 @@
-import { Fingerprint } from 'lucide-react';
 import ProofCodeForm from '@/components/worker-access/proof-code-form';
 import StatusLine from '@/components/worker-access/status-line';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import type { useRecentProof } from '@/hooks/use-recent-proof';
 import { proofKeyMessage } from '@/lib/worker-access/proof';
 import type { ProofStep } from '@/types';
@@ -35,15 +33,10 @@ export default function ProofSteps({
         <div className="flex flex-col gap-3">
             <Button
                 className="h-14 w-full text-lead font-semibold"
-                disabled={proof.working}
+                loading={proof.working}
                 onClick={() => void proof.sign()}
             >
-                {proof.working ? (
-                    <Spinner className="size-6" />
-                ) : (
-                    <Fingerprint aria-hidden className="size-6" />
-                )}
-                Confirmar con mi huella
+                Confirmar que soy yo
             </Button>
             {proof.keyFailure !== null && (
                 <StatusLine text={proofKeyMessage(proof.keyFailure)} problem />

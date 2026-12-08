@@ -42,6 +42,8 @@ const STANDALONE_NAMES = new Set([
     // The person's own pages (enter, start, a one-time link, a key, «No fui yo»): no account, their own frame.
     'worker-access/enter',
     'worker-access/home',
+    'worker-access/pending',
+    'worker-access/account',
     'worker-access/link',
     'worker-access/key',
     'worker-access/not-me',

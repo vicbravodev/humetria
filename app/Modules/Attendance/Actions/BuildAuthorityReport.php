@@ -106,6 +106,12 @@ final readonly class BuildAuthorityReport
     /** A day of a person who accepted the current agreement at the center's tablet, signed with their badge and PIN (criterio 6.1). */
     public const string ACCEPTED_WITH_BADGE = 'Acuerdo aceptado con gafete y PIN en la tableta del centro';
 
+    /**
+     * A day with a start after a day closed with its end (criterio 5.2), told from the marks in effect, at the tablet and
+     * without a connection too: information, not a warning, and never what the person wrote.
+     */
+    public const string RETURNED = 'Regresó a trabajar';
+
     /** A day with a mark made without a connection, or one RH corrected that was; the key that signed it goes after. */
     public const string OFFLINE = 'Marcó sin conexión';
 
@@ -259,7 +265,7 @@ final readonly class BuildAuthorityReport
     private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays, array $withBadge): array
     {
         $schedules = ScheduleTimeline::of($employeeIds);
-        $byPerson = EffectiveMarks::byDayBetween($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
+        [$byPerson, $returns] = EffectiveMarks::withReturns($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
         // A day of slack each side: a night's end, or the end a void points to, may fall past the weeks.
         $history = CorrectionHistory::of($employeeIds, $weeks[0]->startUtc()->subDay(), $weeks[1]->nextStartUtc()->addDay());
         $offline = $this->offlineMarks($byPerson, array_map(fn (array $void): string => $void['id'], array_merge(...array_map($history->voidsOf(...), $employeeIds))));
@@ -322,7 +328,7 @@ final readonly class BuildAuthorityReport
                         if (isset($toDecide[$date])) {
                             $decidable[$id][$date] = $toDecide[$date];
                         }
-                        $pending[] = [$id, $date, fn (?string $approval): AuthorityRow => self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]), $approval)];
+                        $pending[] = [$id, $date, fn (?string $approval): AuthorityRow => self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]), $approval, array_any($marks, fn (AttendanceMark $mark): bool => isset($returns[$mark->id])))];
                     }
                 }
             }
@@ -483,8 +489,9 @@ final readonly class BuildAuthorityReport
      * @param  list<string>  $visits  «De visita en <centro>», when the day had a visit (visits())
      * @param  bool  $acceptedWithBadge  the person accepted the agreement with a badge and a PIN at the center's tablet
      * @param  string|null  $overtimeApproval  where its overtime stands, when the person's base center asks to authorize it
+     * @param  bool  $returned  one of its starts returned to work after a day closed with its end (criterio 5.2)
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false, ?string $overtimeApproval = null): AuthorityRow
+    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false, ?string $overtimeApproval = null, bool $returned = false): AuthorityRow
     {
         // The natural days it was worked on: a shift from Saturday night into Sunday worked on Sunday (arts. 71 and 75).
         $worked = WorkedDay::naturalDates($marks);
@@ -527,6 +534,7 @@ final readonly class BuildAuthorityReport
                 ...(array_intersect_key($holidays, array_flip($worked)) !== [] ? [self::HOLIDAY_WORKED] : []),
                 ...(array_filter($worked, fn (string $date): bool => CarbonImmutable::parse($date)->isSunday()) !== [] ? [self::SUNDAY_WORKED] : []),
                 ...$visits,
+                ...($returned ? [self::RETURNED] : []),
                 // How the week was answered, when it was at the center's tablet: never the badge.
                 ...($answer?->badge_id === null ? [] : [$confirmed ? self::CONFIRMED_WITH_BADGE : self::DISPUTED_WITH_BADGE]),
                 // How the agreement was accepted, when it was at the center's tablet (criterio 6.1): never the badge.

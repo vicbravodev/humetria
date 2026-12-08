@@ -9,7 +9,8 @@ use App\Modules\WorkerAccess\Data\WorkerSectionLink;
 
 /**
  * What a tool offers the person in their start (`/me/{slug}`). Each module implements one and tags it `worker.sections` in
- * its provider; the start lists whatever answers a link, in a fixed order, and never learns what a tool is.
+ * its provider (`worker.web-sections` for one the web portal offers alone); the start lists whatever answers a link, in a
+ * fixed order, and never learns what a tool is.
  */
 interface WorkerSection
 {

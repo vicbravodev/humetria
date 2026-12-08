@@ -15,8 +15,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 mutates(PunchWorkerSection::class);
 
 /*
- * «Marcar» in the person's start (`/me/{slug}`): it goes to the screen of Marcar of the company (`/a/{slug}`), which carries no
- * credential (each mark asks for its own signature), and only for a company that uses the registro de jornada (CUJ 9).
+ * The week to confirm in the person's start and in Pendientes (`/me/{slug}`): the newest of their weeks that waits for their
+ * answer (the ones CloseDays opens and SendWeekToConfirm announces), at that week of «Mi semana», only for a company that uses
+ * the registro de jornada (CUJ 9). Marcar itself is the Inicio of the bar, no longer an item.
  */
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']);
@@ -24,18 +25,31 @@ beforeEach(function (): void {
     $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'name' => 'Ana López']);
 });
 
-/** @return array<string, array<string, mixed>> The sections of the person's start, keyed by their key. */
+/** @return array<string, array<string, mixed>> The sections of the person's tools (their Pendientes: the start is Marcar), keyed by their key. */
 function startSections(): array
 {
     $sections = [];
-    test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
-        $sections = collect($page->toArray()['props']['sections'])->keyBy('key')->all();
+    test()->get(route('worker.pending', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
+        $sections = collect($page->toArray()['props']['frame']['sections'])->keyBy('key')->all();
     });
 
     return $sections;
 }
 
-it('offers «Marcar» to a person of a company with the registro de jornada, at the screen of Marcar, with no credential', function (): void {
+/** A week of Ana's, by its Monday, in the state given. */
+function anaWeek(string $monday, string $state = 'pending'): void
+{
+    $factory = WeeklyConfirmation::factory();
+    $factory = match ($state) {
+        'confirmed' => $factory->confirmed(),
+        'disputed' => $factory->disputed(),
+        default => $factory,
+    };
+    $factory->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'week_start' => $monday]);
+}
+
+it('offers Marcar, counting nothing, while no week waits for the person\'s answer: the address of the bar\'s Inicio, which the web never lists', function (): void {
+    agreementAccepted($this->ana->id);
     enteredAs($this->ana->id);
 
     expect(startSections()['attendance'])->toBe([
@@ -45,9 +59,51 @@ it('offers «Marcar» to a person of a company with the registro de jornada, at 
         'href' => route('attendance.device.punch.show', 'acme'),
         'pending' => null,
     ]);
+    // Marcar leaves out what leads to the Inicio (elsewhere()), Pendientes what counts nothing (splitSections()), and the
+    // start of a company with the registro de jornada is Marcar itself: no page of the web shows this item.
+    $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.links.homeUrl', startSections()['attendance']['href'])->where('frame.pending', 0)->etc());
+});
+
+it('asks the person to confirm the week that waits, at that week of «Mi semana», with no credential', function (): void {
+    anaWeek('2026-11-30');
+    enteredAs($this->ana->id);
+
+    expect(startSections()['attendance'])->toBe([
+        'key' => 'attendance',
+        'label' => 'Confirme su semana',
+        'description' => 'Del 30 de noviembre al 6 de diciembre',
+        'href' => route('attendance.device.week.show', ['acme', '2026-11-30']),
+        'pending' => 1,
+    ]);
+});
+
+it('counts every week that waits and opens the newest', function (): void {
+    anaWeek('2026-11-16');
+    anaWeek('2026-11-30');
+    anaWeek('2026-11-23');
+    enteredAs($this->ana->id);
+
+    expect(startSections()['attendance'])
+        ->href->toBe(route('attendance.device.week.show', ['acme', '2026-11-30']))
+        ->description->toBe('Del 30 de noviembre al 6 de diciembre')
+        ->pending->toBe(3);
+});
+
+it('does not count a week already answered, nor the weeks of someone else or of another company', function (): void {
+    anaWeek('2026-11-16', 'confirmed');
+    anaWeek('2026-11-23', 'disputed');
+    $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'week_start' => '2026-11-30']);
+    $other = Tenant::factory()->create();
+    WeeklyConfirmation::factory()->create(['tenant_id' => $other->id, 'week_start' => '2026-11-30']);
+    workIn($this->tenant);
+    enteredAs($this->ana->id);
+
+    expect(startSections()['attendance'])->label->toBe('Marcar')->pending->toBeNull();
 });
 
 it('offers nothing of marking to a company without the registro de jornada', function (): void {
+    anaWeek('2026-11-30');
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
     enteredAs($this->ana->id);
 

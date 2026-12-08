@@ -2,13 +2,15 @@ import WeekDays from '@/components/attendance/week-days';
 import WeekHeading from '@/components/attendance/week-heading';
 import WeekNav from '@/components/attendance/week-nav';
 import WeekRequests from '@/components/attendance/week-requests';
-import WeekTotal from '@/components/attendance/week-total';
+import WeekPortalTotal from '@/components/attendance/week-portal-total';
 import WeekUncoveredDays from '@/components/attendance/week-uncovered-days';
 import type { WeekView } from '@/lib/attendance/week';
+import { statusText } from '@/lib/attendance/week-text';
 
 /**
- * The week the signature opened (board «Asistencia: su semana»): where it stands beside the title, the bar of the week,
- * the total, the days they still have to cover, the days folded, and what the person asked RH. Deciding goes at the foot.
+ * The week the signature opened (board 5): where it stands beside the title, the bar of the week, the total, the days they
+ * still have to cover, the days folded (a confirmed week says when under them), and what the person asked RH. Deciding goes
+ * at the foot.
  */
 export default function WeekRead({
     week,
@@ -27,9 +29,14 @@ export default function WeekRead({
                 previousUrl={week.previousUrl}
                 nextUrl={week.nextUrl}
             />
-            <WeekTotal week={week} />
+            <WeekPortalTotal week={week} />
             <WeekUncoveredDays dates={week.uncoveredDays} onAsk={onAsk} />
             <WeekDays days={week.days} requests={week.requests} onAsk={onAsk} />
+            {week.status === 'confirmed' && (
+                <p role="status" className="text-muted-foreground">
+                    {statusText(week).detail}
+                </p>
+            )}
             <WeekRequests requests={week.requests} />
         </>
     );

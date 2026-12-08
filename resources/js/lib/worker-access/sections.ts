@@ -3,12 +3,13 @@ import {
     Briefcase,
     BriefcaseBusiness,
     Building2,
+    CalendarCheck,
     CalendarDays,
-    Clock,
     FileText,
     HeartHandshake,
     MessageSquareText,
     Network,
+    PenLine,
     ScrollText,
     Users,
 } from 'lucide-react';
@@ -16,7 +17,8 @@ import type { LucideIcon } from 'lucide-react';
 
 const SECTION_ICONS: Record<string, LucideIcon> = {
     telework: FileText,
-    attendance: Clock,
+    agreement: PenLine,
+    attendance: CalendarCheck,
     vacations: CalendarDays,
     team: Network,
     hiring: BriefcaseBusiness,

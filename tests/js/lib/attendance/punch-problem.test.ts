@@ -129,7 +129,6 @@ describe('punchProblem', () => {
     });
 
     it.each([
-        ['cancelled', 'No se confirmó que es usted', ['retry']],
         ['throttled', 'Hubo demasiados intentos', ['dismiss']],
         ['unsupported', 'Este navegador no puede marcar', ['dismiss']],
         ['failed', 'No se pudo marcar', ['retry']],
@@ -137,6 +136,10 @@ describe('punchProblem', () => {
     ])('words %s', (reason, title, actions) => {
         expect(punchProblem(reason)?.title).toBe(title);
         expect(labels(reason)).toEqual(actions);
+    });
+
+    it('is no screen of its own when the person did not confirm it was them: Marcar says it over the same screen (board 3)', () => {
+        expect(punchProblem('cancelled')).toBeNull();
     });
 
     it('is not a problem when the mark only came out of order: the next steps are still there', () => {
@@ -155,6 +158,16 @@ describe('punchProblem', () => {
 });
 
 describe('feedbackProblem', () => {
+    it('is none for a return without its reason: the form asks for it', () => {
+        expect(punchProblem('return_reason_required')).toBeNull();
+        expect(
+            feedbackProblem(
+                { kind: 'error', text: 'x', reason: 'return_reason_required' },
+                null,
+            ),
+        ).toBeNull();
+    });
+
     it('names the center of a code of another one, from the answer', () => {
         expect(
             feedbackProblem(

@@ -2,13 +2,39 @@ import type { Reading } from '@/lib/attendance/geolocation';
 import { markName } from '@/lib/attendance/next-step';
 import { agreementOf } from '@/lib/attendance/punch-agreement';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
-import type { MarkType } from '@/lib/attendance/next-step';
+import type { MarkType, StepDay } from '@/lib/attendance/next-step';
 import { sendSigned } from '@/lib/attendance/signed-request';
 import type { SignDeps } from '@/lib/attendance/signed-request';
 import { isNetworkFailure } from '@/lib/pwa/delivery';
 
 /** Who the server verified as signing, and what they may do next. */
 export type Signer = { name: string; next: string[] };
+
+/**
+ * What the page says of its person's day (MarkController's `today`), for the step to suggest: a break since the start, more
+ * than 60 minutes left (null with no schedule), a return. The marks and minutes only for the person of the session.
+ */
+export type PunchToday = {
+    hadBreak: boolean;
+    early: boolean | null;
+    returning: boolean;
+    /** As the server sends them (`clock` null at the person's own center): read with `dayMarks`. */
+    marks?: unknown[];
+    workedMinutes?: number;
+    scheduledMinutes?: number | null;
+    /** The schedule of today: its minutes and when it starts; null with none or on a rest day. */
+    schedule?: { minutes: number; startsAt: string | null } | null;
+};
+
+/** The day the step rests on (`suggestedSteps`): what may come next, and the page's `today`; with none, no break, margin nor return. */
+export function stepDay(next: string[], today: PunchToday | null): StepDay {
+    return {
+        next,
+        hadBreak: today?.hadBreak ?? false,
+        early: today?.early ?? null,
+        returning: today?.returning ?? false,
+    };
+}
 
 /** How the person the page knows marks: remote (no code nor zone, their position dropped), on site, or nobody known. */
 export type PunchMode = 'remote' | 'onsite' | null;
@@ -55,6 +81,8 @@ export type PunchRequest = {
     type: MarkType;
     qr: string | null;
     position: Reading | null;
+    /** Why the person came back to work, on a start that is a return (spec 5). */
+    returnReason?: string | undefined;
 };
 
 export type PunchDeps = SignDeps;
@@ -90,6 +118,13 @@ function dayMark(mark: unknown): DayMark[] {
             ...(typeof clock === 'string' ? { clock } : {}),
         },
     ];
+}
+
+/** The marks in a server's answer, as the screen reads them; null when there are none to show (nobody of the session). */
+export function dayMarks(
+    marks: readonly unknown[] | undefined,
+): DayMark[] | null {
+    return marks === undefined ? null : marks.flatMap(dayMark);
 }
 
 /** The day in a server's answer; marks or steps it cannot read are left out. Null when it is not a day. */
@@ -168,6 +203,9 @@ export async function punch(
                     mark_type: request.type,
                     ...(request.qr === null ? {} : { q: request.qr }),
                     ...request.position,
+                    ...(request.returnReason === undefined
+                        ? {}
+                        : { return_reason: request.returnReason }),
                 },
             },
             deps,
@@ -213,12 +251,13 @@ const MESSAGES: Record<string, string> = {
     day_not_open: 'Primero marque su entrada.',
     already_on_break: 'Ya marcó su salida a comer.',
     not_on_break: 'Aún no marca su salida a comer.',
+    return_reason_required:
+        'Para marcar su regreso, escriba por qué regresó a trabajar.',
     agreement_not_accepted:
         'Para marcar, primero firme el acuerdo de registro electrónico.',
     not_verified:
         'No se pudo verificar su dispositivo. Si aún no lo vincula, pida a Recursos Humanos su enlace para vincularlo.',
-    cancelled:
-        'No se confirmó su huella, su rostro o su PIN. Intente de nuevo.',
+    cancelled: 'Canceló la verificación. No se registró ninguna marca.',
     throttled: 'Hubo demasiados intentos. Espere un minuto e intente de nuevo.',
     unsupported:
         'Este navegador no puede usar llaves de acceso. Abra la página en el navegador de su teléfono.',

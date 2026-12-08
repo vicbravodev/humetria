@@ -43,15 +43,15 @@ final class HandleInertiaRequests extends Middleware
     public const string CONVERSATIONS_HISTORY = 'conversations-history';
 
     /**
-     * Every page under /admin (the panel and its login) is kept encrypted in the browser's history: once the person signs
-     * out (or opens modo tableta) the key is forgotten, and «Atrás» asks the server again instead of showing the panel to
-     * whoever uses the device next. Set on every request: the factory outlives one request in a long-lived process.
+     * Every page under /admin (the panel and its login) and under /me (the person's portal: their week, marks and hours) is
+     * kept encrypted in the browser's history: once the person signs out, leaves or says «No soy» (or opens modo tableta)
+     * the key is forgotten, and «Atrás» asks the server again instead of showing their pages to whoever uses the device next. Set on every request: the factory outlives one request in a long-lived process.
      *
      * @param  Closure(Request): mixed  $next
      */
     public function handle(Request $request, Closure $next): mixed
     {
-        Inertia::encryptHistory($request->is('admin', 'admin/*'));
+        Inertia::encryptHistory($request->is('admin', 'admin/*', 'me/*'));
 
         return parent::handle($request, fn (Request $request): mixed => $this->answersUnreadConversations($request)
             ? Inertia::render($request->header(Header::PARTIAL_COMPONENT, ''))->toResponse($request)

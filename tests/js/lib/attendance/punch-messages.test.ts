@@ -7,6 +7,12 @@ const day = {
 };
 
 describe('punchMessage', () => {
+    it('asks for the reason of a return in words', () => {
+        expect(punchMessage('return_reason_required')).toBe(
+            'Para marcar su regreso, escriba por qué regresó a trabajar.',
+        );
+    });
+
     it.each([
         'outside_zone',
         'accuracy_too_low',
@@ -30,7 +36,7 @@ describe('punchMessage', () => {
         ['already_on_break', 'Ya marcó su salida a comer'],
         ['not_on_break', 'Aún no marca su salida a comer'],
         ['not_verified', 'pida a Recursos Humanos'],
-        ['cancelled', 'huella'],
+        ['cancelled', 'Canceló la verificación. No se registró ninguna marca.'],
         ['throttled', 'Espere un minuto'],
         ['unsupported', 'navegador'],
         ['failed', 'Intente de nuevo'],

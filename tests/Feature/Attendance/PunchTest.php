@@ -16,6 +16,7 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\MarkTaking;
 use App\Modules\Attendance\Support\PunchDay;
@@ -27,9 +28,13 @@ use App\Modules\Signatures\Models\Signature;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
+use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Http\Request;
@@ -102,21 +107,25 @@ function punchQr(string $tenantId, string $workCenterId): string
 
 /**
  * The phone marks as the page does: options for its session, the key signs (with `$userHandle`), and the mark is sent
- * with `$body`.
+ * with `$body`. A mark whose signature verifies opens the person's session with a new id: like the browser, `$session` then
+ * follows the cookie the answer sets.
  *
  * @param  array<string, mixed>  $body
  */
-function punchWith(SoftAuthenticator $phone, string $userHandle, array $body, ?string $session = null, string $slug = 'acme'): TestResponse
+function punchWith(SoftAuthenticator $phone, string $userHandle, array $body, ?string &$session = null, string $slug = 'acme'): TestResponse
 {
     $cookie = config()->string('session.cookie');
     $session ??= punchSession($slug);
     $options = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.options', $slug))->assertOk()->json();
 
-    return test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.store', $slug), [
+    $response = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.punch.store', $slug), [
         'mark_type' => 'start',
         'credential' => $phone->get($options, $userHandle),
         ...$body,
     ]);
+    $session = $response->getCookie($cookie)?->getValue() ?? $session;
+
+    return $response;
 }
 
 /**
@@ -160,7 +169,7 @@ function acceptWith(SoftAuthenticator $phone, string $userHandle, int $version, 
  *
  * @param  array<string, mixed>  $body
  */
-function anaPunches(array $body = [], ?string $session = null): TestResponse
+function anaPunches(array $body = [], ?string &$session = null): TestResponse
 {
     return punchWith(test()->phone, test()->ana->id, ['q' => punchQr(test()->tenant->id, test()->plant->id), ...PUNCH_INSIDE, ...$body], $session);
 }
@@ -235,6 +244,38 @@ describe('the page', function (): void {
     it('tells a person without a key where to add one: their entrance, with a session; the first comes from RH', function (): void {
         $this->get(route('attendance.device.punch.show', 'acme'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('enterUrl', route('worker.home', 'acme')));
+    });
+
+    it('offers a phone that knows nobody to identify with today\'s entrance with the key, and nobody else\'s data (spec 4)', function (): void {
+        $this->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null)
+                ->where('today', null)
+                ->where('frame', null)
+                ->where('identify', ['optionsUrl' => route('worker.enter.options', 'acme'), 'enterUrl' => route('worker.enter', 'acme')]));
+    });
+
+    it('offers no identifying to a phone that knows the person', function (): void {
+        $session = punchSession();
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
+
+        $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person.name', 'Ana López')->where('identify', null));
+    });
+
+    it('greets the person who identifies after «¿No es usted?», with the code the page opened with', function (): void {
+        $cookie = config()->string('session.cookie');
+        $session = punchSession();
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
+        $this->withCookie($cookie, $session)->post(route('attendance.device.punch.forget', 'acme'));
+        $session = $this->withCookie($cookie, $session)->get(route('attendance.device.punch.show', 'acme'))->getCookie($cookie)?->getValue() ?? $session;
+
+        $options = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('worker.enter.options', 'acme'))->assertOk()->json();
+        $entered = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('worker.enter', 'acme'), ['credential' => $this->phone->get($options, $this->ana->id)])->assertOk();
+        $session = $entered->getCookie($cookie)?->getValue() ?? $session;
+        $code = punchQr($this->tenant->id, $this->plant->id);
+
+        $this->withCookie($cookie, $session)->get(route('attendance.device.punch.show', ['acme', 'q' => $code]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person.name', 'Ana López')->where('qr', $code)->where('identify', null));
     });
 
     it('opens from the QR of the center\'s screen carrying its code', function (): void {
@@ -324,7 +365,10 @@ describe('the page', function (): void {
     it('stops greeting the person of the portal\'s session when they say it is not them, until someone marks in this browser', function (): void {
         enteredAs($this->ana->id);
         $session = punchSession();
-        $show = fn () => $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'));
+        // The mark opens the session with a new id: the page follows it, as the browser does.
+        $show = function () use (&$session) {
+            return $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'));
+        };
 
         $show()->assertInertia(fn (AssertableInertia $page) => $page->where('person.name', 'Ana López'));
 
@@ -346,6 +390,8 @@ describe('the page', function (): void {
     });
 
     it('remembers for 10 minutes who marked in this browser: their name and next step only, never their marks', function (): void {
+        // The session the mark opens greets too: it lasts less here, so only the memory of Marcar is left to answer.
+        config(['worker_access.session.idle_minutes' => 5]);
         $session = punchSession();
         punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
         $this->travel(9)->minutes();
@@ -375,7 +421,7 @@ describe('the page', function (): void {
 
     it('remembers the person for the minutes of config/attendance.php (10 by default)', function (): void {
         expect(config('attendance.punch.remember_minutes'))->toBe(10);
-        config(['attendance.punch.remember_minutes' => 1]);
+        config(['attendance.punch.remember_minutes' => 1, 'worker_access.session.idle_minutes' => 0]);
         $session = punchSession();
         punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
         $this->travel(60)->seconds();
@@ -438,6 +484,187 @@ describe('the page', function (): void {
         $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
     })->with(['revoked', 'deactivated']);
+});
+
+describe('a verified mark opens the person\'s session', function (): void {
+    it('opens a session by key with the key that signed, and logs it', function (): void {
+        Log::spy();
+
+        anaPunches()->assertOk();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id)
+            ->and(resolve(WorkerSessionStore::class)->open()?->credentialId)->toBe($this->device->id);
+        Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->device->id]);
+    });
+
+    it('opens it with a new session id, and a second mark in a row keeps it', function (): void {
+        $first = anaPunches();
+        $cookie = config()->string('session.cookie');
+        $id = $first->assertOk()->getCookie($cookie)?->getValue() ?? throw new LogicException;
+
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE, 'mark_type' => 'end'], $id)->assertOk()
+            ->assertCookie($cookie, $id);
+    });
+
+    it('opens it even when the mark is refused: the signature proved who it is', function (): void {
+        anaPunches(PUNCH_OUTSIDE)->assertUnprocessable();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    });
+
+    it('turns a session opened with a link into one by key', function (): void {
+        enteredAs($this->ana->id, EntryVia::RequestedLink);
+        expect(resolve(WorkerSignIn::class)->withKey())->toBeNull();
+
+        anaPunches()->assertOk();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    });
+
+    it('replaces the session of another person in the same browser', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        enteredAs($bob->id);
+
+        anaPunches()->assertOk();
+
+        expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    });
+
+    it('opens nothing for a signature that does not verify', function (): void {
+        punchWith(new SoftAuthenticator, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertNotFound()
+            ->assertCookieMissing(KnownPerson::COOKIE);
+
+        expect(session()->has('worker'))->toBeFalse();
+    });
+
+    it('leaves a session opened with a link the person asked for as it was when the signature does not verify', function (): void {
+        enteredAs($this->ana->id, EntryVia::RequestedLink);
+
+        punchWith(new SoftAuthenticator, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])->assertNotFound();
+
+        expect(resolve(WorkerSignIn::class)->withKey())->toBeNull()
+            ->and(resolve(WorkerSessionStore::class)->open()?->via)->toBe(EntryVia::RequestedLink);
+    });
+
+    it('greets with only the remembered name its name and next step, never the marks', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', ['name' => 'Ana López', 'next' => ['break_start', 'end']]));
+        expect(session()->has('worker'))->toBeFalse();
+    });
+
+    it('does not let the remembered name begin the agreement: it only greets', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCredentials()->withCookie(KnownPerson::COOKIE, $known)
+            ->postJson(route('attendance.device.agreement.options', 'acme'), ['stroke' => PortalSigning::STROKE, 'version' => resolve(CurrentAgreement::class)->get()->version])
+            ->assertNotFound();
+    });
+
+    it('does not greet with the remembered name once its key is revoked', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+        resolve(RevokeCredential::class)->handle($this->device->id);
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null));
+    });
+
+    it('closes the session and forgets the name at «No soy», logging who left', function (): void {
+        anaPunches()->assertOk();
+        Log::spy();
+
+        $this->post(route('attendance.device.punch.forget', 'acme'))->assertRedirect()->assertCookieExpired(KnownPerson::COOKIE);
+
+        expect(session()->has('worker'))->toBeFalse();
+        Log::shouldHaveReceived('info')->with('worker_access.left', ['employee_id' => $this->ana->id]);
+    });
+});
+
+describe('Marcar is the Inicio of the portal', function (): void {
+    /** The bar's addresses, the same for whoever opens it. */
+    function punchBarLinks(): array
+    {
+        return [
+            'homeUrl' => route('attendance.device.punch.show', 'acme'),
+            'weekUrl' => route('attendance.device.week.show', 'acme'),
+            'pendingUrl' => route('worker.pending', 'acme'),
+            'accountUrl' => route('worker.account', 'acme'),
+        ];
+    }
+
+    it('gives the person of the session the bar, their tools and how many things wait in them', function (): void {
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+        enteredAs($this->ana->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('frame.links', punchBarLinks())
+            ->where('frame.sections.0.key', 'attendance')
+            ->where('frame.pending', 1));
+    });
+
+    it('gives a phone that only remembers the person the addresses of the bar: no tools, no count', function (): void {
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-02']);
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('frame', ['links' => punchBarLinks()]));
+    });
+
+    it('gives a phone that knows nobody no bar, nor one where the person said it is not them', function (): void {
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
+
+        anaPunches()->assertOk();
+        $this->post(route('attendance.device.punch.forget', 'acme'))->assertRedirect();
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
+    });
+
+    it('gives the person of the session their tools even where Marcar cannot greet them (a hire not yet placed)', function (): void {
+        $hire = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'gender' => null, 'area_id' => null]);
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $hire->id, 'week_start' => '2026-11-02']);
+        enteredAs($hire->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person', null)
+            ->where('frame.links', punchBarLinks())
+            ->where('frame.pending', 1));
+    });
+
+    it('offers no identifying to the person of the session Marcar cannot greet (a hire not yet placed): they are already identified', function (): void {
+        $hire = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'gender' => null, 'area_id' => null]);
+        enteredAs($hire->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person', null)
+            ->where('identify', null)
+            ->where('frame.links', punchBarLinks()));
+    });
+
+    it('never gives the tools of the session to someone else greeted in this browser', function (): void {
+        $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'week_start' => '2026-11-02']);
+        anaPunches()->assertOk();
+        enteredAs($beto->id);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person.name', 'Ana López')
+            ->where('frame', ['links' => punchBarLinks()]));
+    });
+
+    it('sends a person of the session without a key to Cuenta to add one, never to the start that leads back here', function (EntryVia $via): void {
+        enteredAs($this->ana->id, $via);
+
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('enterUrl', route('worker.account', 'acme')));
+    })->with([EntryVia::IssuedLink, EntryVia::Key]);
 });
 
 describe('on site', function (): void {
@@ -1209,11 +1436,11 @@ describe('the agreement', function (): void {
         $bobPhone = new SoftAuthenticator;
         punchDevice($bobPhone, $bob, accepted: false);
 
-        // Nobody known in this browser, or the memory of Marcar is over.
+        // Nobody known in this browser, or the memory of Marcar and the session the mark opened are over.
         beginAgreement($version, punchSession())->assertNotFound();
         $session = punchSession();
         punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session);
-        $this->travel(config()->integer('attendance.punch.remember_minutes'))->minutes();
+        $this->travel(config()->integer('worker_access.session.idle_minutes') + 1)->minutes();
         beginAgreement($version, $session)->assertNotFound();
         // A pending of another browser is not completed here.
         $other = punchSession();
@@ -1241,6 +1468,50 @@ describe('the agreement', function (): void {
 
     it('gives the agreement only with its own refusal', function (): void {
         anaPunches(PUNCH_OUTSIDE)->assertUnprocessable()->assertJsonMissingPath('agreement');
+    });
+
+    it('gives the person of the session the agreement to sign before marking, the text the refusal gives, entered with the key or a link', function (EntryVia $via): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bob Ruiz']);
+        $device = punchDevice(new SoftAuthenticator, $bob, accepted: false);
+        $agreement = resolve(CurrentAgreement::class)->get();
+        enteredAs($bob->id, $via, $via === EntryVia::Key ? $device->id : null);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agreement', ['version' => $agreement->version, 'body' => $agreement->body."\n\nFirmo que leí este acuerdo y que lo acepto."]));
+
+        agreementAccepted($bob->id, $device->id);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null));
+    })->with([EntryVia::Key, EntryVia::IssuedLink, EntryVia::RequestedLink]);
+
+    it('gives no agreement with the page to a person with no key to sign it, nor to a phone that knows nobody', function (): void {
+        // Entered with RH's link, before creating a key.
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null));
+        enteredAs($bob->id, EntryVia::IssuedLink);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null)->where('person.name', $bob->name));
+    });
+
+    it('gives no agreement with the page to a phone that only remembers the name: it comes with the refusal, with the session', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $bobPhone = new SoftAuthenticator;
+        punchDevice($bobPhone, $bob, accepted: false);
+        $known = punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])
+            ->assertUnprocessable()->assertJsonPath('reason', 'agreement_not_accepted')->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null)->where('person.name', $bob->name));
+    });
+
+    it('gives no agreement of the session to a phone where someone else just marked: signing would begin theirs', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $device = punchDevice(new SoftAuthenticator, $bob, accepted: false);
+        anaPunches()->assertOk();
+        enteredAs($bob->id, EntryVia::Key, $device->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null));
     });
 });
 
@@ -1380,5 +1651,191 @@ describe('a center enabled for the person (criterio 4.2, enmienda B; 2.6)', func
         AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_mode' => WorkMode::Remote]);
         anaPunches(['q' => punchQr($this->tenant->id, $this->offices->id), ...VISIT_INSIDE])->assertOk()->assertJsonPath('flag', null);
         expect(AttendanceMark::query()->sole())->visit_center_id->toBeNull()->method->toBe(MarkMethod::Remote);
+    });
+});
+
+describe('returning to work (criterio 5.2)', function (): void {
+    beforeEach(function (): void {
+        anaPunches()->assertOk();
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 18:00:00', 'America/Mexico_City'));
+        anaPunches(['mark_type' => 'end'])->assertOk();
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 20:00:00', 'America/Mexico_City'));
+    });
+
+    it('asks for the reason of a start after a day closed the same day, and keeps nothing without it', function (): void {
+        Log::spy();
+
+        anaPunches()->assertUnprocessable()->assertJsonPath('reason', 'return_reason_required')->assertJsonPath('name', 'Ana López')->assertJsonPath('next', ['start']);
+
+        expect(AttendanceMark::query()->count())->toBe(2);
+        Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context = []): bool => $message === 'attendance.mark_rejected' && $context['reason'] === 'return_reason_required')->once();
+    });
+
+    it('keeps the reason of a return', function (): void {
+        anaPunches(['return_reason' => 'Volví a cerrar el inventario.'])->assertOk();
+
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')
+            ->method->toBe(MarkMethod::QrAndGeofence)->zone_id->toBe($this->zone->id)->credential_id->toBe($this->device->id)->type->toBe(MarkType::Start);
+    });
+
+    it('takes a reason of 500 characters and refuses one of 501 with nothing kept', function (): void {
+        anaPunches(['return_reason' => str_repeat('a', 501)])->assertUnprocessable()->assertJsonValidationErrors(['return_reason' => 'motivo del regreso']);
+        expect(AttendanceMark::query()->count())->toBe(2);
+
+        anaPunches(['return_reason' => str_repeat('a', 500)])->assertOk();
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe(str_repeat('a', 500));
+    });
+
+    it('takes a reason of only spaces as none', function (): void {
+        anaPunches(['return_reason' => '   '])->assertUnprocessable()->assertJsonPath('reason', 'return_reason_required');
+    });
+
+    it('drops the reason of a start that is no return', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 09:00:00', 'America/Mexico_City'));
+
+        anaPunches(['return_reason' => 'Nada que ver.'])->assertOk();
+
+        expect(AttendanceMark::query()->whereNotNull('return_reason')->count())->toBe(0);
+    });
+
+    it('asks for no reason of a mark that is not a start: it is refused for its order', function (): void {
+        anaPunches(['mark_type' => 'end'])->assertUnprocessable()->assertJsonPath('reason', 'day_not_open');
+    });
+
+    it('takes the reason with the code Marcar opened with, after the minutes the person takes to write it', function (): void {
+        $qr = punchQr($this->tenant->id, $this->plant->id);
+        $session = test()->get(route('attendance.device.punch.show', ['acme', 'q' => $qr]))->assertOk()->getCookie(config()->string('session.cookie'))?->getValue();
+        punchWith($this->phone, $this->ana->id, ['q' => $qr, ...PUNCH_INSIDE], $session)->assertUnprocessable()->assertJsonPath('reason', 'return_reason_required');
+
+        // Two minutes writing: the code on screen changed four times.
+        $this->travel(2)->minutes();
+
+        punchWith($this->phone, $this->ana->id, ['q' => $qr, ...PUNCH_INSIDE, 'return_reason' => 'Volví a cerrar el inventario.'], $session)->assertOk();
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')->method->toBe(MarkMethod::QrAndGeofence);
+    });
+
+    it('asks for no reason on the end of a return', function (): void {
+        anaPunches(['return_reason' => 'Volví a cerrar el inventario.'])->assertOk();
+        $this->travel(1)->hour();
+
+        anaPunches(['mark_type' => 'end', 'return_reason' => 'Ya terminé.'])->assertOk();
+
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBeNull();
+    });
+
+    it('asks for the reason only of a mark that would be taken: a wrong code is refused first', function (): void {
+        anaPunches(['q' => 'not-a-code'])->assertUnprocessable()->assertJsonPath('reason', 'qr_invalid');
+    });
+});
+
+/** A mark of Ana's `$minutes` after 09:00 of Monday 9 November, in Mexico City. */
+function anaStepMark(MarkType $type, int $minutes = 0): void
+{
+    AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::parse('2026-11-09 09:00:00', 'America/Mexico_City')->addMinutes($minutes)]);
+}
+
+/** Marcar as this test's browser opens it. */
+function marcarPage(): TestResponse
+{
+    return test()->get(route('attendance.device.punch.show', 'acme'));
+}
+
+describe('the step Marcar suggests (spec 4)', function (): void {
+    it('says early while more than 60 minutes of the schedule are left, measuring the stretch still open as RH would at its end', function (int $worked, bool $early): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        anaStepMark(MarkType::Start);
+        anaStepMark(MarkType::BreakStart, 60);
+        anaStepMark(MarkType::BreakEnd, 90);
+        // 60 minutes worked before the break, the rest after it.
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 10:30:00', 'America/Mexico_City')->addMinutes($worked - 60));
+        enteredAs($this->ana->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.early', $early)
+            ->where('today.hadBreak', true)
+            ->where('today.returning', false)
+            ->where('today.workedMinutes', $worked)
+            ->where('today.scheduledMinutes', 480));
+    })->with([
+        '61 minutes left' => [419, true],
+        '60 minutes left' => [420, false],
+    ]);
+
+    it('says neither early nor not with no schedule, or on a day the schedule leaves at 0', function (?array $minutes): void {
+        if ($minutes !== null) {
+            AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'minutes_by_weekday' => $minutes]);
+        }
+        anaStepMark(MarkType::Start);
+        enteredAs($this->ana->id);
+        $this->travel(30)->minutes();
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.early', null)
+            ->where('today.hadBreak', false)
+            ->where('today.workedMinutes', 30)
+            ->where('today.scheduledMinutes', null));
+    })->with([
+        'no schedule' => [null],
+        'a schedule of 0 on Monday' => [[1 => 0, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0]],
+    ]);
+
+    it('gives the person of the session the marks of their day, and nobody the marks of a day not begun', function (): void {
+        enteredAs($this->ana->id);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false, 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => null, 'schedule' => null]));
+
+        anaStepMark(MarkType::Start);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today.marks', [['type' => 'start', 'time' => '09:00', 'date' => '2026-11-09', 'clock' => null]]));
+    });
+
+    it('gives the person of the session the schedule of today: its minutes and when it starts, none on a rest day', function (?array $starts, array $minutes, ?array $schedule): void {
+        AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'minutes_by_weekday' => $minutes, 'starts_by_weekday' => $starts]);
+        enteredAs($this->ana->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today.schedule', $schedule));
+    })->with([
+        'eight hours from 9:00' => [[1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null], [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], ['minutes' => 480, 'startsAt' => '09:00']],
+        'no start set' => [null, [1 => 450, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], ['minutes' => 450, 'startsAt' => null]],
+        'a rest day' => [null, [1 => 0, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], null],
+    ]);
+
+    it('names the center of the person the page greets, to the phone that only remembers the name too, and none to a phone that knows nobody', function (): void {
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('center', null));
+
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('center', 'Planta Norte'));
+
+        $this->travel(31)->minutes();
+        $this->flushSession();
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false])->where('center', 'Planta Norte'));
+
+    });
+
+    it('tells a day ended within the window of a return from one to begin', function (): void {
+        anaStepMark(MarkType::Start);
+        anaStepMark(MarkType::End, 480);
+        $this->travelTo(CarbonImmutable::parse('2026-11-09 19:00:00', 'America/Mexico_City'));
+        enteredAs($this->ana->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today.returning', true)->where('person.next', ['start']));
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 08:30:00', 'America/Mexico_City'));
+        enteredAs($this->ana->id);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today.returning', false));
+    });
+
+    it('gives a phone that only remembers the name the step, never the marks, the hours or the minutes', function (): void {
+        $known = anaPunches()->assertOk()->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('today', ['hadBreak' => false, 'early' => null, 'returning' => false]));
+    });
+
+    it('says nothing of a day to a phone that knows nobody', function (): void {
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('today', null));
     });
 });

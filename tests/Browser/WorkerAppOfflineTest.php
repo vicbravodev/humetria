@@ -120,7 +120,7 @@ function phoneWithTickets(): AwaitableWebpage
 /** A mark of Ana's made without the network: the sheet asks the hour, the fingerprint reader signs, the mark waits in the phone. */
 function markOffline(AwaitableWebpage $page, string $button, string $sheet): void
 {
-    $page->press("button:has-text(\"{$button}\")")->waitForText($sheet)->press('button:has-text("Guardar con su huella")')->waitForText('Guardada sin conexión');
+    $page->press("button:has-text(\"{$button}\")")->waitForText($sheet)->press('button:has-text("Guardar mi marca")')->waitForText('Guardada sin conexión');
 }
 
 it('marks without a connection, keeps the mark through a reload and delivers it by itself when the network is back', function (bool $dark): void {
@@ -228,7 +228,7 @@ it('«¿No es usted?» takes the tickets out of the phone but not the mark that 
     markOffline($page, 'Salir a comer', 'Salida a comer sin internet');
     $page->press('Listo')->assertSee('1 marca sin enviar');
 
-    $page->press('¿No es usted?');
+    $page->press('No soy Ana');
     $page->assertScript(eventuallyAsync('async () => ('.trim(keptInPhone()).')().then((names) => !names.includes("tickets") && !names.includes("context") && names.includes("mark/1"))'), true)
         // The next person to open it sees no count that is not theirs.
         ->assertDontSee('1 marca sin enviar');
@@ -314,9 +314,10 @@ it('marks from the shell of the installed app, with no page of the server: the s
     // history moves to that address, which is what the shell reads to know it is Marcar it must show.
     $page->script("() => { history.pushState({}, '', '/me/acme/punch'); window.dispatchEvent(new PopStateEvent('popstate')); }");
 
-    accessible($page->waitForText('Marcar sin internet')
-        ->assertSee('Entrada')
-        ->assertSee('Salir a comer')
+    accessible($page->waitForText('Marcar su jornada')
+        // One step shown (board 4): the others under «Otra marca».
+        ->assertSee('Salir a comer')->assertSee('Otra marca')
+        ->assertDontSee('Marcar salida')
         ->assertDontSee('Leer el código de la pantalla')
         ->assertSee('Reintentar con internet')
         ->assertDontSee('Ana')
@@ -341,7 +342,7 @@ it('asks the shell for the screen\'s code only on the marks the policy asks it f
     openPath($page, '/me/acme/offline')->waitForText('No hay internet');
     withoutNetwork($page);
     $page->script("() => { history.pushState({}, '', '/me/acme/punch'); window.dispatchEvent(new PopStateEvent('popstate')); }");
-    $page->waitForText('Marcar sin internet')->assertDontSee('Leer el código de la pantalla');
+    $page->waitForText('Marcar su jornada')->assertDontSee('Leer el código de la pantalla');
 
     // A mark the policy does not ask the code for goes on to the hour, with no reader in between.
     markOffline($page, 'Salir a comer', 'Salida a comer sin internet');
@@ -349,7 +350,7 @@ it('asks the shell for the screen\'s code only on the marks the policy asks it f
 
     // One it asks for opens the reader first (the camera is a canvas that draws the code), and with the code read the key signs at once.
     withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
-    $page->press('button:has-text("Salida")')->waitForText('Guardada sin conexión');
+    $page->click('summary:has-text("Otra marca")')->press('button:has-text("Terminar mi jornada")')->waitForText('Guardada sin conexión');
     $page->press('Listo')->assertSee('2 marcas sin enviar');
 });
 
@@ -362,4 +363,41 @@ it('opens the shell with the count of the marks that wait and the way to Marcar'
         ->assertSee('1 marca sin enviar')
         ->assertPresent('a[href="/me/acme/punch"]')
         ->assertNoJavaScriptErrors(), 1);
+});
+
+it('carries the reason of a return made without a connection in the note of the mark: nothing is refused (spec 5)', function (): void {
+    $page = phoneWithTickets();
+    // Her day closed at the tablet right after her entry: a start now is a return.
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::End, 'marked_at' => AttendanceMark::query()->sole()->marked_at->addMillisecond()]);
+    openPath($page, '/me/acme/punch')->waitForText('Regresé a trabajar');
+    withoutNetwork($page);
+    // The entry asks for the screen's code: the app's camera reads it, and the key signs at once.
+    withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+
+    $page->waitForText('¿Puedo marcar sin internet?')
+        ->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('button:has-text("Marcar mi regreso")')
+        ->waitForText('Guardada sin conexión');
+
+    withoutNetwork($page, false);
+    $page->press('Listo');
+    $page->assertScript(eventually('() => document.body.innerText.includes("Recibida.")'), true);
+
+    expect(AttendanceOfflineMark::query()->sole())->outcome->toBe('accepted')->justification->toBe('Volví a cerrar el inventario.');
+});
+
+it('advances the step the phone knows with a mark saved without a connection: after «Salir a comer», «Regresar de comer»', function (): void {
+    $page = phoneWithTickets();
+    openPath($page, '/me/acme/offline')->waitForText('No hay internet');
+    withoutNetwork($page);
+    $page->script("() => { history.pushState({}, '', '/me/acme/punch'); window.dispatchEvent(new PopStateEvent('popstate')); }");
+    $page->waitForText('Marcar su jornada')->assertSeeIn('.sticky.bottom-0', 'Salir a comer');
+
+    markOffline($page, 'Salir a comer', 'Salida a comer sin internet');
+    $page->press('Listo')
+        ->waitForText('Regresar de comer')
+        ->assertScript('() => document.querySelector(".sticky.bottom-0 button")?.textContent.trim()', 'Regresar de comer')
+        ->assertSee('Otra marca');
 });

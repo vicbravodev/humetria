@@ -76,8 +76,8 @@ beforeEach(function (): void {
 });
 
 it('reaches «Mi ingreso» as a hire without gender, area nor center, first in their start, with what is missing', function (): void {
-    $this->get(route('worker.home', 'acme'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('sections.0.key', 'onboarding')->where('sections.0.label', 'Mi ingreso')->where('sections.0.pending', 2)->etc());
+    $this->get(route('worker.pending', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('frame.sections.0.key', 'onboarding')->where('frame.sections.0.label', 'Mi ingreso')->where('frame.sections.0.pending', 2)->etc());
 
     $this->get(route('portal.onboarding.show', 'acme'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('onboarding/portal/mine')
@@ -269,7 +269,7 @@ it('disappears once the file is complete, and without the module', function (): 
 
     $this->get(route('portal.onboarding.show', 'acme'))->assertNotFound();
     $this->put(route('portal.onboarding.data.update', 'acme'), myData())->assertNotFound();
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('sections', fn ($sections): bool => collect($sections)->doesntContain('key', 'onboarding'))->etc());
+    $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.sections', fn ($sections): bool => collect($sections)->doesntContain('key', 'onboarding'))->etc());
 
     $this->file->update(['status' => FileStatus::Collecting, 'completed_at' => null]);
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
@@ -335,6 +335,6 @@ it('counts the required documents only, as RH does', function (): void {
 it('counts in the start only the required documents still owed', function (): void {
     OnboardingDocumentFactory::new()->createOne(['tenant_id' => $this->a->id, 'onboarding_file_id' => $this->file->id, 'name' => 'Aviso de retención Infonavit', 'required' => false, 'position' => 3]);
 
-    $this->get(route('worker.home', 'acme'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('sections.0.key', 'onboarding')->where('sections.0.pending', 2)->etc());
+    $this->get(route('worker.pending', 'acme'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('frame.sections.0.key', 'onboarding')->where('frame.sections.0.pending', 2)->etc());
 });
