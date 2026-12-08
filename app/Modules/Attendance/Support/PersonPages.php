@@ -48,7 +48,7 @@ final readonly class PersonPages
         $tolerance = $schedules->hasStartTimes() ? $rules->late_tolerance_minutes : 0;
         // What the person and RH wrote is free text, and may be medical (criterio v0.12, M4): only whoever manages the registro
         // reads it; whoever only reads sees that the week was disputed, a mark corrected or found incorrect, how a request ended.
-        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true, acta: true, overtimeAsked: $rules->overtime_requires_authorization);
+        $view = PersonWeek::view($person->id, $person->name, $period, fn (array $marks): array => MarkEvidence::of($marks, $canManage), words: $canManage, visitStarts: true, acta: true, overtimeAsked: $rules->overtime_requires_authorization, returns: true);
         $recent = PersonWeeks::of($person->id, $period, $schedules, $person->hiredOn, $rules->internal_overtime_cap_hours);
         $agreed = $schedules->on($person->id, $period->end());
         $acceptance = $this->agreements->acceptance($person->id);

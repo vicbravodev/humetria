@@ -29,7 +29,7 @@ export default function LinkProblem({
                 role="alert"
             >
                 Ya se usó o venció. No pasó nada con sus datos. Pida un enlace
-                nuevo o entre con su huella.
+                nuevo o entre con su huella, su rostro o su PIN.
             </StateMessage>
         </WorkerFrame>
     );

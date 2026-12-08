@@ -171,6 +171,17 @@ function romCounted(): AttendanceMark
 }
 
 describe('what is accepted', function (): void {
+    it('never refuses a return after a day closed the same day: the reason travels in the note, never in the mark (criterio 5.2)', function (): void {
+        romOnline(MarkType::Start, '13:00:00');
+        romOnline(MarkType::End, '14:00:00');
+
+        $outcome = romDeliver(romMark(['issued' => '14:10:00', 'declared' => '14:30:00', 'note' => 'Volví por una entrega.']));
+
+        expect($outcome->status)->toBe('received')
+            ->and(romCounted())->type->toBe(MarkType::Start)->return_reason->toBeNull()
+            ->and(AttendanceOfflineMark::query()->sole()->justification)->toBe('Volví por una entrega.');
+    });
+
     it('counts a mark with a recent QR as offline_qr, medium, and raises the declared time to the start of its window', function (): void {
         $qr = QrToken::issue($this->tenant->id, $this->plant->id, romAt('13:50:00'));
 

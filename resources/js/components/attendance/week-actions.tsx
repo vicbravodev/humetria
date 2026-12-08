@@ -1,20 +1,13 @@
-import { Fingerprint } from 'lucide-react';
 import WeekConfirmButton from '@/components/attendance/week-confirm-button';
-import SignSteps from '@/components/humetria/sign-steps';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import type { WeekAction } from '@/hooks/use-week';
 import type { WeekView } from '@/lib/attendance/week';
-import {
-    confirmBlock,
-    weekActions,
-    weekAwaitsAnswer,
-} from '@/lib/attendance/week-text';
+import { confirmBlock, weekActions } from '@/lib/attendance/week-text';
 
 /**
  * The buttons at the foot of «Mi semana»: first the one that opens the week with the person's fingerprint, face or PIN; then
  * «Confirmar mi semana» and «No estoy de acuerdo», of the same size. Each asks the device again; nothing is answered for
- * the person. With days without cover, or marks of the person that still wait in the phone, «Confirmar mi semana» is turned
+ * the person; the foot is short (board 5): what the answer leaves is said with the week. With days without cover, or marks of the person that still wait in the phone, «Confirmar mi semana» is turned
  * off and the line under it says why; «No estoy de acuerdo» stays.
  */
 export default function WeekActions({
@@ -39,29 +32,13 @@ export default function WeekActions({
 
     return (
         <>
-            {weekAwaitsAnswer(week) && (
-                <div className="flex flex-col gap-2">
-                    <SignSteps
-                        steps={['Lea su semana', 'Firme con su llave']}
-                        current={1}
-                    />
-                    <p className="text-muted-foreground">
-                        Su respuesta queda en un acta con su semana tal como la
-                        lee.
-                    </p>
-                </div>
-            )}
             {actions.includes('read') && (
                 <Button
                     className="h-14 w-full text-lead font-semibold"
-                    disabled={working !== null}
+                    disabled={working !== null && working !== 'read'}
+                    loading={working === 'read'}
                     onClick={onRead}
                 >
-                    {working === 'read' ? (
-                        <Spinner className="size-5" />
-                    ) : (
-                        <Fingerprint aria-hidden className="size-5" />
-                    )}
                     Ver mi semana
                 </Button>
             )}

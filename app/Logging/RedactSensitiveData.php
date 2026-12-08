@@ -167,6 +167,8 @@ final class RedactSensitiveData implements ProcessorInterface
         'justification', // @pest-mutate-ignore: RemoveArrayItem
         'lat_e5', // @pest-mutate-ignore: RemoveArrayItem
         'lng_e5', // @pest-mutate-ignore: RemoveArrayItem
+        // Regresé a trabajar (criterio 5.2): why a person came back after their end, in their words.
+        'return_reason', // @pest-mutate-ignore: RemoveArrayItem
         // Avisos push: where a person's phone receives them (the address of its push service and its keys) identifies the phone.
         'endpoint', // @pest-mutate-ignore: RemoveArrayItem
         'p256dh', // @pest-mutate-ignore: RemoveArrayItem

@@ -289,3 +289,9 @@ it('says on each day with overtime where its authorization stands, day by day an
         ->and(substr_count((string) $html, '<li>Extra no autorizado</li>'))->toBe(1)
         ->and((string) $html)->not->toContain('Extra por autorizar:');
 });
+
+it('explains «Regresó a trabajar» in how to read the sheet: it informs, and never says why (criterio 5.2)', function (): void {
+    $this->actingAs($this->hr)->get(printUrl($this))
+        ->assertOk()
+        ->assertSee('«Regresó a trabajar» es un día con otra entrada después de una jornada cerrada con su salida: informa, no es un aviso, y el reporte nunca dice el motivo.');
+});

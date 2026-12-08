@@ -255,7 +255,7 @@ it('keeps what takes focus clear of the bars fixed over the page', function (): 
         ->toMatch("/html:has\\(\\[data-slot='worker-tab-bar'\\]\\)\\s*\\{\\s*scroll-padding-bottom: var\\(--tab-bar-clearance\\);/")
         ->toMatch("/html:has\\(\\[data-slot='portal-actions'\\]\\)\\s*\\{\\s*scroll-padding-bottom: 8rem;/")
         ->and($source('app-sidebar-header'))->toContain('data-slot="app-topbar"')
-        ->and($source('worker-access/portal-tab-bar'))->toContain('data-slot="worker-tab-bar"')
+        ->and($source('humetria/portal-tab-bar'))->toContain('data-slot="worker-tab-bar"')
         ->and($source('person-frame'))->toContain('data-slot="portal-actions"');
 });
 

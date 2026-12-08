@@ -250,6 +250,43 @@ it('says on which center a mark was taken on a visit, in the day under its row (
         ->assertNoJavaScriptErrors();
 });
 
+/** Ana back at work on Monday evening after closing her day, with what she wrote: the page's URL for `$role`. */
+function personPanelWithReturn(TenantRole $role = TenantRole::Owner): string
+{
+    $url = personPanel($role);
+    $first = AttendanceMark::query()->orderBy('marked_at')->firstOrFail();
+    $monday = CarbonImmutable::parse($first->marked_at)->setTimezone('America/Mexico_City');
+    foreach ([[MarkType::Start, 19, 'Volví a cerrar el inventario del almacén.'], [MarkType::End, 21, null]] as [$type, $hour, $reason]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => $first->tenant_id, 'employee_id' => $first->employee_id, 'work_center_id' => $first->work_center_id, 'type' => $type,
+            'marked_at' => $monday->setTime($hour, 0)->utc(), 'method' => MarkMethod::QrAndGeofence, 'return_reason' => $reason,
+        ]);
+    }
+
+    return $url;
+}
+
+it('says on its day that the person returned to work after closing it, and why to whoever manages the registro (criterio 5.2)', function (bool $dark, bool $mobile): void {
+    visitPage('attendance/person', personPanelWithReturn(), $dark, $mobile)
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->assertSee('Regresó a trabajar')
+        ->assertSee('Volví a cerrar el inventario del almacén.')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'light, desktop' => [false, false],
+    'dark, desktop' => [true, false],
+    'light, phone' => [false, true],
+    'dark, phone' => [true, true],
+]);
+
+it('says to whoever only reads that the person returned to work, never why (criterio 5.2)', function (): void {
+    visitPage('attendance/person', personPanelWithReturn(TenantRole::Viewer))
+        ->click('[aria-label^="Abrir el lunes"]')
+        ->assertSee('Regresó a trabajar')
+        ->assertDontSee('Volví a cerrar')
+        ->assertNoJavaScriptErrors();
+});
+
 it('draws the start agreed of a day begun on a visit where it falls at the base\'s clock, and says it at the visited center (criterio 2.6)', function (bool $dark): void {
     $url = personPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->sole();

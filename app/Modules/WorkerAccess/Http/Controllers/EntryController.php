@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Http\Controllers;
 
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Http\Requests\EnterRequest;
 use App\Modules\WorkerAccess\Support\WorkerDestination;
@@ -45,14 +46,10 @@ final readonly class EntryController
         return response()->json(['redirect' => $destination->pull($tenant)])->header('Cache-Control', 'no-store, private');
     }
 
-    public function leave(string $tenant): RedirectResponse
+    /** «Salir»: closes the session and the phone forgets the name (WorkerSignIn logs who left). */
+    public function leave(string $tenant, WorkerSignIn $signIn): RedirectResponse
     {
-        $person = $this->sessions->current();
-        $this->sessions->end();
-
-        if ($person !== null) {
-            Log::info('worker_access.left', ['employee_id' => $person->employeeId]);
-        }
+        $signIn->close();
 
         return redirect()->route('worker.home', $tenant);
     }

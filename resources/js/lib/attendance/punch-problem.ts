@@ -135,13 +135,6 @@ const PROBLEMS: Record<string, Problem> = {
             DISMISS,
         ],
     },
-    cancelled: {
-        kind: 'verify',
-        tone: 'warning',
-        title: 'No se confirmó que es usted',
-        text: 'Su teléfono no recibió su huella, su rostro o su PIN. Inténtelo de nuevo.',
-        actions: [RETRY],
-    },
     throttled: {
         kind: 'wait',
         tone: 'warning',
@@ -177,13 +170,20 @@ function otherCenter(center: string | null): Problem {
     };
 }
 
-/** The problem a refused mark is, said for the screen; null for one that only came out of order. */
+/**
+ * The problem a refused mark is, said for the screen; null for one that only came out of order, or a return that came without
+ * its reason (the form asks for it).
+ */
 export function punchProblem(
     reason: string,
     location: LocationError | null = null,
     center: string | null = null,
 ): Problem | null {
-    if (isSequence(reason)) {
+    if (
+        isSequence(reason) ||
+        reason === 'return_reason_required' ||
+        reason === 'cancelled'
+    ) {
         return null;
     }
 

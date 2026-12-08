@@ -30,8 +30,8 @@ export default function PersonFrame({
     children,
 }: {
     company: string;
-    /** What these pages are, beside the company: its icon and its name. */
-    area: { icon: LucideIcon; label: string };
+    /** What these pages are, beside the company: its icon and its name; none on the person's pages (the company alone). */
+    area?: { icon: LucideIcon; label: string } | undefined;
     /** The buttons of the screen, stuck to the bottom: the main one first. */
     actions?: ReactNode;
     /** The content is a state (icon, title, text): centered in the free space. */
@@ -54,7 +54,7 @@ export default function PersonFrame({
                 bar !== undefined && 'pb-(--tab-bar-clearance)',
             )}
         >
-            <header className="flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
+            <header className="person-topbar sticky top-0 z-20 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
                 {back !== undefined && (
                     <Link
                         href={back}
@@ -67,7 +67,7 @@ export default function PersonFrame({
                 <p className="min-w-0 truncate text-base font-semibold">
                     <CompanyMark name={company} className="h-10" />
                 </p>
-                {back === undefined && (
+                {back === undefined && area !== undefined && (
                     <p className="flex shrink-0 items-center gap-1.5 text-base font-medium text-primary">
                         <area.icon aria-hidden="true" className="size-4" />
                         {area.label}
@@ -85,7 +85,13 @@ export default function PersonFrame({
             {actions !== undefined && (
                 <div
                     data-slot="portal-actions"
-                    className="sticky bottom-0 z-10 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [view-transition-name:portal-actions] md:px-6"
+                    className={cn(
+                        'sticky bottom-0 z-10 border-t bg-background px-4 pt-3 [view-transition-name:portal-actions] md:px-6',
+                        // Over the bar of tabs, the steps sit above it: the bar floats on the foot of their panel.
+                        bar === undefined
+                            ? 'pb-[max(1rem,env(safe-area-inset-bottom))]'
+                            : 'pb-(--tab-bar-clearance)',
+                    )}
                 >
                     <div className="mx-auto flex w-full max-w-md flex-col gap-2">
                         {actions}

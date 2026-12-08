@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react';
+import { punchDay } from '@/lib/attendance/punch';
+import type { MarkType } from '@/lib/attendance/next-step';
+import {
+    lastStepOf,
+    stepAfterOfflineMark,
+} from '@/lib/attendance/punch-offline';
 import { absorb } from '@/lib/pwa/absorb';
 import { offlineStore } from '@/lib/pwa/offline-store';
 import type { KeyValueStore, OfflineStore } from '@/lib/pwa/offline-store';
@@ -147,6 +153,21 @@ export async function forgetPerson(slug: string): Promise<void> {
     }
 }
 
+/** A mark saved without a connection advances the step the phone knows (after «Salir a comer», «Regresar de comer»). Best effort. */
+export async function rememberOfflineStep(
+    slug: string,
+    type: MarkType,
+): Promise<void> {
+    try {
+        const store = offlineStore(await openIdbStore(offlineDatabase(slug)));
+
+        await store.saveLastStep(stepAfterOfflineMark(type, Date.now()));
+        announceStoreChange();
+    } catch {
+        // No storage: nothing to advance.
+    }
+}
+
 /** `storeTicketsFrom` for the company of the page the person is on: every page of the person is under `/me/{slug}`. */
 export function keepAnswer(json: unknown): void {
     const slug = workerSlug(location.pathname);
@@ -158,7 +179,8 @@ export function keepAnswer(json: unknown): void {
 
 /**
  * Keeps the tickets and the context that came in an answer the person's signature earned (marking, the week, a correction,
- * the agreement). Best effort: a phone with no storage simply marks online.
+ * the agreement), and, from an accepted mark, the person's step for Marcar without a connection: always the context's person,
+ * since a change of person forgets the last one's first. Best effort: a phone with no storage simply marks online.
  */
 export async function storeTicketsFrom(
     json: unknown,
@@ -168,6 +190,12 @@ export async function storeTicketsFrom(
         const store = offlineStore(await openIdbStore(offlineDatabase(slug)));
 
         if (await absorb(store, json)) {
+            const day = punchDay(json);
+
+            if (day !== null) {
+                await store.saveLastStep(lastStepOf(day, Date.now()));
+            }
+
             announceStoreChange();
         }
     } catch {

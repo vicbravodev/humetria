@@ -6,6 +6,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Actions\OpenAccessLink;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
@@ -91,6 +92,12 @@ it('spends the link and opens the session of its person: RH\'s goes to register 
         ->and(WorkerAccessLink::query()->sole()->used_at?->toIso8601String())->toBe('2026-11-16T15:00:00+00:00');
     Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => $via]);
 })->with([['issued', 'issued_link', 'worker.key.show'], ['requested', 'requested_link', 'worker.home']]);
+
+it('leaves the phone remembering nobody: only a session by key does', function (string $kind): void {
+    linkOf($this->ana, 'good-token', fn ($factory) => $kind === 'requested' ? $factory->requested() : $factory);
+
+    $this->post(route('worker.link.open', ['acme', 'good-token']))->assertRedirect()->assertCookieMissing(KnownPerson::COOKIE);
+})->with(['issued', 'requested']);
 
 it('opens a link once: the second time it shows the screen of a link that does not work', function (): void {
     linkOf($this->ana, 'good-token');

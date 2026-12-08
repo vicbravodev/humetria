@@ -285,6 +285,32 @@ it('counts the active people with a badge in use and this week\'s marks at the c
     expect($this->standing->current())->peopleWithBadge->toBe(2)->tabletMarksThisWeek->toBe(2);
 });
 
+it('counts this week\'s returns to work after a day closed with its end, at the tablet too, never whose nor of another company (criterio 5.2)', function (): void {
+    // Wednesday 11 November 2026: Monday 9 is this week, Friday 6 the one before.
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    [$ana, $bob] = Employee::factory()->count(2)->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id])->all();
+    $mark = fn (Employee $person, MarkType $type, string $local, array $with = []) => AttendanceMark::factory()->create([
+        'tenant_id' => $person->tenant_id, 'employee_id' => $person->id, 'work_center_id' => $person->work_center_id, 'type' => $type,
+        'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), ...$with,
+    ]);
+    $returning = function (Employee $person, string $date, array $with = []) use ($mark): void {
+        $mark($person, MarkType::Start, "{$date} 08:00");
+        $mark($person, MarkType::End, "{$date} 16:00");
+        $mark($person, MarkType::Start, "{$date} 19:00", ['return_reason' => 'Volví a cerrar el inventario.', ...$with]);
+        $mark($person, MarkType::End, "{$date} 21:00");
+    };
+    $returning($ana, '2026-11-06');
+    $returning($ana, '2026-11-09');
+    $returning($bob, '2026-11-10', ['return_reason' => null, 'method' => App\Modules\Attendance\Enums\MarkMethod::OfflineDeclared]);
+    $mark($bob, MarkType::Start, '2026-11-11 08:00');
+    $stranger = Employee::factory()->create(['tenant_id' => $this->b->id, 'work_center_id' => WorkCenter::factory()->for($this->b)->create()->id]);
+    $returning($stranger, '2026-11-09');
+    workIn($this->a);
+
+    expect($this->standing->current()->returnsThisWeek)->toBe(2);
+});
+
 it('tells Humi how many days with overtime wait for RH, only of whoever\'s base center asks it, never of another company (criterio 2.10)', function (): void {
     AttendancePolicy::factory()->create(['tenant_id' => $this->a->id, 'centers_may_override' => true]);
     $plant = WorkCenter::factory()->for($this->a)->create();

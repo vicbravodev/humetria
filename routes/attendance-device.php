@@ -74,8 +74,8 @@ Route::middleware(['throttle:attendance-punch', ResolveDeviceTenant::class, Atta
     Route::post('me/{tenant:slug}/agreement', [AgreementController::class, 'accept'])->name('attendance.device.agreement.accept');
 });
 
-// «Mi semana»: a person sees one of their weeks and confirms or disputes it (no account). Each read and each answer takes a
-// signature of its own; the key alone names the person. Its own limiter, generous per address and per key.
+// «Mi semana»: a person sees one of their weeks and confirms or disputes it (no account). With a session opened with their key
+// the page brings the week; without one each read takes a signature, and each answer always does; the key alone names the person. Its own limiter, generous per address and per key.
 Route::middleware(['throttle:attendance-week', ResolveDeviceTenant::class, AttachOfflineTickets::class])->group(function (): void {
     Route::get('me/{tenant:slug}/week/{start?}', [WeekController::class, 'show'])->where('start', '\d{4}-\d{2}-\d{2}')->name('attendance.device.week.show');
     Route::post('me/{tenant:slug}/week/options', [WeekController::class, 'options'])->name('attendance.device.week.options');

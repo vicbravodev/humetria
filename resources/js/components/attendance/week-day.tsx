@@ -22,6 +22,10 @@ export default function WeekDay({
     /** Opens the correction of this day. */
     onAsk: () => void;
 }) {
+    const range = dayRange(day);
+    // «09:14 a 18:00» stays on one line; what follows it («del día siguiente») may wrap.
+    const times = /^\d{2}:\d{2} a \d{2}:\d{2}/.exec(range)?.[0] ?? '';
+
     return (
         <li className="border-t first:border-t-0">
             <details className="group" open={waits || dayNeedsLook(day)}>
@@ -30,9 +34,10 @@ export default function WeekDay({
                         {dayShort(day.date)}
                     </span>
                     <span className="flex-1 text-base text-muted-foreground">
-                        {dayRange(day)}
+                        <span className="whitespace-nowrap">{times}</span>
+                        {range.slice(times.length)}
                     </span>
-                    <span className="font-semibold tabular-nums">
+                    <span className="font-semibold whitespace-nowrap tabular-nums">
                         {duration(day.workedMinutes)}
                     </span>
                     <ChevronRight

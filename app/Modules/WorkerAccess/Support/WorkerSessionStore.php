@@ -9,14 +9,18 @@ use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerAccessState;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 /**
  * The person's session, kept as the `worker` entry of Laravel's session (decision 4 of the spec): the only class that reads or
  * writes it. It holds only while all of this does: it is of the company of the request, it was used in the last 30 minutes
  * and opened in the last 8 hours (config/worker_access.php), it opened after the person's `valid_after`, the person is still
- * active and the company is not blocked. Its last recent proof (`proof_at`) is set by entering with a key and by prove(). Otherwise the entry is forgotten and the request goes on as a visitor's. Every
- * request it holds for moves its last use on. Entering and leaving change the session id; leaving forgets only this entry.
+ * active, the company is not blocked and, for one by key, that key is not revoked. Its last recent proof (`proof_at`) is set by entering with a key and by prove(). Otherwise the entry is forgotten and the request goes on as a visitor's. Every
+ * request it holds for moves its last use on. Entering and leaving change the session id and destroy the old one; leaving forgets only this entry. Every start by key
+ * leaves the remembered person (KnownPerson).
  */
 final readonly class WorkerSessionStore implements WorkerSession
 {
@@ -41,6 +45,8 @@ final readonly class WorkerSessionStore implements WorkerSession
 
         if ($session === null) {
             session()->forget(self::KEY);
+            // Ended by itself (without use, by its hours, or the person left the company): «Atrás» asks the server again too.
+            Inertia::clearHistory();
 
             return null;
         }
@@ -55,7 +61,9 @@ final readonly class WorkerSessionStore implements WorkerSession
     {
         $now = self::stamp(CarbonImmutable::now());
 
-        session()->regenerate();
+        // The old id is destroyed: it keeps nothing of whoever was in before, nor does the history of this browser (Inertia).
+        session()->regenerate(true);
+        Inertia::clearHistory();
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
         session()->put(self::KEY, [
             'tenant_id' => $this->companies->current()->id,
@@ -67,6 +75,12 @@ final readonly class WorkerSessionStore implements WorkerSession
             // A key's signature is a recent proof; a link is not.
             'proof_at' => $via === EntryVia::Key ? $now : null,
         ]);
+
+        // A session by key leaves the phone remembering the person for 30 days; a link never does.
+        if ($via === EntryVia::Key && $credentialId !== null) {
+            $company = $this->companies->current();
+            (new KnownPerson($company->id, $employeeId, $credentialId, CarbonImmutable::now()))->remember($company->slug);
+        }
     }
 
     /** The person of the session just proved it is them (their key signed, or their code was right): a recent proof from now. */
@@ -76,11 +90,13 @@ final readonly class WorkerSessionStore implements WorkerSession
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
     }
 
-    /** Leaves: forgets only the person's entry, with a new session id. */
+    /** Leaves: forgets only the person's entry, with a new session id; the old id is destroyed, so it holds nothing of them. */
     public function end(): void
     {
         session()->forget(self::KEY);
-        session()->regenerate();
+        session()->regenerate(true);
+        // «Atrás» asks the server again instead of showing the person's pages to whoever uses the phone next.
+        Inertia::clearHistory();
         request()->attributes->remove(RequestWorkerSession::ATTRIBUTE);
     }
 
@@ -110,6 +126,12 @@ final readonly class WorkerSessionStore implements WorkerSession
         }
 
         $credentialId = $entry['credential_id'] ?? null;
+
+        // A session by key holds while that key is in use, as the name it leaves does (KeySignIn::remembered()); only a uuid names a key.
+        if ($via === EntryVia::Key && is_string($credentialId) && Str::isUuid($credentialId)
+            && WorkerCredential::query()->whereKey($credentialId)->whereNotNull('revoked_at')->exists()) {
+            return null;
+        }
 
         return new OpenSession(new WorkerIdentity($company->id, $person->id, $company->tradeName, $person->name), $via, is_string($credentialId) ? $credentialId : null, self::time($entry['proof_at'] ?? null));
     }

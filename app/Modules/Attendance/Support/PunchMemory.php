@@ -31,12 +31,19 @@ final class PunchMemory
         $session->put(self::WEEK, ['id' => $employeeId, 'at' => CarbonImmutable::now()->getTimestamp(), 'week' => $monday]);
     }
 
-    /** Who read the week of `$monday` here within the minutes it is kept; null for any other week, nobody, or once they are over. */
-    public static function readerOf(Session $session, string $monday): ?string
+    /**
+     * Who read the week of `$monday` here within the minutes it is kept; null for any other week, nobody, or once they are over.
+     * `$withKey`, the person of a session opened with their key, stays its reader for as long as that session lasts.
+     */
+    public static function readerOf(Session $session, string $monday, ?string $withKey = null): ?string
     {
         $memory = $session->get(self::WEEK);
 
-        return is_array($memory) && ($memory['week'] ?? null) === $monday ? self::employeeId($session, self::WEEK) : null;
+        if (! is_array($memory) || ($memory['week'] ?? null) !== $monday) {
+            return null;
+        }
+
+        return $withKey !== null && ($memory['id'] ?? null) === $withKey ? $withKey : self::employeeId($session, self::WEEK);
     }
 
     public static function forget(Session $session): void
