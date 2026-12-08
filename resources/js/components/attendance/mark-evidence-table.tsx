@@ -60,7 +60,7 @@ export default function MarkEvidenceTable({
                                     {markName(mark.type)}
                                 </span>
                                 {mark.returned === true && (
-                                    <span className="block text-caption font-medium">
+                                    <span className="block text-caption">
                                         Regresó a trabajar
                                     </span>
                                 )}
