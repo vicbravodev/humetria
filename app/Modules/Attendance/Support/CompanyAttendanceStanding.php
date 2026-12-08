@@ -29,7 +29,8 @@ use Carbon\CarbonImmutable;
  * this week's overtime against the year's cap and, of the week that last ended in the company's zone, of the weeks still
  * waiting for their person and of the people who broke a limit of arts. 66 or 68, and the centers that mark by rules of
  * their own, the people with a badge for the center's tablet and this week's marks there, and who went past the internal cap
- * of overtime of their base center this week, and the days with overtime that wait for RH. A fixed number of queries whatever the
+ * of overtime of their base center this week, the days with overtime that wait for RH, and this week's returns to work after a
+ * day closed with its end (criterio 5.2). A fixed number of queries whatever the
  * size of the company; the weeks' hours are read as RH's overview reads them (TeamWeek).
  */
 final readonly class CompanyAttendanceStanding implements AttendanceStanding
@@ -78,6 +79,7 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
             tabletMarksThisWeek: AttendanceMark::query()->where('method', MarkMethod::KioskBadge)->where('marked_at', '>=', $thisWeek->startUtc())->count(),
             overInternalCap: self::overInternalCap($weeks, $bases, $policy, $modes),
             overtimeToAuthorize: OvertimeRules::waiting()->count(),
+            returnsThisWeek: $people === [] ? 0 : count(EffectiveMarks::withReturns($people, $thisWeek->start(), $thisWeek->end(), ScheduleTimeline::of($people))[1]),
         );
     }
 

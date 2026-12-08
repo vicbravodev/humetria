@@ -113,8 +113,21 @@ final class EffectiveMarks
      */
     public static function byDayBetween(array $employeeIds, CarbonImmutable $first, CarbonImmutable $last, ?ScheduleTimeline $schedules = null): array
     {
+        return self::withReturns($employeeIds, $first, $last, $schedules)[0];
+    }
+
+    /**
+     * byDayBetween(), and which of those days' starts return to work after a day closed with its end (criterio 5.2,
+     * ReturnToWork::among), by mark id. Told over every mark read, so a start whose closed day falls before `$first` is told
+     * too: each window begins at the last start before the period. No query more.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array{array<string, array<string, list<AttendanceMark>>>, array<string, true>}
+     */
+    public static function withReturns(array $employeeIds, CarbonImmutable $first, CarbonImmutable $last, ?ScheduleTimeline $schedules = null): array
+    {
         if ($employeeIds === []) {
-            return [];
+            return [[], []];
         }
 
         // A day on each side covers any zone of the world; the dates of each mark's own zone decide what stays.
@@ -142,12 +155,20 @@ final class EffectiveMarks
             ->get()
             ->groupBy('employee_id');
 
-        $days = [];
+        [$days, $returns] = [[], []];
         foreach ($employeeIds as $employeeId) {
-            $days[$employeeId] = self::group(array_values($marks->get($employeeId)?->all() ?? []), $first->toDateString(), $last->toDateString(), $schedules);
+            $read = array_values($marks->get($employeeId)?->all() ?? []);
+            $days[$employeeId] = self::group($read, $first->toDateString(), $last->toDateString(), $schedules);
+            $returning = ReturnToWork::among($read, $schedules);
+
+            foreach (array_merge([], ...array_values($days[$employeeId])) as $mark) {
+                if (isset($returning[$mark->id])) {
+                    $returns[$mark->id] = true;
+                }
+            }
         }
 
-        return $days;
+        return [$days, $returns];
     }
 
     /**

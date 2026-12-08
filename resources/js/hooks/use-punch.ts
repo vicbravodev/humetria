@@ -2,28 +2,34 @@ import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { keepAnswer } from '@/hooks/use-offline-store';
 import { forgetPushHere, rememberMarkHere } from '@/hooks/use-push-offer';
+import { refreshPerson, useFreshPerson } from '@/hooks/use-fresh-person';
 import { xsrfToken } from '@/lib/assistant/xsrf';
 import { currentPosition } from '@/lib/attendance/geolocation';
 import type { LocationError } from '@/lib/attendance/geolocation';
-import { firstStepNotice, stepThatProceeds } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
-import { punch, punchMessage } from '@/lib/attendance/punch';
+import { dayMarks, punch } from '@/lib/attendance/punch';
+import {
+    agreementMoves,
+    NOBODY,
+    retryMark,
+} from '@/lib/attendance/punch-moves';
 import type { PunchPhase } from '@/lib/attendance/punch-phase';
-import type {
-    PunchDeps,
-    PunchMode,
-    PunchOutcome,
-    Signer,
-} from '@/lib/attendance/punch';
-import { stateAfter } from '@/lib/attendance/punch-state';
+import type { PunchDeps, PunchMode, Signer } from '@/lib/attendance/punch';
+import {
+    asksAgain,
+    initialState,
+    stateAfter,
+    unsupportedState,
+    withPagePerson,
+} from '@/lib/attendance/punch-state';
 import type { PunchState } from '@/lib/attendance/punch-state';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
 import { PUNCH_TIMEOUTS } from '@/lib/attendance/signed-request';
 import { workerSlug } from '@/lib/pwa/sw-rules';
 import type { SignedKey } from '@/lib/webauthn';
 
-/** What a mark may carry besides its type: the code the camera just read for it. */
-export type MarkExtra = { scanned?: string };
+/** What a mark may carry besides its type: the code the camera just read for it, and why the person came back (a return). */
+export type MarkExtra = { scanned?: string; reason?: string | undefined };
 
 /** `navigator.credentials.get()` for a signature; null when the browser gave something else. */
 export async function getKey(
@@ -41,14 +47,6 @@ export async function getKey(
         : null;
 }
 
-const NOBODY: PunchState = { person: null, marks: null, feedback: null };
-
-const AGREEMENT_SIGNED =
-    'Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.';
-
-const AGREEMENT_FORGOTTEN =
-    'Pasó demasiado tiempo. Vuelva a marcar para firmar el acuerdo.';
-
 /** The position now, or why there is none; none asked of a remote person, whose position the server drops. */
 async function locate(ask: boolean) {
     if (!ask) {
@@ -62,25 +60,6 @@ async function locate(ask: boolean) {
     return located.ok
         ? { position: located.position, error: null }
         : { position: null, error: located.error };
-}
-
-/** The screen of a browser that cannot use passkeys: nothing is asked of the server. */
-function unsupportedState(state: PunchState): PunchState {
-    return {
-        ...state,
-        feedback: {
-            kind: 'error',
-            text: punchMessage('unsupported'),
-            reason: 'unsupported',
-        },
-    };
-}
-
-/** A remote person is asked for their position again only when a mark was refused for lack of one (someone else tapped). */
-function asksAgain(asked: boolean, outcome: PunchOutcome): boolean {
-    return (
-        asked || (outcome.kind === 'failed' && outcome.reason === 'no_location')
-    );
 }
 
 /**
@@ -128,38 +107,6 @@ async function forgetHere(
     );
 }
 
-/** How signing the agreement apart went, as Marcar shows it after: signed, a newer version to read, or nobody remembered here. */
-function agreementMoves(
-    state: PunchState,
-    setState: (state: PunchState) => void,
-) {
-    return {
-        /** The agreement is signed: back to the screen before marking, saying so. */
-        agreementSigned: () =>
-            setState({
-                ...state,
-                feedback: { kind: 'done', text: AGREEMENT_SIGNED },
-            }),
-        /** The version read is no longer the current one: the new one to read. */
-        agreementOutdated: (agreement: Agreement) =>
-            setState({
-                ...state,
-                feedback: {
-                    kind: 'error',
-                    text: punchMessage('agreement_not_accepted'),
-                    reason: 'agreement_not_accepted',
-                    agreement,
-                },
-            }),
-        /** The browser no longer remembers who marked here: back to Marcar, to mark (and be asked the agreement) again. */
-        agreementForgotten: () =>
-            setState({
-                ...NOBODY,
-                feedback: { kind: 'error', text: AGREEMENT_FORGOTTEN },
-            }),
-    };
-}
-
 /**
  * Marks from this device. The position is asked at every tap (whoever taps may not be who the screen shows) and kept
  * nowhere, except for a remote person, whose position the server drops: theirs is not asked, unless a mark is refused
@@ -177,6 +124,8 @@ export function usePunch({
     forgetUrl,
     qr,
     initial,
+    initialMarks,
+    initialAgreement = null,
     mode,
     onOffline = null,
 }: {
@@ -185,14 +134,20 @@ export function usePunch({
     forgetUrl: string;
     qr: string | null;
     initial: Signer | null;
+    /** The marks of the day of the person of the session, as the page sends them; none for anyone else. */
+    initialMarks?: unknown[] | undefined;
+    /** The agreement the page asks the person of the session to sign before marking. */
+    initialAgreement?: Agreement | null;
     mode: PunchMode;
     /** What to do with a mark that could not reach the server, with the code read for it; null: it fails. */
     onOffline?: ((type: MarkType, code: string | null) => void) | null;
 }) {
-    const [state, setState] = useState<PunchState>({
-        ...NOBODY,
-        person: initial,
-    });
+    const [state, setState] = useState<PunchState>(
+        initialState(initial, dayMarks(initialMarks), initialAgreement),
+    );
+    useFreshPerson(initial, (person) =>
+        setState(withPagePerson(state, person, dayMarks(initialMarks))),
+    );
     const [phase, setPhase] = useState<PunchPhase | null>(null);
     const [location, setLocation] = useState<LocationError | null>(null);
     const [asksPosition, setAsksPosition] = useState(mode !== 'remote');
@@ -202,7 +157,7 @@ export function usePunch({
     const code = read ?? qr;
 
     const attempt = async (type: MarkType, extra: MarkExtra) => {
-        const { scanned } = extra;
+        const { scanned, reason } = extra;
         setPhase('locating');
         setState({ ...state, feedback: null });
         const located = await locate(asksPosition);
@@ -214,6 +169,7 @@ export function usePunch({
                 type,
                 qr: scanned ?? code,
                 position: located.position,
+                returnReason: reason,
             },
             punchDeps(setPhase, onOffline !== null),
         );
@@ -231,6 +187,11 @@ export function usePunch({
 
         setAsksPosition(asksAgain(asksPosition, outcome));
         setState(stateAfter(outcome));
+
+        // An answer that names the person: the page's day of them, for the step (spec 4).
+        if (outcome.kind === 'done' || outcome.person !== null) {
+            void refreshPerson();
+        }
 
         if (outcome.kind === 'done') {
             // The first accepted mark is when the start may offer the notices.
@@ -260,9 +221,6 @@ export function usePunch({
         }
     };
 
-    const next = state.person?.next ?? [];
-    const proceeds = stepThatProceeds(tapped, next);
-
     return {
         ...state,
         phase,
@@ -276,13 +234,9 @@ export function usePunch({
         mark,
         ...agreementMoves(state, setState),
         forget: () => forgetHere(forgetUrl, () => setState(NOBODY)),
-        retry: () =>
-            proceeds === tapped
-                ? void mark(tapped)
-                : setState({
-                      ...state,
-                      feedback: { kind: 'error', text: firstStepNotice(next) },
-                  }),
+        /** `extraFor` gives what the mark tried again carries besides its type (the reason of a return). */
+        retry: (extraFor?: (type: MarkType) => MarkExtra) =>
+            retryMark({ state, setState, extraFor }, tapped, mark),
         dismiss: () => setState({ ...state, feedback: null }),
     };
 }

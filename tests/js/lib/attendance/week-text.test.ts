@@ -91,13 +91,13 @@ describe('statusText', () => {
             status: 'confirmed',
             answeredAt: '2026-11-11 12:05',
             label: 'Confirmada',
-            detail: 'La confirmó el 11 de noviembre a las 12:05.',
+            detail: 'La confirmó el miércoles 11 de noviembre a las 12:05.',
         },
         {
             status: 'disputed',
             answeredAt: '2026-11-10 09:30',
             label: 'Objetada',
-            detail: 'La objetó el 10 de noviembre a las 09:30.',
+            detail: 'La objetó el martes 10 de noviembre a las 09:30.',
         },
         {
             status: 'open',

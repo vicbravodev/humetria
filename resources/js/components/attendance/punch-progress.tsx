@@ -1,6 +1,5 @@
 import StepNumber from '@/components/humetria/step-number';
 import WorkerFrame from '@/components/worker-frame';
-import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { phaseRows } from '@/lib/attendance/punch-phase';
 import type { PhaseRow, PunchPhase } from '@/lib/attendance/punch-phase';
 import { cn } from '@/lib/utils';
@@ -27,7 +26,7 @@ export default function PunchProgress({
     phase: PunchPhase;
 }) {
     return (
-        <WorkerFrame company={company} area={TIME_RECORD} centered>
+        <WorkerFrame company={company} centered>
             <div
                 role="status"
                 className="flex w-full max-w-md flex-col items-center gap-4 text-center"

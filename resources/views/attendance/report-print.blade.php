@@ -194,6 +194,7 @@
                     <li>Las marcas no se editan ni se borran: cada corrección dice qué cambió, su motivo y si la pidió la persona o la hizo RH; la marca original queda guardada.</li>
                     <li>«Marcó en campo» es un día de un centro que marca en campo: ahí no se pide zona ni QR y se guarda la ubicación de cada marca.</li>
                     <li>«De visita en …» es una marca hecha en otro centro habilitado para la persona: informa, no es un aviso. De quien marca en varios centros, su semana completa va en el reporte de su centro base, a la hora de ese centro, y no aparece en el del centro que visitó.</li>
+                    <li>«Regresó a trabajar» es un día con otra entrada después de una jornada cerrada con su salida: informa, no es un aviso, y el reporte nunca dice el motivo.</li>
                     <li>Una marca sin conexión llegó después. Cuenta a la hora que declaró la persona, acotada por lo que el servidor comprueba (su boleto, sus otras marcas y la hora en que llegó); si pasaron más de 4 h entre su boleto y su llegada queda señalada para que RH la revise primero.</li>
                     <li>Las horas se reparten con el horario vigente de cada persona al generar el reporte.</li>
                     <li>«Sin confirmar» es una semana que la persona no respondió: el silencio no es conformidad.</li>

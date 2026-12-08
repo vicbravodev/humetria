@@ -495,6 +495,7 @@ return [
         'code' => 'código',
         'message_id' => 'mensaje',
         'reason' => 'motivo',
+        'return_reason' => 'motivo del regreso',
         'restriction' => 'estado',
         'employees' => 'personas',
         'days' => 'días',

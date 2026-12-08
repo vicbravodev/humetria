@@ -766,3 +766,149 @@ describe('a week away (#240)', function (): void {
         $this->get(personUrl(['week' => '2026-11-09']))->assertInertia(fn (AssertableInertia $page) => $page->where('week.status', 'open')->where('weeks.0.status', 'open'));
     });
 });
+
+describe('returning to work (criterio 5.2)', function (): void {
+    /** Monday: a day closed at 16:40, then back at 19:00 until 21:00, with the reason the person wrote; Tuesday a new day. */
+    function anasReturn(array $with = []): AttendanceMark
+    {
+        $ana = test()->ana;
+        personMark($ana, MarkType::Start, '2026-11-02 07:58');
+        personMark($ana, MarkType::End, '2026-11-02 16:40');
+        $back = personMark($ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.', ...$with]);
+        personMark($ana, MarkType::End, '2026-11-02 21:00');
+        personMark($ana, MarkType::Start, '2026-11-03 08:00');
+
+        return $back;
+    }
+
+    it('says of a start after a day closed with its end that the person returned to work, to whoever only reads, never why', function (): void {
+        anasReturn();
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $response = $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.returned', false)
+            ->where('week.days.0.marks.1.returned', false)
+            ->where('week.days.0.marks.2.returned', true)
+            ->where('week.days.0.marks.3.returned', false)
+            ->where('week.days.1.marks.0.returned', false));
+
+        expect($response->getContent())->not->toContain('cerrar el inventario');
+    });
+
+    it('tells a return whose closed day belongs to the week before', function (): void {
+        // Sunday from 20:00 to 23:30, back at 2:00 on Monday: 2 h 30 min later, with no shift starting near.
+        personMark($this->ana, MarkType::Start, '2026-11-01 20:00');
+        personMark($this->ana, MarkType::End, '2026-11-01 23:30');
+        personMark($this->ana, MarkType::Start, '2026-11-02 02:00');
+        personMark($this->ana, MarkType::End, '2026-11-02 04:00');
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('week.days.0.marks.0.returned', true));
+    });
+
+    it('tells a return made at the center\'s tablet, without a connection or corrected by RH, which never ask why', function (MarkMethod $method): void {
+        $back = anasReturn(['return_reason' => null, ...match ($method) {
+            MarkMethod::KioskBadge => [
+                'method' => $method, 'credential_id' => null, 'zone_id' => null, 'latitude' => null, 'longitude' => null, 'accuracy_m' => null, 'distance_m' => null,
+                'badge_id' => WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id,
+                'kiosk_id' => KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id])->id,
+            ],
+            default => ['method' => $method],
+        }]);
+        if ($method === MarkMethod::QrAndGeofence) {
+            AttendanceMark::factory()->correcting($back)->create(['marked_at' => $back->marked_at?->addMinutes(30)]);
+        }
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.2.returned', true)
+            ->where('week.days.0.marks.3.returned', false));
+    })->with([
+        'at the tablet' => [MarkMethod::KioskBadge],
+        'without a connection' => [MarkMethod::OfflineDeclared],
+        'corrected by RH' => [MarkMethod::QrAndGeofence],
+    ]);
+
+    it('says no return when the end before it was voided, nor of a start after one still open', function (): void {
+        personMark($this->ana, MarkType::Start, '2026-11-02 07:58');
+        $end = personMark($this->ana, MarkType::End, '2026-11-02 16:40');
+        personMark($this->ana, MarkType::Start, '2026-11-02 19:00');
+        AttendanceMark::factory()->correcting($end)->create(['marked_at' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Viewer));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.0.returned', false)
+            ->where('week.days.0.marks.1.returned', false));
+    });
+
+    it('gives the reason of a return only to whoever manages the registro (criterio 5.2)', function (TenantRole $role, ?string $reason): void {
+        anasReturn();
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $response = $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.2.returnReason', $reason)
+            ->where('week.days.0.marks.0.returnReason', null)
+            ->where('week.days.1.marks.0.returnReason', null));
+
+        expect(str_contains((string) $response->getContent(), 'cerrar el inventario'))->toBe($reason !== null);
+    })->with([
+        'who manages it' => [TenantRole::Hr, 'Volví a cerrar el inventario.'],
+        'who only reads it' => [TenantRole::Viewer, null],
+    ]);
+
+    it('reads the reason of a return RH corrected, twice, from the mark the person made', function (): void {
+        $back = anasReturn();
+        $once = AttendanceMark::factory()->correcting($back)->create(['marked_at' => $back->marked_at?->addMinutes(10)]);
+        AttendanceMark::factory()->correcting($once)->create(['marked_at' => $back->marked_at?->addMinutes(20)]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.2.time', '19:20')
+            ->where('week.days.0.marks.2.returnReason', 'Volví a cerrar el inventario.'));
+    });
+
+    it('gives no reason of a start that is no longer a return', function (): void {
+        personMark($this->ana, MarkType::Start, '2026-11-02 07:58');
+        $end = personMark($this->ana, MarkType::End, '2026-11-02 16:40');
+        personMark($this->ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.']);
+        AttendanceMark::factory()->correcting($end)->create(['marked_at' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $response = $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('week.days.0.marks.1.returnReason', null));
+
+        expect($response->getContent())->not->toContain('cerrar el inventario');
+    });
+
+    it('shows nothing of a return, nor its reason, to who manages the registro of another company', function (): void {
+        anasReturn();
+        $other = Tenant::factory()->create(['slug' => 'globex']);
+        $this->actingAs(memberOf($other, TenantRole::Hr));
+
+        $response = $this->get(route('tenant.attendance.people.show', ['globex', $this->ana->id, 'week' => '2026-11-02']))->assertNotFound();
+
+        expect($response->getContent())->not->toContain('cerrar el inventario')->not->toContain('Ana López');
+    });
+
+    it('costs one query more for the reason of a return RH corrected', function (): void {
+        anasWeek();
+        $back = personMark($this->ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.']);
+        personMark($this->ana, MarkType::End, '2026-11-02 21:00');
+        AttendanceMark::factory()->correcting($back)->create(['marked_at' => $back->marked_at?->addMinutes(10)]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES + 1);
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('week.days.0.marks.2.returnReason', 'Volví a cerrar el inventario.'));
+    });
+
+    it('costs no query more for a week with a return', function (): void {
+        anasWeek();
+        personMark($this->ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.']);
+        personMark($this->ana, MarkType::End, '2026-11-02 21:00');
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES);
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('week.days.0.marks.2.returned', true));
+    });
+});

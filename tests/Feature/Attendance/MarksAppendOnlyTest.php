@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\EvidenceLevel;
 use App\Modules\Attendance\Enums\MarkMethod;
+use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
 use Database\Factories\Attendance\MarkReviewFactory;
@@ -102,3 +103,16 @@ it('does not change a mark made without a connection when RH reviews it: the rev
     expect(DB::table('attendance_marks')->where('id', $delivery->mark_id)->first())->toEqual($before)
         ->and(DB::table('attendance_marks')->count())->toBe(1);
 });
+
+it('keeps the reason of a return only on a start, of 1 to 500 characters (criterio 5.2)', function (): void {
+    expect(AttendanceMark::factory()->create(['return_reason' => str_repeat('a', 500)])->fresh()?->return_reason)->toBe(str_repeat('a', 500))
+        ->and(AttendanceMark::factory()->create(['return_reason' => 'a'])->fresh()?->return_reason)->toBe('a');
+});
+
+it('rejects the reason of a return that is not of a start, empty or longer than 500 characters', function (array $attributes): void {
+    expect(fn () => AttendanceMark::factory()->create($attributes))->toThrow(QueryException::class, 'attendance_marks_return_reason');
+})->with([
+    'on an end' => [['type' => MarkType::End, 'return_reason' => 'Volví por una entrega.']],
+    'empty' => [['return_reason' => '']],
+    '501 characters' => [['return_reason' => str_repeat('a', 501)]],
+]);

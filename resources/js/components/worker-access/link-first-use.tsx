@@ -75,7 +75,7 @@ export default function LinkFirstUse({
                 ))}
             </ol>
             <p className="text-center text-base text-muted-foreground">
-                Su huella nunca sale del teléfono
+                Su huella, su rostro o su PIN nunca salen del teléfono
             </p>
             {appCode !== null && (
                 <div className="flex flex-col items-center gap-1 card p-6 text-center">

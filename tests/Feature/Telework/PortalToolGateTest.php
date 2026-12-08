@@ -33,5 +33,5 @@ it('answers 404 on a page of the person in their session when the company of the
     onlyAttendance();
 
     $this->get(route($route, $slug))->assertNotFound();
-    $this->get(route('worker.home', $slug))->assertOk();
+    $this->followingRedirects()->get(route('worker.home', $slug))->assertOk();
 })->with(['portal.telework.show', 'portal.notices.show', 'portal.team.show', 'portal.vacations.show', 'portal.seating.show', 'portal.policy.show']);

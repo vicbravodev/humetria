@@ -43,6 +43,18 @@ describe('the manifest', function (): void {
         ]);
     });
 
+    it('opens every shortcut and the icon\'s page for the person of the session: «Mi portal» lands on Marcar, the Inicio', function (): void {
+        $ana = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+        enteredAs($ana->id);
+        $manifest = $this->get(route('worker.app.manifest', 'acme'))->json();
+
+        foreach ([$manifest['start_url'], ...array_column($manifest['shortcuts'], 'url')] as $url) {
+            $this->followingRedirects()->get($url)->assertOk();
+        }
+
+        $this->get('/me/acme')->assertRedirect(route('attendance.device.punch.show', 'acme'));
+    });
+
     it('offers no shortcut without the registro de jornada: the icon already opens the only page there is', function (): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
 

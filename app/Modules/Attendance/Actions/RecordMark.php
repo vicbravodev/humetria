@@ -67,6 +67,7 @@ final readonly class RecordMark
                 'timezone' => $this->timezones->forCenter($context->awayCenterId ?? $person->workCenterId),
                 'away_center_id' => $context->awayCenterId,
                 'visit_center_id' => $context->visitCenterId,
+                'return_reason' => $context->returnReason,
             ]);
         });
 

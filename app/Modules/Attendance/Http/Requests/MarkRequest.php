@@ -12,7 +12,8 @@ use LogicException;
 
 /**
  * A person marks: what (`mark_type`), the signature of their linked device, and, as the device gave them, the code of the
- * center's screen (`q`) and its position (`lat`, `lng`, `accuracy` in meters, all three or none). The signature is the
+ * center's screen (`q`) and its position (`lat`, `lng`, `accuracy` in meters, all three or none), and on a return after a day
+ * closed with its end the reason the person wrote (`return_reason`, criterio 5.2). The signature is the
  * credential; there is no account to authorize. The time is never read from here: the server stamps it. The agreement is
  * never accepted with a mark: it is signed apart (AgreementController).
  */
@@ -35,6 +36,7 @@ final class MarkRequest extends FormRequest
             'lat' => ['nullable', 'required_with:lng,accuracy', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'required_with:lat,accuracy', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'required_with:lat,lng', 'numeric', 'min:0'],
+            'return_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -55,6 +57,11 @@ final class MarkRequest extends FormRequest
     public function qr(): ?string
     {
         return $this->filled('q') ? $this->string('q')->toString() : null;
+    }
+
+    public function returnReason(): ?string
+    {
+        return $this->filled('return_reason') ? $this->string('return_reason')->toString() : null;
     }
 
     public function position(): ?Position

@@ -123,7 +123,7 @@ const INWARD_FOCUS = [
     'components/tenancy/company-module-switch.tsx' => 'A module of a company, a switch that fills its row in the card of the modules.',
     'components/tenancy/company-row.tsx' => 'A row that fills the card of the companies of the console.',
     'components/ui/picker.tsx' => 'An option of the picker inside its scrolling list.',
-    'components/worker-access/portal-tab-bar.tsx' => 'A tab of the floating bar of the portal, which clips its pills.',
+    'components/humetria/portal-tab-bar.tsx' => 'A tab of the floating bar of the portal, which clips its pills.',
 ];
 
 it('draws the focus inward only inside a box that clips', function (): void {
