@@ -24,7 +24,7 @@ final readonly class WorkerSections
      * @param  iterable<WorkerSection>  $sections  what each module offers, tagged `worker.sections`
      * @param  iterable<WorkerSection>  $webOnly  what each module offers on the web portal alone, tagged `worker.web-sections`
      */
-    public function __construct(#[Tag('worker.sections')] private iterable $sections, #[Tag('worker.web-sections')] private iterable $webOnly) {}
+    public function __construct(#[Tag('worker.sections')] private iterable $sections, #[Tag('worker.web-sections')] private iterable $webOnly = []) {}
 
     /** @return list<WorkerSectionLink> the tools of the person wherever they look: the web and the app */
     public function for(WorkerIdentity $person): array
