@@ -29,11 +29,15 @@ export default function PunchButton({
     today: PunchToday | null;
     weekUrl: string;
     returning: ReturnReasonForm;
-    onMark: (type: MarkType) => void;
+    /** `afresh`: a return, whose code is read again if it was read in the app. */
+    onMark: (type: MarkType, afresh?: boolean) => void;
 }) {
     const [asking, setAsking] = useState<Step | null>(null);
     const reason = (
-        <PunchReturnForm form={returning} onSend={() => onMark('start')} />
+        <PunchReturnForm
+            form={returning}
+            onSend={() => onMark('start', true)}
+        />
     );
 
     if (person === null) {

@@ -626,3 +626,30 @@ it('tries a return again with its reason: «Intentar de nuevo» asks no second v
         ->assertScript('() => window.signatures', 2);
     expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe('Volví a cerrar el inventario.');
 });
+
+it('reads the code again for a return when the one in hand was read in the app: writing the reason never lets it expire', function (): void {
+    anaDayEnded();
+    $page = visitPage('worker-access/link', accessLinkPath($this->ana->id), mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
+    linkThePhone($page, $this->ana->id);
+    standingAt($page, 19.4327, -99.1332);
+    // Marcar opened without the code in its address: the only code there is, is the one the camera reads.
+    openPath($page, '/me/acme/punch')->waitForText(', Ana');
+    withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+
+    // A phone that greets nobody: the entry reads the code in the app, and the server says it is a return.
+    $page->press('¿No es usted?')
+        ->waitForText('Regresar de comer')
+        ->press('button:has-text("Entrada")')
+        ->waitForText('¿Regresó a trabajar hoy?');
+
+    // Two minutes writing: the code read before no longer counts; the screen shows a new one.
+    $this->travel(2)->minutes();
+    withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+    $page->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors();
+
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')
+        ->method->toBe(MarkMethod::QrAndGeofence);
+});

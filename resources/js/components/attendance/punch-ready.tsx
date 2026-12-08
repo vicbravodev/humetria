@@ -90,7 +90,8 @@ export default function PunchReady({
     const today = clockNow(new Date(now), timezone);
     const scan = useScanFirst({
         qrTypes,
-        hasCode: readInApp || scannedAt !== null,
+        scannedAt,
+        readInApp,
         onMark,
         onCode,
     });
