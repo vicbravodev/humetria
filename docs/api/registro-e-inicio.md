@@ -1,0 +1,185 @@
+# API de la persona trabajadora — rebanada 1: registro, entrada e inicio
+
+**Este es el contrato que manda** (diseño `docs/superpowers/specs/2026-12-03-worker-native-app-design.md`, §7). Parte de la
+propuesta de la app (`humetria-app`, rama `feat/worker-app-simulated`) revisada contra el código el 2026-12-04. Los puntos
+marcados **(cambio)** difieren de aquella propuesta y se aprueban junto con el plan
+`docs/superpowers/plans/2026-12-04-worker-app-api-access.md`.
+
+Decisiones del dueño (2026-12-04): «Crear llave» no nombra a la persona; se aprueba Sanctum; un teléfono activo por persona;
+la API entrega logo y colores. **Pendiente:** dónde guarda la app el token de sesión (asunto de la app; no cambia este contrato).
+
+## 1. Reglas comunes
+
+- Base `/api/worker/v1`. JSON, solo `https` (en desarrollo, ver §7). Sin cookies, sin CSRF y sin CORS.
+- Toda petición lleva `Accept: application/json` y `X-App-Version: 1.0.0`. Sin esa cabecera, mal escrita o menor que la mínima
+  del servidor: 426. Dentro de `v1` solo se agrega: la app ignora campos que no conoce.
+- Instantes en ISO 8601 UTC; la zona para mostrarlos la dice el campo `timezone`.
+- El token de invitación viaja **en el cuerpo**, nunca en la dirección.
+- Tras entrar: `Authorization: Bearer <token de sesión>`, y la empresa en la ruta (`/companies/{slug}/…`). `slug` desconocido
+  o bloqueado, o un token vigente de otra empresa: **404**. Token desconocido, vencido o anulado: 401.
+- Firmas: llave pública SPKI DER en base64url (P-256); firma r‖s de 64 bytes en base64url, ECDSA con SHA-256. **(cambio)** El
+  mensaje firmado dice para qué es: los bytes ASCII `register:` (registro) o `session:` (entrada) seguidos de los **32 bytes
+  crudos** del reto (que viaja en base64url). Así una firma pedida para entrar no sirve para otra cosa (la marca sin conexión
+  también firma 32 bytes).
+- Toda respuesta lleva `Cache-Control: no-store, private`.
+- Privacidad: ninguna respuesta lleva respuestas anónimas (con prueba). Nunca en logs ni bitácora: token de invitación, llave
+  pública, reto, firma, token de sesión ni `externalUrl` (los ids de registros sí, como hoy).
+
+### Errores
+
+`{"code": "invitation_unusable"}`. La app decide por `code`; el texto lo pone ella.
+
+| HTTP | `code` | La app muestra |
+|---|---|---|
+| 401 | `session_expired` | «Su sesión terminó» |
+| 401 | `key_unusable` | volver a «Abra su invitación» |
+| 403 | `proof_required` | pide un reto, firma, abre sesión de nuevo (§3) y repite |
+| 404 | `not_found` | — |
+| 410 | `invitation_unusable` | «Esta invitación ya no sirve» |
+| 422 | `signature_invalid` · `public_key_invalid` · `challenge_expired` | «Intente de nuevo» |
+| 422 | `invalid_request` **(cambio)**: un campo falta o no tiene la forma pedida | «Intente de nuevo» |
+| 426 | `upgrade_required` | «Actualice la app» |
+| 429 | `too_many_requests`, con `Retry-After` | «Espere un momento» |
+| 500, 503 | sin garantía de cuerpo **(cambio)** | «Intente de nuevo» |
+
+Una sola respuesta por causa donde distinguir revelaría algo (enlace usado, vencido, anulado, desconocido, pedido por la
+persona, de empresa bloqueada o de persona dada de baja).
+
+**(cambio)** Al entrar, `key_unusable` sale **solo si la firma verifica** contra la llave guardada y esa llave está revocada o
+su persona dada de baja: solo quien tiene la llave privada se entera. Todo lo demás (id desconocido o de otra empresa, firma
+mala) es `signature_invalid`.
+
+### Objetos comunes
+
+**`company`** **(cambio: iniciales, logo con medidas y variante oscura, `colors` puede ser `null`)**
+```json
+{ "slug": "aceros-del-norte", "name": "Aceros del Norte", "initials": "AN",
+  "logo": { "url": "https://…/logo.png", "width": 120, "height": 32 },
+  "logoDark": null,
+  "colors": { "light": { "primary": "#0b7a6f", "onPrimary": "#ffffff", "soft": "#e7f2f1" },
+              "dark":  { "primary": "#3ccfbd", "onPrimary": "#0f1716", "soft": "#17312e" } } }
+```
+`logo`, `logoDark` y `colors` son `null` cuando la empresa no los puso: la app se ve Humetría. Los colores ya vienen ajustados a
+4.5:1 por el servidor. `initials` las calcula el servidor; la app no las recalcula.
+
+**`person`**: `{ "firstName": "Mariana", "fullName": "Mariana Ríos" }`. El expediente solo tiene el nombre completo:
+`firstName` es su primera palabra que no sea un título (Ing., Lic., Dr., Dra., Mtro., Mtra., C.P.), como hoy en el portal
+(«Ing. Carlos Ruiz» → «Carlos»).
+
+**`session`**: `{ "token": "…", "idleMinutes": 30, "expiresAt": "2026-12-04T23:00:00Z" }`.
+
+## 2. Registro
+
+### 2.1 `POST /invitations/preview` — no gasta el enlace
+
+```json
+{ "token": "…" }
+```
+200: `{ "company": { … }, "challenge": "base64url de 32 bytes", "challengeExpiresAt": "2026-12-04T15:05:00Z" }`
+
+- Sirve para los dos enlaces que ya salen (`me/{slug}/link/{token}` y `access/{token}`): la app extrae el token.
+- Solo enlaces `issued` (Recursos Humanos). **No nombra a la persona.** Reto de 5 min, ligado al enlace.
+
+### 2.2 `POST /registrations` — gasta el enlace y registra el teléfono, todo o nada
+
+```json
+{ "token": "…", "challenge": "…", "deviceKeyId": "uuid v4", "publicKey": "…", "signature": "…",
+  "device": { "platform": "ios", "label": "iPhone de Mariana" } }
+```
+201: `{ "company": { … }, "person": { … }, "deviceKeyId": "uuid", "session": { … } }`
+
+- **(cambio)** `deviceKeyId` lo genera la app antes de enviar. Si la respuesta se pierde, la app prueba entrar con él (§3): si
+  entra, quedó registrado; si da `signature_invalid`, no quedó y repite el registro (con un reto nuevo). Sin esto, una
+  respuesta perdida deja el enlace gastado y a la persona fuera hasta que Recursos Humanos reemita.
+- `deviceKeyId` se guarda y se devuelve en minúsculas (iOS escribe sus UUID en mayúsculas).
+- `platform`: `ios` o `android`. `label`: 1 a 60 caracteres, letras, números, espacio y `.-_()`.
+- En una transacción: verifica firma y llave, gasta el enlace, revoca el teléfono anterior de la persona (`replaced`), guarda la
+  llave nueva y abre sesión. Si algo falla, **el enlace sigue sirviendo**.
+- El reto se consume en cada intento, aunque falle: para reintentar se pide otro con `preview`.
+- La firma cuenta como prueba reciente. Avisa por correo con «No fui yo»; bitácora con ids.
+- **(cambio, aclaración)** «Un teléfono activo» se refiere a teléfonos registrados en la app. La passkey del portal web sigue
+  viva hasta el corte y no cuenta. Reemitir, «No fui yo», revocar y dar de baja revocan ambos.
+- A quien no tiene correo ni WhatsApp y **ya tiene cualquier llave**, Recursos Humanos no puede entregarle un enlace en mano:
+  tiene que reemitir (regla de hoy, que ahora cuenta también el teléfono).
+
+## 3. Entrada y sesión
+
+- `POST /companies/{slug}/sessions/challenge` `{ "deviceKeyId": "uuid" }` → 200 `{ "challenge", "challengeExpiresAt" }`.
+  Responde igual exista o no la llave. 60 s, un solo uso.
+- `POST /companies/{slug}/sessions` `{ "deviceKeyId", "challenge", "signature" }` → 201 `{ "session": { … }, "person": { … } }`.
+  Abrir una sesión cierra la anterior de ese teléfono.
+- `DELETE /companies/{slug}/session` → 204. «Salir»: no revoca la llave.
+- `DELETE /companies/{slug}/device` → 204. «Quitar este teléfono»: revoca la llave y sus sesiones (`removed`). Pide prueba
+  reciente. La app no lo permite con marcas sin enviar.
+- Sesión: 30 min sin uso, 8 h máximo; prueba reciente de 5 min. Reemitir, «No fui yo», revocar y dar de baja la cierran.
+- **(cambio)** La prueba reciente no tiene ruta propia: una sesión solo se abre firmando, así que la prueba es haberla abierto
+  hace menos de 5 min. Ante `proof_required` la app pide un reto, firma y usa el token nuevo.
+
+## 4. Inicio
+
+### `GET /companies/{slug}/home`
+
+```json
+{
+  "now": "2026-12-04T14:02:00Z",
+  "company": { },
+  "person": { "firstName": "Mariana", "fullName": "Mariana Ríos" },
+  "day": {
+    "center": "Planta Apodaca", "timezone": "America/Monterrey",
+    "schedule": { "start": "08:00", "minutes": 480 },
+    "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-04T14:02:00Z" } ],
+    "next": ["break_start", "end"]
+  },
+  "sections": [
+    { "key": "vacations", "label": "Mis vacaciones", "description": "Tiene 12 días disponibles", "pending": 0, "externalUrl": null }
+  ]
+}
+```
+- `day` es `null` si la empresa no lleva asistencia: sin pestaña «Marcar». `center` y `timezone` son los del centro base.
+- **(cambio)** `schedule`: `start` (o `null` si Recursos Humanos no fijó hora de entrada) y `minutes` acordados para hoy. No
+  hay hora de salida: el horario guarda minutos de trabajo, no cuándo termina. `schedule` es `null` en día de descanso o sin
+  horario.
+- `next` manda: la app no calcula la secuencia. Tipos: `start`, `break_start`, `break_end`, `end`. `time` es la hora local
+  donde se tomó la marca.
+- `sections` en el orden del servidor. La app abre su pantalla por `key` y, mientras no la tenga, no la muestra como botón ni
+  cuenta su `pending`. Claves de hoy: `onboarding`, `telework`, `attendance`, `survey`, `engagement`, `custom_surveys`,
+  `vacations`, `expenses`, `team`, `hiring`, `internal-jobs`, `seating`, `policy`, `climate`, `feedback`, `support`, `center`,
+  `complaints`. `label` y `description` vienen en «usted»; `pending` es 0 cuando nada espera.
+- **(cambio)** `externalUrl` no es solo de la encuesta: la llevan `survey`, `engagement`, `custom_surveys`, `complaints` y
+  `center`, que siguen en la web. La app las abre en el navegador del teléfono, nunca dentro de ella, y no la guarda ni la
+  registra (con prueba en la app). En las demás es `null`.
+- Hora: la app cuenta las horas con `now`, no con el reloj del teléfono.
+
+## 5. Límites de peticiones
+
+| Rutas | Por dirección | Además |
+|---|---|---|
+| invitaciones y registro | 30/min | 10/min por hash del token de invitación |
+| retos y entrada | 300/min | 12/min por llave |
+| con sesión | 600/min | 60/min por sesión |
+
+## 6. En el backend
+
+- La llave del teléfono vive en `worker_credentials` con `kind = device` **(cambio)**: las marcas, la aceptación del acuerdo, la
+  conformidad y las correcciones ya apuntan ahí, y reemitir, «No fui yo», revocar, la baja, «Accesos» y los conteos ya la leen.
+  La llave del plan B del portal sigue en `worker_device_keys`, aparte.
+- La sesión es un token de Sanctum cuyo dueño es la llave. La persona nunca es el usuario de la petición.
+- Recursos Humanos ve el teléfono en «Accesos», en la lista de llaves, sin pantalla nueva.
+
+## 7. En la app (tras aprobarse)
+
+- `ApiGateway` junto al falso, con `dart:io` (sin paquete). El inicio deja de calcular `next`, las iniciales y la hora de salida.
+- Generar `deviceKeyId`; ante una respuesta perdida, probar la entrada antes de repetir.
+- Anteponer `register:` o `session:` a los bytes del reto antes de firmar.
+- Los tipos de marca de la API son `break_start` y `break_end` (en la app hoy `lunchOut` y `lunchIn`).
+- Comprobar el bloqueo de pantalla **antes** de pedir la llave, sin gastar nada.
+- «Crear llave» sin nombre («Cree la llave de este teléfono»).
+- La app apunta a una base configurable (`--dart-define=API_BASE=…`): simulador de iPhone `http://localhost`, emulador
+  `http://10.0.2.2`, iPhone real la IP de la Mac o un túnel `https`. La excepción de iOS para `http` va solo en builds de
+  desarrollo. El enlace de invitación se pega o escanea en la app mientras no haya enlaces asociados.
+
+## Fuera de esta rebanada
+
+Marcar, acuerdo, sin conexión, semana, correcciones, «Regresé a trabajar», avisos y push, el QR del enlace en el panel, la
+página que lleva a la tienda, varias empresas en un teléfono (cada una es un registro aparte) y la entrada de los revisores de
+las tiendas.

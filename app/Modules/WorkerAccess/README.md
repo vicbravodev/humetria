@@ -1,13 +1,18 @@
 # WorkerAccess (Acceso de la persona trabajadora)
 
-La identidad de la persona que trabaja, que no tiene cuenta: su llave de acceso (WebAuthn), sus enlaces de un solo uso y
-su sesión. Diseño: `docs/superpowers/specs/2026-11-14-worker-access-design.md`. Existe para toda empresa no bloqueada; no
+La identidad de la persona que trabaja, que no tiene cuenta: su llave (de acceso, WebAuthn, o la del teléfono en la app),
+sus enlaces de un solo uso y su sesión. Diseño: `docs/superpowers/specs/2026-11-14-worker-access-design.md`. Existe para toda empresa no bloqueada; no
 es una herramienta del catálogo.
 
 ## Tablas
 
-- `worker_credentials`: las llaves. `credential_id` y `public_key` nunca llegan a una página, un log ni la bitácora.
-  `registered_via` (`issued_link`, `session`) y `revoked_reason` (`reissued`, `revoked_by_hr`, `not_me`, `left_company`).
+- `worker_credentials`: las llaves, de dos clases (`kind`): `passkey`, la llave de acceso del portal web, y `device`, la del
+  teléfono registrado en la app (`credential_id` `device:{uuid}`, `public_key` SPKI ECDSA P-256, `platform`; a lo más una en uso
+  por persona, índice único parcial). `credential_id` y `public_key` nunca llegan a una página, un log ni la bitácora.
+  `registered_via` (`issued_link`, `session`) y `revoked_reason` (`reissued`, `revoked_by_hr`, `not_me`, `left_company`, y del
+  teléfono `replaced`, `removed`). Lo que firma o cuenta llaves de acceso filtra `passkey` (`WorkerCredentials::hasPasskey`);
+  revocar, «Accesos» y «tiene llave» leen las dos.
+- `personal_access_tokens` (Sanctum): las sesiones de la app; el dueño del token es la llave del teléfono, nunca un usuario.
 - `worker_device_keys`: la llave del dispositivo de la app (plan B de las marcas sin conexión): solo su llave pública (SPKI),
   nunca a una página, un log ni la bitácora. `revoked_reason` (`reissued`, `not_me`, `replaced`, `left_company`).
 - `worker_badges`: el gafete de quien marca en la tableta del centro sin teléfono (criterio 5.5). Solo el SHA-256 del código
@@ -39,6 +44,25 @@ a la persona el usuario de la petición). Sin sesión, la página lleva a la ent
 (`Support/WorkerDestination`: solo una página `/me/{slug}/...` de la misma empresa en este sitio, en su propia llave de
 sesión y solo por 10 minutos, nunca en `url.intended` del panel); al entrar con llave, con un enlace pedido o tras crear la llave de un enlace de RH,
 la persona llega ahí una vez. `WorkerSession` se lee una vez por petición (`Support/RequestWorkerSession`).
+
+## API de la app
+
+`/api/worker/v1` (`routes/worker-api.php`), contrato en `docs/api/registro-e-inicio.md`: **manda**. Sin cookies, sin sesión
+web ni CSRF y sin CORS; toda petición dice su versión (`X-App-Version`; por debajo de `worker_access.app.min_version`, 426) y
+todo error es `{"code": "..."}`.
+
+- **Registro:** `invitations/preview` enseña la empresa de una invitación de RH y da un reto, sin gastarla; `registrations`
+  (`Actions/RegisterAppPhone`) verifica la firma, gasta el enlace, reemplaza el teléfono anterior, guarda la llave, abre sesión
+  y avisa por correo con «No fui yo», todo o nada.
+- **Entrada:** `sessions/challenge` y `sessions` (`Actions/EnterWithAppPhone`); el teléfono firma `session:` + los 32 bytes
+  del reto (`register:` al registrarse), para que una firma de marca no abra sesión.
+- **Sesión:** `Middleware/RequireAppSession` (30 min sin uso, 8 h máximo, `valid_after`, llave y persona vigentes), con las
+  mismas reglas que la web; `RequireAppProof` pide haberla abierto hace menos de 5 minutos. `DELETE session` sale;
+  `DELETE device` (`RemoveAppPhone`) revoca el teléfono. La persona se lee con `AppSession::of($request)`.
+- **Inicio:** `home` da el día (`WorkerDays`: centro, zona, horario de hoy, marcas, qué sigue) y las secciones
+  (`WorkerSections`); una sección `external` (encuestas, denuncias, página del centro) sigue en la web y viaja con su
+  dirección, que la app no guarda ni registra.
+- Ni el token de invitación, la llave pública, el reto, la firma, el token de sesión ni `externalUrl` llegan a logs o bitácora.
 
 ## Confirmación sin firma
 

@@ -22,15 +22,18 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Support\Header;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -38,6 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // The API of the person's app, outside the `web` group.
+        then: function (): void {
+            require __DIR__.'/../routes/worker-api.php';
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // First of the global stack: every response gets the headers, even the ones the router answers itself.
@@ -118,6 +125,19 @@ return Application::configure(basePath: dirname(__DIR__))
             Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
 
             return back();
+        });
+
+        // The app decides by a fixed code, never by a message (contract docs/api/registro-e-inicio.md).
+        $exceptions->render(function (ValidationException|NotFoundHttpException|ThrottleRequestsException $exception, Request $request): ?JsonResponse {
+            if (! $request->is('api/worker/*')) {
+                return null;
+            }
+
+            return match (true) {
+                $exception instanceof ValidationException => response()->json(['code' => 'invalid_request'], 422),
+                $exception instanceof NotFoundHttpException => response()->json(['code' => 'not_found'], 404),
+                default => response()->json(['code' => 'too_many_requests'], 429, $exception->getHeaders()),
+            };
         });
 
         // Inertia would show the bare 429 of a submit in a modal: send it back with a toast. A visit (GET) gets

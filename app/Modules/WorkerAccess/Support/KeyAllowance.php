@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Support;
 
 use App\Modules\WorkerAccess\Enums\EntryVia;
+use App\Modules\WorkerAccess\Enums\KeyKind;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 
 /**
@@ -29,13 +30,13 @@ final class KeyAllowance
         return $inUse >= config()->integer('worker_access.max_keys') ? 'full' : null;
     }
 
-    /** How many keys the person has in use (not revoked). */
+    /** How many passkeys the person has in use (not revoked): the phone of the app takes none of their places. */
     public static function inUse(string $employeeId): int
     {
-        return WorkerCredential::query()->where('employee_id', $employeeId)->whereNull('revoked_at')->count();
+        return WorkerCredential::query()->where('employee_id', $employeeId)->where('kind', KeyKind::Passkey)->whereNull('revoked_at')->count();
     }
 
-    /** Whether the person has a key in use: then a recent proof is their key's signature, never a code. */
+    /** Whether the person has a key in use, passkey or phone: then a recent proof is their key's signature, never a code. */
     public static function hasKey(string $employeeId): bool
     {
         return WorkerCredential::query()->where('employee_id', $employeeId)->whereNull('revoked_at')->exists();

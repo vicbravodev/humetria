@@ -250,6 +250,12 @@ describe('the keys a person had before', () => {
         expect(revokedReasonText('left_company')).toBe(
             'Se dio de baja a la persona',
         );
+        expect(revokedReasonText('replaced')).toBe(
+            'La persona registró otro teléfono en la app',
+        );
+        expect(revokedReasonText('removed')).toBe(
+            'La persona quitó este teléfono de la app',
+        );
         expect(revokedReasonText(null)).toBeNull();
     });
 });

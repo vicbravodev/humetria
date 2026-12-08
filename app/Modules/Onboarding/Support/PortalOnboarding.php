@@ -76,7 +76,7 @@ final readonly class PortalOnboarding
                     ? route('signatures.portal.show', ['tenant' => $slug, 'kind' => ContractSignableSource::KIND, 'reference' => $file->id]) : null,
                 'actaUrl' => $acknowledged && $contract->acknowledged_signature_id !== null ? route('signatures.portal.print', [$slug, $contract->acknowledged_signature_id]) : null,
                 // The acknowledgement takes a key: without one in use, where to create it.
-                'hasKey' => ($this->keys->countsByEmployee([$person->employeeId])[$person->employeeId]->active ?? 0) > 0,
+                'hasKey' => $this->keys->hasPasskey($person->employeeId),
                 'keyUrl' => route('worker.key.show', $slug),
             ],
             'maritalStatuses' => array_map(fn (MaritalStatus $status): array => ['value' => $status->value, 'label' => $status->label()], MaritalStatus::cases()),

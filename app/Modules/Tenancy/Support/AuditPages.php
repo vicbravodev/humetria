@@ -216,6 +216,7 @@ final class AuditPages
         'without_email' => 'Sin correo', // @pest-mutate-ignore: RemoveArrayItem
         'with_link' => 'Con enlace', // @pest-mutate-ignore: RemoveArrayItem
         'keys_revoked' => 'Llaves revocadas', // @pest-mutate-ignore: RemoveArrayItem
+        'phones_replaced' => 'Teléfonos reemplazados', // @pest-mutate-ignore: RemoveArrayItem
         'device_keys_revoked' => 'Llaves del teléfono revocadas', // @pest-mutate-ignore: RemoveArrayItem
         'badge_id' => 'Gafete', // @pest-mutate-ignore: RemoveArrayItem
         'replaced_badge_id' => 'Gafete reemplazado', // @pest-mutate-ignore: RemoveArrayItem

@@ -12,6 +12,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         ->all();
 
     expect($events)->toBe([
+        'sanctum:prune-expired --hours=24' => '40 3 * * *',
         'campaigns:close-expired' => '0 * * * *',
         'campaigns:send-digests' => '0 9 * * 1',
         'campaigns:remind-next-evaluations' => '15 8 * * *',
