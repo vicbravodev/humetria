@@ -32,7 +32,7 @@ afterEach(function (): void {
 it('prepares this phone from Cuenta after the proof, keeps the key in the phone and says it is ready', function (bool $dark, bool $mobile): void {
     $page = accessible(visitPage('attendance/punch', '/me/acme', $dark, $mobile, enteringTo($this->ana->id, 'Listo para su entrada')), 1);
 
-    accessible($page->press('Cuenta')->waitForText('Marcar sin internet con este teléfono')
+    accessible($page->press('Cuenta')->waitForText('Prepare este teléfono')->click('summary:has-text("Marcar sin internet")')->waitForText('Marcar sin internet con este teléfono')
         ->assertSee('Puede preparar hasta 3 teléfonos')
         ->assertScript(spilledOut(), '')
         // The section fades in: axe must judge the settled page, not a frame mid-transition (a slow runner shows it).
@@ -53,7 +53,7 @@ it('prepares this phone from Cuenta after the proof, keeps the key in the phone 
 
 it('«Salir» takes the key and its pass out of the phone and leaves the key standing at the server', function (): void {
     $page = visitPage('attendance/punch', '/me/acme', reach: enteringTo($this->ana->id, 'Listo para su entrada'));
-    $page->press('Cuenta')->waitForText('Marcar sin internet con este teléfono')->press('Preparar este teléfono')->waitForText('Confirme que es usted');
+    $page->press('Cuenta')->waitForText('Prepare este teléfono')->click('summary:has-text("Marcar sin internet")')->waitForText('Marcar sin internet con este teléfono')->press('Preparar este teléfono')->waitForText('Confirme que es usted');
     provedWithCode($page, 'Este teléfono está listo para marcar sin internet');
 
     $page->press('Salir')->waitForText('Entre a su portal');

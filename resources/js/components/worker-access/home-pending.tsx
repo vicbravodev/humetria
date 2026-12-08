@@ -52,6 +52,7 @@ export default function HomePending({
                         <PortalSectionList
                             sections={waiting}
                             label="Esperan su respuesta"
+                            plain
                         />
                     </>
                 )}

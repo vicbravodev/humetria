@@ -10,7 +10,7 @@ export type PortalTab = 'home' | 'week' | 'pending' | 'account';
 type BarTab = { key: PortalTab; label: string; icon: LucideIcon; href: string };
 
 const TAB =
-    'relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-full px-3 text-caption transition-colors duration-fast ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+    'relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-full px-1 text-caption whitespace-nowrap transition-colors duration-fast ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 /** The tabs the bar has: Mi semana only where the company keeps the registro de jornada. */
 function tabsOf(links: PortalLinks): BarTab[] {
