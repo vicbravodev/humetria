@@ -128,12 +128,31 @@ const WORKER_APP: PrivacySection = {
     id: 'app-de-la-persona-trabajadora',
     title: 'La app de las personas trabajadoras',
     paragraphs: [
-        'La app de la persona trabajadora (Marcar, Mi semana y el inicio de su portal) puede instalarse en el teléfono como una aplicación. Para poder marcar aunque falle la conexión, guarda en el almacenamiento del navegador del teléfono las marcas hechas sin conexión, los boletos que el servidor le entrega para poder firmarlas y, en algunos teléfonos, una llave propia de la app. Todo eso se queda ahí solo hasta que la marca llega al servidor.',
+        'La versión web de la app de la persona trabajadora (Marcar, Mi semana y el inicio de su portal) puede instalarse desde el navegador del teléfono. Para poder marcar aunque falle la conexión, guarda en el almacenamiento del navegador del teléfono las marcas hechas sin conexión, los boletos que el servidor le entrega para poder firmarlas y, en algunos teléfonos, una llave propia de la app. Todo eso se queda ahí solo hasta que la marca llega al servidor.',
         'Además de eso, el teléfono guarda la pantalla de inicio de la app con el nombre de la empresa y los archivos de la propia app. No guarda páginas con datos de la persona ni de otras personas. Todo se borra al borrar los datos del sitio en el navegador, y las marcas que aún no se enviaron se pierden si se borran antes.',
         'Al marcar, el teléfono toma la posición de la persona en ese momento y la manda con la marca, que se guarda como cualquier otra. La posición se toma solo al marcar, nunca en segundo plano.',
         'Los avisos al teléfono solo se activan si la persona los permite. El aviso pasa por el servicio de avisos del fabricante del navegador (Apple, Google o Mozilla), que recibe la dirección de la suscripción y un mensaje cifrado que solo el teléfono puede leer, nunca el nombre de la persona, la hora, la empresa ni el resultado. El mensaje dice únicamente de qué tipo es, y la pantalla bloqueada muestra un texto fijo: con el título «Registro de jornada», «Recursos Humanos revisó una de sus marcas», «Respondieron su solicitud de corrección» o «Recursos Humanos revisó sus horas extra»; con el título «Encuestas», «Tiene una encuesta pendiente» (nunca cuál encuesta); y «Tiene un aviso nuevo» si el teléfono no logra leerlo. El detalle se ve dentro de la app. Los avisos se dan de baja al salir de la app o cuando la empresa retira el acceso a la persona. En un teléfono compartido, los recibe la última persona que los activó.',
     ],
 };
+
+/** The native app (Google Play, App Store): what it takes from the phone, the reminder on arrival and how to remove it. */
+function nativeApp({ contact }: PrivacyParties): PrivacySection {
+    return {
+        id: 'app-humetria-android-iphone',
+        title: 'La app Humetría para Android y iPhone',
+        paragraphs: [
+            'La app Humetría de las tiendas de Google y Apple es para la persona trabajadora que su empresa invitó: con ella marca su jornada, revisa su semana, pide vacaciones y correcciones y entrega los documentos de su expediente.',
+            'Al registrar el teléfono, la app crea una llave propia que se guarda en el almacenamiento seguro del teléfono y nunca sale de él; Humetría recibe solo su parte pública, para comprobar que cada marca y cada firma vienen de ese teléfono. Face ID, la huella o el PIN los revisa el propio teléfono: Humetría nunca recibe su huella ni su rostro.',
+            'Al marcar, la app toma la ubicación de ese momento y la manda con la marca, que su empresa ve como cualquier otra. La cámara se usa solo para leer el código QR del centro de trabajo y, si la persona lo elige, para la foto de un documento de su expediente.',
+            '«Recordarme marcar al llegar» está apagado hasta que la persona lo activa en Cuenta. Activado, la app usa su ubicación aunque la app esté cerrada o no la esté usando, solo para avisarle cuando llega a su centro de trabajo y recordarle marcar su entrada, una vez al día. Esa ubicación no sale del teléfono: no la recibe Humetría ni su empresa. Se apaga en Cuenta o en los ajustes del teléfono.',
+            'El teléfono guarda la sesión, las marcas hechas sin conexión hasta que llegan al servidor y la jornada del día que muestran el widget y la notificación. La app no muestra publicidad, no mide a la persona con servicios de analítica y no vende ni comparte sus datos.',
+            contact === null
+                ? '«Quitar este teléfono», en Cuenta, borra del teléfono la llave y la sesión y las da de baja en Humetría. Las marcas, las solicitudes y el expediente son de la relación laboral y los conserva la empresa como pide la ley; para pedir que se borren o ejercer sus derechos, la persona puede acudir a su empresa o usar el formulario de la página de inicio.'
+                : `«Quitar este teléfono», en Cuenta, borra del teléfono la llave y la sesión y las da de baja en Humetría. Las marcas, las solicitudes y el expediente son de la relación laboral y los conserva la empresa como pide la ley; para pedir que se borren o ejercer sus derechos, la persona puede acudir a su empresa o escribir a ${contact}.`,
+            `El texto de esta sección está ${REVIEW}.`,
+        ],
+    };
+}
 
 const CONTROL: PrivacySection = {
     id: 'borrar-o-rechazar-cookies',
@@ -163,7 +182,7 @@ const RIGHTS: PrivacySection = {
     ],
 };
 
-/** The eleven sections of the notice, in the order the page shows them. */
+/** The twelve sections of the notice, in the order the page shows them. */
 export function privacySections(parties: PrivacyParties): PrivacySection[] {
     return [
         controller(parties),
@@ -175,6 +194,7 @@ export function privacySections(parties: PrivacyParties): PrivacySection[] {
         MESSAGING,
         CONTROL,
         WORKER_APP,
+        nativeApp(parties),
         RETENTION,
         RIGHTS,
     ];
