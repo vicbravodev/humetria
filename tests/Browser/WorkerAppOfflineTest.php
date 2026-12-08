@@ -315,7 +315,7 @@ it('marks from the shell of the installed app, with no page of the server: the s
     $page->script("() => { history.pushState({}, '', '/me/acme/punch'); window.dispatchEvent(new PopStateEvent('popstate')); }");
 
     accessible($page->waitForText('Marcar sin internet')
-        ->assertSee('Entrada')
+        ->assertSee('Marcar salida')->assertSee('Otra marca')
         ->assertSee('Salir a comer')
         ->assertDontSee('Leer el código de la pantalla')
         ->assertSee('Reintentar con internet')
