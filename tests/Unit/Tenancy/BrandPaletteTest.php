@@ -59,3 +59,16 @@ it('writes the variables the design system reads, for light and for dark', funct
 it('refuses what is not a six-digit hex color', function (string $value): void {
     BrandPalette::from($value);
 })->with(['red', '#fff', '#12345g', ''])->throws(InvalidArgumentException::class);
+
+it('keeps the color the company picked for a band, with the text that reads best on it', function (string $picked, string $text): void {
+    $palette = BrandPalette::from($picked);
+
+    expect($palette->band)->toBe(strtolower($picked))
+        ->and($palette->onBand)->toBe($text)
+        ->and(brandRatio($palette->band, $palette->onBand))->toBeGreaterThanOrEqual(4.5);
+})->with([
+    // A light lime is not darkened to olive for the band: dark text on the lime, as the company sees it.
+    'a light color, dark text' => ['#C6E84A', '#14211f'],
+    'a yellow, dark text' => ['#f5c400', '#14211f'],
+    'a dark blue, white text' => ['#1f4fa3', '#ffffff'],
+]);

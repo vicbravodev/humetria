@@ -58,7 +58,7 @@ it('answers the company, the person, no day without attendance, and their tools,
 
     appHome()->assertOk()->assertExactJson([
         'now' => '2026-12-04T15:00:00Z',
-        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AD', 'logo' => null, 'logoDark' => null, 'colors' => null],
+        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AN', 'logo' => null, 'logoDark' => null, 'colors' => null],
         'person' => ['firstName' => 'Mariana', 'fullName' => 'Mariana Ríos'],
         'day' => null,
         'sections' => [
@@ -72,7 +72,8 @@ it('answers their day where the company keeps the registro de jornada: the cente
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
     AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_by_weekday' => [5 => 480]]);
     // 14:02:07.500 UTC, 08:02 in Monterrey.
-    AttendanceMarkFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-12-04 14:02:07.500', 'UTC'), 'timezone' => 'America/Monterrey']);
+    // Taken with the QR, inside a zone of the center.
+    AttendanceMarkFactory::new()->located()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-12-04 14:02:07.500', 'UTC'), 'timezone' => 'America/Monterrey']);
     $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
     AttendanceMarkFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::End, 'marked_at' => now()->subMinutes(5)]);
 
@@ -80,7 +81,7 @@ it('answers their day where the company keeps the registro de jornada: the cente
         'center' => 'Planta Apodaca',
         'timezone' => 'America/Monterrey',
         'schedule' => ['start' => '08:00', 'minutes' => 480],
-        'marks' => [['type' => 'start', 'time' => '08:02', 'at' => '2026-12-04T14:02:07Z']],
+        'marks' => [['type' => 'start', 'time' => '08:02', 'at' => '2026-12-04T14:02:07Z', 'evidence' => ['qr' => true, 'zone' => true, 'key' => false]]],
         'next' => ['break_start', 'end'],
     ]);
 });

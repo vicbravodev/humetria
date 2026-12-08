@@ -17,6 +17,9 @@ use Illuminate\Support\Str;
  */
 final readonly class CompanySummary
 {
+    /** The small words between the ones that name a company, left out of its initials. */
+    private const array SMALL_WORDS = ['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e'];
+
     /**
      * @param  string  $slug  Its address under /admin/, for links into it.
      * @param  string|null  $brandColor  Its accent as #rrggbb, or null for Humetría's.
@@ -54,9 +57,19 @@ final readonly class CompanySummary
         return self::initialsOf($this->tradeName);
     }
 
+    /**
+     * The first letters of the first two words that name it: «Limonar del Pacífico» is LP, not LD. A note in parentheses
+     * («IDHYAL (prueba)») and signs («&», «"») are not part of the name.
+     */
     public static function initialsOf(string $name): string
     {
-        $words = array_slice(preg_split('/\s+/', trim($name)) ?: [], 0, 2);
+        $bare = trim(preg_replace('/\([^)]*\)/u', ' ', $name) ?? $name);
+        $all = array_values(array_filter(
+            array_map(fn (string $word): string => preg_replace('/[^\p{L}\p{N}]/u', '', $word) ?? $word, preg_split('/\s+/', $bare === '' ? $name : $bare) ?: []),
+            fn (string $word): bool => $word !== '',
+        ));
+        $naming = array_values(array_filter($all, fn (string $word): bool => ! in_array(mb_strtolower($word), self::SMALL_WORDS, true)));
+        $words = array_slice($naming === [] ? $all : $naming, 0, 2);
 
         return mb_strtoupper(implode('', array_map(fn (string $word): string => mb_substr($word, 0, 1), $words)));
     }

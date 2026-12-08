@@ -69,7 +69,7 @@ it('registers the phone with the invitation and opens a session', function (): v
     $response = appPost('registrations', registration($this->phone))->assertCreated();
 
     $response->assertExactJson([
-        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AD', 'logo' => null, 'logoDark' => null, 'colors' => null],
+        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AN', 'logo' => null, 'logoDark' => null, 'colors' => null],
         'person' => ['firstName' => 'Mariana', 'fullName' => 'Ing. Mariana Ríos'],
         'deviceKeyId' => '0b8f1f6e-7c1a-4f0e-9a52-3d0c9b1a2e11',
         'session' => ['token' => $response->json('session.token'), 'idleMinutes' => 30, 'expiresAt' => '2026-12-04T23:00:00Z'],

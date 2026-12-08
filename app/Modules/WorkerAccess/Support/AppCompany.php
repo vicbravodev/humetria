@@ -30,12 +30,13 @@ final class AppCompany
         return $logo === null ? null : ['url' => $logo->url, 'width' => $logo->width, 'height' => $logo->height];
     }
 
-    /** @return array<string, array{primary: string, onPrimary: string, soft: string}> */
+    /** @return array{light: array{primary: string, onPrimary: string, soft: string}, dark: array{primary: string, onPrimary: string, soft: string}, band: array{color: string, onColor: string}} */
     private static function colors(BrandPalette $palette): array
     {
         return [
             'light' => ['primary' => $palette->light, 'onPrimary' => $palette->lightForeground, 'soft' => $palette->lightSoft],
             'dark' => ['primary' => $palette->dark, 'onPrimary' => $palette->darkForeground, 'soft' => $palette->darkSoft],
+            'band' => ['color' => $palette->band, 'onColor' => $palette->onBand],
         ];
     }
 }

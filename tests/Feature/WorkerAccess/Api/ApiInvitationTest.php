@@ -49,7 +49,7 @@ it('shows the company, the first name and the center of the person, and a challe
     $response = preview()->assertOk();
 
     $response->assertExactJson([
-        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AD', 'logo' => null, 'logoDark' => null, 'colors' => null],
+        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AN', 'logo' => null, 'logoDark' => null, 'colors' => null],
         'person' => ['firstName' => 'Mariana'],
         'center' => 'Planta Apodaca',
         'challenge' => $response->json('challenge'),
@@ -94,6 +94,7 @@ it('brings the logo with its size and the colors of the company, already readabl
     preview()->assertOk()->assertJsonPath('company.colors', [
         'light' => ['primary' => $palette->light, 'onPrimary' => $palette->lightForeground, 'soft' => $palette->lightSoft],
         'dark' => ['primary' => $palette->dark, 'onPrimary' => $palette->darkForeground, 'soft' => $palette->darkSoft],
+        'band' => ['color' => $palette->band, 'onColor' => $palette->onBand],
     ]);
 
     $logo = new App\Modules\Tenancy\Data\CompanyLogo('https://files.test/logo.png', 120, 32);

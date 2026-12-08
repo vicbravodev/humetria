@@ -2,14 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\AttendanceMarkFactory;
+use Database\Factories\Attendance\AttendanceZoneFactory;
 use Database\Factories\Organization\EmployeeFactory;
+use Database\Factories\WorkerAccess\WorkerCredentialFactory;
 
 mutates(PunchWorkerDay::class);
 
@@ -79,3 +85,29 @@ it('reads the schedule in effect today, not an earlier one', function (): void {
 
     expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 360]);
 });
+
+it('says with what each mark was proved: the QR of the center, being inside its zone and the key of the phone', function (MarkMethod $method, bool $signed, bool $inZone, array $evidence): void {
+    AttendanceMarkFactory::new()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'method' => $method,
+        'marked_at' => now()->subHour(), 'timezone' => 'America/Tijuana',
+        'zone_id' => $inZone ? AttendanceZoneFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id])->id : null,
+        'credential_id' => $signed ? WorkerCredentialFactory::new()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id : null,
+        // The tablet's mark carries the badge and the kiosk that took it (attendance_marks_kiosk_complete).
+        ...($method === MarkMethod::KioskBadge ? [
+            'badge_id' => WorkerBadge::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id,
+            'kiosk_id' => KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id])->id,
+        ] : []),
+    ]);
+
+    expect(dayOfAna()?->marks[0]['evidence'])->toBe($evidence);
+})->with([
+    'QR and zone, signed' => [MarkMethod::QrAndGeofence, true, true, ['qr' => true, 'zone' => true, 'key' => true]],
+    'zone alone' => [MarkMethod::Geofence, true, true, ['qr' => false, 'zone' => true, 'key' => true]],
+    // Taken where the zones are checked but outside every one (flagged): the zone did not prove it.
+    'checked against the zones, outside them' => [MarkMethod::Geofence, true, false, ['qr' => false, 'zone' => false, 'key' => true]],
+    'QR alone, unsigned' => [MarkMethod::Qr, false, false, ['qr' => true, 'zone' => false, 'key' => false]],
+    'QR without a connection' => [MarkMethod::OfflineQr, false, false, ['qr' => true, 'zone' => false, 'key' => false]],
+    'remote' => [MarkMethod::Remote, true, false, ['qr' => false, 'zone' => false, 'key' => true]],
+    'in the field' => [MarkMethod::Field, true, false, ['qr' => false, 'zone' => false, 'key' => true]],
+    'the tablet' => [MarkMethod::KioskBadge, false, false, ['qr' => false, 'zone' => false, 'key' => false]],
+]);
