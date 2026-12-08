@@ -140,6 +140,26 @@ describe('offlineSteps, what the phone last knew (spec 4)', () => {
         ]);
     });
 
+    it("keeps what it knew a little after the screen's clock (it renews each minute), up to 5 minutes", () => {
+        expect(
+            labels(
+                offlineSteps(
+                    { next: ['break_end', 'end'], hadBreak: true, at },
+                    at - 5 * 60_000,
+                ).shown,
+            ),
+        ).toEqual(['Regresar de comer', 'Terminar mi jornada']);
+    });
+
+    it('takes what it knew more than 5 minutes after the clock of the phone for unknown: a clock moved back keeps nothing fresh', () => {
+        expect(
+            offlineSteps(
+                { next: ['break_end', 'end'], hadBreak: true, at },
+                at - 5 * 60_000 - 1,
+            ),
+        ).toEqual(unknown);
+    });
+
     it('offers the entry and the end when what it knew names no mark', () => {
         expect(
             offlineSteps({ next: ['nap'], hadBreak: false, at }, at),
