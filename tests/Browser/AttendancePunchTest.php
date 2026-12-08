@@ -708,3 +708,19 @@ it('says a key that does not serve to identify, and leaves the way to ask for a 
         ->assertPresent('main a[href$="/me/acme"]')
         ->assertNoJavaScriptErrors(), 1);
 });
+
+it('tells the person of the session Marcar cannot greet (a hire not yet placed) that they cannot mark yet, with their bar and nothing to identify', function (): void {
+    $hire = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'gender' => null, 'area_id' => null]);
+    App\Modules\WorkerAccess\Models\WorkerAccessLink::factory()->withToken('hire-token')->requested()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $hire->id]);
+    $page = visit('/me/acme/link/hire-token')->on()->mobile()->assertNoJavaScriptErrors();
+    $page->press('Continuar')->waitForText('Pendientes');
+
+    accessible(openPath($page, '/me/acme/punch')->waitForText('Todavía no puede marcar. Pregunte a Recursos Humanos.')
+        ->assertPresent('nav[aria-label="Secciones del portal"]')
+        ->assertDontSee('Identificarme')
+        ->assertDontSee('Marcar entrada')
+        ->assertDontSee('Vea sus marcas y sus horas')
+        ->assertDontSee('Sobre su ubicación')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1);
+});
