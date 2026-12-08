@@ -1,4 +1,3 @@
-import { Fingerprint } from 'lucide-react';
 import ProofCodeForm from '@/components/worker-access/proof-code-form';
 import StatusLine from '@/components/worker-access/status-line';
 import { Button } from '@/components/ui/button';
@@ -38,11 +37,7 @@ export default function ProofSteps({
                 disabled={proof.working}
                 onClick={() => void proof.sign()}
             >
-                {proof.working ? (
-                    <Spinner className="size-6" />
-                ) : (
-                    <Fingerprint aria-hidden className="size-6" />
-                )}
+                {proof.working && <Spinner className="size-6" />}
                 Confirmar con mi huella
             </Button>
             {proof.keyFailure !== null && (

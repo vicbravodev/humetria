@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Fingerprint, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import ProofSteps from '@/components/worker-access/proof-steps';
 import StateMessage from '@/components/worker-access/state-message';
 import StatusLine from '@/components/worker-access/status-line';
@@ -53,11 +53,7 @@ export default function ProofScreen({
                     disabled={proof.working}
                     onClick={() => void proof.sign()}
                 >
-                    {proof.working ? (
-                        <Spinner className="size-6" />
-                    ) : (
-                        <Fingerprint aria-hidden className="size-6" />
-                    )}
+                    {proof.working && <Spinner className="size-6" />}
                     Confirmar con mi huella
                 </Button>
             }

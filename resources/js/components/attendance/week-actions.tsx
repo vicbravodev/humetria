@@ -1,4 +1,3 @@
-import { Fingerprint } from 'lucide-react';
 import WeekConfirmButton from '@/components/attendance/week-confirm-button';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -45,11 +44,7 @@ export default function WeekActions({
                     disabled={working !== null}
                     onClick={onRead}
                 >
-                    {working === 'read' ? (
-                        <Spinner className="size-5" />
-                    ) : (
-                        <Fingerprint aria-hidden className="size-5" />
-                    )}
+                    {working === 'read' && <Spinner className="size-5" />}
                     Ver mi semana
                 </Button>
             )}
