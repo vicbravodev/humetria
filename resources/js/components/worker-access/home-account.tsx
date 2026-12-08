@@ -1,7 +1,7 @@
 import { Bell, KeyRound } from 'lucide-react';
 import Initials from '@/components/humetria/initials';
 import AccountLink from '@/components/worker-access/account-link';
-import DeviceKeyCard from '@/components/worker-access/device-key-card';
+import AccountOfflineRow from '@/components/worker-access/account-offline-row';
 import LeaveButton from '@/components/worker-access/leave-button';
 import PersonHeading from '@/components/humetria/person-heading';
 import PortalTabBar from '@/components/humetria/portal-tab-bar';
@@ -17,8 +17,8 @@ const PAGE =
     'flex w-full animate-in flex-col gap-6 duration-base ease-out fade-in';
 
 /**
- * «Cuenta»: who entered, which notices also come by WhatsApp («Mis avisos»), a key for this device when they may add one,
- * the phone's own key to mark without a connection (plan B) and «Salir». Their weeks are the tab Mi semana, not a link here.
+ * «Cuenta» (board 5): who entered, which notices also come by WhatsApp («Mis avisos») and the phone's own key to mark without a
+ * connection (plan B), as two rows; a key for this device when they may add one, and «Salir». Their weeks are the tab Mi semana, not a link here.
  */
 export default function HomeAccount({
     company,
@@ -61,15 +61,15 @@ export default function HomeAccount({
                         </span>
                     </span>
                 </div>
-                <section className="flex flex-col gap-2">
-                    <h2 className={CAPTION}>Sus avisos</h2>
-                    <AccountLink
-                        href={notices.url(slug)}
-                        icon={Bell}
-                        title="Mis avisos"
-                        detail="Elija cuáles le llegan también por WhatsApp"
-                    />
-                </section>
+                <AccountLink
+                    href={notices.url(slug)}
+                    icon={Bell}
+                    title="Mis avisos"
+                    detail="Elija cuáles le llegan también por WhatsApp"
+                />
+                {deviceKey !== null && (
+                    <AccountOfflineRow slug={slug} deviceKey={deviceKey} />
+                )}
                 {keyUrl !== null && (
                     <section className="flex flex-col gap-2">
                         <h2 className={CAPTION}>Entrar más rápido</h2>
@@ -83,12 +83,6 @@ export default function HomeAccount({
                             }
                             detail="Entre con su huella, su rostro o su PIN, sin esperar un correo"
                         />
-                    </section>
-                )}
-                {deviceKey !== null && (
-                    <section className="flex flex-col gap-2">
-                        <h2 className={CAPTION}>Marcar sin internet</h2>
-                        <DeviceKeyCard slug={slug} {...deviceKey} />
                     </section>
                 )}
                 <section className="flex flex-col gap-2">

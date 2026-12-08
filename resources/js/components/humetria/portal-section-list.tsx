@@ -6,14 +6,20 @@ import { sectionIcon } from '@/lib/worker-access/sections';
 import type { WorkerSection } from '@/types';
 import { Badge } from '@/components/ui/badge';
 
-/** The tools the person has, one big card each (at least 64 px tall, for a thumb), with what waits in it; a long line wraps, never cut off. */
+/**
+ * The tools the person has, one big card each (at least 64 px tall, for a thumb), with what waits in it; a long line wraps, never
+ * cut off. `plain` (Pendientes, board 5): the page's title says what the list is, so its heading is only for a screen reader, and
+ * each card says what waits in its line, without a count.
+ */
 export default function PortalSectionList({
     sections,
     label,
+    plain = false,
 }: {
     sections: WorkerSection[];
     /** What the list is, said as its heading. */
     label: string;
+    plain?: boolean;
 }) {
     if (sections.length === 0) {
         return null;
@@ -21,7 +27,13 @@ export default function PortalSectionList({
 
     return (
         <section className="flex flex-col gap-2">
-            <h2 className="text-base font-medium text-muted-foreground">
+            <h2
+                className={
+                    plain
+                        ? 'sr-only'
+                        : 'text-base font-medium text-muted-foreground'
+                }
+            >
                 {label}
             </h2>
             <MovingList
@@ -43,16 +55,18 @@ export default function PortalSectionList({
                                 {section.description}
                             </span>
                         </span>
-                        {section.pending !== null && section.pending > 0 && (
-                            <Badge variant="count">
-                                {section.pending}
-                                <span className="sr-only">
-                                    {section.pending === 1
-                                        ? ' pendiente'
-                                        : ' pendientes'}
-                                </span>
-                            </Badge>
-                        )}
+                        {!plain &&
+                            section.pending !== null &&
+                            section.pending > 0 && (
+                                <Badge variant="count">
+                                    {section.pending}
+                                    <span className="sr-only">
+                                        {section.pending === 1
+                                            ? ' pendiente'
+                                            : ' pendientes'}
+                                    </span>
+                                </Badge>
+                            )}
                         <ChevronRight
                             aria-hidden="true"
                             className="size-5 shrink-0 text-muted-foreground"
