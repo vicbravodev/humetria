@@ -131,7 +131,9 @@ Google Play y App Store revisan la app durante días y en varios teléfonos; una
 - `preview` con ese código emite **cada vez** una invitación nueva de esa persona (como la de Recursos Humanos, que revoca la
   pendiente) y sigue igual que con un código normal: devuelve su `token`. Si la empresa está bloqueada o la persona ya no
   está activa, 410.
-- El registro (§2.2) de esa persona **no** revoca sus otros teléfonos: el revisor puede tener varios en uso.
+- Su invitación sale a nombre de la primera persona de la empresa de revisión con `manage-worker-access` (la base exige quién
+  emite). El registro (§2.2) sigue igual: un teléfono en uso; el que entra después reemplaza al anterior, que vuelve a entrar
+  con el código.
 - Se compara en tiempo constante, nunca se escribe en logs (`worker_access.review_access_opened` lleva solo el `link_id`) y
   cuenta para los límites de códigos (§5). La empresa de revisión es de prueba: su centro va en modo campo (se marca desde
   cualquier lugar, sin QR). Se cambia el código después de cada revisión.
