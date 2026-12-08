@@ -80,6 +80,11 @@ final class SecurityHeaders
             }
         }
 
+        // What the app's API answers (also its refusals) carries sessions and links: nobody keeps it.
+        if ($request->is('api/worker/*')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
+
         return $response;
     }
 

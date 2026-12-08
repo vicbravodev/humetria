@@ -30,6 +30,11 @@ final readonly class CompanyWorkerCredentials implements WorkerCredentials
         return $counts;
     }
 
+    public function hasPasskey(string $employeeId): bool
+    {
+        return KeyAllowance::inUse($employeeId) > 0;
+    }
+
     public function ofEmployees(array $employeeIds): array
     {
         $keys = WorkerCredential::query()->among('employee_id', $employeeIds)

@@ -21,6 +21,9 @@ interface WorkerCredentials
      */
     public function countsByEmployee(array $employeeIds): array;
 
+    /** Whether the person has a passkey in use: what the web portal and the time clock's browser can sign with. */
+    public function hasPasskey(string $employeeId): bool;
+
     /**
      * The keys of each person, the active first and then the newest; a person with none is left out. One query.
      *
