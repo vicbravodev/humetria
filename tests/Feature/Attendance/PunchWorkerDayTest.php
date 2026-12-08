@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Models\AttendanceSchedule;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceMarkFactory;
 use Database\Factories\Organization\EmployeeFactory;
@@ -88,6 +90,11 @@ it('says with what each mark was proved: the QR of the center, its zone and the 
         'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'method' => $method,
         'marked_at' => now()->subHour(), 'timezone' => 'America/Tijuana',
         'credential_id' => $signed ? WorkerCredentialFactory::new()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id : null,
+        // The tablet's mark carries the badge and the kiosk that took it (attendance_marks_kiosk_complete).
+        ...($method === MarkMethod::KioskBadge ? [
+            'badge_id' => WorkerBadge::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id,
+            'kiosk_id' => KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id])->id,
+        ] : []),
     ]);
 
     expect(dayOfAna()?->marks[0]['evidence'])->toBe($evidence);
