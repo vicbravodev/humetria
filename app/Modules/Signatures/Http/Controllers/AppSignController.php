@@ -9,6 +9,7 @@ use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
 use App\Modules\Signatures\Http\Requests\AppSignRequest;
 use App\Modules\Signatures\Models\Signature;
+use App\Modules\Signatures\Support\SignatureFolio;
 use App\Modules\Signatures\Support\SignPages;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use Carbon\CarbonImmutable;
@@ -78,7 +79,9 @@ final readonly class AppSignController
         });
 
         if ($result->status === 'signed' && $result->signatureId !== null) {
-            return self::json(['acta' => $result->signatureId], 201);
+            $acta = Signature::query()->findOrFail($result->signatureId);
+
+            return self::json(['acta' => $acta->id, 'folio' => SignatureFolio::of($acta)], 201);
         }
 
         // Ids only: never the signature, the stroke nor the text.
