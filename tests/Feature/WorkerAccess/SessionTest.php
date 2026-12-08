@@ -120,6 +120,32 @@ it('keeps a session opened after valid_after moved', function (): void {
     expect($this->store->current())->not->toBeNull();
 });
 
+it('ends a session by key once that key is revoked, as the name it leaves does, even when the person has another', function (): void {
+    $key = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $this->store->start($this->ana->id, EntryVia::Key, $key->id);
+    expect($this->store->current())->not->toBeNull();
+
+    $key->update(['revoked_at' => now(), 'revoked_reason' => 'revoked_by_hr']);
+
+    expect($this->store->current())->toBeNull();
+});
+
+it('keeps a session by key while its key is in use, though another of the person\'s keys was revoked', function (): void {
+    $key = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'revoked_at' => now(), 'revoked_reason' => 'revoked_by_hr']);
+    $this->store->start($this->ana->id, EntryVia::Key, $key->id);
+
+    expect($this->store->current())->not->toBeNull();
+});
+
+it('keeps a session opened with a link, whatever happens to the person\'s keys', function (EntryVia $via): void {
+    $revoked = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'revoked_at' => now(), 'revoked_reason' => 'revoked_by_hr']);
+    $this->store->start($this->ana->id, $via, $revoked->id);
+
+    expect($this->store->current())->not->toBeNull();
+})->with([EntryVia::IssuedLink, EntryVia::RequestedLink]);
+
 it('ends the session of a person who left the company', function (): void {
     $this->store->start($this->ana->id, EntryVia::Key, 'key-1');
 

@@ -9,14 +9,16 @@ use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerAccessState;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
  * The person's session, kept as the `worker` entry of Laravel's session (decision 4 of the spec): the only class that reads or
  * writes it. It holds only while all of this does: it is of the company of the request, it was used in the last 30 minutes
  * and opened in the last 8 hours (config/worker_access.php), it opened after the person's `valid_after`, the person is still
- * active and the company is not blocked. Its last recent proof (`proof_at`) is set by entering with a key and by prove(). Otherwise the entry is forgotten and the request goes on as a visitor's. Every
+ * active, the company is not blocked and, for one by key, that key is not revoked. Its last recent proof (`proof_at`) is set by entering with a key and by prove(). Otherwise the entry is forgotten and the request goes on as a visitor's. Every
  * request it holds for moves its last use on. Entering and leaving change the session id and destroy the old one; leaving forgets only this entry. Every start by key
  * leaves the remembered person (KnownPerson).
  */
@@ -124,6 +126,12 @@ final readonly class WorkerSessionStore implements WorkerSession
         }
 
         $credentialId = $entry['credential_id'] ?? null;
+
+        // A session by key holds while that key is in use, as the name it leaves does (KeySignIn::remembered()); only a uuid names a key.
+        if ($via === EntryVia::Key && is_string($credentialId) && Str::isUuid($credentialId)
+            && WorkerCredential::query()->whereKey($credentialId)->whereNotNull('revoked_at')->exists()) {
+            return null;
+        }
 
         return new OpenSession(new WorkerIdentity($company->id, $person->id, $company->tradeName, $person->name), $via, is_string($credentialId) ? $credentialId : null, self::time($entry['proof_at'] ?? null));
     }
