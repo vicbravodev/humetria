@@ -1648,6 +1648,18 @@ describe('returning to work (criterio 5.2)', function (): void {
         anaPunches(['mark_type' => 'end'])->assertUnprocessable()->assertJsonPath('reason', 'day_not_open');
     });
 
+    it('takes the reason with the code Marcar opened with, after the minutes the person takes to write it', function (): void {
+        $qr = punchQr($this->tenant->id, $this->plant->id);
+        $session = test()->get(route('attendance.device.punch.show', ['acme', 'q' => $qr]))->assertOk()->getCookie(config()->string('session.cookie'))?->getValue();
+        punchWith($this->phone, $this->ana->id, ['q' => $qr, ...PUNCH_INSIDE], $session)->assertUnprocessable()->assertJsonPath('reason', 'return_reason_required');
+
+        // Two minutes writing: the code on screen changed four times.
+        $this->travel(2)->minutes();
+
+        punchWith($this->phone, $this->ana->id, ['q' => $qr, ...PUNCH_INSIDE, 'return_reason' => 'Volví a cerrar el inventario.'], $session)->assertOk();
+        expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')->method->toBe(MarkMethod::QrAndGeofence);
+    });
+
     it('asks for no reason on the end of a return', function (): void {
         anaPunches(['return_reason' => 'Volví a cerrar el inventario.'])->assertOk();
         $this->travel(1)->hour();
