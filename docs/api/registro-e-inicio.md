@@ -146,7 +146,8 @@ abre la app.
   "day": {
     "center": "Planta Apodaca", "timezone": "America/Monterrey",
     "schedule": { "start": "08:00", "minutes": 480 },
-    "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-04T14:02:00Z" } ],
+    "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-04T14:02:00Z",
+                "evidence": { "qr": true, "zone": true, "key": true } } ],
     "next": ["break_start", "end"]
   },
   "sections": [
@@ -158,6 +159,9 @@ abre la app.
 - **(cambio)** `schedule`: `start` (o `null` si Recursos Humanos no fijó hora de entrada) y `minutes` acordados para hoy. No
   hay hora de salida: el horario guarda minutos de trabajo, no cuándo termina. `schedule` es `null` en día de descanso o sin
   horario.
+- **(cambio)** `evidence` de cada marca: con qué se probó, para decirlo en la línea de tiempo. `qr`: leyó el QR de la pantalla
+  del centro (también sin conexión); `zone`: se tomó dentro de una zona del centro; `key`: la firmó una llave (la del teléfono o
+  la del portal), que pide el rostro o la huella. Una marca de la tableta o corregida por RH tiene las tres en `false`.
 - `next` manda: la app no calcula la secuencia. Tipos: `start`, `break_start`, `break_end`, `end`. `time` es la hora local
   donde se tomó la marca.
 - `sections` en el orden del servidor. La app abre su pantalla por `key` y, mientras no la tenga, no la muestra como botón ni

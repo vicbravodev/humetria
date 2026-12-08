@@ -80,7 +80,7 @@ it('answers their day where the company keeps the registro de jornada: the cente
         'center' => 'Planta Apodaca',
         'timezone' => 'America/Monterrey',
         'schedule' => ['start' => '08:00', 'minutes' => 480],
-        'marks' => [['type' => 'start', 'time' => '08:02', 'at' => '2026-12-04T14:02:07Z']],
+        'marks' => [['type' => 'start', 'time' => '08:02', 'at' => '2026-12-04T14:02:07Z', 'evidence' => ['qr' => true, 'zone' => true, 'key' => false]]],
         'next' => ['break_start', 'end'],
     ]);
 });
