@@ -6,6 +6,7 @@ namespace App\Modules\WorkerAccess\Http\Controllers\Api;
 
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Actions\OpenStoreReviewAccess;
 use App\Modules\WorkerAccess\Exceptions\WorkerApiError;
 use App\Modules\WorkerAccess\Http\Requests\Api\PreviewInvitationRequest;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
@@ -26,18 +27,19 @@ final readonly class InvitationController
     /** Seconds the challenge to register is good for: the person reads, and unlocks their phone. */
     private const int CHALLENGE_SECONDS = 300;
 
-    public function __construct(private AppInvitations $invitations, private AppChallenges $challenges, private Companies $companies, private PortalPeople $people, private WorkCenters $workCenters) {}
+    public function __construct(private AppInvitations $invitations, private AppChallenges $challenges, private Companies $companies, private PortalPeople $people, private WorkCenters $workCenters, private OpenStoreReviewAccess $review) {}
 
     /**
      * By its link's token, or by its short code: then the answer hands the token, for the app to go on as with the link (the code
-     * opens what the link opens, nothing more). An unknown code and one that cannot be a code get the same 410.
+     * opens what the link opens, nothing more). An unknown code and one that cannot be a code get the same 410. The stores'
+     * review code (StoreReview) issues a new invitation of the reviewer and goes on with it.
      */
     public function preview(PreviewInvitationRequest $request): JsonResponse
     {
         $byCode = $request->has('code');
         $code = $byCode ? WorkerAccessLink::normalizeCode($request->string('code')->toString()) : null;
         $link = $byCode
-            ? ($code === null ? null : $this->invitations->findByCode($code))
+            ? ($code === null ? null : ($this->review->handle($code) ?? $this->invitations->findByCode($code)))
             : $this->invitations->find($request->string('token')->toString());
         $token = $byCode ? $link?->token() : null;
 
