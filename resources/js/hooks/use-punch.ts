@@ -6,9 +6,13 @@ import { refreshPerson, useFreshPerson } from '@/hooks/use-fresh-person';
 import { xsrfToken } from '@/lib/assistant/xsrf';
 import { currentPosition } from '@/lib/attendance/geolocation';
 import type { LocationError } from '@/lib/attendance/geolocation';
-import { firstStepNotice, stepThatProceeds } from '@/lib/attendance/next-step';
 import type { MarkType } from '@/lib/attendance/next-step';
-import { dayMarks, punch, punchMessage } from '@/lib/attendance/punch';
+import { dayMarks, punch } from '@/lib/attendance/punch';
+import {
+    agreementMoves,
+    NOBODY,
+    retryMark,
+} from '@/lib/attendance/punch-moves';
 import type { PunchPhase } from '@/lib/attendance/punch-phase';
 import type { PunchDeps, PunchMode, Signer } from '@/lib/attendance/punch';
 import {
@@ -42,14 +46,6 @@ export async function getKey(
           }
         : null;
 }
-
-const NOBODY: PunchState = { person: null, marks: null, feedback: null };
-
-const AGREEMENT_SIGNED =
-    'Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.';
-
-const AGREEMENT_FORGOTTEN =
-    'Pasó demasiado tiempo. Vuelva a marcar para firmar el acuerdo.';
 
 /** The position now, or why there is none; none asked of a remote person, whose position the server drops. */
 async function locate(ask: boolean) {
@@ -109,61 +105,6 @@ async function forgetHere(
         {},
         { preserveScroll: true, onSuccess: onForgotten },
     );
-}
-
-/** How signing the agreement apart went, as Marcar shows it after: signed, a newer version to read, or nobody remembered here. */
-function agreementMoves(
-    state: PunchState,
-    setState: (state: PunchState) => void,
-) {
-    return {
-        /** The agreement is signed: back to the screen before marking, saying so. */
-        agreementSigned: () =>
-            setState({
-                ...state,
-                feedback: { kind: 'done', text: AGREEMENT_SIGNED },
-            }),
-        /** The version read is no longer the current one: the new one to read. */
-        agreementOutdated: (agreement: Agreement) =>
-            setState({
-                ...state,
-                feedback: {
-                    kind: 'error',
-                    text: punchMessage('agreement_not_accepted'),
-                    reason: 'agreement_not_accepted',
-                    agreement,
-                },
-            }),
-        /** The browser no longer remembers who marked here: back to Marcar, to mark (and be asked the agreement) again. */
-        agreementForgotten: () =>
-            setState({
-                ...NOBODY,
-                feedback: { kind: 'error', text: AGREEMENT_FORGOTTEN },
-            }),
-    };
-}
-
-/** «Intentar de nuevo»: marks again what was tried, unless the server already said it does not proceed (it says which goes first). */
-function retryMark(
-    {
-        state,
-        setState,
-    }: { state: PunchState; setState: (state: PunchState) => void },
-    tapped: MarkType,
-    mark: (type: MarkType) => Promise<void>,
-) {
-    const next = state.person?.next ?? [];
-
-    if (stepThatProceeds(tapped, next) === tapped) {
-        void mark(tapped);
-
-        return;
-    }
-
-    setState({
-        ...state,
-        feedback: { kind: 'error', text: firstStepNotice(next) },
-    });
 }
 
 /**
