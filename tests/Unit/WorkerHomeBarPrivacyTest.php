@@ -15,5 +15,8 @@ it('uses the portal tab bar only on the portal\'s own pages: its start, Pendient
         }
     }
 
-    expect($users)->toBe(['components/worker-access/home-pending.tsx', 'components/worker-access/home-screen.tsx', 'components/worker-access/home-account.tsx', 'pages/attendance/week.tsx', 'pages/attendance/punch.tsx']);
+    // The order files are walked in depends on the file system.
+    sort($users);
+
+    expect($users)->toBe(['components/worker-access/home-account.tsx', 'components/worker-access/home-pending.tsx', 'components/worker-access/home-screen.tsx', 'pages/attendance/punch.tsx', 'pages/attendance/week.tsx']);
 });
