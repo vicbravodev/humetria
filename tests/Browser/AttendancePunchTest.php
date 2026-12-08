@@ -695,6 +695,29 @@ it('identifies a phone that knows nobody and then marks, with the code its addre
     expect(AttendanceMark::query()->sole()->method)->toBe(MarkMethod::QrAndGeofence);
 });
 
+it('identifies a new phone, one never linked, that carries a key of the person, and then marks (spec 4)', function (): void {
+    $reader = null;
+    $page = visitPage('worker-access/link', accessLinkPath($this->ana->id), mobile: true, reach: function (AwaitableWebpage $page) use (&$reader): void {
+        $reader = fingerprintReader($page);
+    });
+    linkThePhone($page, $this->ana->id);
+    expect($reader)->toBeArray();
+
+    $phone = newPhoneWithKeysOf($reader, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+    standingAt($phone, 19.4327, -99.1332);
+    $phone->assertSee('Identificarme')
+        ->assertDontSee('¿No es usted?')
+        ->assertScript('() => /\\bAna\\b/.test(document.body.innerText)', false)
+        ->press('Identificarme')
+        ->waitForText(', Ana')
+        ->press('button:has-text("Marcar entrada")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(AttendanceMark::query()->sole()->method)->toBe(MarkMethod::QrAndGeofence);
+});
+
 it('says a key that does not serve to identify, and leaves the way to ask for a link', function (): void {
     $page = phoneAtThePunchScreen();
     $page->press('¿No es usted?')->waitForText('Identificarme');
