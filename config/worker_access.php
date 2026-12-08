@@ -60,6 +60,13 @@ return [
         'ios_app_ids' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('WORKER_APP_IOS_APP_IDS', ''))))),
         'android_package' => (string) env('WORKER_APP_ANDROID_PACKAGE', 'mx.humetria.app'),
         'android_cert_sha256' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('WORKER_APP_ANDROID_CERT_SHA256', ''))))),
+        // The stores' reviewers (Google Play, App Store): a fixed code that each time issues a new invitation of one person of one
+        // company (by slug and employee id). Any of the three empty: off.
+        'review' => [
+            'code' => (string) env('WORKER_APP_REVIEW_CODE', ''),
+            'company' => (string) env('WORKER_APP_REVIEW_COMPANY', ''),
+            'employee' => (string) env('WORKER_APP_REVIEW_EMPLOYEE', ''),
+        ],
     ],
 
     /*
