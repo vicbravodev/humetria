@@ -65,3 +65,11 @@ it('comes before the week to confirm: it is signed before anything is marked', f
 
     $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.sections.0.key', 'agreement')->where('frame.sections.1.key', 'attendance')->etc());
 });
+
+it('is the web portal\'s only: the app\'s start leaves it out, the app signs it in its own flow', function (): void {
+    $token = App\Modules\WorkerAccess\Support\AppSessions::open(App\Modules\WorkerAccess\Models\WorkerCredential::factory()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]))['token'];
+
+    $sections = $this->getJson('/api/worker/v1/companies/acme/home', ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.$token])->assertOk()->json('sections');
+
+    expect(array_column($sections, 'key'))->not->toContain('agreement');
+});

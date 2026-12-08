@@ -72,7 +72,9 @@ final class AttendanceServiceProvider extends ServiceProvider
         $this->app->bind(PairedScreens::class, CookiePairedScreens::class);
         $this->app->bind(WorkerDays::class, PunchWorkerDay::class);
         // In the person's start and Pendientes: the agreement to sign and the weeks to confirm.
-        $this->app->tag([AgreementWorkerSection::class, PunchWorkerSection::class], 'worker.sections');
+        $this->app->tag([PunchWorkerSection::class], 'worker.sections');
+        // The app signs the agreement in its own flow: the item is the web portal's only.
+        $this->app->tag([AgreementWorkerSection::class], 'worker.web-sections');
         $this->app->tag([AttendancePendingWork::class], PendingWork::TAG);
         $this->app->tag([AgreementSignableSource::class, WeekSignableSource::class], SignableSource::TAG);
     }

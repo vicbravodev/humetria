@@ -120,7 +120,6 @@ it('reads the start with the same queries whatever the tools offer', function (i
 
 /**
  * The company of the slug, the token, the phone's key, the person and the token's last use; then what the tools of the real
- * modules read to answer, as in the start of the web (HomeTest), the agreement to sign among them. The number does not grow
- * with the tools offered.
+ * modules read to answer, as in the start of the web (HomeTest). The number does not grow with the tools offered.
  */
-const APP_HOME_QUERIES = 45;
+const APP_HOME_QUERIES = 43;

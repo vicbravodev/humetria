@@ -12,7 +12,8 @@ use Throwable;
 
 /**
  * The tools the person of the session has, in a fixed order: each module answers for its own and says nothing when it has
- * none. A tool that fails is reported and left out, so it never takes the start down with it.
+ * none. A tool that fails is reported and left out, so it never takes the start down with it. A tool tagged
+ * `worker.web-sections` is the web portal's only (the app has its own flow for it): only forWeb() asks it.
  */
 final readonly class WorkerSections
 {
@@ -21,15 +22,31 @@ final readonly class WorkerSections
 
     /**
      * @param  iterable<WorkerSection>  $sections  what each module offers, tagged `worker.sections`
+     * @param  iterable<WorkerSection>  $webOnly  what each module offers on the web portal alone, tagged `worker.web-sections`
      */
-    public function __construct(#[Tag('worker.sections')] private iterable $sections) {}
+    public function __construct(#[Tag('worker.sections')] private iterable $sections, #[Tag('worker.web-sections')] private iterable $webOnly) {}
 
-    /** @return list<WorkerSectionLink> */
+    /** @return list<WorkerSectionLink> the tools of the person wherever they look: the web and the app */
     public function for(WorkerIdentity $person): array
+    {
+        return $this->of($person, $this->sections);
+    }
+
+    /** @return list<WorkerSectionLink> the tools of the person on the web portal, its own among them */
+    public function forWeb(WorkerIdentity $person): array
+    {
+        return $this->of($person, [...$this->sections, ...$this->webOnly]);
+    }
+
+    /**
+     * @param  iterable<WorkerSection>  $sections
+     * @return list<WorkerSectionLink>
+     */
+    private function of(WorkerIdentity $person, iterable $sections): array
     {
         $links = [];
 
-        foreach ($this->sections as $section) {
+        foreach ($sections as $section) {
             try {
                 $link = $section->for($person);
             } catch (Throwable $exception) {
