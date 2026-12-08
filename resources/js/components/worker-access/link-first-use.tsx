@@ -42,8 +42,11 @@ const LAST: Record<'attendance' | 'onboarding', Step> = {
  */
 export default function LinkFirstUse({
     firstStep,
+    appCode,
 }: {
     firstStep: 'attendance' | 'onboarding';
+    /** The link's short code, for whoever uses the app instead of this page. */
+    appCode: string | null;
 }) {
     return (
         <div className="flex w-full max-w-md flex-col gap-6">
@@ -74,6 +77,19 @@ export default function LinkFirstUse({
             <p className="text-center text-base text-muted-foreground">
                 Su huella nunca sale del teléfono
             </p>
+            {appCode !== null && (
+                <div className="flex flex-col items-center gap-1 card p-6 text-center">
+                    <span className="text-base font-semibold">
+                        ¿Usa la app de Humetría?
+                    </span>
+                    <span className="text-base text-muted-foreground">
+                        En lugar de «Continuar», escriba este código en la app:
+                    </span>
+                    <span className="font-mono text-title-portal tracking-widest select-all">
+                        {appCode}
+                    </span>
+                </div>
+            )}
         </div>
     );
 }
