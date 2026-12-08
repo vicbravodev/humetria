@@ -1,13 +1,16 @@
 import { useOfflineFlow } from '@/hooks/use-offline-flow';
 import { forgetPerson } from '@/hooks/use-offline-store';
 import { usePunch } from '@/hooks/use-punch';
+import { useReturnReason } from '@/hooks/use-return-reason';
 import type { MarkType } from '@/lib/attendance/next-step';
+import { reasonFor } from '@/lib/attendance/return-reason';
 
 /**
  * Marcar online and without a connection in one: `usePunch` for the server's way, `useOfflineFlow` for the phone's queue. With
  * the company's switch on (it comes with every signed answer, `context.offline`), a mark that could not reach the server, or
  * one tapped when the phone knows it has no network, is made without a connection. With it off, Marcar is as it was: online
- * only. «¿No es usted?» also takes what the phone kept of the person out of it (not their marks that wait).
+ * only. «¿No es usted?» also takes what the phone kept of the person out of it (not their marks that wait). A start carries the
+ * reason written in the form of «Regresé a trabajar» (`returning`), which the server keeps only when it is a return.
  */
 export function useOfflineAwarePunch({
     slug,
@@ -25,16 +28,32 @@ export function useOfflineAwarePunch({
         ...options,
         onOffline: enabled ? offline.start : null,
     });
+    const returning = useReturnReason(punch.feedback);
 
     return {
         ...punch,
         offline,
+        returning: {
+            ...returning,
+            /** The form is done with: any answer it opened for is closed too. */
+            sent: () => {
+                returning.sent();
+                punch.dismiss();
+            },
+            cancelled: () => {
+                returning.cancelled();
+                punch.dismiss();
+            },
+        },
         /** `scanned` is the code the app's camera just read for this very mark (the state has not caught up yet). */
         mark: (type: MarkType, scanned?: string) => {
             if (enabled && !navigator.onLine) {
                 offline.start(type, scanned ?? punch.code);
             } else {
-                void punch.mark(type, scanned === undefined ? {} : { scanned });
+                void punch.mark(type, {
+                    ...(scanned === undefined ? {} : { scanned }),
+                    ...reasonFor(type, returning.text),
+                });
             }
         },
         forget: () => {

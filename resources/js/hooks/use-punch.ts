@@ -24,8 +24,8 @@ import { PUNCH_TIMEOUTS } from '@/lib/attendance/signed-request';
 import { workerSlug } from '@/lib/pwa/sw-rules';
 import type { SignedKey } from '@/lib/webauthn';
 
-/** What a mark may carry besides its type: the code the camera just read for it. */
-export type MarkExtra = { scanned?: string };
+/** What a mark may carry besides its type: the code the camera just read for it, and why the person came back (a return). */
+export type MarkExtra = { scanned?: string; reason?: string | undefined };
 
 /** `navigator.credentials.get()` for a signature; null when the browser gave something else. */
 export async function getKey(
@@ -216,7 +216,7 @@ export function usePunch({
     const code = read ?? qr;
 
     const attempt = async (type: MarkType, extra: MarkExtra) => {
-        const { scanned } = extra;
+        const { scanned, reason } = extra;
         setPhase('locating');
         setState({ ...state, feedback: null });
         const located = await locate(asksPosition);
@@ -228,6 +228,7 @@ export function usePunch({
                 type,
                 qr: scanned ?? code,
                 position: located.position,
+                returnReason: reason,
             },
             punchDeps(setPhase, onOffline !== null),
         );

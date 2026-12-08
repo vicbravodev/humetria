@@ -161,6 +161,16 @@ describe('punchProblem', () => {
 });
 
 describe('feedbackProblem', () => {
+    it('is none for a return without its reason: the form asks for it', () => {
+        expect(punchProblem('return_reason_required')).toBeNull();
+        expect(
+            feedbackProblem(
+                { kind: 'error', text: 'x', reason: 'return_reason_required' },
+                null,
+            ),
+        ).toBeNull();
+    });
+
     it('names the center of a code of another one, from the answer', () => {
         expect(
             feedbackProblem(

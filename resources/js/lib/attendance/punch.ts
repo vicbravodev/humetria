@@ -79,6 +79,8 @@ export type PunchRequest = {
     type: MarkType;
     qr: string | null;
     position: Reading | null;
+    /** Why the person came back to work, on a start that is a return (spec 5). */
+    returnReason?: string | undefined;
 };
 
 export type PunchDeps = SignDeps;
@@ -199,6 +201,9 @@ export async function punch(
                     mark_type: request.type,
                     ...(request.qr === null ? {} : { q: request.qr }),
                     ...request.position,
+                    ...(request.returnReason === undefined
+                        ? {}
+                        : { return_reason: request.returnReason }),
                 },
             },
             deps,
@@ -244,6 +249,8 @@ const MESSAGES: Record<string, string> = {
     day_not_open: 'Primero marque su entrada.',
     already_on_break: 'Ya marcó su salida a comer.',
     not_on_break: 'Aún no marca su salida a comer.',
+    return_reason_required:
+        'Para marcar su regreso, escriba por qué regresó a trabajar.',
     agreement_not_accepted:
         'Para marcar, primero firme el acuerdo de registro electrónico.',
     not_verified:

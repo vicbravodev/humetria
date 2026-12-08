@@ -552,3 +552,58 @@ it('asks the server again for the step when the app comes back to the front', fu
     $page->waitForText('Salir a comer')->assertSee('Está trabajando')->assertDontSee('Marcar entrada');
 });
 
+/** Ana's day, closed with its end an hour ago: a start now is a return (criterio 5.2). */
+function anaDayEnded(): void
+{
+    foreach ([[MarkType::Start, 3], [MarkType::End, 1]] as [$type, $hours]) {
+        AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subHours($hours)]);
+    }
+}
+
+it('asks why the person came back before marking a return, and «Cancelar» marks nothing', function (bool $dark): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen($dark);
+    standingAt($page, 19.4327, -99.1332);
+    $page->script(countSignatures());
+
+    accessible($page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->assertSee('Lo ve Recursos Humanos.')
+        ->assertButtonDisabled('Marcar mi regreso')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1)
+        ->click('[data-bottom-sheet] button:has-text("Cancelar")')
+        ->assertDontSee('¿Regresó a trabajar hoy?')
+        ->assertScript('() => window.signatures', 0);
+    expect(AttendanceMark::query()->count())->toBe(2);
+
+    $page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->waitForText('Entrada registrada')
+        ->assertScript('() => window.signatures', 1);
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->type->toBe(MarkType::Start)
+        ->return_reason->toBe('Volví a cerrar el inventario.')->method->toBe(MarkMethod::QrAndGeofence);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('opens the form of the return when the server says a start is one, from any step, and keeps the code read', function (): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+
+    // A phone that greets nobody offers every step: the person taps the entry, which the server says is a return.
+    $page->press('¿No es usted?')
+        ->waitForText('Regresar de comer')
+        ->press('button:has-text("Entrada")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->assertDontSee('No se pudo marcar')
+        ->type('#return-reason', 'Me llamaron por una entrega.')
+        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors();
+
+    // The code the page opened with went with the mark again.
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Me llamaron por una entrega.')
+        ->method->toBe(MarkMethod::QrAndGeofence);
+});
