@@ -45,4 +45,17 @@ describe('elsewhere', () => {
         ]);
         expect(elsewhere(sections, '/me/acme/punch')).toEqual(sections);
     });
+
+    it('leaves out «Marcar» on Marcar while nothing waits: it leads to the Inicio and counts nothing', () => {
+        const idle: WorkerSection = {
+            key: 'attendance',
+            label: 'Marcar',
+            description: 'Su entrada y su salida',
+            href: '/me/acme/punch',
+            pending: null,
+        };
+
+        expect(elsewhere([idle], '/me/acme/punch')).toEqual([]);
+        expect(splitSections([idle]).waiting).toEqual([]);
+    });
 });
