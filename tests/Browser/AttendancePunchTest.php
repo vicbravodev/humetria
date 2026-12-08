@@ -607,3 +607,22 @@ it('opens the form of the return when the server says a start is one, from any s
     expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Me llamaron por una entrega.')
         ->method->toBe(MarkMethod::QrAndGeofence);
 });
+
+it('tries a return again with its reason: «Intentar de nuevo» asks no second verification for it', function (): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4336, -99.1332);
+    $page->script(countSignatures());
+
+    $page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->waitForText('Está fuera de la zona');
+
+    standingAt($page, 19.4327, -99.1332);
+    $page->press('Intentar de nuevo')
+        ->waitForText('Entrada registrada')
+        ->assertScript('() => window.signatures', 2);
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe('Volví a cerrar el inventario.');
+});

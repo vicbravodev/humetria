@@ -47,19 +47,27 @@ export function agreementMoves(
     };
 }
 
-/** «Intentar de nuevo»: marks again what was tried, unless the server already said it does not proceed (it says which goes first). */
-export function retryMark(
+/**
+ * «Intentar de nuevo»: marks again what was tried, with what `extraFor` gives it to carry (the reason of a return), unless the
+ * server already said it does not proceed (it says which goes first).
+ */
+export function retryMark<Extra>(
     {
         state,
         setState,
-    }: { state: PunchState; setState: (state: PunchState) => void },
+        extraFor,
+    }: {
+        state: PunchState;
+        setState: (state: PunchState) => void;
+        extraFor?: ((type: MarkType) => Extra) | undefined;
+    },
     tapped: MarkType,
-    mark: (type: MarkType) => Promise<void>,
+    mark: (type: MarkType, extra?: Extra) => Promise<void>,
 ) {
     const next = state.person?.next ?? [];
 
     if (stepThatProceeds(tapped, next) === tapped) {
-        void mark(tapped);
+        void mark(tapped, extraFor?.(tapped));
 
         return;
     }

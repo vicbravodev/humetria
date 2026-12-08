@@ -56,6 +56,8 @@ export function useOfflineAwarePunch({
                 });
             }
         },
+        /** «Intentar de nuevo» carries the reason written, as the mark tried did. */
+        retry: () => punch.retry((type) => reasonFor(type, returning.text)),
         forget: () => {
             // What the person wrote is theirs: it never goes with the next person's return.
             returning.cancelled();
