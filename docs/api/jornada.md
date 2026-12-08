@@ -1,4 +1,4 @@
-# API de la persona trabajadora — rebanada 3: Mi semana, correcciones, vacaciones y marcas sin conexión
+# API de la persona trabajadora — rebanada 3: Mi semana, correcciones, vacaciones, marcas sin conexión e ingreso
 
 Sigue las reglas comunes de `registro-e-inicio.md` §1 (base, versión, errores, firmas, privacidad) y las de `marcar.md`. Reusa la
 lógica del portal web (Mi semana, `WeekController`; correcciones, `CorrectionRequestController`; Mis vacaciones,
@@ -174,9 +174,62 @@ Un teléfono quitado antes del boleto no firma; quitado después, sus marcas ant
 sobre (forma, más de 20, dos personas): 422 `invalid_request`, y la app manda las marcas de una en una. La marca entra
 «por verificar» para RH, que ve «Firmada con la llave de la app».
 
-## 5. Pendientes y expediente
+## 5. Pendientes y expediente (Ingreso)
 
-Por escribir en esta misma rebanada, antes de construirla.
+«Pendientes» es la lista de `sections` del inicio (`registro-e-inicio.md` §4) con `pending > 0`: la app la arma sin ruta
+nueva. En esta versión abre las suyas (`onboarding`, `attendance` con su semana por confirmar, `vacations`); las demás van a
+la web con `externalUrl`.
+
+### 5.1 Mi ingreso
+
+Para una empresa con Ingreso y una persona con su expediente en curso; si no, 404. **Todo aquí pide prueba reciente** (403
+`proof_required`), como el portal: son sus documentos y sus datos.
+
+`GET /companies/{slug}/onboarding` → 200
+
+```json
+{ "startsOn": "2026-12-01", "started": false, "move": false, "center": "CEDIS Escobedo",
+  "progress": { "ready": 1, "total": 3 },
+  "documents": [ { "id": "uuid", "name": "Comprobante de domicilio", "required": true, "status": "rejected",
+                   "rejection": { "reason": "No se lee", "note": "La foto salió borrosa." } } ],
+  "identity": { "curp": null, "rfc": null, "nss": null },
+  "contract": { "maritalStatus": null, "nationality": null, "address": null, "genderConfirmed": null, "beneficiaries": [] },
+  "maritalStatuses": [ { "value": "single", "label": "Soltero(a)" } ],
+  "contractSheet": { "printable": true, "kind": "indefinite", "acknowledged": false,
+                     "sign": { "kind": "onboarding.contract", "reference": "uuid" } } }
+```
+
+- `status` de un documento: `pending`, `uploaded`, `accepted` o `rejected`. Los campos del primer día son los del portal
+  (`FirstDay`).
+- `contractSheet.sign` dice qué firmar (§5.3) cuando el contrato ya tiene sus diez fracciones y no lo ha firmado; si no, `null`.
+
+### 5.2 Entregar documentos y datos
+
+- `POST /companies/{slug}/onboarding/documents/{id}` (multipart, campo `file`: PDF o foto JPG o PNG) → 201
+  `{ "document": { "id", "status": "uploaded" } }`.
+- `PUT /companies/{slug}/onboarding/data` con los campos del portal (`curp`, `rfc`, `nss`, `gender_confirmed` `yes`/`no`,
+  `marital_status`, `nationality`, `address`, `beneficiaries` `[{ name, relationship, percent }]` que suman 100) → 200
+  `{ "saved": true }`.
+
+Lo que el módulo rechaza va por campo, con el texto del portal en «usted»: 422 `{ "code": "onboarding_refused", "fields":
+{ "curp": "Esta CURP ya está registrada en tu empresa" } }`. Un cuerpo sin la forma pedida: 422 `invalid_request`. Un
+documento de otro expediente: 404.
+
+### 5.3 Firmar el acuse del contrato
+
+Como el acuerdo (`marcar.md` §3), para los documentos que la app firma (hoy solo `onboarding.contract`; los demás siguen en
+la web):
+
+1. `GET /companies/{slug}/sign?kind=onboarding.contract&reference={id}` (con prueba reciente) → 200
+   `{ "document": { "title", "text", "fileSha256": null, "withStroke": true }, "signed": null }`; ya firmado,
+   `{ "document": null, "signed": { "acta", "signedAt" } }`.
+2. `POST /companies/{slug}/sign/challenge` `{ "kind", "reference", "stroke": { "w": 1000, "h": 400, "strokes": … } }`
+   (sin `stroke` o `null`: «No puedo trazar») → 200 `{ "pending", "challenge", "challengeExpiresAt" }`.
+3. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge`.
+4. `POST /companies/{slug}/sign` `{ "pending", "signature" }` → 201 `{ "acta" }`. Firma mala o `pending` ajeno: 422
+   `signature_invalid`; el contrato cambió entre leer y firmar: 409 `document_changed` (leerlo de nuevo).
+
+Un documento que no se le pide a la persona, de otro tipo o ajeno: 404.
 
 ## 6. Límites
 
@@ -184,4 +237,4 @@ Por escribir en esta misma rebanada, antes de construirla.
 |---|---|---|
 | semana, correcciones y boletos | 600/min | 30/min por sesión (los de `marcar.md`) |
 | entrega sin conexión | 600/min (las del portal) | |
-| vacaciones | los de la sesión de la app (`worker-api-session`, `registro-e-inicio.md`) | |
+| vacaciones, ingreso y firmas | los de la sesión de la app (`worker-api-session`, `registro-e-inicio.md`) | |

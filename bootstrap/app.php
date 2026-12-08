@@ -46,6 +46,8 @@ return Application::configure(basePath: dirname(__DIR__))
             require __DIR__.'/../routes/worker-api.php';
             require __DIR__.'/../routes/attendance-app.php';
             require __DIR__.'/../routes/leave-app.php';
+            require __DIR__.'/../routes/onboarding-app.php';
+            require __DIR__.'/../routes/signatures-app.php';
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
