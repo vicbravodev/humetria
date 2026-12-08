@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { weekRange } from '@/lib/attendance/week-fold';
+import { weekSpan } from '@/lib/attendance/week-fold';
 
 const ARROW =
     'flex size-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -33,7 +33,7 @@ export default function WeekNav({
                 <ChevronLeft aria-hidden className="size-5" />
             </Link>
             <span className="text-card-title tabular-nums">
-                {weekRange(start, end)}
+                {weekSpan(start, end)}
             </span>
             {nextUrl === null ? (
                 <span aria-hidden className="size-11 shrink-0" />

@@ -109,10 +109,14 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
     $page = anaSeesHerWeek($dark);
 
     accessible($page->assertSee('Su semana')
-        ->assertSee('Ana López')
+        // Board 5: no name above the title, no paragraph under it, no year in the range, the total a plain figure.
+        ->assertDontSee('Ana López')
+        ->assertDontSee('Revise su semana')
+        ->assertScript('() => document.querySelector(\'[aria-labelledby="week-total-title"]\').classList.contains("card")', false)
+        ->assertScript('() => /\\d{4}/.test(document.querySelector(\'nav[aria-label="Otras semanas"]\').textContent)', false)
         ->assertSee('Total de la semana')
-        // The shape of the week first: seven bars; the status beside the title; the days folded, one line each (hallazgo 21).
-        ->assertPresent('[role="img"][aria-label^="Horas por día"]')
+        ->assertSee('h ordinarias')
+        // The status beside the title; the days folded, one line each (hallazgo 21).
         ->assertSee('Sin confirmar')
         ->assertSee('09:00 a 19:00')
         ->assertSee('h extra')
@@ -491,7 +495,7 @@ it('shows nothing of Ana\'s week on «Atrás» once she said «No soy» or left:
     // The week before comes with the page (her session by key): it is in the page's history entry.
     $page = anaSeesHerWeek()->click('[aria-label="Semana anterior"]')
         ->assertScript(eventually("() => location.pathname === '/me/acme/week/{$before}'"), true)
-        ->waitForText('Ana López');
+        ->waitForText('Total de la semana');
 
     // To Marcar within the app (Inertia, the bar's Inicio), so «Atrás» of the browser comes back to the week from the history of the page, not from the server.
     $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/punch"]')->waitForText('No soy Ana');
