@@ -28,7 +28,10 @@ export function useIdentify(urls: { optionsUrl: string; enterUrl: string }) {
             setWorking(false);
             setFailure(outcome);
         } else {
-            router.visit(window.location.href);
+            // A visit that fails (no network, an error page) leaves the button usable to try again.
+            router.visit(window.location.href, {
+                onFinish: () => setWorking(false),
+            });
         }
     };
 
