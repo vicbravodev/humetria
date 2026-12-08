@@ -7,6 +7,12 @@ const day = {
 };
 
 describe('punchMessage', () => {
+    it('asks for the reason of a return in words', () => {
+        expect(punchMessage('return_reason_required')).toBe(
+            'Para marcar su regreso, escriba por qué regresó a trabajar.',
+        );
+    });
+
     it.each([
         'outside_zone',
         'accuracy_too_low',

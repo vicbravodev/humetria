@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import DayMarks from '@/components/attendance/day-marks';
 import LinkDeviceNote from '@/components/attendance/link-device-note';
@@ -19,12 +18,9 @@ import type {
     Signer,
 } from '@/lib/attendance/punch';
 import type { PunchFeedback as Feedback } from '@/lib/attendance/punch-state';
-import {
-    needsScanFirst,
-    nextAsksQr,
-    TIME_RECORD,
-} from '@/lib/attendance/punch-view';
-import { workerSlug } from '@/lib/pwa/sw-rules';
+import { nextAsksQr, TIME_RECORD } from '@/lib/attendance/punch-view';
+import type { ReturnReasonForm } from '@/hooks/use-return-reason';
+import { useScanFirst } from '@/hooks/use-scan-first';
 
 /** The portal's bar at the foot of Marcar, and what the page adds under the day (its tools, the notices). */
 export type PunchPortal = { bar: ReactNode; content: ReactNode };
@@ -59,6 +55,7 @@ export default function PunchReady({
     readInApp,
     notes,
     portal,
+    returning,
     onMark,
     onCode,
     onForget,
@@ -82,6 +79,8 @@ export default function PunchReady({
     /** What the screen says of the marks made without a connection: the queue, the ones not accepted, the readiness. */
     notes?: ReactNode;
     portal?: PunchPortal | undefined;
+    /** The form of «Regresé a trabajar». */
+    returning: ReturnReasonForm;
     /** `scanned` is the code the camera just read for this mark. */
     onMark: (type: MarkType, scanned?: string) => void;
     /** The camera read the code of the screen of the person's center. */
@@ -89,14 +88,12 @@ export default function PunchReady({
     onForget: () => void;
 }) {
     const today = clockNow(new Date(now), timezone);
-    const [scanning, setScanning] = useState<MarkType | null>(null);
-    const slug = workerSlug(location.pathname);
-    const hasCode = readInApp || scannedAt !== null;
-    // A policy that asks for the code on this mark: tapping it reads the screen's code first, and the key comes after.
-    const start = (type: MarkType) =>
-        slug !== null && needsScanFirst(qrTypes, type, hasCode)
-            ? setScanning(type)
-            : onMark(type);
+    const scan = useScanFirst({
+        qrTypes,
+        hasCode: readInApp || scannedAt !== null,
+        onMark,
+        onCode,
+    });
 
     return (
         <WorkerFrame
@@ -109,7 +106,8 @@ export default function PunchReady({
                         person={person}
                         today={day}
                         weekUrl={weekUrl}
-                        onMark={start}
+                        returning={returning}
+                        onMark={scan.start}
                     />
                     <PunchHint
                         mode={mode}
@@ -136,16 +134,12 @@ export default function PunchReady({
                 {person === null && <LinkDeviceNote enterUrl={enterUrl} />}
                 {portal?.content}
             </div>
-            {scanning !== null && slug !== null && (
+            {scan.scanning !== null && scan.slug !== null && (
                 <PunchScanFirst
-                    type={scanning}
-                    slug={slug}
-                    onRead={(code, type) => {
-                        setScanning(null);
-                        onCode(code);
-                        onMark(type, code);
-                    }}
-                    onClose={() => setScanning(null)}
+                    type={scan.scanning}
+                    slug={scan.slug}
+                    onRead={scan.read}
+                    onClose={scan.close}
                 />
             )}
         </WorkerFrame>

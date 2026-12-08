@@ -48,6 +48,7 @@ export default function PunchScreenReady({
             now={now}
             readInApp={punch.readInApp}
             portal={portal}
+            returning={punch.returning}
             notes={
                 <PunchOfflineNotes
                     flow={punch.offline}
