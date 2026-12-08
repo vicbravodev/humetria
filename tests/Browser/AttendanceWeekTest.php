@@ -535,3 +535,25 @@ it('is the tab Mi semana of the portal for the person of the session, with its s
             JS, true)
         ->assertScript(spilledOut(), ''), 1);
 })->with(['light' => [false], 'dark' => [true]]);
+
+/** Ana also worked last Wednesday 09:14 to 18:00: 8 h 46 min, the longest range and duration a day row holds, on a rest day. */
+function anaWorkedLastWednesday(): void
+{
+    $wednesday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->addDays(2);
+    foreach ([[MarkType::Start, '09:14'], [MarkType::End, '18:00']] as [$type, $time]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'work_center_id' => test()->plant->id,
+            'type' => $type, 'marked_at' => $wednesday->setTimeFromTimeString($time)->utc(),
+        ]);
+    }
+}
+
+it('keeps each amount of hours under the total with its word on a 375 px phone: the line breaks only between them', function (): void {
+    anaWorkedLastWednesday();
+
+    anaSeesHerWeek()
+        ->assertScript('() => window.innerWidth', 375)
+        ->assertSee('8 h 46 min en descanso')
+        ->assertScript(brokenRuns('[aria-labelledby="week-total-title"] p', '(\\d+ h( \\d+ min)?|\\d+ min) [a-z ]*[a-z]'), '')
+        ->assertNoJavaScriptErrors();
+});
