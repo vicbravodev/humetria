@@ -8,6 +8,7 @@ declare(strict_types=1);
 // phone's signature is the proof. Every name starts with signatures.app.
 
 use App\Http\Middleware\AssignRequestId;
+use App\Modules\Signatures\Http\Controllers\AppActasController;
 use App\Modules\Signatures\Http\Controllers\AppSignController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireAppProof;
 use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
@@ -19,4 +20,13 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/sign')->name('signatures.ap
         Route::get('/', [AppSignController::class, 'show'])->middleware(RequireAppProof::class)->name('show');
         Route::post('challenge', [AppSignController::class, 'challenge'])->name('challenge');
         Route::post('/', [AppSignController::class, 'store'])->name('store');
+    });
+
+// «Mis firmas» (contract docs/api/firmas.md §2): the person's actas; the printed one, with its text, takes a recent proof, as the
+// portal's does where the module asks it.
+Route::prefix('api/worker/v1/companies/{tenant:slug}/signatures')->name('signatures.app.actas.')
+    ->middleware([AssignRequestId::class, 'worker.app.version', 'throttle:worker-api-session', ResolveWorkerTenant::class, 'worker.app'])
+    ->group(function (): void {
+        Route::get('/', [AppActasController::class, 'index'])->name('index');
+        Route::get('{acta}/print', [AppActasController::class, 'print'])->whereUuid('acta')->middleware(RequireAppProof::class)->name('print');
     });
