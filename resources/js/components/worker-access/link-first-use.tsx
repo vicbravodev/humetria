@@ -72,7 +72,7 @@ export default function LinkFirstUse({
                 ))}
             </ol>
             <p className="text-center text-base text-muted-foreground">
-                Su huella nunca sale del teléfono
+                Su huella, su rostro o su PIN nunca salen del teléfono
             </p>
         </div>
     );

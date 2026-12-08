@@ -59,7 +59,7 @@ function anaLink(string $token, bool $requested = false): void
 it('opens the screen to enter, naming nobody, with the key and the link by email', function (bool $dark, bool $mobile): void {
     accessible(visitPage('worker-access/enter', '/me/acme', $dark, $mobile)
         ->assertSee('Entre a su portal')
-        ->assertSee('Entrar con mi huella')
+        ->assertSee('Entrar a mi portal')
         ->assertSee('Entrar con un enlace por correo')
         ->assertDontSee('Ana López'), 1);
 })->with([
@@ -97,7 +97,7 @@ it('welcomes a person with the link RH issued by the three steps that follow, na
         ->assertSee('Cree su llave')
         ->assertSee('Póngala en su inicio')
         ->assertSee('Marque su primera entrada')
-        ->assertSee('Su huella nunca sale del teléfono')
+        ->assertSee('Su huella, su rostro o su PIN nunca salen del teléfono')
         ->assertDontSee('Su enlace está listo')
         ->assertDontSee('Ana')
         ->assertScript(spilledOut(), ''), 1);

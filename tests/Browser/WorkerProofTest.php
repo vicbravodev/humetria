@@ -19,7 +19,7 @@ beforeEach(function (): void {
 it('asks a person who entered with a link to confirm it is them with a code, and then takes them on', function (bool $dark, bool $mobile): void {
     $page = accessible(visitPage('worker-access/proof', '/me/acme/proof', $dark, $mobile, enteringTo($this->ana->id, 'Confirme que es usted'))
         ->assertSee('Enviarme un código')
-        ->assertDontSee('Confirmar con mi huella'), 1);
+        ->assertDontSee('Confirmar que soy yo'), 1);
 
     // On to the start: Marcar, where the company keeps the registro de jornada.
     provedWithCode($page, 'Listo para su entrada');
@@ -40,7 +40,7 @@ it('asks a person with a key to confirm it is them with the fingerprint as the o
     App\Modules\WorkerAccess\Models\WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
 
     accessible(visitPage('worker-access/proof', '/me/acme/proof', $dark, $mobile, enteringTo($this->ana->id, 'Confirme que es usted'))
-        ->assertSeeIn('.sticky.bottom-0', 'Confirmar con mi huella')
+        ->assertSeeIn('.sticky.bottom-0', 'Confirmar que soy yo')
         ->assertDontSee('Volver a mi portal')
         ->assertSeeIn('header a[href$="/me/acme"]', 'Atrás')
         ->assertPresent('[data-slot="state-message"]'), 1);

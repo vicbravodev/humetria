@@ -54,7 +54,7 @@ export default function ProofScreen({
                     onClick={() => void proof.sign()}
                 >
                     {proof.working && <Spinner className="size-6" />}
-                    Confirmar con mi huella
+                    Confirmar que soy yo
                 </Button>
             }
         >

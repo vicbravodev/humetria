@@ -73,7 +73,7 @@ export default function PunchOfflineForm({
                 className="h-14 w-full text-lead font-semibold"
                 disabled={busy || time === ''}
             >
-                Guardar con su huella
+                Guardar mi marca
             </Button>
         </form>
     );

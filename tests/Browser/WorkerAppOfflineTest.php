@@ -120,7 +120,7 @@ function phoneWithTickets(): AwaitableWebpage
 /** A mark of Ana's made without the network: the sheet asks the hour, the fingerprint reader signs, the mark waits in the phone. */
 function markOffline(AwaitableWebpage $page, string $button, string $sheet): void
 {
-    $page->press("button:has-text(\"{$button}\")")->waitForText($sheet)->press('button:has-text("Guardar con su huella")')->waitForText('Guardada sin conexión');
+    $page->press("button:has-text(\"{$button}\")")->waitForText($sheet)->press('button:has-text("Guardar mi marca")')->waitForText('Guardada sin conexión');
 }
 
 it('marks without a connection, keeps the mark through a reload and delivers it by itself when the network is back', function (bool $dark): void {
