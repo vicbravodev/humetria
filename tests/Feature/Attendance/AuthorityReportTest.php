@@ -683,6 +683,40 @@ it('names the days marked at the center\'s tablet, medium evidence, and the week
     )->and(json_encode($rows))->not->toContain('K7M2Q9XR4T8P')->not->toContain($badge->id)->not->toContain($badge->code_hash);
 });
 
+it('says «Regresó a trabajar» of a day with a start after a day closed with its end, also one closed before the period, never why (criterio 5.2)', function (): void {
+    // Sunday from 20:00 to 23:30 and back at 2:00 on Monday, the period's first day; Tuesday closed at 16:00 and back at 19:00.
+    reportDay($this->ana, '2027-01-03 20:00', '2027-01-03 23:30');
+    reportDay($this->ana, '2027-01-04 02:00', '2027-01-04 04:00');
+    reportDay($this->ana, '2027-01-05 08:00', '2027-01-05 16:00');
+    AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start,
+        'marked_at' => CarbonImmutable::parse('2027-01-05 19:00', 'America/Mexico_City')->utc(), 'return_reason' => 'Volví a cerrar el inventario.',
+    ]);
+    reportMark($this->ana, MarkType::End, '2027-01-05 21:00');
+    reportDay($this->ana, '2027-01-06 08:00', '2027-01-06 16:00');
+
+    $rows = authorityRows($this->plant, '2027-01-04', '2027-01-10');
+
+    expect($rows)->sequence(
+        fn ($row) => $row->localDate->toBe('2027-01-04')->flags->toBe([BuildAuthorityReport::RETURNED]),
+        fn ($row) => $row->localDate->toBe('2027-01-05')->start->toBe('08:00')->end->toBe('21:00')->flags->toBe([BuildAuthorityReport::RETURNED]),
+        fn ($row) => $row->localDate->toBe('2027-01-06')->flags->toBe([]),
+    )->and(json_encode($rows))->not->toContain('cerrar el inventario');
+});
+
+it('says «Regresó a trabajar» of a return made at the center\'s tablet, which never asks why (criterio 5.2)', function (): void {
+    $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    reportDay($this->ana, '2027-01-05 08:00', '2027-01-05 16:00');
+    AttendanceMark::factory()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start,
+        'marked_at' => CarbonImmutable::parse('2027-01-05 19:00', 'America/Mexico_City')->utc(), 'method' => MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id,
+    ]);
+    reportMark($this->ana, MarkType::End, '2027-01-05 21:00');
+
+    expect(authorityRows($this->plant, '2027-01-04', '2027-01-10')[0]->flags)->toBe([BuildAuthorityReport::KIOSK, BuildAuthorityReport::RETURNED]);
+});
+
 it('says on each day of a person that they accepted the current agreement with a badge and a PIN, never the badge, and nothing of a key nor of an older version (criterio 6.1)', function (): void {
     // Carla accepted version 1 with her badge; the text changed, and Ana (badge) and Beto (key) accepted version 2.
     AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'retention_months' => 24]);
@@ -726,7 +760,7 @@ it('keeps the whole week of a person who marks in several centers in the base ce
     expect(authorityRows($this->plant, '2027-01-04', '2027-01-10'))->sequence(
         // Read at the base center's hour (criterio 2.6): 10:00 of Mexico City, not 09:00 of Tijuana.
         fn ($row) => $row->start->toBe('10:00')->timezone->toEndWith('America/Mexico_City')->flags->toBe(['De visita en Oficinas Tijuana']),
-        fn ($row) => $row->flags->toBe(['De visita en Oficinas y Oficinas Tijuana']),
+        fn ($row) => $row->flags->toBe(['De visita en Oficinas y Oficinas Tijuana', BuildAuthorityReport::RETURNED]),
         fn ($row) => $row->flags->toBe([]),
     )->and(authorityRows($tijuana, '2027-01-04', '2027-01-10'))->toBe([])
         ->and(authorityRows($this->office, '2027-01-04', '2027-01-10'))->toBe([]);

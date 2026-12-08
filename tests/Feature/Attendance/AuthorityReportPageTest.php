@@ -207,6 +207,23 @@ describe('the page', function (): void {
         $this->get(authorityReportUrl([...$period, 'show' => 'flagged']))->assertInertia(fn (AssertableInertia $page) => $page->where('people.total', 0));
     });
 
+    it('says «Regresó a trabajar» of a day with a return, only informing, never what the person wrote (criterio 5.2)', function (): void {
+        pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 16:00');
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse('2027-01-26 19:00', 'America/Mexico_City')->utc(), 'return_reason' => 'Volví a cerrar el inventario.',
+        ]);
+        pageDay($this->ana, null, '2027-01-26 21:00');
+        $this->actingAs($this->hr);
+
+        $response = $this->get(authorityReportUrl(['center' => $this->plant->id, 'from' => '2027-01-25', 'to' => '2027-01-31']));
+
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.flaggedPeople', 0)
+            ->where('people.data.0.days.0.flags', ['Regresó a trabajar']));
+        expect($response->getContent())->not->toContain('cerrar el inventario');
+    });
+
     it('says on each day that the person accepted the agreement with a badge and a PIN, only informing, never the badge (criterio 6.1)', function (): void {
         $badge = agreementAcceptedWithBadge($this->ana->id);
         pageDay($this->ana, '2027-01-26 08:00', '2027-01-26 16:00');

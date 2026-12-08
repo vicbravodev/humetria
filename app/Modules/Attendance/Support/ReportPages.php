@@ -34,6 +34,7 @@ final readonly class ReportPages
         BuildAuthorityReport::IN_PROGRESS, BuildAuthorityReport::FIELD, BuildAuthorityReport::VERIFIED,
         BuildAuthorityReport::SUNDAY_WORKED, BuildAuthorityReport::HOLIDAY_WORKED, BuildAuthorityReport::KIOSK,
         BuildAuthorityReport::CONFIRMED_WITH_BADGE, BuildAuthorityReport::DISPUTED_WITH_BADGE, BuildAuthorityReport::ACCEPTED_WITH_BADGE,
+        BuildAuthorityReport::RETURNED,
     ];
     // «De visita en <centro>» (BuildAuthorityReport::VISIT) only informs too, whatever the center: told by its start below.
 
