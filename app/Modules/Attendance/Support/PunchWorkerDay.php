@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Support;
 
+use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Organization\Contracts\Roster;
@@ -41,12 +42,22 @@ final readonly class PunchWorkerDay implements WorkerDays
             array_values($marks->map(function (AttendanceMark $mark): array {
                 $at = $mark->marked_at ?? throw new LogicException('A mark has no time.');
 
-                return ['type' => $mark->type->value, 'time' => $at->setTimezone($mark->timezone)->format('H:i'), 'at' => $at->getTimestampMs()];
+                return ['type' => $mark->type->value, 'time' => $at->setTimezone($mark->timezone)->format('H:i'), 'at' => $at->getTimestampMs(), 'evidence' => self::evidence($mark)];
             })->all()),
             array_map(fn (MarkType $type): string => $type->value, $next),
             $timezone,
             self::agreed($entry->id, CarbonImmutable::now($timezone)),
         );
+    }
+
+    /** @return array{qr: bool, zone: bool, key: bool} with what the mark was proved: the center's QR, its zone, a key that asked for the face or the fingerprint */
+    private static function evidence(AttendanceMark $mark): array
+    {
+        return [
+            'qr' => in_array($mark->method, [MarkMethod::QrAndGeofence, MarkMethod::Qr, MarkMethod::OfflineQr], true),
+            'zone' => in_array($mark->method, [MarkMethod::QrAndGeofence, MarkMethod::Geofence], true),
+            'key' => $mark->credential_id !== null,
+        ];
     }
 
     /** @return array{start: string|null, minutes: int}|null the minutes agreed for the day and its start time, if RH set one */

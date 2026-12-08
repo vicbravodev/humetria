@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Tenancy\Contracts\CompanyModules;
@@ -9,7 +10,9 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use Carbon\CarbonImmutable;
+use Database\Factories\Attendance\AttendanceMarkFactory;
 use Database\Factories\Organization\EmployeeFactory;
+use Database\Factories\WorkerAccess\WorkerCredentialFactory;
 
 mutates(PunchWorkerDay::class);
 
@@ -79,3 +82,21 @@ it('reads the schedule in effect today, not an earlier one', function (): void {
 
     expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 360]);
 });
+
+it('says with what each mark was proved: the QR of the center, its zone and the key of the phone', function (MarkMethod $method, bool $signed, array $evidence): void {
+    AttendanceMarkFactory::new()->create([
+        'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'method' => $method,
+        'marked_at' => now()->subHour(), 'timezone' => 'America/Tijuana',
+        'credential_id' => $signed ? WorkerCredentialFactory::new()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id])->id : null,
+    ]);
+
+    expect(dayOfAna()?->marks[0]['evidence'])->toBe($evidence);
+})->with([
+    'QR and zone, signed' => [MarkMethod::QrAndGeofence, true, ['qr' => true, 'zone' => true, 'key' => true]],
+    'zone alone' => [MarkMethod::Geofence, true, ['qr' => false, 'zone' => true, 'key' => true]],
+    'QR alone, unsigned' => [MarkMethod::Qr, false, ['qr' => true, 'zone' => false, 'key' => false]],
+    'QR without a connection' => [MarkMethod::OfflineQr, false, ['qr' => true, 'zone' => false, 'key' => false]],
+    'remote' => [MarkMethod::Remote, true, ['qr' => false, 'zone' => false, 'key' => true]],
+    'in the field' => [MarkMethod::Field, true, ['qr' => false, 'zone' => false, 'key' => true]],
+    'the tablet' => [MarkMethod::KioskBadge, false, ['qr' => false, 'zone' => false, 'key' => false]],
+]);
