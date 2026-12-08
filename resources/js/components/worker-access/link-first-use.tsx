@@ -85,7 +85,7 @@ export default function LinkFirstUse({
                     <span className="text-base text-muted-foreground">
                         En lugar de «Continuar», escriba este código en la app:
                     </span>
-                    <span className="font-mono text-title-portal tracking-widest select-all">
+                    <span className="font-mono text-title-portal select-all">
                         {appCode}
                     </span>
                 </div>
