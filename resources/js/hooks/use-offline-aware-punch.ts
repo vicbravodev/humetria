@@ -57,6 +57,8 @@ export function useOfflineAwarePunch({
             }
         },
         forget: () => {
+            // What the person wrote is theirs: it never goes with the next person's return.
+            returning.cancelled();
             void forgetPerson(slug);
             void punch.forget();
         },
