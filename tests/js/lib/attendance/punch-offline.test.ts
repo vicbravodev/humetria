@@ -119,8 +119,17 @@ describe('offlineSteps, what the phone last knew (spec 4)', () => {
         );
 
         expect(labels(meal.shown)).toEqual(['Regresar de comer']);
+        expect(labels(meal.folded.steps)).toEqual([
+            'Terminar mi jornada',
+            'Marcar entrada',
+            'Salir a comer',
+        ]);
         expect(labels(back.shown)).toEqual(['Marcar salida']);
-        expect(labels(back.folded.steps)[0]).toBe('Otra pausa');
+        expect(labels(back.folded.steps)).toEqual([
+            'Otra pausa',
+            'Marcar entrada',
+            'Regresar de comer',
+        ]);
     });
 
     it('offers the entry after a day ended, with no form of a return: nothing is refused without a connection', () => {
