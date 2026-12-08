@@ -55,7 +55,8 @@ final readonly class PunchWorkerDay implements WorkerDays
     {
         return [
             'qr' => in_array($mark->method, [MarkMethod::QrAndGeofence, MarkMethod::Qr, MarkMethod::OfflineQr], true),
-            'zone' => in_array($mark->method, [MarkMethod::QrAndGeofence, MarkMethod::Geofence], true),
+            // Inside a zone, not only checked against them: a mark outside every zone keeps the method but has no zone.
+            'zone' => $mark->zone_id !== null,
             'key' => $mark->credential_id !== null,
         ];
     }
