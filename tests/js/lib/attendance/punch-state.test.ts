@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     feedbackAgreement,
+    initialState,
     stateAfter,
     withPagePerson,
 } from '@/lib/attendance/punch-state';
@@ -158,5 +159,34 @@ describe('withPagePerson', () => {
                 [],
             ).marks,
         ).toBeNull();
+    });
+});
+
+describe('initialState', () => {
+    const ana = { name: 'Ana López', next: ['start'] };
+    const agreement = { version: 2, body: 'Acuerdo.' };
+
+    it('opens on the person, their marks and no answer while nothing is to be signed', () => {
+        expect(initialState(ana, [], null)).toEqual({
+            person: ana,
+            marks: [],
+            feedback: null,
+        });
+    });
+
+    it('opens on the agreement the page asks to sign first, as a refusal would, with no marks to tell a mark taken', () => {
+        const state = initialState(ana, [], agreement);
+
+        expect(state).toEqual({
+            person: ana,
+            marks: null,
+            feedback: {
+                kind: 'error',
+                text: 'Para marcar, primero firme el acuerdo de registro electrónico.',
+                reason: 'agreement_not_accepted',
+                agreement,
+            },
+        });
+        expect(feedbackAgreement(state.feedback)).toEqual(agreement);
     });
 });

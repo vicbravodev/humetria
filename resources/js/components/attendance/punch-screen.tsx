@@ -9,6 +9,7 @@ import type { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import type { PunchMode, PunchToday } from '@/lib/attendance/punch';
 import { feedbackProblem } from '@/lib/attendance/punch-problem';
 import { feedbackAgreement } from '@/lib/attendance/punch-state';
+import { hello } from '@/lib/attendance/punch-view';
 
 /**
  * The screen of Marcar that fits the moment: each test as it passes while a mark is checked, the mark taken, what went
@@ -80,7 +81,10 @@ export default function PunchScreen({
                 company={company}
                 slug={page.slug}
                 agreement={agreement}
+                hello={hello(punch.person, now, page.timezone)}
+                portal={portal}
                 on={{
+                    forget: punch.forget,
                     signed: punch.agreementSigned,
                     outdated: punch.agreementOutdated,
                     forgotten: punch.agreementForgotten,

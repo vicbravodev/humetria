@@ -1,7 +1,9 @@
 import { KeyRound } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import AgreementCard from '@/components/attendance/agreement-card';
+import NotYou from '@/components/attendance/not-you';
 import PunchAgreementTrace from '@/components/attendance/punch-agreement-trace';
+import type { PunchPortal } from '@/components/attendance/punch-ready';
 import SignSteps from '@/components/humetria/sign-steps';
 import { Button } from '@/components/ui/button';
 import WorkerFrame from '@/components/worker-frame';
@@ -16,18 +18,26 @@ const STEPS = ['Lea el acuerdo', 'Trace su firma', 'Confirme con su llave'];
 /**
  * Before the first mark (criterio 5.1), or when its text changed: a step of its own, «leer, trazar, firmar». The agreement whole
  * with the line the acta adds, the pad (or «No puedo trazar»: the key alone, and the acta says so), and the key of who marked
- * here. Signed, back to Marcar to mark; «Ahora no» goes back without signing.
+ * here. Who it is for is greeted, with «¿No es usted?» for anyone else holding the phone. Signed, back to Marcar to mark;
+ * «Ahora no» goes back without signing.
  */
 export default function PunchAgreement({
     company,
     slug,
     agreement,
+    hello,
+    portal,
     on,
 }: {
     company: string;
     slug: string;
     agreement: Agreement;
+    /** «Buenos días, Ana»: who signs, when the screen knows. */
+    hello: string | null;
+    /** The portal, for the person of the session: its bar takes them to their other tools. */
+    portal?: PunchPortal | undefined;
     on: {
+        forget: () => void;
         signed: () => void;
         outdated: (agreement: Agreement) => void;
         forgotten: () => void;
@@ -50,6 +60,7 @@ export default function PunchAgreement({
         <WorkerFrame
             company={company}
             area={TIME_RECORD}
+            bar={portal?.bar}
             actions={
                 <>
                     <Button
@@ -74,6 +85,12 @@ export default function PunchAgreement({
             }
         >
             <div className="flex w-full max-w-md flex-col gap-5">
+                {hello !== null && (
+                    <div className="flex flex-col items-start gap-3">
+                        <p className="text-lead font-semibold">{hello}</p>
+                        <NotYou onForget={on.forget} />
+                    </div>
+                )}
                 <div className="flex flex-col gap-2">
                     <p className="text-base font-medium text-primary">
                         Acuerdo de registro · versión {agreement.version}

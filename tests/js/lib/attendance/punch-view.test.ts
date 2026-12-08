@@ -5,6 +5,7 @@ import {
     doneTitle,
     firstName,
     greeting,
+    hello,
     markClock,
     markHow,
     needsQr,
@@ -259,5 +260,23 @@ describe('nextAsksQr', () => {
         expect(nextAsksQr(['start', 'end'], ['break_start', 'end'])).toBe(true);
         expect(nextAsksQr(null, ['start'])).toBeNull();
         expect(nextAsksQr(['start'], null)).toBeNull();
+    });
+});
+
+describe('hello', () => {
+    it("greets the person by their first name at the hour of their center, by the server's clock", () => {
+        // 15:30 UTC is 09:30 in Mexico City.
+        const now = Date.UTC(2026, 10, 9, 15, 30);
+
+        expect(hello({ name: 'Ana López' }, now, 'America/Mexico_City')).toBe(
+            'Buenos días, Ana',
+        );
+        expect(hello({ name: 'Ana López' }, now, 'UTC')).toBe(
+            'Buenas tardes, Ana',
+        );
+    });
+
+    it('greets nobody the screen does not know', () => {
+        expect(hello(null, Date.UTC(2026, 10, 9, 15, 30), 'UTC')).toBeNull();
     });
 });

@@ -59,6 +59,29 @@ export function stateAfter(outcome: PunchOutcome): PunchState {
     };
 }
 
+/**
+ * The screen as the page opens it: its person and their marks, or, when the page brings the agreement the person of the session
+ * has not signed, that agreement first (spec 4), as a refusal brings it: signed or put off, the screen before marking.
+ */
+export function initialState(
+    person: Signer | null,
+    marks: DayMark[] | null,
+    agreement: Agreement | null,
+): PunchState {
+    return agreement === null
+        ? { person, marks, feedback: null }
+        : {
+              person,
+              marks: null,
+              feedback: {
+                  kind: 'error',
+                  text: punchMessage('agreement_not_accepted'),
+                  reason: 'agreement_not_accepted',
+                  agreement,
+              },
+          };
+}
+
 /** The agreement the last answer asks to accept before marking; null when it asks none. */
 export function feedbackAgreement(
     feedback: PunchFeedback | null,
