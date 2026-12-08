@@ -17,7 +17,6 @@ use App\Modules\WorkerAccess\Support\AppRegistration;
 use App\Modules\WorkerAccess\Support\AppSessions;
 use App\Modules\WorkerAccess\Support\NotMeLink;
 use App\Modules\WorkerAccess\Support\PortalPeople;
-use App\Modules\WorkerAccess\Support\StoreReview;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +26,8 @@ use InvalidArgumentException;
 
 /**
  * Registers the phone of the app with an invitation RH issued (criterio 5.1): it spends the invitation, revokes the phone the
- * person had (one in use; the stores' reviewer keeps theirs) and saves the new key, all or nothing. The person is told by
- * email, with «No fui yo». Null, changing nothing, when the invitation can no longer be spent.
+ * person had (one in use) and saves the new key, all or nothing. The person is told by email, with «No fui yo». Null, changing
+ * nothing, when the invitation can no longer be spent.
  * The session opens inside the same transaction: if it cannot, the invitation stays pending.
  */
 final readonly class RegisterAppPhone
@@ -57,8 +56,7 @@ final readonly class RegisterAppPhone
                 }
 
                 $now = CarbonImmutable::now();
-                // The stores' reviewer keeps every phone: a review runs on several at once (StoreReview).
-                $replaced = StoreReview::isReviewer($link->employee_id) ? 0 : WorkerCredential::query()->where('employee_id', $link->employee_id)->where('kind', KeyKind::Device)->whereNull('revoked_at')
+                $replaced = WorkerCredential::query()->where('employee_id', $link->employee_id)->where('kind', KeyKind::Device)->whereNull('revoked_at')
                     ->update(['revoked_at' => $now, 'revoked_reason' => 'replaced']);
                 $key = WorkerCredential::query()->create([
                     'tenant_id' => $link->tenant_id,

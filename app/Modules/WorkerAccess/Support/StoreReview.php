@@ -32,12 +32,6 @@ final class StoreReview
         return self::setting('employee');
     }
 
-    /** Whether this person is the reviewer while the access is on: they may keep several phones in use. */
-    public static function isReviewer(string $employeeId): bool
-    {
-        return self::code() !== null && self::employee() === $employeeId;
-    }
-
     private static function code(): ?string
     {
         $code = WorkerAccessLink::normalizeCode(self::setting('code'));
