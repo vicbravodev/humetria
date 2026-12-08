@@ -172,3 +172,17 @@ it('says what the workers\' app keeps on the phone and what a push says', functi
         // A push says which kind it is and nothing else: notify() takes the person and the kind, no free text.
         ->and((new ReflectionMethod(App\Modules\Notifications\Support\PushNotifier::class, 'notify'))->getParameters()[1]->getType()?->getName())->toBe(App\Modules\Notifications\Enums\PushKind::class);
 });
+
+// Google Play asks the privacy policy of the installed app to say what it takes from the phone, the location used with the
+// app closed included, and how to remove the phone and ask the data be deleted.
+it('says what the installed app takes from the phone, that the reminder\'s location never leaves it, and how to remove it', function (): void {
+    $text = privacyNoticeText();
+
+    expect($text)->toContain('La app Humetría para Android y iPhone')
+        ->toContain('Humetría nunca recibe su huella ni su rostro.')
+        ->toContain('usa su ubicación aunque la app esté cerrada o no la esté usando, solo para avisarle cuando llega a su centro de trabajo')
+        ->toContain('Esa ubicación no sale del teléfono')
+        ->toContain('La app no muestra publicidad')
+        ->toContain('«Quitar este teléfono», en Cuenta, borra del teléfono la llave y la sesión y las da de baja en Humetría.')
+        ->and(Route::has('worker.api.device.destroy'))->toBeTrue();
+});
