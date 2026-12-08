@@ -131,8 +131,48 @@ del portal: «La fecha de inicio ya pasó…»).
 
 ## 4. Marcas sin conexión (criterio 3.3.1)
 
-Por escribir en esta misma rebanada, antes de construirla: boletos y entrega firmados con la llave del teléfono, sin sesión
-(la entrega puede ocurrir en segundo plano, cuando la llave no puede abrir una).
+Las mismas reglas que las del portal (`RecordOfflineMark`): boleto de un solo uso, el reto canónico v1
+(`OfflineChallenge`, fijado en `tests/Fixtures/attendance/offline-challenge-v1.json`), la secuencia, la ventana y la
+revisión de RH. Lo único nuevo es el firmante `app_key`: la llave del teléfono de la app.
+
+### 4.1 Boletos
+
+`POST /companies/{slug}/punch/offline/tickets` (con sesión) → 200
+
+```json
+{ "tickets": [ { "ticket": "v1.….…", "issuedAt": 1762693200 } ],
+  "context": { "tenantId", "employeeId", "centerId", "agreementVersion": 4, "rpId", "offline": true,
+               "qrTypes": ["start", "end"], "remote": false } }
+```
+
+La app pide un lote al entrar y cada vez que le quedan pocos; cada entrega que verifica trae un lote nuevo (`tickets` y
+`context`), como en el portal. `offline: false` apaga marcar sin conexión en el teléfono (la entrega sigue).
+
+### 4.2 Marcar sin conexión
+
+Sin red, la app arma el reto canónico v1 de la marca (empresa, persona, centro, tipo, QR si lo leyó, hora del teléfono en
+segundos, posición en enteros ×10⁵ y su precisión, versión del acuerdo, su número `seq`, pase vacío y el boleto), pide la
+huella o el rostro y firma `offline:` + los 32 bytes del SHA-256 de esa cadena. Guarda la marca firmada en su cola.
+
+### 4.3 Entrega
+
+`POST /companies/{slug}/punch/offline` **sin sesión** (puede ir en segundo plano, cuando la llave no puede abrir una). Lleva
+`X-App-Version`; sin `Authorization`. El cuerpo es el del portal, hasta 20 marcas de una sola persona y 64 KB:
+
+```json
+{ "items": [ { "seq": 0, "type": "start", "ticket": "v1.….…", "center_id": "uuid", "qr": null,
+               "declared_at": 1762696800, "lat_e5": 2570000, "lng_e5": -10020000, "accuracy_m": 18,
+               "device_clock_at": 1762696800, "agreement_version": 4,
+               "signer": "app_key", "device_key_id": "el deviceKeyId del registro", "signature": "r‖s base64url" } ] }
+```
+
+200 `{ "results": [ { "seq": 0, "status": "received" } ], "tickets": [ … ], "context": { … } }`, una respuesta por marca
+como en el portal: `received`; `rejected` con `reason` (`ticket_invalid`, `signature_invalid`, `ticket_reused`,
+`already_recorded` o los de la revisión: `ticket_expired`, `agreement_not_accepted`, `sequence_conflict`, `wrong_center`…);
+`duplicate` con `stored_status` para una entrega repetida; `conflict` para el mismo boleto con otra marca.
+Un teléfono quitado antes del boleto no firma; quitado después, sus marcas anteriores a la baja sí cuentan. Un error del
+sobre (forma, más de 20, dos personas): 422 `invalid_request`, y la app manda las marcas de una en una. La marca entra
+«por verificar» para RH, que ve «Firmada con la llave de la app».
 
 ## 5. Pendientes y expediente
 
@@ -142,5 +182,6 @@ Por escribir en esta misma rebanada, antes de construirla.
 
 | Rutas | Por dirección | Además |
 |---|---|---|
-| semana y correcciones | 600/min | 30/min por sesión (los de `marcar.md`) |
+| semana, correcciones y boletos | 600/min | 30/min por sesión (los de `marcar.md`) |
+| entrega sin conexión | 600/min (las del portal) | |
 | vacaciones | los de la sesión de la app (`worker-api-session`, `registro-e-inicio.md`) | |

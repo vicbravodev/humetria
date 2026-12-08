@@ -15,6 +15,7 @@ use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Attendance\Support\MarkPolicyCheck;
 use App\Modules\Attendance\Support\MarkTaking;
+use App\Modules\Attendance\Support\OfflineTicket;
 use App\Modules\Attendance\Support\PunchDay;
 use App\Modules\Attendance\Support\ScheduleTimeline;
 use App\Modules\Organization\Contracts\Roster;
@@ -66,6 +67,17 @@ final readonly class AppMarkController
         $challenge = $this->app->challenge(self::PURPOSE);
 
         return self::json(['challenge' => $challenge['challenge'], 'challengeExpiresAt' => $challenge['expiresAt']->toIso8601ZuluString()]);
+    }
+
+    /**
+     * A batch of tickets to mark without a connection and what the phone needs with them (contract docs/api/jornada.md §4): each
+     * ticket is good for one mark, signed apart by this phone's key when there is no connection.
+     */
+    public function tickets(OfflineTicket $tickets): JsonResponse
+    {
+        [, $person] = $this->person();
+
+        return self::json(['tickets' => $tickets->batch($person->id), 'context' => $tickets->context($person)]);
     }
 
     public function store(AppMarkRequest $request, MarkTaking $taking, RecordMark $record): JsonResponse

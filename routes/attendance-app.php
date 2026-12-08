@@ -12,6 +12,8 @@ use App\Modules\Attendance\Http\Controllers\AppAgreementController;
 use App\Modules\Attendance\Http\Controllers\AppCorrectionController;
 use App\Modules\Attendance\Http\Controllers\AppMarkController;
 use App\Modules\Attendance\Http\Controllers\AppWeekController;
+use App\Modules\Attendance\Http\Controllers\OfflineController;
+use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
 use App\Modules\Attendance\Http\Middleware\ResolveDeviceTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +23,7 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}')->name('attendance.app.')
         Route::get('punch', [AppMarkController::class, 'show'])->name('punch.show');
         Route::post('punch/challenge', [AppMarkController::class, 'challenge'])->name('punch.challenge');
         Route::post('punch', [AppMarkController::class, 'store'])->name('punch.store');
+        Route::post('punch/offline/tickets', [AppMarkController::class, 'tickets'])->name('punch.tickets');
         Route::post('agreement/challenge', [AppAgreementController::class, 'challenge'])->name('agreement.challenge');
         Route::post('agreement', [AppAgreementController::class, 'accept'])->name('agreement.accept');
         Route::get('week', [AppWeekController::class, 'show'])->name('week.show');
@@ -29,3 +32,10 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}')->name('attendance.app.')
         Route::post('corrections/challenge', [AppCorrectionController::class, 'challenge'])->name('corrections.challenge');
         Route::post('corrections', [AppCorrectionController::class, 'store'])->name('corrections.store');
     });
+
+// The delivery of the marks the app made without a connection (contract docs/api/jornada.md §4): with no session, since it may
+// happen in the background when the phone's key cannot open one. Each mark is authorized by its own signature and its ticket, of
+// one use, as the portal's; whoever signed gets new tickets with the answer. Its own limiter, per address.
+Route::post('api/worker/v1/companies/{tenant:slug}/punch/offline', [OfflineController::class, 'store'])
+    ->middleware([AssignRequestId::class, 'worker.app.version', 'throttle:attendance-offline', ResolveDeviceTenant::class, AttachOfflineTickets::class])
+    ->name('attendance.app.punch.offline');
