@@ -187,3 +187,37 @@ describe('among', function (): void {
             ->and(ReturnToWork::among([returnMark(MarkType::Start, '2026-11-09 09:00', 'a'), returnMark(MarkType::End, '2026-11-09 18:00', 'b'), returnMark(MarkType::Start, null, 'c')], null))->toBe([]);
     });
 });
+
+describe('reasons', function (): void {
+    beforeEach(function (): void {
+        $this->tenant = Tenant::factory()->create();
+        $this->center = WorkCenter::factory()->for($this->tenant)->create();
+        $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->center->id]);
+        workIn($this->tenant);
+    });
+
+    function anaStart(string $local, ?string $reason = null): AttendanceMark
+    {
+        return AttendanceMark::factory()->create([
+            'tenant_id' => test()->tenant->id, 'work_center_id' => test()->center->id, 'employee_id' => test()->ana->id,
+            'type' => MarkType::Start, 'marked_at' => returnAt($local), 'return_reason' => $reason,
+        ]);
+    }
+
+    it('reads the reason of each return from itself, and of a corrected one from the mark the person made, down its chain', function (): void {
+        $own = anaStart('2026-11-09 20:00', 'Volví a cerrar el inventario.');
+        $original = anaStart('2026-11-10 20:00', 'Llegó un pedido urgente.');
+        $once = AttendanceMark::factory()->correcting($original)->create(['marked_at' => returnAt('2026-11-10 20:10')]);
+        $twice = AttendanceMark::factory()->correcting($once)->create(['marked_at' => returnAt('2026-11-10 20:20')]);
+
+        expect(ReturnToWork::reasons([$own, $twice]))->toBe([$own->id => 'Volví a cerrar el inventario.', $twice->id => 'Llegó un pedido urgente.']);
+    });
+
+    it('leaves out a return with no reason written, and a correction whose chain has none', function (): void {
+        $tablet = anaStart('2026-11-09 20:00');
+        $corrected = AttendanceMark::factory()->correcting(anaStart('2026-11-10 20:00'))->create(['marked_at' => returnAt('2026-11-10 20:10')]);
+
+        expect(ReturnToWork::reasons([$tablet, $corrected]))->toBe([])
+            ->and(ReturnToWork::reasons([]))->toBe([]);
+    });
+});
