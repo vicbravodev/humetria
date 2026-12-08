@@ -879,6 +879,16 @@ describe('returning to work (criterio 5.2)', function (): void {
         expect($response->getContent())->not->toContain('cerrar el inventario');
     });
 
+    it('shows nothing of a return, nor its reason, to who manages the registro of another company', function (): void {
+        anasReturn();
+        $other = Tenant::factory()->create(['slug' => 'globex']);
+        $this->actingAs(memberOf($other, TenantRole::Hr));
+
+        $response = $this->get(route('tenant.attendance.people.show', ['globex', $this->ana->id, 'week' => '2026-11-02']))->assertNotFound();
+
+        expect($response->getContent())->not->toContain('cerrar el inventario')->not->toContain('Ana López');
+    });
+
     it('costs one query more for the reason of a return RH corrected', function (): void {
         anasWeek();
         $back = personMark($this->ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.']);
