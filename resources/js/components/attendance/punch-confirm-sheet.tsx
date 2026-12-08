@@ -1,7 +1,7 @@
 import BottomSheet from '@/components/humetria/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import type { Step } from '@/lib/attendance/next-step';
-import { confirmText } from '@/lib/attendance/punch-confirm';
+import { confirmText, durationRuns } from '@/lib/attendance/punch-confirm';
 import type { PunchToday } from '@/lib/attendance/punch';
 
 /**
@@ -35,7 +35,15 @@ export default function PunchConfirmSheet({
                 }
             }}
             title={text.title}
-            description={text.text}
+            description={durationRuns(text.text).map((run, index) =>
+                run.whole ? (
+                    <span key={index} className="whitespace-nowrap">
+                        {run.text}
+                    </span>
+                ) : (
+                    run.text
+                ),
+            )}
         >
             <div className="flex flex-col gap-2.5">
                 {step !== null && (

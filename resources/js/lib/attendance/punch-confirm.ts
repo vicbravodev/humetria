@@ -59,3 +59,14 @@ export function confirmText(
         yes: 'Sí, marcar salida',
     };
 }
+
+/** A piece of the sheet's text: an amount of hours («4 h 58 min», «8 h.») that a line must not break (`whole`), or what lies between. */
+export type DurationRun = { text: string; whole: boolean };
+
+/** The sheet's text cut around its amounts of hours, so each one stays on one line and «h.» never ends up alone. */
+export function durationRuns(text: string): DurationRun[] {
+    return text
+        .split(/(\d+ h(?: \d+ min)?\.?|\d+ min\.?)/)
+        .map((piece, index) => ({ text: piece, whole: index % 2 === 1 }))
+        .filter((run) => run.text !== '');
+}

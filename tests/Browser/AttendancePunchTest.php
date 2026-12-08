@@ -538,6 +538,30 @@ it('asks before an early end, and «No, volver» marks nothing; confirming marks
     expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->type)->toBe(MarkType::End);
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('keeps each amount of hours whole in «¿Terminar su jornada?» on a 375 px phone: «h.» never alone on its line', function (int $minutes, string $lleva, bool $atMeal): void {
+    AttendanceSchedule::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 480, 7 => 480]]);
+    // At her meal for ten minutes, the time worked stops at its start.
+    $marks = $atMeal ? [[MarkType::Start, $minutes + 10], [MarkType::BreakStart, 10]] : [[MarkType::Start, $minutes]];
+    foreach ($marks as [$type, $ago]) {
+        AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subMinutes($ago)]);
+    }
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+
+    $page->press($atMeal ? 'button:has-text("Terminar mi jornada")' : 'button:has-text("Marcar salida")')
+        ->waitForText('¿Terminar su jornada?')
+        ->assertScript('() => window.innerWidth', 375)
+        ->assertSee($atMeal ? "lleva {$lleva} de 8 h." : "Lleva {$lleva} de 8 h.")
+        ->assertScript(brokenRuns('[data-bottom-sheet] p', '\\d+ h( \\d+ min)?\\.?|\\d+ min\\.?'), '')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'working, 1 h' => [60, '1 h', false],
+    'working, 3 h 10 min' => [190, '3 h 10 min', false],
+    'at the meal, 4 h 58 min' => [298, '4 h 58 min', true],
+    'at the meal, 3 h' => [180, '3 h', true],
+    'at the meal, 45 min' => [45, '45 min', true],
+]);
+
 it('leaves «No se registró ninguna marca» when the person does not confirm it is them', function (): void {
     $page = phoneAtThePunchScreen();
     standingAt($page, 19.4327, -99.1332);
