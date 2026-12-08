@@ -86,7 +86,7 @@ it('cuts tenure by the years completed on the day of the launch', function (): v
 
     resolve(SnapshotAudience::class)->handle($this->survey);
 
-    expect(invitationsOf($this->survey)->countBy('tenure_band')->all())->toBe(['lt1' => 5, '1to3' => 5]);
+    expect(invitationsOf($this->survey)->countBy('tenure_band')->sortKeys()->all())->toBe(['1to3' => 5, 'lt1' => 5]);
 });
 
 it('counts the recognized seniority before the hire date, and leaves whoever has none without a range', function (): void {
@@ -97,7 +97,7 @@ it('counts the recognized seniority before the hire date, and leaves whoever has
     resolve(SnapshotAudience::class)->handle($this->survey);
 
     $rows = invitationsOf($this->survey);
-    expect($rows->countBy('tenure_band')->all())->toBe(['6plus' => 5, '' => 5])
+    expect($rows->countBy('tenure_band')->sortKeys()->all())->toBe(['' => 5, '6plus' => 5])
         ->and($rows->whereIn('employee_id', $undated->pluck('id'))->every(fn (Invitation $i): bool => $i->tenure_band === null && $i->area_id === $area->id))->toBeTrue();
 });
 
