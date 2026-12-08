@@ -13,13 +13,16 @@ const NOTE_MAX = 500;
  */
 export default function PunchOfflineForm({
     busy,
+    note: initialNote = null,
     onSave,
 }: {
     busy: boolean;
+    /** What the note starts with: the reason of a return already written. */
+    note?: string | null;
     onSave: (draft: { time: string; note: string }) => void;
 }) {
     const [time, setTime] = useState(() => clockOf(secondsOf(new Date())));
-    const [note, setNote] = useState('');
+    const [note, setNote] = useState(initialNote ?? '');
 
     return (
         <form

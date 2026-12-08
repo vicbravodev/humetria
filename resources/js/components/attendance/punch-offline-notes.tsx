@@ -51,6 +51,7 @@ export default function PunchOfflineNotes({
             <PunchOfflineSheet
                 type={flow.asking}
                 busy={flow.busy}
+                note={flow.note}
                 onSave={flow.submit}
                 onClose={flow.closeSheet}
             />

@@ -363,3 +363,26 @@ it('opens the shell with the count of the marks that wait and the way to Marcar'
         ->assertPresent('a[href="/me/acme/punch"]')
         ->assertNoJavaScriptErrors(), 1);
 });
+
+it('carries the reason of a return made without a connection in the note of the mark: nothing is refused (spec 5)', function (): void {
+    $page = phoneWithTickets();
+    // Her day closed at the tablet: a start now is a return.
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::End, 'marked_at' => CarbonImmutable::now()->addSecond()]);
+    openPath($page, '/me/acme/punch')->waitForText('Regresé a trabajar');
+    withoutNetwork($page);
+    // The entry asks for the screen's code: the app's camera reads it, and the key signs at once.
+    withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+
+    $page->waitForText('¿Puedo marcar sin internet?')
+        ->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->waitForText('Guardada sin conexión');
+
+    withoutNetwork($page, false);
+    $page->press('Listo');
+    $page->assertScript(eventually('() => document.body.innerText.includes("Recibida.")'), true);
+
+    expect(AttendanceOfflineMark::query()->sole())->outcome->toBe('accepted')->justification->toBe('Volví a cerrar el inventario.');
+});
