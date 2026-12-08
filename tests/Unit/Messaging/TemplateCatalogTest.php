@@ -143,4 +143,4 @@ it('makes mandatory every notice without the «Dejar de recibir» button: the pe
 
 it('leaves access and invitations out of the topics', function (string $key): void {
     expect(fn () => resolve(TemplateCatalog::class)->notice($key))->toThrow(InvalidArgumentException::class);
-})->with(['worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'proof_code_v1', 'survey_invite_v1', 'custom_survey_reminder_anonymous_v1', 'custom_survey_reminder_identified_v1', 'custom_survey_extended_v1', 'nope_v1']);
+})->with(['worker_invite_v2', 'worker_invite_v3', 'access_link_v1', 'key_registered_v1', 'proof_code_v1', 'survey_invite_v1', 'custom_survey_reminder_anonymous_v1', 'custom_survey_reminder_identified_v1', 'custom_survey_extended_v1', 'nope_v1']);
