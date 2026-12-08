@@ -136,3 +136,46 @@ export function reissueText(
 
     return `Todas las llaves de ${person.name} dejan de servir y se cierran sus sesiones abiertas. ${delivery}; funciona una vez y vence en ${linkHours} h.`;
 }
+
+/** The invite button of a person and what it asks. With an invitation still open it says so and when: another one ends it. */
+export function inviteAction(
+    person: Pick<
+        AccessPerson,
+        'name' | 'hasEmail' | 'reachableByWhatsApp' | 'link'
+    >,
+    linkHours: number,
+): { label: string; title: string; description: string; confirm: string } {
+    const { name, link } = person;
+    const reached = person.hasEmail || person.reachableByWhatsApp;
+    const sentAt = link?.state === 'sent' ? shortMoment(link.sentAt) : null;
+
+    if (sentAt !== null) {
+        return reached
+            ? {
+                  label: 'Reenviar',
+                  title: `¿Reenviar la invitación a ${name}?`,
+                  description: `Ya le enviamos una invitación el ${sentAt}. Si la reenvías, esa deja de funcionar; la nueva funciona una vez y vence en ${linkHours} h.`,
+                  confirm: 'Reenviar invitación',
+              }
+            : {
+                  label: 'Crear otro enlace',
+                  title: `¿Crear otro enlace para ${name}?`,
+                  description: `Ya hay un enlace del ${sentAt}. Si creas otro, ese deja de funcionar; verás el nuevo una sola vez para entregárselo y vence en ${linkHours} h.`,
+                  confirm: 'Crear otro enlace',
+              };
+    }
+
+    const how = person.hasEmail
+        ? 'Le llega a su correo'
+        : 'No tiene correo: le llega por WhatsApp';
+    const once = `Funciona una vez y vence en ${linkHours} h; si había otro pendiente, deja de funcionar.`;
+
+    return {
+        label: reached ? 'Invitar' : 'Crear enlace',
+        title: `¿Invitar a ${name}?`,
+        description: reached
+            ? `${how}: lo abre en su teléfono y crea su llave de acceso. ${once}`
+            : `No tiene correo: verás el enlace una sola vez para entregárselo. ${once}`,
+        confirm: reached ? 'Enviar invitación' : 'Crear enlace',
+    };
+}
