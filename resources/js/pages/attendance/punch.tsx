@@ -8,6 +8,7 @@ import PushOffer from '@/components/worker-access/push-offer';
 import { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import { useServerNow } from '@/hooks/use-server-now';
 import type { PunchMode, PunchToday, Signer } from '@/lib/attendance/punch';
+import type { Agreement } from '@/lib/attendance/punch-agreement';
 import { elsewhere } from '@/lib/worker-access/portal';
 import type { PortalFrame, PortalLinks } from '@/types';
 
@@ -53,6 +54,7 @@ export default function Punch({
     qr,
     person,
     today,
+    agreement,
     mode,
     scannedAt,
     qrTypes,
@@ -75,6 +77,8 @@ export default function Punch({
     qr: string | null;
     person: Signer | null;
     today: PunchToday | null;
+    /** The agreement the person of the session has not signed: read and signed before the steps. */
+    agreement: Agreement | null;
     mode: PunchMode;
     scannedAt: string | null;
     /** The marks that ask for the code; null when nobody is known (the reader is offered). */
@@ -106,6 +110,7 @@ export default function Punch({
         qr,
         initial: person,
         initialMarks: today?.marks,
+        initialAgreement: agreement,
         mode,
     });
     const serverNow = useServerNow(now, 30_000);

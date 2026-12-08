@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react';
+import { clockNow } from '@/lib/attendance/correction';
 import { markName } from '@/lib/attendance/next-step';
 
 /** What the pages of Marcar and «Mi semana» are, beside the company in the header of the portal. */
@@ -11,6 +12,19 @@ export function greeting(hour: number): string {
     }
 
     return hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+}
+
+/** «Buenos días, Ana»: the person the screen knows, at the hour of `timezone` by the server's `now`; null for nobody. */
+export function hello(
+    person: { name: string } | null,
+    now: number,
+    timezone: string,
+): string | null {
+    const hour = Number(clockNow(new Date(now), timezone).time.slice(0, 2));
+
+    return person === null
+        ? null
+        : `${greeting(hour)}, ${firstName(person.name)}`;
 }
 
 type DayMark = { type: string; time: string };

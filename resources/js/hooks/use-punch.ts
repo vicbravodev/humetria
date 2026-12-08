@@ -13,6 +13,7 @@ import type { PunchPhase } from '@/lib/attendance/punch-phase';
 import type { PunchDeps, PunchMode, Signer } from '@/lib/attendance/punch';
 import {
     asksAgain,
+    initialState,
     stateAfter,
     unsupportedState,
     withPagePerson,
@@ -183,6 +184,7 @@ export function usePunch({
     qr,
     initial,
     initialMarks,
+    initialAgreement = null,
     mode,
     onOffline = null,
 }: {
@@ -193,15 +195,15 @@ export function usePunch({
     initial: Signer | null;
     /** The marks of the day of the person of the session, as the page sends them; none for anyone else. */
     initialMarks?: unknown[] | undefined;
+    /** The agreement the page asks the person of the session to sign before marking. */
+    initialAgreement?: Agreement | null;
     mode: PunchMode;
     /** What to do with a mark that could not reach the server, with the code read for it; null: it fails. */
     onOffline?: ((type: MarkType, code: string | null) => void) | null;
 }) {
-    const [state, setState] = useState<PunchState>({
-        ...NOBODY,
-        person: initial,
-        marks: dayMarks(initialMarks),
-    });
+    const [state, setState] = useState<PunchState>(
+        initialState(initial, dayMarks(initialMarks), initialAgreement),
+    );
     useFreshPerson(initial, (person) =>
         setState(withPagePerson(state, person, dayMarks(initialMarks))),
     );

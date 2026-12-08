@@ -373,6 +373,38 @@ it('the agreement is signed apart, with a stroke and the key, before the step th
         ->and(AttendanceMark::query()->sole()->type)->toBe(MarkType::Start);
 });
 
+it('opens on the agreement for the person of the session who has not signed it, before any step, and then marks', function (bool $dark): void {
+    $enroll = accessLinkPath($this->ana->id);
+    $page = visitPage('worker-access/link', $enroll, $dark, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
+    // Linked with her key, without the agreement accepted.
+    $page->press('button:has-text("Continuar")')->waitForText('cree su llave de acceso')->press('button:has-text("Crear llave")')->waitForText('Pendientes');
+    standingAt($page, 19.4327, -99.1332);
+
+    accessible(openPath($page, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()))
+        ->waitForText('Antes de marcar, firme el acuerdo')
+        ->assertSee(', Ana')
+        ->assertSee('¿No es usted?')
+        ->assertSee('Firmo que leí este acuerdo y que lo acepto.')
+        ->assertDontSee('Marcar entrada')
+        ->assertDontSee('Salir a comer')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->assertScript(smallTouchTargets(), ''), 1)
+        ->script(countSignatures());
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->press('Firmar el acuerdo')
+        ->waitForText('Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.')
+        ->press('button:has-text("Marcar entrada")')
+        ->waitForText('Entrada registrada')
+        // The agreement and the mark: no refused mark before them.
+        ->assertScript('() => window.signatures', 2)
+        ->assertNoJavaScriptErrors();
+
+    expect(AgreementAcceptance::query()->where('employee_id', $this->ana->id)->sole()->signature_id)->toBe(Signature::query()->sole()->id)
+        ->and(AttendanceMark::query()->sole()->type)->toBe(MarkType::Start);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('spends no signature on a step that does not proceed: «Intentar de nuevo» says which goes first', function (): void {
     $page = phoneAtThePunchScreen();
     standingAt($page, 19.4336, -99.1332);
@@ -519,3 +551,4 @@ it('asks the server again for the step when the app comes back to the front', fu
     $page->script('() => document.dispatchEvent(new Event("visibilitychange"))');
     $page->waitForText('Salir a comer')->assertSee('Está trabajando')->assertDontSee('Marcar entrada');
 });
+
