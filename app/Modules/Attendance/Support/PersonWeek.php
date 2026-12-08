@@ -73,14 +73,18 @@ final class PersonWeek
      * rest; the reason only with `$words`. Null leaves it out, as the center's tablet does. Never part of the week's digest:
      * deciding is not about what was marked, and never reopens a confirmed week.
      *
+     * `$returns` adds to each mark, for RH's page, whether it is a start that returned to work after a day closed with its end
+     * (`returned`, criterio 5.2): told from the marks in effect, never stored.
+     *
      * @param  (Closure(list<AttendanceMark>): array<string, array<string, mixed>>)|null  $extra
      * @return array{name: string, week: array{start: string, end: string}, status: string, answeredAt: string|null, answeredWithBadge: bool, disputed: bool, disputeReason: string|null, resolution: string|null, digest: string, blocked: string|null, uncoveredDays: list<string>, days: array<int, array<string, mixed>>, requests: list<array<string, mixed>>, signatureId?: string|null, summary: array<string, mixed>}
      */
-    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false, bool $acta = false, ?bool $overtimeAsked = null): array
+    public static function view(string $employeeId, string $name, WeekPeriod $week, ?Closure $extra = null, bool $words = true, bool $visitStarts = false, bool $acta = false, ?bool $overtimeAsked = null, bool $returns = false): array
     {
         $timezone = $week->timezone();
         $schedules = ScheduleTimeline::of([$employeeId]);
-        $byDay = EffectiveMarks::byDay($employeeId, $week, $schedules);
+        [$byPerson, $returning] = EffectiveMarks::withReturns([$employeeId], $week->start(), $week->end(), $schedules);
+        $byDay = $byPerson[$employeeId];
         $latest = EffectiveMarks::latestIds([$employeeId])[$employeeId] ?? null;
         $absences = WeekDigest::absences($employeeId, $week);
         $away = AbsentDays::of($absences, $week)[$employeeId] ?? [];
@@ -109,7 +113,11 @@ final class PersonWeek
 
             $days[] = [
                 'date' => $date->toDateString(),
-                'marks' => array_map(fn (AttendanceMark $mark): array => [...self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null, $words), ...$added[$mark->id] ?? []], $marks),
+                'marks' => array_map(fn (AttendanceMark $mark): array => [
+                    ...self::mark($mark, $date, $timezone, $reviews[$mark->id] ?? null, $words),
+                    ...$added[$mark->id] ?? [],
+                    ...$returns ? ['returned' => isset($returning[$mark->id])] : [],
+                ], $marks),
                 'workedMinutes' => $day->workedMinutes,
                 'scheduledMinutes' => $day->scheduledMinutes,
                 'restDay' => $day->restDay,

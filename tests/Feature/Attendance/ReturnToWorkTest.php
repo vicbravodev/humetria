@@ -157,3 +157,33 @@ describe('applies', function (): void {
         expect(ReturnToWork::applies($bob->id, returnAt('2026-11-09 20:00'), RETURN_ZONE))->toBeFalse();
     });
 });
+
+describe('among', function (): void {
+    /** A mark of one person made (not kept) at `$local`. */
+    function returnMark(MarkType $type, ?string $local, string $id): AttendanceMark
+    {
+        return AttendanceMark::factory()->make(['id' => $id, 'employee_id' => 'ana', 'type' => $type, 'marked_at' => $local === null ? null : returnAt($local), 'timezone' => RETURN_ZONE]);
+    }
+
+    it('tells each start right after a day closed with its end, by the start of that day', function (): void {
+        $marks = [
+            returnMark(MarkType::Start, '2026-11-09 09:00', 'a'),
+            returnMark(MarkType::End, '2026-11-09 18:00', 'b'),
+            returnMark(MarkType::Start, '2026-11-09 20:00', 'c'),
+            returnMark(MarkType::BreakStart, '2026-11-09 21:00', 'd'),
+            returnMark(MarkType::End, '2026-11-09 22:00', 'e'),
+            returnMark(MarkType::Start, '2026-11-10 09:00', 'f'),
+            returnMark(MarkType::End, '2026-11-10 10:00', 'g'),
+            returnMark(MarkType::Start, '2026-11-10 21:00', 'h'),
+        ];
+
+        // h is 11 h after g, but on the date of the day that began at f.
+        expect(ReturnToWork::among($marks, null))->toBe(['c' => true, 'h' => true]);
+    });
+
+    it('tells no return without the start of the closed day, after a mark that is no end, nor of a start with no time', function (): void {
+        expect(ReturnToWork::among([returnMark(MarkType::End, '2026-11-09 18:00', 'a'), returnMark(MarkType::Start, '2026-11-09 20:00', 'b')], null))->toBe([])
+            ->and(ReturnToWork::among([returnMark(MarkType::Start, '2026-11-09 09:00', 'a'), returnMark(MarkType::BreakEnd, '2026-11-09 18:00', 'b'), returnMark(MarkType::Start, '2026-11-09 20:00', 'c')], null))->toBe([])
+            ->and(ReturnToWork::among([returnMark(MarkType::Start, '2026-11-09 09:00', 'a'), returnMark(MarkType::End, '2026-11-09 18:00', 'b'), returnMark(MarkType::Start, null, 'c')], null))->toBe([]);
+    });
+});
