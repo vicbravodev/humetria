@@ -34,11 +34,7 @@ export default function KeyScreen({
                     disabled={working}
                     onClick={onCreate}
                 >
-                    {working ? (
-                        <Spinner className="size-6" />
-                    ) : (
-                        <Fingerprint aria-hidden className="size-6" />
-                    )}
+                    {working && <Spinner className="size-6" />}
                     Crear llave
                 </Button>
             }

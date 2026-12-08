@@ -29,11 +29,7 @@ export default function EntryScreen({
                     disabled={entry.working}
                     onClick={() => void entry.enter()}
                 >
-                    {entry.working ? (
-                        <Spinner className="size-6" />
-                    ) : (
-                        <Fingerprint aria-hidden className="size-6" />
-                    )}
+                    {entry.working && <Spinner className="size-6" />}
                     Entrar con mi huella
                 </Button>
             }

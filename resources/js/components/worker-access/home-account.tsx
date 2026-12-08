@@ -81,7 +81,7 @@ export default function HomeAccount({
                                     ? 'Agregar una llave aquí'
                                     : 'Crear una llave aquí'
                             }
-                            detail="Entre con su huella, sin esperar un correo"
+                            detail="Entre con su huella, su rostro o su PIN, sin esperar un correo"
                         />
                     </section>
                 )}

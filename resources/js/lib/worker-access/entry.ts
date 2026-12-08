@@ -92,7 +92,7 @@ export async function enterWithKey(
 export function entryMessage(failure: EntryFailure): string {
     switch (failure) {
         case 'cancelled':
-            return 'No se confirmó su huella. Vuelva a intentarlo.';
+            return 'No se confirmó su huella, su rostro o su PIN. Vuelva a intentarlo.';
         case 'refused':
             return 'No reconocimos esa llave. Intente de nuevo o pida un enlace por correo.';
         case 'unsupported':

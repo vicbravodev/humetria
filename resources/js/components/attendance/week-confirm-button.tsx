@@ -1,4 +1,3 @@
-import { Fingerprint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { confirmBlockText } from '@/lib/attendance/week-text';
 import type { ConfirmBlock } from '@/lib/attendance/week-text';
@@ -26,7 +25,6 @@ export default function WeekConfirmButton({
                 }
                 onClick={onConfirm}
             >
-                <Fingerprint aria-hidden className="size-5" />
                 Confirmar mi semana
             </Button>
             {block === null && (
