@@ -49,6 +49,12 @@ los del commit que producción sirve en ese momento.
 - **Obligar a actualizar la app de la persona:** `WORKER_APP_MIN_VERSION` (por omisión `1.0.0`) en el *Environment*. Por debajo
   de esa versión toda la API (`/api/worker/v1`) responde 426 `upgrade_required`. Súbela solo cuando la versión nueva ya esté
   en las dos tiendas: quien no pueda actualizar se queda sin entrar en la app.
+- **Enlaces que abren la app:** `WORKER_APP_IOS_APP_IDS=2U3D87N9YL.mx.humetria.app` y `WORKER_APP_ANDROID_CERT_SHA256` con las
+  dos huellas SHA-256 de Play Console → Integridad de la app → Firma de apps (la de Google y la de subida de EAS), separadas por
+  coma. Vacías, `/.well-known/*` responde 404 y los enlaces abren la web.
+- **Revisores de las tiendas:** `WORKER_APP_REVIEW_CODE`, `WORKER_APP_REVIEW_COMPANY` y `WORKER_APP_REVIEW_EMPLOYEE` encienden
+  el código de revisión (`docs/api/registro-e-inicio.md` §2.3). Se ponen antes de mandar una versión a revisión y se cambia el
+  código cuando termina.
 
 ## 3. Migraciones
 
