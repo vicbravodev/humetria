@@ -3,7 +3,6 @@ import PunchFeedback from '@/components/attendance/punch-feedback';
 import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useIdentify } from '@/hooks/use-identify';
 import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { entryMessage } from '@/lib/worker-access/entry';
@@ -33,10 +32,9 @@ export default function PunchIdentify({
             actions={
                 <Button
                     className="h-14 w-full text-lead font-semibold"
-                    disabled={working}
+                    loading={working}
                     onClick={() => void identify()}
                 >
-                    {working && <Spinner className="size-6" />}
                     Identificarme
                 </Button>
             }

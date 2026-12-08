@@ -5,7 +5,6 @@ import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import ToneTile from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import type { KeyFailure } from '@/lib/worker-access/key';
 import { keyProblem } from '@/lib/worker-access/key';
 
@@ -31,10 +30,9 @@ export default function KeyScreen({
             actions={
                 <Button
                     className="h-14 w-full text-lead font-semibold"
-                    disabled={working}
+                    loading={working}
                     onClick={onCreate}
                 >
-                    {working && <Spinner className="size-6" />}
                     Crear llave
                 </Button>
             }

@@ -1,6 +1,5 @@
 import WeekConfirmButton from '@/components/attendance/week-confirm-button';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import type { WeekAction } from '@/hooks/use-week';
 import type { WeekView } from '@/lib/attendance/week';
 import { confirmBlock, weekActions } from '@/lib/attendance/week-text';
@@ -41,10 +40,10 @@ export default function WeekActions({
             {actions.includes('read') && (
                 <Button
                     className="h-14 w-full text-lead font-semibold"
-                    disabled={working !== null}
+                    disabled={working !== null && working !== 'read'}
+                    loading={working === 'read'}
                     onClick={onRead}
                 >
-                    {working === 'read' && <Spinner className="size-5" />}
                     Ver mi semana
                 </Button>
             )}
