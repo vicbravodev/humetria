@@ -48,10 +48,20 @@ function anaWeek(string $monday, string $state = 'pending'): void
     $factory->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'week_start' => $monday]);
 }
 
-it('offers nothing of the attendance while no week waits for the person\'s answer', function (): void {
+it('offers Marcar, counting nothing, while no week waits for the person\'s answer: the address of the bar\'s Inicio, which the web never lists', function (): void {
+    agreementAccepted($this->ana->id);
     enteredAs($this->ana->id);
 
-    expect(startSections())->not->toHaveKey('attendance');
+    expect(startSections()['attendance'])->toBe([
+        'key' => 'attendance',
+        'label' => 'Marcar',
+        'description' => 'Su entrada y su salida',
+        'href' => route('attendance.device.punch.show', 'acme'),
+        'pending' => null,
+    ]);
+    // Marcar leaves out what leads to the Inicio (elsewhere()), Pendientes what counts nothing (splitSections()), and the
+    // start of a company with the registro de jornada is Marcar itself: no page of the web shows this item.
+    $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.links.homeUrl', startSections()['attendance']['href'])->where('frame.pending', 0)->etc());
 });
 
 it('asks the person to confirm the week that waits, at that week of «Mi semana», with no credential', function (): void {
@@ -89,7 +99,7 @@ it('does not count a week already answered, nor the weeks of someone else or of 
     workIn($this->tenant);
     enteredAs($this->ana->id);
 
-    expect(startSections())->not->toHaveKey('attendance');
+    expect(startSections()['attendance'])->label->toBe('Marcar')->pending->toBeNull();
 });
 
 it('offers nothing of marking to a company without the registro de jornada', function (): void {

@@ -470,6 +470,15 @@ it('is the Inicio of the person of the session: the bar, what waits for them and
         ->assertScript(cspViolations(), '[]'), 1);
 })->with(['light' => [false], 'dark' => [true]]);
 
+it('lists no «Marcar» while nothing waits for the person: not on Marcar, its Inicio, nor in Pendientes, up to date', function (): void {
+    // phoneAtThePunchScreen() signs the agreement with the key: nothing waits for Ana.
+    $page = phoneAtThePunchScreen()->assertDontSee('Su entrada y su salida');
+
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/pending"]')->waitForText('Está al día')
+        ->assertDontSee('Su entrada y su salida')
+        ->assertNoJavaScriptErrors();
+});
+
 it('gives a phone that knows nobody no bar and nothing of anyone, and «Atrás» to the entrance', function (): void {
     visitPage('attendance/punch', '/me/acme/punch', mobile: true)
         ->assertNotPresent('nav[aria-label="Secciones del portal"]')

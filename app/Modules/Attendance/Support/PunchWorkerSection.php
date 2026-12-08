@@ -19,7 +19,8 @@ use Carbon\CarbonImmutable;
  * «Confirme su semana» in the person's start and in Pendientes, for a company with the registro de jornada: the weeks of theirs
  * that wait for their answer (criterio 5.2; the ones CloseDays opens and SendWeekToConfirm announces, and the last one that is
  * over, in the zone of their center, which they marked and have neither confirmed nor disputed), counted, at the newest of
- * them in «Mi semana». The address carries no credential. Marcar itself is the Inicio of the portal's bar.
+ * them in «Mi semana». While none waits, «Marcar» at its screen, counting nothing: the Inicio of the portal's bar, which the web
+ * never lists (elsewhere() and splitSections() leave it out). The address carries no credential.
  */
 final readonly class PunchWorkerSection implements WorkerSection
 {
@@ -36,7 +37,13 @@ final readonly class PunchWorkerSection implements WorkerSection
         $weeks = $this->waiting($person->employeeId);
         $newest = $weeks === [] ? null : CarbonImmutable::parse(max($weeks));
 
-        return $newest === null ? null : new WorkerSectionLink(
+        // Nothing waits: Marcar itself, counting nothing, as before the week to confirm (the app reads it so; the web never lists
+        // it, since it leads to the bar's Inicio).
+        if ($newest === null) {
+            return new WorkerSectionLink('attendance', 'Marcar', 'Su entrada y su salida', route('attendance.device.punch.show', $company->slug));
+        }
+
+        return new WorkerSectionLink(
             'attendance',
             'Confirme su semana',
             'Del '.self::day($newest).' al '.self::day($newest->addDays(6)),
