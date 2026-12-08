@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Http\Controllers\Api\InvitationController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireAppVersion;
@@ -40,19 +41,31 @@ function preview(array $body = ['token' => 'invitation-token'], array $headers =
     return test()->postJson('/api/worker/v1/invitations/preview', $body, $headers);
 }
 
-it('shows the company and a challenge good for 5 minutes, without naming the person nor spending the invitation', function (): void {
+it('shows the company, the first name and the center of the person, and a challenge good for 5 minutes, without spending the invitation', function (): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Apodaca']);
+    $this->ana->update(['work_center_id' => $plant->id]);
     $link = appInvitation($this);
 
     $response = preview()->assertOk();
 
     $response->assertExactJson([
         'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AD', 'logo' => null, 'logoDark' => null, 'colors' => null],
+        'person' => ['firstName' => 'Mariana'],
+        'center' => 'Planta Apodaca',
         'challenge' => $response->json('challenge'),
         'challengeExpiresAt' => '2026-12-04T15:05:00Z',
     ]);
     expect(strlen((string) base64_decode(strtr((string) $response->json('challenge'), '-_', '+/'), true)))->toBe(32)
-        ->and($response->getContent())->not->toContain('Mariana')
+        ->and($response->getContent())->not->toContain('Ríos')
         ->and($link->refresh()->used_at)->toBeNull();
+});
+
+it('names no center when the person has none in use', function (): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->archived()->create();
+    $this->ana->update(['work_center_id' => $plant->id]);
+    appInvitation($this);
+
+    preview()->assertOk()->assertJsonPath('center', null)->assertJsonPath('person.firstName', 'Mariana');
 });
 
 it('hands each challenge once, within its time, only to who it was issued for', function (): void {
@@ -100,6 +113,7 @@ it('answers the same 410 whatever makes the invitation unusable', function (Clos
     'unknown' => [fn () => WorkerAccessLink::query()->delete()],
     'asked by the person' => [fn () => WorkerAccessLink::query()->update(['kind' => LinkKind::Requested, 'issued_by' => null])],
     'person who left' => [fn (object $test) => $test->ana->update(['deactivated_at' => now()])],
+    'person without a name to greet' => [fn (object $test) => $test->ana->update(['name' => null, 'employee_number' => 'E-1'])],
     'blocked company' => [fn (object $test) => $test->tenant->forceFill(['restriction' => App\Modules\Tenancy\Enums\TenantRestriction::Suspended, 'restriction_reason' => 'Suspendida', 'restricted_at' => now()])->save()],
 ]);
 

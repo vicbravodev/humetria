@@ -12,7 +12,7 @@ use LogicException;
 /** The session of the app that holds in this request (RequireAppSession leaves it): who, with which phone, and its proof. */
 final readonly class AppSession
 {
-    private const string ATTRIBUTE = 'worker.app_session';
+    public const string ATTRIBUTE = 'worker.app_session';
 
     public function __construct(public WorkerIdentity $identity, public string $keyId, public CarbonImmutable $provedAt) {}
 

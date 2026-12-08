@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
+use App\Modules\WorkerAccess\Http\Controllers\Api\AppLinksController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\DeviceController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\HomeController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\InvitationController;
@@ -35,3 +36,7 @@ Route::prefix('api/worker/v1')->name('worker.api.')->middleware([AssignRequestId
         });
     });
 });
+
+// Which installed app opens the invitation's links instead of the browser (iOS and Android read them at the site's root).
+Route::get('.well-known/apple-app-site-association', [AppLinksController::class, 'apple'])->name('worker.app-links.apple');
+Route::get('.well-known/assetlinks.json', [AppLinksController::class, 'android'])->name('worker.app-links.android');

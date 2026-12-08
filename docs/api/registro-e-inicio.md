@@ -75,10 +75,29 @@ mala) es `signature_invalid`.
 ```json
 { "token": "…" }
 ```
-200: `{ "company": { … }, "challenge": "base64url de 32 bytes", "challengeExpiresAt": "2026-12-04T15:05:00Z" }`
+200: `{ "company": { … }, "person": { "firstName": "Mariana" }, "center": "Planta Apodaca", "challenge": "base64url de 32 bytes", "challengeExpiresAt": "2026-12-04T15:05:00Z" }`
 
 - Sirve para los dos enlaces que ya salen (`me/{slug}/link/{token}` y `access/{token}`): la app extrae el token.
-- Solo enlaces `issued` (Recursos Humanos). **No nombra a la persona.** Reto de 5 min, ligado al enlace.
+- Solo enlaces `issued` (Recursos Humanos). Reto de 5 min, ligado al enlace.
+- **Solo el primer nombre y el centro** (decisión del dueño, 2026-12-08), para saludar como el lienzo: «Le damos la bienvenida,
+  Mariana». Nunca el nombre completo: quien adivinara un código vería solo un nombre de pila. `center` es `null` si su centro
+  está archivado o no tiene.
+
+**Con el código corto (2026-12-07, decisión del dueño):** en lugar del token, `{ "code": "K7Q4-MP2X" }` (nunca los dos: 422).
+Cada enlace de Recursos Humanos trae un código de 8 caracteres (base 32 de Crockford: dígitos y letras sin I, L, O ni U),
+derivado del enlace como su token y guardado solo como hash. Es **la misma invitación escrita corta**: un solo uso, vence
+con el enlace, y una invitación nueva lo anula. Sale en el correo de la invitación («Si usa la app de Humetría…») y junto al
+enlace que Recursos Humanos entrega en mano; el WhatsApp no lo lleva (su plantilla está aprobada por Meta) y ahí el enlace
+abre la app.
+
+- La app lo manda como lo escribió la persona: el servidor quita espacios y guiones, pasa a mayúsculas y lee O como 0, I y L
+  como 1.
+- 200 igual que con el token, **más `"token"`**: el de su enlace, para que la app siga como con el enlace (registro §2.2
+  con ese token). Con el token no viene.
+- Código desconocido, mal escrito o de una invitación que ya no sirve: el mismo 410 `invitation_unusable`.
+- Límites aparte (§5): 10 códigos por minuto por dirección y `worker_access.app.code_tries_per_minute` (300) en toda la
+  plataforma, porque un código corto se adivina, no se roba. En logs solo `link_id` y `via` (`code` o `link`), nunca el
+  código.
 
 ### 2.2 `POST /registrations` — gasta el enlace y registra el teléfono, todo o nada
 
@@ -154,7 +173,7 @@ mala) es `signature_invalid`.
 
 | Rutas | Por dirección | Además |
 |---|---|---|
-| invitaciones y registro | 30/min | 10/min por hash del token de invitación |
+| invitaciones y registro | 30/min | 10/min por hash del token de invitación; con código, 10/min por dirección y 300/min en toda la plataforma |
 | retos y entrada | 300/min | 12/min por llave |
 | con sesión | 600/min | 60/min por sesión |
 
@@ -177,6 +196,13 @@ mala) es `signature_invalid`.
 - La app apunta a una base configurable (`--dart-define=API_BASE=…`): simulador de iPhone `http://localhost`, emulador
   `http://10.0.2.2`, iPhone real la IP de la Mac o un túnel `https`. La excepción de iOS para `http` va solo en builds de
   desarrollo. El enlace de invitación se pega o escanea en la app mientras no haya enlaces asociados.
+
+## 8. El enlace abre la app (2026-12-07)
+
+El sitio publica `/.well-known/apple-app-site-association` (iOS) y `/.well-known/assetlinks.json` (Android): la app instalada
+abre `/access/*` y `/me/*/link/*` en lugar del navegador, y de la dirección toma el token (§2.1). Cada archivo da 404 mientras
+no se configure su app (`WORKER_APP_IOS_APP_IDS`, `WORKER_APP_ANDROID_CERT_SHA256`): entonces el enlace abre la web como hoy.
+Sin la app instalada también abre la web. El resto del sitio nunca abre la app.
 
 ## Fuera de esta rebanada
 

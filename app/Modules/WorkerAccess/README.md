@@ -51,7 +51,9 @@ la persona llega ahí una vez. `WorkerSession` se lee una vez por petición (`Su
 web ni CSRF y sin CORS; toda petición dice su versión (`X-App-Version`; por debajo de `worker_access.app.min_version`, 426) y
 todo error es `{"code": "..."}`.
 
-- **Registro:** `invitations/preview` enseña la empresa de una invitación de RH y da un reto, sin gastarla; `registrations`
+- **Registro:** `invitations/preview` enseña la empresa de una invitación de RH y da un reto, sin gastarla, por su token o por
+  su código corto (`WorkerAccessLink::codeFor`, 8 caracteres derivados del enlace, guardado solo su hash; entonces devuelve
+  el token); `registrations`
   (`Actions/RegisterAppPhone`) verifica la firma, gasta el enlace, reemplaza el teléfono anterior, guarda la llave, abre sesión
   y avisa por correo con «No fui yo», todo o nada.
 - **Entrada:** `sessions/challenge` y `sessions` (`Actions/EnterWithAppPhone`); el teléfono firma `session:` + los 32 bytes
@@ -62,6 +64,10 @@ todo error es `{"code": "..."}`.
 - **Inicio:** `home` da el día (`WorkerDays`: centro, zona, horario de hoy, marcas, qué sigue) y las secciones
   (`WorkerSections`); una sección `external` (encuestas, denuncias, página del centro) sigue en la web y viaja con su
   dirección, que la app no guarda ni registra.
+- **Otros módulos en la API:** sus rutas (como `routes/attendance-app.php`, Marcar) llevan los alias `worker.app.version`
+  y, tras entrar a la empresa, `worker.app`, y leen por el contrato `WorkerApp`: quién y con qué teléfono, un reto de 60 s por
+  propósito (`mark`, `agreement`) y si el teléfono firmó `{propósito}:` + sus 32 bytes (`signed`, `challenge_expired`,
+  `signature_invalid`). Una firma de un propósito no sirve para otro ni para entrar.
 - Ni el token de invitación, la llave pública, el reto, la firma, el token de sesión ni `externalUrl` llegan a logs o bitácora.
 
 ## Confirmación sin firma

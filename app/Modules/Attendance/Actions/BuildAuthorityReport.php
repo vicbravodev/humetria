@@ -125,6 +125,7 @@ final readonly class BuildAuthorityReport
     private const array SIGNED_WITH = [
         SignerType::Passkey->value => 'firmó con su llave de acceso', // @pest-mutate-ignore: RemoveArrayItem
         SignerType::DeviceKey->value => 'con la llave del dispositivo', // @pest-mutate-ignore: RemoveArrayItem
+        SignerType::AppKey->value => 'con la llave de la app en su teléfono', // @pest-mutate-ignore: RemoveArrayItem
     ];
 
     /** At most the people of attendance.report.chunk_size per chunk, and at most this many person-weeks of marks held at once: a long period takes fewer people per chunk. */

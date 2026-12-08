@@ -83,5 +83,6 @@ it('names each method and its level of evidence', function (string $method, stri
 })->with([
     'the person\'s key' => ['worker_key', 'strong', 'Firmado con su llave'],
     'the account\'s key' => ['account_key', 'strong', 'Firmado con su llave'],
+    'the phone of the app' => ['app_key', 'strong', 'Firmado con su llave'],
     'the badge on the tablet' => ['badge', 'medium', 'Firmado en la tableta'],
 ]);

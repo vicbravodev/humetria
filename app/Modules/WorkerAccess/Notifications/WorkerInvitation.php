@@ -19,7 +19,8 @@ use Illuminate\Notifications\Notification;
  */
 final class WorkerInvitation extends Notification implements MailBag, TracksDelivery
 {
-    public function __construct(private readonly string $url, private readonly string $name, private readonly CompanySummary $company, private readonly ?InvitationReference $reference = null) {}
+    /** @param  string|null  $code  the short code of the same link («K7Q4-MP2X»), for whoever opens it in the app */
+    public function __construct(private readonly string $url, private readonly string $name, private readonly CompanySummary $company, private readonly ?InvitationReference $reference = null, private readonly ?string $code = null) {}
 
     /**
      * Every channel the person was routed on.
@@ -38,12 +39,17 @@ final class WorkerInvitation extends Notification implements MailBag, TracksDeli
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
+        $mail = (new MailMessage)->markdown('notifications::email', ['company' => $this->company, 'formal' => true])
             ->subject("Entre a su portal de {$this->company->tradeName}")
             ->greeting("Hola, {$this->name}")
             ->line("{$this->company->tradeName} le da acceso a su portal. Abra este enlace en su teléfono: ahí creará una llave de acceso con su huella, su rostro o su PIN. No necesita contraseña.")
-            ->action('Crear mi llave', $this->url)
-            ->line('El enlace sirve una sola vez y vence en '.config()->integer('worker_access.links.issued_hours').' horas. Es solo suyo: no lo comparta. Si su empresa le envía uno nuevo, el anterior deja de funcionar.');
+            ->action('Crear mi llave', $this->url);
+
+        if ($this->code !== null) {
+            $mail->line("Si usa la app de Humetría, en lugar del enlace puede escribir este código: **{$this->code}**");
+        }
+
+        return $mail->line('El enlace sirve una sola vez y vence en '.config()->integer('worker_access.links.issued_hours').' horas. Es solo suyo: no lo comparta. Si su empresa le envía uno nuevo, el anterior deja de funcionar.');
     }
 
     public function mailBag(): string

@@ -81,7 +81,7 @@ final readonly class IssueAccessLink
         Log::info('worker_access.link_issued', ['link_id' => $link->id, 'employee_id' => $person->id, 'delivered_by_rh' => $byRh]);
 
         if ($byRh) {
-            return new InvitationOutcome(InvitationOutcome::WITHOUT_EMAIL, $url);
+            return new InvitationOutcome(InvitationOutcome::WITHOUT_EMAIL, $url, $link->code());
         }
 
         // Sent now, never queued: the plain token must not reach the queue. A link whose invitation did not go out never
@@ -89,7 +89,7 @@ final readonly class IssueAccessLink
         $reference = new InvitationReference(InvitationReference::WORKER_ACCESS_LINK, $link->id, InvitationReference::WORKER_ACCESS, $link->id);
 
         try {
-            Notification::routes($routes)->notify(new WorkerInvitation($url, $person->name, $this->companies->current(), $reference));
+            Notification::routes($routes)->notify(new WorkerInvitation($url, $person->name, $this->companies->current(), $reference, $link->code()));
         } catch (Throwable $failure) {
             $link->forceFill(['revoked_at' => CarbonImmutable::now()])->save();
             Log::info('worker_access.link_revoked_unsent', ['link_id' => $link->id, 'employee_id' => $person->id]);

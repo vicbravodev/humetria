@@ -323,6 +323,7 @@ it('previews a leave with no balance and no notice, and refuses what the request
 
     expect($preview('2026-11-09', '2026-11-20', $type->id))->toBe(['workingDays' => 9, 'hadBalance' => null, 'allocation' => [], 'shortBy' => 0, 'continuousNotice' => false])
         ->and(refusedFor(fn () => $preview('2026-11-07', '2026-11-08')))->toBe('no_working_days')
+        ->and(refusedFor(fn () => $preview('2026-10-30', '2026-11-03')))->toBe('in_the_past')
         ->and(refusedFor(fn () => resolve(RequestLeave::class)->preview(Employee::factory()->deactivated()->create(['tenant_id' => $this->tenant->id])->id, null, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'))))->toBe('inactive_employee');
 });
 

@@ -34,18 +34,67 @@ final readonly class PortalOnboarding
      */
     public function page(WorkerIdentity $person, OnboardingFile $file, string $slug): array
     {
-        $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->orderBy('position')->orderBy('id')
-            ->get(['id', 'name', 'required', 'status', 'rejection_reason', 'rejection_note']);
-        $entry = $this->people->find($person->employeeId);
-        $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first();
-        $identity = $this->identity->for($person->employeeId);
-        $draft = $this->sheet->for($file);
-        $acknowledged = $contract?->acknowledgement()['state'] === 'signed';
+        [$shared, $draft, $contract, $acknowledged] = $this->shared($person->employeeId, $file);
 
         return [
             'slug' => $slug,
             'company' => $person->companyName,
-            ...$this->firstDay->of($person->employeeId, $entry),
+            ...$shared,
+            // Their contract as RH prints it, to read and sign its acknowledgement once it has its ten fractions; signed, its acta.
+            'contractSheet' => [
+                'printable' => $draft->printable(),
+                'kind' => $draft->kind,
+                'contract' => $draft->text(),
+                'worker' => $draft->worker,
+                'sha256' => $draft->printable() ? $draft->sha256() : null,
+                'acknowledged' => $acknowledged,
+                'signUrl' => $draft->printable() && ! $acknowledged
+                    ? route('signatures.portal.show', ['tenant' => $slug, 'kind' => ContractSignableSource::KIND, 'reference' => $file->id]) : null,
+                'actaUrl' => $acknowledged && $contract?->acknowledged_signature_id !== null ? route('signatures.portal.print', [$slug, $contract->acknowledged_signature_id]) : null,
+                // The acknowledgement takes a key: without one in use, where to create it.
+                'hasKey' => $this->keys->hasPasskey($person->employeeId),
+                'keyUrl' => route('worker.key.show', $slug),
+            ],
+        ];
+    }
+
+    /**
+     * «Mi ingreso» as the app reads it (contract docs/api/jornada.md §5.1): what the page shows, and of the contract whether it
+     * may be acknowledged and the document to sign it with (`sign`: the kind and reference the app signs, §5.3), not addresses.
+     *
+     * @return array<string, mixed>
+     */
+    public function forApp(string $employeeId, OnboardingFile $file): array
+    {
+        [$shared, $draft, , $acknowledged] = $this->shared($employeeId, $file);
+
+        return [
+            ...$shared,
+            'contractSheet' => [
+                'printable' => $draft->printable(),
+                'kind' => $draft->kind,
+                'acknowledged' => $acknowledged,
+                'sign' => $draft->printable() && ! $acknowledged ? ['kind' => ContractSignableSource::KIND, 'reference' => $file->id] : null,
+            ],
+        ];
+    }
+
+    /**
+     * What the portal's page and the app read alike, with the contract's draft, its row and whether its acknowledgement is signed.
+     *
+     * @return array{array<string, mixed>, ContractDraft, EmploymentContract|null, bool}
+     */
+    private function shared(string $employeeId, OnboardingFile $file): array
+    {
+        $documents = OnboardingDocument::query()->where('onboarding_file_id', $file->id)->orderBy('position')->orderBy('id')
+            ->get(['id', 'name', 'required', 'status', 'rejection_reason', 'rejection_note']);
+        $entry = $this->people->find($employeeId);
+        $contract = EmploymentContract::query()->where('onboarding_file_id', $file->id)->first();
+        $identity = $this->identity->for($employeeId);
+        $draft = $this->sheet->for($file);
+
+        return [[
+            ...$this->firstDay->of($employeeId, $entry),
             'center' => $entry?->workCenterId === null ? null : $this->centers->findActive($entry->workCenterId)?->name,
             // The required ones, as RH counts them: an optional document never holds the file back.
             'progress' => ['ready' => $documents->where('required', true)->where('status', DocumentStatus::Accepted)->count(), 'total' => $documents->where('required', true)->count()],
@@ -64,22 +113,7 @@ final readonly class PortalOnboarding
                 'genderConfirmed' => $contract?->gender_confirmed,
                 'beneficiaries' => $contract->beneficiaries ?? [],
             ],
-            // Their contract as RH prints it, to read and sign its acknowledgement once it has its ten fractions; signed, its acta.
-            'contractSheet' => [
-                'printable' => $draft->printable(),
-                'kind' => $draft->kind,
-                'contract' => $draft->text(),
-                'worker' => $draft->worker,
-                'sha256' => $draft->printable() ? $draft->sha256() : null,
-                'acknowledged' => $acknowledged,
-                'signUrl' => $draft->printable() && ! $acknowledged
-                    ? route('signatures.portal.show', ['tenant' => $slug, 'kind' => ContractSignableSource::KIND, 'reference' => $file->id]) : null,
-                'actaUrl' => $acknowledged && $contract->acknowledged_signature_id !== null ? route('signatures.portal.print', [$slug, $contract->acknowledged_signature_id]) : null,
-                // The acknowledgement takes a key: without one in use, where to create it.
-                'hasKey' => $this->keys->hasPasskey($person->employeeId),
-                'keyUrl' => route('worker.key.show', $slug),
-            ],
             'maritalStatuses' => array_map(fn (MaritalStatus $status): array => ['value' => $status->value, 'label' => $status->label()], MaritalStatus::cases()),
-        ];
+        ], $draft, $contract, $contract?->acknowledgement()['state'] === 'signed'];
     }
 }

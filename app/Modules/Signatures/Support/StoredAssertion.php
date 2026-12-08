@@ -6,6 +6,7 @@ namespace App\Modules\Signatures\Support;
 
 use App\Modules\Signatures\Enums\SignatureMethod;
 use App\Modules\Signatures\Models\Signature;
+use App\Modules\WorkerAccess\Contracts\DeviceKeys;
 use Illuminate\Contracts\Encryption\DecryptException;
 use RuntimeException;
 use Symfony\Component\Serializer\Serializer;
@@ -29,7 +30,8 @@ use Webauthn\TrustPath\EmptyTrustPath;
  * stored, and its text (when it can be decrypted) is the one hashed; with a key, the answer it kept verifies against the copy
  * of the public key it kept, with the hash as challenge, at the relying party and origin it kept. The key's row, its revocation,
  * its counter and today's domain settings are never asked, so the acta verifies after the key is revoked or deleted or the
- * domain changes. A badge acta proves its hash only.
+ * domain changes. An acta of the app's phone verifies the same way, with the phone's key over `sign:` and the hash. A badge
+ * acta proves its hash only.
  */
 final class StoredAssertion
 {
@@ -41,7 +43,11 @@ final class StoredAssertion
             return false;
         }
 
-        return $signature->method === SignatureMethod::Badge || self::keySigned($signature, hex2bin($manifest) ?: '');
+        return match ($signature->method) {
+            SignatureMethod::Badge => true,
+            SignatureMethod::AppKey => self::phoneSigned($signature, hex2bin($manifest) ?: ''),
+            default => self::keySigned($signature, hex2bin($manifest) ?: ''),
+        };
     }
 
     /** Whether the frozen text can still be decrypted: when its key is lost, only the hashes speak for it. */
@@ -66,6 +72,15 @@ final class StoredAssertion
         }
 
         return is_string($text) && hash_equals($signature->text_sha256, Manifest::textSha256($text));
+    }
+
+    /** The phone's key, as the acta kept it, signed `sign:` and the hash; a person's acta only with a key of theirs. */
+    private static function phoneSigned(Signature $signature, string $challenge): bool
+    {
+        $signed = $signature->assertion['signature'] ?? null;
+
+        return $signature->signer_employee_id !== null && hash_equals($signature->signer_employee_id, $signature->key_user_handle ?? '')
+            && is_string($signed) && resolve(DeviceKeys::class)->verifies($signature->key_public_key ?? '', Signing::APP_PURPOSE.":{$challenge}", $signed);
     }
 
     private static function keySigned(Signature $signature, string $challenge): bool

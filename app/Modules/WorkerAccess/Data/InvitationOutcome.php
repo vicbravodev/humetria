@@ -28,5 +28,7 @@ final readonly class InvitationOutcome
     public function __construct(
         public string $status,
         public ?string $url = null,
+        /** The short code of the same link («K7Q4-MP2X»), handed with it, for the app. */
+        public ?string $code = null,
     ) {}
 }

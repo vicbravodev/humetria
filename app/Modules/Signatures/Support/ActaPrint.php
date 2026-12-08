@@ -43,6 +43,7 @@ final readonly class ActaPrint
                 'signedAt' => $acta->signed_at->setTimezone(config()->string('app.display_timezone'))->isoFormat('D [de] MMMM [de] YYYY, HH:mm'),
                 'method' => match ($acta->method) {
                     SignatureMethod::WorkerKey => 'Llave de acceso de la persona',
+                    SignatureMethod::AppKey => 'Llave del teléfono de la persona, en la app de Humetría',
                     SignatureMethod::AccountKey => 'Llave de acceso de la cuenta',
                     SignatureMethod::Badge => 'Gafete y PIN en la tableta del centro',
                 },

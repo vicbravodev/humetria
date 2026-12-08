@@ -92,7 +92,7 @@ final readonly class AccessController
         return (Str::isUuid($id) ? $this->workCenters->findActive($id) : null) ?? abort(404);
     }
 
-    /** Tells RH how it went; for a person without email, the link once (shown this once: never kept, never logged). */
+    /** Tells RH how it went; for a person without email, the link and its code once (shown this once: never kept, never logged). */
     private function delivered(InvitationOutcome $outcome, string $employeeId, string $sent, ?string $handOver): RedirectResponse
     {
         abort_if($outcome->status === InvitationOutcome::UNAVAILABLE, 404);
@@ -107,7 +107,7 @@ final readonly class AccessController
         if ($outcome->url === null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => str_replace(':name', $name, $sent)]);
         } else {
-            Inertia::flash('accessLink', ['name' => $name, 'url' => $outcome->url]);
+            Inertia::flash('accessLink', ['name' => $name, 'url' => $outcome->url, 'code' => $outcome->code]);
 
             if ($handOver !== null) {
                 Inertia::flash('toast', ['type' => 'success', 'message' => str_replace(':name', $name, $handOver)]);
