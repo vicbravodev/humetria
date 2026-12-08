@@ -653,3 +653,27 @@ it('reads the code again for a return when the one in hand was read in the app: 
     expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')
         ->method->toBe(MarkMethod::QrAndGeofence);
 });
+
+it('forgets the reason written with «¿No es usted?»: it never goes with the return of whoever marks next', function (): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+    $page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.');
+
+    // Meanwhile her return was marked at the tablet: this one is refused for its order, and the reason stays written.
+    $tablet = fn (MarkType $type, int $minutesAgo) => AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subMinutes($minutesAgo)]);
+    $tablet(MarkType::Start, 2);
+    $page->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->waitForText('Ya marcó su entrada.');
+    // The tablet closes that return too: a start now is a return again.
+    $tablet(MarkType::End, 1);
+
+    $page->press('¿No es usted?')
+        ->waitForText('Regresar de comer')
+        ->press('button:has-text("Entrada")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->assertValue('#return-reason', '');
+    expect(AttendanceMark::query()->count())->toBe(4);
+});
