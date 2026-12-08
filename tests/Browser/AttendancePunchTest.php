@@ -60,8 +60,8 @@ it('opens the screen of Marcar for a device not known yet with «Identificarme»
         ->assertDontSee('¿Puedo marcar sin internet?')
         ->assertDontSee('Si su centro tiene una pantalla QR')
         ->assertNotPresent('nav[aria-label="Secciones del portal"]')
-        // The way back to the portal (hallazgo 17).
-        ->assertPresent('header a[href$="/me/acme"]')
+        // No «Atrás» in the header (board 3): the way to the entrance is in «¿Aún no tiene su llave?».
+        ->assertNotPresent('header a[href$="/me/acme"]')
         // The long text opens to read, whole (hallazgo 16).
         ->click('summary:has-text("¿Aún no tiene su llave?")')
         ->assertSee('Si ya creó su llave en este dispositivo, use «Identificarme».')
@@ -243,7 +243,7 @@ it('says which day the correction asked from Marcar is about', function (): void
 it('forgets Ana at once when Bob says it is not him («¿No es usted?»)', function (): void {
     $page = bobOnAnasPhone();
 
-    $page->press('¿No es usted?')
+    $page->press('No soy Ana')
         ->waitForText('Marcar su jornada')
         ->assertScript('() => /\\bAna\\b/.test(document.body.innerText)', false)
         ->assertSee('¿Aún no tiene su llave?')
@@ -291,7 +291,7 @@ it('gives the phone\'s notices up with «¿No es usted?»: the server forgets it
         }
         JS);
 
-    $page->press('¿No es usted?')->waitForText('Marcar su jornada');
+    $page->press('No soy Ana')->waitForText('Marcar su jornada');
 
     $page->assertScript('() => window.unsubscribed === true', true);
     expect(PushSubscription::query()->count())->toBe(0);
@@ -343,12 +343,14 @@ it('the agreement is signed apart, with a stroke and the key, once the person id
     standingAt($page, 19.4327, -99.1332);
     openPath($page, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()))
         ->waitForText(', Ana')
-        ->press('¿No es usted?')
+        ->press('No soy Ana')
         ->waitForText('Identificarme')
         ->script(countSignatures());
 
     // Identified, the person of the session reads and signs the agreement before any step (spec 4).
     accessible($page->press('Identificarme')
+        ->waitForText('Falta firmar su acuerdo')
+        ->press('Leer y firmar mi acuerdo')
         ->waitForText('Antes de marcar, firme el acuerdo')
         ->assertSee('Acuerdo de registro · versión 1')
         ->assertSee('Valor de prueba')
@@ -384,9 +386,11 @@ it('opens on the agreement for the person of the session who has not signed it, 
     standingAt($page, 19.4327, -99.1332);
 
     accessible(openPath($page, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()))
+        ->waitForText('Falta firmar su acuerdo')
+        ->press('Leer y firmar mi acuerdo')
         ->waitForText('Antes de marcar, firme el acuerdo')
         ->assertSee(', Ana')
-        ->assertSee('¿No es usted?')
+        ->assertSee('No soy Ana')
         ->assertSee('Firmo que leí este acuerdo y que lo acepto.')
         ->assertDontSee('Marcar entrada')
         ->assertDontSee('Salir a comer')
@@ -444,7 +448,7 @@ function stepsAboveTheBar(): string
     return <<<'JS'
         () => {
             const bar = document.querySelector('[data-slot="worker-tab-bar"]').getBoundingClientRect();
-            const steps = [...document.querySelectorAll('[data-slot="portal-actions"] button')];
+            const steps = [...document.querySelectorAll('[aria-label="Su jornada"] button')];
 
             return steps.length > 0 && steps.every((step) => step.getBoundingClientRect().bottom <= bar.top);
         }
@@ -470,7 +474,9 @@ it('gives a phone that knows nobody no bar and nothing of anyone, and «Atrás»
     visitPage('attendance/punch', '/me/acme/punch', mobile: true)
         ->assertNotPresent('nav[aria-label="Secciones del portal"]')
         ->assertDontSee('Lo que le espera')
-        ->assertPresent('header a[href$="/me/acme"]');
+        ->assertNotPresent('header a[href$="/me/acme"]')
+        ->click('summary:has-text("¿Aún no tiene su llave?")')
+        ->assertPresent('main a[href$="/me/acme"]');
 });
 
 it('takes a person who entered with RH\'s link and has no key yet to create one in two taps: Cuenta, then the key', function (): void {
@@ -526,7 +532,7 @@ it('asks before an early end, and «No, volver» marks nothing; confirming marks
 
     $page->press('button:has-text("Marcar salida")')
         ->waitForText('¿Terminar su jornada?')
-        ->click('[data-bottom-sheet] button:has-text("Marcar salida")')
+        ->click('[data-bottom-sheet] button:has-text("Sí, marcar salida")')
         ->waitForText('Salida registrada')
         ->assertScript('() => window.signatures', 1);
     expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->type)->toBe(MarkType::End);
@@ -539,7 +545,7 @@ it('leaves «No se registró ninguna marca» when the person does not confirm it
 
     accessible($page->press('button:has-text("Entrada")')
         ->waitForText('No se registró ninguna marca')
-        ->assertSee('No se confirmó que es usted'), 1);
+        ->assertSee('Canceló la verificación'), 1);
     expect(AttendanceMark::query()->count())->toBe(0);
 });
 
@@ -573,7 +579,7 @@ it('asks why the person came back before marking a return, and «Cancelar» mark
         ->assertButtonDisabled('Marcar mi regreso')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]'), 1)
-        ->click('[data-bottom-sheet] button:has-text("Cancelar")')
+        ->click('button:has-text("Cancelar")')
         ->assertDontSee('¿Regresó a trabajar hoy?')
         ->assertScript('() => window.signatures', 0);
     expect(AttendanceMark::query()->count())->toBe(2);
@@ -581,7 +587,7 @@ it('asks why the person came back before marking a return, and «Cancelar» mark
     $page->press('button:has-text("Regresé a trabajar")')
         ->waitForText('¿Regresó a trabajar hoy?')
         ->type('#return-reason', 'Volví a cerrar el inventario.')
-        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->click('button:has-text("Marcar mi regreso")')
         ->waitForText('Entrada registrada')
         ->assertScript('() => window.signatures', 1);
     expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->type->toBe(MarkType::Start)
@@ -598,7 +604,7 @@ it('opens the form of the return when the server says a start is one, from any s
         ->waitForText('¿Regresó a trabajar hoy?')
         ->assertDontSee('No se pudo marcar')
         ->type('#return-reason', 'Me llamaron por una entrega.')
-        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->click('button:has-text("Marcar mi regreso")')
         ->waitForText('Entrada registrada')
         ->assertNoJavaScriptErrors();
 
@@ -616,7 +622,7 @@ it('tries a return again with its reason: «Intentar de nuevo» asks no second v
     $page->press('button:has-text("Regresé a trabajar")')
         ->waitForText('¿Regresó a trabajar hoy?')
         ->type('#return-reason', 'Volví a cerrar el inventario.')
-        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->click('button:has-text("Marcar mi regreso")')
         ->waitForText('Está fuera de la zona');
 
     standingAt($page, 19.4327, -99.1332);
@@ -643,7 +649,7 @@ it('reads the code again for a return when the one in hand was read in the app: 
     $this->travel(2)->minutes();
     withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
     $page->type('#return-reason', 'Volví a cerrar el inventario.')
-        ->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+        ->click('button:has-text("Marcar mi regreso")')
         ->waitForText('Entrada registrada')
         ->assertNoJavaScriptErrors();
 
@@ -662,12 +668,12 @@ it('forgets the reason written with «¿No es usted?»: it never goes with the r
     // Meanwhile her return was marked at the tablet: this one is refused for its order, and the reason stays written.
     $tablet = fn (MarkType $type, int $minutesAgo) => AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subMinutes($minutesAgo)]);
     $tablet(MarkType::Start, 2);
-    $page->click('[data-bottom-sheet] button:has-text("Marcar mi regreso")')
+    $page->click('button:has-text("Marcar mi regreso")')
         ->waitForText('Ya marcó su entrada.');
     // The tablet closes that return too: a start now is a return again.
     $tablet(MarkType::End, 1);
 
-    $page->press('¿No es usted?')
+    $page->press('No soy Ana')
         ->waitForText('Identificarme')
         ->press('Identificarme')
         ->waitForText(', Ana')
@@ -681,7 +687,7 @@ it('identifies a phone that knows nobody and then marks, with the code its addre
     $page = phoneAtThePunchScreen();
     standingAt($page, 19.4327, -99.1332);
 
-    $page->press('¿No es usted?')
+    $page->press('No soy Ana')
         ->waitForText('Identificarme')
         ->assertDontSee('Marcar entrada')
         ->press('Identificarme')
@@ -706,7 +712,7 @@ it('identifies a new phone, one never linked, that carries a key of the person, 
     $phone = newPhoneWithKeysOf($reader, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
     standingAt($phone, 19.4327, -99.1332);
     $phone->assertSee('Identificarme')
-        ->assertDontSee('¿No es usted?')
+        ->assertDontSee('No soy Ana')
         ->assertScript('() => /\\bAna\\b/.test(document.body.innerText)', false)
         ->press('Identificarme')
         ->waitForText(', Ana')
@@ -720,7 +726,7 @@ it('identifies a new phone, one never linked, that carries a key of the person, 
 
 it('leaves «Identificarme» usable again when Marcar does not come back after the key served (the visit fails)', function (): void {
     $page = phoneAtThePunchScreen();
-    $page->press('¿No es usted?')
+    $page->press('No soy Ana')
         ->waitForText('Identificarme')
         // The visit back to Marcar is cut off once the key served: as a network lost on the way.
         ->script('() => { const open = XMLHttpRequest.prototype.open; const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.open = function (method, url, ...rest) { this.toPunch = method.toUpperCase() === "GET" && String(url).includes("/me/acme/punch"); return open.call(this, method, url, ...rest); }; XMLHttpRequest.prototype.send = function (body) { send.call(this, body); if (this.toPunch) { window.cutOff = true; this.abort(); } }; }');
@@ -732,7 +738,7 @@ it('leaves «Identificarme» usable again when Marcar does not come back after t
 
 it('says a key that does not serve to identify, and leaves the way to ask for a link', function (): void {
     $page = phoneAtThePunchScreen();
-    $page->press('¿No es usted?')->waitForText('Identificarme');
+    $page->press('No soy Ana')->waitForText('Identificarme');
     App\Modules\WorkerAccess\Models\WorkerCredential::query()->withoutGlobalScopes()->update(['revoked_at' => CarbonImmutable::now()]);
 
     accessible($page->press('Identificarme')

@@ -22,6 +22,8 @@ export type PunchToday = {
     marks?: unknown[];
     workedMinutes?: number;
     scheduledMinutes?: number | null;
+    /** The schedule of today: its minutes and when it starts; null with none or on a rest day. */
+    schedule?: { minutes: number; startsAt: string | null } | null;
 };
 
 /** The day the step rests on (`suggestedSteps`): what may come next, and the page's `today`; with none, no break, margin nor return. */
@@ -255,8 +257,7 @@ const MESSAGES: Record<string, string> = {
         'Para marcar, primero firme el acuerdo de registro electrónico.',
     not_verified:
         'No se pudo verificar su dispositivo. Si aún no lo vincula, pida a Recursos Humanos su enlace para vincularlo.',
-    cancelled:
-        'No se confirmó su huella, su rostro o su PIN. Intente de nuevo.',
+    cancelled: 'Canceló la verificación. No se registró ninguna marca.',
     throttled: 'Hubo demasiados intentos. Espere un minuto e intente de nuevo.',
     unsupported:
         'Este navegador no puede usar llaves de acceso. Abra la página en el navegador de su teléfono.',

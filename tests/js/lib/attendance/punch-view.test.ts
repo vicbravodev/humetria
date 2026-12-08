@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     clockOffset,
-    dayStatus,
     doneTitle,
     firstName,
     greeting,
@@ -23,91 +22,6 @@ describe('greeting', () => {
         [23, 'Buenas noches'],
     ])('says it at %i h', (hour, text) => {
         expect(greeting(hour)).toBe(text);
-    });
-});
-
-describe('dayStatus', () => {
-    it('tells where the day stands from the marks of the person, when the server gave them', () => {
-        expect(
-            dayStatus(
-                ['break_start', 'end'],
-                [{ type: 'start', time: '08:02' }],
-            ),
-        ).toEqual({
-            kind: 'working',
-            title: 'Está trabajando',
-            text: 'Entrada 08:02',
-        });
-        expect(
-            dayStatus(
-                ['break_end', 'end'],
-                [
-                    { type: 'start', time: '08:02' },
-                    { type: 'break_start', time: '13:00' },
-                ],
-            ),
-        ).toEqual({
-            kind: 'break',
-            title: 'Está en su comida',
-            text: 'Salió a comer 13:00',
-        });
-        expect(
-            dayStatus(
-                ['break_start', 'end'],
-                [
-                    { type: 'start', time: '08:02' },
-                    { type: 'break_start', time: '13:00' },
-                    { type: 'break_end', time: '13:30' },
-                ],
-            ),
-        ).toEqual({
-            kind: 'working',
-            title: 'Está trabajando',
-            text: 'Regresó de comer 13:30',
-        });
-        expect(
-            dayStatus(
-                ['start'],
-                [
-                    { type: 'start', time: '08:02' },
-                    { type: 'end', time: '17:01' },
-                ],
-            ),
-        ).toEqual({
-            kind: 'done',
-            title: 'Jornada terminada',
-            text: 'Salida 17:01',
-        });
-    });
-
-    it('tells only what the next steps allow when the marks are not known (never the marks of whoever marked before)', () => {
-        expect(dayStatus(['start'], null)).toMatchObject({
-            kind: 'ready',
-            title: 'Listo para su entrada',
-        });
-        expect(dayStatus(['break_end', 'end'], null)).toMatchObject({
-            kind: 'break',
-            title: 'Está en su comida',
-        });
-        expect(dayStatus(['break_start', 'end'], null)).toMatchObject({
-            kind: 'working',
-            title: 'Está trabajando',
-        });
-    });
-
-    it('tells a day ended, within the window of a return, from one to begin, without its marks (a phone that only knows the name)', () => {
-        expect(dayStatus(['start'], null, true)).toEqual({
-            kind: 'done',
-            title: 'Jornada terminada',
-            text: 'Su salida quedó registrada.',
-        });
-        expect(dayStatus(['start'], null, false).title).toBe(
-            'Listo para su entrada',
-        );
-    });
-
-    it('does not say a thing of an empty day', () => {
-        expect(dayStatus(['start'], []).title).toBe('Listo para su entrada');
     });
 });
 

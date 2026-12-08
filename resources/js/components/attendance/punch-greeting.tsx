@@ -1,47 +1,35 @@
-import DayStatusCard from '@/components/attendance/day-status-card';
 import NotYou from '@/components/attendance/not-you';
 import PersonHeading from '@/components/humetria/person-heading';
-import type { DayMark, PunchToday, Signer } from '@/lib/attendance/punch';
-import { dayStatus, firstName, greeting } from '@/lib/attendance/punch-view';
+import type { Signer } from '@/lib/attendance/punch';
+import { firstName, greeting } from '@/lib/attendance/punch-view';
 import { dayTitle } from '@/lib/attendance/week-text';
 
 /**
- * The top of Marcar: who the screen speaks to, with «¿No es usted?» and where their day stands, or how to mark for a phone that
- * knows nobody. `today` is the center's date and time now.
+ * The top of Marcar (boards 1 and 2): who the screen speaks to, the date and their center, and «No soy Ana». `today` is the
+ * center's date and time now.
  */
 export default function PunchGreeting({
     person,
-    marks,
-    day,
+    center,
     today,
     onForget,
 }: {
-    person: Signer | null;
-    marks: DayMark[] | null;
-    /** The page's day of the person: a start now that would be a return is a day ended (the server's). */
-    day: PunchToday | null;
+    person: Signer;
+    /** The person's center; null when the page names none. */
+    center: string | null;
     today: { date: string; time: string };
     onForget: () => void;
 }) {
-    if (person === null) {
-        return (
-            <PersonHeading title="Marcar su jornada">
-                Marque con su huella, su rostro o su PIN.
-            </PersonHeading>
-        );
-    }
+    const date = dayTitle(today.date);
 
     return (
-        <>
+        <div className="flex flex-col gap-1">
             <PersonHeading
                 title={`${greeting(Number(today.time.slice(0, 2)))}, ${firstName(person.name)}`}
             >
-                {dayTitle(today.date)}
+                {center === null ? date : `${date} · ${center}`}
             </PersonHeading>
-            <NotYou onForget={onForget} />
-            <DayStatusCard
-                status={dayStatus(person.next, marks, day?.returning)}
-            />
-        </>
+            <NotYou name={person.name} onForget={onForget} />
+        </div>
     );
 }

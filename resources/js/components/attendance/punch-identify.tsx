@@ -1,16 +1,16 @@
+import { UserRound } from 'lucide-react';
 import LinkDeviceNote from '@/components/attendance/link-device-note';
 import PunchFeedback from '@/components/attendance/punch-feedback';
+import ToneTile from '@/components/humetria/tone-tile';
 import WorkerFrame from '@/components/worker-frame';
-import PersonHeading from '@/components/humetria/person-heading';
 import { Button } from '@/components/ui/button';
 import { useIdentify } from '@/hooks/use-identify';
-import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import { entryMessage } from '@/lib/worker-access/entry';
 
 /**
- * Marcar on a phone that does not know the person (new, or after «Salir» or «¿No es usted?»), spec 4: one button,
- * «Identificarme», and under it only how to get a key. Until the phone knows who it is, nothing else: no steps, no week, no
- * position, no bar. «Atrás» goes back to the entrance.
+ * Marcar on a phone that does not know the person (new, or after «Salir» or «No soy Ana»), spec 4 and board 4: one button,
+ * «Identificarme», with how it is done under it, and only how to get a key. Until the phone knows who it is, nothing else: no
+ * steps, no week, no position, no bar.
  */
 export default function PunchIdentify({
     company,
@@ -27,32 +27,38 @@ export default function PunchIdentify({
     return (
         <WorkerFrame
             company={company}
-            area={TIME_RECORD}
-            back={enterUrl}
+            centered
             actions={
-                <Button
-                    className="h-14 w-full text-lead font-semibold"
-                    loading={working}
-                    onClick={() => void identify()}
-                >
-                    Identificarme
-                </Button>
+                <>
+                    <Button
+                        className="h-14 w-full text-lead font-semibold"
+                        loading={working}
+                        onClick={() => void identify()}
+                    >
+                        Identificarme
+                    </Button>
+                    <p className="text-center text-base text-muted-foreground">
+                        Con su huella, su rostro o su PIN.
+                    </p>
+                </>
             }
         >
-            <div className="flex w-full max-w-md flex-col gap-4">
-                <PersonHeading title="Marcar su jornada">
-                    Primero identifíquese con su huella, su rostro o su PIN.
-                    Después verá lo que le toca marcar.
-                </PersonHeading>
-                <PunchFeedback
-                    feedback={
-                        failure === null
-                            ? null
-                            : { kind: 'error', text: entryMessage(failure) }
-                    }
-                />
-                <LinkDeviceNote enterUrl={enterUrl} />
-            </div>
+            <ToneTile icon={UserRound} size="portal" />
+            <h1 className="text-title-portal text-balance">
+                Marcar su jornada
+            </h1>
+            <p className="text-muted-foreground">
+                Identifíquese para ver su siguiente paso. La próxima vez, este
+                teléfono ya sabrá quién es.
+            </p>
+            <PunchFeedback
+                feedback={
+                    failure === null
+                        ? null
+                        : { kind: 'error', text: entryMessage(failure) }
+                }
+            />
+            <LinkDeviceNote enterUrl={enterUrl} />
         </WorkerFrame>
     );
 }

@@ -53,6 +53,7 @@ export default function Punch({
     slug,
     qr,
     person,
+    center,
     today,
     identify,
     agreement,
@@ -77,6 +78,8 @@ export default function Punch({
     slug: string;
     qr: string | null;
     person: Signer | null;
+    /** The center of the person the page greets, beside the date; null for nobody. */
+    center: string | null;
     today: PunchToday | null;
     /** The entrance with the key of today, for a phone that knows nobody: it identifies before anything else (spec 4). */
     identify: { optionsUrl: string; enterUrl: string } | null;
@@ -130,6 +133,7 @@ export default function Punch({
                     scannedAt,
                     qrTypes,
                     today,
+                    center,
                     identify,
                     weekUrl,
                     enterUrl,

@@ -29,13 +29,6 @@ export default function WeekHeading({ week }: { week: WeekView }) {
             <p role="status" className="text-muted-foreground">
                 {detail}
             </p>
-            {week.status === 'confirmed' && (
-                <p className="text-base text-pretty text-muted-foreground">
-                    RH ya puede ver su confirmación. Si algo cambia, pida una
-                    corrección y, si activó los avisos, le avisamos cuando
-                    respondan.
-                </p>
-            )}
             {week.disputeReason !== null && (
                 <Quote className="mt-1">{week.disputeReason}</Quote>
             )}

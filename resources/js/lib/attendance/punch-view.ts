@@ -1,9 +1,7 @@
-import { Clock } from 'lucide-react';
 import { clockNow } from '@/lib/attendance/correction';
 import { markName } from '@/lib/attendance/next-step';
-
-/** What the pages of Marcar and «Mi semana» are, beside the company in the header of the portal. */
-export const TIME_RECORD = { icon: Clock, label: 'Registro de jornada' };
+import type { PunchToday } from '@/lib/attendance/punch';
+import { duration } from '@/lib/attendance/week-text';
 
 /** «Buenos días» until noon, «Buenas tardes» until 7 p.m., then «Buenas noches»; `hour` is the company's, 0 to 23. */
 export function greeting(hour: number): string {
@@ -32,7 +30,8 @@ type DayMark = { type: string; time: string };
 export type DayStatus = {
     kind: 'ready' | 'working' | 'break' | 'done';
     title: string;
-    text: string;
+    /** The line under the state, from the marks or the schedule; null when the screen knows neither (board 2). */
+    text: string | null;
 };
 
 /**
@@ -84,76 +83,89 @@ export function firstName(name: string): string {
     return words.find((word) => !TITLE.test(word)) ?? words[0] ?? '';
 }
 
+/** The schedule of today of the person of the session: «Su jornada: 8 h desde las 09:00». */
+type TodaySchedule = NonNullable<PunchToday['schedule']>;
+
+const READY = { kind: 'ready', title: 'Listo para su entrada' } as const;
+
+/** «Su jornada: 8 h desde las 09:00»; null with no schedule today. */
+function scheduleLine(schedule: TodaySchedule | null | undefined) {
+    if (schedule === null || schedule === undefined) {
+        return null;
+    }
+
+    const from =
+        schedule.startsAt === null ? '' : ` desde las ${schedule.startsAt}`;
+
+    return `Su jornada: ${duration(schedule.minutes)}${from}`;
+}
+
 /**
- * Where the person's day stands, in a title and a line. From their marks when the server gave them (right after a mark, or to
- * the person of the session); from what may come next otherwise, never from marks: whoever marked before in this browser may
- * not be who taps now. A start that would be a return (`returning`, the server's) is a day ended.
+ * Where the person's day stands, in a title and a line (boards 1 and 2). From their marks when the server gave them (right after a
+ * mark, or to the person of the session), with the schedule of today before the start; from what may come next otherwise, with no
+ * line and never from marks: whoever marked before in this browser may not be who taps now. A start that would be a return
+ * (`returning`, the server's) is a day ended.
  */
 export function dayStatus(
     next: readonly string[],
     marks: readonly DayMark[] | null,
-    returning = false,
+    day: { returning?: boolean; schedule?: TodaySchedule | null } = {},
 ): DayStatus {
-    const last = marks?.at(-1);
-
-    switch (last?.type) {
-        case 'start':
-            return {
-                kind: 'working',
-                title: 'Está trabajando',
-                text: `Entrada ${last.time}`,
-            };
-        case 'break_start':
-            return {
-                kind: 'break',
-                title: 'Está en su comida',
-                text: `Salió a comer ${last.time}`,
-            };
-        case 'break_end':
-            return {
-                kind: 'working',
-                title: 'Está trabajando',
-                text: `Regresó de comer ${last.time}`,
-            };
-        case 'end':
-            return {
-                kind: 'done',
-                title: 'Jornada terminada',
-                text: `Salida ${last.time}`,
-            };
-        default:
-            return fromNext(next, returning);
+    if (marks === null) {
+        return fromNext(next, day.returning ?? false);
     }
+
+    const last = marks.at(-1);
+
+    if (last === undefined) {
+        return { ...READY, text: scheduleLine(day.schedule) };
+    }
+
+    return fromMarks(marks, last);
+}
+
+/** Where a day with marks stands, from its last one; a day ended says from its first start to its end. */
+function fromMarks(marks: readonly DayMark[], last: DayMark): DayStatus {
+    const first = marks.find((mark) => mark.type === 'start') ?? last;
+    const byType: Record<string, DayStatus> = {
+        start: {
+            kind: 'working',
+            title: 'Está trabajando',
+            text: `Entró a las ${last.time}`,
+        },
+        break_start: {
+            kind: 'break',
+            title: 'En la comida',
+            text: `Desde las ${last.time}`,
+        },
+        break_end: {
+            kind: 'working',
+            title: 'Está trabajando',
+            text: `Regresó a las ${last.time}`,
+        },
+    };
+
+    return (
+        byType[last.type] ?? {
+            kind: 'done',
+            title: 'Jornada terminada',
+            text: `${first.time} a ${last.time}`,
+        }
+    );
 }
 
 function fromNext(next: readonly string[], returning: boolean): DayStatus {
     if (returning) {
-        return {
-            kind: 'done',
-            title: 'Jornada terminada',
-            text: 'Su salida quedó registrada.',
-        };
+        return { kind: 'done', title: 'Jornada terminada', text: null };
     }
 
     if (next[0] === 'break_end') {
-        return {
-            kind: 'break',
-            title: 'Está en su comida',
-            text: 'Marque su regreso cuando termine.',
-        };
+        return { kind: 'break', title: 'En la comida', text: null };
     }
 
     return next[0] === 'start'
-        ? {
-              kind: 'ready',
-              title: 'Listo para su entrada',
-              text: 'Marque cuando llegue a su centro de trabajo.',
-          }
-        : {
-              kind: 'working',
-              title: 'Está trabajando',
-              text: 'Marque su salida a comer o su salida cuando corresponda.',
-          };
+        ? { ...READY, text: null }
+        : { kind: 'working', title: 'Está trabajando', text: null };
 }
 
 const DONE: Record<string, string> = {

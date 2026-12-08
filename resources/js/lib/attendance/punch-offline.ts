@@ -37,23 +37,19 @@ const UNKNOWN: OfflineSteps = {
 
 /**
  * The steps without a connection (spec 4): what the phone knew less than 16 hours ago gives the step that helps now, as with a
- * connection but with no margin (the hours are not known here), and every other mark under «Otra marca»; older, or nothing
+ * connection but with no margin (the hours are not known here), alone and big (board 4), and every other mark under «Otra marca»; older, or nothing
  * known, the entry and the end with the meal's marks folded. Nothing is refused: every mark stays one tap away.
  */
 export function offlineSteps(last: LastStep | null, now: number): OfflineSteps {
-    // A datum from well after the phone's clock (a clock moved back) says nothing of now; a little after is the screen's
-    // clock, renewed each minute, behind a mark just saved.
-    if (
-        last === null ||
-        last.at - now > CLOCK_SLACK_MS ||
-        now - last.at >= STALE_MS
-    ) {
+    const fresh = freshStep(last, now);
+
+    if (fresh === null) {
         return UNKNOWN;
     }
 
     const { primary, others } = suggestedSteps({
-        next: last.next,
-        hadBreak: last.hadBreak,
+        next: fresh.next,
+        hadBreak: fresh.hadBreak,
         early: null,
         returning: false,
     });
@@ -62,18 +58,35 @@ export function offlineSteps(last: LastStep | null, now: number): OfflineSteps {
         return UNKNOWN;
     }
 
-    const shown = [primary, ...others];
+    const offered = [primary, ...others];
     const rest = nextSteps(
-        EVERY.filter((type) => !shown.some((step) => step.type === type)),
+        EVERY.filter((type) => !offered.some((step) => step.type === type)),
     );
 
     return {
-        shown,
+        shown: [primary],
         folded: {
             title: 'Otra marca',
-            steps: rest.primary === null ? [] : [rest.primary, ...rest.others],
+            steps: [
+                ...others,
+                ...(rest.primary === null
+                    ? []
+                    : [rest.primary, ...rest.others]),
+            ],
         },
     };
+}
+
+/**
+ * What the phone knew, when it still says something of now: less than 16 hours old. A datum from well after the phone's clock (a
+ * clock moved back) says nothing of now; a little after is the screen's clock, renewed each minute, behind a mark just saved.
+ */
+export function freshStep(last: LastStep | null, now: number): LastStep | null {
+    return last === null ||
+        last.at - now > CLOCK_SLACK_MS ||
+        now - last.at >= STALE_MS
+        ? null
+        : last;
 }
 
 /** What the phone keeps of an accepted mark's day, at `at`: a break since the last start counts. */

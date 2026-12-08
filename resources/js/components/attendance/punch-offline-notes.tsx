@@ -41,8 +41,8 @@ export default function PunchOfflineNotes({
             )}
             {enabled && (
                 <Button
-                    variant="outline"
-                    className="h-12 w-full text-base"
+                    variant="link"
+                    className="h-11 self-center text-base"
                     onClick={flow.openReadiness}
                 >
                     ¿Puedo marcar sin internet?

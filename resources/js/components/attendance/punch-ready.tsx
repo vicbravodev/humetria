@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import DayMarks from '@/components/attendance/day-marks';
 import LocationNote from '@/components/attendance/location-note';
-import WorkerFrame from '@/components/worker-frame';
-import PunchButton from '@/components/attendance/punch-button';
+import PunchDayCard from '@/components/attendance/punch-day-card';
 import PunchFeedback from '@/components/attendance/punch-feedback';
 import PunchGreeting from '@/components/attendance/punch-greeting';
-import PunchHint from '@/components/attendance/punch-hint';
+import PunchReturnForm from '@/components/attendance/punch-return-form';
 import PunchScanFirst from '@/components/attendance/punch-scan-first';
-import PunchWeekLink from '@/components/attendance/punch-week-link';
+import WorkerFrame from '@/components/worker-frame';
+import type { ReturnReasonForm } from '@/hooks/use-return-reason';
+import { useScanFirst } from '@/hooks/use-scan-first';
 import { clockNow } from '@/lib/attendance/correction';
 import type { MarkType } from '@/lib/attendance/next-step';
 import type {
@@ -17,9 +17,6 @@ import type {
     Signer,
 } from '@/lib/attendance/punch';
 import type { PunchFeedback as Feedback } from '@/lib/attendance/punch-state';
-import { nextAsksQr, TIME_RECORD } from '@/lib/attendance/punch-view';
-import type { ReturnReasonForm } from '@/hooks/use-return-reason';
-import { useScanFirst } from '@/hooks/use-scan-first';
 
 /** The portal's bar at the foot of Marcar, and what the page adds under the day (its tools, the notices). */
 export type PunchPortal = { bar: ReactNode; content: ReactNode };
@@ -33,44 +30,44 @@ function framing(
 }
 
 /**
- * Before marking, and between marks (board «Asistencia: marcar, acciones en 2×2»): the content first and the steps compact
- * at the foot. Who the screen speaks to and where their day stands, «Mi semana» where it is seen, why the position is asked
- * (not to a remote person: theirs is dropped), to open. With the portal's bar Marcar is the Inicio; without it,
- * «Atrás» goes back to the portal.
+ * Before marking, and between marks (boards 1, 2 and 4): who the screen speaks to, and one card with where their day stands, the
+ * hours worked (only to the person of the session) and the steps; then what waits in their tools and why the position is asked
+ * (not to a remote person: theirs is dropped). An agreement to sign takes the place of the steps until it is signed. The return's
+ * form is a screen of its own.
  */
 export default function PunchReady({
     company,
     person,
+    center,
     today: day,
     marks,
     feedback,
-    mode,
-    scannedAt,
-    qrTypes,
-    weekUrl,
-    enterUrl,
-    timezone,
+    page,
     now,
     readInApp,
     notes,
     portal,
     returning,
+    onReadAgreement,
     onMark,
     onCode,
     onForget,
 }: {
     company: string;
-    person: Signer | null;
+    person: Signer;
+    center: string | null;
     today: PunchToday | null;
     marks: DayMark[] | null;
     feedback: Feedback | null;
-    mode: PunchMode;
-    scannedAt: string | null;
-    /** The marks that ask for the code (the policy's); null when nobody is known. */
-    qrTypes: string[] | null;
-    weekUrl: string;
-    enterUrl: string;
-    timezone: string;
+    page: {
+        mode: PunchMode;
+        scannedAt: string | null;
+        /** The marks that ask for the code (the policy's); null when nobody is known. */
+        qrTypes: string[] | null;
+        weekUrl: string;
+        enterUrl: string;
+        timezone: string;
+    };
     /** The server's time now: the date and the greeting are the center's at that moment, never the phone's. */
     now: number;
     /** The code was read with the app's camera. */
@@ -80,58 +77,61 @@ export default function PunchReady({
     portal?: PunchPortal | undefined;
     /** The form of «Regresé a trabajar». */
     returning: ReturnReasonForm;
+    /** Opens the agreement to read and sign; null when there is none to sign. */
+    onReadAgreement: (() => void) | null;
     /** `scanned` is the code the camera just read for this mark. */
     onMark: (type: MarkType, scanned?: string) => void;
     /** The camera read the code of the screen of the person's center. */
     onCode: (code: string) => void;
     onForget: () => void;
 }) {
-    const today = clockNow(new Date(now), timezone);
+    const today = clockNow(new Date(now), page.timezone);
     const scan = useScanFirst({
-        qrTypes,
-        scannedAt,
+        qrTypes: page.qrTypes,
+        scannedAt: page.scannedAt,
         readInApp,
         onMark,
         onCode,
     });
 
+    if (returning.open) {
+        return (
+            <PunchReturnForm
+                company={company}
+                endedAt={
+                    marks?.findLast((mark) => mark.type === 'end')?.time ?? null
+                }
+                form={returning}
+                onSend={() => scan.start('start', true)}
+            />
+        );
+    }
+
     return (
-        <WorkerFrame
-            company={company}
-            area={TIME_RECORD}
-            {...framing(portal, enterUrl)}
-            actions={
-                <>
-                    <PunchButton
-                        person={person}
-                        today={day}
-                        weekUrl={weekUrl}
-                        returning={returning}
-                        onMark={scan.start}
-                    />
-                    <PunchHint
-                        mode={mode}
-                        scannedAt={scannedAt}
-                        readInApp={readInApp}
-                        qr={nextAsksQr(qrTypes, person?.next ?? null)}
-                    />
-                </>
-            }
-        >
+        <WorkerFrame company={company} {...framing(portal, page.enterUrl)}>
             <div className="flex w-full max-w-md flex-col gap-4">
                 <PunchGreeting
                     person={person}
-                    marks={marks}
-                    day={day}
+                    center={center}
                     today={today}
                     onForget={onForget}
                 />
-                <PunchFeedback feedback={feedback} />
+                {onReadAgreement === null && (
+                    <PunchFeedback feedback={feedback} />
+                )}
+                <PunchDayCard
+                    person={person}
+                    today={day}
+                    marks={marks}
+                    page={page}
+                    readInApp={readInApp}
+                    returning={returning}
+                    onReadAgreement={onReadAgreement}
+                    onMark={scan.start}
+                />
                 {notes}
-                <PunchWeekLink href={weekUrl} />
-                {marks !== null && <DayMarks marks={marks} />}
-                {mode !== 'remote' && <LocationNote />}
                 {portal?.content}
+                {page.mode !== 'remote' && <LocationNote />}
             </div>
             {scan.scanning !== null && scan.slug !== null && (
                 <PunchScanFirst
