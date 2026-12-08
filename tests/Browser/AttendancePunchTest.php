@@ -765,3 +765,28 @@ it('tells the person of the session Marcar cannot greet (a hire not yet placed) 
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]'), 1);
 });
+
+it('draws the icon of the day in the company\'s accent, as the canvas does, working and with the day done', function (array $marks): void {
+    $this->tenant->forceFill(['brand_color' => '#7c2d12'])->save();
+    foreach ($marks as [$type, $hours]) {
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subHours($hours)]);
+    }
+
+    phoneAtThePunchScreen()
+        ->assertScript(<<<'JS'
+            () => {
+                const tile = document.querySelector('[aria-label="Su jornada"] [data-slot="tone-tile"]');
+                const accent = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+                const probe = document.createElement('span');
+                probe.style.color = 'var(--primary)';
+                document.body.append(probe);
+                const primary = getComputedStyle(probe).color;
+                probe.remove();
+
+                return accent !== '' && getComputedStyle(tile).color === primary;
+            }
+            JS, true);
+})->with([
+    'working' => [[[MarkType::Start, 1]]],
+    'done' => [[[MarkType::Start, 3], [MarkType::End, 1]]],
+]);
