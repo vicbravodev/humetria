@@ -366,8 +366,8 @@ it('opens the shell with the count of the marks that wait and the way to Marcar'
 
 it('carries the reason of a return made without a connection in the note of the mark: nothing is refused (spec 5)', function (): void {
     $page = phoneWithTickets();
-    // Her day closed at the tablet: a start now is a return.
-    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::End, 'marked_at' => CarbonImmutable::now()->addSecond()]);
+    // Her day closed at the tablet right after her entry: a start now is a return.
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::End, 'marked_at' => AttendanceMark::query()->sole()->marked_at->addMillisecond()]);
     openPath($page, '/me/acme/punch')->waitForText('Regresé a trabajar');
     withoutNetwork($page);
     // The entry asks for the screen's code: the app's camera reads it, and the key signs at once.
