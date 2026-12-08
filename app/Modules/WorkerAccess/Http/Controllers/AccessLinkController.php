@@ -49,6 +49,9 @@ final readonly class AccessLinkController
             'firstUse' => $link?->kind === LinkKind::Issued,
             // The third of its steps: their documents when they are joining (their «Mi ingreso» leads their start), else their first entry.
             'firstStep' => $link?->kind === LinkKind::Issued && $this->joining($link->employee_id) ? 'onboarding' : 'attendance',
+            // The short code of the link RH issued, for whoever opens it here instead of in the app: WhatsApp cannot carry it (Meta
+            // takes a code to type only in an authentication template). The same credential as the address, shown only to its holder.
+            'appCode' => $link?->kind === LinkKind::Issued ? $link->code() : null,
             'homeUrl' => route('worker.home', $tenant),
         ]);
     }
