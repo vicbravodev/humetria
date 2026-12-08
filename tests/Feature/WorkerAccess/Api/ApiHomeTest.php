@@ -58,7 +58,7 @@ it('answers the company, the person, no day without attendance, and their tools,
 
     appHome()->assertOk()->assertExactJson([
         'now' => '2026-12-04T15:00:00Z',
-        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AD', 'logo' => null, 'logoDark' => null, 'colors' => null],
+        'company' => ['slug' => 'aceros', 'name' => 'Aceros del Norte', 'initials' => 'AN', 'logo' => null, 'logoDark' => null, 'colors' => null],
         'person' => ['firstName' => 'Mariana', 'fullName' => 'Mariana Ríos'],
         'day' => null,
         'sections' => [
