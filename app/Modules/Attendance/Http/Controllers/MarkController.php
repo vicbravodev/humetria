@@ -84,7 +84,7 @@ final readonly class MarkController
      * The page that reads the device's position and the camera (the QR of the center's screen): the panel's
      * Permissions-Policy denies both, and SecurityHeaders opens them to their own origin for every page under `/me/{slug}`.
      */
-    public function show(Request $request, string $tenant, PortalFrame $frame): SymfonyResponse
+    public function show(Request $request, string $tenant, PortalFrame $frame, AgreementStatus $agreements, CurrentAgreement $agreement): SymfonyResponse
     {
         $person = $this->remembered($request);
         $session = $this->session->current();
@@ -115,6 +115,10 @@ final readonly class MarkController
             // What the step of that person rests on (spec 4): a break since the start, more than 60 minutes left, a return. Its
             // marks and minutes only to the person of the session: a phone that only remembers the name greets, it shows no hours.
             'today' => $greeted === null ? null : PunchDay::progress($greeted->id, $timezone, $session?->employeeId === $greeted->id),
+            // The agreement the person of the session has not accepted, to read and sign before the steps (spec 4), when they have a
+            // key to sign it with: the one AgreementController would begin, so none while someone else marked here last. A phone
+            // that only remembers the name gets it with a refusal, which opens the session.
+            'agreement' => $this->agreementToSign($session, $person, $agreements, $agreement),
             // Marcar is the portal's Inicio: the bar, with the person's tools and what waits in them, for the person of the session
             // (even one it cannot greet, a hire not yet placed); a phone that greets someone else (who marked here, the name it
             // remembers) gets the bar's addresses alone.
@@ -262,6 +266,21 @@ final readonly class MarkController
             // How much the mark proves, for the person to read in words (never where it was taken).
             'evidence' => $context->method->evidence()->value,
         ]);
+    }
+
+    /** @return array{version: int, body: string}|null */
+    private function agreementToSign(?WorkerIdentity $session, ?RosterEntry $remembered, AgreementStatus $agreements, CurrentAgreement $agreement): ?array
+    {
+        $signer = $session?->employeeId;
+
+        if ($signer === null || ($remembered !== null && $remembered->id !== $signer)
+            || ($this->credentials->countsByEmployee([$signer])[$signer]->active ?? 0) === 0 || $agreements->accepted($signer)) {
+            return null;
+        }
+
+        $current = $agreement->get();
+
+        return ['version' => $current->version, 'body' => AgreementSignableSource::text($current->body)];
     }
 
     /**

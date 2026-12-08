@@ -1415,6 +1415,50 @@ describe('the agreement', function (): void {
     it('gives the agreement only with its own refusal', function (): void {
         anaPunches(PUNCH_OUTSIDE)->assertUnprocessable()->assertJsonMissingPath('agreement');
     });
+
+    it('gives the person of the session the agreement to sign before marking, the text the refusal gives, entered with the key or a link', function (EntryVia $via): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bob Ruiz']);
+        $device = punchDevice(new SoftAuthenticator, $bob, accepted: false);
+        $agreement = resolve(CurrentAgreement::class)->get();
+        enteredAs($bob->id, $via, $via === EntryVia::Key ? $device->id : null);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agreement', ['version' => $agreement->version, 'body' => $agreement->body."\n\nFirmo que leí este acuerdo y que lo acepto."]));
+
+        agreementAccepted($bob->id, $device->id);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null));
+    })->with([EntryVia::Key, EntryVia::IssuedLink, EntryVia::RequestedLink]);
+
+    it('gives no agreement with the page to a person with no key to sign it, nor to a phone that knows nobody', function (): void {
+        // Entered with RH's link, before creating a key.
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null));
+        enteredAs($bob->id, EntryVia::IssuedLink);
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null)->where('person.name', $bob->name));
+    });
+
+    it('gives no agreement with the page to a phone that only remembers the name: it comes with the refusal, with the session', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $bobPhone = new SoftAuthenticator;
+        punchDevice($bobPhone, $bob, accepted: false);
+        $known = punchWith($bobPhone, $bob->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE])
+            ->assertUnprocessable()->assertJsonPath('reason', 'agreement_not_accepted')->getCookie(KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null)->where('person.name', $bob->name));
+    });
+
+    it('gives no agreement of the session to a phone where someone else just marked: signing would begin theirs', function (): void {
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+        $device = punchDevice(new SoftAuthenticator, $bob, accepted: false);
+        anaPunches()->assertOk();
+        enteredAs($bob->id, EntryVia::Key, $device->id);
+
+        marcarPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agreement', null));
+    });
 });
 
 it('never writes the position, the code or the key to a log line', function (): void {
