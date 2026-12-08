@@ -343,7 +343,7 @@ describe('the day on the start', function (): void {
         AttendanceMarkFactory::new()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->beto->id, 'work_center_id' => $this->beto->work_center_id, 'type' => MarkType::End, 'marked_at' => now()->subHour()]);
         enteredAs($this->ana->id);
 
-        expect(homeDay())->toBe(['center' => WorkCenter::query()->findOrFail($this->ana->work_center_id)->name, 'marks' => [['type' => 'start', 'time' => '06:00', 'at' => $start->marked_at->getTimestampMs()]], 'next' => ['break_start', 'end']]);
+        expect(homeDay())->toBe(['center' => WorkCenter::query()->findOrFail($this->ana->work_center_id)->name, 'marks' => [['type' => 'start', 'time' => '06:00', 'at' => $start->marked_at->getTimestampMs(), 'evidence' => ['qr' => true, 'zone' => false, 'key' => false]]], 'next' => ['break_start', 'end']]);
     });
 
     it('gives the start the server clock, so the hours count with the server\'s time', function (): void {
