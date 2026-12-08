@@ -87,7 +87,7 @@ export default function PunchAgreement({
             <div className="flex w-full max-w-md flex-col gap-5">
                 {hello !== null && (
                     <div className="flex flex-col items-start gap-3">
-                        <p className="text-lead font-semibold">{hello}</p>
+                        <p className="text-card-title">{hello}</p>
                         <NotYou onForget={on.forget} />
                     </div>
                 )}
