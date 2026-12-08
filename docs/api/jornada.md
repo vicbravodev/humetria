@@ -227,7 +227,7 @@ la web):
 2. `POST /companies/{slug}/sign/challenge` `{ "kind", "reference", "stroke": { "w": 1000, "h": 400, "strokes": … } }`
    (sin `stroke` o `null`: «No puedo trazar») → 200 `{ "pending", "challenge", "challengeExpiresAt" }`.
 3. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge`.
-4. `POST /companies/{slug}/sign` `{ "pending", "signature" }` → 201 `{ "acta" }`. Firma mala o `pending` ajeno: 422
+4. `POST /companies/{slug}/sign` `{ "pending", "signature" }` → 201 `{ "acta", "folio" }` (`firmas.md` §1). Firma mala o `pending` ajeno: 422
    `signature_invalid`; el contrato cambió entre leer y firmar: 409 `document_changed` (leerlo de nuevo).
 
 Un documento que no se le pide a la persona, de otro tipo o ajeno: 404.
