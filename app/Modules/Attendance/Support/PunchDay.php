@@ -48,10 +48,11 @@ final class PunchDay
      * What Marcar suggests next (spec 4): whether the day had a break since its start, whether more than 60 minutes of the
      * schedule are left (null with no schedule or on a rest day), and whether a start now would be a return (ReturnToWork).
      * The minutes are WorkedDay's, with the stretch still open closed at now: what RH would read if the person marked their end
-     * now. With `$detail` (only for the person of the session) also the marks, the minutes worked and those scheduled.
+     * now. With `$detail` (only for the person of the session) also the marks, the minutes worked and those scheduled, and the
+     * schedule of today («Su jornada: 8 h desde las 9:00»).
      *
      * @param  string  $timezone  the zone of the person's center
-     * @return array{hadBreak: bool, early: bool|null, returning: bool, marks?: list<array{type: string, time: string, date: string, clock: string|null}>, workedMinutes?: int, scheduledMinutes?: int|null}
+     * @return array{hadBreak: bool, early: bool|null, returning: bool, marks?: list<array{type: string, time: string, date: string, clock: string|null}>, workedMinutes?: int, scheduledMinutes?: int|null, schedule?: array{minutes: int, startsAt: string|null}|null}
      */
     public static function progress(string $employeeId, string $timezone, bool $detail): array
     {
@@ -65,8 +66,24 @@ final class PunchDay
             'hadBreak' => array_reduce($day, fn (bool $had, AttendanceMark $mark): bool => $mark->type !== MarkType::Start && ($had || $mark->type === MarkType::BreakStart), false),
             'early' => $scheduled === null ? null : $scheduled - $worked > 60,
             'returning' => $next === [MarkType::Start] && ReturnToWork::applies($employeeId, CarbonImmutable::now(), $timezone),
-            ...($detail ? ['marks' => self::shown($marks, $timezone), 'workedMinutes' => $worked, 'scheduledMinutes' => $scheduled] : []),
+            ...($detail ? ['marks' => self::shown($marks, $timezone), 'workedMinutes' => $worked, 'scheduledMinutes' => $scheduled, 'schedule' => self::today($employeeId, $timezone)] : []),
         ];
+    }
+
+    /**
+     * The schedule of the person today, in the zone of their center: its minutes and, when RH set it, the time it starts. Null with
+     * no schedule or on a rest day.
+     *
+     * @return array{minutes: int, startsAt: string|null}|null
+     */
+    private static function today(string $employeeId, string $timezone): ?array
+    {
+        $today = CarbonImmutable::now($timezone);
+        $schedule = ScheduleTimeline::of([$employeeId])->on($employeeId, $today);
+        $minutes = $schedule?->minutes_by_weekday[$today->isoWeekday()] ?? 0;
+        $starts = $schedule?->starts_by_weekday[$today->isoWeekday()] ?? null;
+
+        return $minutes === 0 ? null : ['minutes' => $minutes, 'startsAt' => $starts === null ? null : sprintf('%02d:%02d', intdiv($starts, 60), $starts % 60)];
     }
 
     /**
