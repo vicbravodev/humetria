@@ -234,7 +234,9 @@ export function usePunch({
         mark,
         ...agreementMoves(state, setState),
         forget: () => forgetHere(forgetUrl, () => setState(NOBODY)),
-        retry: () => retryMark({ state, setState }, tapped, mark),
+        /** `extraFor` gives what the mark tried again carries besides its type (the reason of a return). */
+        retry: (extraFor?: (type: MarkType) => MarkExtra) =>
+            retryMark({ state, setState, extraFor }, tapped, mark),
         dismiss: () => setState({ ...state, feedback: null }),
     };
 }
