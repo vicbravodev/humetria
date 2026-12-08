@@ -92,7 +92,7 @@ final class PortalVacationsPages
      */
     public static function one(LeaveRequest $request): array
     {
-        return self::row($request, $request->leave_type_id === null ? null : (LeaveType::query()->whereKey($request->leave_type_id)->value('name') ?? 'Permiso'));
+        return self::row($request, $request->leave_type_id === null ? null : (LeaveType::query()->whereKey($request->leave_type_id)->first(['id', 'name'])->name ?? 'Permiso'));
     }
 
     /**

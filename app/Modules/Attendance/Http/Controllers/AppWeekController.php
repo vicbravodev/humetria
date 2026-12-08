@@ -80,9 +80,9 @@ final readonly class AppWeekController
 
         $week = is_string($begunFor) ? $this->weekOf(self::date($begunFor))[1] : $week;
 
-        // A text that changed before the acta was reached is a week that changed, unless it was confirmed meanwhile.
+        // A week the acta no longer matches is one that changed, unless it was confirmed meanwhile (`refused` gives it back).
         return $result->status === 'signed' ? self::json(['week' => PersonWeek::forApp($person->id, $person->name, $week)], 201)
-            : $this->refused($source->refusal() ?? ($result->status === 'changed' ? 'week_changed' : 'already_confirmed'), $person, $week, 201);
+            : $this->refused($source->refusal() ?? 'week_changed', $person, $week, 201);
     }
 
     /** A confirmation given before gives the week back with `$answered`; any other reason refuses the answer. */
