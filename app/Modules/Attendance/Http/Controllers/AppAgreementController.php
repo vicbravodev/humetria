@@ -9,6 +9,7 @@ use App\Modules\Attendance\Support\AgreementSignableSource;
 use App\Modules\Attendance\Support\AgreementStatus;
 use App\Modules\Attendance\Support\CurrentAgreement;
 use App\Modules\Signatures\Contracts\DocumentSignatures;
+use App\Modules\Signatures\Contracts\SignatureRecords;
 use App\Modules\Signatures\Data\SignableDocument;
 use App\Modules\Signatures\Data\Signer;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
@@ -25,7 +26,7 @@ use LogicException;
  */
 final readonly class AppAgreementController
 {
-    public function __construct(private WorkerApp $app, private AgreementStatus $status, private CurrentAgreement $agreement) {}
+    public function __construct(private WorkerApp $app, private AgreementStatus $status, private CurrentAgreement $agreement, private SignatureRecords $records) {}
 
     public function challenge(AppAgreementRequest $request, AgreementSignableSource $source, DocumentSignatures $signatures): JsonResponse
     {
@@ -62,7 +63,24 @@ final readonly class AppAgreementController
             return self::json(['code' => 'signature_invalid'], 422);
         }
 
-        return $result->status === 'signed' || $this->status->accepted($employeeId) ? self::json(['accepted' => true], 201) : $this->outdated();
+        if ($result->status === 'signed' && $result->signatureId !== null) {
+            return self::json(['accepted' => true, 'acta' => $this->acta($result->signatureId)], 201);
+        }
+
+        // Another signature accepted it first: no acta of its own.
+        return $this->status->accepted($employeeId) ? self::json(['accepted' => true, 'acta' => null], 201) : $this->outdated();
+    }
+
+    /**
+     * The acta just signed, with the folio printed on it (contract docs/api/firmas.md §1).
+     *
+     * @return array{id: string, folio: string}
+     */
+    private function acta(string $signatureId): array
+    {
+        $summary = $this->records->summaries([$signatureId])[$signatureId] ?? throw new LogicException("Acta [{$signatureId}] was just signed.");
+
+        return ['id' => $summary->id, 'folio' => $summary->folio];
     }
 
     private function employeeId(): string
