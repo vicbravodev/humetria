@@ -411,3 +411,10 @@ it('leaves the days some room to spare beside the sidebar', function (): void {
         ->assertSee('Vacaciones')
         ->assertScript('() => { const days = [...document.querySelectorAll(\'[data-slot="report-day"]\')]; return days.length > 0 && days.every((day) => { const frame = day.clientWidth; day.style.width = "min-content"; const room = frame - day.scrollWidth; day.style.width = ""; return room >= 20; }); }', true);
 });
+
+it('explains «Regresó a trabajar» in how to read the report: it informs, and never says why (criterio 5.2)', function (): void {
+    [$url, $plant] = reportPanel();
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}")
+        ->assertSee('«Regresó a trabajar» es un día con otra entrada después de una jornada cerrada con su salida: informa, no es un aviso, y el reporte nunca dice el motivo.');
+});
