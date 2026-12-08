@@ -223,7 +223,7 @@ la web):
 
 1. `GET /companies/{slug}/sign?kind=onboarding.contract&reference={id}` (con prueba reciente) → 200
    `{ "document": { "title", "text", "fileSha256": null, "withStroke": true }, "signed": null }`; ya firmado,
-   `{ "document": null, "signed": { "acta", "signedAt" } }`.
+   `{ "document": null, "signed": { "acta", "signedAt", "folio" } }`.
 2. `POST /companies/{slug}/sign/challenge` `{ "kind", "reference", "stroke": { "w": 1000, "h": 400, "strokes": … } }`
    (sin `stroke` o `null`: «No puedo trazar») → 200 `{ "pending", "challenge", "challengeExpiresAt" }`.
 3. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge`.

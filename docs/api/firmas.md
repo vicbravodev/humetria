@@ -9,7 +9,8 @@ puede apagar qué. Diseño: lienzo de la app, tableros «Firmar el acuerdo» (Ac
 
 - El acuerdo (`marcar.md` §3): `POST /companies/{slug}/agreement` → 201 `{ "accepted": true, "acta": { "id", "folio" } }`.
   `acta` es `null` cuando no quedó acta nueva porque ya lo había aceptado (otra pantalla firmó antes).
-- Un documento (`jornada.md` §5.3): `POST /companies/{slug}/sign` → 201 `{ "acta", "folio" }`.
+- Un documento (`jornada.md` §5.3): `POST /companies/{slug}/sign` → 201 `{ "acta", "folio" }`; ya firmado, `GET
+  /companies/{slug}/sign` trae `signed: { "acta", "signedAt", "folio" }`.
 
 El folio es el del acta impresa (`ACT-{año}-{8 caracteres}`), el mismo que ve RH.
 
