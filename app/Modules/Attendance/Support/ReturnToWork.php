@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use Carbon\CarbonImmutable;
 
@@ -41,6 +42,38 @@ final class ReturnToWork
 
         return $closedEnd !== null && $closedStart !== null
             && self::is($at, $closedStart, $closedEnd, ScheduleTimeline::of([$employeeId])->on($employeeId, $at->setTimezone($timezone)), $timezone);
+    }
+
+    /**
+     * Which of one person's marks in effect, in order of time, are a start that returns to work: the mark right before it is
+     * an end, and the day that end closed began at the last start before it. Each start is read with the schedule of its local
+     * date, in the zone it was taken, made at the center's tablet or without a connection too (none of them asks why). No query.
+     *
+     * @param  list<AttendanceMark>  $marks
+     * @return array<string, true> by mark id
+     */
+    public static function among(array $marks, ?ScheduleTimeline $schedules): array
+    {
+        $returns = [];
+        [$previous, $lastStart] = [null, null];
+
+        foreach ($marks as $mark) {
+            $at = $mark->marked_at;
+
+            if ($mark->type === MarkType::Start && $at !== null) {
+                $closedEnd = $previous?->type === MarkType::End ? $previous->marked_at : null;
+
+                if ($closedEnd !== null && $lastStart !== null && self::is($at, $lastStart, $closedEnd, $schedules?->on($mark->employee_id, $at->setTimezone($mark->timezone)), $mark->timezone)) {
+                    $returns[$mark->id] = true;
+                }
+
+                $lastStart = $at;
+            }
+
+            $previous = $mark;
+        }
+
+        return $returns;
     }
 
     /** The date whose shift starts nearest the instant, within the window; null when none does. */
