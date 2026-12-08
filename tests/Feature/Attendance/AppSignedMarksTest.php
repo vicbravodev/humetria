@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Attendance\Enums\CorrectionStatus;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
@@ -9,9 +10,11 @@ use App\Modules\Attendance\Http\Controllers\AppSignedController;
 use App\Modules\Attendance\Http\Requests\AppPageRequest;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\CorrectionRequest;
+use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Models\MarkReview;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
 use Carbon\CarbonImmutable;
@@ -71,7 +74,9 @@ it('lists no mark the person did not sign, nor anybody else\'s', function (): vo
     anasMark('2026-12-08 15:01:00');
     $original = anasMark('2026-12-07 15:01:00');
     AttendanceMark::factory()->correcting($original)->create(['method' => MarkMethod::Correction, 'credential_id' => null, 'marked_at' => now()->subDay()]);
-    anasMark('2026-12-06 15:00:00', ['method' => MarkMethod::KioskBadge, 'credential_id' => null, 'badge_id' => '0f6e6c2a-6d0b-4a8c-9a49-3d2d6f0d2c11']);
+    $badge = WorkerBadge::factory()->withPin()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $kiosk = KioskDevice::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    anasMark('2026-12-06 15:00:00', ['method' => MarkMethod::KioskBadge, 'credential_id' => null, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id]);
     AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'credential_id' => 'otra']);
 
     expect(signedApi('marks/signed')->assertOk()->json('marks'))->toHaveCount(2);
@@ -98,7 +103,7 @@ it('gives 30 marks a page and reads a page in two queries', function (int $count
 
 it('lists the corrections the person asked for, newest first, with where each stands', function (): void {
     $first = CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::End,
-        'day' => '2026-11-30', 'status' => CorrectionStatus::Approved, 'created_at' => CarbonImmutable::parse('2026-12-01 16:00:00', 'UTC')]);
+        'day' => '2026-11-30', 'status' => CorrectionStatus::Rejected, 'resolved_by' => User::factory()->create()->id, 'resolved_at' => now(), 'note' => 'Ya estaba bien.', 'created_at' => CarbonImmutable::parse('2026-12-01 16:00:00', 'UTC')]);
     $later = CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id,
         'day' => '2026-12-07', 'created_at' => CarbonImmutable::parse('2026-12-07 20:00:00', 'UTC')]);
     CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id]);
@@ -106,7 +111,7 @@ it('lists the corrections the person asked for, newest first, with where each st
     expect(signedApi('corrections')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->json())->toBe([
         'corrections' => [
             ['id' => $later->id, 'type' => 'start', 'day' => '2026-12-07', 'status' => 'pending', 'requestedAt' => '2026-12-07T20:00:00Z'],
-            ['id' => $first->id, 'type' => 'end', 'day' => '2026-11-30', 'status' => 'approved', 'requestedAt' => '2026-12-01T16:00:00Z'],
+            ['id' => $first->id, 'type' => 'end', 'day' => '2026-11-30', 'status' => 'rejected', 'requestedAt' => '2026-12-01T16:00:00Z'],
         ],
         'nextPage' => null,
     ]);
