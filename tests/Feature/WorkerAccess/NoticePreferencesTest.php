@@ -9,11 +9,12 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Actions\SaveNoticeMutes;
 use App\Modules\WorkerAccess\Contracts\NoticeMutes;
 use App\Modules\WorkerAccess\Http\Controllers\NoticePreferencesController;
+use App\Modules\WorkerAccess\Support\NoticePreferences;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(NoticePreferencesController::class);
+mutates(NoticePreferencesController::class, NoticePreferences::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['trade_name' => 'Aceros del Norte']);
