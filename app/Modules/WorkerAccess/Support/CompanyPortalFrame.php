@@ -31,7 +31,7 @@ final readonly class CompanyPortalFrame implements PortalFrame
 
     public function for(WorkerIdentity $person): PortalFrameData
     {
-        $sections = $this->sections->for($person);
+        $sections = $this->sections->forWeb($person);
 
         return new PortalFrameData(
             $this->links(),
