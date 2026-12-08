@@ -2,7 +2,6 @@ import type { PunchPortal } from '@/components/attendance/punch-ready';
 import PersonHeading from '@/components/humetria/person-heading';
 import Notice from '@/components/humetria/notice';
 import WorkerFrame from '@/components/worker-frame';
-import { TIME_RECORD } from '@/lib/attendance/punch-view';
 
 /**
  * Marcar for the person of the session it cannot greet (a hire RH has not finished placing): they are identified already, so
@@ -18,7 +17,6 @@ export default function PunchCannotMark({
     return (
         <WorkerFrame
             company={company}
-            area={TIME_RECORD}
             {...(portal === undefined ? {} : { bar: portal.bar })}
         >
             <div className="flex w-full max-w-md flex-col gap-4">

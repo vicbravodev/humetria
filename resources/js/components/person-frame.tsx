@@ -30,8 +30,8 @@ export default function PersonFrame({
     children,
 }: {
     company: string;
-    /** What these pages are, beside the company: its icon and its name. */
-    area: { icon: LucideIcon; label: string };
+    /** What these pages are, beside the company: its icon and its name; none on the person's pages (the company alone). */
+    area?: { icon: LucideIcon; label: string } | undefined;
     /** The buttons of the screen, stuck to the bottom: the main one first. */
     actions?: ReactNode;
     /** The content is a state (icon, title, text): centered in the free space. */
@@ -67,7 +67,7 @@ export default function PersonFrame({
                 <p className="min-w-0 truncate text-base font-semibold">
                     <CompanyMark name={company} className="h-10" />
                 </p>
-                {back === undefined && (
+                {back === undefined && area !== undefined && (
                     <p className="flex shrink-0 items-center gap-1.5 text-base font-medium text-primary">
                         <area.icon aria-hidden="true" className="size-4" />
                         {area.label}

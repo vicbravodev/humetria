@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import WorkerFrame from '@/components/worker-frame';
 import { useAgreementSignature } from '@/hooks/use-agreement-signature';
 import type { Agreement } from '@/lib/attendance/punch-agreement';
-import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import type { StrokeInput } from '@/lib/signature-stroke';
 import { accept, options } from '@/routes/attendance/device/agreement';
 
@@ -26,6 +25,7 @@ export default function PunchAgreement({
     slug,
     agreement,
     hello,
+    name,
     portal,
     on,
 }: {
@@ -34,6 +34,8 @@ export default function PunchAgreement({
     agreement: Agreement;
     /** «Buenos días, Ana»: who signs, when the screen knows. */
     hello: string | null;
+    /** Who signs, for «No soy Ana»; null when the screen knows nobody. */
+    name: string | null;
     /** The portal, for the person of the session: its bar takes them to their other tools. */
     portal?: PunchPortal | undefined;
     on: {
@@ -59,7 +61,6 @@ export default function PunchAgreement({
     return (
         <WorkerFrame
             company={company}
-            area={TIME_RECORD}
             bar={portal?.bar}
             actions={
                 <>
@@ -85,10 +86,10 @@ export default function PunchAgreement({
             }
         >
             <div className="flex w-full max-w-md flex-col gap-5">
-                {hello !== null && (
-                    <div className="flex flex-col items-start gap-3">
+                {hello !== null && name !== null && (
+                    <div className="flex flex-col items-start gap-1">
                         <p className="text-card-title">{hello}</p>
-                        <NotYou onForget={on.forget} />
+                        <NotYou name={name} onForget={on.forget} />
                     </div>
                 )}
                 <div className="flex flex-col gap-2">

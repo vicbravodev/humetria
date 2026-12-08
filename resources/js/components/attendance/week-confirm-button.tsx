@@ -3,7 +3,7 @@ import { confirmBlockText } from '@/lib/attendance/week-text';
 import type { ConfirmBlock } from '@/lib/attendance/week-text';
 
 /**
- * «Confirmar mi semana». While days without cover block it the button is turned off and the line under it, which the button
+ * «Confirmar mi semana», alone in the short foot (board 5). While days without cover block it the button is turned off and the line under it, which the button
  * points to, says which days are missing; the server sends no address to confirm then.
  */
 export default function WeekConfirmButton({
@@ -27,11 +27,6 @@ export default function WeekConfirmButton({
             >
                 Confirmar mi semana
             </Button>
-            {block === null && (
-                <p className="text-center text-base text-pretty text-muted-foreground">
-                    Al confirmar, RH ve que usted revisó sus marcas.
-                </p>
-            )}
             {block !== null && (
                 <p
                     id="week-confirm-block"

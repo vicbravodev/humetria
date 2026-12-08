@@ -135,13 +135,6 @@ const PROBLEMS: Record<string, Problem> = {
             DISMISS,
         ],
     },
-    cancelled: {
-        kind: 'verify',
-        tone: 'warning',
-        title: 'No se confirmó que es usted',
-        text: 'No se registró ninguna marca. Su teléfono no recibió su huella, su rostro o su PIN. Inténtelo de nuevo.',
-        actions: [RETRY],
-    },
     throttled: {
         kind: 'wait',
         tone: 'warning',
@@ -186,7 +179,11 @@ export function punchProblem(
     location: LocationError | null = null,
     center: string | null = null,
 ): Problem | null {
-    if (isSequence(reason) || reason === 'return_reason_required') {
+    if (
+        isSequence(reason) ||
+        reason === 'return_reason_required' ||
+        reason === 'cancelled'
+    ) {
         return null;
     }
 

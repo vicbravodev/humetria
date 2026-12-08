@@ -628,8 +628,9 @@ it('reaches the team from the start of the person\'s pages, and comes back', fun
         ->assertPathIs($start.'/team')
         ->assertSee('Su jefe directo')
         ->click('Atrás')
-        ->assertScript(pathBecomes($start), true)
-        ->assertPathIs($start)
+        // The start of a person with attendance is Marcar (spec 2).
+        ->assertScript(pathBecomes($start.'/punch'), true)
+        ->assertPathIs($start.'/punch')
         ->assertNoJavaScriptErrors();
 });
 

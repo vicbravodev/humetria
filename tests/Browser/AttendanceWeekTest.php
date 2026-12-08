@@ -72,8 +72,8 @@ function anaSeesHerWeek(bool $dark = false): AwaitableWebpage
     linkThePhone($page, test()->ana->id);
 
     return openPath($page, '/me/acme/punch')
-        ->waitForText('Vea sus marcas y sus horas')
-        ->click('Vea sus marcas y sus horas')
+        ->waitForText('Mi semana')
+        ->click('nav[aria-label="Secciones del portal"] a:has-text("Mi semana")')
         ->waitForText('Ver mi semana')
         ->press('Ver mi semana')
         // Only the week read shows its total.
@@ -117,7 +117,7 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
         ->assertSee('09:00 a 19:00')
         ->assertSee('h extra')
         ->assertSee('Un día pasó de 12 horas de trabajo.')
-        ->assertSee('Al confirmar, RH ve que usted revisó sus marcas.')
+        ->assertSee('Su respuesta queda en un acta con su semana tal como la lee.')
         ->assertPresent('[aria-label="Semana anterior"]')
         ->assertDontSee('Evidencia')
         ->assertDontSee('Salida a comer')
@@ -131,11 +131,10 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
     accessible($page->press('Confirmar mi semana')
         ->waitForText('La confirmó el')
         ->assertSee('Confirmada')
-        ->assertSee('RH ya puede ver su confirmación. Si algo cambia, pida una corrección y, si activó los avisos, le avisamos cuando respondan.')
         ->assertDontSee('Al confirmar, RH ve')
-        // Confirmed, the week has no foot.
+        // Confirmed, the week keeps only «No estoy de acuerdo» at its foot.
         ->assertDontSee('Confirmar mi semana')
-        ->assertDontSee('No estoy de acuerdo')
+        ->assertSee('No estoy de acuerdo')
         ->assertNoJavaScriptErrors(), 1);
 
     expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Confirmed);
@@ -495,9 +494,9 @@ it('shows nothing of Ana\'s week on «Atrás» once she said «No soy» or left:
         ->waitForText('Ana López');
 
     // To Marcar within the app (Inertia, the bar's Inicio), so «Atrás» of the browser comes back to the week from the history of the page, not from the server.
-    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/punch"]')->waitForText('¿No es usted?');
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/punch"]')->waitForText('No soy Ana');
     $how === 'not me'
-        ? $page->press('¿No es usted?')->waitForText('Marcar su jornada')
+        ? $page->press('No soy Ana')->waitForText('Marcar su jornada')
         : $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/account"]')->waitForText('Su cuenta')->press('Salir')->waitForText('Entre a su portal');
 
     // «Atrás» until the address of that week.

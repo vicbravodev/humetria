@@ -1,4 +1,3 @@
-import PunchAgreement from '@/components/attendance/punch-agreement';
 import PunchDone from '@/components/attendance/punch-done';
 import PunchProblemView from '@/components/attendance/punch-problem-view';
 import PunchProgress from '@/components/attendance/punch-progress';
@@ -9,12 +8,11 @@ import type { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
 import type { PunchMode, PunchToday } from '@/lib/attendance/punch';
 import { feedbackProblem } from '@/lib/attendance/punch-problem';
 import { feedbackAgreement } from '@/lib/attendance/punch-state';
-import { hello } from '@/lib/attendance/punch-view';
 
 /**
  * The screen of Marcar that fits the moment: each test as it passes while a mark is checked, the mark taken, what went
- * wrong and what to do, the agreement to sign before marking, or the screen before marking (where a step that does not
- * proceed is said).
+ * wrong and what to do, the agreement to sign before marking (opened from its card on the screen before marking), or the screen
+ * before marking (where a step that does not proceed is said, and a verification not confirmed).
  */
 export default function PunchScreen({
     company,
@@ -31,6 +29,7 @@ export default function PunchScreen({
         scannedAt: string | null;
         qrTypes: string[] | null;
         today: PunchToday | null;
+        center: string | null;
         identify: { optionsUrl: string; enterUrl: string } | null;
         weekUrl: string;
         enterUrl: string;
@@ -44,8 +43,11 @@ export default function PunchScreen({
     portal?: PunchPortal | undefined;
 }) {
     const { feedback, phase, marks } = punch;
-    const problem = feedbackProblem(feedback, punch.location);
-    const agreement = feedbackAgreement(feedback);
+    // An agreement to sign is no problem: the screen before marking shows it as a card (board 4).
+    const problem =
+        feedbackAgreement(feedback) === null
+            ? feedbackProblem(feedback, punch.location)
+            : null;
 
     if (phase !== null) {
         return <PunchProgress company={company} phase={phase} />;
@@ -72,25 +74,6 @@ export default function PunchScreen({
                 marks={marks}
                 weekUrl={page.weekUrl}
                 onDone={punch.dismiss}
-            />
-        );
-    }
-
-    if (agreement !== null) {
-        return (
-            <PunchAgreement
-                company={company}
-                slug={page.slug}
-                agreement={agreement}
-                hello={hello(punch.person, now, page.timezone)}
-                portal={portal}
-                on={{
-                    forget: punch.forget,
-                    signed: punch.agreementSigned,
-                    outdated: punch.agreementOutdated,
-                    forgotten: punch.agreementForgotten,
-                    later: punch.dismiss,
-                }}
             />
         );
     }

@@ -207,7 +207,7 @@ it('opens the start, Marcar, on the moment of the person\'s day, with what they 
 })->with([
     'not marked' => [[], 'Listo para su entrada', 'Marcar entrada'],
     'working' => [[MarkType::Start], 'Está trabajando', 'Salir a comer'],
-    'on a break' => [[MarkType::Start, MarkType::BreakStart], 'Está en su comida', 'Regresar de comer'],
+    'on a break' => [[MarkType::Start, MarkType::BreakStart], 'En la comida', 'Regresar de comer'],
     'back' => [[MarkType::Start, MarkType::BreakStart, MarkType::BreakEnd], 'Está trabajando', 'Marcar salida'],
     'done' => [[MarkType::Start, MarkType::End], 'Jornada terminada', 'Ver mi semana'],
 ])->with([

@@ -84,15 +84,16 @@ describe('offlineSteps, what the phone last knew (spec 4)', () => {
         expect(offlineSteps(null, at)).toEqual(unknown);
     });
 
-    it('gives the step that helps now from what it knew less than 16 hours ago, and every other mark under «Otra marca»', () => {
+    it('gives the one step that helps now from what it knew less than 16 hours ago, and every other mark under «Otra marca» (board 4)', () => {
         const steps = offlineSteps(
             { next: ['break_start', 'end'], hadBreak: false, at },
             at + 16 * HOUR - 1,
         );
 
-        expect(labels(steps.shown)).toEqual(['Salir a comer', 'Marcar salida']);
+        expect(labels(steps.shown)).toEqual(['Salir a comer']);
         expect(steps.folded.title).toBe('Otra marca');
         expect(labels(steps.folded.steps)).toEqual([
+            'Marcar salida',
             'Marcar entrada',
             'Regresar de comer',
         ]);
@@ -108,22 +109,18 @@ describe('offlineSteps, what the phone last knew (spec 4)', () => {
     });
 
     it('offers the end of the meal from a break, and the end first once back from it', () => {
-        expect(
-            labels(
-                offlineSteps(
-                    { next: ['break_end', 'end'], hadBreak: true, at },
-                    at,
-                ).shown,
-            ),
-        ).toEqual(['Regresar de comer', 'Terminar mi jornada']);
-        expect(
-            labels(
-                offlineSteps(
-                    { next: ['break_start', 'end'], hadBreak: true, at },
-                    at,
-                ).shown,
-            ),
-        ).toEqual(['Marcar salida', 'Otra pausa']);
+        const meal = offlineSteps(
+            { next: ['break_end', 'end'], hadBreak: true, at },
+            at,
+        );
+        const back = offlineSteps(
+            { next: ['break_start', 'end'], hadBreak: true, at },
+            at,
+        );
+
+        expect(labels(meal.shown)).toEqual(['Regresar de comer']);
+        expect(labels(back.shown)).toEqual(['Marcar salida']);
+        expect(labels(back.folded.steps)[0]).toBe('Otra pausa');
     });
 
     it('offers the entry after a day ended, with no form of a return: nothing is refused without a connection', () => {
@@ -148,7 +145,7 @@ describe('offlineSteps, what the phone last knew (spec 4)', () => {
                     at - 5 * 60_000,
                 ).shown,
             ),
-        ).toEqual(['Regresar de comer', 'Terminar mi jornada']);
+        ).toEqual(['Regresar de comer']);
     });
 
     it('takes what it knew more than 5 minutes after the clock of the phone for unknown: a clock moved back keeps nothing fresh', () => {

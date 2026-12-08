@@ -7,7 +7,7 @@ import { confirmBlock, weekActions } from '@/lib/attendance/week-text';
 /**
  * The buttons at the foot of «Mi semana»: first the one that opens the week with the person's fingerprint, face or PIN; then
  * «Confirmar mi semana» and «No estoy de acuerdo», of the same size. Each asks the device again; nothing is answered for
- * the person. With days without cover, or marks of the person that still wait in the phone, «Confirmar mi semana» is turned
+ * the person; the foot is short (board 5): what the answer leaves is said with the week. With days without cover, or marks of the person that still wait in the phone, «Confirmar mi semana» is turned
  * off and the line under it says why; «No estoy de acuerdo» stays.
  */
 export default function WeekActions({
@@ -32,11 +32,6 @@ export default function WeekActions({
 
     return (
         <>
-            {(actions.includes('confirm') || actions.includes('dispute')) && (
-                <p className="text-muted-foreground">
-                    Su respuesta queda en un acta con su semana tal como la lee.
-                </p>
-            )}
             {actions.includes('read') && (
                 <Button
                     className="h-14 w-full text-lead font-semibold"

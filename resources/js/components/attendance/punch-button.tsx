@@ -1,20 +1,20 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import PunchConfirmSheet from '@/components/attendance/punch-confirm-sheet';
-import PunchReturnForm from '@/components/attendance/punch-return-form';
 import { Button } from '@/components/ui/button';
 import type { ReturnReasonForm } from '@/hooks/use-return-reason';
 import { suggestedSteps } from '@/lib/attendance/next-step';
 import type { MarkType, Step } from '@/lib/attendance/next-step';
 import { stepDay } from '@/lib/attendance/punch';
 import type { PunchToday, Signer } from '@/lib/attendance/punch';
-import { cn } from '@/lib/utils';
+
+const SMALL = 'h-11 w-full text-base';
 
 /**
- * The steps at the foot of Marcar, compact so the content is seen (hallazgo 16), for the person known (nobody known
- * identifies first): the big button of the step that helps now and the others smaller, two per row (spec 4); a step taken early
- * asks first in a sheet, and the day ended offers «Ver mi semana». «Regresé a trabajar» asks why first, in its form, which also
- * opens when the server says a start is a return. No button names a way to verify nor carries its icon; the page never advances on its own.
+ * The steps inside the card of the day (boards 1 and 2): the big button of the step that helps now and the others as links under
+ * it (spec 4); a step taken early asks first in a sheet. The day ended offers «Regresé a trabajar» and «Ver mi semana» under it;
+ * «Regresé a trabajar» asks why first, in its form. No button names a way to verify nor carries its icon; the page never
+ * advances on its own.
  */
 export default function PunchButton({
     person,
@@ -23,25 +23,13 @@ export default function PunchButton({
     returning,
     onMark,
 }: {
-    person: Signer | null;
+    person: Signer;
     today: PunchToday | null;
     weekUrl: string;
     returning: ReturnReasonForm;
-    /** `afresh`: a return, whose code is read again if it was read in the app. */
-    onMark: (type: MarkType, afresh?: boolean) => void;
+    onMark: (type: MarkType) => void;
 }) {
     const [asking, setAsking] = useState<Step | null>(null);
-    const reason = (
-        <PunchReturnForm
-            form={returning}
-            onSend={() => onMark('start', true)}
-        />
-    );
-
-    if (person === null) {
-        return reason;
-    }
-
     const day = stepDay(person.next, today);
     const { primary, others, confirm } = suggestedSteps(day);
     const tap = (step: Step) => {
@@ -55,52 +43,53 @@ export default function PunchButton({
     };
 
     return (
-        <>
+        <div className="flex flex-col gap-2">
             {primary === null ? (
-                <Button
-                    asChild
-                    variant="outline"
-                    className="h-12 w-full text-base"
-                >
-                    <Link href={weekUrl}>Ver mi semana</Link>
-                </Button>
-            ) : (
-                <Button
-                    className="h-14 w-full text-lead font-semibold"
-                    onClick={() => tap(primary)}
-                >
-                    {primary.label}
-                </Button>
-            )}
-            {others.length > 0 && (
-                <div
-                    className={cn(
-                        'grid gap-2.5',
-                        others.length > 1 && 'grid-cols-2',
-                    )}
-                >
+                <>
                     {others.map((step) => (
                         <Button
                             key={step.type}
                             variant="outline"
-                            className="h-12 text-base"
+                            className="h-12 w-full text-base"
                             onClick={() => tap(step)}
                         >
                             {step.label}
                         </Button>
                     ))}
-                </div>
+                    <Button asChild variant="link" className={SMALL}>
+                        <Link href={weekUrl}>Ver mi semana</Link>
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <Button
+                        className="h-14 w-full text-lead font-semibold"
+                        onClick={() => tap(primary)}
+                    >
+                        {primary.label}
+                    </Button>
+                    {others.map((step) => (
+                        <Button
+                            key={step.type}
+                            variant="link"
+                            className={SMALL}
+                            onClick={() => tap(step)}
+                        >
+                            {step.label}
+                        </Button>
+                    ))}
+                </>
             )}
             <PunchConfirmSheet
                 step={asking}
                 today={today}
+                onBreak={day.next.includes('break_end')}
                 onConfirm={(step) => {
                     setAsking(null);
                     onMark(step.type);
                 }}
                 onClose={() => setAsking(null)}
             />
-            {reason}
-        </>
+        </div>
     );
 }
