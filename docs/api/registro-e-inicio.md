@@ -57,10 +57,14 @@ mala) es `signature_invalid`.
   "logo": { "url": "https://…/logo.png", "width": 120, "height": 32 },
   "logoDark": null,
   "colors": { "light": { "primary": "#0b7a6f", "onPrimary": "#ffffff", "soft": "#e7f2f1" },
-              "dark":  { "primary": "#3ccfbd", "onPrimary": "#0f1716", "soft": "#17312e" } } }
+              "dark":  { "primary": "#3ccfbd", "onPrimary": "#0f1716", "soft": "#17312e" },
+              "band":  { "color": "#0b7a6f", "onColor": "#ffffff" } } }
 ```
 `logo`, `logoDark` y `colors` son `null` cuando la empresa no los puso: la app se ve Humetría. Los colores ya vienen ajustados a
-4.5:1 por el servidor. `initials` las calcula el servidor; la app no las recalcula.
+4.5:1 por el servidor. `band` es el color tal como lo eligió la empresa, para una franja de color con texto encima (la banda
+de Hoy), y `onColor` el texto que mejor se lee sobre él (oscuro sobre un lima o un amarillo, blanco sobre un azul): un color
+claro no se oscurece ahí. `initials` las calcula el servidor (las dos primeras palabras que nombran a la empresa, sin «de»,
+«del», «la», «y»…: «Limonar del Pacífico» es LP); la app no las recalcula.
 
 **`person`**: `{ "firstName": "Mariana", "fullName": "Mariana Ríos" }`. El expediente solo tiene el nombre completo:
 `firstName` es su primera palabra que no sea un título (Ing., Lic., Dr., Dra., Mtro., Mtra., C.P.), como hoy en el portal
@@ -146,7 +150,8 @@ abre la app.
   "day": {
     "center": "Planta Apodaca", "timezone": "America/Monterrey",
     "schedule": { "start": "08:00", "minutes": 480 },
-    "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-04T14:02:00Z" } ],
+    "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-04T14:02:00Z",
+                "evidence": { "qr": true, "zone": true, "key": true } } ],
     "next": ["break_start", "end"]
   },
   "sections": [
@@ -158,6 +163,9 @@ abre la app.
 - **(cambio)** `schedule`: `start` (o `null` si Recursos Humanos no fijó hora de entrada) y `minutes` acordados para hoy. No
   hay hora de salida: el horario guarda minutos de trabajo, no cuándo termina. `schedule` es `null` en día de descanso o sin
   horario.
+- **(cambio)** `evidence` de cada marca: con qué se probó, para decirlo en la línea de tiempo. `qr`: leyó el QR de la pantalla
+  del centro (también sin conexión); `zone`: se tomó dentro de una zona del centro; `key`: la firmó una llave (la del teléfono o
+  la del portal), que pide el rostro o la huella. Una marca de la tableta o corregida por RH tiene las tres en `false`.
 - `next` manda: la app no calcula la secuencia. Tipos: `start`, `break_start`, `break_end`, `end`. `time` es la hora local
   donde se tomó la marca.
 - `sections` en el orden del servidor. La app abre su pantalla por `key` y, mientras no la tenga, no la muestra como botón ni

@@ -28,6 +28,8 @@ final readonly class BrandPalette
         public string $dark,
         public string $darkForeground,
         public string $darkSoft,
+        public string $band,
+        public string $onBand,
     ) {}
 
     public static function from(string $hex): self
@@ -48,6 +50,9 @@ final readonly class BrandPalette
             self::reach($hex, $darkTint, '#ffffff'),
             self::DARK_PAGE,
             self::reach($darkTint, self::DARK_TEXT, '#000000'),
+            // A band of color with text on it (the top of the app) keeps the color as picked: the text adapts, not the color.
+            $hex,
+            self::contrast($hex, self::LIGHT_TEXT) >= self::contrast($hex, '#ffffff') ? self::LIGHT_TEXT : '#ffffff',
         );
     }
 

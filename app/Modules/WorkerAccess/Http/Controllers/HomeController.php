@@ -51,7 +51,7 @@ final readonly class HomeController
             // The bar, and the person's tools with what waits in them.
             'frame' => $frame->for($session->identity),
             // Their own day (marks and what comes next), where the company keeps one: the start opens on the moment they are in.
-            'day' => $day === null ? null : ['center' => $day->center, 'marks' => $day->marks, 'next' => $day->next],
+            'day' => $day === null ? null : ['center' => $day->center, 'marks' => array_map(fn (array $mark): array => ['type' => $mark['type'], 'time' => $mark['time'], 'at' => $mark['at']], $day->marks), 'next' => $day->next],
             // The server's clock, in milliseconds: the hours of the day count with it, not with the phone's.
             'now' => CarbonImmutable::now()->getTimestampMs(),
         ]);
