@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import DayMarks from '@/components/attendance/day-marks';
-import LinkDeviceNote from '@/components/attendance/link-device-note';
 import LocationNote from '@/components/attendance/location-note';
 import WorkerFrame from '@/components/worker-frame';
 import PunchButton from '@/components/attendance/punch-button';
@@ -36,7 +35,7 @@ function framing(
 /**
  * Before marking, and between marks (board «Asistencia: marcar, acciones en 2×2»): the content first and the steps compact
  * at the foot. Who the screen speaks to and where their day stands, «Mi semana» where it is seen, why the position is asked
- * (not to a remote person: theirs is dropped) and how to get a key, to open. With the portal's bar Marcar is the Inicio; without it,
+ * (not to a remote person: theirs is dropped), to open. With the portal's bar Marcar is the Inicio; without it,
  * «Atrás» goes back to the portal.
  */
 export default function PunchReady({
@@ -132,7 +131,6 @@ export default function PunchReady({
                 <PunchWeekLink href={weekUrl} />
                 {marks !== null && <DayMarks marks={marks} />}
                 {mode !== 'remote' && <LocationNote />}
-                {person === null && <LinkDeviceNote enterUrl={enterUrl} />}
                 {portal?.content}
             </div>
             {scan.scanning !== null && scan.slug !== null && (

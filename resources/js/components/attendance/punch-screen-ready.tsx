@@ -1,3 +1,4 @@
+import PunchIdentify from '@/components/attendance/punch-identify';
 import PunchOfflineNotes from '@/components/attendance/punch-offline-notes';
 import PunchReady from '@/components/attendance/punch-ready';
 import type { PunchPortal } from '@/components/attendance/punch-ready';
@@ -6,7 +7,7 @@ import type { PunchMode, PunchToday } from '@/lib/attendance/punch';
 
 /**
  * The screen before marking, and between marks, with what is said of the marks made without a connection: the queue, the ones
- * the server did not accept and the way to ask whether this phone is ready.
+ * the server did not accept and the way to ask whether this phone is ready. A phone that knows nobody only identifies (spec 4).
  */
 export default function PunchScreenReady({
     company,
@@ -22,6 +23,8 @@ export default function PunchScreenReady({
         scannedAt: string | null;
         qrTypes: string[] | null;
         today: PunchToday | null;
+        /** The entrance with the key, for a phone that knows nobody; null when it knows the person. */
+        identify: { optionsUrl: string; enterUrl: string } | null;
         weekUrl: string;
         enterUrl: string;
         correctionOptionsUrl: string;
@@ -32,6 +35,16 @@ export default function PunchScreenReady({
     now: number;
     portal?: PunchPortal | undefined;
 }) {
+    if (punch.person === null && page.identify !== null) {
+        return (
+            <PunchIdentify
+                company={company}
+                identify={page.identify}
+                enterUrl={page.enterUrl}
+            />
+        );
+    }
+
     return (
         <PunchReady
             company={company}

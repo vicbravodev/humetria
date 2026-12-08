@@ -2,7 +2,6 @@ import { Link } from '@inertiajs/react';
 import { Fingerprint } from 'lucide-react';
 import { useState } from 'react';
 import PunchConfirmSheet from '@/components/attendance/punch-confirm-sheet';
-import PunchEveryStep from '@/components/attendance/punch-every-step';
 import PunchReturnForm from '@/components/attendance/punch-return-form';
 import { Button } from '@/components/ui/button';
 import type { ReturnReasonForm } from '@/hooks/use-return-reason';
@@ -13,8 +12,8 @@ import type { PunchToday, Signer } from '@/lib/attendance/punch';
 import { cn } from '@/lib/utils';
 
 /**
- * The steps at the foot of Marcar, compact so the content is seen (hallazgo 16). Nobody known: the four in two rows. A
- * person known: the big button of the step that helps now and the others smaller, two per row (spec 4); a step taken early
+ * The steps at the foot of Marcar, compact so the content is seen (hallazgo 16), for the person known (nobody known
+ * identifies first): the big button of the step that helps now and the others smaller, two per row (spec 4); a step taken early
  * asks first in a sheet, and the day ended offers «Ver mi semana». «Regresé a trabajar» asks why first, in its form, which also
  * opens when the server says a start is a return. Each asks for their fingerprint, face or PIN; the page never advances on its own.
  */
@@ -41,12 +40,7 @@ export default function PunchButton({
     );
 
     if (person === null) {
-        return (
-            <>
-                <PunchEveryStep onMark={onMark} />
-                {reason}
-            </>
-        );
+        return reason;
     }
 
     const day = stepDay(person.next, today);

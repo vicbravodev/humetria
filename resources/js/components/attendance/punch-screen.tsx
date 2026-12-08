@@ -31,6 +31,7 @@ export default function PunchScreen({
         scannedAt: string | null;
         qrTypes: string[] | null;
         today: PunchToday | null;
+        identify: { optionsUrl: string; enterUrl: string } | null;
         weekUrl: string;
         enterUrl: string;
         correctionOptionsUrl: string;
