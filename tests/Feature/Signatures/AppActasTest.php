@@ -42,7 +42,7 @@ function anasActa(array $attributes = []): Signature
 }
 
 it('lists the person\'s actas newest first, with their folio and how they were signed, never their text nor stroke', function (): void {
-    $agreement = anasActa(['kind' => 'attendance.agreement', 'title' => 'Acuerdo de registro de jornada', 'method' => SignatureMethod::AppKey, 'signed_at' => CarbonImmutable::parse('2026-12-07 15:01:00', 'UTC')]);
+    $agreement = anasActa(['kind' => 'attendance.agreement', 'title' => 'Acuerdo de registro de jornada', 'method' => SignatureMethod::AppKey, 'key_rp_id' => null, 'key_origin' => null, 'signed_at' => CarbonImmutable::parse('2026-12-07 15:01:00', 'UTC')]);
     $policy = anasActa(['stroke' => null, 'signed_at' => CarbonImmutable::parse('2026-11-20 16:00:00', 'UTC')]);
 
     $listed = actasApi()->assertOk()->assertHeader('Cache-Control', 'no-store, private');
