@@ -91,7 +91,8 @@ final readonly class MarkController
         // Who this page speaks to, for how they mark and their clock: who marked here, or else the person of the portal's
         // session (never shown as them: whoever taps signs).
         $known = $person ?? $this->fromPortal($session);
-        $greeted = $person ?? ($request->session()->get(self::DECLINED_KEY) === true ? null : $known);
+        // «¿No es usted?» stops greeting whom the phone remembers, until a session opens again (the person identified).
+        $greeted = $person ?? ($session === null && $request->session()->get(self::DECLINED_KEY) === true ? null : $known);
         // The day and the clock of that person, in their center's zone; the company's before anyone is known.
         $timezone = $known === null ? $this->timezones->forTenant() : $this->timezones->forCenter($known->workCenterId);
         $q = $request->query('q');
@@ -127,6 +128,8 @@ final readonly class MarkController
                 $greeted !== null => ['links' => $frame->links()],
                 default => null,
             },
+            // A phone that knows nobody identifies first with the entrance with the key (spec 4), and then reloads Marcar.
+            'identify' => $greeted === null ? ['optionsUrl' => route('worker.enter.options', $tenant), 'enterUrl' => route('worker.enter', $tenant)] : null,
             'optionsUrl' => route('attendance.device.punch.options', $tenant),
             'punchUrl' => route('attendance.device.punch.store', $tenant),
             'forgetUrl' => route('attendance.device.punch.forget', $tenant),
