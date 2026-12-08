@@ -44,7 +44,7 @@ final readonly class AppSignController
 
         return self::json([
             'document' => $document === null ? null : SignPages::documentProps($document),
-            'signed' => $acta === null ? null : ['acta' => $acta->id, 'signedAt' => $acta->signed_at->toIso8601ZuluString()],
+            'signed' => $acta === null ? null : ['acta' => $acta->id, 'signedAt' => $acta->signed_at->toIso8601ZuluString(), 'folio' => SignatureFolio::of($acta)],
         ]);
     }
 

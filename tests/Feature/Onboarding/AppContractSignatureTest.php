@@ -101,7 +101,7 @@ it('acknowledges the contract with an acta of the phone, with the stroke drawn, 
         ->and(EmploymentContract::query()->sole()->acknowledged_signature_id)->toBe($acta->id);
 
     $this->getJson('/api/worker/v1/companies/acme/sign?kind=onboarding.contract&reference='.$this->file->id, appSignHeaders())
-        ->assertOk()->assertJsonPath('document', null)->assertJsonPath('signed.acta', $acta->id);
+        ->assertOk()->assertJsonPath('document', null)->assertJsonPath('signed.acta', $acta->id)->assertJsonPath('signed.folio', SignatureFolio::of($acta));
 });
 
 it('acknowledges it without a stroke when the person cannot draw', function (): void {
