@@ -792,7 +792,7 @@ describe('returning to work (criterio 5.2)', function (): void {
             ->where('week.days.0.marks.3.returned', false)
             ->where('week.days.1.marks.0.returned', false));
 
-        expect($response->getContent())->not->toContain('Volví a cerrar');
+        expect($response->getContent())->not->toContain('cerrar el inventario');
     });
 
     it('tells a return whose closed day belongs to the week before', function (): void {
@@ -839,6 +839,56 @@ describe('returning to work (criterio 5.2)', function (): void {
         $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('week.days.0.marks.0.returned', false)
             ->where('week.days.0.marks.1.returned', false));
+    });
+
+    it('gives the reason of a return only to whoever manages the registro (criterio 5.2)', function (TenantRole $role, ?string $reason): void {
+        anasReturn();
+        $this->actingAs(memberOf($this->tenant, $role));
+
+        $response = $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.2.returnReason', $reason)
+            ->where('week.days.0.marks.0.returnReason', null)
+            ->where('week.days.1.marks.0.returnReason', null));
+
+        expect(str_contains((string) $response->getContent(), 'cerrar el inventario'))->toBe($reason !== null);
+    })->with([
+        'who manages it' => [TenantRole::Hr, 'Volví a cerrar el inventario.'],
+        'who only reads it' => [TenantRole::Viewer, null],
+    ]);
+
+    it('reads the reason of a return RH corrected, twice, from the mark the person made', function (): void {
+        $back = anasReturn();
+        $once = AttendanceMark::factory()->correcting($back)->create(['marked_at' => $back->marked_at?->addMinutes(10)]);
+        AttendanceMark::factory()->correcting($once)->create(['marked_at' => $back->marked_at?->addMinutes(20)]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('week.days.0.marks.2.time', '19:20')
+            ->where('week.days.0.marks.2.returnReason', 'Volví a cerrar el inventario.'));
+    });
+
+    it('gives no reason of a start that is no longer a return', function (): void {
+        personMark($this->ana, MarkType::Start, '2026-11-02 07:58');
+        $end = personMark($this->ana, MarkType::End, '2026-11-02 16:40');
+        personMark($this->ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.']);
+        AttendanceMark::factory()->correcting($end)->create(['marked_at' => null]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $response = $this->get(personUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('week.days.0.marks.1.returnReason', null));
+
+        expect($response->getContent())->not->toContain('cerrar el inventario');
+    });
+
+    it('costs one query more for the reason of a return RH corrected', function (): void {
+        anasWeek();
+        $back = personMark($this->ana, MarkType::Start, '2026-11-02 19:00', ['return_reason' => 'Volví a cerrar el inventario.']);
+        personMark($this->ana, MarkType::End, '2026-11-02 21:00');
+        AttendanceMark::factory()->correcting($back)->create(['marked_at' => $back->marked_at?->addMinutes(10)]);
+        CorrectionRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->actingAs(memberOf($this->tenant, TenantRole::Hr));
+
+        $this->expectsDatabaseQueryCount(PERSON_QUERIES + 1);
+        $this->get(personUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('week.days.0.marks.2.returnReason', 'Volví a cerrar el inventario.'));
     });
 
     it('costs no query more for a week with a return', function (): void {
