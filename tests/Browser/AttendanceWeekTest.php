@@ -557,3 +557,15 @@ it('keeps each amount of hours under the total with its word on a 375 px phone: 
         ->assertScript(brokenRuns('[aria-labelledby="week-total-title"] p', '(\\d+ h( \\d+ min)?|\\d+ min) [a-z ]*[a-z]'), '')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the range and the hours of each day on one line on a 375 px phone, inside the screen', function (): void {
+    anaWorkedLastWednesday();
+
+    anaSeesHerWeek()
+        ->assertScript('() => window.innerWidth', 375)
+        ->assertSee('09:14 a 18:00')
+        ->assertScript(brokenRuns('#week-days-title + ol summary', '\\d{2}:\\d{2} a \\d{2}:\\d{2}|\\d+ h( \\d+ min)?'), '')
+        ->assertScript('() => [...document.querySelectorAll("#week-days-title + ol summary *")].every((box) => box.getBoundingClientRect().right <= window.innerWidth)', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertNoJavaScriptErrors();
+});
