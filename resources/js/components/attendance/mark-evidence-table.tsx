@@ -18,7 +18,8 @@ import { cn } from '@/lib/utils';
 import type { PersonMark } from '@/types';
 
 /**
- * The marks of a day, one per row (design system, MarkEvidenceTable): its time and which mark, whether it read the code, where it
+ * The marks of a day, one per row (design system, MarkEvidenceTable): its time and which mark (and a start that returned to work,
+ * with why to whoever manages the registro, criterio 5.2), whether it read the code, where it
  * was against the zones (and the center, on a visit), the key that signed it and where it stands. Whoever manages the registro also reads the zone's
  * name and the meters, and `action` beside a mark (its map). On a phone each row is a card.
  */
@@ -58,6 +59,16 @@ export default function MarkEvidenceTable({
                                     <span className="md:hidden"> · </span>
                                     {markName(mark.type)}
                                 </span>
+                                {mark.returned === true && (
+                                    <span className="block text-caption font-medium">
+                                        Regresó a trabajar
+                                    </span>
+                                )}
+                                {typeof mark.returnReason === 'string' && (
+                                    <span className="ph-mask block text-caption text-muted-foreground">
+                                        Motivo: {mark.returnReason}
+                                    </span>
+                                )}
                             </TableCell>
                             <TableCell
                                 className={cn(

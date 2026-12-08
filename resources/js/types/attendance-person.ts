@@ -39,6 +39,10 @@ export type PersonMark = WeekMark & {
     located?: boolean;
     /** The center enabled for the person where it was taken, only on a visit (criterio 6.1). */
     visit?: string;
+    /** A start after a day closed with its end (criterio 5.2), told by the server from the marks in effect. */
+    returned?: boolean;
+    /** What the person wrote on returning: only to whoever manages the registro, and none at the tablet or without a connection. */
+    returnReason?: string | null;
 };
 
 export type PersonDay = Omit<WeekDay, 'marks'> & {
