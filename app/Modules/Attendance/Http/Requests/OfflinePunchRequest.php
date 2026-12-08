@@ -65,8 +65,8 @@ final class OfflinePunchRequest extends FormRequest
             'items.*.credential.response.authenticatorData' => ['required_with:items.*.credential', 'string'],
             'items.*.credential.response.signature' => ['required_with:items.*.credential', 'string'],
             'items.*.credential.response.userHandle' => ['nullable', 'string'],
-            'items.*.device_key_id' => ['required_if:items.*.signer,device_key', 'uuid'],
-            'items.*.signature' => ['required_if:items.*.signer,device_key', 'string', 'max:200'],
+            'items.*.device_key_id' => ['required_if:items.*.signer,device_key,app_key', 'uuid'],
+            'items.*.signature' => ['required_if:items.*.signer,device_key,app_key', 'string', 'max:200'],
             'items.*.pass' => ['required_if:items.*.signer,device_key', 'string', 'max:512', 'not_regex:/\|/'],
         ];
     }

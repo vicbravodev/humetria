@@ -59,6 +59,7 @@ describe('signerText', () => {
         expect(signerText('device_key')).toBe(
             'Firmada con la llave del dispositivo',
         );
+        expect(signerText('app_key')).toBe('Firmada con la llave de la app');
         expect(signerText('x')).toBeNull();
     });
 });

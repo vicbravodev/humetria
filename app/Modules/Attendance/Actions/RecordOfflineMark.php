@@ -37,6 +37,7 @@ use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\WorkerAccess\Contracts\AppPhoneSignatures;
 use App\Modules\WorkerAccess\Contracts\DeviceKeySignatures;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
 use App\Modules\WorkerAccess\Data\DeviceSigned;
@@ -66,6 +67,7 @@ final readonly class RecordOfflineMark
         private OfflineTicket $tickets,
         private WorkerSignatures $passkeys,
         private DeviceKeySignatures $deviceKeys,
+        private AppPhoneSignatures $appPhones,
         private RecordAudit $audit,
     ) {}
 
@@ -132,6 +134,12 @@ final readonly class RecordOfflineMark
     {
         if ($submission->signerType === SignerType::Passkey) {
             return $this->passkeys->verifyChallenge($challenge, $submission->credential ?? [], $ticketIssuedAt);
+        }
+
+        if ($submission->signerType === SignerType::AppKey) {
+            return $submission->deviceKeyId === null || $submission->signature === null
+                ? null
+                : $this->appPhones->verifyOffline($submission->deviceKeyId, $challenge, $submission->signature, $ticketIssuedAt);
         }
 
         return $passId === null || $submission->pass === null || $submission->signature === null
