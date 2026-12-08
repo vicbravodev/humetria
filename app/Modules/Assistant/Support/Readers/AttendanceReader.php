@@ -19,8 +19,8 @@ use App\Modules\Attendance\Data\AttendanceSetup;
  * otherwise. Then, only to inform, today (who has not arrived, who came late and yesterday's days with no end), this week's
  * overtime against the year's cap and against the internal cap of each one's center (2.3), whose schedule no longer says
  * how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many people may also
- * mark in another center (4.2), and how many have a badge for the center's tablet and marked there this week. Counts only:
- * never whose mark, hours or reason.
+ * mark in another center (4.2), how many have a badge for the center's tablet and marked there this week, and how many returns
+ * to work there were this week after a day closed with its end (5.2). Counts only: never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
 {
@@ -43,7 +43,7 @@ final readonly class AttendanceReader implements ComplianceReader
 
         // What only informs: it never makes attendance wait on RH nor changes where it sends.
         $told = $summary === '' ? 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
-        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup), self::moreCenters($setup), self::tablet($setup)]));
+        $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup), self::moreCenters($setup), self::returns($setup), self::tablet($setup)]));
 
         return match (true) { // @pest-mutate-ignore: TrueToFalse
             $setup->pendingCorrections > 0 => new ComplianceStatus('attendance', 'Asistencia', 'pending', 'Pendiente', $told, $this->links->attendanceCorrections()),
@@ -87,6 +87,12 @@ final readonly class AttendanceReader implements ComplianceReader
     private static function moreCenters(AttendanceSetup $setup): ?string
     {
         return $setup->peopleInMoreCenters === 0 ? null : trans_choice('{1} :count persona puede|[2,*] :count personas pueden', $setup->peopleInMoreCenters).' marcar también en otro centro además del suyo.';
+    }
+
+    /** How many starts of this week returned to work after a day closed with its end (criterio 5.2); null with none. Never whose nor why. */
+    private static function returns(AttendanceSetup $setup): ?string
+    {
+        return $setup->returnsThisWeek === 0 ? null : 'Esta semana hubo '.trans_choice('{1} :count regreso a trabajar|[2,*] :count regresos a trabajar', $setup->returnsThisWeek).' después de marcar la salida.';
     }
 
     /** How many people have a badge for the center's tablet and how many marks were made there this week (criterio 4.2); null with neither. */

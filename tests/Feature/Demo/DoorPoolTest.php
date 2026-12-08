@@ -47,7 +47,8 @@ it('hands out, from the prepared demo, 40 active people of the demo company, eac
         }
 
         $this->post($entrance)->assertRedirect(route('worker.key.show', $slug));
-        $sections = collect($this->get(route('worker.home', $slug))->assertOk()->viewData('page')['props']['sections'])->keyBy('key');
+        // Their tools, as Pendientes lists them (the start is Marcar).
+        $sections = collect($this->get(route('worker.pending', $slug))->assertOk()->inertiaProps('frame.sections'))->keyBy('key');
         expect($sections->only(['survey', 'engagement'])->sum('pending'))->toBeGreaterThan(0, "door person #{$i} has no survey pending")
             ->and($sections->get('policy')['pending'] ?? 0)->toBeGreaterThan(0, "door person #{$i} has no policy to confirm");
     }

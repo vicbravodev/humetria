@@ -21,6 +21,7 @@ use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Listeners\AlertDispute;
 use App\Modules\Attendance\Listeners\AuditBadgeLock;
 use App\Modules\Attendance\Listeners\DropBaseFromVisits;
+use App\Modules\Attendance\Listeners\ForgetReaders;
 use App\Modules\Attendance\Listeners\ReopenOnAbsence;
 use App\Modules\Attendance\Listeners\ReopenOnCorrection;
 use App\Modules\Attendance\Listeners\ReopenOnOfflineMark;
@@ -31,6 +32,7 @@ use App\Modules\Attendance\Listeners\TellCorrectionAnswer;
 use App\Modules\Attendance\Listeners\TellOvertimeAnswer;
 use App\Modules\Attendance\Listeners\WarnMissingExit;
 use App\Modules\Attendance\Support\AgreementSignableSource;
+use App\Modules\Attendance\Support\AgreementWorkerSection;
 use App\Modules\Attendance\Support\AttendancePendingWork;
 use App\Modules\Attendance\Support\CompanyAttendanceActivity;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
@@ -46,6 +48,7 @@ use App\Modules\Organization\Events\EmployeeMoved;
 use App\Modules\Signatures\Contracts\SignableSource;
 use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Events\BadgeLocked;
+use App\Modules\WorkerAccess\Events\WorkerSessionClosed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -68,8 +71,10 @@ final class AttendanceServiceProvider extends ServiceProvider
         $this->app->bind(PlaceSearch::class, NominatimPlaceSearch::class);
         $this->app->bind(PairedScreens::class, CookiePairedScreens::class);
         $this->app->bind(WorkerDays::class, PunchWorkerDay::class);
-        // «Marcar» in the person's start.
+        // In the person's start and Pendientes: the agreement to sign and the weeks to confirm.
         $this->app->tag([PunchWorkerSection::class], 'worker.sections');
+        // The app signs the agreement in its own flow: the item is the web portal's only.
+        $this->app->tag([AgreementWorkerSection::class], 'worker.web-sections');
         $this->app->tag([AttendancePendingWork::class], PendingWork::TAG);
         $this->app->tag([AgreementSignableSource::class, WeekSignableSource::class], SignableSource::TAG);
     }
@@ -88,6 +93,7 @@ final class AttendanceServiceProvider extends ServiceProvider
         Event::listen(EmployeeMoved::class, DropBaseFromVisits::class);
         Event::listen(EmployeeMoved::class, SyncOnMove::class);
         Event::listen(BadgeLocked::class, AuditBadgeLock::class);
+        Event::listen(WorkerSessionClosed::class, ForgetReaders::class);
 
         // A screen asks for a code about twice a minute: per address, so a center with several screens behind one router fits,
         // and guessing a token is slowed down before any is read.

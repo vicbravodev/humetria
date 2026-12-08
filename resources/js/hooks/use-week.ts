@@ -5,16 +5,29 @@ import { getKey } from '@/hooks/use-punch';
 import { xsrfToken } from '@/lib/assistant/xsrf';
 import { correctionBody, correctionReason } from '@/lib/attendance/correction';
 import type { DayDraft } from '@/lib/attendance/correction';
-import { sendWeek } from '@/lib/attendance/week';
+import { sendWeek, weekView } from '@/lib/attendance/week';
 import { answerWeek } from '@/lib/attendance/week-answer';
 import { weekMessage } from '@/lib/attendance/week-messages';
 import type { WeekView } from '@/lib/attendance/week';
 
 export type WeekAction = 'read' | 'confirm' | 'dispute' | 'correct';
 
+/** The week on screen, starting from the one the page brought; another week visited (or a session that ended) replaces it. */
+function useBroughtWeek(initial: unknown) {
+    const [week, setWeek] = useState<WeekView | null>(() => weekView(initial));
+    const [brought, setBrought] = useState(initial);
+
+    if (initial !== brought) {
+        setBrought(initial);
+        setWeek(weekView(initial));
+    }
+
+    return [week, setWeek] as const;
+}
+
 /**
- * «Mi semana»: every read and every answer asks the device for a signature of its own, and every answer leaves its acta;
- * nothing of the person is kept in the browser, only on screen until the page closes.
+ * «Mi semana»: the week the page brought (a session opened with the key), or the one a signature reads; every answer asks the
+ * device for a signature of its own and leaves its acta. Nothing of the person is kept in the browser, only on screen.
  */
 export function useWeek({
     slug,
@@ -22,6 +35,7 @@ export function useWeek({
     optionsUrl,
     weekUrl,
     start,
+    initial,
     correctionOptionsUrl,
     correctionUrl,
 }: {
@@ -30,12 +44,14 @@ export function useWeek({
     optionsUrl: string;
     weekUrl: string;
     start: string | null;
+    /** The week the page brought, as the server sends it. */
+    initial: unknown;
     correctionOptionsUrl: string;
     correctionUrl: string;
 }) {
     // The person's marks made without a connection: counted here, and delivered as the week opens.
     const queue = useOfflineQueue({ slug, deliverUrl });
-    const [week, setWeek] = useState<WeekView | null>(null);
+    const [week, setWeek] = useBroughtWeek(initial);
     const [error, setError] = useState<string | null>(null);
     const [working, setWorking] = useState<WeekAction | null>(null);
     const [notice, setNotice] = useState<string | null>(null);

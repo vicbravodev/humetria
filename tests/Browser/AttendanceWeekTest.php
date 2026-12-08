@@ -50,7 +50,7 @@ afterEach(function (): void {
 
 it('opens «Mi semana» showing nothing of anybody until the device signs', function (bool $dark, bool $mobile): void {
     accessible(visitPage('attendance/week', '/me/acme/week', $dark, $mobile)
-        ->assertSee('Mi semana')
+        ->assertSee('Vea su semana')
         ->assertSee('Ver mi semana')
         // A state screen, centered, with the way back to Marcar at the top (hallazgo 17): not a button in its body.
         ->assertPresent('header a[href$="/me/acme/punch"]')
@@ -72,8 +72,8 @@ function anaSeesHerWeek(bool $dark = false): AwaitableWebpage
     linkThePhone($page, test()->ana->id);
 
     return openPath($page, '/me/acme/punch')
-        ->waitForText('Vea sus marcas y sus horas')
-        ->click('Vea sus marcas y sus horas')
+        ->waitForText('Mi semana')
+        ->click('nav[aria-label="Secciones del portal"] a:has-text("Mi semana")')
         ->waitForText('Ver mi semana')
         ->press('Ver mi semana')
         // Only the week read shows its total.
@@ -109,15 +109,19 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
     $page = anaSeesHerWeek($dark);
 
     accessible($page->assertSee('Su semana')
-        ->assertSee('Ana López')
+        // Board 5: no name above the title, no paragraph under it, no year in the range, the total a plain figure.
+        ->assertDontSee('Ana López')
+        ->assertDontSee('Revise su semana')
+        ->assertScript('() => document.querySelector(\'[aria-labelledby="week-total-title"]\').classList.contains("card")', false)
+        ->assertScript('() => /\\d{4}/.test(document.querySelector(\'nav[aria-label="Otras semanas"]\').textContent)', false)
         ->assertSee('Total de la semana')
-        // The shape of the week first: seven bars; the status beside the title; the days folded, one line each (hallazgo 21).
-        ->assertPresent('[role="img"][aria-label^="Horas por día"]')
+        ->assertSee('h ordinarias')
+        // The status beside the title; the days folded, one line each (hallazgo 21).
         ->assertSee('Sin confirmar')
         ->assertSee('09:00 a 19:00')
         ->assertSee('h extra')
         ->assertSee('Un día pasó de 12 horas de trabajo.')
-        ->assertSee('Al confirmar, RH ve que usted revisó sus marcas.')
+        ->assertSee('Su respuesta queda en un acta con su semana tal como la lee.')
         ->assertPresent('[aria-label="Semana anterior"]')
         ->assertDontSee('Evidencia')
         ->assertDontSee('Salida a comer')
@@ -131,8 +135,8 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
     accessible($page->press('Confirmar mi semana')
         ->waitForText('La confirmó el')
         ->assertSee('Confirmada')
-        ->assertSee('RH ya puede ver su confirmación. Si algo cambia, pida una corrección y, si activó los avisos, le avisamos cuando respondan.')
         ->assertDontSee('Al confirmar, RH ve')
+        // Confirmed, the week keeps only «No estoy de acuerdo» at its foot.
         ->assertDontSee('Confirmar mi semana')
         ->assertDontSee('Firme con su llave')
         ->assertSee('No estoy de acuerdo')
@@ -140,6 +144,40 @@ it('shows Ana her week with its hours and notices, and confirms it with her fing
 
     expect(WeeklyConfirmation::query()->sole()->status)->toBe(WeekStatus::Confirmed);
 })->with(['light' => [false], 'dark' => [true]]);
+
+it('answers at the foot with «Confirmar mi semana» and «No estoy de acuerdo», with no steps to read and sign', function (): void {
+    anaSeesHerWeek()
+        ->assertSee('Confirmar mi semana')
+        ->assertSee('No estoy de acuerdo')
+        ->assertDontSee('Lea su semana')
+        ->assertDontSee('Firme con su llave')
+        ->assertNoJavaScriptErrors();
+});
+
+it('moves Ana between her weeks with no signature once her key opened one, and asks for it again when her session ended', function (): void {
+    $monday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start();
+    $before = $monday->subWeek()->toDateString();
+    $page = anaSeesHerWeek();
+
+    $page->click('[aria-label="Semana anterior"]')
+        ->assertScript(eventually("() => location.pathname === '/me/acme/week/{$before}'"), true)
+        ->waitForText('Total de la semana')
+        ->assertDontSee('Ver mi semana')
+        ->assertNoJavaScriptErrors();
+
+    // Half an hour without use ends her session: the next week asks for her key again, never a 404 nor an empty week.
+    $this->travel(config()->integer('worker_access.session.idle_minutes') + 1)->minutes();
+
+    accessible($page->click('[aria-label="Semana siguiente"]')
+        ->waitForText('Vea su semana')
+        ->assertSee('Ver mi semana')
+        ->assertDontSee('Total de la semana')
+        ->assertDontSee('Ana López')
+        ->assertNoJavaScriptErrors(), 1)
+        ->press('Ver mi semana')
+        ->waitForText('Total de la semana')
+        ->assertSee('09:00 a 19:00');
+});
 
 it('tells Ana on each day with overtime whether it was authorized and RH\'s reason, opened by itself (criterio 2.10)', function (bool $dark): void {
     AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'overtime_requires_authorization' => true]);
@@ -304,9 +342,8 @@ it('lets Ana ask RH to correct a mark of a week she confirmed; once RH approves,
         ->waitForText('Solicitud aprobada');
 
     $monday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->toDateString();
+    // Her session by key is still open: the week shows with no signature.
     openPath($page, "/me/acme/week/{$monday}")
-        ->waitForText('Ver mi semana')
-        ->press('Ver mi semana')
         ->waitForText('Total de la semana')
         ->assertSee('Sin confirmar')
         ->assertSee('Corregida por RH')
@@ -452,4 +489,84 @@ it('lets a person whose mark was refused ask RH from Marcar to add it', function
         ->assertScript(cspViolations(), '[]');
 
     expect(CorrectionRequest::query()->sole())->type->toBe(MarkType::Start)->mark_id->toBeNull();
+});
+
+it('shows nothing of Ana\'s week on «Atrás» once she said «No soy» or left: the history of the phone is forgotten', function (string $how): void {
+    $before = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->subWeek()->toDateString();
+    // The week before comes with the page (her session by key): it is in the page's history entry.
+    $page = anaSeesHerWeek()->click('[aria-label="Semana anterior"]')
+        ->assertScript(eventually("() => location.pathname === '/me/acme/week/{$before}'"), true)
+        ->waitForText('Total de la semana');
+
+    // To Marcar within the app (Inertia, the bar's Inicio), so «Atrás» of the browser comes back to the week from the history of the page, not from the server.
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/punch"]')->waitForText('No soy Ana');
+    $how === 'not me'
+        ? $page->press('No soy Ana')->waitForText('Marcar su jornada')
+        : $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/account"]')->waitForText('Su cuenta')->press('Salir')->waitForText('Entre a su portal');
+
+    // «Atrás» until the address of that week.
+    $page->assertScript(<<<JS
+        () => new Promise((resolve) => {
+            const step = (tries) => {
+                if (location.pathname === '/me/acme/week/{$before}') return resolve(true);
+                if (tries === 0) return resolve(location.pathname);
+                history.back();
+                setTimeout(() => step(tries - 1), 700);
+            };
+            step(6);
+        })
+        JS, true)
+        ->waitForText('Vea su semana')
+        ->assertDontSee('Ana López')
+        ->assertDontSee('Total de la semana')
+        ->assertNoJavaScriptErrors();
+})->with(['not me', 'leave']);
+
+it('is the tab Mi semana of the portal for the person of the session, with its steps above the bar and no «Atrás»', function (bool $dark): void {
+    accessible(anaSeesHerWeek($dark)
+        ->assertSeeIn('nav[aria-label="Secciones del portal"] [aria-current="page"]', 'Mi semana')
+        ->assertNotPresent('header a[href$="/me/acme/punch"]')
+        ->assertScript(<<<'JS'
+            () => {
+                const bar = document.querySelector('[data-slot="worker-tab-bar"]').getBoundingClientRect();
+                const steps = [...document.querySelectorAll('[data-slot="portal-actions"] button')];
+
+                return steps.length > 0 && steps.every((step) => step.getBoundingClientRect().bottom <= bar.top);
+            }
+            JS, true)
+        ->assertScript(spilledOut(), ''), 1);
+})->with(['light' => [false], 'dark' => [true]]);
+
+/** Ana also worked last Wednesday 09:14 to 18:00: 8 h 46 min, the longest range and duration a day row holds, on a rest day. */
+function anaWorkedLastWednesday(): void
+{
+    $wednesday = WeekPeriod::containing(CarbonImmutable::now()->subWeek(), 'America/Mexico_City')->start()->addDays(2);
+    foreach ([[MarkType::Start, '09:14'], [MarkType::End, '18:00']] as [$type, $time]) {
+        AttendanceMark::factory()->create([
+            'tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'work_center_id' => test()->plant->id,
+            'type' => $type, 'marked_at' => $wednesday->setTimeFromTimeString($time)->utc(),
+        ]);
+    }
+}
+
+it('keeps each amount of hours under the total with its word on a 375 px phone: the line breaks only between them', function (): void {
+    anaWorkedLastWednesday();
+
+    anaSeesHerWeek()
+        ->assertScript('() => window.innerWidth', 375)
+        ->assertSee('8 h 46 min en descanso')
+        ->assertScript(brokenRuns('[aria-labelledby="week-total-title"] p', '(\\d+ h( \\d+ min)?|\\d+ min) [a-z ]*[a-z]'), '')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the range and the hours of each day on one line on a 375 px phone, inside the screen', function (): void {
+    anaWorkedLastWednesday();
+
+    anaSeesHerWeek()
+        ->assertScript('() => window.innerWidth', 375)
+        ->assertSee('09:14 a 18:00')
+        ->assertScript(brokenRuns('#week-days-title + ol summary', '\\d{2}:\\d{2} a \\d{2}:\\d{2}|\\d+ h( \\d+ min)?'), '')
+        ->assertScript('() => [...document.querySelectorAll("#week-days-title + ol summary *")].every((box) => box.getBoundingClientRect().right <= window.innerWidth)', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertNoJavaScriptErrors();
 });

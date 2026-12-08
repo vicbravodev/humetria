@@ -49,7 +49,7 @@ export default function WeekTotal({
                     </h2>
                     <p
                         className={cn(
-                            'text-kpi tabular-nums',
+                            'text-kpi whitespace-nowrap tabular-nums',
                             compact && 'text-title-portal',
                         )}
                     >

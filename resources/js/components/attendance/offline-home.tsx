@@ -26,7 +26,12 @@ export default function OfflineHome({
                     icon={WifiOff}
                     title="No hay internet"
                     actions={
-                        <Button asChild size="lg">
+                        // One filled button: with the way to Marcar, that one.
+                        <Button
+                            asChild
+                            size="lg"
+                            variant={queue === null ? 'default' : 'outline'}
+                        >
                             <a href={homeUrl}>
                                 <RotateCw aria-hidden />
                                 Reintentar

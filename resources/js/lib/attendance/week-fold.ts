@@ -48,6 +48,20 @@ export function weekRange(start: string, end: string): string {
         : `${shortDate(start, false)} a ${shortDate(end, true)}`;
 }
 
+/** The week between the arrows of «Mi semana» (board 5): «30 nov a 6 dic», «9 a 15 nov»; the year only across two. */
+export function weekSpan(start: string, end: string): string {
+    const from = parts(start);
+    const to = parts(end);
+
+    if (from.year !== to.year) {
+        return weekRange(start, end);
+    }
+
+    return from.month === to.month
+        ? `${from.day} a ${dayMonth(end)}`
+        : `${dayMonth(start)} a ${dayMonth(end)}`;
+}
+
 /** A day of the week, folded: «Lun 9». */
 export function dayShort(date: string): string {
     return `${dayTitle(date).slice(0, 3)} ${parts(date).day}`;

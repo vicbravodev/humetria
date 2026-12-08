@@ -289,6 +289,22 @@ describe('the file', function (): void {
             ->not->toContain("\n=")->not->toContain(',=')->not->toContain(',@')->not->toContain(',-2');
     });
 
+    it('says «Regresó a trabajar» in the warnings of a day with a return, never what the person wrote (criterio 5.2)', function (): void {
+        csvMark($this->ana, MarkType::Start, '2027-01-05 08:00');
+        csvMark($this->ana, MarkType::End, '2027-01-05 16:00');
+        AttendanceMark::factory()->create([
+            'tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start,
+            'marked_at' => CarbonImmutable::parse('2027-01-05 19:00', 'America/Mexico_City')->utc(), 'return_reason' => 'Volví a cerrar el inventario.',
+        ]);
+        csvMark($this->ana, MarkType::End, '2027-01-05 21:00');
+        $this->actingAs($this->hr);
+
+        $body = $this->get(exportUrl(plantWeek($this)))->streamedContent();
+
+        expect(explode("\n", $body)[1])->toEndWith(',sin confirmar,,Regresó a trabajar,,,,,')
+            ->and($body)->not->toContain('cerrar el inventario');
+    });
+
     it('never carries where a mark was taken nor the device', function (): void {
         $mark = csvMark($this->ana, MarkType::Start, '2027-01-05 08:00');
         csvMark($this->ana, MarkType::End, '2027-01-05 16:00');

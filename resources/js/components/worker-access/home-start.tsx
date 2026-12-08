@@ -1,9 +1,9 @@
 import InstallGuide from '@/components/humetria/install-guide';
+import PortalSectionList from '@/components/humetria/portal-section-list';
 import HomeGreeting from '@/components/worker-access/home-greeting';
 import HomeDay from '@/components/worker-access/home-day';
-import HomeSections from '@/components/worker-access/home-sections';
 import PushOffer from '@/components/worker-access/push-offer';
-import type { WorkerDay, WorkerSection } from '@/types';
+import type { PortalLinks, WorkerDay, WorkerSection } from '@/types';
 
 /** «Inicio»: who the person is, what waits for their answer first, the rest of their tools and, last, how to install the app. */
 export default function HomeStart({
@@ -13,8 +13,7 @@ export default function HomeStart({
     waiting,
     tools,
     day,
-    punchUrl,
-    weekUrl,
+    links,
     serverNow,
 }: {
     company: string;
@@ -22,20 +21,20 @@ export default function HomeStart({
     slug: string;
     waiting: WorkerSection[];
     tools: WorkerSection[];
-    /** Their day, where the company keeps one (and where Marcar and their week are). */
+    /** Their day, where the company keeps one. */
     day: WorkerDay | null;
-    punchUrl: string | null;
-    weekUrl: string | null;
+    /** The bar's addresses: where the company keeps a day, Inicio is Marcar and Mi semana is there. */
+    links: PortalLinks;
     serverNow: number;
 }) {
     return (
         <>
-            {day !== null && punchUrl !== null && weekUrl !== null ? (
+            {day !== null && links.weekUrl !== null ? (
                 <HomeDay
                     name={name}
                     day={day}
-                    punchUrl={punchUrl}
-                    weekUrl={weekUrl}
+                    punchUrl={links.homeUrl}
+                    weekUrl={links.weekUrl}
                     serverNow={serverNow}
                 />
             ) : (
@@ -45,13 +44,11 @@ export default function HomeStart({
                     serverNow={serverNow}
                 />
             )}
-            <HomeSections sections={waiting} label="Esperan su respuesta" />
-            <HomeSections
-                sections={tools.filter(
-                    (tool) => day === null || tool.key !== 'attendance',
-                )}
-                label="Sus herramientas"
+            <PortalSectionList
+                sections={waiting}
+                label="Esperan su respuesta"
             />
+            <PortalSectionList sections={tools} label="Sus herramientas" />
             <PushOffer slug={slug} />
             <InstallGuide company={company} />
         </>
