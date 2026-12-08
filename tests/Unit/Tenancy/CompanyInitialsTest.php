@@ -21,4 +21,9 @@ it('takes the initials of the words that name the company, not of the small word
     'one word' => ['Acme', 'A'],
     'lowercase' => ['éxito digital', 'ÉD'],
     'only small words: kept as they are' => ['De La', 'DL'],
+    'a note in parentheses is not part of the name' => ['IDHYAL (prueba)', 'I'],
+    'a note in parentheses between words' => ['Grupo (Norte) Textil', 'GT'],
+    'signs are not letters' => ['Café & Té', 'CT'],
+    'a word that starts with a sign' => ['«Aceros» Unidos', 'AU'],
+    'only a note in parentheses: its letters' => ['(prueba)', 'P'],
 ]);

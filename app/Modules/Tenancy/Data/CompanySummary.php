@@ -57,10 +57,17 @@ final readonly class CompanySummary
         return self::initialsOf($this->tradeName);
     }
 
-    /** The first letters of the first two words that name it: «Limonar del Pacífico» is LP, not LD. */
+    /**
+     * The first letters of the first two words that name it: «Limonar del Pacífico» is LP, not LD. A note in parentheses
+     * («IDHYAL (prueba)») and signs («&», «"») are not part of the name.
+     */
     public static function initialsOf(string $name): string
     {
-        $all = preg_split('/\s+/', trim($name)) ?: [];
+        $bare = trim(preg_replace('/\([^)]*\)/u', ' ', $name) ?? $name);
+        $all = array_values(array_filter(
+            array_map(fn (string $word): string => preg_replace('/[^\p{L}\p{N}]/u', '', $word) ?? $word, preg_split('/\s+/', $bare === '' ? $name : $bare) ?: []),
+            fn (string $word): bool => $word !== '',
+        ));
         $naming = array_values(array_filter($all, fn (string $word): bool => ! in_array(mb_strtolower($word), self::SMALL_WORDS, true)));
         $words = array_slice($naming === [] ? $all : $naming, 0, 2);
 
