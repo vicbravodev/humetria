@@ -114,7 +114,7 @@ describe('the code of a link', function (): void {
 });
 
 describe('the app opens an invitation by its code', function (): void {
-    it('shows the company and a challenge, and hands the invitation\'s token to go on as with the link, without spending it', function (): void {
+    it('shows the company, the first name and a challenge, and hands the invitation\'s token to go on as with the link, without spending it', function (): void {
         $link = issuedWithCode($this);
 
         $response = previewCode((string) $link->code())->assertOk();
@@ -122,7 +122,8 @@ describe('the app opens an invitation by its code', function (): void {
         expect($response->json('company.slug'))->toBe('aceros')
             ->and($response->json('challengeExpiresAt'))->toBe('2026-12-07T15:05:00Z')
             ->and($response->json('token'))->toBe(WorkerAccessLink::tokenFor($link->id))
-            ->and($response->getContent())->not->toContain('Mariana')
+            ->and($response->json('person'))->toBe(['firstName' => 'Mariana'])
+            ->and($response->getContent())->not->toContain('Ríos')
             ->and($link->refresh()->used_at)->toBeNull();
 
         $this->postJson('/api/worker/v1/invitations/preview', ['token' => $response->json('token')], ['X-App-Version' => '1.0.0'])->assertOk();
