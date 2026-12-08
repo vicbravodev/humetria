@@ -75,10 +75,13 @@ mala) es `signature_invalid`.
 ```json
 { "token": "…" }
 ```
-200: `{ "company": { … }, "challenge": "base64url de 32 bytes", "challengeExpiresAt": "2026-12-04T15:05:00Z" }`
+200: `{ "company": { … }, "person": { "firstName": "Mariana" }, "center": "Planta Apodaca", "challenge": "base64url de 32 bytes", "challengeExpiresAt": "2026-12-04T15:05:00Z" }`
 
 - Sirve para los dos enlaces que ya salen (`me/{slug}/link/{token}` y `access/{token}`): la app extrae el token.
-- Solo enlaces `issued` (Recursos Humanos). **No nombra a la persona.** Reto de 5 min, ligado al enlace.
+- Solo enlaces `issued` (Recursos Humanos). Reto de 5 min, ligado al enlace.
+- **Solo el primer nombre y el centro** (decisión del dueño, 2026-12-08), para saludar como el lienzo: «Le damos la bienvenida,
+  Mariana». Nunca el nombre completo: quien adivinara un código vería solo un nombre de pila. `center` es `null` si su centro
+  está archivado o no tiene.
 
 **Con el código corto (2026-12-07, decisión del dueño):** en lugar del token, `{ "code": "K7Q4-MP2X" }` (nunca los dos: 422).
 Cada enlace de Recursos Humanos trae un código de 8 caracteres (base 32 de Crockford: dígitos y letras sin I, L, O ni U),
