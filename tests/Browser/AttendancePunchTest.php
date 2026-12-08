@@ -718,6 +718,18 @@ it('identifies a new phone, one never linked, that carries a key of the person, 
     expect(AttendanceMark::query()->sole()->method)->toBe(MarkMethod::QrAndGeofence);
 });
 
+it('leaves «Identificarme» usable again when Marcar does not come back after the key served (the visit fails)', function (): void {
+    $page = phoneAtThePunchScreen();
+    $page->press('¿No es usted?')
+        ->waitForText('Identificarme')
+        // The visit back to Marcar is cut off once the key served: as a network lost on the way.
+        ->script('() => { const open = XMLHttpRequest.prototype.open; const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.open = function (method, url, ...rest) { this.toPunch = method.toUpperCase() === "GET" && String(url).includes("/me/acme/punch"); return open.call(this, method, url, ...rest); }; XMLHttpRequest.prototype.send = function (body) { send.call(this, body); if (this.toPunch) { window.cutOff = true; this.abort(); } }; }');
+
+    $page->press('Identificarme')
+        ->assertScript('() => new Promise((resolve) => { const check = setInterval(() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Identificarme")); if (window.cutOff === true && button !== undefined && !button.disabled) { clearInterval(check); resolve(true); } }, 50); })', true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('says a key that does not serve to identify, and leaves the way to ask for a link', function (): void {
     $page = phoneAtThePunchScreen();
     $page->press('¿No es usted?')->waitForText('Identificarme');
