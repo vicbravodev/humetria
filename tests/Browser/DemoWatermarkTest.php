@@ -135,7 +135,7 @@ it('keeps the mark clear of the cards and the text of the person\'s pages on a p
     workIn($demo);
     $ana = EmployeeFactory::new()->create(['tenant_id' => $demo->id, 'name' => 'Ana López', 'email' => 'ana@acme.mx']);
 
-    visitPage('worker-access/home', '/me/acme', $dark, true, enteringTo($ana->id, 'Todavía sin marcas'))
+    visitPage('attendance/punch', '/me/acme', $dark, true, enteringTo($ana->id, 'Listo para su entrada'))
         ->assertSeeIn('[data-slot="demo-mark"]', 'DEMO')
         ->assertScript(<<<'JS'
             () => {

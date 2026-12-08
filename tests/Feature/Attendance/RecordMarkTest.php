@@ -60,6 +60,16 @@ it('stamps the mark with the server time and the person\'s center, with how it w
         ->and($mark->marked_at?->utc()->toDateTimeString())->toBe('2026-11-09 15:00:00');
 });
 
+it('keeps the reason of a return it is given, and no reason with none (criterio 5.2)', function (): void {
+    $context = onsite();
+    markAll($this->ana->id, [MarkType::Start, MarkType::End]);
+
+    $back = resolve(RecordMark::class)->handle($this->ana->id, MarkType::Start, new MarkContext($context->method, null, $context->latitude, $context->longitude, $context->accuracy, $context->distance, null, returnReason: 'Volví a cerrar el inventario.'));
+
+    expect($back->fresh()?->return_reason)->toBe('Volví a cerrar el inventario.')
+        ->and(AttendanceMark::query()->where('type', MarkType::Start)->whereNull('return_reason')->count())->toBe(1);
+});
+
 it('accepts a full day with a break, and a new start after the end', function (): void {
     markAll($this->ana->id, [MarkType::Start, MarkType::BreakStart, MarkType::BreakEnd, MarkType::End, MarkType::Start, MarkType::End]);
 

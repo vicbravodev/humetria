@@ -47,24 +47,24 @@ function phoneAtThePunchScreen(bool $dark = false): AwaitableWebpage
         ->waitForText(', Ana');
 }
 
-it('opens the screen of Marcar for a device not known yet: every step compact, «Mi semana» on top, why the position is asked and how to link, to open', function (bool $dark, bool $mobile): void {
+it('opens the screen of Marcar for a device not known yet with «Identificarme» alone and how to get a key, to open: no steps, no week, no position, no bar (spec 4)', function (bool $dark, bool $mobile): void {
     accessible(visitPage('attendance/punch', '/me/acme/punch', $dark, $mobile)
         ->assertSee('Marcar su jornada')
-        ->assertSee('Entrada')
-        ->assertSee('Salida')
-        ->assertSee('Salir a comer')
-        ->assertSee('Regresar de comer')
-        ->assertSee('Vea sus marcas y sus horas')
-        // The way back to the portal (hallazgo 17).
-        ->assertPresent('header a[href$="/me/acme"]')
-        // Whether the center asks for the screen's code is the server's to say when marking: until then it says how.
-        ->assertSee('Si su centro tiene una pantalla QR')
-        // The two long texts open to read, whole (hallazgo 16).
-        ->assertDontSee('No se guarda en este teléfono ni se sigue entre marcas.')
-        ->click('summary:has-text("Sobre su ubicación")')
-        ->assertSee('Al marcar, el teléfono le pedirá su ubicación: si usted trabaja en un centro, la usamos para comprobar que está ahí; si no, se descarta. No se guarda en este teléfono ni se sigue entre marcas.')
+        ->assertSeeIn('.sticky.bottom-0', 'Identificarme')
+        ->assertDontSee('Entrada')
+        ->assertDontSee('Salida')
+        ->assertDontSee('Salir a comer')
+        ->assertDontSee('Regresar de comer')
+        ->assertDontSee('Vea sus marcas y sus horas')
+        ->assertDontSee('Sobre su ubicación')
+        ->assertDontSee('¿Puedo marcar sin internet?')
+        ->assertDontSee('Si su centro tiene una pantalla QR')
+        ->assertNotPresent('nav[aria-label="Secciones del portal"]')
+        // No «Atrás» in the header (board 3): the way to the entrance is in «¿Aún no tiene su llave?».
+        ->assertNotPresent('header a[href$="/me/acme"]')
+        // The long text opens to read, whole (hallazgo 16).
         ->click('summary:has-text("¿Aún no tiene su llave?")')
-        ->assertSee('Si ya creó su llave en este dispositivo, solo marque.')
+        ->assertSee('Si ya creó su llave en este dispositivo, use «Identificarme».')
         ->assertScript(smallTouchTargets(), ''), 1);
 })->with([
     'light, desktop' => [false, false],
@@ -210,6 +210,23 @@ it('shows Bob his own name and steps when he marks on the phone that remembers A
     expect(AttendanceMark::query()->where('employee_id', '!=', $this->ana->id)->sole()->zone_id)->not->toBeNull();
 });
 
+it('marks twice in a row without reloading: the first mark opens the session with a new id and a new CSRF token, and the second goes through', function (): void {
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+    $page->script('() => { window.samePage = true; }');
+
+    $page->press('button:has-text("Entrada")')
+        ->waitForText('Entrada registrada')
+        ->press('Listo')
+        ->waitForText('Está trabajando')
+        ->press('button:has-text("Salir a comer")')
+        ->waitForText('Salida a comer registrada')
+        ->assertScript('() => window.samePage === true', true)
+        ->assertNoJavaScriptErrors();
+
+    expect(AttendanceMark::query()->where('employee_id', $this->ana->id)->pluck('type')->all())->toBe([MarkType::Start, MarkType::BreakStart]);
+});
+
 it('says which day the correction asked from Marcar is about', function (): void {
     $page = phoneAtThePunchScreen();
     standingAt($page, 19.4336, -99.1332);
@@ -226,11 +243,13 @@ it('says which day the correction asked from Marcar is about', function (): void
 it('forgets Ana at once when Bob says it is not him («¿No es usted?»)', function (): void {
     $page = bobOnAnasPhone();
 
-    $page->press('¿No es usted?')
+    $page->press('No soy Ana')
         ->waitForText('Marcar su jornada')
         ->assertScript('() => /\\bAna\\b/.test(document.body.innerText)', false)
         ->assertSee('¿Aún no tiene su llave?')
-        ->press('button:has-text("Entrada")')
+        ->press('Identificarme')
+        ->waitForText(', Bob')
+        ->press('button:has-text("Marcar entrada")')
         ->waitForText('Entrada registrada')
         ->press('Listo')
         ->waitForText('Está trabajando')
@@ -272,7 +291,7 @@ it('gives the phone\'s notices up with «¿No es usted?»: the server forgets it
         }
         JS);
 
-    $page->press('¿No es usted?')->waitForText('Marcar su jornada');
+    $page->press('No soy Ana')->waitForText('Marcar su jornada');
 
     $page->assertScript('() => window.unsubscribed === true', true);
     expect(PushSubscription::query()->count())->toBe(0);
@@ -316,7 +335,7 @@ function countSignatures(): string
     return '() => { window.signatures = 0; const real = window.fetch; window.fetch = (url, init) => { if (String(url).endsWith("/options")) { window.signatures++; } return real(url, init); }; }';
 }
 
-it('the agreement is signed apart, with a stroke and the key, before the step that proceeds is marked', function (): void {
+it('the agreement is signed apart, with a stroke and the key, once the person identified and before the step that proceeds is marked', function (): void {
     $enroll = accessLinkPath($this->ana->id);
     $page = visitPage('worker-access/link', $enroll, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
     // Linked, without the agreement accepted.
@@ -324,11 +343,14 @@ it('the agreement is signed apart, with a stroke and the key, before the step th
     standingAt($page, 19.4327, -99.1332);
     openPath($page, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()))
         ->waitForText(', Ana')
-        ->press('¿No es usted?')
-        ->waitForText('Regresar de comer')
+        ->press('No soy Ana')
+        ->waitForText('Identificarme')
         ->script(countSignatures());
 
-    accessible($page->press('button:has-text("Salir a comer")')
+    // Identified, the person of the session reads and signs the agreement before any step (spec 4).
+    accessible($page->press('Identificarme')
+        ->waitForText('Falta firmar su acuerdo')
+        ->press('Leer y firmar mi acuerdo')
         ->waitForText('Antes de marcar, firme el acuerdo')
         ->assertSee('Acuerdo de registro · versión 1')
         ->assertSee('Valor de prueba')
@@ -344,9 +366,9 @@ it('the agreement is signed apart, with a stroke and the key, before the step th
     $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
     $page->press('Firmar el acuerdo')
         ->waitForText('Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.')
-        ->press('button:has-text("Entrada")')
+        ->press('button:has-text("Marcar entrada")')
         ->waitForText('Entrada registrada')
-        // The refused mark, the agreement and the mark: each its own signature.
+        // Identifying, the agreement and the mark: each its own signature.
         ->assertScript('() => window.signatures', 3)
         ->assertNoJavaScriptErrors();
 
@@ -356,14 +378,46 @@ it('the agreement is signed apart, with a stroke and the key, before the step th
         ->and(AttendanceMark::query()->sole()->type)->toBe(MarkType::Start);
 });
 
+it('opens on the agreement for the person of the session who has not signed it, before any step, and then marks', function (bool $dark): void {
+    $enroll = accessLinkPath($this->ana->id);
+    $page = visitPage('worker-access/link', $enroll, $dark, mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
+    // Linked with her key, without the agreement accepted.
+    $page->press('button:has-text("Continuar")')->waitForText('cree su llave de acceso')->press('button:has-text("Crear llave")')->waitForText('Pendientes');
+    standingAt($page, 19.4327, -99.1332);
+
+    accessible(openPath($page, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()))
+        ->waitForText('Falta firmar su acuerdo')
+        ->press('Leer y firmar mi acuerdo')
+        ->waitForText('Antes de marcar, firme el acuerdo')
+        ->assertSee(', Ana')
+        ->assertSee('No soy Ana')
+        ->assertSee('Firmo que leí este acuerdo y que lo acepto.')
+        ->assertDontSee('Marcar entrada')
+        ->assertDontSee('Salir a comer')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]')
+        ->assertScript(smallTouchTargets(), ''), 1)
+        ->script(countSignatures());
+    $pad = $page->page()->locator('canvas[aria-label="Recuadro para trazar la firma"]');
+    $pad->dragTo($pad, ['sourcePosition' => ['x' => 40, 'y' => 40], 'targetPosition' => ['x' => 260, 'y' => 110]]);
+    $page->press('Firmar el acuerdo')
+        ->waitForText('Listo: su firma del acuerdo quedó registrada en su acta. Ya puede marcar.')
+        ->press('button:has-text("Marcar entrada")')
+        ->waitForText('Entrada registrada')
+        // The agreement and the mark: no refused mark before them.
+        ->assertScript('() => window.signatures', 2)
+        ->assertNoJavaScriptErrors();
+
+    expect(AgreementAcceptance::query()->where('employee_id', $this->ana->id)->sole()->signature_id)->toBe(Signature::query()->sole()->id)
+        ->and(AttendanceMark::query()->sole()->type)->toBe(MarkType::Start);
+})->with(['light' => [false], 'dark' => [true]]);
+
 it('spends no signature on a step that does not proceed: «Intentar de nuevo» says which goes first', function (): void {
-    $page = phoneAtThePunchScreen();
+    $page = bobOnAnasPhone();
     standingAt($page, 19.4336, -99.1332);
 
-    // The four steps are offered to a phone that does not greet anyone: the person taps one that does not proceed.
-    $page->press('¿No es usted?')
-        ->waitForText('Regresar de comer')
-        ->press('button:has-text("Salir a comer")')
+    // The phone greets Ana: Bob taps her step, which does not proceed for him.
+    $page->press('button:has-text("Salir a comer")')
         ->waitForText('Está fuera de la zona')
         ->script(countSignatures());
 
@@ -387,3 +441,385 @@ it('tells an expired code apart and opens Marcar again without it, to scan the o
         ->assertScript('() => window.location.search', '')
         ->assertScript('() => document.querySelector("h1").textContent.endsWith(", Ana")', true);
 });
+
+/** Whether the steps at the foot sit fully above the portal's bar, none of them under it. */
+function stepsAboveTheBar(): string
+{
+    return <<<'JS'
+        () => {
+            const bar = document.querySelector('[data-slot="worker-tab-bar"]').getBoundingClientRect();
+            const steps = [...document.querySelectorAll('[aria-label="Su jornada"] button')];
+
+            return steps.length > 0 && steps.every((step) => step.getBoundingClientRect().bottom <= bar.top);
+        }
+        JS;
+}
+
+it('is the Inicio of the person of the session: the bar, what waits for them and the steps above the bar, with no «Atrás»', function (bool $dark): void {
+    App\Modules\Attendance\Models\WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-30']);
+
+    accessible(phoneAtThePunchScreen($dark)
+        ->assertSeeIn('nav[aria-label="Secciones del portal"] [aria-current="page"]', 'Inicio')
+        ->assertSeeIn('nav[aria-label="Secciones del portal"]', 'Mi semana')
+        ->assertSee('Lo que le espera')
+        ->assertSee('Confirme su semana')
+        ->assertNotPresent('header a[href$="/me/acme"]')
+        ->assertScript(stepsAboveTheBar(), true)
+        ->assertScript(spilledOut(), '')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('lists no «Marcar» while nothing waits for the person: not on Marcar, its Inicio, nor in Pendientes, up to date', function (): void {
+    // phoneAtThePunchScreen() signs the agreement with the key: nothing waits for Ana.
+    $page = phoneAtThePunchScreen()->assertDontSee('Su entrada y su salida');
+
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/pending"]')->waitForText('Está al día')
+        ->assertDontSee('Su entrada y su salida')
+        ->assertNoJavaScriptErrors();
+});
+
+it('gives a phone that knows nobody no bar and nothing of anyone, and «Atrás» to the entrance', function (): void {
+    visitPage('attendance/punch', '/me/acme/punch', mobile: true)
+        ->assertNotPresent('nav[aria-label="Secciones del portal"]')
+        ->assertDontSee('Lo que le espera')
+        ->assertNotPresent('header a[href$="/me/acme"]')
+        ->click('summary:has-text("¿Aún no tiene su llave?")')
+        ->assertPresent('main a[href$="/me/acme"]');
+});
+
+it('takes a person who entered with RH\'s link and has no key yet to create one in two taps: Cuenta, then the key', function (): void {
+    $page = visitPage('worker-access/key', accessLinkPath($this->ana->id), mobile: true, reach: fn (AwaitableWebpage $page) => $page->press('Continuar')->waitForText('cree su llave de acceso'));
+    openPath($page, '/me/acme/punch')->waitForText(', Ana');
+
+    $page->click('nav[aria-label="Secciones del portal"] a[href$="/me/acme/account"]')->waitForText('Su cuenta')
+        ->click('Crear una llave aquí')->waitForText('cree su llave de acceso')
+        ->assertPathIs('/me/acme/key');
+});
+
+it('closes the Inicio of the person of the session with how to install the app, and shows it to nobody else', function (): void {
+    $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+    // A phone that knows nobody yet is not offered the app.
+    visit('/me/acme/punch')->on()->iPhone14Pro()->withUserAgent($iphone)->assertNoJavaScriptErrors()->assertSee('Marcar su jornada')
+        ->assertDontSee('Instale la app de Acme');
+    App\Modules\WorkerAccess\Models\WorkerAccessLink::factory()->withToken('install-token')->requested()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $page = visit('/me/acme/link/install-token')->on()->iPhone14Pro()->withUserAgent($iphone)->assertNoJavaScriptErrors();
+    $page->press('Continuar')->waitForText('Pendientes');
+
+    accessible(openPath($page, '/me/acme/punch')->waitForText(', Ana')
+        ->assertSee('Instale la app de Acme')
+        ->assertSee('El ícono abre Marcar.')
+        ->assertScript('() => [...document.querySelectorAll("main section")].at(-1).textContent.includes("Instale la app")', true), 1);
+
+});
+
+/** Ana at work for an hour, of a schedule of 8 every day: more than 60 minutes are left. */
+function anaAnHourIn(): void
+{
+    AttendanceSchedule::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 480, 7 => 480]]);
+    AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::now()->subHour()]);
+}
+
+it('asks before an early end, and «No, volver» marks nothing; confirming marks with the one verification', function (bool $dark): void {
+    anaAnHourIn();
+    $page = phoneAtThePunchScreen($dark);
+    standingAt($page, 19.4327, -99.1332);
+    $page->script(countSignatures());
+
+    // The meal first while more than an hour is left; the end, smaller, asks.
+    accessible($page->assertSee('Salir a comer')
+        ->press('button:has-text("Marcar salida")')
+        ->waitForText('¿Terminar su jornada?')
+        ->assertSee('Lleva 1 h de 8 h.')
+        ->assertSee('No, volver')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1)
+        ->click('[data-bottom-sheet] button:has-text("No, volver")')
+        ->assertDontSee('¿Terminar su jornada?')
+        ->assertScript('() => window.signatures', 0);
+    expect(AttendanceMark::query()->count())->toBe(1);
+
+    $page->press('button:has-text("Marcar salida")')
+        ->waitForText('¿Terminar su jornada?')
+        ->click('[data-bottom-sheet] button:has-text("Sí, marcar salida")')
+        ->waitForText('Salida registrada')
+        ->assertScript('() => window.signatures', 1);
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->type)->toBe(MarkType::End);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('keeps each amount of hours whole in «¿Terminar su jornada?» on a 375 px phone: «h.» never alone on its line', function (int $minutes, string $lleva, bool $atMeal): void {
+    AttendanceSchedule::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'minutes_by_weekday' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 480, 7 => 480]]);
+    // At her meal for ten minutes, the time worked stops at its start.
+    $marks = $atMeal ? [[MarkType::Start, $minutes + 10], [MarkType::BreakStart, 10]] : [[MarkType::Start, $minutes]];
+    foreach ($marks as [$type, $ago]) {
+        AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subMinutes($ago)]);
+    }
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+
+    $page->press($atMeal ? 'button:has-text("Terminar mi jornada")' : 'button:has-text("Marcar salida")')
+        ->waitForText('¿Terminar su jornada?')
+        ->assertScript('() => window.innerWidth', 375)
+        ->assertSee($atMeal ? "lleva {$lleva} de 8 h." : "Lleva {$lleva} de 8 h.")
+        ->assertScript(brokenRuns('[data-bottom-sheet] p', '\\d+ h( \\d+ min)?\\.?|\\d+ min\\.?'), '')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'working, 1 h' => [60, '1 h', false],
+    'working, 3 h 10 min' => [190, '3 h 10 min', false],
+    'at the meal, 4 h 58 min' => [298, '4 h 58 min', true],
+    'at the meal, 3 h' => [180, '3 h', true],
+    'at the meal, 45 min' => [45, '45 min', true],
+]);
+
+it('leaves «No se registró ninguna marca» when the person does not confirm it is them', function (): void {
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+    $page->script('() => { navigator.credentials.get = () => Promise.reject(new DOMException("closed", "NotAllowedError")); }');
+
+    accessible($page->press('button:has-text("Entrada")')
+        ->waitForText('No se registró ninguna marca')
+        ->assertSee('Canceló la verificación'), 1);
+    expect(AttendanceMark::query()->count())->toBe(0);
+});
+
+it('asks the server again for the step when the app comes back to the front', function (): void {
+    $page = phoneAtThePunchScreen();
+    $page->assertSee('Marcar entrada');
+    // Marked elsewhere meanwhile (the kiosk of the center).
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::now()]);
+
+    $page->script('() => document.dispatchEvent(new Event("visibilitychange"))');
+    $page->waitForText('Salir a comer')->assertSee('Está trabajando')->assertDontSee('Marcar entrada');
+});
+
+/** Ana's day, closed with its end an hour ago: a start now is a return (criterio 5.2). */
+function anaDayEnded(): void
+{
+    foreach ([[MarkType::Start, 3], [MarkType::End, 1]] as [$type, $hours]) {
+        AttendanceMark::factory()->create(['tenant_id' => test()->tenant->id, 'work_center_id' => test()->plant->id, 'employee_id' => test()->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subHours($hours)]);
+    }
+}
+
+it('asks why the person came back before marking a return, and «Cancelar» marks nothing', function (bool $dark): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen($dark);
+    standingAt($page, 19.4327, -99.1332);
+    $page->script(countSignatures());
+
+    accessible($page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->assertSee('Lo ve Recursos Humanos.')
+        ->assertButtonDisabled('Marcar mi regreso')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1)
+        ->click('button:has-text("Cancelar")')
+        ->assertDontSee('¿Regresó a trabajar hoy?')
+        ->assertScript('() => window.signatures', 0);
+    expect(AttendanceMark::query()->count())->toBe(2);
+
+    $page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('button:has-text("Marcar mi regreso")')
+        ->waitForText('Entrada registrada')
+        ->assertScript('() => window.signatures', 1);
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->type->toBe(MarkType::Start)
+        ->return_reason->toBe('Volví a cerrar el inventario.')->method->toBe(MarkMethod::QrAndGeofence);
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('opens the form of the return when the server says a start is one, from any step, and keeps the code read', function (): void {
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+
+    // The page opened before her day ended at the tablet: the person taps the entry, which the server says is a return.
+    anaDayEnded();
+    $page->press('button:has-text("Marcar entrada")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->assertDontSee('No se pudo marcar')
+        ->type('#return-reason', 'Me llamaron por una entrega.')
+        ->click('button:has-text("Marcar mi regreso")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors();
+
+    // The code the page opened with went with the mark again.
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Me llamaron por una entrega.')
+        ->method->toBe(MarkMethod::QrAndGeofence);
+});
+
+it('tries a return again with its reason: «Intentar de nuevo» asks no second verification for it', function (): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4336, -99.1332);
+    $page->script(countSignatures());
+
+    $page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('button:has-text("Marcar mi regreso")')
+        ->waitForText('Está fuera de la zona');
+
+    standingAt($page, 19.4327, -99.1332);
+    $page->press('Intentar de nuevo')
+        ->waitForText('Entrada registrada')
+        ->assertScript('() => window.signatures', 2);
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail()->return_reason)->toBe('Volví a cerrar el inventario.');
+});
+
+it('reads the code again for a return when the one in hand was read in the app: writing the reason never lets it expire', function (): void {
+    $page = visitPage('worker-access/link', accessLinkPath($this->ana->id), mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
+    linkThePhone($page, $this->ana->id);
+    standingAt($page, 19.4327, -99.1332);
+    // Marcar opened without the code in its address: the only code there is, is the one the camera reads.
+    openPath($page, '/me/acme/punch')->waitForText(', Ana');
+    withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+
+    // The page opened before her day ended at the tablet: the entry reads the code in the app, and the server says it is a return.
+    anaDayEnded();
+    $page->press('button:has-text("Marcar entrada")')
+        ->waitForText('¿Regresó a trabajar hoy?');
+
+    // Two minutes writing: the code read before no longer counts; the screen shows a new one.
+    $this->travel(2)->minutes();
+    withCameraShowing($page, originOf($page).'/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+    $page->type('#return-reason', 'Volví a cerrar el inventario.')
+        ->click('button:has-text("Marcar mi regreso")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors();
+
+    expect(AttendanceMark::query()->latest('marked_at')->firstOrFail())->return_reason->toBe('Volví a cerrar el inventario.')
+        ->method->toBe(MarkMethod::QrAndGeofence);
+});
+
+it('forgets the reason written with «¿No es usted?»: it never goes with the return of whoever marks next', function (): void {
+    anaDayEnded();
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+    $page->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->type('#return-reason', 'Volví a cerrar el inventario.');
+
+    // Meanwhile her return was marked at the tablet: this one is refused for its order, and the reason stays written.
+    $tablet = fn (MarkType $type, int $minutesAgo) => AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subMinutes($minutesAgo)]);
+    $tablet(MarkType::Start, 2);
+    $page->click('button:has-text("Marcar mi regreso")')
+        ->waitForText('Ya marcó su entrada.');
+    // The tablet closes that return too: a start now is a return again.
+    $tablet(MarkType::End, 1);
+
+    $page->press('No soy Ana')
+        ->waitForText('Identificarme')
+        ->press('Identificarme')
+        ->waitForText(', Ana')
+        ->press('button:has-text("Regresé a trabajar")')
+        ->waitForText('¿Regresó a trabajar hoy?')
+        ->assertValue('#return-reason', '');
+    expect(AttendanceMark::query()->count())->toBe(4);
+});
+
+it('identifies a phone that knows nobody and then marks, with the code its address carried', function (): void {
+    $page = phoneAtThePunchScreen();
+    standingAt($page, 19.4327, -99.1332);
+
+    $page->press('No soy Ana')
+        ->waitForText('Identificarme')
+        ->assertDontSee('Marcar entrada')
+        ->press('Identificarme')
+        ->waitForText(', Ana')
+        ->assertScript('() => new URLSearchParams(location.search).has("q")', true)
+        ->press('button:has-text("Marcar entrada")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors();
+
+    // The code of the screen went with the mark: Marcar came back at its own address, not where the entrance sends.
+    expect(AttendanceMark::query()->sole()->method)->toBe(MarkMethod::QrAndGeofence);
+});
+
+it('identifies a new phone, one never linked, that carries a key of the person, and then marks (spec 4)', function (): void {
+    $reader = null;
+    $page = visitPage('worker-access/link', accessLinkPath($this->ana->id), mobile: true, reach: function (AwaitableWebpage $page) use (&$reader): void {
+        $reader = fingerprintReader($page);
+    });
+    linkThePhone($page, $this->ana->id);
+    expect($reader)->toBeArray();
+
+    $phone = newPhoneWithKeysOf($reader, '/me/acme/punch?q='.QrToken::issue($this->tenant->id, $this->plant->id, CarbonImmutable::now()));
+    standingAt($phone, 19.4327, -99.1332);
+    $phone->assertSee('Identificarme')
+        ->assertDontSee('No soy Ana')
+        ->assertScript('() => /\\bAna\\b/.test(document.body.innerText)', false)
+        ->press('Identificarme')
+        ->waitForText(', Ana')
+        ->press('button:has-text("Marcar entrada")')
+        ->waitForText('Entrada registrada')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(AttendanceMark::query()->sole()->method)->toBe(MarkMethod::QrAndGeofence);
+});
+
+it('leaves «Identificarme» usable again when Marcar does not come back after the key served (the visit fails)', function (): void {
+    $page = phoneAtThePunchScreen();
+    $page->press('No soy Ana')
+        ->waitForText('Identificarme')
+        // The visit back to Marcar is cut off once the key served: as a network lost on the way.
+        ->script('() => { const open = XMLHttpRequest.prototype.open; const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.open = function (method, url, ...rest) { this.toPunch = method.toUpperCase() === "GET" && String(url).includes("/me/acme/punch"); return open.call(this, method, url, ...rest); }; XMLHttpRequest.prototype.send = function (body) { send.call(this, body); if (this.toPunch) { window.cutOff = true; this.abort(); } }; }');
+
+    $page->press('Identificarme')
+        ->assertScript('() => new Promise((resolve) => { const check = setInterval(() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Identificarme")); if (window.cutOff === true && button !== undefined && !button.disabled) { clearInterval(check); resolve(true); } }, 50); })', true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('says a key that does not serve to identify, and leaves the way to ask for a link', function (): void {
+    $page = phoneAtThePunchScreen();
+    $page->press('No soy Ana')->waitForText('Identificarme');
+    App\Modules\WorkerAccess\Models\WorkerCredential::query()->withoutGlobalScopes()->update(['revoked_at' => CarbonImmutable::now()]);
+
+    accessible($page->press('Identificarme')
+        ->waitForText('No reconocimos esa llave. Intente de nuevo o pida un enlace por correo.')
+        ->assertSee('Identificarme')
+        ->assertDontSee('Marcar entrada')
+        ->click('summary:has-text("¿Aún no tiene su llave?")')
+        ->assertPresent('main a[href$="/me/acme"]')
+        ->assertNoJavaScriptErrors(), 1);
+});
+
+it('tells the person of the session Marcar cannot greet (a hire not yet placed) that they cannot mark yet, with their bar and nothing to identify', function (): void {
+    $hire = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'gender' => null, 'area_id' => null]);
+    App\Modules\WorkerAccess\Models\WorkerAccessLink::factory()->withToken('hire-token')->requested()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $hire->id]);
+    $page = visit('/me/acme/link/hire-token')->on()->mobile()->assertNoJavaScriptErrors();
+    $page->press('Continuar')->waitForText('Pendientes');
+
+    accessible(openPath($page, '/me/acme/punch')->waitForText('Todavía no puede marcar. Pregunte a Recursos Humanos.')
+        ->assertPresent('nav[aria-label="Secciones del portal"]')
+        ->assertDontSee('Identificarme')
+        ->assertDontSee('Marcar entrada')
+        ->assertDontSee('Vea sus marcas y sus horas')
+        ->assertDontSee('Sobre su ubicación')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]'), 1);
+});
+
+it('draws the icon of the day in the company\'s accent, as the canvas does, working and with the day done', function (array $marks): void {
+    $this->tenant->forceFill(['brand_color' => '#7c2d12'])->save();
+    foreach ($marks as [$type, $hours]) {
+        AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'employee_id' => $this->ana->id, 'type' => $type, 'marked_at' => CarbonImmutable::now()->subHours($hours)]);
+    }
+
+    phoneAtThePunchScreen()
+        ->assertScript(<<<'JS'
+            () => {
+                const tile = document.querySelector('[aria-label="Su jornada"] [data-slot="tone-tile"]');
+                const accent = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+                const probe = document.createElement('span');
+                probe.style.color = 'var(--primary)';
+                document.body.append(probe);
+                const primary = getComputedStyle(probe).color;
+                probe.remove();
+
+                return accent !== '' && getComputedStyle(tile).color === primary;
+            }
+            JS, true);
+})->with([
+    'working' => [[[MarkType::Start, 1]]],
+    'done' => [[[MarkType::Start, 3], [MarkType::End, 1]]],
+]);

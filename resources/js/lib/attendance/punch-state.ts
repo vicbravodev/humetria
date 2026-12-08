@@ -59,9 +59,67 @@ export function stateAfter(outcome: PunchOutcome): PunchState {
     };
 }
 
+/**
+ * The screen as the page opens it: its person and their marks, or, when the page brings the agreement the person of the session
+ * has not signed, that agreement first (spec 4), as a refusal brings it: signed or put off, the screen before marking.
+ */
+export function initialState(
+    person: Signer | null,
+    marks: DayMark[] | null,
+    agreement: Agreement | null,
+): PunchState {
+    return agreement === null
+        ? { person, marks, feedback: null }
+        : {
+              person,
+              marks: null,
+              feedback: {
+                  kind: 'error',
+                  text: punchMessage('agreement_not_accepted'),
+                  reason: 'agreement_not_accepted',
+                  agreement,
+              },
+          };
+}
+
 /** The agreement the last answer asks to accept before marking; null when it asks none. */
 export function feedbackAgreement(
     feedback: PunchFeedback | null,
 ): Agreement | null {
     return feedback?.kind === 'error' ? (feedback.agreement ?? null) : null;
+}
+
+/** The screen of a browser that cannot use passkeys: nothing is asked of the server. */
+export function unsupportedState(state: PunchState): PunchState {
+    return {
+        ...state,
+        feedback: {
+            kind: 'error',
+            text: punchMessage('unsupported'),
+            reason: 'unsupported',
+        },
+    };
+}
+
+/** A remote person is asked for their position again only when a mark was refused for lack of one (someone else tapped). */
+export function asksAgain(asked: boolean, outcome: PunchOutcome): boolean {
+    return (
+        asked || (outcome.kind === 'failed' && outcome.reason === 'no_location')
+    );
+}
+
+/**
+ * The page's person, asked again (spec 4): the screen follows them, and their marks of the day once nothing is said of an answer
+ * (the mark taken, a refusal keep what they showed until closed).
+ */
+export function withPagePerson(
+    state: PunchState,
+    person: Signer | null,
+    marks: DayMark[] | null,
+): PunchState {
+    return {
+        ...state,
+        person,
+        marks: state.feedback === null ? marks : state.marks,
+    };
 }

@@ -103,7 +103,8 @@ export function codeSentMessage(minutes: number): string {
 }
 
 const KEY_MESSAGES: Record<EntryFailure, string> = {
-    cancelled: 'No se confirmó su huella. Vuelva a intentarlo.',
+    cancelled:
+        'No se confirmó su huella, su rostro o su PIN. Vuelva a intentarlo.',
     refused:
         'No reconocimos esa llave. Use la llave que creó para este portal e intente de nuevo.',
     unsupported:

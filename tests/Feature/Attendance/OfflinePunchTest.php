@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
@@ -101,6 +102,12 @@ it('delivers with no session, no cookie and no forgery check, and answers the re
         ->and($response->json('context.employeeId'))->toBe($this->ana['employee']->id)
         ->and(DB::table('sessions')->count())->toBe(0)
         ->and(AttendanceMark::query()->count())->toBe(1);
+});
+
+it('never opens the person\'s session nor leaves the phone remembering them', function (): void {
+    opkDeliver(['items' => [opkItem()]])->assertOk()->assertCookieMissing(KnownPerson::COOKIE);
+
+    expect(session()->has('worker'))->toBeFalse();
 });
 
 it('delivers a position from a center with no zones flagged zones_not_configured, and one with no position flagged no_position', function (): void {

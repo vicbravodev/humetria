@@ -57,3 +57,12 @@ it('forgets the key when the person deletes their account', function (): void {
 
     expect(inertiaPageOf($this->get(route('home')))['clearHistory'] ?? false)->toBeTrue();
 });
+
+it('keeps the pages of the person under /me encrypted too: their week, marks and hours', function (): void {
+    $tenant = App\Modules\Tenancy\Models\Tenant::factory()->create(['slug' => 'acme']);
+    workIn($tenant);
+
+    expect(inertiaPageOf($this->get('/me/acme/week')->assertOk())['encryptHistory'] ?? false)->toBeTrue()
+        ->and(inertiaPageOf($this->get('/me/acme/punch')->assertOk())['encryptHistory'] ?? false)->toBeTrue()
+        ->and(inertiaPageOf($this->get('/me/acme')->assertOk())['encryptHistory'] ?? false)->toBeTrue();
+});

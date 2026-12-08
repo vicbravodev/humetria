@@ -26,6 +26,10 @@ const OFFLINE_NOTE =
 const VISIT_NOTE =
     '«De visita en …» es una marca hecha en otro centro habilitado para la persona. Informa; no es un aviso. De quien marca en varios centros, su semana completa va en el reporte de su centro base, a la hora de ese centro, y no aparece en el del centro que visitó.';
 
+/** A start after a day closed with its end (criterio 5.2): the report tells it, never why. */
+const RETURNED_NOTE =
+    '«Regresó a trabajar» es un día con otra entrada después de una jornada cerrada con su salida: informa, no es un aviso, y el reporte nunca dice el motivo.';
+
 /** How to read the report: what it holds, how its hours are split and what is left out. */
 export default function ReportLegend({
     generatedAt,
@@ -92,6 +96,7 @@ export default function ReportLegend({
                     marca. Informa; no es un aviso.
                 </li>
                 <li>{VISIT_NOTE}</li>
+                <li>{RETURNED_NOTE}</li>
                 <li>{OFFLINE_NOTE}</li>
                 <li>
                     Las horas se reparten con el horario vigente de cada persona

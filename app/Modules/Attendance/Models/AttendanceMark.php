@@ -42,9 +42,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $corrects_mark_id
  * @property int|null $corrected_by
  * @property string|null $reason
+ * @property string|null $return_reason What the person wrote on starting again after a day closed with its end (criterio 5.2): read by who administers Attendance only.
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'work_center_id', 'type', 'marked_at', 'method', 'zone_id', 'latitude', 'longitude', 'accuracy_m', 'distance_m', 'credential_id', 'timezone', 'away_center_id', 'visit_center_id', 'badge_id', 'kiosk_id', 'corrects_mark_id', 'corrected_by', 'reason'])]
+#[Fillable(['tenant_id', 'employee_id', 'work_center_id', 'type', 'marked_at', 'method', 'zone_id', 'latitude', 'longitude', 'accuracy_m', 'distance_m', 'credential_id', 'timezone', 'away_center_id', 'visit_center_id', 'badge_id', 'kiosk_id', 'corrects_mark_id', 'corrected_by', 'reason', 'return_reason'])]
 #[UseFactory(AttendanceMarkFactory::class)]
 final class AttendanceMark extends Model
 {

@@ -227,7 +227,7 @@ it('cross-fades the page in every frame: the panel, the portal, the access scree
 ]);
 
 it('keeps the portal bars as their own layers, so the page does not paint over them as it fades', function (): void {
-    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/worker-access/portal-tab-bar.tsx'))
+    expect((string) file_get_contents(__DIR__.'/../../resources/js/components/humetria/portal-tab-bar.tsx'))
         ->toContain('[view-transition-name:tab-bar]');
     expect((string) file_get_contents(__DIR__.'/../../resources/js/components/person-frame.tsx'))
         ->toContain('[view-transition-name:portal-actions]');
@@ -308,7 +308,7 @@ it('moves the items of a short list of cards as they come and go, never the rows
     // What waits for the person leaves as they answer it; a paginated list or a table is ordered by the server instead.
     $lists = array_keys(array_filter(motionSources(), fn (string $source): bool => str_contains($source, '<MovingList')));
 
-    expect($lists)->toContain('components/worker-access/home-sections.tsx');
+    expect($lists)->toContain('components/humetria/portal-section-list.tsx');
 
     foreach ($lists as $path) {
         expect(motionSources()[$path])->not->toMatch('/<Table\b|Paginated<|\.data\.map\(/');

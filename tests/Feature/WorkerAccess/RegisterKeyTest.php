@@ -137,7 +137,7 @@ it('never lets a session opened with a link the person asked for register a key'
     $this->postJson(route('worker.key.options', 'acme'))->assertForbidden();
     $this->postJson(route('worker.key.store', 'acme'), ['label' => 'iPhone', 'credential' => ['id' => 'x']])->assertForbidden();
     $this->get(route('worker.key.show', 'acme'))->assertInertia(fn (Assert $page) => $page->component('worker-access/key')->where('blocked', 'forbidden')->etc());
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('keyUrl', null)->etc());
+    $this->get(route('worker.account', 'acme'))->assertInertia(fn (Assert $page) => $page->where('keyUrl', null)->etc());
     expect(WorkerCredential::query()->count())->toBe(0);
 });
 
@@ -195,5 +195,5 @@ it('shows the page to create a key with the person\'s name and no one else\'s', 
             ->where('company', 'Acme')->where('name', 'Ana López')->where('blocked', null)
             ->where('optionsUrl', route('worker.key.options', 'acme'))->where('storeUrl', route('worker.key.store', 'acme'))->etc())
         ->assertDontSee('Beto Ruiz');
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('keyUrl', route('worker.key.show', 'acme'))->etc());
+    $this->get(route('worker.account', 'acme'))->assertInertia(fn (Assert $page) => $page->where('keyUrl', route('worker.key.show', 'acme'))->etc());
 });

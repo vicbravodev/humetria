@@ -14,10 +14,10 @@ export function splitSections(sections: WorkerSection[]): {
     };
 }
 
-/** How many things wait for the person across their tools: the count on the «Pendientes» tab. */
-export function pendingTotal(sections: WorkerSection[]): number {
-    return sections.reduce(
-        (total, section) => total + (section.pending ?? 0),
-        0,
-    );
+/** The person's tools but those that lead to the page they are on (`here`), in their order. */
+export function elsewhere(
+    sections: WorkerSection[],
+    here: string,
+): WorkerSection[] {
+    return sections.filter((section) => section.href !== here);
 }

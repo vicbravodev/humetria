@@ -8,6 +8,21 @@ export type WorkerSection = {
     pending: number | null;
 };
 
+/** Where each tab of the portal's bar goes; `weekUrl` is null where the company has no registro de jornada. */
+export type PortalLinks = {
+    homeUrl: string;
+    weekUrl: string | null;
+    pendingUrl: string;
+    accountUrl: string;
+};
+
+/** The bar of the person's portal pages: its addresses, the person's tools and how many things wait in them. */
+export type PortalFrame = {
+    links: PortalLinks;
+    sections: WorkerSection[];
+    pending: number;
+};
+
 /**
  * How the person proves it is them before something delicate: their key (`key`, never the code then), a code by email
  * (`code`) when they have no key, or neither (`none`: they ask RH for their access). The addresses the step calls, and the

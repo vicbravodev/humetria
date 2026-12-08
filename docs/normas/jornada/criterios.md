@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.17 · 7 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.18 · 7 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -387,6 +387,10 @@ entonces el texto no cambia. En *Cómo se registra*:
 - se agrega a continuación: «Su teléfono se registra con la invitación de Recursos Humanos y guarda una llave propia con la
   que usted firma. Solo puede tener un teléfono registrado a la vez. No preste su teléfono ni diga su código.»
 
+Con «Regresé a trabajar» (5.2, v0.18), en *Qué se guarda* se agrega: «Si después de marcar su salida regresa a trabajar el
+mismo día, se guarda el motivo que usted escriba; lo ve Recursos Humanos.» Es una **versión nueva**: quien aceptó la anterior
+vuelve a aceptar en su siguiente marca.
+
 **5.2 Conformidad semanal** · Humetría · cada semana la persona revisa su registro y lo **confirma** u **objeta** con
 motivo. Cada respuesta con su llave deja su **acta** (spec «Firma por documento» §8; decisión del dueño, 2026-12-05): sin
 trazo, congela la semana tal como la leyó, su versión y lo que contestó, con el motivo de una objeción; las actas anteriores
@@ -418,6 +422,35 @@ que nadie registre una jornada de 24 horas por cerrar la anterior. Las 16 horas 
 art. 68) con sus pausas. Lo mismo vale para una marca sin conexión. Una corrección sí puede cerrar una jornada real de 16 horas
 o más (lo que rebasa un límite se registra, no se bloquea, 2.3). La semana con un día así no se confirma («Día abierto»,
 `day_open`), con o sin Vacaciones y permisos, hasta que se corrija.
+
+*Regresé a trabajar* · Humetría · decisión del dueño, 2026-12-04/07 · una entrada nueva, tras una jornada **cerrada** con
+su salida, es un **regreso** si pasa una:
+
+1. cae en el mismo día de jornada que la cerrada; o
+2. pasaron **menos de 8 h** desde la salida y no está a ±4 h de la hora de entrada de la jornada de otro día.
+
+El «día de jornada» de un instante es la fecha cuya hora de entrada del horario queda a ±4 h; si ninguna, su fecha local.
+Una jornada con la salida olvidada (16 h, «Salida olvidada») no está cerrada.
+
+| Horario | Entró | Salió | Vuelve | ¿Regreso? |
+|---|---|---|---|---|
+| 9:00 | lun 9:00 | lun 18:00 | lun 20:00 | Sí |
+| 9:00 | lun 9:00 | lun 18:00 | mar 9:00 | No |
+| 22:00 | lun 22:00 | mar 06:00 | mar 07:00 | Sí |
+| 22:00 | lun 22:00 | mar 06:00 | mar 22:00 | No |
+| sin hora | lun 23:00 | mar 08:00 | mar 22:00 | No |
+| sin hora | mar 00:30 | mar 08:00 | mar 22:00 | Sí (límite conocido: RH captura la hora de entrada) |
+
+- En el teléfono con conexión el motivo es obligatorio, de 1 a 500 caracteres; sin él, la marca se rechaza con
+  `return_reason_required` y se abre el formulario. En una entrada que no es regreso el motivo se descarta.
+- Sin conexión y en la tableta **nunca se rechaza**: sin conexión el motivo viaja en la nota de la marca.
+- La señal «Regresó a trabajar» la **calcula el servidor** sobre las marcas vigentes; solo el motivo se guarda.
+- El motivo lo lee quien administra Asistencia; quien solo consulta ve la señal. El reporte a la autoridad (6.1) y el CSV
+  llevan solo la señal; Humi, solo el conteo. El motivo nunca va a logs ni a la bitácora.
+- El acuerdo (5.1) lo dice en *Qué se guarda*; por ser texto nuevo, es una versión nueva y todos vuelven a aceptar.
+
+*Justificación:* quien vuelve a trabajar tras marcar su salida abre otra jornada; sin un motivo, RH no distingue un regreso
+legítimo de una marca equivocada, y la persona no tiene cómo explicarlo en su propio registro.
 
 **5.3 Nivel de evidencia por marca** · Humetría · cada marca guarda cómo se hizo (QR más geocerca, solo geocerca, solo QR,
 navegador de confianza, remoto, en campo, corrección) y el reporte lo muestra. «Fuerte» es la marca **completa para su
@@ -734,3 +767,8 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
     primera versión.
   - Pendiente: **4.3 y 4.4** (nadie marcará desde computadora ni navegador) se enmiendan con la etapa de asistencia de la
     app; hasta el corte rigen como están.
+- 2026-12-07 · v0.18 · **5.2**, «Regresé a trabajar» (decisión del dueño, 2026-12-04/07): una entrada nueva tras una
+  jornada cerrada es un regreso si cae en el mismo día de jornada o antes de 8 h sin estar a ±4 h de la entrada de otro día; con
+  conexión pide un motivo, sin conexión y en la tableta nunca se rechaza; el servidor calcula la señal y solo guarda el
+  motivo, que lee quien administra Asistencia. **5.1**, el texto del acuerdo lo dice en *Qué se guarda*: versión nueva,
+  todos vuelven a aceptar.
