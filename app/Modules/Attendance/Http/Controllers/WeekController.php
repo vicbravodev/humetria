@@ -21,7 +21,10 @@ use App\Modules\Signatures\Data\Signer;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\Timezones;
+use App\Modules\WorkerAccess\Contracts\PortalFrame;
+use App\Modules\WorkerAccess\Contracts\WorkerSession;
 use App\Modules\WorkerAccess\Contracts\WorkerSignatures;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
 use App\Modules\WorkerAccess\Data\SignedBy;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -29,15 +32,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * «Mi semana» (criterios 5.2 and 8.1): a person sees one of their weeks and confirms or disputes it from their linked
- * device, with no account. The page shows nothing until a key signs; each read takes a signature of its own (a fresh
- * challenge of this browser's session, good once, for the week only: a challenge given to mark does not serve here), and
- * each confirmation and each dispute leaves its acta (spec «Firma por documento» §8): begun for who read the week here, its
- * challenge the acta's hash, completed with their key. The signature alone names the person; nothing of them is kept in the browser. A signature
- * that does not verify, of a revoked device, of a person who left or of another company gets the same 404, as in Marcar.
+ * device, with no account. With a session opened with their key (WorkerSignIn) the page brings their week with no signature;
+ * with none, or one opened with a link, it shows nothing until a key signs, and each read takes a signature of its own (a fresh
+ * challenge of this browser's session, good once, for the week only: a challenge given to mark does not serve here). Each
+ * confirmation and each dispute leaves its acta (spec «Firma por documento» §8): begun for who read the week here, its challenge
+ * the acta's hash, completed with their key. The signature alone names the person; a reading's verified signature opens their
+ * session by key, as entering with the key does. A signature that does not verify, of a revoked device, of a person who left or
+ * of another company gets the same 404, as in Marcar.
  * An answer carries the digest of the week read; when the week changed since, it is refused with the week as it is now.
  */
 final readonly class WeekController
@@ -48,17 +53,23 @@ final readonly class WeekController
     /** The answer each pending acta was begun with, by pending id: to say why a signed one kept nothing. */
     private const string ANSWERS = 'attendance.week.answers';
 
-    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones) {}
+    public function __construct(private Roster $roster, private Companies $companies, private CurrentTenant $tenant, private Timezones $timezones, private WorkerSignIn $signIn, private WorkerSession $session) {}
 
-    public function show(string $tenant, ?string $start = null): Response
+    /**
+     * With a session opened with the person's key, their week comes with the page, read with no signature, and who read it is kept
+     * to begin its answer, as a signed reading does; with none, or one opened with a link, `week` is null and the page asks for it.
+     * With the week, nothing keeps the answer (no-store), as with a signed reading.
+     */
+    public function show(Request $request, PortalFrame $frame, string $tenant, ?string $start = null): SymfonyResponse
     {
-        if ($start !== null) {
-            self::period($start);
-        }
+        $date = $start === null ? null : self::period($start);
+        $person = $this->signIn->withKey();
+        $session = $this->session->current();
 
-        return Inertia::render('attendance/week', [
+        $page = Inertia::render('attendance/week', [
             'company' => $this->companies->current()->tradeName,
             'start' => $start,
+            'week' => $person === null ? null : $this->remembered($request, $person->employeeId, $date, $tenant),
             // The company's segment and where the phone delivers its queue: the page counts the person's marks that wait (it
             // does not let them confirm the week with any) and delivers them as it opens.
             'slug' => $tenant,
@@ -68,7 +79,16 @@ final readonly class WeekController
             'punchUrl' => route('attendance.device.punch.show', $tenant),
             'correctionOptionsUrl' => route('attendance.device.correction.options', $tenant),
             'correctionUrl' => route('attendance.device.correction.store', $tenant),
-        ]);
+            // The portal's bar: with the person's tools for the person of the session, its addresses alone for a phone that
+            // remembers them, none for a phone that knows nobody.
+            'frame' => $session !== null ? $frame->for($session) : ($this->signIn->remembered() === null ? null : ['links' => $frame->links()]),
+        ])->toResponse($request);
+
+        if ($person !== null) {
+            $page->headers->set('Cache-Control', 'no-store, private');
+        }
+
+        return $page;
     }
 
     public function options(Request $request, WorkerSignatures $signatures): JsonResponse
@@ -79,12 +99,25 @@ final readonly class WeekController
     public function read(WeekRequest $request, WorkerSignatures $signatures, string $tenant): JsonResponse
     {
         $signed = $this->verified($request, $signatures, $request->credential());
+        // The key proved who reads: it opens their session, as entering with it does.
+        $this->signIn->open($signed);
+
         // Who read it may answer it in the next minutes: its acta is begun for them, and only their key completes it.
         // None asked for: the last week that is over, the one to answer. Only this week's answer may be begun from here.
-        [$person, $period] = $this->periodOf($signed->employeeId, $request->start());
+        return response()->json($this->remembered($request, $signed->employeeId, $request->start(), $tenant))->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * The week of `$employeeId` holding `$week` (the last one over with none), keeping in this browser who read it and which.
+     *
+     * @return array<string, mixed>
+     */
+    private function remembered(Request $request, string $employeeId, ?CarbonImmutable $week, string $tenant): array
+    {
+        [$person, $period] = $this->periodOf($employeeId, $week);
         PunchMemory::rememberWeek($request->session(), $person->id, $period->start()->toDateString());
 
-        return response()->json(PersonWeek::of($person->id, $person->name, $period, $tenant))->header('Cache-Control', 'no-store, private');
+        return PersonWeek::of($person->id, $person->name, $period, $tenant);
     }
 
     /** Without a signature, begins the acta of the confirmation; with the key's, completes the one this browser began. */
@@ -117,11 +150,16 @@ final readonly class WeekController
      */
     private function begin(Request $request, WeekSignableSource $source, DocumentSignatures $signatures, array $answer, CarbonImmutable $week, string $tenant): JsonResponse
     {
-        $employeeId = PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
+        // Who holds a session opened with their key stays the reader of the week they last read for as long as it lasts.
+        $withKey = $this->signIn->withKey()?->employeeId;
+        $employeeId = $withKey ?? PunchMemory::employeeId($request->session(), PunchMemory::WEEK) ?? abort(404);
+        // Somebody else entered in this browser since (with a link too): what the reader saw is not theirs to answer.
+        $current = $this->session->current();
+        abort_if($current !== null && $current->employeeId !== $employeeId, 404);
         $person = $this->roster->find($employeeId) ?? abort(404);
         $monday = WeekPeriod::ofDate($week, $this->timezones->forCenter($person->workCenterId))->start()->toDateString();
         // Only the week read here with the key: any other week shows nothing of itself.
-        abort_unless(PunchMemory::readerOf($request->session(), $monday) === $employeeId, 404);
+        abort_unless(PunchMemory::readerOf($request->session(), $monday, $withKey) === $employeeId, 404);
         $document = $source->find(WeekSignableSource::KIND, $monday, Signer::person($employeeId), $answer);
 
         if ($document === null) {

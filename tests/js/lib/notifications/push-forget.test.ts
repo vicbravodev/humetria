@@ -84,6 +84,20 @@ describe('forgetPush', () => {
         expect(existing.unsubscribe).toHaveBeenCalledOnce();
     });
 
+    it('drops the subscription even when the session is already closed and the server answers 401', async () => {
+        const existing = subscription();
+
+        await expect(
+            forgetPush('acme', {
+                container: container(registration(existing)),
+                fetcher: server(nothing(401)),
+                xsrf: null,
+            }),
+        ).resolves.toBeUndefined();
+
+        expect(existing.unsubscribe).toHaveBeenCalledOnce();
+    });
+
     it('does not fail when the browser cannot drop it, nor when it cannot even look', async () => {
         const stuck = subscription();
         stuck.unsubscribe.mockRejectedValue(new Error('no'));

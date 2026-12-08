@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackAgreement, stateAfter } from '@/lib/attendance/punch-state';
+import {
+    feedbackAgreement,
+    initialState,
+    stateAfter,
+    withPagePerson,
+} from '@/lib/attendance/punch-state';
+import type { PunchFeedback } from '@/lib/attendance/punch-state';
 
 const day = {
     name: 'Bob Ruiz',
@@ -120,5 +126,67 @@ describe('feedbackAgreement', () => {
         expect(feedbackAgreement({ kind: 'error', text: 'x' })).toBeNull();
         expect(feedbackAgreement({ kind: 'done', text: 'Listo.' })).toBeNull();
         expect(feedbackAgreement(null)).toBeNull();
+    });
+});
+
+describe('withPagePerson', () => {
+    const marks = [{ type: 'start', time: '09:00' }];
+
+    it('follows the page and its marks while nothing is said of an answer', () => {
+        expect(
+            withPagePerson(
+                { person: null, marks: null, feedback: null },
+                { name: 'Ana', next: ['break_start', 'end'] },
+                marks,
+            ),
+        ).toEqual({
+            person: { name: 'Ana', next: ['break_start', 'end'] },
+            marks,
+            feedback: null,
+        });
+    });
+
+    it('keeps what an answer shows until it is closed', () => {
+        const feedback: PunchFeedback = {
+            kind: 'error',
+            text: 'Firme el acuerdo.',
+        };
+
+        expect(
+            withPagePerson(
+                { person: null, marks: null, feedback },
+                { name: 'Ana', next: ['start'] },
+                [],
+            ).marks,
+        ).toBeNull();
+    });
+});
+
+describe('initialState', () => {
+    const ana = { name: 'Ana López', next: ['start'] };
+    const agreement = { version: 2, body: 'Acuerdo.' };
+
+    it('opens on the person, their marks and no answer while nothing is to be signed', () => {
+        expect(initialState(ana, [], null)).toEqual({
+            person: ana,
+            marks: [],
+            feedback: null,
+        });
+    });
+
+    it('opens on the agreement the page asks to sign first, as a refusal would, with no marks to tell a mark taken', () => {
+        const state = initialState(ana, [], agreement);
+
+        expect(state).toEqual({
+            person: ana,
+            marks: null,
+            feedback: {
+                kind: 'error',
+                text: 'Para marcar, primero firme el acuerdo de registro electrónico.',
+                reason: 'agreement_not_accepted',
+                agreement,
+            },
+        });
+        expect(feedbackAgreement(state.feedback)).toEqual(agreement);
     });
 });

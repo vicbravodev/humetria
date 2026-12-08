@@ -16,12 +16,10 @@ export default function DayMarks({
     return (
         <section
             aria-labelledby="day-marks-title"
-            className="flex flex-col card px-6 pt-3 pb-1"
+            className="flex flex-col card px-6 py-1"
         >
-            <h2
-                id="day-marks-title"
-                className="text-base font-medium text-muted-foreground"
-            >
+            {/* The card says itself what it is (board 3): its name only for a screen reader. */}
+            <h2 id="day-marks-title" className="sr-only">
                 Su día
             </h2>
             {marks.length === 0 ? (

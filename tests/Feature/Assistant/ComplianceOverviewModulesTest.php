@@ -478,7 +478,7 @@ it('tells today and this week\'s overtime against the cap in counts, without mak
 
     expect(overviewLine($this, 'attendance'))->toMatchArray([
         'state' => 'pending',
-        'summary' => 'Hay 1 corrección de día por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana.',
+        'summary' => 'Hay 1 corrección de día por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana. Esta semana hubo 1 regreso a trabajar después de marcar la salida.',
         'link' => "/admin/{$this->a->slug}/attendance/corrections",
     ]);
 });

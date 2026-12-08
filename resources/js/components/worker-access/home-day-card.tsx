@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Clock, Coffee, Fingerprint, Flag, LogIn } from 'lucide-react';
+import { Clock, Coffee, Flag, LogIn } from 'lucide-react';
 import ToneTile from '@/components/humetria/tone-tile';
 import type { Tone } from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';
@@ -63,10 +63,7 @@ export default function HomeDayCard({
             )}
             {primary !== null && (
                 <Button asChild className="h-14 w-full text-lead font-semibold">
-                    <Link href={punchUrl}>
-                        <Fingerprint aria-hidden className="size-5" />
-                        {primary.label}
-                    </Link>
+                    <Link href={punchUrl}>{primary.label}</Link>
                 </Button>
             )}
             {second !== undefined && (

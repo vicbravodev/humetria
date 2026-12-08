@@ -35,6 +35,20 @@ function contextGuid(AwaitableWebpage $page): string
  */
 function withFingerprintReader(AwaitableWebpage $page, bool $verifies = true): Closure
 {
+    [$send, $authenticator] = fingerprintReader($page, $verifies);
+
+    return function () use ($send, $authenticator): void {
+        $send('WebAuthn.clearCredentials', ['authenticatorId' => $authenticator]);
+    };
+}
+
+/**
+ * The reader of `withFingerprintReader`: a function that sends it a message of the WebAuthn domain, and its id.
+ *
+ * @return array{0: Closure(string, array<string, mixed>): array<mixed>, 1: string}
+ */
+function fingerprintReader(AwaitableWebpage $page, bool $verifies = true): array
+{
     $origin = parse_url($page->url(), PHP_URL_SCHEME).'://'.parse_url($page->url(), PHP_URL_HOST).':'.parse_url($page->url(), PHP_URL_PORT);
     config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => [$origin]]);
 
@@ -63,9 +77,33 @@ function withFingerprintReader(AwaitableWebpage $page, bool $verifies = true): C
     }
     expect($authenticator)->toBeString();
 
-    return function () use ($send, $authenticator): void {
-        $send('WebAuthn.clearCredentials', ['authenticatorId' => $authenticator]);
-    };
+    return [$send, (string) $authenticator];
+}
+
+/**
+ * A new phone, one never linked (no cookie, nothing kept by its pages), that opens `$url` with the keys of the reader of
+ * another: as a key synced from that phone.
+ *
+ * @param  array{0: Closure(string, array<string, mixed>): array<mixed>, 1: string}  $from
+ */
+function newPhoneWithKeysOf(array $from, string $url): AwaitableWebpage
+{
+    [$send, $authenticator] = $from;
+    $keys = [];
+    foreach ($send('WebAuthn.getCredentials', ['authenticatorId' => $authenticator]) as $message) {
+        $keys = $message['result']['result']['credentials'] ?? $keys;
+    }
+    expect($keys)->not->toBeEmpty();
+    // The app answers the browser in this process with one session store (the array driver), which keeps what the other
+    // phone's requests put in it: a new phone starts with none.
+    app('session.store')->flush();
+
+    return visitPage('attendance/punch', $url, mobile: true, reach: function (AwaitableWebpage $page) use ($keys): void {
+        [$send, $authenticator] = fingerprintReader($page);
+        foreach ($keys as $key) {
+            $send('WebAuthn.addCredential', ['authenticatorId' => $authenticator, 'credential' => $key]);
+        }
+    });
 }
 
 /** The phone is at `$latitude`, `$longitude` (with `$accuracy` meters), and the person lets the page read it. */
@@ -98,4 +136,40 @@ function linkThePhone(AwaitableWebpage $page, string $employeeId): AwaitableWebp
     agreementAccepted($employeeId, $key->id);
 
     return $page;
+}
+
+/**
+ * A script that names the runs of text matching `$pattern` (a JavaScript regular expression, no flags) inside the elements
+ * of `$within` that the page broke across lines: «5 h 51 min extra» split after «min», «h.» alone on its line. Empty when
+ * each run sits on one line. The text is read across the element's nodes, so a run cut by a tag still counts as one.
+ */
+function brokenRuns(string $within, string $pattern): string
+{
+    return str_replace(
+        ['__WITHIN__', '__PATTERN__'],
+        [json_encode($within, JSON_THROW_ON_ERROR), json_encode($pattern, JSON_THROW_ON_ERROR)],
+        <<<'JS'
+            () => [...document.querySelectorAll(__WITHIN__)].flatMap((element) => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                const nodes = [];
+                let text = '';
+                while (walker.nextNode()) {
+                    nodes.push({ node: walker.currentNode, from: text.length });
+                    text += walker.currentNode.textContent;
+                }
+                const at = (index) => {
+                    const found = nodes.findLast(({ node, from }) => from <= index && index <= from + node.textContent.length);
+                    return [found.node, index - found.from];
+                };
+
+                return [...text.matchAll(new RegExp(__PATTERN__, 'g'))].filter((match) => {
+                    const range = document.createRange();
+                    range.setStart(...at(match.index));
+                    range.setEnd(...at(match.index + match[0].length));
+                    const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.bottom)));
+                    return lines.size > 1;
+                }).map((match) => match[0]);
+            }).join(' | ')
+            JS,
+    );
 }

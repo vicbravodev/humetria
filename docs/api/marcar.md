@@ -80,7 +80,8 @@
    `{ "code": "agreement_outdated", "agreement": { "version", "body" } }`.
 2. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge` (el prefijo de toda acta firmada en la app;
    una firma de marca o de entrada no sirve de acta).
-3. `POST /companies/{slug}/agreement` `{ "pending", "signature" }` → 201 `{ "accepted": true }`. Deja su acta como en la web
+3. `POST /companies/{slug}/agreement` `{ "pending", "signature" }` → 201 `{ "accepted": true, "acta": { "id", "folio" } }`
+   (`firmas.md` §1). Deja su acta como en la web
    (spec «Firma por documento» §7), con método `app_key`: la copia de la llave pública, la firma y el trazo si lo hizo, que se verifica
    sola aunque después se quite el teléfono. Firma mala, otro teléfono o un `pending` ajeno o vencido: 422
    `signature_invalid`. Si el texto cambió entre leer y firmar: 409 `agreement_outdated` y no queda acta.

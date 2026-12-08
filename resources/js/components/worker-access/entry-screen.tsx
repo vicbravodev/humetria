@@ -5,7 +5,6 @@ import WorkerFrame from '@/components/worker-frame';
 import PersonHeading from '@/components/humetria/person-heading';
 import ToneTile from '@/components/humetria/tone-tile';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import type { useWorkerEntry } from '@/hooks/use-worker-entry';
 import { entryMessage } from '@/lib/worker-access/entry';
 
@@ -26,15 +25,10 @@ export default function EntryScreen({
             actions={
                 <Button
                     className="h-14 w-full text-lead font-semibold"
-                    disabled={entry.working}
+                    loading={entry.working}
                     onClick={() => void entry.enter()}
                 >
-                    {entry.working ? (
-                        <Spinner className="size-6" />
-                    ) : (
-                        <Fingerprint aria-hidden className="size-6" />
-                    )}
-                    Entrar con mi huella
+                    Entrar a mi portal
                 </Button>
             }
         >

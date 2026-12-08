@@ -227,7 +227,33 @@ describe('dropDeviceKey', () => {
     });
 });
 
+describe('the last step known', () => {
+    it('keeps what the phone last knew of its person, and reads nothing damaged', async () => {
+        const kv = memoryStore();
+        const store = offlineStore(kv);
+
+        expect(await store.lastStep()).toBeNull();
+        await store.saveLastStep({ next: ['end'], hadBreak: true, at: 5 });
+        expect(await store.lastStep()).toEqual({
+            next: ['end'],
+            hadBreak: true,
+            at: 5,
+        });
+        kv.data.set('last-step', { next: 'end' });
+        expect(await store.lastStep()).toBeNull();
+    });
+});
+
 describe('forgetPerson', () => {
+    it("takes the last step known out of the phone too: it was the person's («No soy»)", async () => {
+        const store = offlineStore(memoryStore());
+        await store.saveLastStep({ next: ['end'], hadBreak: false, at: 5 });
+
+        await store.forgetPerson();
+
+        expect(await store.lastStep()).toBeNull();
+    });
+
     it("takes out of the phone what is the person's and keeps the marks that wait", async () => {
         const kv = memoryStore();
         const store = offlineStore(kv);

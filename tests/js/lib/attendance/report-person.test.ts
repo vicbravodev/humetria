@@ -118,6 +118,15 @@ describe('personNotices', () => {
         ).toEqual(['Sin marca de fin']);
     });
 
+    it('leaves out «Regresó a trabajar»: a return to work after closing the day informs (criterio 5.2)', () => {
+        expect(isWarning('Regresó a trabajar')).toBe(false);
+        expect(
+            personNotices([
+                day({ flags: ['Regresó a trabajar', 'Sin marca de fin'] }),
+            ]),
+        ).toEqual(['Sin marca de fin']);
+    });
+
     it('has none for a person without flags', () => {
         expect(personNotices([day()])).toEqual([]);
     });

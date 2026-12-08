@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useLocationPermission } from '@/hooks/use-location-permission';
 import { useOfflineMark } from '@/hooks/use-offline-mark';
 import { useOfflineQueue } from '@/hooks/use-offline-queue';
+import { rememberOfflineStep } from '@/hooks/use-offline-store';
 import { rememberMarkHere } from '@/hooks/use-push-offer';
 import { useTickets } from '@/hooks/use-tickets';
 import { currentPosition } from '@/lib/attendance/geolocation';
@@ -53,13 +54,20 @@ async function whereAmI(remote: boolean) {
         : null;
 }
 
-/** The mark of a tap with a code read: the hour is the phone's at the tap, and the code only sets a «not before». */
-function tapAttempt(type: MarkType, code: string): Attempt {
+/**
+ * The mark of a tap with a code read: the hour is the phone's at the tap, and the code only sets a «not before»; the note, the
+ * reason of a return (spec 5), if any.
+ */
+function tapAttempt(
+    type: MarkType,
+    code: string,
+    note: string | null,
+): Attempt {
     return {
         type,
         qr: code,
         declaredAt: secondsOf(new Date()),
-        justification: null,
+        justification: note,
     };
 }
 
@@ -114,6 +122,7 @@ export function useOfflineFlow({
     const location = useLocationPermission();
     const [view, setView] = useState<OfflineView | null>(null);
     const [asking, setAsking] = useState<MarkType | null>(null);
+    const [note, setNote] = useState<string | null>(null);
     const [last, setLast] = useState<Attempt | null>(null);
     const [saved, setSaved] = useState<string | null>(null);
 
@@ -150,6 +159,7 @@ export function useOfflineFlow({
                 if (prepared.kind === 'saved') {
                     // A mark saved here is the person's first mark too: the start may offer the notices.
                     rememberMarkHere();
+                    void rememberOfflineStep(slug, attempt.type);
                 }
 
                 setAsking(null);
@@ -173,14 +183,24 @@ export function useOfflineFlow({
         readiness,
         queue,
         tickets,
-        /** A tap that could not reach the server: with a QR it is signed at once, without one the sheet asks the hour. */
-        start: (type: MarkType, code: string | null) => {
+        /** What the sheet's note starts with: the reason of a return written before, so it travels with the mark. */
+        note,
+        /**
+         * A tap that could not reach the server: with a QR it is signed at once, without one the sheet asks the hour. `note` is
+         * the reason of a return: without a connection nothing is refused, and it travels in the mark's note (spec 5).
+         */
+        start: (
+            type: MarkType,
+            code: string | null,
+            note: string | null = null,
+        ) => {
             if (!readiness.ready) {
                 setView('not_ready');
             } else if (code === null) {
+                setNote(note);
                 setAsking(type);
             } else {
-                void run(tapAttempt(type, code), false);
+                void run(tapAttempt(type, code, note), false);
             }
         },
         /** The sheet: the hour the person says (HH:mm) and their note. */

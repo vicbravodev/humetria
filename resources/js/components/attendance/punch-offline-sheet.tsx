@@ -11,11 +11,14 @@ import type { MarkType } from '@/lib/attendance/next-step';
 export default function PunchOfflineSheet({
     type,
     busy,
+    note = null,
     onSave,
     onClose,
 }: {
     type: MarkType | null;
     busy: boolean;
+    /** What the note starts with: the reason of a return already written. */
+    note?: string | null;
     onSave: (draft: { time: string; note: string }) => void;
     onClose: () => void;
 }) {
@@ -34,7 +37,9 @@ export default function PunchOfflineSheet({
                 }
             }}
         >
-            {type !== null && <PunchOfflineForm busy={busy} onSave={onSave} />}
+            {type !== null && (
+                <PunchOfflineForm busy={busy} note={note} onSave={onSave} />
+            )}
         </BottomSheet>
     );
 }

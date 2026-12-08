@@ -19,6 +19,8 @@ describe('isStandalone', () => {
         'seating/portal-acknowledgment',
         'organization/portal-team',
         'worker-access/notices',
+        'worker-access/pending',
+        'worker-access/account',
         'signatures/portal-sign',
         'signatures/verify',
         'signatures/tablet',

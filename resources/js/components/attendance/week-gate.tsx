@@ -9,11 +9,10 @@ export default function WeekGate() {
     return (
         <section className="flex max-w-xs flex-col items-center gap-4 text-center">
             <ToneTile icon={CalendarDays} size="portal" appear />
-            <h1 className="text-title-portal">Mi semana</h1>
+            <h1 className="text-title-portal">Vea su semana</h1>
             <p className="text-lead text-muted-foreground">
-                Para ver sus marcas y sus horas, confirme que es usted con su
-                huella, su rostro o su PIN. Nada de su semana se guarda en este
-                teléfono.
+                Verifique una vez con su huella, su rostro o su PIN. Después
+                puede cambiar de semana sin repetirlo.
             </p>
         </section>
     );

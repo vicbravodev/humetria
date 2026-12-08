@@ -119,7 +119,9 @@ it('prepares the same story over itself on the same company, resets it to nothin
     // It opens now (looking does not spend it): what the reset ends below is a link that worked.
     $this->get($doorLink)->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/link')->where('opens', true)->etc());
     $this->post(resolve(DemoEntrance::class)->for($doorIds[1]))->assertRedirect(route('worker.key.show', $slug));
-    $this->get(route('worker.home', $slug))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/home'));
+    // The start is Marcar, the Inicio, where the company keeps the registro de jornada.
+    $this->get(route('worker.home', $slug))->assertRedirect(route('attendance.device.punch.show', $slug));
+    $this->get(route('attendance.device.punch.show', $slug))->assertOk()->assertInertia(fn (Assert $page) => $page->component('attendance/punch'));
 
     // Preparing a demo that exists resets it first: the same company and story, never a second one nor a policy version 2.
     $workspace->prepare();

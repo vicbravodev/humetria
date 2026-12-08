@@ -213,7 +213,7 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'week status, 32 px' => ['components/attendance/week-heading.tsx', '<Badge', 'rounded-full px-3'],
     'org chart filter, 24 px with its dot' => ['components/organization/org-chart-header.tsx', '<Badge', 'rounded-full bg-accent px-2.5'],
     'seating task, 24 px' => ['components/seating/portal-task-card.tsx', '<Badge', 'rounded-full bg-primary px-2.5'],
-    'worker home, 24 px' => ['components/worker-access/home-sections.tsx', '<Badge', 'rounded-full bg-primary px-2.5'],
+    'worker home, 24 px' => ['components/humetria/portal-section-list.tsx', '<Badge', 'rounded-full bg-primary px-2.5'],
     'onboarding tag, 24 px' => ['components/tenancy/onboarding-tag.tsx', '<Badge', 'rounded-full px-2.5'],
     'telework settings, 22 px' => ['components/telework/settings-form.tsx', '<Badge', 'rounded-full bg-muted px-2.5'],
     'committee, 22 px' => ['components/telework/register-committee-form.tsx', '<Badge', 'rounded-full bg-muted px-2.5'],
@@ -251,7 +251,7 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'seating portal privacy, a line of WorkerFrame' => ['components/worker-frame.tsx', 'data-test="portal-privacy"', 'rounded-full bg-accent px-3 py-1'],
     'direct reports, 16 px' => ['components/organization/org-person-lines.tsx', '<Badge', 'rounded-full bg-secondary px-1.5'],
     'Humi to the end, 34 px with its icon' => ['components/assistant/humi-thread.tsx', 'pill-[34px] pill-pad-3 pill-lead-4', 'rounded-full border bg-card px-3 py-1.5'],
-    'portal tab count, 20 px' => ['components/worker-access/portal-tab-content.tsx', 'pill-5 pill-pad-1.5', 'rounded-full px-1.5'],
+    'portal tab count, 20 px' => ['components/humetria/portal-tab-bar.tsx', 'pill-5 pill-pad-1.5', 'rounded-full px-1.5'],
     'leave statements count, 24 px' => ['components/leave/portal-statements.tsx', '<Badge', 'rounded-full bg-primary px-2'],
 ]);
 

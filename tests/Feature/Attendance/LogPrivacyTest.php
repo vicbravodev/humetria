@@ -115,7 +115,8 @@ it('logs no position, credential, screen code, access link or kiosk token along 
     $this->travelTo(CarbonImmutable::parse('2026-11-09 18:00:00', 'UTC'));
     $week = WeekPeriod::ofDate(CarbonImmutable::parse('2026-11-02'), 'America/Mexico_City');
     $session = $this->get(route('attendance.device.week.show', 'acme'))->assertOk()->getCookie($cookie)?->getValue() ?? '';
-    privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'])->assertOk();
+    // Reading with her key opens her session with a new id: the phone follows it, as the browser does.
+    $session = privacySigned($phone, $ana->id, $session, 'attendance.device.week.options', route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'])->assertOk()->getCookie($cookie)?->getValue() ?? $session;
     // Her answer leaves its acta: begun for who read the week here, signed with her key.
     $begun = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => WeekDigest::of($ana->id, $week)])->assertOk()->json();
     $this->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['pending' => $begun['pending'], 'credential' => $phone->get($begun['options'], $ana->id)])->assertOk();
@@ -317,4 +318,35 @@ it('logs and audits who looked at where a person marked with ids only, never the
     foreach ([$log, $audit] as $text) {
         expect($text)->not->toContain('19.43')->not->toContain('99.13')->not->toContain('latitude')->not->toContain('longitude')->not->toContain('11.25');
     }
+});
+
+it('logs and audits nothing of what a person wrote on returning to work, as RH reads, corrects and reports it (criterio 5.2)', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-11 18:00:00', 'UTC'));
+    $tenant = Tenant::factory()->create(['slug' => 'acme']);
+    workIn($tenant);
+    $plant = WorkCenter::factory()->for($tenant)->create();
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+    $reason = 'Volví a cerrar el inventario del almacén.';
+    $mark = fn (MarkType $type, string $local, ?string $why = null): AttendanceMark => AttendanceMark::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $ana->id, 'work_center_id' => $plant->id, 'type' => $type,
+        'marked_at' => CarbonImmutable::parse($local, 'America/Mexico_City')->utc(), 'return_reason' => $why,
+    ]);
+    $mark(MarkType::Start, '2026-11-02 08:00');
+    $mark(MarkType::End, '2026-11-02 16:00');
+    $back = $mark(MarkType::Start, '2026-11-02 19:00', $reason);
+    $mark(MarkType::End, '2026-11-02 21:00');
+    $period = ['center' => $plant->id, 'from' => '2026-11-02', 'to' => '2026-11-08'];
+    $this->actingAs(memberOf($tenant, TenantRole::Hr));
+
+    $this->get(route('tenant.attendance.people.show', ['acme', $ana->id, 'week' => '2026-11-02']))->assertOk();
+    $this->post(route('tenant.attendance.marks.correct', ['acme', $back->id]), ['at' => '2026-11-02 19:10', 'note' => 'Llegó a las 19:10, el lector falló.'])->assertSessionHasNoErrors();
+    $this->get(route('tenant.attendance.people.show', ['acme', $ana->id, 'week' => '2026-11-02']))->assertOk();
+    $this->get(route('tenant.attendance.report', ['acme', ...$period]))->assertOk();
+    $this->get(route('tenant.attendance.report.print', ['acme', ...$period]))->assertOk();
+    $this->get(route('tenant.attendance.report.export', ['acme', ...$period]))->assertOk()->streamedContent();
+
+    expect(File::get($this->logPath))->toContain('"attendance.mark_corrected_directly"')->toContain('"attendance.report_exported"')
+        ->not->toContain('cerrar el inventario')
+        ->and(AuditEntry::query()->pluck('event')->all())->toContain('attendance.mark_corrected')->toContain('attendance.report_exported')
+        ->and(AuditEntry::query()->get()->toJson())->not->toContain('cerrar el inventario');
 });

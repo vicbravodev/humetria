@@ -178,8 +178,10 @@ sobre (forma, más de 20, dos personas): 422 `invalid_request`, y la app manda l
 
 «Pendientes» es la lista de `sections` del inicio (`registro-e-inicio.md` §4) con `pending > 0`: la app la arma sin ruta
 nueva. En esta versión abre las suyas (`onboarding`, `attendance` con su semana por confirmar, `vacations`); las demás van a
-la web con `externalUrl`. `attendance` cuenta 1 cuando la última semana terminada (en la zona de su centro) tiene marcas y
-la persona no la ha confirmado ni rechazado (2026-12-08); si no, `null`.
+la web con `externalUrl`. `attendance` es «Confirme su semana» cuando alguna semana espera la respuesta de la
+persona: las pendientes que abrió el cierre de días y la última semana terminada (en la zona de su centro) que tiene marcas
+y la persona no ha confirmado ni rechazado (2026-12-08), cada una una vez; `pending` las cuenta y `href` abre la más nueva.
+Si ninguna espera, viene «Marcar» («Su entrada y su salida», `pending` 0), como antes de la semana por confirmar.
 
 ### 5.1 Mi ingreso
 
@@ -223,11 +225,11 @@ la web):
 
 1. `GET /companies/{slug}/sign?kind=onboarding.contract&reference={id}` (con prueba reciente) → 200
    `{ "document": { "title", "text", "fileSha256": null, "withStroke": true }, "signed": null }`; ya firmado,
-   `{ "document": null, "signed": { "acta", "signedAt" } }`.
+   `{ "document": null, "signed": { "acta", "signedAt", "folio" } }`.
 2. `POST /companies/{slug}/sign/challenge` `{ "kind", "reference", "stroke": { "w": 1000, "h": 400, "strokes": … } }`
    (sin `stroke` o `null`: «No puedo trazar») → 200 `{ "pending", "challenge", "challengeExpiresAt" }`.
 3. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge`.
-4. `POST /companies/{slug}/sign` `{ "pending", "signature" }` → 201 `{ "acta" }`. Firma mala o `pending` ajeno: 422
+4. `POST /companies/{slug}/sign` `{ "pending", "signature" }` → 201 `{ "acta", "folio" }` (`firmas.md` §1). Firma mala o `pending` ajeno: 422
    `signature_invalid`; el contrato cambió entre leer y firmar: 409 `document_changed` (leerlo de nuevo).
 
 Un documento que no se le pide a la persona, de otro tipo o ajeno: 404.
