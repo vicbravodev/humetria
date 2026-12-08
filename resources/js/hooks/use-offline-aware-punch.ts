@@ -32,6 +32,8 @@ export function useOfflineAwarePunch({
 
     return {
         ...punch,
+        /** An answer that names nobody (not confirmed, no network) leaves the screen on the page's person, as before the tap. */
+        person: punch.person ?? options.initial,
         offline,
         returning: {
             ...returning,

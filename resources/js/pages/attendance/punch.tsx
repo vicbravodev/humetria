@@ -42,8 +42,8 @@ function portalOf(
 
 /**
  * A person marks their working day from their linked device (no account), screen by screen: before marking, each test as
- * it passes, the mark taken, or what went wrong and what to do. When nobody is known in this browser, every step is
- * offered. The clock is the server's, in the zone of the person's center. A mark refused can be asked of RH from here, and
+ * it passes, the mark taken, or what went wrong and what to do. When nobody is known in this browser, the person identifies
+ * first. The clock is the server's, in the zone of the person's center. A mark refused can be asked of RH from here, and
  * the agreement, when it was not accepted, is accepted here with the mark. Marcar is the portal's Inicio: the bar for a person this
  * phone knows, and for the person of the session what waits for them in their tools, the offer of the notices and, last, how to
  * install the app (until it is installed).
@@ -54,6 +54,7 @@ export default function Punch({
     qr,
     person,
     today,
+    identify,
     agreement,
     mode,
     scannedAt,
@@ -77,6 +78,8 @@ export default function Punch({
     qr: string | null;
     person: Signer | null;
     today: PunchToday | null;
+    /** The entrance with the key of today, for a phone that knows nobody: it identifies before anything else (spec 4). */
+    identify: { optionsUrl: string; enterUrl: string } | null;
     /** The agreement the person of the session has not signed: read and signed before the steps. */
     agreement: Agreement | null;
     mode: PunchMode;
@@ -127,6 +130,7 @@ export default function Punch({
                     scannedAt,
                     qrTypes,
                     today,
+                    identify,
                     weekUrl,
                     enterUrl,
                     correctionOptionsUrl,
