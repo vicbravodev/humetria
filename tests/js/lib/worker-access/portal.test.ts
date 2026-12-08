@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { pendingTotal, splitSections } from '@/lib/worker-access/portal';
+import { elsewhere, splitSections } from '@/lib/worker-access/portal';
 import type { WorkerSection } from '@/types';
 
 const section = (key: string, pending: number | null): WorkerSection => ({
@@ -30,15 +30,32 @@ describe('splitSections', () => {
     });
 });
 
-describe('pendingTotal', () => {
-    it('adds what waits in every tool', () => {
-        expect(
-            pendingTotal([
-                section('a', 1),
-                section('b', null),
-                section('c', 2),
-            ]),
-        ).toBe(3);
-        expect(pendingTotal([])).toBe(0);
+describe('elsewhere', () => {
+    it('leaves out the tools that lead to the page the person is on, in their order', () => {
+        const here = section('agreement', 1);
+        const sections = [
+            section('attendance', 1),
+            here,
+            section('vacations', null),
+        ];
+
+        expect(elsewhere(sections, here.href).map((s) => s.key)).toEqual([
+            'attendance',
+            'vacations',
+        ]);
+        expect(elsewhere(sections, '/me/acme/punch')).toEqual(sections);
+    });
+
+    it('leaves out «Marcar» on Marcar while nothing waits: it leads to the Inicio and counts nothing', () => {
+        const idle: WorkerSection = {
+            key: 'attendance',
+            label: 'Marcar',
+            description: 'Su entrada y su salida',
+            href: '/me/acme/punch',
+            pending: null,
+        };
+
+        expect(elsewhere([idle], '/me/acme/punch')).toEqual([]);
+        expect(splitSections([idle]).waiting).toEqual([]);
     });
 });

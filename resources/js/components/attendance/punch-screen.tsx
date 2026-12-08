@@ -1,24 +1,25 @@
-import PunchAgreement from '@/components/attendance/punch-agreement';
 import PunchDone from '@/components/attendance/punch-done';
 import PunchProblemView from '@/components/attendance/punch-problem-view';
 import PunchProgress from '@/components/attendance/punch-progress';
 import PunchScreenReady from '@/components/attendance/punch-screen-ready';
 import PunchOfflineScreen from '@/components/attendance/punch-offline-screen';
+import type { PunchPortal } from '@/components/attendance/punch-ready';
 import type { useOfflineAwarePunch } from '@/hooks/use-offline-aware-punch';
-import type { PunchMode } from '@/lib/attendance/punch';
+import type { PunchMode, PunchToday } from '@/lib/attendance/punch';
 import { feedbackProblem } from '@/lib/attendance/punch-problem';
 import { feedbackAgreement } from '@/lib/attendance/punch-state';
 
 /**
  * The screen of Marcar that fits the moment: each test as it passes while a mark is checked, the mark taken, what went
- * wrong and what to do, the agreement to sign before marking, or the screen before marking (where a step that does not
- * proceed is said).
+ * wrong and what to do, the agreement to sign before marking (opened from its card on the screen before marking), or the screen
+ * before marking (where a step that does not proceed is said, and a verification not confirmed).
  */
 export default function PunchScreen({
     company,
     punch,
     page,
     now,
+    portal,
 }: {
     company: string;
     punch: ReturnType<typeof useOfflineAwarePunch>;
@@ -27,6 +28,9 @@ export default function PunchScreen({
         mode: PunchMode;
         scannedAt: string | null;
         qrTypes: string[] | null;
+        today: PunchToday | null;
+        center: string | null;
+        identify: { optionsUrl: string; enterUrl: string } | null;
         weekUrl: string;
         enterUrl: string;
         correctionOptionsUrl: string;
@@ -35,10 +39,15 @@ export default function PunchScreen({
     };
     /** The server's time now. */
     now: number;
+    /** The portal's bar and what the page adds under the day, on the screen before marking only. */
+    portal?: PunchPortal | undefined;
 }) {
     const { feedback, phase, marks } = punch;
-    const problem = feedbackProblem(feedback, punch.location);
-    const agreement = feedbackAgreement(feedback);
+    // An agreement to sign is no problem: the screen before marking shows it as a card (board 4).
+    const problem =
+        feedbackAgreement(feedback) === null
+            ? feedbackProblem(feedback, punch.location)
+            : null;
 
     if (phase !== null) {
         return <PunchProgress company={company} phase={phase} />;
@@ -69,22 +78,6 @@ export default function PunchScreen({
         );
     }
 
-    if (agreement !== null) {
-        return (
-            <PunchAgreement
-                company={company}
-                slug={page.slug}
-                agreement={agreement}
-                on={{
-                    signed: punch.agreementSigned,
-                    outdated: punch.agreementOutdated,
-                    forgotten: punch.agreementForgotten,
-                    later: punch.dismiss,
-                }}
-            />
-        );
-    }
-
     if (problem !== null) {
         return (
             <PunchProblemView
@@ -106,6 +99,7 @@ export default function PunchScreen({
             punch={punch}
             page={page}
             now={now}
+            portal={portal}
         />
     );
 }

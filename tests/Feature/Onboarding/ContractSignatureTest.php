@@ -150,7 +150,7 @@ it('goes back to «Mi ingreso» while the file waits for more, and to the person
     expect($this->file->refresh()->status)->toBe(FileStatus::Complete);
     $this->get(PortalSigning::urls('acme', 'onboarding.contract', $this->file->id)['show'])->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('signed.returnUrl', route('worker.home', 'acme'))->etc());
-    $this->get(route('worker.home', 'acme'))->assertOk();
+    $this->followingRedirects()->get(route('worker.home', 'acme'))->assertOk();
 });
 
 it('offers no confirmation without a signature to a person without a key, only to create one', function (): void {

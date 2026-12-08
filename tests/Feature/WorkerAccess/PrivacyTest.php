@@ -78,7 +78,7 @@ it('shows a person their own name only, never another person\'s', function (): v
     enteredAs($this->ana->id, EntryVia::Key, $key->id);
 
     $pages = [
-        $this->get(route('worker.home', 'acme')),
+        $this->followingRedirects()->get(route('worker.home', 'acme')),
         $this->get(route('worker.key.show', 'acme')),
         $this->get(URL::temporarySignedRoute('worker.not-me.show', now()->addDay(), ['tenant' => 'acme', 'credential' => $key->id], absolute: false)),
     ];
@@ -99,7 +99,7 @@ it('keeps the device key, the pass, its HMAC, the signature and the challenge ou
     $signature = $phone->sign(Base64UrlSafe::decodeNoPadding($challenge));
     $registered = $this->postJson(route('worker.device-key.store', 'acme'), ['public_key' => $phone->publicKey(), 'challenge' => $challenge, 'signature' => $signature, 'label' => 'Este teléfono'])->assertCreated();
     $renewed = $this->postJson(route('worker.device-key.pass', 'acme'), ['device_key_id' => $registered->json('deviceKeyId')])->assertOk();
-    $home = $this->get(route('worker.home', 'acme'))->assertOk();
+    $home = $this->followingRedirects()->get(route('worker.home', 'acme'))->assertOk();
     $keyPage = $this->get(route('worker.key.show', 'acme'))->assertOk();
     Context::add('user_id', $this->rh->id);
     resolve(ReissueAccess::class)->handle($this->ana->id, $this->rh->id);

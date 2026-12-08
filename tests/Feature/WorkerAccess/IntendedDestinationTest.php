@@ -170,3 +170,18 @@ it('keeps where they were going for ten minutes, and forgets it after: a page le
     'a second after ten minutes' => [601, false],
     'hours later' => [7200, false],
 ]);
+
+it('takes a person who enters from Pendientes or Cuenta back to that page, not to the start', function (string $route, string $component): void {
+    destinationKey($this->phone, $this->ana);
+    $cookie = config()->string('session.cookie');
+    $session = $this->get(route($route, 'acme'))->assertRedirect(route('worker.home', 'acme'))->getCookie($cookie)?->getValue() ?? throw new LogicException;
+
+    $options = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('worker.enter.options', 'acme'))->assertOk()->json();
+    $this->withCredentials()->withCookie($cookie, $session)->postJson(route('worker.enter', 'acme'), ['credential' => $this->phone->get($options, $this->ana->id)])
+        ->assertOk()->assertJson(['redirect' => route($route, 'acme')]);
+
+    $this->get(route($route, 'acme'))->assertOk()->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component($component));
+})->with([
+    'Pendientes' => ['worker.pending', 'worker-access/pending'],
+    'Cuenta' => ['worker.account', 'worker-access/account'],
+]);

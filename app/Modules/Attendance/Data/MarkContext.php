@@ -25,5 +25,13 @@ final readonly class MarkContext
         public ?string $badgeId = null,
         /** The screen of the tablet it was made at: the place, with no position (criterio 3.4). */
         public ?string $kioskId = null,
+        /** What the person wrote on starting again after a day closed with its end (criterio 5.2); only on a return. */
+        public ?string $returnReason = null,
     ) {}
+
+    /** The same context with the reason of a return. */
+    public function withReturnReason(string $reason): self
+    {
+        return new self($this->method, $this->zoneId, $this->latitude, $this->longitude, $this->accuracy, $this->distance, $this->credentialId, $this->awayCenterId, $this->visitCenterId, $this->badgeId, $this->kioskId, $reason);
+    }
 }

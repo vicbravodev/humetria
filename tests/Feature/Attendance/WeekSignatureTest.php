@@ -291,6 +291,8 @@ it('refuses the key of anybody else than who read the week here, and an acta beg
 });
 
 it('forgets who read the week after the minutes it is kept', function (): void {
+    // Reading opens a session by key, which keeps its reader while it lasts: it ends first, so only the memory of the reading answers.
+    config(['worker_access.session.idle_minutes' => config()->integer('attendance.punch.remember_minutes') - 1]);
     $session = anaReadHerWeek($this->phone, $this->ana);
     $this->travel(config()->integer('attendance.punch.remember_minutes'))->minutes();
 

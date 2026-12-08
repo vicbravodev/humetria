@@ -14,6 +14,7 @@ use App\Modules\Signatures\Enums\SignatureMethod;
 use App\Modules\Signatures\Http\Controllers\AppSignController;
 use App\Modules\Signatures\Http\Requests\AppSignRequest;
 use App\Modules\Signatures\Models\Signature;
+use App\Modules\Signatures\Support\SignatureFolio;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
@@ -93,14 +94,14 @@ it('acknowledges the contract with an acta of the phone, with the stroke drawn, 
     $signed = appSignsContract(['w' => 1000, 'h' => 400, 'strokes' => [[[10, 20], [300, 200]]]])->assertCreated();
 
     $acta = Signature::query()->sole();
-    expect($signed->json('acta'))->toBe($acta->id)
+    expect($signed->json())->toBe(['acta' => $acta->id, 'folio' => SignatureFolio::of($acta)])
         ->and($acta->method)->toBe(SignatureMethod::AppKey)
         ->and($acta->key_credential_id)->toBe($this->key->id)
         ->and($acta->stroke)->not->toBeNull()
         ->and(EmploymentContract::query()->sole()->acknowledged_signature_id)->toBe($acta->id);
 
     $this->getJson('/api/worker/v1/companies/acme/sign?kind=onboarding.contract&reference='.$this->file->id, appSignHeaders())
-        ->assertOk()->assertJsonPath('document', null)->assertJsonPath('signed.acta', $acta->id);
+        ->assertOk()->assertJsonPath('document', null)->assertJsonPath('signed.acta', $acta->id)->assertJsonPath('signed.folio', SignatureFolio::of($acta));
 });
 
 it('acknowledges it without a stroke when the person cannot draw', function (): void {

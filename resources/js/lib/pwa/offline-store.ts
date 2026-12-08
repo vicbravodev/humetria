@@ -1,3 +1,5 @@
+import { readLastStep } from '@/lib/attendance/punch-offline';
+import type { LastStep } from '@/lib/attendance/punch-offline';
 import { isCryptoKey } from '@/lib/pwa/device-key';
 import type { Schedule } from '@/lib/pwa/delivery';
 import { readMark } from '@/lib/pwa/queue';
@@ -30,7 +32,7 @@ const CALM: Schedule = {
     isolating: 0,
 };
 
-/** What belongs to the person who was on the phone, and goes when they say «¿No es usted?» or «Salir». */
+/** What belongs to the person who was on the phone (their last step known too), and goes when they say «¿No es usted?» or «Salir». */
 const THEIRS = [
     'tickets',
     'tickets-at',
@@ -38,6 +40,7 @@ const THEIRS = [
     'pass',
     'device-key',
     'practice',
+    'last-step',
 ];
 
 function isJson(value: unknown): value is Record<string, unknown> {
@@ -126,6 +129,12 @@ export function offlineStore(kv: KeyValueStore) {
         },
         savePractice: (practice: Practice) =>
             kv.transact([['practice', practice]], []),
+        /** What the phone last knew of its person's day, for Marcar without a connection; null when nothing (or damaged). */
+        async lastStep(): Promise<LastStep | null> {
+            return readLastStep(await kv.get('last-step'));
+        },
+        saveLastStep: (step: LastStep) =>
+            kv.transact([['last-step', step]], []),
         /** The number the next mark takes: the phone's own, only to tell the marks apart and to sign. */
         async nextSeq(): Promise<number> {
             const seq = await kv.get('seq');
@@ -150,8 +159,8 @@ export function offlineStore(kv: KeyValueStore) {
         },
         saveTicketsAt: (at: number) => kv.transact([['tickets-at', at]], []),
         /**
-         * «¿No es usted?» and «Salir»: out of the phone go the tickets, the pass, the device key, the practice and the context;
-         * the marks that wait stay (they are signed already and need no session). Nothing is revoked at the server.
+         * «¿No es usted?» and «Salir»: out of the phone go the tickets, the pass, the device key, the practice, the context and the
+         * last step known; the marks that wait stay (they are signed already and need no session). Nothing is revoked at the server.
          */
         forgetPerson: () => kv.transact([], THEIRS),
     };

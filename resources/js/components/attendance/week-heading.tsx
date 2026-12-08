@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import type { WeekView } from '@/lib/attendance/week';
+import { headingDetail } from '@/lib/attendance/week-portal';
 import { statusText } from '@/lib/attendance/week-text';
 import Notice from '@/components/humetria/notice';
 import Quote from '@/components/humetria/quote';
@@ -11,29 +12,24 @@ const TONES: Record<string, 'warning' | 'success' | 'destructive'> = {
 };
 
 /**
- * What the week says first (board «Asistencia: su semana»): whose week the signature opened, the title with where it stands
- * beside it, what to do or when it was answered, the person's reason when they said what is not right and RH's answer to it.
+ * What the week says first (board 5): the title with where it stands beside it, why it cannot be confirmed yet or when it was
+ * disputed, the person's reason when they said what is not right and RH's answer to it.
  */
 export default function WeekHeading({ week }: { week: WeekView }) {
-    const { label, detail } = statusText(week);
+    const { label } = statusText(week);
+    const detail = headingDetail(week);
 
     return (
         <div className="flex flex-col gap-1.5">
-            <p className="text-base font-medium text-primary">{week.name}</p>
             <div className="flex items-center justify-between gap-3">
                 <h1 className="text-title-portal">Su semana</h1>
                 <Badge variant={TONES[week.status] ?? 'secondary'}>
                     {label}
                 </Badge>
             </div>
-            <p role="status" className="text-muted-foreground">
-                {detail}
-            </p>
-            {week.status === 'confirmed' && (
-                <p className="text-base text-pretty text-muted-foreground">
-                    RH ya puede ver su confirmación. Si algo cambia, pida una
-                    corrección y, si activó los avisos, le avisamos cuando
-                    respondan.
+            {detail !== null && (
+                <p role="status" className="text-muted-foreground">
+                    {detail}
                 </p>
             )}
             {week.disputeReason !== null && (

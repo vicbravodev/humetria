@@ -519,7 +519,7 @@ const OPACITY_ON_TOKEN = '/(?<![\w\[-])(?:[a-z-]+:)*(?:bg|text|border|fill|strok
 /** A file that keeps a fraction of a token, the class it writes and the reason. */
 const OPACITY_EXCEPTIONS = [
     'components/mobile-tab-bar.tsx' => ['bg-card/85', 'The frosted glass of the floating bar of the phone, over a backdrop blur: the page shows through it.'],
-    'components/worker-access/portal-tab-bar.tsx' => ['bg-card/85', 'The frosted glass of the floating bar of the portal, over a backdrop blur.'],
+    'components/humetria/portal-tab-bar.tsx' => ['bg-card/85', 'The frosted glass of the floating bar of the portal, over a backdrop blur.'],
     'hooks/use-zone-picker-map.ts' => ['fill-primary/15', 'The fill of a zone drawn on the map: the streets under it must be read.'],
     'hooks/use-zones-map.ts' => ['fill-primary/15', 'The fill of the zones on the map: the streets under them must be read.'],
     'hooks/use-mark-map.ts' => ['fill-primary/15', 'The fill of the zone around a mark on its map: the streets under it must be read.'],

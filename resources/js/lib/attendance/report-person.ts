@@ -107,13 +107,17 @@ const VISIT = 'De visita en ';
 const OFFLINE = 'Marcó sin conexión';
 const VERIFIED = 'Marca sin conexión verificada por RH';
 
+/** A day with a start after a day closed with its end (criterio 5.2): it informs. */
+const RETURNED = 'Regresó a trabajar';
+
 /**
- * A flag RH should act on: «En curso» (today's day, not over yet), «Marcó en campo», «De visita en …», a mark made without a
- * connection and one RH verified only inform; one that still waits for RH's review is a warning.
+ * A flag RH should act on: «En curso» (today's day, not over yet), «Marcó en campo», «De visita en …», «Regresó a trabajar»,
+ * a mark made without a connection and one RH verified only inform; one that still waits for RH's review is a warning.
  */
 export const isWarning = (flag: string): boolean =>
     flag !== IN_PROGRESS &&
     flag !== FIELD &&
+    flag !== RETURNED &&
     flag !== VERIFIED &&
     !flag.startsWith(OFFLINE) &&
     !flag.startsWith(VISIT);

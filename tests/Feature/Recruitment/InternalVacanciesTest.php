@@ -191,7 +191,7 @@ section('the list in the portal', function (): void {
 
     it('the section shows in the start only while an internal vacancy is open, and never without Reclutamiento', function (): void {
         $slug = asPerson($this->pedro->id);
-        $sections = fn () => collect($this->get(route('worker.home', $slug))->assertOk()->inertiaProps('sections'))->pluck('key')->all();
+        $sections = fn () => collect($this->get(route('worker.pending', $slug))->assertOk()->inertiaProps('frame.sections'))->pluck('key')->all();
 
         internalVacancy($this->a, 'Contador externo', ['audience' => 'external']);
         expect($sections())->not->toContain('internal-jobs');
