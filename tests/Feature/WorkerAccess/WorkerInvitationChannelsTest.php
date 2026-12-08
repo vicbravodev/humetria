@@ -78,6 +78,31 @@ it('sends the portal invitation by WhatsApp when the company can', function (): 
         ->and(portalWhatsAppUse($this->tenant))->toBe(['used' => 1, 'reserved' => 0]);
 });
 
+it('sends the short code for the app with the invitation once worker_invite_v3 is on', function (): void {
+    config(['whatsapp.templates.enabled' => [...config()->array('whatsapp.templates.enabled'), 'worker_invite_v3']]);
+
+    resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
+
+    $link = WorkerAccessLink::query()->sole();
+    $message = $this->gateway->sent()[0];
+    expect($message->template)->toBe('worker_invite_v3')
+        ->and($message->bodyParameters)->toBe(['Acme', $link->code()])
+        ->and($link->code())->toMatch('/^[A-Z0-9]{4}-[A-Z0-9]{4}$/')
+        ->and(WorkerAccessLink::findPending($message->buttonSuffix)?->id)->toBe($link->id);
+});
+
+it('keeps worker_invite_v2 for a link issued before the short code, with v3 on', function (): void {
+    resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
+    $link = WorkerAccessLink::query()->sole();
+    $link->forceFill(['code_hash' => null])->save();
+    config(['whatsapp.templates.enabled' => [...config()->array('whatsapp.templates.enabled'), 'worker_invite_v3']]);
+
+    $invitation = resolve(WorkerInvitationLinks::class)->whatsApp($link->id);
+
+    expect($invitation?->template)->toBe('worker_invite_v2')
+        ->and($invitation?->bodyParameters)->toBe(['Acme']);
+});
+
 it('holds the message from the quota, and sends by mail when the quota is used up', function (): void {
     config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 0]);
     Notification::fake();

@@ -75,6 +75,20 @@ it('picks the template of a survey invitation by its mode, with the company and 
     ['survey_invitation_identified', 'custom_survey_invite_identified_v1'],
 ]);
 
+it('invites to the portal with the short code once worker_invite_v3 is on, and with v2 until Meta approves it', function (): void {
+    $registry = new TemplateRegistry;
+    config(['whatsapp.templates.enabled' => ['worker_invite_v2']]);
+    expect($registry->forInvitation('worker_access_link')->key)->toBe('worker_invite_v2');
+
+    config(['whatsapp.templates.enabled' => ['worker_invite_v2', 'worker_invite_v3']]);
+    $template = $registry->forInvitation('worker_access_link');
+
+    expect($template->key)->toBe('worker_invite_v3')
+        ->and($template->bodyVariables())->toBe(['empresa', 'codigo'])
+        // Meta rejects a body that ends in a variable.
+        ->and(str_ends_with($template->body, '}}.'))->toBeFalse();
+});
+
 it('throws for a template it does not know', function (): void {
     (new TemplateRegistry)->get('nope');
 })->throws(InvalidArgumentException::class);
@@ -141,6 +155,8 @@ function catalog(): array
         'engagement_invite_v2' => [null, 'Hola, buen día. {{empresa}} le envió una encuesta anónima de clima laboral. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y nadie verá sus respuestas individuales.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
         'seating_invite_v2' => [null, 'Hola, buen día. {{empresa}} le envió la encuesta de Ley Silla sobre los asientos y las pausas de su puesto. Tiene hasta el {{fecha_limite}} para contestarla. Su enlace es personal y solo sirve una vez.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
         'worker_invite_v2' => [null, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', ['Activar mi acceso']],
+        // With the short code for whoever uses the app (Victor, 2026-12-08); goes out once Meta approves it, v2 until then.
+        'worker_invite_v3' => [null, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal o, si usa la app de Humetría, escriba el código {{codigo}}. Sirve una sola vez.', ['Activar mi acceso']],
         'trauma_invite_v1' => [null, 'Hola, buen día. {{empresa}} le pide contestar un cuestionario confidencial sobre su trabajo. Puede hacerlo hasta el {{fecha_limite}}. Su enlace es personal y solo sirve una vez.', ['Contestar ahora', 'Aviso de privacidad', $stop]],
         'attendance_mark_corrected_v1' => [null, 'Hola, buen día. {{empresa}} corrigió una marca de su asistencia del {{fecha}}. Puede revisarla en su portal.', ['Ver mi semana', $stop]],
         'attendance_dispute_answered_v1' => [null, 'Hola, buen día. {{empresa}} respondió la objeción que hizo a su semana de asistencia. Puede verla en su portal.', ['Ver respuesta']],
@@ -218,7 +234,7 @@ function portalNotices(): array
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(62);
+        ->and(count((new TemplateRegistry)->all()))->toBe(63);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -236,7 +252,7 @@ it('writes each text of the catalog word for word, with its footer and its butto
 
 it('gives the examples of the catalog to every variable', function (): void {
     // Meta was shown another amount for the return of an advance: that template keeps its own.
-    $own = ['expense_return_due_v1' => ['monto' => '$350.00']];
+    $own = ['expense_return_due_v1' => ['monto' => '$350.00'], 'worker_invite_v3' => ['codigo' => 'K7Q4-MP2X']];
 
     foreach ((new TemplateRegistry)->all() as $template) {
         if ($template instanceof TemplateDefinition) {
@@ -253,11 +269,12 @@ it('gives the examples Meta was shown', function (string $key, array $examples):
     'monto of a return' => ['expense_return_due_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$350.00']],
     'forma' => ['expense_settled_v1', ['empresa' => 'Industrias Ejemplo', 'monto' => '$2,500.00', 'forma' => 'descuento por nómina']],
     'cuantos' => ['onboarding_documents_reminder_v1', ['empresa' => 'Industrias Ejemplo', 'cuantos' => '3']],
+    'codigo' => ['worker_invite_v3', ['empresa' => 'Industrias Ejemplo', 'codigo' => 'K7Q4-MP2X']],
     'vacante and hora' => ['interview_scheduled_v1', ['empresa' => 'Industrias Ejemplo', 'fecha' => 'lunes 16 de noviembre', 'vacante' => 'Operador de montacargas', 'hora' => '10:30']],
 ]);
 
 it('has the opt-out in every template that is not a code, a security notice or a mandatory notice', function (): void {
-    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1', 'expense_proof_overdue_v1', 'expense_return_due_v1', 'contract_to_acknowledge_v1', 'team_new_message_v1'];
+    $without = ['telework_answered_v1', 'support_waiting_v1', 'worker_invite_v1', 'worker_invite_v2', 'worker_invite_v3', 'access_link_v1', 'key_registered_v1', 'attendance_dispute_answered_v1', 'expense_proof_overdue_v1', 'expense_return_due_v1', 'contract_to_acknowledge_v1', 'team_new_message_v1'];
 
     foreach (catalog() as $key => [, , $buttons]) {
         expect(in_array('Dejar de recibir', $buttons, true))->toBe(! in_array($key, $without, true));

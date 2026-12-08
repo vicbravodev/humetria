@@ -78,7 +78,8 @@ final class TemplateRegistry implements TemplateCatalog
         $template = $this->get(match ($invitationType) {
             'campaign_participant' => 'survey_invite_v1',
             'engagement_invitation' => 'engagement_invite_v2',
-            'worker_access_link' => 'worker_invite_v2',
+            // v3 carries the short code for the app (Victor, 2026-12-08); v2 until Meta approves it and it is enabled.
+            'worker_access_link' => $this->enabled('worker_invite_v3') ? 'worker_invite_v3' : 'worker_invite_v2',
             'survey_invitation_anonymous' => 'custom_survey_invite_anonymous_v1',
             'survey_invitation_identified' => 'custom_survey_invite_identified_v1',
             default => throw new InvalidArgumentException("No WhatsApp template for invitation type [{$invitationType}]."),
@@ -245,6 +246,8 @@ final class TemplateRegistry implements TemplateCatalog
             // v1 as MARKETING; the portal invitation sends v2, approved as UTILITY (2026-11-30). v1 stays registered, as submitted.
             $this->template('worker_invite_v1', $language, 'Hola, buen día. {{empresa}} le invita a crear su acceso personal al portal. El enlace es personal y solo sirve una vez.', null, [$short('Crear mi acceso')], self::ACCENTED_FOOTER, TemplateCategory::Marketing),
             $this->template('worker_invite_v2', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal; solo sirve una vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER),
+            // The same invitation with the short code of the link («K7Q4-MP2X»), for whoever opens it in the app; never at the end of the body.
+            $this->template('worker_invite_v3', $language, 'Hola, buen día. {{empresa}} dio de alta su acceso al portal de personal. Para activarlo, abra su enlace personal o, si usa la app de Humetría, escriba el código {{codigo}}. Sirve una sola vez.', null, [$short('Activar mi acceso')], self::ACCENTED_FOOTER, examples: ['codigo' => 'K7Q4-MP2X']),
             // Submitted with the short address of the portal too; they go by mail only: a page code cannot carry a one-use link
             // or the signed «No fui yo» without becoming a credential.
             $this->portalButton('access_link_v1', 'Hola, buen día. Este es el enlace que pidió para entrar a su portal de {{empresa}}. Solo sirve una vez y vence en {{minutos}} minutos.', 'Entrar al portal', []),
