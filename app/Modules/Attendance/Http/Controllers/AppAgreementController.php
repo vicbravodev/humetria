@@ -20,7 +20,7 @@ use LogicException;
 /**
  * The person signs the agreement on the electronic record from the app, before their first mark and again when its text changes
  * (criterio 5.1; contract docs/api/marcar.md §3): the version they read begins it, and the phone of their session signs the
- * acta's hash, with no stroke. The person is always the session's; a pending of anybody else does not complete. A version that
+ * acta's hash, with their stroke or without one («No puedo trazar»). The person is always the session's; a pending of anybody else does not complete. A version that
  * is not the current one, or a text that changed in between, gets a 409 with the current one, to read first.
  */
 final readonly class AppAgreementController
@@ -40,7 +40,7 @@ final readonly class AppAgreementController
         }
 
         $document = $source->find(AgreementSignableSource::KIND, (string) $request->version(), Signer::person($employeeId)) ?? abort(404);
-        $pending = $signatures->beginWithAppPhone($document, $employeeId, null);
+        $pending = $signatures->beginWithAppPhone($document, $employeeId, $request->stroke());
 
         return self::json([
             'pending' => $pending->id,

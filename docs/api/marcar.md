@@ -1,6 +1,6 @@
 # API de la persona trabajadora — rebanada 2: marcar
 
-**Aprobada por el dueño el 2026-12-07.** §1 a §3 están construidas (`routes/attendance-app.php`, `AppMarkController`, `AppAgreementController`); falta el texto nuevo del acuerdo (§3). Sigue las reglas comunes de `registro-e-inicio.md` §1
+**Aprobada por el dueño el 2026-12-07.** §1 a §3 están construidas (`routes/attendance-app.php`, `AppMarkController`, `AppAgreementController`), el trazo del acuerdo incluido; falta el texto nuevo del acuerdo (§3). Sigue las reglas comunes de `registro-e-inicio.md` §1
 (base, versión, errores, firmas, privacidad). Reusa la lógica de Marcar de la web (`MarkController`, `MarkPolicyCheck`,
 `RecordMark`): el mismo QR, las mismas zonas, la misma secuencia y la misma evidencia. Nada de esto cambia reglas de jornada.
 
@@ -69,14 +69,15 @@
 
 ## 3. El acuerdo
 
-1. `POST /companies/{slug}/agreement/challenge` `{ "version": 4 }` (la que leyó) → 200
+1. `POST /companies/{slug}/agreement/challenge` `{ "version": 4, "stroke": { "w": 1000, "h": 400, "strokes": [[[x, y], …]] } }`
+   (la versión que leyó y su trazo; sin `stroke` o con `null` es «No puedo trazar») → 200
    `{ "pending", "challenge", "challengeExpiresAt" }`: `challenge` es la huella (SHA-256) del acta en base64url, que sirve una
    vez y por el minuto de las firmas. Si ya lo aceptó: 200 `{ "accepted": true }`. Si leyó otra versión: 409
    `{ "code": "agreement_outdated", "agreement": { "version", "body" } }`.
 2. La app pide la huella o el rostro y firma `sign:` + los 32 bytes de `challenge` (el prefijo de toda acta firmada en la app;
    una firma de marca o de entrada no sirve de acta).
 3. `POST /companies/{slug}/agreement` `{ "pending", "signature" }` → 201 `{ "accepted": true }`. Deja su acta como en la web
-   (spec «Firma por documento» §7), con método `app_key`: la copia de la llave pública y la firma, sin trazo, que se verifica
+   (spec «Firma por documento» §7), con método `app_key`: la copia de la llave pública, la firma y el trazo si lo hizo, que se verifica
    sola aunque después se quite el teléfono. Firma mala, otro teléfono o un `pending` ajeno o vencido: 422
    `signature_invalid`. Si el texto cambió entre leer y firmar: 409 `agreement_outdated` y no queda acta.
 - Al publicarse la app en las tiendas sale la **versión nueva del texto del acuerdo** del criterio 5.1 («Texto del acuerdo
@@ -91,4 +92,4 @@
 
 ## 5. Fuera de esta rebanada
 
-Marcas sin conexión (boletos y entrega, firmadas con la misma llave), Mi semana, correcciones y avisos.
+Avisos. Marcas sin conexión, Mi semana y correcciones: `jornada.md`.

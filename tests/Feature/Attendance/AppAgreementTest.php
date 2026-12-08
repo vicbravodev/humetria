@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Http\Controllers\AppAgreementController;
+use App\Modules\Attendance\Http\Requests\AppAgreementRequest;
 use App\Modules\Attendance\Models\AgreementAcceptance;
 use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Support\AgreementSignableSource;
@@ -20,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\SoftDeviceKey;
 
-mutates(AppAgreementController::class);
+mutates(AppAgreementController::class, AppAgreementRequest::class);
 
 /* The person signs the agreement from the app with the phone's key, before their first mark (contract docs/api/marcar.md §3). */
 beforeEach(function (): void {
@@ -70,6 +71,20 @@ it('accepts the agreement with an acta signed by the phone of the session, and t
         ->and($acta->key_credential_id)->toBe($this->key->id)
         ->and($acta->stroke)->toBeNull()
         ->and(AgreementAcceptance::query()->sole()->signature_id)->toBe($acta->id);
+});
+
+it('keeps the person\'s stroke in the acta when they drew one', function (): void {
+    $stroke = ['w' => 1000, 'h' => 400, 'strokes' => [[[10, 20], [300, 200], [600, 120]]]];
+    $begun = appAgreementApi('agreement/challenge', ['version' => $this->version, 'stroke' => $stroke])->assertOk();
+
+    appAgreementApi('agreement', ['pending' => $begun->json('pending'), 'signature' => $this->phone->sign('sign:'.Base64UrlSafe::decodeNoPadding($begun->json('challenge')))])->assertCreated();
+
+    expect(Signature::query()->sole()->stroke)->not->toBeNull();
+});
+
+it('refuses a stroke it cannot read', function (): void {
+    appAgreementApi('agreement/challenge', ['version' => $this->version, 'stroke' => ['w' => 10, 'h' => 10, 'strokes' => []]])
+        ->assertUnprocessable()->assertExactJson(['code' => 'invalid_request']);
 });
 
 it('answers that it is already accepted, beginning nothing', function (): void {
