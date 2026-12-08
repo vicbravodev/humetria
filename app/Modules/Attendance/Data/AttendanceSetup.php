@@ -21,7 +21,8 @@ namespace App\Modules\Attendance\Data;
  * center's tablet, and `tabletMarksThisWeek` the marks made there this week (criterios 4.2 and 5.5). `overInternalCap` the
  * people whose overtime this week went past the internal cap of their base center (criterio 2.3: it only warns, never
  * whom). `overtimeToAuthorize` the days with overtime that wait for RH's decision, of whoever's base center asks it
- * (criterio 2.10). Built with named arguments.
+ * (criterio 2.10). `returnsThisWeek` the starts of this week that returned to work after a day closed with its end
+ * (criterio 5.2): a count, never whose nor why. Built with named arguments.
  */
 final readonly class AttendanceSetup
 {
@@ -46,5 +47,6 @@ final readonly class AttendanceSetup
         public int $tabletMarksThisWeek = 0,
         public int $overInternalCap = 0,
         public int $overtimeToAuthorize = 0,
+        public int $returnsThisWeek = 0,
     ) {}
 }
