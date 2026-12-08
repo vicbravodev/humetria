@@ -212,6 +212,24 @@ describe('lastStepOf', () => {
             lastStepOf({ marks: [mark('end')], next: ['start'] }, 5).hadBreak,
         ).toBe(false);
     });
+
+    it('counts a break of a day with no start among its marks, whether it came before or after an end', () => {
+        expect(
+            lastStepOf(
+                { marks: [mark('break_start'), mark('end')], next: ['start'] },
+                5,
+            ).hadBreak,
+        ).toBe(true);
+        expect(
+            lastStepOf(
+                {
+                    marks: [mark('end'), mark('break_start')],
+                    next: ['break_end', 'end'],
+                },
+                5,
+            ).hadBreak,
+        ).toBe(true);
+    });
 });
 
 describe('readLastStep', () => {
