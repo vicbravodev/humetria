@@ -7,6 +7,7 @@ use App\Modules\WorkerAccess\Http\Controllers\Api\AppLinksController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\DeviceController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\HomeController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\InvitationController;
+use App\Modules\WorkerAccess\Http\Controllers\Api\NoticesController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\RegistrationController;
 use App\Modules\WorkerAccess\Http\Controllers\Api\SessionController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireAppProof;
@@ -33,6 +34,8 @@ Route::prefix('api/worker/v1')->name('worker.api.')->middleware([AssignRequestId
             Route::get('home', HomeController::class)->name('home');
             Route::delete('session', [SessionController::class, 'destroy'])->name('session.destroy');
             Route::delete('device', [DeviceController::class, 'destroy'])->middleware(RequireAppProof::class)->name('device.destroy');
+            Route::get('notices', [NoticesController::class, 'show'])->name('notices.show');
+            Route::put('notices', [NoticesController::class, 'update'])->middleware(RequireAppProof::class)->name('notices.update');
         });
     });
 });
