@@ -245,6 +245,38 @@ describe('the page', function (): void {
             ->assertInertia(fn (AssertableInertia $page) => $page->where('enterUrl', route('worker.home', 'acme')));
     });
 
+    it('offers a phone that knows nobody to identify with today\'s entrance with the key, and nobody else\'s data (spec 4)', function (): void {
+        $this->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person', null)
+                ->where('today', null)
+                ->where('frame', null)
+                ->where('identify', ['optionsUrl' => route('worker.enter.options', 'acme'), 'enterUrl' => route('worker.enter', 'acme')]));
+    });
+
+    it('offers no identifying to a phone that knows the person', function (): void {
+        $session = punchSession();
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
+
+        $this->withCookie(config()->string('session.cookie'), $session)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person.name', 'Ana López')->where('identify', null));
+    });
+
+    it('greets the person who identifies after «¿No es usted?», with the code the page opened with', function (): void {
+        $cookie = config()->string('session.cookie');
+        $session = punchSession();
+        punchWith($this->phone, $this->ana->id, ['q' => punchQr($this->tenant->id, $this->plant->id), ...PUNCH_INSIDE], $session)->assertOk();
+        $this->withCookie($cookie, $session)->post(route('attendance.device.punch.forget', 'acme'));
+        $session = $this->withCookie($cookie, $session)->get(route('attendance.device.punch.show', 'acme'))->getCookie($cookie)?->getValue() ?? $session;
+
+        $options = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('worker.enter.options', 'acme'))->assertOk()->json();
+        $entered = $this->withCredentials()->withCookie($cookie, $session)->postJson(route('worker.enter', 'acme'), ['credential' => $this->phone->get($options, $this->ana->id)])->assertOk();
+        $session = $entered->getCookie($cookie)?->getValue() ?? $session;
+        $code = punchQr($this->tenant->id, $this->plant->id);
+
+        $this->withCookie($cookie, $session)->get(route('attendance.device.punch.show', ['acme', 'q' => $code]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('person.name', 'Ana López')->where('qr', $code)->where('identify', null));
+    });
+
     it('opens from the QR of the center\'s screen carrying its code', function (): void {
         $this->get(route('attendance.device.punch.show', ['acme', 'q' => 'abc123']))
             ->assertOk()
