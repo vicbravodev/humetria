@@ -3,22 +3,27 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Enums\MarkType;
+use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Contracts\PortalFrame;
+use App\Modules\WorkerAccess\Contracts\WorkerDays;
 use App\Modules\WorkerAccess\Contracts\WorkerSection;
 use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Data\WorkerSectionLink;
 use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\CompanyPortalFrame;
+use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WorkerSections;
 use Carbon\CarbonImmutable;
 use Database\Factories\Attendance\AttendanceMarkFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Inertia\Testing\AssertableInertia as Assert;
 
-mutates(WorkerSections::class, PunchWorkerDay::class);
+mutates(WorkerSections::class, PunchWorkerDay::class, CompanyPortalFrame::class);
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['trade_name' => 'Acme', 'slug' => 'acme']);
@@ -50,7 +55,7 @@ function homeSections(): array
     $sections = [];
     test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$sections): void {
         $page->component('worker-access/home');
-        $sections = $page->toArray()['props']['sections'];
+        $sections = $page->toArray()['props']['frame']['sections'];
     });
 
     return $sections;
@@ -94,14 +99,103 @@ it('keeps the start open when a tool fails: the others are still listed and the 
     expect(array_column(homeSections(), 'key'))->toBe(['team'])->and($reported)->toBe(['broken tool']);
 });
 
-it('lists nothing while no tool offers anything, and still lets the person leave and add a key', function (): void {
+it('lists nothing while no tool offers anything, and Cuenta still lets the person leave and add a key', function (): void {
     enteredAs($this->ana->id, EntryVia::Key, 'key-1');
 
     $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->component('worker-access/home')
-        ->where('sections', [])
+        ->where('frame.sections', [])
+        ->where('frame.pending', 0)
+        ->etc());
+    $this->get(route('worker.account', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/account')
+        ->where('company', 'Acme')
+        ->where('name', 'Ana López')
         ->where('leaveUrl', route('worker.leave', 'acme'))
         ->where('keyUrl', route('worker.key.show', 'acme'))
+        ->where('frame.pending', 0)
+        ->missing('weekUrl')
         ->etc());
+});
+
+describe('Marcar is the Inicio where the company keeps the registro de jornada', function (): void {
+    beforeEach(function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
+    });
+
+    it('sends the person of the session to Marcar, whichever way they entered', function (EntryVia $via): void {
+        enteredAs($this->ana->id, $via);
+
+        $this->get(route('worker.home', 'acme'))->assertRedirect(route('attendance.device.punch.show', 'acme'));
+        $this->get(route('attendance.device.punch.show', 'acme'))->assertOk();
+    })->with([EntryVia::Key, EntryVia::IssuedLink, EntryVia::RequestedLink]);
+
+    it('keeps the start for a company without it', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/home')->etc());
+    });
+
+    it('shows a visitor the entrance that names nobody, even on a phone that remembers the person', function (): void {
+        $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/enter')->etc());
+
+        $key = WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $known = json_encode(['t' => $this->tenant->id, 'e' => $this->ana->id, 'k' => $key->id, 'at' => now()->getTimestamp()], JSON_THROW_ON_ERROR);
+        // The phone does remember her: Marcar greets her by name.
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('attendance.device.punch.show', 'acme'))
+            ->assertInertia(fn (Assert $page) => $page->where('person.name', 'Ana López')->etc());
+
+        $this->withCookie(KnownPerson::COOKIE, $known)->get(route('worker.home', 'acme'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('worker-access/enter')->etc())
+            ->assertDontSee('Ana López');
+    });
+});
+
+describe('Pendientes and Cuenta, pages of their own', function (): void {
+    it('sends a visitor to enter, keeping the page to take them back to once they do (IntendedDestinationTest enters)', function (string $route): void {
+        $this->get(route($route, 'acme'))->assertRedirect(route('worker.home', 'acme'));
+
+        expect(session('worker_destination'))->toBe(route($route, 'acme'));
+    })->with(['worker.pending', 'worker.account']);
+
+    it('lists in Pendientes what waits across the tools, with the frame of the bar', function (): void {
+        workerSection('test.waits', fn (WorkerIdentity $person): WorkerSectionLink => new WorkerSectionLink('team', 'Mi equipo', 'Su equipo.', '/me/acme/team', 2));
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.pending', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/pending')
+            ->where('company', 'Acme')
+            ->where('slug', 'acme')
+            ->where('frame.sections.0.key', 'team')
+            ->where('frame.pending', 2)
+            ->where('frame.links.pendingUrl', route('worker.pending', 'acme'))
+            ->etc());
+    });
+
+    it('lists the week to confirm and the agreement to sign, once each', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-11-30']);
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page
+            ->where('frame.sections', fn (Illuminate\Support\Collection $sections): bool => $sections->pluck('key')->all() === ['agreement', 'attendance'])
+            ->where('frame.pending', 2)
+            ->etc());
+    });
+
+    it('leaves «Mis marcas» out of Cuenta: it is the tab Mi semana', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.account', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/account')
+            ->missing('weekUrl')
+            ->where('frame.links.weekUrl', route('attendance.device.week.show', 'acme'))
+            ->etc());
+    });
+
+    it('answers 404 for another company\'s address', function (string $route): void {
+        enteredAs($this->ana->id);
+
+        $this->get(route($route, 'nobody'))->assertNotFound();
+    })->with(['worker.pending', 'worker.account']);
 });
 
 it('reads the start with the same queries whatever the tools offer', function (int $tools): void {
@@ -116,21 +210,21 @@ it('reads the start with the same queries whatever the tools offer', function (i
 })->with([1, 5]);
 
 /**
- * The company of the slug, the session (the person's state and the person) and the person's keys; whether the person
+ * The company of the slug, the session (the person's state and the person); whether the person
  * has an onboarding file in progress (Mi ingreso, which reads the company only for one who has); then the
- * company again (its row and its tools) for each tool that asks whether it has the module: Telework, Marcar, Mi equipo, Mis
+ * company again (its row and its tools) for each tool that asks whether it has the module: Telework, the agreement to sign, the week to confirm, Mi equipo, Mis
  * vacaciones (which also asks whether the company opened Vacaciones), Mis gastos (the person and whether their work center
  * has Gastos on), Mi puesto de pie, Política por confirmar, Avisos y
  * resultados de su centro, Nos dijeron / Haremos, Retroalimentación de mi equipo and Apoyo; whether the person is marked as
  * hiring manager (Contratación, which reads the company only for one who is); whether the company has a vacancy open for
  * its people (Vacantes internas, which reads the company only when it has); then the open invitations of the
  * person to a NOM-035 evaluation, to a climate or pulse survey and to a custom survey, and the complaints channel, which read
- * the company only when there is something to show; and once more the company (its row and its tools) to know whether it has
- * Asistencia, which is what the device key of the app is for.
+ * the company only when there is something to show; and three times more the company (its row and its tools) to know whether it
+ * has Asistencia: whether the start is Marcar, for the person's day, and for the bar (Inicio is Marcar, and Mi semana is there).
  */
-const WORKER_HOME_QUERIES = 39;
+const WORKER_HOME_QUERIES = 44;
 
-it('tells the start whether the person already has a key in use, so it offers another device instead of a first key', function (string $case, bool $has): void {
+it('tells Cuenta whether the person already has a key in use, so it offers another device instead of a first key', function (string $case, bool $has): void {
     match ($case) {
         'none' => null,
         'in use' => WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]),
@@ -139,7 +233,7 @@ it('tells the start whether the person already has a key in use, so it offers an
     };
     enteredAs($this->ana->id, EntryVia::IssuedLink);
 
-    $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('hasKey', $has)->etc());
+    $this->get(route('worker.account', 'acme'))->assertInertia(fn (Assert $page) => $page->where('hasKey', $has)->etc());
 })->with([
     'no key' => ['none', false],
     'a key in use' => ['in use', true],
@@ -147,14 +241,55 @@ it('tells the start whether the person already has a key in use, so it offers an
     'a key of someone else' => ['of someone else', false],
 ]);
 
+describe('the frame of the portal: its bar and what waits', function (): void {
+    it('adds what waits in every tool, the count on «Pendientes»', function (): void {
+        workerSection('test.a', fn (WorkerIdentity $person): WorkerSectionLink => new WorkerSectionLink('telework', 'A', 'a', '/me/acme/a', 1));
+        workerSection('test.b', fn (WorkerIdentity $person): WorkerSectionLink => new WorkerSectionLink('team', 'B', 'b', '/me/acme/b'));
+        workerSection('test.c', fn (WorkerIdentity $person): WorkerSectionLink => new WorkerSectionLink('vacations', 'C', 'c', '/me/acme/c', 2));
+        workerSection('test.d', fn (WorkerIdentity $person): WorkerSectionLink => new WorkerSectionLink('seating', 'D', 'd', '/me/acme/d', 0));
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.pending', 3)->etc());
+    });
+
+    it('takes Inicio and Mi semana to the registro de jornada where the company keeps one', function (): void {
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.pending', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.links', [
+            'homeUrl' => route('attendance.device.punch.show', 'acme'),
+            'weekUrl' => route('attendance.device.week.show', 'acme'),
+            'pendingUrl' => route('worker.pending', 'acme'),
+            'accountUrl' => route('worker.account', 'acme'),
+        ])->etc());
+    });
+
+    it('has no Mi semana and keeps Inicio at the start for a company without it', function (): void {
+        enteredAs($this->ana->id);
+
+        $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('frame.links', [
+            'homeUrl' => route('worker.home', 'acme'),
+            'weekUrl' => null,
+            'pendingUrl' => route('worker.pending', 'acme'),
+            'accountUrl' => route('worker.account', 'acme'),
+        ])->etc());
+    });
+
+    it('gives the links of the bar with no person at all, for a phone that is only recognized', function (): void {
+        expect(resolve(PortalFrame::class)->links())
+            ->homeUrl->toBe(route('worker.home', 'acme'))
+            ->weekUrl->toBeNull();
+    });
+});
+
 describe('the device key of the app (plan B)', function (): void {
-    it('gives the start the slug and the addresses to register a key, with the proof step of the person', function (string $mode): void {
+    it('gives Cuenta the slug and the addresses to register a key, with the proof step of the person', function (string $mode): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
         $key = $mode === 'key' ? WorkerCredential::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]) : null;
         $this->ana->forceFill(['email' => 'ana@acme.mx'])->save();
         enteredAs($this->ana->id, $key === null ? EntryVia::IssuedLink : EntryVia::Key, $key?->id);
 
-        $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/home')
+        $this->get(route('worker.account', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/account')
             ->where('slug', 'acme')
             ->where('deviceKey.optionsUrl', route('worker.device-key.options', 'acme'))
             ->where('deviceKey.storeUrl', route('worker.device-key.store', 'acme'))
@@ -166,7 +301,7 @@ describe('the device key of the app (plan B)', function (): void {
     it('offers no device key to a company without attendance: it only serves to mark', function (): void {
         enteredAs($this->ana->id);
 
-        $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('slug', 'acme')->where('deviceKey', null)->etc());
+        $this->get(route('worker.account', 'acme'))->assertInertia(fn (Assert $page) => $page->where('slug', 'acme')->where('deviceKey', null)->etc());
     });
 
     it('does not bring it to the entrance without a session, which names nobody', function (): void {
@@ -176,35 +311,17 @@ describe('the device key of the app (plan B)', function (): void {
     });
 });
 
-describe('the Marcar tab', function (): void {
-    it('gives the start where Marcar is when the company has attendance', function (): void {
-        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
-        enteredAs($this->ana->id);
-
-        $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('punchUrl', route('attendance.device.punch.show', 'acme'))->etc());
-    });
-
-    it('gives it nothing for a company without attendance: the tab does not exist there', function (): void {
-        enteredAs($this->ana->id);
-
-        $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('punchUrl', null)->etc());
-    });
-});
-
 describe('the day on the start', function (): void {
     beforeEach(function (): void {
         resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations', 'attendance'], CarbonImmutable::now(config('app.display_timezone')));
     });
 
-    /** The day the start tells the session open now. */
+    /** The day WorkerDays tells of Ana, as JSON reads it (with the registro de jornada the start is Marcar, which tells its own). */
     function homeDay(): mixed
     {
-        $day = null;
-        test()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(function (Assert $page) use (&$day): void {
-            $day = $page->toArray()['props']['day'];
-        });
+        $day = resolve(WorkerDays::class)->of(new WorkerIdentity(test()->tenant->id, test()->ana->id, 'Acme', 'Ana López'));
 
-        return $day;
+        return $day === null ? null : ['center' => $day->center, 'marks' => $day->marks, 'next' => $day->next];
     }
 
     it('says nothing of a day for a company without attendance', function (): void {
@@ -229,20 +346,16 @@ describe('the day on the start', function (): void {
         expect(homeDay())->toBe(['center' => WorkCenter::query()->findOrFail($this->ana->work_center_id)->name, 'marks' => [['type' => 'start', 'time' => '06:00', 'at' => $start->marked_at->getTimestampMs()]], 'next' => ['break_start', 'end']]);
     });
 
-    it('gives the start the server clock and where the week is seen, so the hours count with the server\'s time', function (): void {
+    it('gives the start the server clock, so the hours count with the server\'s time', function (): void {
         $this->travelTo(CarbonImmutable::parse('2026-11-25 15:00:00', 'UTC'));
+        // Without the registro de jornada: with it, the start is Marcar, which gives its own clock.
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
         enteredAs($this->ana->id);
 
         $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('now', CarbonImmutable::parse('2026-11-25 15:00:00', 'UTC')->getTimestampMs())
-            ->where('weekUrl', route('attendance.device.week.show', 'acme'))
+            ->missing('weekUrl')
+            ->missing('punchUrl')
             ->etc());
-    });
-
-    it('gives no week without attendance', function (): void {
-        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], CarbonImmutable::now(config('app.display_timezone')));
-        enteredAs($this->ana->id);
-
-        $this->get(route('worker.home', 'acme'))->assertInertia(fn (Assert $page) => $page->where('weekUrl', null)->etc());
     });
 });

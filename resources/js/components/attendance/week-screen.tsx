@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import DayCorrectionSheet from '@/components/attendance/day-correction-sheet';
 import WorkerFrame from '@/components/worker-frame';
-import { TIME_RECORD } from '@/lib/attendance/punch-view';
 import PunchFeedback from '@/components/attendance/punch-feedback';
 import WeekActions from '@/components/attendance/week-actions';
 import WeekDisputeSheet from '@/components/attendance/week-dispute-sheet';
@@ -15,31 +15,38 @@ import { weekActions, weekFeedback } from '@/lib/attendance/week-text';
 
 /**
  * «Mi semana» (hallazgos 17, 21 y 22). Before the device verifies the person, a state screen centered with the way to open
- * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» at the foot. «Atrás» goes back to Marcar. A
+ * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» in a short foot; a confirmed week keeps only «No estoy
+ * de acuerdo». With the portal's
+ * bar it is its tab Mi semana; without it, «Atrás» goes back to Marcar. A
  * correction and a dispute are asked in a sheet from the bottom, one at a time.
  */
 export default function WeekScreen({
     company,
     punchUrl,
     state,
+    bar,
 }: {
     company: string;
     punchUrl: string;
     state: ReturnType<typeof useWeek>;
+    /** The portal's bar, for a person this phone knows. */
+    bar?: ReactNode;
 }) {
     const [asking, setAsking] = useState<DayAsk | null>(null);
     const [disputing, setDisputing] = useState(false);
     const { week, working } = state;
     const disputeUrl = week?.disputeUrl ?? null;
+    const actions = weekActions(week, false);
+    // A confirmed week keeps «No estoy de acuerdo» (board 5: it stays as before); only «Confirmar» goes.
+    const foot = actions.length > 0;
 
     return (
         <WorkerFrame
             company={company}
-            area={TIME_RECORD}
-            back={punchUrl}
+            {...(bar === undefined ? { back: punchUrl } : { bar })}
             centered={week === null}
             actions={
-                weekActions(week, false).length > 0 ? (
+                foot ? (
                     <WeekActions
                         week={week}
                         working={working}
@@ -64,6 +71,12 @@ export default function WeekScreen({
                             week={week}
                             onAsk={(date) => setAsking(weekAsk(week, date))}
                         />
+                        {actions.some((action) => action !== 'read') && (
+                            <p className="text-base text-muted-foreground">
+                                Su respuesta queda en un acta con su semana tal
+                                como la lee.
+                            </p>
+                        )}
                     </div>
                 )}
                 <div className="w-full empty:hidden">

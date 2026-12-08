@@ -36,8 +36,23 @@ es una herramienta del catálogo.
 Una sesión, dos entradas: la llave o un enlace. Vive en la entrada `worker` de la sesión de Laravel; solo
 `Support/WorkerSessionStore` la toca (guard `worker` en `config/auth.php`). Vale si es de la empresa del slug, se usó en
 los últimos 30 min, se abrió hace menos de 8 h, es posterior a `valid_after`, la persona sigue activa y la empresa no está
-bloqueada; si no, se borra. Entrar y salir regeneran el id; «Salir» borra solo esa entrada. Valores en
+bloqueada; si no, se borra. Entrar y salir regeneran el id; «Salir» borra solo esa entrada y destruye el id viejo. Valores en
 `config/worker_access.php`.
+
+Quién abre sesión con llave: entrar con ella (`EntryController`) y, por el contrato `WorkerSignIn` (`Support/KeySignIn`), una
+firma verificada al marcar o al leer «Mi semana» (Attendance). Si ya hay sesión de llave de esa persona solo renueva la prueba
+reciente (mismo id); en cualquier otro caso (sin sesión, de otra persona o de enlace) abre una de llave con id nuevo y registra
+`worker_access.entered` (`via: key`). Una sesión de enlace pedido nunca gana el derecho de crear llaves: solo una firma de llave
+real la convierte en sesión de llave. La tableta del centro y la entrega sin conexión nunca la abren.
+Cerrarla («Salir», «No soy») emite `WorkerSessionClosed`, sin ids: Attendance olvida a quien marcó o leyó su semana en ese
+navegador, para que nadie empiece el acta de otra persona.
+
+Toda sesión que `start()` abre con llave deja que el teléfono recuerde a la persona 30 días (`Support/KnownPerson`: cookie
+`worker_known` cifrada, httpOnly, ruta `/me/{slug}`, con la persona, la llave y cuándo se dejó). `WorkerSignIn::remembered()` la
+acepta solo si esa llave sigue en uso, se dejó después de `valid_after` y hace menos de 30 días, la persona sigue activa y la
+empresa no está bloqueada. Solo sirve para saludar (nombre y siguiente paso en Marcar): nunca abre sesión. Un enlace no la deja.
+`WorkerSignIn::close()` («¿No es usted?» en Marcar y «Salir») cierra la sesión, la borra y registra `worker_access.left`.
+`WorkerSignIn::withKey()` da la persona solo si su sesión se abrió con llave.
 
 Una página de la persona (`/me/{slug}/...`) lleva `ResolveWorkerTenant` y `RequireWorkerSession` (no `auth:worker`, que haría
 a la persona el usuario de la petición). Sin sesión, la página lleva a la entrada de esa empresa y guarda el destino
@@ -169,6 +184,7 @@ y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitác
 ## Contratos
 
 - `WorkerSession::current(): ?WorkerIdentity`: la persona de la sesión de esta petición.
+- `WorkerSignIn`: `open(SignedBy)`, `close()`, `remembered()` y `withKey()` (ver «Sesión»).
 - `WorkerLinks`: `home()` y `to($route, $parameters)`, direcciones de la persona sin credencial.
 - `WorkerInvitations::send($employeeId, $issuedBy): InvitationOutcome`: RH emite el enlace (`sent`, `without_email` con
   el enlace para mostrarlo una vez, `unavailable`).

@@ -32,10 +32,19 @@ afterEach(function (): void {
     Playwright::setHost(null);
 });
 
-/** Marcar of a device nobody is known in, with a camera that shows the QR of `$path` on this origin. */
+/** Marcar of Ana's phone, linked and opened without a code in its address: a phone that knows nobody only identifies (spec 4). */
+function anaAtMarcar(): AwaitableWebpage
+{
+    $page = visitPage('worker-access/link', accessLinkPath(test()->ana->id), mobile: true, reach: fn (AwaitableWebpage $page) => withFingerprintReader($page));
+    linkThePhone($page, test()->ana->id);
+
+    return openPath($page, '/me/acme/punch')->waitForText(', Ana');
+}
+
+/** Marcar of Ana's phone, with a camera that shows the QR of `$path` on this origin. */
 function punchScreenSeeing(string $path): AwaitableWebpage
 {
-    $page = visit('/me/acme/punch')->assertNoJavaScriptErrors()->waitForText('Marcar su jornada');
+    $page = anaAtMarcar();
     withCameraShowing($page, originOf($page).$path);
 
     return $page;
@@ -68,7 +77,7 @@ it('keeps the camera open to the person\'s pages when they move from the start t
 });
 
 it('says the camera is off when the phone does not allow it, that Marcar may still work, and lets the person try again or go back', function (): void {
-    $page = visit('/me/acme/punch')->assertNoJavaScriptErrors()->waitForText('Marcar su jornada');
+    $page = anaAtMarcar();
     $page->script('() => { window.__asked = 0; navigator.mediaDevices.getUserMedia = async () => { window.__asked++; throw new DOMException("no", "NotAllowedError"); }; return true; }');
 
     accessible($page->press('button:has-text("Entrada")')
@@ -144,7 +153,7 @@ it('does not take the old address of Marcar for a code: it says it is not the ce
 
 it('says a code of another address is not the center\'s, which is what a screen opened from another address shows', function (): void {
     // The screen of the center was opened from `localhost` while this phone is at another address: the code carries that one.
-    $page = visit('/me/acme/punch')->waitForText('Marcar su jornada');
+    $page = anaAtMarcar();
     withCameraShowing($page, 'https://another-address.test/me/acme/punch?q=59852987.926f3b58d6b5586c');
 
     accessible($page->press('button:has-text("Entrada")')
@@ -152,7 +161,7 @@ it('says a code of another address is not the center\'s, which is what a screen 
 });
 
 it('says it cannot read anything when no code shows for a while, and goes on looking', function (): void {
-    $page = visit('/me/acme/punch')->waitForText('Marcar su jornada');
+    $page = anaAtMarcar();
     withCameraShowingNoCode($page);
 
     accessible($page->press('button:has-text("Entrada")')
@@ -192,6 +201,6 @@ it('takes the focus into the reader, keeps it there, closes with Escape and give
         ->keys('[role="dialog"] button:has-text("Cerrar cámara")', 'Escape')
         ->assertMissing('[role="dialog"]')
         ->assertScript(cameraIsOff(), true)
-        ->assertScript('() => document.activeElement?.textContent.includes("Entrada") === true', true)
+        ->assertScript('() => document.activeElement?.textContent.includes("Marcar entrada") === true', true)
         ->assertNoJavaScriptErrors();
 });

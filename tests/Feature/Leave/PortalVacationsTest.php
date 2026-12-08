@@ -409,7 +409,7 @@ it('keeps the vacations of a person with requests open, and on their start, when
     leavePortalRequest($this->ana, 'requested', ['working_days' => 3]);
     resolve(App\Modules\Tenancy\Contracts\CompanyModules::class)->syncPlan($this->tenant->id, ['vacations'], Carbon\CarbonImmutable::now(config('app.display_timezone')));
 
-    $this->get(route('worker.home', $this->slug))->assertOk()->assertInertia(fn ($page) => $page->where('sections.0.href', route('portal.vacations.show', $this->slug)));
+    $this->get(route('worker.pending', $this->slug))->assertOk()->assertInertia(fn ($page) => $page->where('frame.sections.0.href', route('portal.vacations.show', $this->slug)));
     $this->get(route('portal.vacations.show', $this->slug))->assertOk()->assertInertia(fn ($page) => $page->where('waiting', 3));
 });
 

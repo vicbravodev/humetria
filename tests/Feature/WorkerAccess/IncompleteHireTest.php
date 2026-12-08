@@ -43,7 +43,8 @@ it('invites a hire without gender, area nor center, whose link opens a session t
     $this->post($path)->assertRedirect(route('worker.key.show', 'acme'));
 
     expect(resolve(WorkerSessionStore::class)->current()?->personName)->toBe('Gerardo Treviño');
-    $this->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('worker-access/home')->etc());
+    // The start is Marcar, the Inicio, where the company keeps the registro de jornada.
+    $this->followingRedirects()->get(route('worker.home', 'acme'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('attendance/punch')->etc());
 });
 
 it('lets a hire prove it is them with a code to their email, and RH reissue their access', function (): void {

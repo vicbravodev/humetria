@@ -9,6 +9,7 @@ use App\Modules\Attendance\Enums\OvertimeVerdict;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Http\Controllers\WeekController;
+use App\Modules\Attendance\Listeners\ForgetReaders;
 use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendancePolicy;
@@ -27,6 +28,8 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Actions\RevokeCredential;
+use App\Modules\WorkerAccess\Contracts\WorkerSignIn;
+use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\WebAuthnCeremony;
 use Carbon\CarbonImmutable;
@@ -43,7 +46,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\OfflineDeliveries;
 use Tests\Support\SoftAuthenticator;
 
-mutates(WeekController::class, PersonWeek::class);
+mutates(WeekController::class, PersonWeek::class, ForgetReaders::class);
 
 beforeEach(function (): void {
     config(['fortify.passkeys.relying_party_id' => 'localhost', 'fortify.passkeys.allowed_origins' => ['http://localhost']]);
@@ -90,17 +93,20 @@ function weekSession(string $slug = 'acme'): string
 }
 
 /**
- * The phone signs a challenge of the week's options for its session and sends it to `$url` with `$body`.
+ * The phone signs a challenge of the week's options for its session and sends it to `$url` with `$body`. A reading whose
+ * signature verifies opens the person's session with a new id: like the browser, `$session` then follows the cookie the answer sets.
  *
  * @param  array<string, mixed>  $body
  */
-function weekSigned(SoftAuthenticator $phone, string $userHandle, string $url, array $body = [], ?string $session = null, string $slug = 'acme'): TestResponse
+function weekSigned(SoftAuthenticator $phone, string $userHandle, string $url, array $body = [], ?string &$session = null, string $slug = 'acme'): TestResponse
 {
     $cookie = config()->string('session.cookie');
     $session ??= weekSession($slug);
     $options = test()->withCredentials()->withCookie($cookie, $session)->postJson(route('attendance.device.week.options', $slug))->assertOk()->json();
+    $response = test()->withCredentials()->withCookie($cookie, $session)->postJson($url, ['credential' => $phone->get($options, $userHandle), ...$body]);
+    $session = $response->getCookie($cookie)?->getValue() ?? $session;
 
-    return test()->withCredentials()->withCookie($cookie, $session)->postJson($url, ['credential' => $phone->get($options, $userHandle), ...$body]);
+    return $response;
 }
 
 /**
@@ -184,7 +190,7 @@ it('counts a night shift entered after midnight on the night it belongs to, in �
 });
 
 describe('the page', function (): void {
-    it('opens with nothing of anybody until a key signs', function (): void {
+    it('opens with nothing of anybody without a session opened with a key', function (): void {
         $this->get(route('attendance.device.week.show', 'acme'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('attendance/week')
@@ -196,7 +202,7 @@ describe('the page', function (): void {
                 // The company's segment and where the phone delivers its queue: the page counts and delivers the person's marks.
                 ->where('slug', 'acme')
                 ->where('deliverUrl', route('attendance.device.punch.offline', 'acme'))
-                ->missing('week')
+                ->where('week', null)
                 ->missing('days'));
     });
 
@@ -223,6 +229,83 @@ describe('the page', function (): void {
         $this->get(route('attendance.device.punch.show', 'acme'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('weekUrl', route('attendance.device.week.show', 'acme')));
     });
+});
+
+describe('with a session opened with the key', function (): void {
+    beforeEach(function (): void {
+        anaWithoutSchedule();
+        anaWorkedLastWeek();
+    });
+
+    it('shows the week asked for with no signature, and keeps who read it to begin its answer', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-04']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week', PersonWeek::of($this->ana->id, 'Ana López', WeekPeriod::ofDate(CarbonImmutable::parse('2026-11-02'), 'America/Mexico_City'), 'acme')));
+
+        expect(session('attendance.week.person'))->toMatchArray(['id' => $this->ana->id, 'week' => '2026-11-02']);
+    });
+
+    it('is never kept by the browser nor a proxy when it carries the week', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        // A visit of Inertia from another week too.
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']), ['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia\Inertia::getVersion()])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    });
+
+    it('shows the last week that is over when none is asked for', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week.week.start', '2026-11-02')->where('week.name', 'Ana López'));
+    });
+
+    it('still asks for the key to confirm a week it showed: the answer is begun, and only her signature completes it', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk();
+        $url = route('attendance.device.week.confirm', ['acme', '2026-11-02']);
+
+        $begun = $this->postJson($url, ['digest' => anaDigest()])->assertOk()->assertJsonStructure(['pending', 'options'])->json();
+        expect(WeeklyConfirmation::query()->count())->toBe(0);
+
+        $this->postJson($url, ['pending' => $begun['pending'], 'credential' => $this->phone->get($begun['options'], $this->ana->id)])->assertOk()
+            ->assertJsonPath('status', 'confirmed');
+    });
+
+    it('begins nothing of the week Ana saw once another person enters in her browser, with a key or a link', function (EntryVia $via): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk();
+        $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+        enteredAs($bob->id, $via, $via === EntryVia::Key ? weekDevice(new SoftAuthenticator, $bob)->id : null);
+
+        $this->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
+        $this->postJson(route('attendance.device.week.dispute', ['acme', '2026-11-02']), ['digest' => anaDigest(), 'reason' => 'El lunes salí a las 18:00.'])->assertNotFound();
+        expect(Signature::query()->count())->toBe(0);
+    })->with([EntryVia::Key, EntryVia::RequestedLink]);
+
+    it('begins nothing of the week Ana saw once she leaves with «Salir»', function (): void {
+        enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+        $this->get(route('attendance.device.week.show', ['acme', '2026-11-02']))->assertOk();
+
+        $this->post(route('worker.leave', 'acme'))->assertRedirect();
+
+        $this->postJson(route('attendance.device.week.confirm', ['acme', '2026-11-02']), ['digest' => anaDigest()])->assertNotFound();
+        $this->postJson(route('attendance.device.week.dispute', ['acme', '2026-11-02']), ['digest' => anaDigest(), 'reason' => 'El lunes salí a las 18:00.'])->assertNotFound();
+        expect(Signature::query()->count())->toBe(0);
+    });
+
+    it('shows nothing with a session opened with a link, nor in another company', function (string $case): void {
+        $globex = Tenant::factory()->create(['slug' => 'globex']);
+        $case === 'link' ? enteredAs($this->ana->id, EntryVia::RequestedLink) : enteredAs($this->ana->id, EntryVia::Key, $this->device->id);
+
+        $this->get(route('attendance.device.week.show', [$case === 'link' ? 'acme' : $globex->slug, '2026-11-02']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('week', null));
+
+        expect(session()->has('attendance.week.person'))->toBeFalse();
+    })->with(['link', 'another company']);
 });
 
 describe('reading the week', function (): void {
@@ -563,7 +646,8 @@ describe('tickets', function (): void {
         anaAnswers('dispute', body: ['reason' => 'Los otros días también trabajé.'])->assertOk()->assertJsonStructure($shape);
         // The beginning of an acta carries none: no key signed it.
         expect(anaBegins('confirm', '2026-11-02', [], $session)->json())->not->toHaveKey('tickets');
-        expect(weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], 'not-the-session')->json())->not->toHaveKey('tickets');
+        $notTheSession = 'not-the-session';
+        expect(weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), [], $notTheSession)->json())->not->toHaveKey('tickets');
     });
 });
 
@@ -758,5 +842,86 @@ describe('throttling', function (): void {
             ->and($limits)->toHaveCount(2)
             ->and($limits[0])->maxAttempts->toBe(300)->key->toBe('attendance-week-ip:'.$request->ip())
             ->and($limits[1])->maxAttempts->toBe(30)->key->toBe('attendance-week-key:'.hash('sha256', 'abc'));
+    });
+});
+
+it('opens the person\'s session by key when they read their week with it, and logs it', function (): void {
+    Log::spy();
+
+    anaReadsWeek()->assertOk();
+
+    expect(resolve(WorkerSignIn::class)->withKey()?->employeeId)->toBe($this->ana->id);
+    Log::shouldHaveReceived('info')->with('worker_access.entered', ['employee_id' => $this->ana->id, 'via' => 'key', 'key_id' => $this->device->id]);
+});
+
+it('begins the acta of the week read for whoever has a session by key, past the minutes the reading alone is kept', function (): void {
+    anaWithoutSchedule();
+    anaWorkedLastWeek();
+    $session = weekSession();
+    weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'], $session)->assertOk();
+
+    $this->travel(config()->integer('attendance.punch.remember_minutes') + 1)->minutes();
+
+    $url = route('attendance.device.week.confirm', ['acme', '2026-11-02']);
+    $bob = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    $bobPhone = new SoftAuthenticator;
+    weekDevice($bobPhone, $bob);
+    // Only her key completes it: another person's key is a 404 that keeps nothing.
+    $begun = anaBegins('confirm', '2026-11-02', [], $session)->assertOk()->assertJsonStructure(['pending', 'options'])->json();
+    $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson($url, ['pending' => $begun['pending'], 'credential' => $bobPhone->get($begun['options'], $bob->id)])->assertNotFound();
+    expect(WeeklyConfirmation::query()->count())->toBe(0);
+    $begun = anaBegins('confirm', '2026-11-02', [], $session)->assertOk()->json();
+    $this->withCredentials()->withCookie(config()->string('session.cookie'), $session)->postJson($url, ['pending' => $begun['pending'], 'credential' => $this->phone->get($begun['options'], $this->ana->id)])
+        ->assertOk()->assertJsonPath('status', 'confirmed');
+    // Only the week read: any other is a 404, session or not.
+    anaBegins('confirm', '2026-10-26', ['digest' => anaDigest('2026-10-26')], $session)->assertNotFound();
+});
+
+it('begins nothing once the session by key ended and the minutes the reading is kept are over', function (): void {
+    anaWithoutSchedule();
+    anaWorkedLastWeek();
+    $session = weekSession();
+    weekSigned($this->phone, $this->ana->id, route('attendance.device.week.read', 'acme'), ['start' => '2026-11-02'], $session)->assertOk();
+
+    $this->travel(max(config()->integer('worker_access.session.idle_minutes'), config()->integer('attendance.punch.remember_minutes')) + 1)->minutes();
+
+    anaBegins('confirm', '2026-11-02', [], $session)->assertNotFound();
+    expect(Signature::query()->count())->toBe(0);
+});
+
+it('opens no session for a reading whose signature does not verify', function (): void {
+    weekSigned(new SoftAuthenticator, $this->ana->id, route('attendance.device.week.read', 'acme'))->assertNotFound();
+
+    expect(session()->has('worker'))->toBeFalse();
+});
+
+describe('the portal\'s bar on Mi semana', function (): void {
+    it('gives the person of the session the bar with what waits in their tools', function (EntryVia $via): void {
+        WeeklyConfirmation::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'week_start' => '2026-10-26']);
+        enteredAs($this->ana->id, $via, $via === EntryVia::Key ? $this->device->id : null);
+
+        $this->get(route('attendance.device.week.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('frame.links.weekUrl', route('attendance.device.week.show', 'acme'))
+            ->where('frame.links.homeUrl', route('attendance.device.punch.show', 'acme'))
+            // Ana has not signed the agreement here: it waits too.
+            ->where('frame.sections.0.key', 'agreement')
+            ->where('frame.sections.1.key', 'attendance')
+            ->where('frame.pending', 2));
+    })->with([EntryVia::Key, EntryVia::IssuedLink]);
+
+    it('gives a phone that only remembers the person the addresses of the bar, and one that knows nobody none', function (): void {
+        $this->get(route('attendance.device.week.show', 'acme'))->assertInertia(fn (AssertableInertia $page) => $page->where('frame', null));
+
+        $known = anaReadsWeek()->assertOk()->getCookie(App\Modules\WorkerAccess\Support\KnownPerson::COOKIE)?->getValue() ?? throw new LogicException;
+        $this->travel(31)->minutes();
+        $this->flushSession();
+
+        $this->withCookie(App\Modules\WorkerAccess\Support\KnownPerson::COOKIE, $known)->get(route('attendance.device.week.show', 'acme'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('frame', ['links' => [
+                'homeUrl' => route('attendance.device.punch.show', 'acme'),
+                'weekUrl' => route('attendance.device.week.show', 'acme'),
+                'pendingUrl' => route('worker.pending', 'acme'),
+                'accountUrl' => route('worker.account', 'acme'),
+            ]]));
     });
 });
