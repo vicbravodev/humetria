@@ -102,6 +102,19 @@ it('reissues the access of a person who lost their phone (CUJ 7)', function (): 
     expect(WorkerCredential::query()->withoutGlobalScopes()->sole()->revoked_reason)->toBe('reissued');
 });
 
+it('offers to resend, not to invite, once a reissue has sent the new link', function (): void {
+    $url = accessPanel();
+
+    visit("{$url}/access")
+        ->click('Reemitir acceso')
+        ->press('[role="dialog"] button[type="submit"]')
+        ->waitForText('Reemitimos el acceso de Ana López')
+        ->click('tr:has-text("Ana López") >> text=Reenviar')
+        ->assertSee('¿Reenviar la invitación a Ana López?')
+        ->assertSee('Ya le enviamos una invitación el')
+        ->assertNoJavaScriptErrors();
+});
+
 it('invites everyone of a center without a key, leaving who has no email to RH', function (): void {
     $url = accessPanel();
     $plant = WorkCenter::query()->where('name', 'Planta Norte')->sole();
