@@ -9,6 +9,7 @@ export default function AccessLink({
     firstUse,
     firstStep,
     appCode,
+    appQr,
     homeUrl,
 }: {
     company: string;
@@ -20,6 +21,8 @@ export default function AccessLink({
     firstStep: 'attendance' | 'onboarding';
     /** The short code of the link RH issued, to type in the app instead (WhatsApp cannot carry it); null otherwise. */
     appCode: string | null;
+    /** The same code as a QR, for the app to read when the invitation is opened on a computer; null otherwise. */
+    appQr: string | null;
     homeUrl: string;
 }) {
     return (
@@ -31,6 +34,7 @@ export default function AccessLink({
                     firstUse={firstUse}
                     firstStep={firstStep}
                     appCode={appCode}
+                    appQr={appQr}
                 />
             ) : (
                 <LinkProblem company={company} homeUrl={homeUrl} />
