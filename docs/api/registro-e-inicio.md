@@ -94,6 +94,14 @@ con el enlace, y una invitación nueva lo anula. Sale en el correo de la invitac
 enlace que Recursos Humanos entrega en mano; el WhatsApp no lo lleva (su plantilla está aprobada por Meta) y ahí el enlace
 abre la app.
 
+- **El QR de la invitación (2026-12-09).** La app tiene «Escanear invitación» y lee lo mismo que se escribe: un enlace (toma su
+  token) o un código de 8 caracteres. Hay dos QR, ninguno por correo ni WhatsApp (un QR en el mismo teléfono no se puede
+  leer):
+  - En el panel, en «Accesos», junto al enlace que Recursos Humanos entrega en mano (persona sin correo o acceso reemitido): el
+    QR del **enlace**, una sola vez como el enlace. La persona lo lee ahí mismo con la app; sin la app, la cámara del
+    teléfono abre el enlace.
+  - En la página de la invitación (`/me/{slug}/link/{token}`), abierta en una computadora (desde `md`): el QR del **código**,
+    no del enlace, porque el token se queda solo en la dirección.
 - La app lo manda como lo escribió la persona: el servidor quita espacios y guiones, pasa a mayúsculas y lee O como 0, I y L
   como 1.
 - 200 igual que con el token, **más `"token"`**: el de su enlace, para que la app siga como con el enlace (registro §2.2
@@ -244,6 +252,6 @@ Sin la app instalada también abre la web. El resto del sitio nunca abre la app.
 
 ## Fuera de esta rebanada
 
-Marcar, acuerdo, sin conexión, semana, correcciones, «Regresé a trabajar», avisos y push, el QR del enlace en el panel, la
+Marcar, acuerdo, sin conexión, semana, correcciones, «Regresé a trabajar», avisos y push, la
 página que lleva a la tienda, varias empresas en un teléfono (cada una es un registro aparte) y la entrada de los revisores de
 las tiendas.

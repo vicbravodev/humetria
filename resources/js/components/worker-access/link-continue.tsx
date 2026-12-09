@@ -12,11 +12,13 @@ export default function LinkContinue({
     firstUse,
     firstStep,
     appCode,
+    appQr,
 }: {
     company: string;
     firstUse: boolean;
     firstStep: 'attendance' | 'onboarding';
     appCode: string | null;
+    appQr: string | null;
 }) {
     const { url } = usePage();
     const [working, setWorking] = useState(false);
@@ -45,7 +47,11 @@ export default function LinkContinue({
             }
         >
             {firstUse ? (
-                <LinkFirstUse firstStep={firstStep} appCode={appCode} />
+                <LinkFirstUse
+                    firstStep={firstStep}
+                    appCode={appCode}
+                    appQr={appQr}
+                />
             ) : (
                 <StateMessage icon={MailCheck} title="Su enlace está listo">
                     Toque «Continuar» para entrar. El enlace sirve una sola vez.

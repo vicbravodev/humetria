@@ -6,6 +6,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\WorkerAccess\Actions\OpenAccessLink;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\AccessQr;
 use App\Modules\WorkerAccess\Support\KnownPerson;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
@@ -58,14 +59,14 @@ it('tells the page whether the link is the one RH issued, the first use, or one 
         ->assertInertia(fn (Assert $page) => $page->where('opens', true)->where('firstUse', $first)->etc());
 })->with([['issued', true], ['requested', false]]);
 
-it('shows the short code of the link RH issued, for whoever opens the invitation without the app (WhatsApp does not carry it)', function (): void {
+it('shows the short code of the link RH issued and its QR, for whoever opens the invitation without the app (WhatsApp does not carry it) or on a computer', function (): void {
     $issued = linkOf($this->ana, 'issued-token');
     $issued->forceFill(['code_hash' => WorkerAccessLink::hashCode(WorkerAccessLink::codeFor($issued->id))])->save();
     $code = $issued->code();
 
     expect($code)->not->toBeNull();
     $this->get(route('worker.link.show', ['acme', 'issued-token']))
-        ->assertInertia(fn (Assert $page) => $page->where('opens', true)->where('appCode', $code)->etc());
+        ->assertInertia(fn (Assert $page) => $page->where('opens', true)->where('appCode', $code)->where('appQr', AccessQr::dataUri($code ?? ''))->etc());
 });
 
 it('shows no code for a link the person asked for, one issued before the codes, or one that does not work', function (string $token): void {
@@ -73,7 +74,7 @@ it('shows no code for a link the person asked for, one issued before the codes, 
     linkOf($this->ana, 'old-token');
 
     $this->get(route('worker.link.show', ['acme', $token]))
-        ->assertInertia(fn (Assert $page) => $page->where('appCode', null)->etc());
+        ->assertInertia(fn (Assert $page) => $page->where('appCode', null)->where('appQr', null)->etc());
 })->with(['requested-token', 'old-token', 'unknown']);
 
 it('never says it is a first use for a link that does not work', function (): void {

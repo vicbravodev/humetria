@@ -96,7 +96,13 @@ declare module '@inertiajs/core' {
             /** The QR of that badge's plain code, drawn by the server, for the print. */
             badgeQr?: string;
             /** A person's link to enter and create their key, shown once to RH only when the person has no email; it works once, 48 h. */
-            accessLink?: { name: string; url: string; code: string | null };
+            accessLink?: {
+                name: string;
+                url: string;
+                code: string | null;
+                /** The link as a QR (an SVG data URI), for the app's «Escanear invitación». */
+                qr: string;
+            };
             /** A delicate form of the person was not taken: they prove it is them (this step) and it is sent again. */
             proofRequired?: ProofStep;
             /** «Redactar anuncio con IA»: a draft of the description, for RH to use or discard; nothing was saved. */

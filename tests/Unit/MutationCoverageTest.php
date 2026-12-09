@@ -86,6 +86,7 @@ function mutationExemptClasses(): array
         ],
         'Dibuja con una librería instalada (el QR con bacon/bacon-qr-code), sin decidir nada: la página que lo muestra fija que llega la imagen.' => [
             'App\Modules\Demos\Support\QrCode',
+            'App\Modules\WorkerAccess\Support\AccessQr',
         ],
         'Transcripción fija de la norma (la edición del DOF, las cinco opciones de respuesta): la fijan los tests contra el texto de referencia, y no hay decisión que mutar.' => [
             'App\Modules\Instruments\Support\Nom035\Likert',
