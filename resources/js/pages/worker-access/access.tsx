@@ -2,6 +2,7 @@ import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import OneTimeLink from '@/components/humetria/one-time-link';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
+import AccessLinkQr from '@/components/worker-access/access-link-qr';
 import AccessPeople from '@/components/worker-access/access-people';
 import InviteCenterButton from '@/components/worker-access/invite-center-button';
 import type { WorkerAccessPageProps } from '@/types';
@@ -56,6 +57,9 @@ export default function WorkerAccess(props: WorkerAccessPageProps) {
                             </>
                         )}
                     </OneTimeLink>
+                )}
+                {link !== undefined && (
+                    <AccessLinkQr qr={link.qr} name={link.name} />
                 )}
                 <AccessPeople {...props} />
             </div>

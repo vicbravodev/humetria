@@ -11,6 +11,7 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
 use App\Modules\WorkerAccess\Enums\LinkKind;
 use App\Modules\WorkerAccess\Http\Requests\RequestLinkRequest;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\AccessQr;
 use App\Modules\WorkerAccess\Support\PortalPeople;
 use App\Modules\WorkerAccess\Support\WorkerDestination;
 use App\Modules\WorkerAccess\Support\WorkerSections;
@@ -40,6 +41,7 @@ final readonly class AccessLinkController
     public function show(string $tenant, string $token): Response
     {
         $link = $this->opening($token);
+        $code = $link?->kind === LinkKind::Issued ? $link->code() : null;
 
         return Inertia::render('worker-access/link', [
             'company' => $this->companies->current()->tradeName,
@@ -51,7 +53,10 @@ final readonly class AccessLinkController
             'firstStep' => $link?->kind === LinkKind::Issued && $this->joining($link->employee_id) ? 'onboarding' : 'attendance',
             // The short code of the link RH issued, for whoever opens it here instead of in the app: WhatsApp cannot carry it (Meta
             // takes a code to type only in an authentication template). The same credential as the address, shown only to its holder.
-            'appCode' => $link?->kind === LinkKind::Issued ? $link->code() : null,
+            'appCode' => $code,
+            // The same code as a QR, for whoever opened the invitation on a computer: the app's «Escanear invitación» reads it.
+            // The code, not the address: the token stays in the address only.
+            'appQr' => $code === null ? null : AccessQr::dataUri($code),
             'homeUrl' => route('worker.home', $tenant),
         ]);
     }
