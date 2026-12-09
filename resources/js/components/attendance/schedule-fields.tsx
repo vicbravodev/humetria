@@ -1,5 +1,6 @@
 import ScheduleCopyField from '@/components/attendance/schedule-copy-field';
 import ScheduleDaysTable from '@/components/attendance/schedule-days-table';
+import ScheduleLunchField from '@/components/attendance/schedule-lunch-field';
 import SchedulePeopleInputs from '@/components/attendance/schedule-people-inputs';
 import SchedulePreview from '@/components/attendance/schedule-preview';
 import ScheduleRemoteField from '@/components/attendance/schedule-remote-field';
@@ -16,7 +17,7 @@ import type { SchedulePerson, WeeklyMaximum } from '@/types';
 
 /**
  * What the schedule sheet asks, in order: for one person what they have today, coming and before; the day it starts; then
- * the week (a template or someone else's, the start time, the week drawn with its total) and, folded, each day.
+ * the week (a template or someone else's, the start time, the lunch, the week drawn with its total) and, folded, each day.
  */
 export default function ScheduleFields({
     people,
@@ -53,6 +54,13 @@ export default function ScheduleFields({
                 start={draft.start}
                 differs={draft.startsDiffer}
                 onChange={draft.setStart}
+            />
+            <ScheduleLunchField
+                lunch={draft.lunch}
+                rule={draft.lunchRule}
+                onLunch={draft.setLunch}
+                onRule={draft.setLunchRule}
+                errors={errors}
             />
             <div className="grid gap-3">
                 <SchedulePreview

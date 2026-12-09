@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Attendance\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WeekStatus;
 use App\Modules\Attendance\Enums\WorkMode;
@@ -42,11 +43,13 @@ final readonly class SaveSchedule
      * @param  array<int, int|null>|null  $startsByWeekday  the minute of the day each ISO weekday starts; null for none
      * @param  CarbonImmutable|null  $validFrom  the first day it applies (its date only); null for today in the company's zone
      * @param  int|null  $userId  who sets it; null for the system (the demo)
+     * @param  int|null  $lunchMinutes  the minutes of lunch of each working day, apart from the minutes of work; null for none set
+     * @param  LunchRule|null  $lunchRule  how that lunch counts; a continuous day when none comes, none without minutes
      *
      * @throws ScheduleStartLocked when it would start in a week the person already confirmed or disputed, or before one
      * @throws OwnRecordRefused when it is the schedule of the one who sets it
      */
-    public function handle(string $employeeId, ShiftType $shiftType, WorkMode $workMode, array $minutesByWeekday, ?array $startsByWeekday = null, ?CarbonImmutable $validFrom = null, ?int $userId = null): AttendanceSchedule
+    public function handle(string $employeeId, ShiftType $shiftType, WorkMode $workMode, array $minutesByWeekday, ?array $startsByWeekday = null, ?CarbonImmutable $validFrom = null, ?int $userId = null, ?int $lunchMinutes = null, ?LunchRule $lunchRule = null): AttendanceSchedule
     {
         if ($this->roster->find($employeeId) === null) {
             throw new InvalidArgumentException('The person is not in the company.');
@@ -60,7 +63,7 @@ final readonly class SaveSchedule
             throw new ScheduleStartLocked($employeeId, $free);
         }
 
-        return DB::transaction(function () use ($employeeId, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $from, $today, $userId): AttendanceSchedule {
+        return DB::transaction(function () use ($employeeId, $shiftType, $workMode, $minutesByWeekday, $startsByWeekday, $from, $today, $userId, $lunchMinutes, $lunchRule): AttendanceSchedule {
             $this->own->check($userId, $employeeId, 'save_schedule');
             $before = ScheduleTimeline::of([$employeeId])->on($employeeId, CarbonImmutable::parse($from));
             $beforeSnapshot = $before === null ? null : self::snapshot($before);
@@ -71,6 +74,8 @@ final readonly class SaveSchedule
                 'work_mode' => $workMode,
                 'minutes_by_weekday' => $minutesByWeekday,
                 'starts_by_weekday' => $startsByWeekday,
+                'lunch_minutes' => $lunchMinutes,
+                'lunch_rule' => $lunchMinutes === null ? null : ($lunchRule ?? LunchRule::Continuous),
             ]);
 
             $this->audit->handle('attendance.schedule_saved', $schedule, [
@@ -92,7 +97,7 @@ final readonly class SaveSchedule
     /**
      * The week as lists from Monday to Sunday, which the audit page reads as such.
      *
-     * @return array{valid_from: string, shift_type: string, work_mode: string, minutes: list<int>, starts: list<int|null>|null}
+     * @return array{valid_from: string, shift_type: string, work_mode: string, minutes: list<int>, starts: list<int|null>|null, lunch: int|null, lunch_rule: string|null}
      */
     private static function snapshot(AttendanceSchedule $schedule): array
     {
@@ -102,6 +107,8 @@ final readonly class SaveSchedule
             'work_mode' => $schedule->work_mode->value,
             'minutes' => array_values($schedule->minutes_by_weekday),
             'starts' => $schedule->starts_by_weekday === null ? null : array_values($schedule->starts_by_weekday),
+            'lunch' => $schedule->lunch_minutes,
+            'lunch_rule' => $schedule->lunch_rule?->value,
         ];
     }
 }

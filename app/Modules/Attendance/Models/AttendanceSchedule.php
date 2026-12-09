@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Models;
 
 use App\Concerns\BelongsToCurrentTenant;
 use App\Concerns\MatchesManyIds;
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WorkMode;
 use Carbon\CarbonImmutable;
@@ -31,10 +32,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property WorkMode $work_mode
  * @property array<int, int> $minutes_by_weekday
  * @property array<int, int|null>|null $starts_by_weekday minutes from local midnight at which each ISO weekday starts; null where RH set none
+ * @property int|null $lunch_minutes the minutes of lunch of each working day, apart from the minutes of work; null where RH set none, 0 for no lunch
+ * @property LunchRule|null $lunch_rule how that lunch counts toward the day; null exactly when the minutes are
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'valid_from', 'shift_type', 'work_mode', 'minutes_by_weekday', 'starts_by_weekday'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['tenant_id', 'employee_id', 'valid_from', 'shift_type', 'work_mode', 'minutes_by_weekday', 'starts_by_weekday', 'lunch_minutes', 'lunch_rule'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(AttendanceScheduleFactory::class)]
 final class AttendanceSchedule extends Model
 {
@@ -59,6 +62,6 @@ final class AttendanceSchedule extends Model
      */
     protected function casts(): array
     {
-        return ['valid_from' => 'immutable_date', 'shift_type' => ShiftType::class, 'work_mode' => WorkMode::class, 'minutes_by_weekday' => 'array', 'starts_by_weekday' => 'array'];
+        return ['valid_from' => 'immutable_date', 'shift_type' => ShiftType::class, 'work_mode' => WorkMode::class, 'minutes_by_weekday' => 'array', 'starts_by_weekday' => 'array', 'lunch_minutes' => 'integer', 'lunch_rule' => LunchRule::class];
     }
 }
