@@ -26,7 +26,7 @@ export default function LinkAppCode({
                     <img
                         src={appQr}
                         alt={`Código QR de su invitación: ${appCode}`}
-                        className="size-48 rounded-md bg-white"
+                        className="size-48 rounded-md"
                     />
                     <span className="text-base text-pretty text-muted-foreground">
                         ¿La abrió en la computadora? En la app, toque «Escanear
