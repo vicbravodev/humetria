@@ -5,11 +5,16 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\SaveSchedule;
 use App\Modules\Attendance\Actions\SaveSchedules;
+use App\Modules\Attendance\Enums\LunchRule;
+use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Exceptions\ScheduleStartLocked;
+use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Attendance\Support\ScheduleTimeline;
+use App\Modules\Attendance\Support\WorkedDay;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
@@ -93,7 +98,7 @@ describe('saving a schedule with a start date', function (): void {
 
     it('records in the audit trail what it replaced and what it left, without a person\'s name', function (): void {
         $before = resolve(SaveSchedule::class)->handle($this->ana->id, ShiftType::Day, WorkMode::Onsite, WEEK_9_TO_6, [1 => 540, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null], CarbonImmutable::parse('2026-01-01'));
-        $after = resolve(SaveSchedule::class)->handle($this->ana->id, ShiftType::Mixed, WorkMode::Remote, [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 0, 7 => 0], null, CarbonImmutable::parse('2026-03-01'));
+        $after = resolve(SaveSchedule::class)->handle($this->ana->id, ShiftType::Mixed, WorkMode::Remote, [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 0, 7 => 0], null, CarbonImmutable::parse('2026-03-01'), lunchMinutes: 60, lunchRule: LunchRule::OnSite);
 
         $entries = AuditEntry::query()->where('event', 'attendance.schedule_saved')->orderBy('created_at')->orderBy('id')->get();
 
@@ -102,11 +107,11 @@ describe('saving a schedule with a start date', function (): void {
                 'employee_id' => $this->ana->id,
                 'valid_from' => '2026-01-01',
                 'before' => null,
-                'after' => ['valid_from' => '2026-01-01', 'shift_type' => 'day', 'work_mode' => 'onsite', 'minutes' => WEEK_9_TO_6_LIST, 'starts' => [540, null, null, null, null, null, null]],
+                'after' => ['valid_from' => '2026-01-01', 'shift_type' => 'day', 'work_mode' => 'onsite', 'minutes' => WEEK_9_TO_6_LIST, 'starts' => [540, null, null, null, null, null, null], 'lunch' => null, 'lunch_rule' => null],
             ])
             ->and($entries[1]->subject_id)->toBe($after->id)
-            ->and($entries[1]->metadata['before'])->toEqual(['valid_from' => '2026-01-01', 'shift_type' => 'day', 'work_mode' => 'onsite', 'minutes' => WEEK_9_TO_6_LIST, 'starts' => [540, null, null, null, null, null, null]])
-            ->and($entries[1]->metadata['after'])->toEqual(['valid_from' => '2026-03-01', 'shift_type' => 'mixed', 'work_mode' => 'remote', 'minutes' => [420, 420, 420, 420, 420, 0, 0], 'starts' => null])
+            ->and($entries[1]->metadata['before'])->toEqual(['valid_from' => '2026-01-01', 'shift_type' => 'day', 'work_mode' => 'onsite', 'minutes' => WEEK_9_TO_6_LIST, 'starts' => [540, null, null, null, null, null, null], 'lunch' => null, 'lunch_rule' => null])
+            ->and($entries[1]->metadata['after'])->toEqual(['valid_from' => '2026-03-01', 'shift_type' => 'mixed', 'work_mode' => 'remote', 'minutes' => [420, 420, 420, 420, 420, 0, 0], 'starts' => null, 'lunch' => 60, 'lunch_rule' => 'on_site'])
             ->and($before->id)->not->toBe($after->id)
             ->and(collect($entries)->map(fn (AuditEntry $entry): string => auditContent($entry))->implode(' '))->not->toContain($this->ana->name);
     });
@@ -196,5 +201,24 @@ describe('a batch', function (): void {
 
         expect($moved)->toBeTrue()
             ->and(AttendanceSchedule::query()->pluck('valid_from')->map->toDateString()->unique()->all())->toBe(['2026-11-11']);
+    });
+});
+
+describe('the lunch', function (): void {
+    it('counts the half hour of a continuous lunch from the day its schedule starts, and the days before as before', function (): void {
+        resolve(SaveSchedule::class)->handle($this->ana->id, ShiftType::Day, WorkMode::Onsite, WEEK_9_TO_6, null, CarbonImmutable::parse('2026-01-01'));
+        resolve(SaveSchedule::class)->handle($this->ana->id, ShiftType::Day, WorkMode::Onsite, WEEK_9_TO_6, null, CarbonImmutable::parse('2026-11-09'), lunchMinutes: 60, lunchRule: LunchRule::Continuous);
+        $timeline = ScheduleTimeline::of([$this->ana->id]);
+        // 09:00 to 18:00 in Mexico City with an hour of lunch marked: 480 between marks.
+        $worked = function (string $date) use ($timeline): int {
+            $marks = array_map(fn (array $mark): AttendanceMark => new AttendanceMark(['type' => $mark[0], 'marked_at' => CarbonImmutable::parse("{$date} {$mark[1]}", 'America/Mexico_City'), 'timezone' => 'America/Mexico_City']), [
+                [MarkType::Start, '09:00'], [MarkType::BreakStart, '13:00'], [MarkType::BreakEnd, '14:00'], [MarkType::End, '18:00'],
+            ]);
+
+            return WorkedDay::hours(CarbonImmutable::parse($date), $marks, $timeline->on($this->ana->id, CarbonImmutable::parse($date)))->workedMinutes;
+        };
+
+        expect($worked('2026-11-06'))->toBe(480)
+            ->and($worked('2026-11-09'))->toBe(510);
     });
 });

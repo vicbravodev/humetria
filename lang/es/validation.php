@@ -194,6 +194,10 @@ return [
             'between' => 'La hora de entrada debe ser entre las 00:00 y las 23:59.',
             'integer' => 'La hora de entrada debe ser entre las 00:00 y las 23:59.',
         ],
+        'lunch_minutes' => [
+            'between' => 'La comida debe durar de 0 a 240 minutos.',
+            'integer' => 'La comida debe durar de 0 a 240 minutos.',
+        ],
         'employee_ids' => [
             'max' => 'Elige hasta 100 personas a la vez.',
         ],
@@ -323,6 +327,8 @@ return [
         'overtime_requires_authorization' => 'autorización de horas extra',
         'internal_overtime_cap_hours' => 'tope interno de horas extra',
         'starts' => 'horas de entrada',
+        'lunch_minutes' => 'minutos de comida',
+        'lunch_rule' => 'cómo cuenta la comida',
         'valid_from' => 'fecha de inicio',
         'title' => 'título',
         'level' => 'nivel',

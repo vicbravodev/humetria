@@ -61,7 +61,7 @@ final readonly class SchedulePages
         $schedules = AttendanceSchedule::query()
             ->among('employee_id', array_values(array_map(fn (RosterEntry $person): string => $person->id, $page->items())))
             ->orderBy('valid_from')
-            ->get(['employee_id', 'valid_from', 'shift_type', 'work_mode', 'minutes_by_weekday', 'starts_by_weekday'])->groupBy('employee_id');
+            ->get(['employee_id', 'valid_from', 'shift_type', 'work_mode', 'minutes_by_weekday', 'starts_by_weekday', 'lunch_minutes', 'lunch_rule'])->groupBy('employee_id');
         $year = $now->year;
 
         return [
@@ -110,7 +110,7 @@ final readonly class SchedulePages
         // The latest that has started wins the key: the one in effect today.
         $schedules = AttendanceSchedule::query()->among('employee_id', $scope->people)
             ->startedBy(CarbonImmutable::now($this->timezones->forTenant())->toDateString())->orderBy('valid_from')
-            ->get(['employee_id', 'valid_from', 'shift_type', 'work_mode', 'minutes_by_weekday', 'starts_by_weekday'])->keyBy('employee_id');
+            ->get(['employee_id', 'valid_from', 'shift_type', 'work_mode', 'minutes_by_weekday', 'starts_by_weekday', 'lunch_minutes', 'lunch_rule'])->keyBy('employee_id');
         $found = $this->roster->page(new RosterQuery(employeeIds: array_values(array_map(strval(...), $schedules->keys()->all())), search: $search), self::COPIES)->items();
 
         return array_values(array_filter(array_map(fn (RosterEntry $person): ?array => ($schedule = $schedules->get($person->id)) === null ? null : [
@@ -140,7 +140,7 @@ final readonly class SchedulePages
     }
 
     /**
-     * @return array{validFrom: string|null, shiftType: string, workMode: string, minutes: array<int, int>, starts: array<int, int|null>|null} validFrom is null for «since always»
+     * @return array{validFrom: string|null, shiftType: string, workMode: string, minutes: array<int, int>, starts: array<int, int|null>|null, lunchMinutes: int|null, lunchRule: string|null} validFrom is null for «since always»
      */
     private static function schedule(AttendanceSchedule $schedule): array
     {
@@ -150,6 +150,8 @@ final readonly class SchedulePages
             'workMode' => $schedule->work_mode->value,
             'minutes' => $schedule->minutes_by_weekday,
             'starts' => $schedule->starts_by_weekday,
+            'lunchMinutes' => $schedule->lunch_minutes,
+            'lunchRule' => $schedule->lunch_rule?->value,
         ];
     }
 }

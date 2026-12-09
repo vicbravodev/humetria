@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceMark;
@@ -46,6 +47,31 @@ it('counts the breaks of a day, a break the day ended in included', function (ar
     'ended during one' => [[[MarkType::Start, '2027-01-05 08:00'], [MarkType::BreakStart, '2027-01-05 15:00'], [MarkType::End, '2027-01-05 15:30']], 30, 420],
     'still on one' => [[[MarkType::Start, '2027-01-05 08:00'], [MarkType::BreakStart, '2027-01-05 15:00']], 0, 420],
 ]);
+
+it('counts as worked the part of the breaks the lunch rule of the schedule says, and none with no rule', function (?LunchRule $rule, int $worked): void {
+    // 08:00 to 17:00 with an hour and a quarter of breaks: 465 between marks.
+    $day = dayOfMarks([
+        [MarkType::Start, '2027-01-05 08:00'], [MarkType::BreakStart, '2027-01-05 10:00'], [MarkType::BreakEnd, '2027-01-05 10:15'],
+        [MarkType::BreakStart, '2027-01-05 13:00'], [MarkType::BreakEnd, '2027-01-05 14:00'], [MarkType::End, '2027-01-05 17:00'],
+    ]);
+    $schedule = new AttendanceSchedule(['minutes_by_weekday' => [2 => 480], 'lunch_minutes' => $rule === null ? null : 75, 'lunch_rule' => $rule]);
+
+    expect(WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), $day, $schedule)->workedMinutes)->toBe($worked);
+})->with([
+    'continuous: the half hour (art. 63)' => [LunchRule::Continuous, 495],
+    'cannot leave: all of them (art. 64)' => [LunchRule::OnSite, 540],
+    'discontinuous: none' => [LunchRule::Discontinuous, 465],
+    'no rule, as before' => [null, 465],
+]);
+
+it('counts in a continuous day only the breaks taken, up to the half hour, and nothing of a break still going', function (): void {
+    $schedule = new AttendanceSchedule(['minutes_by_weekday' => [2 => 480], 'lunch_minutes' => 60, 'lunch_rule' => LunchRule::Continuous]);
+    $short = dayOfMarks([[MarkType::Start, '2027-01-05 08:00'], [MarkType::BreakStart, '2027-01-05 12:00'], [MarkType::BreakEnd, '2027-01-05 12:20'], [MarkType::End, '2027-01-05 16:20']]);
+    $going = dayOfMarks([[MarkType::Start, '2027-01-05 08:00'], [MarkType::BreakStart, '2027-01-05 12:00']]);
+
+    expect(WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), $short, $schedule)->workedMinutes)->toBe(500)
+        ->and(WorkedDay::hours(CarbonImmutable::parse('2027-01-05'), $going, $schedule)->workedMinutes)->toBe(240);
+});
 
 it('counts nothing of a stretch whose end was forgotten, even when a new start comes the same day, and says it misses its end', function (): void {
     // Opened at 00:30, forgotten, and a new start at 17:00 of the same date (criterio 5.2, «Salida olvidada»).

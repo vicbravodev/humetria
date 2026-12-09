@@ -15,8 +15,10 @@ use LogicException;
 
 /**
  * One day of a person from its marks (EffectiveMarks::byDay): the minutes worked net of the breaks, only between marks
- * (a stretch still open counts nothing, nobody closes it for the person), against the minutes their schedule set for its
- * weekday. A weekday the schedule leaves at 0 is a rest day. A person with no schedule yet is held to the legal daily
+ * (a stretch still open counts nothing, nobody closes it for the person), plus the part of the breaks the lunch rule of the
+ * schedule counts as worked (criterio 2.6, «Comida»: the half hour of a continuous day, art. 63 and 2a./J. 84/2007; all of
+ * them when the person cannot leave, art. 64; none in a discontinuous day, nor with no rule), against the minutes their
+ * schedule set for its weekday. A weekday the schedule leaves at 0 is a rest day. A person with no schedule yet is held to the legal daily
  * maximum of a day shift (art. 61) and rests on Sunday (art. 69): a Sunday they work is a rest day worked (art. 73).
  *
  * The lateness is informational (criterios 2.6): the minutes between the schedule's start time for the weekday and the day's
@@ -45,7 +47,10 @@ final class WorkedDay
         $rest = $scheduled === 0;
         $late = $schedule === null || $rest || $away ? null : self::lateMinutes($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $lateTolerance, $visitZones);
 
-        return new DayHours($date, self::minutes($marks), $scheduled, $rest, $late);
+        // The part of the breaks that is time at the company's disposal (criterio 2.6, «Comida»): none with no rule, as before.
+        $lunch = $schedule?->lunch_rule?->countedMinutes(self::breakMinutes($marks)) ?? 0;
+
+        return new DayHours($date, self::minutes($marks) + $lunch, $scheduled, $rest, $late);
     }
 
     /**

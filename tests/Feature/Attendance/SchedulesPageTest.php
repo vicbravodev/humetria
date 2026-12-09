@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Attendance\Actions\SaveSchedules;
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WorkMode;
 use App\Modules\Attendance\Http\Controllers\ScheduleController;
@@ -69,7 +70,7 @@ describe('the list', function (): void {
             ->where('people.per_page', 25)
             ->where('people.data.0', [
                 'id' => $this->ana->id, 'name' => 'Ana López', 'jobTitle' => 'Operadora', 'center' => 'Planta Norte',
-                'schedule' => ['validFrom' => null, 'shiftType' => 'day', 'workMode' => 'onsite', 'minutes' => ['1' => 480, '2' => 480, '3' => 480, '4' => 480, '5' => 480, '6' => 0, '7' => 0], 'starts' => null],
+                'schedule' => ['validFrom' => null, 'shiftType' => 'day', 'workMode' => 'onsite', 'minutes' => ['1' => 480, '2' => 480, '3' => 480, '4' => 480, '5' => 480, '6' => 0, '7' => 0], 'starts' => null, 'lunchMinutes' => null, 'lunchRule' => null],
                 'upcoming' => [], 'history' => [],
             ])
             ->where('people.data.1', ['id' => $this->bob->id, 'name' => 'Bob Díaz', 'jobTitle' => 'Almacenista', 'center' => 'Planta Norte', 'schedule' => null, 'upcoming' => [], 'history' => []])
@@ -155,6 +156,45 @@ describe('saving a schedule', function (): void {
         saveSchedule($this->bob->id, scheduleInput(['starts' => ['1' => $value]]))->assertSessionHasErrors(['starts.1' => 'La hora de entrada debe ser entre las 00:00 y las 23:59.']);
         expect(AttendanceSchedule::query()->where('employee_id', $this->bob->id)->exists())->toBeFalse();
     })->with(['1440', '-1', '9.5', 'nueve']);
+
+    it('saves the minutes of lunch RH agrees and how they count: a continuous day when it does not say, nothing without minutes', function (): void {
+        $this->actingAs($this->hr);
+        $saved = fn (): array => AttendanceSchedule::query()->where('employee_id', $this->bob->id)->sole()->only(['lunch_minutes', 'lunch_rule']);
+
+        saveSchedule($this->bob->id, scheduleInput())->assertSessionHasNoErrors();
+        expect($saved())->toBe(['lunch_minutes' => null, 'lunch_rule' => null]);
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '60']))->assertSessionHasNoErrors();
+        expect($saved())->toBe(['lunch_minutes' => 60, 'lunch_rule' => LunchRule::Continuous]);
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '0', 'lunch_rule' => 'on_site']))->assertSessionHasNoErrors();
+        expect($saved())->toBe(['lunch_minutes' => 0, 'lunch_rule' => LunchRule::OnSite]);
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '240', 'lunch_rule' => 'discontinuous']))->assertSessionHasNoErrors();
+        expect($saved())->toBe(['lunch_minutes' => 240, 'lunch_rule' => LunchRule::Discontinuous]);
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '', 'lunch_rule' => 'on_site']))->assertSessionHasNoErrors();
+        expect($saved())->toBe(['lunch_minutes' => null, 'lunch_rule' => null]);
+    });
+
+    it('rejects minutes of lunch that are not between 0 and 4 hours', function (string $value): void {
+        $this->actingAs($this->hr);
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => $value]))->assertSessionHasErrors(['lunch_minutes' => 'La comida debe durar de 0 a 240 minutos.']);
+        expect(AttendanceSchedule::query()->where('employee_id', $this->bob->id)->exists())->toBeFalse();
+    })->with(['241', '-1', '30.5', 'una hora']);
+
+    it('takes a discontinuous day only past an hour of lunch, and no rule it does not know', function (): void {
+        $this->actingAs($this->hr);
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '60', 'lunch_rule' => 'discontinuous']))
+            ->assertSessionHasErrors(['lunch_rule' => 'Una jornada discontinua tiene más de una hora de comida: con una hora o menos es continua y su media hora cuenta como trabajada.']);
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '60', 'lunch_rule' => 'free']))->assertSessionHasErrors(['lunch_rule']);
+        expect(AttendanceSchedule::query()->where('employee_id', $this->bob->id)->exists())->toBeFalse();
+
+        saveSchedule($this->bob->id, scheduleInput(['lunch_minutes' => '61', 'lunch_rule' => 'discontinuous']))->assertSessionHasNoErrors();
+        expect(AttendanceSchedule::query()->where('employee_id', $this->bob->id)->sole()->lunch_rule)->toBe(LunchRule::Discontinuous);
+    });
 
     it('takes the exact limits of a day: rest at 0, 12 hours at 720', function (): void {
         $this->actingAs($this->hr);
@@ -269,12 +309,14 @@ describe('saving the same schedule for several people', function (): void {
         'something that is not an id' => [['bob'], 'employee_ids.0', 'El campo persona debe ser un UUID válido.'],
     ]);
 
-    it('gives each of them the start times too', function (): void {
+    it('gives each of them the start times and the lunch too', function (): void {
         $this->actingAs($this->hr);
 
-        saveSchedules([$this->ana->id, $this->bob->id], scheduleInput(['starts' => ['1' => '480']]))->assertSessionHasNoErrors();
+        saveSchedules([$this->ana->id, $this->bob->id], scheduleInput(['starts' => ['1' => '480'], 'lunch_minutes' => '30', 'lunch_rule' => 'on_site']))->assertSessionHasNoErrors();
 
-        expect(AttendanceSchedule::query()->whereIn('employee_id', [$this->ana->id, $this->bob->id])->where('valid_from', '2026-11-11')->pluck('starts_by_weekday')->all())->toBe([[1 => 480, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null], [1 => 480, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]]);
+        $saved = AttendanceSchedule::query()->whereIn('employee_id', [$this->ana->id, $this->bob->id])->where('valid_from', '2026-11-11');
+        expect((clone $saved)->pluck('starts_by_weekday')->all())->toBe([[1 => 480, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null], [1 => 480, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]])
+            ->and($saved->get()->map(fn (AttendanceSchedule $schedule): array => [$schedule->lunch_minutes, $schedule->lunch_rule])->all())->toBe([[30, LunchRule::OnSite], [30, LunchRule::OnSite]]);
     });
 
     it('is checked like a single schedule', function (): void {
@@ -295,11 +337,11 @@ describe('saving the same schedule for several people', function (): void {
 describe('copying the schedule of another person', function (): void {
     it('finds, by name, the people who have a schedule, each with it', function (): void {
         $this->actingAs($this->hr);
-        AttendanceSchedule::query()->where('employee_id', $this->ana->id)->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]);
+        AttendanceSchedule::query()->where('employee_id', $this->ana->id)->update(['starts_by_weekday' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null], 'lunch_minutes' => 60, 'lunch_rule' => 'on_site']);
 
         $this->getJson(route('tenant.attendance.schedules.options', ['acme']))->assertOk()->assertExactJson([
-            ['value' => $this->ana->id, 'label' => 'Ana López', 'schedule' => ['validFrom' => null, 'shiftType' => 'day', 'workMode' => 'onsite', 'minutes' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], 'starts' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null]]],
-            ['value' => $this->carla->id, 'label' => 'Carla Ruiz', 'schedule' => ['validFrom' => null, 'shiftType' => 'night', 'workMode' => 'remote', 'minutes' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0], 'starts' => null]],
+            ['value' => $this->ana->id, 'label' => 'Ana López', 'schedule' => ['validFrom' => null, 'shiftType' => 'day', 'workMode' => 'onsite', 'minutes' => [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0], 'starts' => [1 => 540, 2 => 540, 3 => 540, 4 => 540, 5 => 540, 6 => null, 7 => null], 'lunchMinutes' => 60, 'lunchRule' => 'on_site']],
+            ['value' => $this->carla->id, 'label' => 'Carla Ruiz', 'schedule' => ['validFrom' => null, 'shiftType' => 'night', 'workMode' => 'remote', 'minutes' => [1 => 420, 2 => 420, 3 => 420, 4 => 420, 5 => 420, 6 => 420, 7 => 0], 'starts' => null, 'lunchMinutes' => null, 'lunchRule' => null]],
         ]);
         $this->getJson(route('tenant.attendance.schedules.options', ['acme', 'q' => 'carla']))->assertOk()->assertJsonPath('*.label', ['Carla Ruiz']);
     });

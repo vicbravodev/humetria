@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AuditEntry;
 use App\Modules\Attendance\Actions\SavePolicy;
 use App\Modules\Attendance\Actions\SaveSchedule;
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
 use App\Modules\Attendance\Enums\ShiftType;
 use App\Modules\Attendance\Enums\WorkMode;
@@ -13,6 +14,7 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Factories\Organization\EmployeeFactory;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 mutates(SaveSchedule::class, SavePolicy::class);
@@ -90,6 +92,38 @@ it('saves the start times of a schedule, null when RH sets none', function (): v
     resolve(SaveSchedule::class)->handle($ana->id, ShiftType::Day, WorkMode::Onsite, $week, [1 => 540, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]);
 
     expect(AttendanceSchedule::query()->sole()->starts_by_weekday)->toBe([1 => 540, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null, 7 => null]);
+});
+
+it('saves the lunch of a schedule: none without minutes, a continuous day when no rule comes, and the rule given', function (): void {
+    $ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $week = [1 => 480, 2 => 480, 3 => 480, 4 => 480, 5 => 480, 6 => 0, 7 => 0];
+    $lunch = fn (): array => AttendanceSchedule::query()->sole()->only(['lunch_minutes', 'lunch_rule']);
+
+    resolve(SaveSchedule::class)->handle($ana->id, ShiftType::Day, WorkMode::Onsite, $week, lunchRule: LunchRule::OnSite);
+    expect($lunch())->toBe(['lunch_minutes' => null, 'lunch_rule' => null]);
+
+    resolve(SaveSchedule::class)->handle($ana->id, ShiftType::Day, WorkMode::Onsite, $week, lunchMinutes: 0);
+    expect($lunch())->toBe(['lunch_minutes' => 0, 'lunch_rule' => LunchRule::Continuous]);
+
+    resolve(SaveSchedule::class)->handle($ana->id, ShiftType::Day, WorkMode::Onsite, $week, lunchMinutes: 240, lunchRule: LunchRule::Discontinuous);
+    expect($lunch())->toBe(['lunch_minutes' => 240, 'lunch_rule' => LunchRule::Discontinuous]);
+});
+
+it('keeps in the database the lunch between 0 and 240 minutes, its rule with its minutes, and a discontinuous day past an hour', function (array $state, string $constraint): void {
+    expect(fn () => AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, ...$state]))->toThrow(QueryException::class, $constraint);
+})->with([
+    'more than 4 hours' => [['lunch_minutes' => 241, 'lunch_rule' => LunchRule::OnSite], 'attendance_schedules_lunch_minutes_range'],
+    'less than none' => [['lunch_minutes' => -1, 'lunch_rule' => LunchRule::OnSite], 'attendance_schedules_lunch_minutes_range'],
+    'minutes without a rule' => [['lunch_minutes' => 60], 'attendance_schedules_lunch_rule_valid'],
+    'a rule without minutes' => [['lunch_rule' => LunchRule::OnSite], 'attendance_schedules_lunch_rule_valid'],
+    'discontinuous with an hour' => [['lunch_minutes' => 60, 'lunch_rule' => LunchRule::Discontinuous], 'attendance_schedules_lunch_rule_valid'],
+]);
+
+it('keeps out of the database a lunch rule it does not know', function (): void {
+    $schedule = AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    expect(fn () => DB::table('attendance_schedules')->where('id', $schedule->id)->update(['lunch_minutes' => 60, 'lunch_rule' => 'free']))
+        ->toThrow(QueryException::class, 'attendance_schedules_lunch_rule_valid');
 });
 
 it('starts a company\'s late tolerance at 10 minutes, saves another and keeps it between 0 and 120', function (): void {
