@@ -61,7 +61,7 @@ final readonly class PunchWorkerDay implements WorkerDays
         ];
     }
 
-    /** @return array{start: string|null, minutes: int}|null the minutes agreed for the day and its start time, if RH set one */
+    /** @return array{start: string|null, minutes: int, lunchMinutes: int|null, lunchCountedMinutes: int|null, lunchRule: string|null}|null the minutes agreed for the day, its start time and its lunch apart from them with how much of it counts as worked, if RH set them */
     private static function agreed(string $employeeId, CarbonImmutable $today): ?array
     {
         $schedule = ScheduleTimeline::of([$employeeId])->on($employeeId, $today);
@@ -73,6 +73,13 @@ final readonly class PunchWorkerDay implements WorkerDays
 
         $start = $schedule->starts_by_weekday[$today->isoWeekday()] ?? null;
 
-        return ['start' => $start === null ? null : sprintf('%02d:%02d', intdiv($start, 60), $start % 60), 'minutes' => $minutes];
+        return [
+            'start' => $start === null ? null : sprintf('%02d:%02d', intdiv($start, 60), $start % 60),
+            'minutes' => $minutes,
+            'lunchMinutes' => $schedule->lunch_minutes,
+            // The rule and the minutes come together or not at all (the database checks it).
+            'lunchCountedMinutes' => $schedule->lunch_rule?->countedMinutes($schedule->lunch_minutes ?? 0),
+            'lunchRule' => $schedule->lunch_rule?->value,
+        ];
     }
 }

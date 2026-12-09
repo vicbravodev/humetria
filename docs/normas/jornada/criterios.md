@@ -113,6 +113,25 @@ marcar en otro centro (4.2, «Personas que marcan en varios centros») no cambia
 **en la zona horaria de su centro base**. *Justificación:* una sola zona para sus días evita que una visita parta un día o
 una semana en dos relojes, y el centro base es el que su expediente ya dice.
 
+*Comida* · Norma e interpretación · decisión del dueño, 2026-12-09 · art. 58: la jornada es el tiempo en que la persona
+está a disposición del patrón; art. 63: en jornada continua hay un descanso de media hora por lo menos; art. 64: si la
+persona no puede salir del lugar donde trabaja durante el reposo o la comida, ese tiempo cuenta como tiempo efectivo. La
+Segunda Sala (2a./J. 84/2007, contradicción de tesis 50/2007-SS) dice que la media hora de la jornada continua forma parte de
+la jornada y se paga, «independientemente de que ese lapso se disfrute dentro o fuera del centro de trabajo»; un colegiado
+(II.1o.T. J/42, registro 162106) llama discontinua a la jornada cuyo descanso pasa de una hora y en la que la persona puede
+retirarse. RH puede fijar en el horario los **minutos de comida** de cada día laborable (de 0 a 240) y **cómo cuentan**:
+*jornada continua* (cuentan hasta 30 minutos de las pausas, se salga o no; la opción por omisión), *no puede salir* (cuentan
+todas las pausas, art. 64) o *jornada discontinua* (no cuentan; solo con más de 60 minutos de comida, porque con una hora o
+menos la jornada es continua). Las horas del día en el horario son las **trabajadas** e incluyen la parte de la comida que
+cuenta: entrar a las 9:00 y salir a las 18:00 con una hora continua son 8 h 30 min. Lo trabajado se calcula con las pausas
+**marcadas**, no con la comida acordada: el tiempo entre marcas sin pausas más la parte de ellas que dice la regla; una pausa en
+curso no cuenta hasta que termina. Así entra en Mi semana, las horas extra, el día de descanso trabajado y el reporte para la
+autoridad. La regla sigue la **vigencia del horario**: un horario sin comida (todos los anteriores a esta decisión) cuenta como
+antes, solo el tiempo entre marcas, y un horario nuevo no cambia semanas confirmadas u objetadas. Con la hora de entrada, la
+app dice a qué hora sale la persona: entrada + horas + (comida − lo que cuenta). *Interpretación:* en jornada continua solo la
+media hora cuenta, aunque la comida sea más larga y la persona pueda salir; la ley y la jurisprudencia citada hablan de la media
+hora y del caso en que no se puede salir.
+
 *Hora de entrada y retardo* · Interpretación · la LFT no fija una tolerancia de retardo ni obliga a registrar la hora de
 entrada. Humetría deja que RH escriba, si quiere, la hora de entrada de cada día del horario y que la empresa fije una
 **tolerancia** (por omisión 10 minutos, de 0 a 120). El retardo es la diferencia entre esa hora y la **primera marca de

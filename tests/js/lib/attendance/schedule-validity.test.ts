@@ -16,6 +16,8 @@ const schedule = (
     workMode: 'onsite',
     minutes: { 1: 480, 2: 480, 3: 480, 4: 480, 5: 480, 6: 0, 7: 0 },
     starts: null,
+    lunchMinutes: null,
+    lunchRule: null,
 });
 
 describe('when a schedule applies from', () => {

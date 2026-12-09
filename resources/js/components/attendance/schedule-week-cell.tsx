@@ -6,6 +6,7 @@ import {
     scheduleDays,
     scheduleRibbon,
 } from '@/lib/attendance/schedule';
+import { lunchLabel } from '@/lib/attendance/schedule-lunch';
 import { startLabel } from '@/lib/attendance/schedule-starts';
 import { comingNote, sinceText } from '@/lib/attendance/schedule-validity';
 import type { WorkSchedule } from '@/types';
@@ -51,6 +52,7 @@ export default function ScheduleWeekCell({
                 <span className="text-caption text-muted-foreground">
                     {[
                         startLabel(schedule.minutes, schedule.starts),
+                        lunchLabel(schedule.lunchMinutes, schedule.lunchRule),
                         restLabel(schedule.minutes),
                     ]
                         .filter((part) => part !== null)
