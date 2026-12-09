@@ -36,6 +36,8 @@ la última semana que ya terminó. La sesión basta para leerla: se abrió firma
 - Los campos de la semana son los de Mi semana del portal (`PersonWeek`), sin direcciones: `status` es `open` (no ha
   terminado), `pending`, `confirmed` o `disputed`; `blocked` dice por qué aún no se puede confirmar (`no_marks`, `day_open`,
   `uncovered_days`). `requests` son sus correcciones de esa semana con su estado (§2).
+- **(cambio, 2026-12-09)** `workedMinutes` incluye la parte de las pausas que cuenta como trabajada según la regla de comida del
+  horario vigente ese día (registro-e-inicio §4, `lunchRule`); sin regla, como antes: el tiempo entre marcas sin pausas.
 - `mayConfirm`: la semana terminó, está pendiente y nada la bloquea. `mayDispute`: está pendiente o confirmada.
 - `previous` y `next`: el lunes de la semana anterior y de la siguiente; `next` es `null` mientras la semana no termina.
 - Nunca dónde se tomó cada marca ni con qué aparato.
