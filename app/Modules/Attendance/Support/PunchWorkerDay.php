@@ -76,10 +76,10 @@ final readonly class PunchWorkerDay implements WorkerDays
         return [
             'start' => $start === null ? null : sprintf('%02d:%02d', intdiv($start, 60), $start % 60),
             'minutes' => $minutes,
-            'lunchMinutes' => $schedule?->lunch_minutes,
+            'lunchMinutes' => $schedule->lunch_minutes,
             // The rule and the minutes come together or not at all (the database checks it).
-            'lunchCountedMinutes' => $schedule?->lunch_rule?->countedMinutes($schedule->lunch_minutes ?? 0),
-            'lunchRule' => $schedule?->lunch_rule?->value,
+            'lunchCountedMinutes' => $schedule->lunch_rule?->countedMinutes($schedule->lunch_minutes ?? 0),
+            'lunchRule' => $schedule->lunch_rule?->value,
         ];
     }
 }
