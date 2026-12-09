@@ -59,7 +59,7 @@ final readonly class ScheduleController
         $person = $this->roster->find($employee) ?? abort(404);
 
         try {
-            $save->handle($person->id, $request->shiftType(), $request->workMode(), $request->minutesByWeekday(), $request->startsByWeekday(), $request->validFrom(), ($request->user() ?? abort(401))->id);
+            $save->handle($person->id, $request->shiftType(), $request->workMode(), $request->minutesByWeekday(), $request->startsByWeekday(), $request->validFrom(), ($request->user() ?? abort(401))->id, $request->lunchMinutes(), $request->lunchRule());
         } catch (ScheduleStartLocked $locked) {
             throw $this->locked($locked);
         } catch (OwnRecordRefused) {
@@ -75,7 +75,7 @@ final readonly class ScheduleController
     public function bulk(BulkScheduleRequest $request, mixed $tenant, SaveSchedules $save): RedirectResponse
     {
         try {
-            $people = $save->handle($request->employeeIds(), $request->shiftType(), $request->workMode(), $request->minutesByWeekday(), $request->startsByWeekday(), $request->validFrom(), ($request->user() ?? abort(401))->id);
+            $people = $save->handle($request->employeeIds(), $request->shiftType(), $request->workMode(), $request->minutesByWeekday(), $request->startsByWeekday(), $request->validFrom(), ($request->user() ?? abort(401))->id, $request->lunchMinutes(), $request->lunchRule());
         } catch (EmployeeNotAvailable) {
             abort(404);
         } catch (ScheduleStartLocked $locked) {

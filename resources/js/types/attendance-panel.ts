@@ -102,6 +102,12 @@ export type WeekMinutes = Partial<Record<string, number>>;
 /** The start time of each weekday as minutes from midnight; a day with none is null. */
 export type StartTimes = Partial<Record<string, number | null>>;
 
+/**
+ * How the lunch counts toward the day (criterio 2.6, «Comida»): its half hour in a continuous day (art. 63), all of it when
+ * the person cannot leave (art. 64), none in a discontinuous day (more than an hour, free to leave).
+ */
+export type LunchRule = 'continuous' | 'on_site' | 'discontinuous';
+
 /** The week a person agreed (criterio 2.6): the hours of each day, the shift and where they work. */
 export type AgreedWeek = {
     shiftType: 'day' | 'night' | 'mixed';
@@ -109,6 +115,10 @@ export type AgreedWeek = {
     minutes: WeekMinutes;
     /** The minute of the day each weekday starts, when RH set any: a day with none is null. */
     starts: StartTimes | null;
+    /** The minutes of lunch of each working day, apart from the hours; null when RH set none, 0 for no lunch. */
+    lunchMinutes: number | null;
+    /** How that lunch counts; null exactly when the minutes are. */
+    lunchRule: LunchRule | null;
 };
 
 /** An agreed week from a day on: each day is read with the one in effect that day. */

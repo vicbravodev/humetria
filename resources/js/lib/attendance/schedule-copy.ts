@@ -1,5 +1,5 @@
 import type { Option } from '@/lib/option-search';
-import type { AgreedWeek, WorkSchedule } from '@/types';
+import type { AgreedWeek, LunchRule, WorkSchedule } from '@/types';
 
 type Copy = { option: Option; schedule: AgreedWeek };
 
@@ -11,6 +11,24 @@ const isShift = (value: unknown): value is WorkSchedule['shiftType'] =>
 
 const isMode = (value: unknown): value is WorkSchedule['workMode'] =>
     value === 'onsite' || value === 'remote';
+
+const isLunchRule = (value: unknown): value is LunchRule =>
+    value === 'continuous' || value === 'on_site' || value === 'discontinuous';
+
+/** The lunch of a schedule: none unless its minutes are a number; a continuous day when its rule is not one known. */
+const lunchOf = (
+    value: Record<string, unknown>,
+): Pick<AgreedWeek, 'lunchMinutes' | 'lunchRule'> => {
+    const minutes = value['lunchMinutes'];
+    const rule = value['lunchRule'];
+
+    return typeof minutes === 'number'
+        ? {
+              lunchMinutes: minutes,
+              lunchRule: isLunchRule(rule) ? rule : 'continuous',
+          }
+        : { lunchMinutes: null, lunchRule: null };
+};
 
 const numbers = (value: unknown, orNull: boolean) =>
     isRecord(value) &&
@@ -42,6 +60,7 @@ function scheduleOf(value: unknown): AgreedWeek | null {
                 typeof one === 'number' ? [[day, one]] : [],
             ),
         ),
+        ...lunchOf(value),
     };
 
     if (starts === null) {

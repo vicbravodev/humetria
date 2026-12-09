@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\KioskDevice;
@@ -45,19 +46,37 @@ it('says the zone of the center and the schedule agreed for today there, with it
     agreedSchedule(['starts_by_weekday' => [1 => null, 2 => null, 3 => null, 4 => null, 5 => 485, 6 => null, 7 => null]]);
 
     expect(dayOfAna()?->timezone)->toBe('America/Tijuana')
-        ->and(dayOfAna()?->schedule)->toBe(['start' => '08:05', 'minutes' => 480]);
+        ->and(dayOfAna()?->schedule)->toBe(['start' => '08:05', 'minutes' => 480, 'lunchMinutes' => null, 'lunchCountedMinutes' => null, 'lunchRule' => null]);
 });
 
 it('says the minutes alone where RH set no start time', function (?array $starts): void {
     agreedSchedule(['starts_by_weekday' => $starts]);
 
-    expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 480]);
+    expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 480, 'lunchMinutes' => null, 'lunchCountedMinutes' => null, 'lunchRule' => null]);
 })->with(['no start times' => [null], 'none for today' => [[5 => null]]]);
 
 it('says midnight as a start time, not as no start time', function (): void {
     agreedSchedule(['starts_by_weekday' => [5 => 0]]);
 
-    expect(dayOfAna()?->schedule)->toBe(['start' => '00:00', 'minutes' => 480]);
+    expect(dayOfAna()?->schedule)->toBe(['start' => '00:00', 'minutes' => 480, 'lunchMinutes' => null, 'lunchCountedMinutes' => null, 'lunchRule' => null]);
+});
+
+it('says the minutes of lunch RH agreed, apart from the minutes of work, and how many of them count as worked', function (LunchRule $rule, int $lunch, int $counted): void {
+    agreedSchedule(['starts_by_weekday' => [5 => 480], 'lunch_minutes' => $lunch, 'lunch_rule' => $rule]);
+
+    expect(dayOfAna()?->schedule)->toBe(['start' => '08:00', 'minutes' => 480, 'lunchMinutes' => $lunch, 'lunchCountedMinutes' => $counted, 'lunchRule' => $rule->value]);
+})->with([
+    'a continuous hour: its half hour' => [LunchRule::Continuous, 60, 30],
+    'an hour that cannot leave the place: all of it' => [LunchRule::OnSite, 60, 60],
+    'two discontinuous hours: none' => [LunchRule::Discontinuous, 120, 0],
+    'no lunch, not none set' => [LunchRule::Continuous, 0, 0],
+]);
+
+it('reads the lunch of the schedule in effect today, not of an earlier one', function (): void {
+    agreedSchedule(['lunch_minutes' => 60, 'lunch_rule' => LunchRule::OnSite]);
+    agreedSchedule(['valid_from' => '2026-12-04', 'minutes_by_weekday' => [5 => 360]]);
+
+    expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 360, 'lunchMinutes' => null, 'lunchCountedMinutes' => null, 'lunchRule' => null]);
 });
 
 it('says no schedule on a rest day', function (): void {
@@ -83,7 +102,7 @@ it('reads the schedule in effect today, not an earlier one', function (): void {
     agreedSchedule();
     agreedSchedule(['valid_from' => '2026-12-04', 'minutes_by_weekday' => [5 => 360]]);
 
-    expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 360]);
+    expect(dayOfAna()?->schedule)->toBe(['start' => null, 'minutes' => 360, 'lunchMinutes' => null, 'lunchCountedMinutes' => null, 'lunchRule' => null]);
 });
 
 it('says with what each mark was proved: the QR of the center, being inside its zone and the key of the phone', function (MarkMethod $method, bool $signed, bool $inZone, array $evidence): void {

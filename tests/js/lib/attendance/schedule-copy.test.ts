@@ -10,6 +10,8 @@ const ana = {
         workMode: 'onsite',
         minutes: { 1: 480, 2: 480, 3: 480, 4: 480, 5: 480, 6: 0, 7: 0 },
         starts: { 1: 540, 2: 540, 3: 540, 4: 540, 5: 540, 6: null, 7: null },
+        lunchMinutes: 60,
+        lunchRule: 'on_site',
     },
 };
 
@@ -27,6 +29,29 @@ describe('the people whose schedule can be copied', () => {
         expect(
             copiesOf([{ ...ana, schedule: { ...ana.schedule, starts: null } }]),
         ).toHaveLength(1);
+    });
+
+    it('take a schedule with no lunch, and read a lunch they do not understand as none', () => {
+        const lunchOf = (schedule: Record<string, unknown>) =>
+            copiesOf([{ ...ana, schedule: { ...ana.schedule, ...schedule } }])
+                .map((copy) => [
+                    copy.schedule.lunchMinutes,
+                    copy.schedule.lunchRule,
+                ])
+                .at(0);
+
+        expect(lunchOf({ lunchMinutes: null, lunchRule: null })).toEqual([
+            null,
+            null,
+        ]);
+        expect(lunchOf({ lunchMinutes: '60', lunchRule: 'on_site' })).toEqual([
+            null,
+            null,
+        ]);
+        expect(lunchOf({ lunchMinutes: 60, lunchRule: 'free' })).toEqual([
+            60,
+            'continuous',
+        ]);
     });
 
     it('leave out what does not have the shape of one', () => {
