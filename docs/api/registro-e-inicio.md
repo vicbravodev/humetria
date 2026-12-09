@@ -166,7 +166,7 @@ Google Play y App Store revisan la app durante días y en varios teléfonos; una
   "person": { "firstName": "Mariana", "fullName": "Mariana Ríos" },
   "day": {
     "center": "Planta Apodaca", "timezone": "America/Monterrey",
-    "schedule": { "start": "08:00", "minutes": 480 },
+    "schedule": { "start": "08:00", "minutes": 510, "lunchMinutes": 60, "lunchCountedMinutes": 30, "lunchRule": "continuous" },
     "marks": [ { "type": "start", "time": "08:02", "at": "2026-12-04T14:02:00Z",
                 "evidence": { "qr": true, "zone": true, "key": true } } ],
     "next": ["break_start", "end"]
@@ -180,6 +180,19 @@ Google Play y App Store revisan la app durante días y en varios teléfonos; una
 - **(cambio)** `schedule`: `start` (o `null` si Recursos Humanos no fijó hora de entrada) y `minutes` acordados para hoy. No
   hay hora de salida: el horario guarda minutos de trabajo, no cuándo termina. `schedule` es `null` en día de descanso o sin
   horario.
+- **(cambio, 2026-12-09)** La comida del horario (criterio 2.6 de jornada, «Comida»), los tres `null` si Recursos Humanos no la
+  fijó (y entonces nada cambia):
+  - `lunchMinutes`: minutos de comida del día, aparte de `minutes`; `0` es sin comida.
+  - `lunchRule`: cómo cuenta. `continuous` (jornada continua: su media hora cuenta como trabajada, salga o no del centro;
+    art. 63 y 2a./J. 84/2007), `on_site` (no puede salir: cuenta toda la comida; art. 64) o `discontinuous` (más de una hora
+    libre fuera del trabajo: no cuenta).
+  - `lunchCountedMinutes`: cuántos de `lunchMinutes` cuentan como trabajados: `min(lunchMinutes, 30)`, `lunchMinutes` o `0`.
+  - `minutes` son los minutos **trabajados** acordados y ya incluyen la parte de la comida que cuenta. Sale a las:
+    `start + minutes + (lunchMinutes − lunchCountedMinutes)`. Con 08:00, 510 y una hora continua, sale a las 17:00.
+  - Lo trabajado cuenta la comida **real** (las pausas marcadas), no la acordada: tiempo entre marcas sin pausas, más la parte
+    de las pausas que dice `lunchRule` (`continuous`: hasta 30 min; `on_site`: todas; `discontinuous`: ninguna). Una pausa en
+    curso no cuenta hasta que termina. Así cuenta el servidor en Mi semana, horas extra y el reporte (`workedMinutes`), solo en
+    los días cuyo horario vigente trae regla.
 - **(cambio)** `evidence` de cada marca: con qué se probó, para decirlo en la línea de tiempo. `qr`: leyó el QR de la pantalla
   del centro (también sin conexión); `zone`: se tomó dentro de una zona del centro; `key`: la firmó una llave (la del teléfono o
   la del portal), que pide el rostro o la huella. Una marca de la tableta o corregida por RH tiene las tres en `false`.

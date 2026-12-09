@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Tenancy\Contracts\CompanyModules;
@@ -70,7 +71,7 @@ it('answers the company, the person, no day without attendance, and their tools,
 
 it('answers their day where the company keeps the registro de jornada: the center, its clock, the schedule and their own marks', function (): void {
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
-    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_by_weekday' => [5 => 480]]);
+    AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_by_weekday' => [5 => 480], 'lunch_minutes' => 45, 'lunch_rule' => LunchRule::Continuous]);
     // 14:02:07.500 UTC, 08:02 in Monterrey.
     // Taken with the QR, inside a zone of the center.
     AttendanceMarkFactory::new()->located()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2026-12-04 14:02:07.500', 'UTC'), 'timezone' => 'America/Monterrey']);
@@ -80,7 +81,7 @@ it('answers their day where the company keeps the registro de jornada: the cente
     expect(appHome()->assertOk()->json('day'))->toBe([
         'center' => 'Planta Apodaca',
         'timezone' => 'America/Monterrey',
-        'schedule' => ['start' => '08:00', 'minutes' => 480],
+        'schedule' => ['start' => '08:00', 'minutes' => 480, 'lunchMinutes' => 45, 'lunchCountedMinutes' => 30, 'lunchRule' => 'continuous'],
         'marks' => [['type' => 'start', 'time' => '08:02', 'at' => '2026-12-04T14:02:07Z', 'evidence' => ['qr' => true, 'zone' => true, 'key' => false]]],
         'next' => ['break_start', 'end'],
     ]);
