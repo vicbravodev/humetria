@@ -14,7 +14,7 @@ export default function AccessLinkQr({
             <img
                 src={qr}
                 alt={`Código QR del enlace de acceso de ${name}`}
-                className="size-40 shrink-0 rounded-md bg-white"
+                className="size-40 shrink-0 rounded-md"
             />
             <figcaption className="text-sm text-pretty text-muted-foreground">
                 Si {name} está contigo, que abra la app de Humetría en su
