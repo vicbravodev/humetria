@@ -45,7 +45,7 @@ beforeEach(function (): void {
 /** @return array<string, mixed> */
 function jwtPart(string $jwt, int $part): array
 {
-    $decoded = json_decode((string) base64_decode(strtr(explode('.', $jwt)[$part], '-_', '+/')), true);
+    $decoded = json_decode((string) base64_decode(strtr(explode('.', $jwt)[$part], '-_', '+/'), true), true);
 
     return is_array($decoded) ? $decoded : [];
 }
@@ -54,7 +54,7 @@ function jwtPart(string $jwt, int $part): array
 function es256Checks(string $jwt, string $publicPem): bool
 {
     [$header, $claims, $signature] = explode('.', $jwt);
-    $raw = (string) base64_decode(strtr($signature, '-_', '+/'));
+    $raw = (string) base64_decode(strtr($signature, '-_', '+/'), true);
     $integer = static function (string $bytes): string {
         $bytes = ltrim($bytes, "\0");
         $bytes = (ord($bytes[0]) & 0x80) !== 0 ? "\0".$bytes : $bytes;
@@ -204,7 +204,7 @@ describe('to an Android (FCM)', function (): void {
             return $request['grant_type'] === 'urn:ietf:params:oauth:grant-type:jwt-bearer'
                 && jwtPart($request['assertion'], 0) === ['alg' => 'RS256', 'typ' => 'JWT']
                 && jwtPart($request['assertion'], 1) === ['iss' => 'push@humetria-push.iam.gserviceaccount.com', 'scope' => 'https://www.googleapis.com/auth/firebase.messaging', 'aud' => 'https://oauth2.googleapis.com/token', 'iat' => 1796839200, 'exp' => 1796842800]
-                && openssl_verify("{$header}.{$claims}", (string) base64_decode(strtr($signature, '-_', '+/')), $this->googlePublic, OPENSSL_ALGO_SHA256) === 1;
+                && openssl_verify("{$header}.{$claims}", (string) base64_decode(strtr($signature, '-_', '+/'), true), $this->googlePublic, OPENSSL_ALGO_SHA256) === 1;
         });
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://fcm.googleapis.com/v1/projects/humetria-push/messages:send'
             && $request->header('Authorization') === ['Bearer ya29.access']
