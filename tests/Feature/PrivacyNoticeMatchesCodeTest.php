@@ -183,6 +183,11 @@ it('says what the installed app takes from the phone, that the reminder\'s locat
         ->toContain('usa su ubicación aunque la app esté cerrada o no la esté usando, solo para avisarle cuando llega a su centro de trabajo')
         ->toContain('Esa ubicación no sale del teléfono')
         ->toContain('La app no muestra publicidad')
+        ->toContain('Pasan por el servicio de avisos de Apple (iPhone) o de Google (Android), que recibe un identificador del teléfono y el texto fijo del aviso, nunca el nombre de la persona')
+        ->and(App\Modules\Notifications\Enums\PushKind::MarkReviewed->title())->toBe('Registro de jornada')
+        ->and(App\Modules\Notifications\Enums\PushKind::SurveyPending->title())->toBe('Encuestas')
+        ->and(Route::has('notifications.app.push.destroy'))->toBeTrue()
+        ->and($text)
         ->toContain('«Quitar este teléfono», en Cuenta, borra del teléfono la llave y la sesión y las da de baja en Humetría.')
         ->and(Route::has('worker.api.device.destroy'))->toBeTrue();
 });
