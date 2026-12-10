@@ -237,9 +237,8 @@ marca anterior; y no puede ser **posterior** a la recepción ni a la marca sigui
 intervalo, pase el tiempo que pase entre el boleto y la recepción (dentro del horizonte del boleto), y se señala para revisión
 si ese intervalo pasa de 240 minutos. El orden del día se juzga a la hora contada. La hora declarada es **no probada**. Un QR leído más de 30
 minutos antes de la hora declarada no sube la evidencia (la marca queda como sin QR). Si el intervalo queda vacío, la marca no
-se acepta. Una marca que llega **sin posición** donde se pide (todas, salvo teletrabajo y personal de confianza desde el
-navegador) no se acepta (3.4). Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo,
-fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. La posición y la zona se leen como en línea: en teletrabajo (por el horario del día declarado) y para el personal de confianza sin QR donde la política le deja usar el navegador no se guarda posición ni se señala nada de ella (4.3 y 4.4); en un centro en campo se guarda la posición sin zona y no se señala (4.5). El boleto vale hasta 35 días (el horizonte de la
+se acepta. Una marca que llega **sin posición** donde se pide (todas, salvo teletrabajo) no se acepta (3.4). Se señalan para revisión primero las marcas con intervalo de más de 240 minutos, con un QR viejo,
+fuera de la zona del centro, en un centro sin zonas configuradas (`zones_not_configured`: hay posición, pero nada contra qué compararla) o cuya hora contada difiere de la declarada. La posición y la zona se leen como en línea: en teletrabajo (por el horario del día declarado) no se guarda posición ni se señala nada de ella (4.3); en un centro en campo, y para el personal de confianza sin QR donde la política le deja usar el navegador, se guarda la posición sin zona y no se señala (4.4 y 4.5). El boleto vale hasta 35 días (el horizonte de la
 corrección); más viejo, no se acepta. Una marca declarada después de que se revocó la llave que la firmó no se acepta. Toda
 marca no aceptada queda en el teléfono como «No aceptada» con su motivo; si traía boleto y firma válidos, también queda
 registrada para Recursos Humanos. Nada aceptable se pierde en silencio (salvo que se borren los datos del teléfono antes de
@@ -257,7 +256,7 @@ compartido.
 poder demostrar dónde se hizo dentro de un centro grande. En un centro que marca **en campo** (4.5) se guardan las
 coordenadas y su precisión aunque la marca caiga fuera de toda zona. Es un dato personal; por eso se informa en la aceptación
 (criterio 5.1), solo se captura **al marcar** (nunca en segundo plano ni entre marcas; sin conexión se toma en el teléfono al marcar, viaja con
-la marca y se guarda igual, salvo en teletrabajo y para el personal de confianza desde el navegador, donde no se guarda: 3.3.1), solo lo ven los roles
+la marca y se guarda igual, salvo en teletrabajo, donde no se guarda: 3.3.1), solo lo ven los roles
 autorizados, y se conserva por el plazo de la empresa (criterio 7.1): al cumplirlo se borra (7.2). Base: LFPDPPP (copia en
 `../nom-037/fuentes/lfpdppp-extracto.txt`: arts. 3-VI, 7, 8 y 9).
 
@@ -265,8 +264,9 @@ autorizados, y se conserva por el plazo de la empresa (criterio 7.1): al cumplir
 **sin coordenadas no se toma**, en un centro presencial (con zonas o sin ellas, con QR o sin él, bloquee o permita fuera de
 zona la política) y en campo, con conexión (`no_location`) o sin ella (`no_position`, 3.3.1). La política decide **dónde**
 se puede marcar, nunca si se marca sin ubicación: en campo se marca en cualquier lugar, pero con ubicación. Una lectura menos
-precisa que el máximo sí trae coordenadas y sigue las reglas de 4.2 y 4.5. Se exceptúan solo los casos en los que no se
-toma ubicación: teletrabajo (4.3), personal de confianza desde el navegador (4.4) y la tableta del centro (4.2). La app no
+precisa que el máximo sí trae coordenadas y sigue las reglas de 4.2 y 4.5. El personal de confianza desde el navegador (4.4)
+no se bloquea por zona, pero su ubicación se pide y se guarda con la zona en que cayó. Se exceptúan solo el teletrabajo
+(4.3), por privacidad: ahí la ubicación no se toma, y la tableta del centro (4.2), donde no hay teléfono de la persona. La app no
 ofrece marcar sin ubicación: con el permiso negado lleva a activarlo y, sin lectura a tiempo, pide intentar otra vez.
 *Justificación:* una marca sin ubicación no prueba dónde se hizo, y el dueño decidió que no debe existir; la persona que no
 puede marcar pide una corrección (5.4).
@@ -342,7 +342,8 @@ bitácora). Un centro **sin zonas** no puede dejar de exigir el QR: nada más pr
 **4.3 Teletrabajo (NOM-037)** · sin geocerca; marca desde su dispositivo con la confirmación del dispositivo vinculado.
 
 **4.4 Personal de confianza** · son empleados (`Employee`) como todos; **no necesitan cuenta de usuario**. Registran desde
-el navegador de la computadora con el mismo dispositivo vinculado o con una llave de acceso en esa computadora. Si luego
+el navegador de la computadora con el mismo dispositivo vinculado o con una llave de acceso en esa computadora, siempre con
+su ubicación (3.4), que se guarda sin que una zona los bloquee. Si luego
 la STPS los exceptúa, basta cambiar la política.
 
 *Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · el personal de confianza también puede marcar en la
@@ -807,5 +808,6 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   el portal sin coordenadas no se toma, en tienda y en campo, con conexión (`no_location`) o sin ella (`no_position`, que
   pasa de señal a motivo de rechazo en **3.3.1**). Cambia la propuesta del constructor del 2026-11-16 (4.5, 5.3) que tomaba
   en campo una marca sin ubicación como «Media»; una lectura imprecisa sigue tomándose así. Antes también se tomaban sin
-  ubicación la marca con QR en un centro sin zonas, la de QR con «permitir y señalar» y la de QR de otro centro. Siguen sin
-  ubicación teletrabajo, personal de confianza desde el navegador y la tableta del centro. El acuerdo (5.1) no cambia.
+  ubicación la marca con QR en un centro sin zonas, la de QR con «permitir y señalar», la de QR de otro centro y la del
+  personal de confianza desde el navegador (**4.4**: ahora se pide y se guarda, sin bloquear por zona). Siguen sin ubicación
+  solo el teletrabajo, por privacidad (decisión del dueño), y la tableta del centro. El acuerdo (5.1) no cambia.

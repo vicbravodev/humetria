@@ -196,9 +196,27 @@ describe('remote', function (): void {
 });
 
 describe('trusted staff', function (): void {
-    it('marks from the browser with no QR when the policy allows it, keeping no position', function (): void {
-        expect(decideMark(trusted: true, qrValid: null, position: northOf(5000)))
-            ->toEqual(new MarkContext(MarkMethod::TrustedBrowser, null, null, null, null, null, 'device-1'));
+    it('marks from the browser with no QR when the policy allows it, never blocked by a zone, keeping the position and how far', function (): void {
+        $far = northOf(5000);
+
+        $context = decideMark(trusted: true, qrValid: null, position: $far);
+
+        expect($context->method)->toBe(MarkMethod::TrustedBrowser)
+            ->and($context->zoneId)->toBeNull()
+            ->and($context->latitude)->toBe($far->latitude)
+            ->and($context->accuracy)->toBe(10.0)
+            ->and($context->distance)->toEqualWithDelta(5000.0, 0.01)
+            ->and($context->credentialId)->toBe('device-1');
+    });
+
+    it('keeps the zone of a trusted mark by the browser taken inside it, accurately', function (): void {
+        expect(decideMark(trusted: true, qrValid: null)->zoneId)->toBe('zone-a')
+            ->and(decideMark(trusted: true, qrValid: null, position: northOf(10, 100.1))->zoneId)->toBeNull()
+            ->and(decideMark(trusted: true, qrValid: null, zones: [])->distance)->toBeNull();
+    });
+
+    it('asks trusted staff by the browser for the location too (Victor, 2026-12-10)', function (): void {
+        expect(markRejection(fn () => decideMark(trusted: true, qrValid: null, position: null)))->toBe('no_location');
     });
 
     it('follows the on-site rules when the policy does not allow the browser', function (): void {

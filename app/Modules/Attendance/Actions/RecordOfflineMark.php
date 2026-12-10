@@ -352,8 +352,8 @@ final readonly class RecordOfflineMark
 
     /**
      * The position kept and where it falls against the zones of the center the mark was made at, only to flag it: never to
-     * block (a missing one, `Unknown`, is refused by the caller). As with a connection (MarkPolicyCheck): remote work, by the schedule of the day declared, and trusted staff with
-     * no QR where the policy lets them use the browser keep none; a field center keeps it with no zone. A center with no zone
+     * block (a missing one, `Unknown`, is refused by the caller). As with a connection (MarkPolicyCheck): remote work, by the schedule of the day declared, keeps none; a field
+     * center, and trusted staff with no QR where the policy lets them use the browser, keep it with no zone. A center with no zone
      * has nothing to be inside or outside of: `zones_not_configured`, not `outside_zone`.
      *
      * @return array{position: OfflinePosition, kept: Position|null, zoneId: string|null, distance: float|null}
@@ -364,8 +364,7 @@ final readonly class RecordOfflineMark
         $day = $v->submission->declaredAt->setTimezone($this->timezones->forCenter($v->person->workCenterId));
         $none = ['position' => OfflinePosition::NotRead, 'kept' => null, 'zoneId' => null, 'distance' => null];
 
-        if (ScheduleTimeline::of([$v->person->id])->on($v->person->id, $day)?->work_mode === WorkMode::Remote
-            || ($v->person->trusted && $windowStart === null && CompanyPolicy::current()->trusted_may_use_browser)) {
+        if (ScheduleTimeline::of([$v->person->id])->on($v->person->id, $day)?->work_mode === WorkMode::Remote) {
             return $none;
         }
 
@@ -373,7 +372,8 @@ final readonly class RecordOfflineMark
             return [...$none, 'position' => OfflinePosition::Unknown];
         }
 
-        if (AttendanceCenterMode::isField($centerId)) {
+        // Trusted staff with no QR where the policy lets them use the browser: kept, never flagged for a zone (Victor, 2026-12-10).
+        if (AttendanceCenterMode::isField($centerId) || ($v->person->trusted && $windowStart === null && CompanyPolicy::current()->trusted_may_use_browser)) {
             return [...$none, 'kept' => $position];
         }
 

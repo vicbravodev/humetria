@@ -28,8 +28,9 @@ use Carbon\CarbonImmutable;
  *   (strong: complete for its mode); with a less accurate one, a valid QR is `Qr`, and otherwise `FieldUnlocated` (medium),
  *   keeping the inaccurate position. Without any position it is `no_location`: the field frees the place, never the location
  *   (Victor, 2026-12-10).
- * - Trusted staff, when the policy lets them use the browser, with no QR: `TrustedBrowser`, no position kept. With a QR
- *   (they are at the center) the on-site rules give stronger evidence.
+ * - Trusted staff, when the policy lets them use the browser, with no QR: `TrustedBrowser`, never blocked by a zone, but
+ *   with their position kept and read against the zones (`no_location` without one; Victor, 2026-12-10). With a QR (they
+ *   are at the center) the on-site rules give stronger evidence.
  * - On site, in this order: a QR that does not verify is `qr_invalid`; no QR where it is required for that type of mark (or where the center has
  *   no zones, as then nothing else proves where) is `qr_required`, except a center with neither a zone nor an active screen: nothing
  *   can mark there yet, so `center_not_ready` (RH must set it up; the person is not told to scan a screen that does not exist); a center without zones marks with the QR alone. Then no
@@ -61,7 +62,7 @@ final class MarkPolicyCheck
         }
 
         if ($trusted && $policy->trusted_may_use_browser && $qrValid === null) {
-            return new MarkContext(MarkMethod::TrustedBrowser, null, null, null, null, null, $credentialId);
+            return self::trustedBrowser($policy, $zones, $position, $credentialId);
         }
 
         if ($qrValid === false) {
@@ -185,6 +186,26 @@ final class MarkPolicyCheck
             MarkType::Start, MarkType::End => $policy->require_qr_onsite,
             MarkType::BreakStart, MarkType::BreakEnd => $policy->require_qr_breaks,
         };
+    }
+
+    /**
+     * Trusted staff by the browser: no zone blocks them, but the position is asked and kept, with the zone it fell in and how far,
+     * for the panel (Victor, 2026-12-10).
+     *
+     * @param  array<array-key, AttendanceZone>  $zones
+     *
+     * @throws MarkRejected
+     */
+    private static function trustedBrowser(AttendancePolicy $policy, array $zones, ?Position $position, string $credentialId): MarkContext
+    {
+        if ($position === null) {
+            throw new MarkRejected('no_location');
+        }
+
+        $reading = $zones === [] ? null : Geofence::evaluate($zones, $position->latitude, $position->longitude, $position->accuracyM, $policy->max_accuracy_m);
+        $zoneId = $reading !== null && $reading->inside && $reading->accuracyOk ? $reading->zoneId : null;
+
+        return new MarkContext(MarkMethod::TrustedBrowser, $zoneId, $position->latitude, $position->longitude, $position->accuracyM, $reading?->distanceM, $credentialId);
     }
 
     /** @throws MarkRejected */

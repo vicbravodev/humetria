@@ -388,12 +388,20 @@ describe('the position, by how the person marks (criterios 4.3 to 4.5)', functio
         'Monday at the center' => ['06:00:00', [null]],
     ]);
 
-    it('keeps no position nor flag of trusted staff with no QR where the policy lets them use the browser', function (): void {
+    it('keeps the position of trusted staff with no QR where the policy lets them use the browser, with no zone nor flag', function (): void {
         $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
 
         romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
 
-        expect(romPlace())->toBe(['kept' => [null, null, null, null, null], 'flags' => []]);
+        expect(romPlace())->toBe(['kept' => ['19.433600', '-99.133200', 10.0, null, null], 'flags' => []]);
+    });
+
+    it('rejects a mark of trusted staff by the browser with no position (Victor, 2026-12-10)', function (): void {
+        $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
+
+        romDeliver(romMark(['position' => null]));
+
+        expect(AttendanceOfflineMark::query()->sole()->reason)->toBe(OfflineRejection::NoPosition);
     });
 
     it('reads the zone of trusted staff with a QR, or where the policy does not let them use the browser', function (bool $qr, bool $browser): void {

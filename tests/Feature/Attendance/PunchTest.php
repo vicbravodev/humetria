@@ -1031,12 +1031,13 @@ it('marks remotely from the day the remote schedule starts, today in the center\
     expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::Remote);
 });
 
-it('marks trusted staff from the browser with no QR', function (): void {
+it('marks trusted staff from the browser with no QR, with their location, and never without it', function (): void {
     $this->ana->update(['staff_group' => StaffGroup::Trusted]);
 
-    punchWith($this->phone, $this->ana->id, [])->assertOk()->assertJsonPath('evidence', 'basic');
+    punchWith($this->phone, $this->ana->id, [])->assertUnprocessable()->assertJsonPath('reason', 'no_location');
+    punchWith($this->phone, $this->ana->id, PUNCH_OUTSIDE)->assertOk()->assertJsonPath('evidence', 'basic');
 
-    expect(AttendanceMark::query()->sole()->method)->toBe(MarkMethod::TrustedBrowser);
+    expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::TrustedBrowser)->latitude->toBe('19.433600');
 });
 
 it('drops the position trusted staff send from the browser, as for remote staff', function (): void {
