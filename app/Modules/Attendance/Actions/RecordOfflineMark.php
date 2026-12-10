@@ -53,8 +53,8 @@ use LogicException;
  * does not stamp its time, it bounds the one the person declared. In order: the ticket (no row for one that is not ours), the
  * same delivery again (answered with what was kept), the signature (no row either: there is nobody to attribute it to, and the
  * ticket stays unspent for the genuine mark), then the rules of the person, the center, the pass and the agreement (a row
- * with the reason), and, under the person's lock, the QR, the position (only to flag it), the one rule of time and the
- * sequence. A mark that does not fit is rejected alone, never the whole delivery.
+ * with the reason), and, under the person's lock, the QR, the position (none where one is asked is a row with its reason; where
+ * it stands only flags it), the one rule of time and the sequence. A mark that does not fit is rejected alone, never the whole delivery.
  */
 final readonly class RecordOfflineMark
 {
@@ -198,6 +198,12 @@ final readonly class RecordOfflineMark
         // A center enabled for the person (criterio 4.2): by its QR, or with none by its zones; it is read in the base's zone.
         $visits = PersonCenters::of($v->person->id, $v->person->workCenterId);
         $reading = $this->reading($v, $otherCenterId ?? $v->person->workCenterId, $windowStart);
+
+        // No mark is taken without its position where one is asked, with a connection or without (Victor, 2026-12-10).
+        if ($reading['position'] === OfflinePosition::Unknown) {
+            return $this->keep($v, OfflineRejection::NoPosition);
+        }
+
         $visitCenterId = $otherCenterId !== null && in_array($otherCenterId, $visits, true) ? $otherCenterId : null;
         $awayCenterId = $visitCenterId === null ? $otherCenterId : null;
 
@@ -346,7 +352,7 @@ final readonly class RecordOfflineMark
 
     /**
      * The position kept and where it falls against the zones of the center the mark was made at, only to flag it: never to
-     * block. As with a connection (MarkPolicyCheck): remote work, by the schedule of the day declared, and trusted staff with
+     * block (a missing one, `Unknown`, is refused by the caller). As with a connection (MarkPolicyCheck): remote work, by the schedule of the day declared, and trusted staff with
      * no QR where the policy lets them use the browser keep none; a field center keeps it with no zone. A center with no zone
      * has nothing to be inside or outside of: `zones_not_configured`, not `outside_zone`.
      *

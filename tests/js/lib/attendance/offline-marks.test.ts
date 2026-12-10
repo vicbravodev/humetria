@@ -36,6 +36,7 @@ describe('rejectionText', () => {
         ['sequence_conflict', 'La marca no cabía en el orden de su día'],
         ['wrong_center', 'Marcó en un centro que no es el suyo'],
         ['pass_expired', 'Su pase de la app había vencido'],
+        ['no_position', 'Llegó sin su ubicación'],
     ])('says %s in words', (reason, text) => {
         expect(rejectionText(reason)).toBe(text);
     });
