@@ -15,6 +15,12 @@ final readonly class ApnsConfig
 {
     private function __construct(public string $keyId, public string $teamId, public string $privateKey, public string $bundleId, public bool $sandbox) {}
 
+    /** Whether anything was set for Apple, without saying why not: the notifier asks before reading any phone. */
+    public static function present(): bool
+    {
+        return filled(config('services.apns.private_key'));
+    }
+
     public static function fromConfig(): ?self
     {
         $keyId = config('services.apns.key_id');

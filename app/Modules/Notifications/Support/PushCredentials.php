@@ -49,7 +49,7 @@ final readonly class PushCredentials
      */
     public function fcm(FcmConfig $config): ?string
     {
-        $key = 'push.fcm.'.sha1($config->clientEmail);
+        $key = 'push.fcm.'.hash('sha256', $config->clientEmail);
         $cached = Cache::get($key);
 
         if (is_string($cached)) {
@@ -90,6 +90,6 @@ final readonly class PushCredentials
     /** Google refused the access token it gave: the next notice asks for a new one. */
     public function forgetFcm(FcmConfig $config): void
     {
-        Cache::forget('push.fcm.'.sha1($config->clientEmail));
+        Cache::forget('push.fcm.'.hash('sha256', $config->clientEmail));
     }
 }

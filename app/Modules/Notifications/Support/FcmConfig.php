@@ -16,6 +16,12 @@ final readonly class FcmConfig
 {
     private function __construct(public string $projectId, public string $clientEmail, public string $privateKey, public string $tokenUri) {}
 
+    /** Whether anything was set for Google, without saying why not: the notifier asks before reading any phone. */
+    public static function present(): bool
+    {
+        return filled(config('services.fcm.credentials'));
+    }
+
     public static function fromConfig(): ?self
     {
         $json = config('services.fcm.credentials');

@@ -134,9 +134,11 @@ el pase ni el QR (los que traen `employee_id` lo traen como cualquier log de asi
 | `attendance.offline_mark_already_recorded` | La copia en la cola era de una marca hecha con conexión | `type` |
 | `attendance.offline_queue_reported` | El teléfono pidió boletos e informó su cola | `count`, `oldest_age_minutes` (nada de personas) |
 | `attendance.week_uncovered_days_computed` | Se confirmó una semana con días sin cubrir (bloqueo apagado, o empresa sin Vacaciones y permisos) | `uncovered_days` (conteo), `week_start` |
-| `push.unconfigured` | Faltan llaves VAPID o el sujeto no es válido | `reason`: `missing_keys` o `subject_invalid` |
+| `push.unconfigured` | Faltan llaves VAPID o el sujeto no es válido; o faltan las de la app instalada (solo si hay teléfonos de ese servicio) | `reason`: `missing_keys`, `subject_invalid`, `apns_missing`, `fcm_missing` o `fcm_invalid` |
 | `push.subscribed` | Una suscripción nueva | `replaced` |
-| `push.sent` / `push.expired` / `push.failed` | Resultado de un envío (aceptado; suscripción vencida y borrada; otro rechazo) | `subscription_id`, `status` o `reason` (`invalid_keys`, `exhausted`) |
+| `push.sent` / `push.expired` / `push.failed` | Resultado de un envío (aceptado; suscripción o token vencido y borrado; otro rechazo) | `subscription_id` (web) o `token_id` (app instalada), `status` o `reason` (`invalid_keys`, `exhausted`, o el motivo de Apple o Google) |
+| `push.app_registered` | La app instalada dio el token de su teléfono (APNs o FCM) | `token_id`, `platform`, `replaced` |
+| `push.app_tokens_forgotten` | Se dieron de baja tokens de la app instalada (salir, quitar el teléfono o la empresa retiró el acceso) | `count`, `reason` |
 | `push.subscriptions_forgotten` | Se dieron de baja (salir de la app, o la empresa retiró el acceso) | `count`, `reason` |
 | `push.vapid_keys_generated` | Alguien corrió el comando de llaves | — |
 | `push.demo_blocked` | La empresa demo no manda push | — |
