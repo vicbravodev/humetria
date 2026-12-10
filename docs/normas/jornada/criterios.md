@@ -266,15 +266,16 @@ zona la política) y en campo, con conexión (`no_location`) o sin ella (`no_pos
 se puede marcar, nunca si se marca sin ubicación: en campo se marca en cualquier lugar, pero con ubicación. Una lectura menos
 precisa que el máximo sí trae coordenadas y sigue las reglas de 4.2 y 4.5. El personal de confianza desde el navegador (4.4)
 no se bloquea por zona, pero su ubicación se pide y se guarda con la zona en que cayó. Se exceptúan solo el teletrabajo
-(4.3), por privacidad: ahí la ubicación no se toma, y la tableta del centro (4.2), donde no hay teléfono de la persona. La app no
+(4.3), por privacidad: ahí la ubicación no se toma. En la tableta del centro (4.2) se guarda la de la tableta. La app no
 ofrece marcar sin ubicación: con el permiso negado lleva a activarlo y, sin lectura a tiempo, pide intentar otra vez.
 *Justificación:* una marca sin ubicación no prueba dónde se hizo, y el dueño decidió que no debe existir; la persona que no
 puede marcar pide una corrección (5.4).
 
-*Marca en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · en una marca hecha en la tableta del centro
-(4.2) **no se captura ubicación**; se guarda en qué pantalla se hizo. No hay nada que borrar al cumplir el plazo (7.2).
-*Justificación:* el lugar lo prueba la pantalla emparejada con el centro, no la persona; tomar su ubicación sería un dato
-personal que no hace falta.
+*Marca en la tableta del centro* · Humetría · decisión del dueño, 2026-12-02, cambiada el 2026-12-10 · en una marca hecha en
+la tableta del centro (4.2) se guarda en qué pantalla se hizo y **la ubicación de la tableta** en ese momento (sus
+coordenadas y su precisión, sin zona); sin ella la marca no se toma (`no_location`). Nunca es la ubicación del teléfono de la
+persona. Se borra al cumplir el plazo como cualquier otra (7.2). *Justificación:* el dueño decidió que ninguna marca exista sin
+coordenadas (2026-12-10); la de la tableta prueba dónde estaba la pantalla al marcar y no es un dato de la persona.
 
 ## 4. A quién le toca registrar, y cómo
 
@@ -325,7 +326,7 @@ quien solo consulta los ve; nadie cambia los suyos (5.4).
 *Tableta del centro con gafete y PIN* · Humetría · decisión del dueño, 2026-12-02 · quien no usa teléfono marca en una
 **pantalla del centro a la que Recursos Humanos le permitió marcar**, con su **gafete** (un código al azar que se lee con
 la cámara o se escribe) y un **PIN de 6 números** (5.5). No pide QR ni geocerca: el lugar lo prueba la pantalla emparejada
-con el centro, que se puede revocar al instante. Marca solo con conexión (3.3.1) y sin ubicación (3.4); su evidencia es
+con el centro, que se puede revocar al instante. Marca solo con conexión (3.3.1) y con la ubicación de la tableta (3.4); su evidencia es
 Media (5.3).
 
 **4.2.1 QR por tipo de marca** · Humetría · la política dice en qué marcas el QR es obligatorio estando en el centro: en la
@@ -810,4 +811,7 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   en campo una marca sin ubicación como «Media»; una lectura imprecisa sigue tomándose así. Antes también se tomaban sin
   ubicación la marca con QR en un centro sin zonas, la de QR con «permitir y señalar», la de QR de otro centro y la del
   personal de confianza desde el navegador (**4.4**: ahora se pide y se guarda, sin bloquear por zona). Siguen sin ubicación
-  solo el teletrabajo, por privacidad (decisión del dueño), y la tableta del centro. El acuerdo (5.1) no cambia.
+  solo el teletrabajo, por privacidad (decisión del dueño). La **tableta del centro** guarda ahora la ubicación de la tableta
+  en cada marca y sin ella no marca (decisión del dueño, 2026-12-10). **5.1**: el acuerdo lo dice en *Qué se guarda* («En la
+  tableta se guarda en qué pantalla marcó y la ubicación de la tableta…; sin ubicación no se registra la marca, salvo en
+  teletrabajo»): versión nueva, todos vuelven a aceptar.

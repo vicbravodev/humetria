@@ -64,7 +64,10 @@ function screenAt(WorkCenter $center, string $secret = KIOSK_SECRET, bool $mayPu
 /** @param  array<string, mixed>  $body */
 function atTablet(string $step, array $body = [], string $secret = KIOSK_SECRET): TestResponse
 {
-    return test()->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/kiosk/{$step}", $body);
+    // A mark carries where the tablet is, as the screen sends it, unless the test says otherwise (Victor, 2026-12-10).
+    $where = $step === 'mark' ? ['lat' => 19.4327, 'lng' => -99.1332, 'accuracy' => 20] : [];
+
+    return test()->withCredentials()->withCookie('attendance_kiosk', $secret)->postJson("/a/acme/kiosk/{$step}", [...$where, ...$body]);
 }
 
 /** @param  array<string, mixed>  $body */
@@ -244,14 +247,23 @@ describe('marking', function (): void {
         agreementAccepted($this->ana->id);
     });
 
-    it('marks at the screen\'s center with the badge and the screen, no position, medium evidence, and a new ticket', function (): void {
+    it('marks at the screen\'s center with the badge, the screen and where the tablet is, medium evidence, and a new ticket', function (): void {
         $response = atTablet('mark', ['ticket' => identified(), 'type' => 'start'])->assertOk();
 
         expect($response->json())->toMatchArray(['name' => 'Ana López', 'next' => ['break_start', 'end'], 'flag' => null, 'evidence' => 'medium'])
             ->and($response->json('marks.0'))->toMatchArray(['type' => 'start', 'time' => '12:00'])
             ->and($response->json('ticket'))->toBeString()
             ->and(AttendanceMark::query()->sole())->method->toBe(MarkMethod::KioskBadge)->badge_id->toBe($this->badge->id)->kiosk_id->toBe($this->kiosk->id)
-            ->work_center_id->toBe($this->plant->id)->latitude->toBeNull()->credential_id->toBeNull()->visit_center_id->toBeNull()->away_center_id->toBeNull();
+            ->work_center_id->toBe($this->plant->id)->latitude->toBe('19.432700')->longitude->toBe('-99.133200')->accuracy_m->toBe(20.0)
+            ->zone_id->toBeNull()->credential_id->toBeNull()->visit_center_id->toBeNull()->away_center_id->toBeNull();
+    });
+
+    it('takes no mark when the tablet gave no position, and says so with a new ticket (Victor, 2026-12-10)', function (): void {
+        $response = atTablet('mark', ['ticket' => identified(), 'type' => 'start', 'lat' => null, 'lng' => null, 'accuracy' => null])->assertStatus(422);
+
+        expect($response->json('reason'))->toBe('no_location')
+            ->and($response->json('ticket'))->toBeString()
+            ->and(AttendanceMark::query()->count())->toBe(0);
     });
 
     it('never opens the person\'s session nor leaves the phone remembering them: the tablet is the center\'s', function (): void {

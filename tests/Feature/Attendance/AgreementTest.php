@@ -64,7 +64,6 @@ it('tells the way to mark at the center\'s tablet with a badge and a PIN, what i
         ->toContain('Cómo se registra. Usted registra el inicio y el fin de su jornada, y el inicio y el fin de sus pausas, con su dispositivo y su huella, su rostro o el PIN de su teléfono.')
         ->not->toContain('con este dispositivo')
         ->toContain('Si no usa teléfono, puede registrar en la tableta de su centro de trabajo con su gafete y un PIN de seis números que usted elige. No preste su gafete ni diga su PIN.')
-        ->toContain('En la tableta no se toma su ubicación; se guarda en qué pantalla marcó.')
         ->toContain('Cada semana usted revisa su registro y lo confirma u objeta. Quien registra en la tableta confirma u objeta ahí su semana.');
 });
 
@@ -82,9 +81,17 @@ it('tells that the reason to return to work after the end of the day is kept and
 
     $current = resolve(CurrentAgreement::class)->get();
 
-    expect($current->body)->toContain('En la tableta no se toma su ubicación; se guarda en qué pantalla marcó. '.$sentence."\n\n")
+    expect($current->body)->toContain('Nunca se toma su ubicación en otro momento ni en segundo plano. ')
+        ->toContain($sentence."\n\n")
         ->and($current)->version->toBe(2)
         ->and(resolve(AgreementStatus::class)->accepted($ana->id))->toBeFalse();
+});
+
+it('tells that no mark goes without a location but at remote work, and that the tablet keeps its own, never the person\'s (criterio 3.4, v0.19)', function (): void {
+    expect(resolve(CurrentAgreement::class)->get()->body)
+        ->not->toContain('En la tableta no se toma su ubicación')
+        ->toContain('En la tableta se guarda en qué pantalla marcó y la ubicación de la tableta en ese momento, nunca la de su teléfono.')
+        ->toContain('Sin ubicación no se registra la marca, salvo en teletrabajo, donde no se toma.');
 });
 
 it('publishes a new version when the text changes, and whoever accepted the old one has to accept again', function (): void {
