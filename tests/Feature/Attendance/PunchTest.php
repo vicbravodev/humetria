@@ -705,12 +705,12 @@ describe('on site', function (): void {
         expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::Qr)->zone_id->toBeNull()->latitude->toBe('19.433600');
     });
 
-    it('records the QR alone, flagged as without a location, when the policy allows out of zone and there is no position', function (): void {
+    it('asks for the location even when the policy allows out of zone and the QR is valid: no mark goes without one', function (): void {
         AttendancePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'out_of_zone' => OutOfZoneRule::AllowAndFlag]);
 
-        anaPunches(['lat' => null, 'lng' => null, 'accuracy' => null])->assertOk()->assertJsonPath('flag', 'no_location');
+        anaPunches(['lat' => null, 'lng' => null, 'accuracy' => null])->assertUnprocessable()->assertJsonPath('reason', 'no_location');
 
-        expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::Qr)->zone_id->toBeNull()->latitude->toBeNull();
+        expect(AttendanceMark::query()->count())->toBe(0);
     });
 
     it('rejects a reading less accurate than the policy allows', function (): void {
@@ -818,12 +818,13 @@ describe('on site', function (): void {
         expect(AttendanceMark::query()->sole()->work_center_id)->toBe($warehouse->id);
     });
 
-    it('marks with the QR alone in a center without zones, flagged for the panel', function (): void {
+    it('marks with the QR and the location in a center without zones, flagged for the panel, and never without the location', function (): void {
         $this->zone->delete();
 
-        anaPunches(['lat' => null, 'lng' => null, 'accuracy' => null])->assertOk()->assertJsonPath('flag', 'center_without_zones');
+        anaPunches(['lat' => null, 'lng' => null, 'accuracy' => null])->assertUnprocessable()->assertJsonPath('reason', 'no_location');
+        anaPunches()->assertOk()->assertJsonPath('flag', 'center_without_zones');
 
-        expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::Qr)->zone_id->toBeNull()->latitude->toBeNull();
+        expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::Qr)->zone_id->toBeNull()->latitude->toBe('19.432700');
     });
 
     it('says the center is not ready when it has no zone and no active screen, and keeps the QR message once a screen is in use', function (): void {
@@ -881,13 +882,12 @@ describe('in a field center', function (): void {
         punchWith($this->phone, $this->ana->id, PUNCH_INSIDE)->assertOk()->assertJsonPath('evidence', 'strong');
     });
 
-    it('takes a mark with no location or a poor one as medium, keeping what came', function (): void {
-        punchWith($this->phone, $this->ana->id, ['lat' => null, 'lng' => null, 'accuracy' => null])->assertOk()->assertJsonPath('evidence', 'medium');
-        $this->travel(1)->hours();
-        punchWith($this->phone, $this->ana->id, ['mark_type' => 'end', ...PUNCH_OUTSIDE, 'accuracy' => 900])->assertOk()->assertJsonPath('evidence', 'medium');
+    it('refuses a mark with no location, and takes a poor one as medium, keeping what came', function (): void {
+        punchWith($this->phone, $this->ana->id, ['lat' => null, 'lng' => null, 'accuracy' => null])->assertUnprocessable()->assertJsonPath('reason', 'no_location');
+        punchWith($this->phone, $this->ana->id, [...PUNCH_OUTSIDE, 'accuracy' => 900])->assertOk()->assertJsonPath('evidence', 'medium');
 
-        expect(AttendanceMark::query()->orderBy('marked_at')->get()->map(fn (AttendanceMark $mark): array => [$mark->method, $mark->accuracy_m])->all())
-            ->toEqual([[MarkMethod::FieldUnlocated, null], [MarkMethod::FieldUnlocated, 900.0]]);
+        expect(AttendanceMark::query()->get()->map(fn (AttendanceMark $mark): array => [$mark->method, $mark->accuracy_m])->all())
+            ->toEqual([[MarkMethod::FieldUnlocated, 900.0]]);
     });
 
     it('still takes the center\'s QR, optional, and refuses one that does not verify', function (): void {

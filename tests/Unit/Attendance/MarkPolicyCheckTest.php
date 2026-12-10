@@ -105,9 +105,9 @@ describe('on site', function (): void {
             ->and(markRejection(fn () => decideMark(position: null, qrValid: null, policy: markPolicy(OutOfZoneRule::AllowAndFlag, requireQr: false))))->toBe('no_location');
     });
 
-    it('records the QR alone, with no zone and no position, when the location is missing and the policy allows out of zone', function (): void {
-        expect(decideMark(position: null, policy: markPolicy(OutOfZoneRule::AllowAndFlag)))
-            ->toEqual(new MarkContext(MarkMethod::Qr, null, null, null, null, null, 'device-1'));
+    it('asks for the location even with a valid QR where the policy allows out of zone: no mark is taken without one', function (): void {
+        expect(markRejection(fn () => decideMark(position: null, policy: markPolicy(OutOfZoneRule::AllowAndFlag))))->toBe('no_location')
+            ->and(markRejection(fn () => decideMark(position: null, policy: markPolicy(OutOfZoneRule::AllowAndFlag, requireQr: false))))->toBe('no_location');
     });
 
     it('blocks a mark outside every zone by default', function (): void {
@@ -154,8 +154,9 @@ describe('on site', function (): void {
                 ->toEqual(new MarkContext(MarkMethod::Qr, null, $position->latitude, -99.0, 10.0, null, 'device-1'));
         });
 
-        it('needs no location', function (): void {
-            expect(decideMark(zones: [], position: null))->toEqual(new MarkContext(MarkMethod::Qr, null, null, null, null, null, 'device-1'));
+        it('still asks for the location, after the QR', function (): void {
+            expect(markRejection(fn () => decideMark(zones: [], position: null)))->toBe('no_location')
+                ->and(markRejection(fn () => decideMark(zones: [], position: null, qrValid: null)))->toBe('qr_required');
         });
 
         it('ignores the accuracy, as there is no geofence to trust it for', function (): void {
@@ -248,16 +249,19 @@ describe('in a field center', function (): void {
             ->and($context->zoneId)->toBeNull();
     });
 
-    it('takes a mark with no location, as field without a usable location', function (): void {
-        $context = decideMark(qrValid: null, position: null, field: true);
-
-        expect($context->method)->toBe(MarkMethod::FieldUnlocated)
-            ->and($context->latitude)->toBeNull();
+    it('takes no mark without a location: anywhere, but always located (Victor, 2026-12-10)', function (): void {
+        expect(markRejection(fn () => decideMark(qrValid: null, position: null, field: true)))->toBe('no_location')
+            ->and(markRejection(fn () => decideMark(qrValid: true, position: null, field: true)))->toBe('no_location')
+            ->and(markRejection(fn () => decideMark(trusted: true, qrValid: null, position: null, field: true)))->toBe('no_location');
     });
 
-    it('takes a valid QR, optional: with a good reading it is field, without one it is the QR alone', function (): void {
+    it('takes a valid QR, optional: with a good reading it is field, with a poor one it is the QR, keeping the position', function (): void {
+        $context = decideMark(qrValid: true, position: northOf(10, 100.1), field: true);
+
         expect(decideMark(qrValid: true, position: northOf(10), field: true)->method)->toBe(MarkMethod::Field)
-            ->and(decideMark(qrValid: true, position: null, field: true)->method)->toBe(MarkMethod::Qr);
+            ->and($context->method)->toBe(MarkMethod::Qr)
+            ->and($context->accuracy)->toBe(100.1)
+            ->and($context->latitude)->toBe(19.0 + 10 / MPC_METERS_PER_DEGREE);
     });
 
     it('still rejects a QR that does not verify', function (): void {
@@ -286,6 +290,10 @@ describe('a code of another center of the company (a trip; design of time zones 
 
     it('is refused where the policy blocks', function (): void {
         expect(markRejection(fn () => MarkPolicyCheck::away(null, markPolicy(), 'center-b', null, 'device-1')))->toBe('qr_other_center');
+    });
+
+    it('asks for the location where the policy allows', function (): void {
+        expect(markRejection(fn () => MarkPolicyCheck::away(null, markPolicy(OutOfZoneRule::AllowAndFlag), 'center-b', null, 'device-1')))->toBe('no_location');
     });
 
     it('does not matter to someone working remotely', function (): void {

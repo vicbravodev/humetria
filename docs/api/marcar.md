@@ -61,13 +61,15 @@
   "flag": null, "evidence": "strong" }
 ```
 
-- `flag`: `null`, `away_center` (en otro centro), `visit` (centro habilitado), `field`, `center_without_zones`,
-  `no_location` u `outside_zone`, como en la web. `evidence`: `strong`, `medium` o `basic` (criterio 5.3), para decirlo en
+- `flag`: `null`, `away_center` (en otro centro), `visit` (centro habilitado), `field`, `center_without_zones` u
+  `outside_zone`, como en la web (`no_location` ya no sale: una marca sin ubicación se rechaza; la app lo sigue leyendo
+  por versiones viejas del servidor). `evidence`: `strong`, `medium` o `basic` (criterio 5.3), para decirlo en
   palabras.
 
 422 `{ "code": "mark_rejected", "reason": "…", "next": [ … ] }` con `reason` de la web: `agreement_not_accepted` (trae
 `agreement`), `qr_required`, `qr_invalid`, `qr_expired`, `qr_other_center` (trae `center`), `center_not_ready`,
-`no_location`, `outside_zone`, `accuracy_too_low` y los de secuencia (`day_already_open`, `day_not_open`,
+`no_location` (sin ubicación, en tienda y en campo: ninguna marca se toma sin ella, salvo en teletrabajo y de personal de
+confianza desde el navegador), `outside_zone`, `accuracy_too_low` y los de secuencia (`day_already_open`, `day_not_open`,
 `already_on_break`, `not_on_break`). La app pone el texto por `reason`. Firma o reto malos:
 `signature_invalid` / `challenge_expired` (§1).
 
