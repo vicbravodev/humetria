@@ -52,6 +52,27 @@ Tabla `push_subscriptions` (`tenant_id`, `employee_id`, `endpoint`, `p256dh`, `a
   aviso llega a ese teléfono con el texto fijo de su tipo, sin datos.
 - `GET me/{slug}/push` (`portal.push.show`) da `{ publicKey }`; con `null` la app no ofrece el permiso.
 
+## App instalada (iPhone y Android)
+
+La app de las tiendas (`humetria-app`) recibe los mismos avisos por Apple (APNs) y Google (FCM), contrato `docs/api/avisos.md`.
+
+- Tabla `app_push_tokens` (`tenant_id`, `employee_id`, `credential_id`, `platform` `ios`|`android`, `token`, `last_success_at`;
+  `unique(tenant_id, token)` y `unique(tenant_id, credential_id)`): un token por llave de teléfono. `token` no sale de un modelo
+  (`#[Hidden]`), ni de una página, ni de un log.
+- Alta: `PUT api/worker/v1/companies/{slug}/push` (`notifications.app.push.store`) con la sesión de la app (`WorkerApp`): la
+  persona y la llave salen de la sesión. Baja: `DELETE` (`notifications.app.push.destroy`), solo el de ese teléfono.
+  `WorkerAccessRevoked` borra el de la llave que cayó o, sin llave, todos los de la persona.
+- `PushNotifier` despacha un `DeliverAppPush` por teléfono además de los de Web Push; un servicio sin configurar no despacha nada
+  (`push.unconfigured` con `apns_missing`, `fcm_missing` o `fcm_invalid`, solo si hay teléfonos de ese servicio).
+- `SendAppPush`: a diferencia de Web Push, Apple y Google piden el texto en el aviso, así que lleva el título y el texto fijos del
+  tipo (`PushKind::title()` y `body()`, los mismos de `sw-rules.ts`; una prueba lo exige) y el tipo, nunca nada de la persona.
+  APNs por HTTP/2 con token de proveedor ES256 (se firma con la llave `.p8` y se guarda 50 min); FCM HTTP v1 con un token de
+  acceso que se cambia por un JWT RS256 de la cuenta de servicio (se guarda hasta 5 min antes de vencer). Ambos se firman con
+  OpenSSL (`Support\Jwt`), sin librerías.
+- Respuestas: 200 anota `last_success_at`; APNs 410, 400 `BadDeviceToken`/`DeviceTokenNotForTopic` y FCM 404, 400 de token
+  inválido o 403 `SenderId mismatch` borran la fila; 429 espera (`Retry-After`, 60 s si no dice); 5xx, sin respuesta, APNs 403
+  `ExpiredProviderToken` o FCM 401 reintentan (con credencial nueva); otro 4xx se registra con su motivo y no se borra.
+
 ## Envío
 
 `PushNotifier` despacha un `DeliverPush` por teléfono (cola `default`, 3 intentos, espera de 60 y 300 s, después del commit de lo que lo
@@ -62,13 +83,17 @@ una llave VAPID equivocada y borrar vaciaría a todos por un error de configurac
 
 ## Configuración
 
-`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (`mailto:` con el correo de soporte, o `https://`). Las llaves se generan con
+App instalada: `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY` (el texto del `.p8`; los saltos pueden ir como `\n`),
+`APNS_BUNDLE_ID` (`mx.humetria.app`), `APNS_ENVIRONMENT` (`production`; `sandbox` para una app compilada desde Xcode) y
+`FCM_CREDENTIALS` (el JSON de la cuenta de servicio de Firebase). Sin ellas no sale nada por ese servicio.
+
+Web: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (`mailto:` con el correo de soporte, o `https://`). Las llaves se generan con
 `sail artisan notifications:vapid-keys` (imprime; no escribe el `.env`). Sin cualquiera de las tres, o con un sujeto inválido, no se manda
 nada y queda `push.unconfigured` (`missing_keys` o `subject_invalid`). Rotar las llaves invalida toda suscripción: la app se vuelve a
 suscribir al abrir.
 
 ## Logs
 
-Solo `subscription_id`, `status`, `reason`, `count` y `replaced` (`push.subscriptions_forgotten` solo cuando borró algo): `push.subscribed`, `push.subscriptions_forgotten`, `push.sent`,
-`push.expired`, `push.failed`, `push.unconfigured`, `push.demo_blocked` y `push.vapid_keys_generated`. Nunca la dirección, las llaves ni
+Solo `subscription_id`, `token_id`, `platform`, `status`, `reason`, `count` y `replaced` (`push.subscriptions_forgotten` solo cuando borró algo): `push.subscribed`, `push.subscriptions_forgotten`, `push.sent`,
+`push.expired`, `push.failed`, `push.unconfigured`, `push.app_registered`, `push.app_tokens_forgotten`, `push.demo_blocked` y `push.vapid_keys_generated`. Nunca la dirección, las llaves ni
 la persona.
