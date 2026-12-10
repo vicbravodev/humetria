@@ -21,7 +21,7 @@ final class Jwt
         $input = self::input(['alg' => 'ES256', 'typ' => 'JWT', ...$header], $claims);
         $key = self::key($pem, OPENSSL_KEYTYPE_EC);
 
-        if ($key === null || ! openssl_sign($input, $der, $key, OPENSSL_ALGO_SHA256)) {
+        if ($key === null || ! openssl_sign($input, $der, $key, OPENSSL_ALGO_SHA256) || ! is_string($der)) {
             return null;
         }
 
@@ -36,7 +36,7 @@ final class Jwt
         $input = self::input(['alg' => 'RS256', 'typ' => 'JWT'], $claims);
         $key = self::key($pem, OPENSSL_KEYTYPE_RSA);
 
-        if ($key === null || ! openssl_sign($input, $signature, $key, OPENSSL_ALGO_SHA256)) {
+        if ($key === null || ! openssl_sign($input, $signature, $key, OPENSSL_ALGO_SHA256) || ! is_string($signature)) {
             return null;
         }
 
