@@ -22,4 +22,24 @@ enum PushKind: string
 
     /** A survey's link went out to the person (its first invitation or a reminder). Never which survey. */
     case SurveyPending = 'survey_pending';
+
+    /**
+     * The title the installed app shows, the same as the web app's (`noticeOf` in `resources/js/lib/pwa/sw-rules.ts`): Apple and
+     * Google need it in the notice itself, and it is the kind's fixed text, never anything of the person.
+     */
+    public function title(): string
+    {
+        return $this === self::SurveyPending ? 'Encuestas' : 'Registro de jornada';
+    }
+
+    /** The text under the title, fixed by the kind as in the web app's. */
+    public function body(): string
+    {
+        return match ($this) {
+            self::MarkReviewed => 'Recursos Humanos revisó una de sus marcas',
+            self::CorrectionResolved => 'Respondieron su solicitud de corrección',
+            self::OvertimeReviewed => 'Recursos Humanos revisó sus horas extra',
+            self::SurveyPending => 'Tiene una encuesta pendiente',
+        };
+    }
 }

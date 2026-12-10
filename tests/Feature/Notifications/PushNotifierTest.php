@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Modules\Notifications\Enums\AppPlatform;
 use App\Modules\Notifications\Enums\PushKind;
+use App\Modules\Notifications\Jobs\DeliverAppPush;
 use App\Modules\Notifications\Jobs\DeliverPush;
+use App\Modules\Notifications\Models\AppPushToken;
 use App\Modules\Notifications\Models\PushSubscription;
 use App\Modules\Notifications\Support\PushNotifier;
 use App\Modules\Tenancy\Exceptions\NoCurrentTenant;
@@ -104,4 +107,83 @@ it('fails outside a company', function (): void {
 
 it('has no parameter for content: it takes the person and nothing else', function (): void {
     expect((new ReflectionMethod(PushNotifier::class, 'notify'))->getNumberOfParameters())->toBe(2);
+});
+
+describe('the installed app', function (): void {
+    beforeEach(function (): void {
+        $apple = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+        openssl_pkey_export($apple, $applePem);
+        config(['services.apns' => ['key_id' => 'ABC123DEFG', 'team_id' => '2U3D87N9YL', 'private_key' => $applePem, 'bundle_id' => 'mx.humetria.app', 'environment' => 'production']]);
+        config(['services.fcm.credentials' => json_encode(['project_id' => 'humetria', 'client_email' => 'push@humetria.iam.gserviceaccount.com', 'private_key' => 'any'])]);
+        $this->iphone = AppPushToken::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        $this->android = AppPushToken::factory()->android()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+        AppPushToken::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->beto->id]);
+    });
+
+    it('sends a job for each phone of the person with the app, besides the web ones, and none for another person', function (): void {
+        $web = PushSubscription::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+        resolve(PushNotifier::class)->notify($this->ana->id, PushKind::OvertimeReviewed);
+
+        Queue::assertPushed(DeliverPush::class, fn (DeliverPush $job): bool => $job->subscriptionId === $web->id);
+        Queue::assertPushed(DeliverAppPush::class, 2);
+        foreach ([$this->iphone, $this->android] as $phone) {
+            Queue::assertPushed(DeliverAppPush::class, fn (DeliverAppPush $job): bool => $job->tokenId === $phone->id && $job->tenantId === $this->tenant->id && $job->kind === PushKind::OvertimeReviewed);
+        }
+    });
+
+    it('still reaches the app when the web push is not set up', function (): void {
+        config(['services.vapid.public_key' => null]);
+
+        resolve(PushNotifier::class)->notify($this->ana->id, PushKind::MarkReviewed);
+
+        Queue::assertPushed(DeliverAppPush::class, 2);
+        Queue::assertNotPushed(DeliverPush::class);
+    });
+
+    it('sends nothing through a service that is not set up, saying so, and still through the other', function (string $missing, string $reason, AppPlatform $still): void {
+        config([$missing => null]);
+        Log::spy();
+
+        resolve(PushNotifier::class)->notify($this->ana->id, PushKind::MarkReviewed);
+
+        Queue::assertPushed(DeliverAppPush::class, 1);
+        Queue::assertPushed(DeliverAppPush::class, fn (DeliverAppPush $job): bool => $job->tokenId === ($still === AppPlatform::Ios ? $this->iphone->id : $this->android->id));
+        Log::shouldHaveReceived('warning')->with('push.unconfigured', ['reason' => $reason])->once();
+    })->with([
+        'Apple' => ['services.apns.private_key', 'apns_missing', AppPlatform::Android],
+        'Google' => ['services.fcm.credentials', 'fcm_missing', AppPlatform::Ios],
+    ]);
+
+    it('does not read a service\'s setting when the people have no phone of it', function (): void {
+        config(['services.fcm.credentials' => null]);
+        $this->android->delete();
+        Log::spy();
+
+        resolve(PushNotifier::class)->notify($this->ana->id, PushKind::MarkReviewed);
+
+        Queue::assertPushed(DeliverAppPush::class, 1);
+        Log::shouldNotHaveReceived('warning', ['push.unconfigured', ['reason' => 'fcm_missing']]);
+    });
+
+    it('sends the same notice to several people at once', function (): void {
+        resolve(PushNotifier::class)->notifyEach([$this->ana->id, $this->beto->id], PushKind::SurveyPending);
+
+        Queue::assertPushed(DeliverAppPush::class, 3);
+    });
+
+    it('does not notify the app in the demo company either', function (): void {
+        $demo = Tenant::factory()->demo()->create();
+        workIn($demo);
+        $person = EmployeeFactory::new()->create(['tenant_id' => $demo->id]);
+        AppPushToken::factory()->create(['tenant_id' => $demo->id, 'employee_id' => $person->id]);
+
+        resolve(PushNotifier::class)->notify($person->id, PushKind::MarkReviewed);
+
+        Queue::assertNothingPushed();
+    });
+
+    it('waits for the commit of the transaction that said it', function (): void {
+        expect(new DeliverAppPush($this->tenant->id, 'any', PushKind::MarkReviewed))->toBeInstanceOf(ShouldQueueAfterCommit::class);
+    });
 });
