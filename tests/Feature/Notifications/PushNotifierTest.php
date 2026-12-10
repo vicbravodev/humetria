@@ -187,3 +187,14 @@ describe('the installed app', function (): void {
         expect(new DeliverAppPush($this->tenant->id, 'any', PushKind::MarkReviewed))->toBeInstanceOf(ShouldQueueAfterCommit::class);
     });
 });
+
+it('reads no phone of the installed app, and says nothing of it, while neither Apple nor Google is set up', function (): void {
+    config(['services.apns.private_key' => null, 'services.fcm.credentials' => null]);
+    AppPushToken::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    Log::spy();
+
+    resolve(PushNotifier::class)->notify($this->ana->id, PushKind::MarkReviewed);
+
+    Queue::assertNotPushed(DeliverAppPush::class);
+    Log::shouldNotHaveReceived('warning', ['push.unconfigured', ['reason' => 'apns_missing']]);
+});

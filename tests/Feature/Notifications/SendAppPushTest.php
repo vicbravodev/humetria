@@ -11,7 +11,9 @@ use App\Modules\Notifications\Models\AppPushToken;
 use App\Modules\Notifications\Support\ApnsConfig;
 use App\Modules\Notifications\Support\FcmConfig;
 use App\Modules\Notifications\Support\Jwt;
+use App\Modules\Notifications\Support\PushAnswer;
 use App\Modules\Notifications\Support\PushCredentials;
+use App\Modules\Notifications\Support\PushHttp;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-mutates(SendAppPush::class, DeliverAppPush::class, PushKind::class, ApnsConfig::class, FcmConfig::class, PushCredentials::class, Jwt::class);
+mutates(SendAppPush::class, DeliverAppPush::class, PushKind::class, PushHttp::class, PushAnswer::class, ApnsConfig::class, FcmConfig::class, PushCredentials::class, Jwt::class);
 
 /*
  * The notice to the installed app: one POST to Apple (APNs) or Google (FCM), with the kind's fixed title and text and nothing of the
@@ -243,7 +245,7 @@ describe('to an Android (FCM)', function (): void {
         Http::fake(['oauth2.googleapis.com/*' => $answer, 'fcm.googleapis.com/*' => Http::response([], 200)]);
 
         expect(fn () => resolve(SendAppPush::class)->handle($this->android->id, PushKind::MarkReviewed))->toThrow(PushUnavailable::class);
-        expect(Cache::get('push.fcm.'.sha1('push@humetria-push.iam.gserviceaccount.com')))->toBeNull();
+        expect(Cache::get('push.fcm.'.hash('sha256', 'push@humetria-push.iam.gserviceaccount.com')))->toBeNull();
     })->with([
         'an error' => fn () => Http::response(['error' => 'invalid_grant'], 400),
         'no token' => fn () => Http::response(['expires_in' => 3599], 200),

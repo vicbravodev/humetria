@@ -11,11 +11,10 @@ use App\Modules\Notifications\Exceptions\PushUnavailable;
 use App\Modules\Notifications\Models\AppPushToken;
 use App\Modules\Notifications\Support\ApnsConfig;
 use App\Modules\Notifications\Support\FcmConfig;
+use App\Modules\Notifications\Support\PushAnswer;
 use App\Modules\Notifications\Support\PushCredentials;
+use App\Modules\Notifications\Support\PushHttp;
 use App\Modules\Notifications\Support\RetryAfter;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -30,7 +29,7 @@ final readonly class SendAppPush
     /** Seconds the service keeps the notice for a phone that is off, as the web's: past an hour the app shows the state when opened. */
     public const int TTL = 3600; // @pest-mutate-ignore: IncrementInteger,DecrementInteger
 
-    public function __construct(private PushCredentials $credentials) {}
+    public function __construct(private PushCredentials $credentials, private PushHttp $http) {}
 
     /**
      * @throws PushRateLimited when the push service asks to wait
@@ -67,28 +66,27 @@ final readonly class SendAppPush
             return;
         }
 
-        $response = $this->post(fn (): Response => Http::withOptions(['version' => 2.0])->timeout(10)->withHeaders([
+        $answer = $this->http->post($config->url($token->token), [
             'authorization' => 'bearer '.$jwt,
             'apns-topic' => $config->bundleId,
             'apns-push-type' => 'alert',
             'apns-priority' => '10',
             'apns-expiration' => (string) (now()->getTimestamp() + self::TTL),
             'apns-collapse-id' => $kind->value,
-        ])->post($config->url($token->token), [
+        ], [
             'aps' => ['alert' => ['title' => $kind->title(), 'body' => $kind->body()], 'sound' => 'default'],
             'kind' => $kind->value,
-        ]));
+        ], http2: true);
 
-        $reason = $response->json('reason');
-        $reason = is_string($reason) ? $reason : null;
+        $reason = $answer->text('reason');
 
-        if ($response->status() === 403 && $reason === 'ExpiredProviderToken') {
+        if ($answer->status === 403 && $reason === 'ExpiredProviderToken') {
             $this->credentials->forgetApns($config);
 
             throw new PushUnavailable;
         }
 
-        $this->settle($token, $response, $response->status() === 410 || ($response->status() === 400 && in_array($reason, ['BadDeviceToken', 'DeviceTokenNotForTopic'], true)), $reason);
+        $this->settle($token, $answer, $answer->status === 410 || ($answer->status === 400 && in_array($reason, ['BadDeviceToken', 'DeviceTokenNotForTopic'], true)), $reason);
     }
 
     private function google(AppPushToken $token, PushKind $kind): void
@@ -107,7 +105,7 @@ final readonly class SendAppPush
             return;
         }
 
-        $response = $this->post(fn (): Response => Http::timeout(10)->withToken($access)->post($config->sendUrl(), ['message' => [
+        $answer = $this->http->post($config->sendUrl(), ['Authorization' => 'Bearer '.$access], ['message' => [
             'token' => $token->token,
             'notification' => ['title' => $kind->title(), 'body' => $kind->body()],
             'data' => ['kind' => $kind->value],
@@ -117,50 +115,35 @@ final readonly class SendAppPush
                 'collapse_key' => $kind->value,
                 'notification' => ['channel_id' => 'notices', 'tag' => $kind->value],
             ],
-        ]]));
+        ]]);
 
-        if ($response->status() === 401) {
+        if ($answer->status === 401) {
             $this->credentials->forgetFcm($config);
 
             throw new PushUnavailable;
         }
 
-        $status = $response->json('error.status');
-        $status = is_string($status) ? $status : null;
-        $message = $response->json('error.message');
-        $gone = $response->status() === 404
-            || ($response->status() === 403 && $status === 'PERMISSION_DENIED' && str_contains(is_string($message) ? $message : '', 'SenderId mismatch'))
-            || ($response->status() === 400 && $status === 'INVALID_ARGUMENT' && str_contains(is_string($message) ? $message : '', 'registration token'));
+        $status = $answer->text('error.status');
+        $message = $answer->text('error.message') ?? '';
+        $gone = $answer->status === 404
+            || ($answer->status === 403 && $status === 'PERMISSION_DENIED' && str_contains($message, 'SenderId mismatch'))
+            || ($answer->status === 400 && $status === 'INVALID_ARGUMENT' && str_contains($message, 'registration token'));
 
-        $this->settle($token, $response, $gone, $status);
+        $this->settle($token, $answer, $gone, $status);
     }
 
-    /**
-     * @param  callable(): Response  $send
-     *
-     * @throws PushUnavailable when the service does not answer
-     */
-    private function post(callable $send): Response
+    private function settle(AppPushToken $token, PushAnswer $answer, bool $gone, ?string $reason): void
     {
-        try {
-            return $send();
-        } catch (ConnectionException) {
-            throw new PushUnavailable;
-        }
-    }
+        $status = $answer->status;
 
-    private function settle(AppPushToken $token, Response $response, bool $gone, ?string $reason): void
-    {
-        $status = $response->status();
-
-        if ($response->successful()) {
+        if ($answer->successful()) {
             $token->update(['last_success_at' => now()]);
             Log::info('push.sent', ['token_id' => $token->id]);
         } elseif ($gone) {
             $token->delete();
             Log::info('push.expired', ['token_id' => $token->id, 'status' => $status]);
         } elseif ($status === 429) {
-            throw new PushRateLimited(RetryAfter::seconds($response->header('Retry-After')));
+            throw new PushRateLimited(RetryAfter::seconds($answer->retryAfter));
         } elseif ($status >= 500) {
             throw new PushUnavailable;
         } else {

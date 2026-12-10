@@ -52,6 +52,10 @@ final readonly class PushNotifier
             }
         }
 
+        if (! ApnsConfig::present() && ! FcmConfig::present()) {
+            return;
+        }
+
         $tokens = AppPushToken::query()->whereIn('employee_id', $employeeIds)->get(['id', 'platform']);
         $ready = [
             AppPlatform::Ios->value => $tokens->contains('platform', AppPlatform::Ios) && ApnsConfig::fromConfig() !== null,
