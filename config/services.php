@@ -68,6 +68,22 @@ return [
         'subject' => env('VAPID_SUBJECT'),
     ],
 
+    // Avisos de la app instalada: Apple (APNs) en el iPhone y Google (FCM) en Android. Sin su llave, no sale nada por ese servicio.
+    'apns' => [
+        'key_id' => env('APNS_KEY_ID'),
+        'team_id' => env('APNS_TEAM_ID'),
+        // The .p8 key, as its PEM text (the line breaks may be written as \n).
+        'private_key' => env('APNS_PRIVATE_KEY'),
+        'bundle_id' => env('APNS_BUNDLE_ID', 'mx.humetria.app'),
+        // `production` for the stores and TestFlight; `sandbox` for an app built from Xcode.
+        'environment' => env('APNS_ENVIRONMENT', 'production'),
+    ],
+
+    'fcm' => [
+        // The JSON of the Firebase service account that may send (Cuentas de servicio → Generar nueva clave privada).
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

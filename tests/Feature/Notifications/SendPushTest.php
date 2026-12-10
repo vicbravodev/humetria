@@ -8,6 +8,7 @@ use App\Modules\Notifications\Exceptions\PushRateLimited;
 use App\Modules\Notifications\Exceptions\PushUnavailable;
 use App\Modules\Notifications\Jobs\DeliverPush;
 use App\Modules\Notifications\Models\PushSubscription;
+use App\Modules\Notifications\Support\RetryAfter;
 use App\Modules\Notifications\Support\VapidConfig;
 use App\Modules\Notifications\Support\WebPushFactory;
 use App\Modules\Tenancy\Contracts\Companies;
@@ -24,7 +25,7 @@ use Minishlink\WebPush\WebPush;
 use Psr\Log\NullLogger;
 use Tests\Support\PushPayload;
 
-mutates(SendPush::class, DeliverPush::class, WebPushFactory::class);
+mutates(SendPush::class, DeliverPush::class, WebPushFactory::class, RetryAfter::class);
 
 /*
  * The notice itself: one POST to the push service of the phone, with a body only the phone can read (`{"kind": …}`, encrypted to its

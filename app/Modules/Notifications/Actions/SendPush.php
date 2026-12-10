@@ -8,6 +8,7 @@ use App\Modules\Notifications\Enums\PushKind;
 use App\Modules\Notifications\Exceptions\PushRateLimited;
 use App\Modules\Notifications\Exceptions\PushUnavailable;
 use App\Modules\Notifications\Models\PushSubscription;
+use App\Modules\Notifications\Support\RetryAfter;
 use App\Modules\Notifications\Support\VapidConfig;
 use App\Modules\Notifications\Support\WebPushFactory;
 use Illuminate\Support\Facades\Log;
@@ -80,26 +81,11 @@ final readonly class SendPush
             $subscription->delete();
             Log::info('push.expired', ['subscription_id' => $subscription->id, 'status' => $status]);
         } elseif ($response !== null && $status === 429) {
-            throw new PushRateLimited(self::retryAfter($response->getHeaderLine('Retry-After')));
+            throw new PushRateLimited(RetryAfter::seconds($response->getHeaderLine('Retry-After')));
         } elseif ($status === null || $status >= 500) {
             throw new PushUnavailable;
         } else {
             Log::warning('push.failed', ['subscription_id' => $subscription->id, 'status' => $status]);
         }
-    }
-
-    /** The `Retry-After` of the service, in seconds or as an HTTP date: 60 when it does not say, and always between 1 and 3600. */
-    private static function retryAfter(string $header): int
-    {
-        $header = trim($header);
-
-        if (preg_match('/^-?\d+$/', $header) === 1) {
-            $seconds = (int) $header;
-        } else {
-            $at = $header === '' ? false : strtotime($header);
-            $seconds = $at === false ? 60 : $at - now()->getTimestamp();
-        }
-
-        return max(1, min(3600, $seconds));
     }
 }
