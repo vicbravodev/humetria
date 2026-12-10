@@ -14,6 +14,7 @@ const MAY_READ_BLOCKED = [
     'app/Modules/Demos/Support/DemoDoor.php' => 'the demo room\'s door lets visitors into the whole demo company, its personal portal included: it is no module',
     'app/Modules/WorkerAccess/Jobs/SendWorkerInvitation.php' => 'the person\'s identity is every company\'s: it is no module, only a blocked company loses it',
     'app/Modules/Notifications/Jobs/DeliverPush.php' => 'a notice goes to the person\'s own phone, whichever tool raised it: it is no module, only a blocked company loses it',
+    'app/Modules/Notifications/Jobs/DeliverAppPush.php' => 'the same notice to the installed app: it is no module, only a blocked company loses it',
     'app/Modules/WorkerAccess/Jobs/SendRequestedLink.php' => 'the person\'s identity is every company\'s: it is no module, only a blocked company loses it',
     'app/Modules/WorkerAccess/Support/KeySignIn.php' => 'the remembered person is part of their identity, every company\'s: it is no module, only a blocked company loses it',
     'app/Modules/WorkerAccess/Support/AppInvitations.php' => 'the person\'s identity is every company\'s: it is no module, only a blocked company loses it',

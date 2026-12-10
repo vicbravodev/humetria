@@ -89,20 +89,20 @@ describe('allowing the notices', function (): void {
         Log::shouldHaveReceived('info')->with('push.app_registered', Mockery::on(fn (array $context): bool => $context['replaced'] === true))->once();
     });
 
-    it('refuses what is not a token of the platform it names', function (array $body, string $field): void {
-        appPush('PUT', $body)->assertUnprocessable()->assertJsonValidationErrors($field);
+    it('refuses what is not a token of the platform it names', function (array $body): void {
+        appPush('PUT', $body)->assertUnprocessable()->assertExactJson(['code' => 'invalid_request']);
 
         expect(AppPushToken::query()->count())->toBe(0);
     })->with([
-        'no platform' => [['token' => str_repeat('a', 64)], 'platform'],
-        'an unknown platform' => [['platform' => 'web', 'token' => str_repeat('a', 64)], 'platform'],
-        'no token' => [['platform' => 'ios'], 'token'],
-        'too short' => [['platform' => 'ios', 'token' => str_repeat('a', 31)], 'token'],
-        'too long' => [['platform' => 'android', 'token' => str_repeat('a', 4097)], 'token'],
-        'an iPhone token that is not hexadecimal' => [['platform' => 'ios', 'token' => str_repeat('g', 64)], 'token'],
-        'an iPhone token in capitals' => [['platform' => 'ios', 'token' => str_repeat('A', 64)], 'token'],
-        'an Android token with spaces' => [['platform' => 'android', 'token' => str_repeat('a ', 40)], 'token'],
-        'an Android token with a slash' => [['platform' => 'android', 'token' => str_repeat('a/', 40)], 'token'],
+        'no platform' => [['token' => str_repeat('a', 64)]],
+        'an unknown platform' => [['platform' => 'web', 'token' => str_repeat('a', 64)]],
+        'no token' => [['platform' => 'ios']],
+        'too short' => [['platform' => 'ios', 'token' => str_repeat('a', 31)]],
+        'too long' => [['platform' => 'android', 'token' => str_repeat('a', 4097)]],
+        'an iPhone token that is not hexadecimal' => [['platform' => 'ios', 'token' => str_repeat('g', 64)]],
+        'an iPhone token in capitals' => [['platform' => 'ios', 'token' => str_repeat('A', 64)]],
+        'an Android token with spaces' => [['platform' => 'android', 'token' => str_repeat('a ', 40)]],
+        'an Android token with a slash' => [['platform' => 'android', 'token' => str_repeat('a/', 40)]],
     ]);
 
     it('takes the shortest and the longest token', function (int $length, string $platform): void {
