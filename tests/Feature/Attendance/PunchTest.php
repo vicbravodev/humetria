@@ -1040,13 +1040,13 @@ it('marks trusted staff from the browser with no QR, with their location, and ne
     expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::TrustedBrowser)->latitude->toBe('19.433600');
 });
 
-it('drops the position trusted staff send from the browser, as for remote staff', function (): void {
+it('keeps the position trusted staff send from the browser, with the zone it fell in, never flagged nor blocked (Victor, 2026-12-10)', function (): void {
     $this->ana->update(['staff_group' => StaffGroup::Trusted]);
 
-    punchWith($this->phone, $this->ana->id, PUNCH_OUTSIDE)->assertOk()->assertJsonPath('flag', null)->assertJsonPath('evidence', 'basic');
+    punchWith($this->phone, $this->ana->id, PUNCH_INSIDE)->assertOk()->assertJsonPath('flag', null)->assertJsonPath('evidence', 'basic');
 
     expect(AttendanceMark::query()->sole())->method->toBe(MarkMethod::TrustedBrowser)
-        ->latitude->toBeNull()->longitude->toBeNull()->accuracy_m->toBeNull()->distance_m->toBeNull()->zone_id->toBeNull();
+        ->latitude->toBe('19.432700')->accuracy_m->toBe(12.0)->zone_id->toBe($this->zone->id)->distance_m->not->toBeNull();
 });
 
 describe('the sequence', function (): void {
