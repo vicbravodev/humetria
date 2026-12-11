@@ -131,7 +131,7 @@ function findingsIn(array $lines, string $name, bool $diff): array
     return $findings;
 }
 
-$arguments = array_slice($argv, 1);
+$arguments = array_slice($argv ?? [], 1);
 $diff = in_array('--diff', $arguments, true);
 $files = array_values(array_filter($arguments, fn (string $argument): bool => $argument !== '--diff'));
 $findings = [];
