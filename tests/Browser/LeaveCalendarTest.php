@@ -38,8 +38,8 @@ function leaveCalendarPanel(): array
 
 it('shows who is away each day of the month, as a grid on a desktop and by week on a phone', function (bool $dark, bool $mobile): void {
     $page = visitPage('leave/calendar', leaveCalendarPanel()['url'], $dark, $mobile)
-        ->assertSeeIn('h1', 'Vacaciones')
         ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Calendario')
+        ->assertScript("() => document.querySelector('h1')?.textContent", 'Vacaciones')
         ->assertSee('noviembre de 2026')
         ->assertSee('Con ausencias')
         ->assertSee('Las 2')
