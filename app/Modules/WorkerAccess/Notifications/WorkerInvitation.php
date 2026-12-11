@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * RH's invitation to a person's portal, with the link to create their key, from their company and in «usted». Sent as the link
- * is issued, never queued: the plain token must not reach the queue. By mail, or by WhatsApp (`worker_invite_v2`, whose job
+ * is issued, never queued: the plain token must not reach the queue. By mail and by WhatsApp at once (`worker_invite_v2`, whose job
  * rebuilds the token from the link: InvitationLinks), on the routes IssueAccessLink picked.
  */
 final class WorkerInvitation extends Notification implements MailBag, TracksDelivery

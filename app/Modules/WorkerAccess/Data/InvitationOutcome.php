@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Data;
 
 /**
- * How inviting a person went: `sent` by email or WhatsApp (RH never sees the link), `without_email` (nothing reaches them: the
+ * How inviting a person went: `sent` by email, WhatsApp or both (RH never sees the link), `without_email` (nothing reaches them: the
  * link, shown to RH once, to deliver by hand), `unavailable` (the person left or is not the company's; nothing was issued) or
  * `unreachable` (nothing reaches them and nobody would hand it over; nothing was issued) or `has_key` (nothing reaches them and
  * they have a key in use: RH reissues instead; nothing was issued).
