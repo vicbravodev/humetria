@@ -7,6 +7,12 @@ Pestañas para alternar vistas del mismo contexto. En la app no hay un `Tabs` de
   `tablist` cuyas flechas, Inicio y Fin la recorren, con solo la pestaña abierta en el orden del tabulador, y la vista
   abierta como `children` dentro de su `tabpanel` (`aria-controls` y `aria-labelledby`). La misma pista, el mismo
   contador; ninguna página la rehace (`DesignSystemReuseTest`).
+- **`PageTabs`** (`components/humetria/page-tabs.tsx`): las páginas de una herramienta del menú (NOM-037: Centros,
+  Accidentes, Documentos, Política, Ajustes). No se pone a mano: `PageHeader` la dibuja como su última fila cuando la
+  herramienta de la página tiene dos páginas o más (`lib/page-tabs.ts`), el título pasa a ser la herramienta y la miga
+  queda en «Grupo › Herramienta». Cada pestaña es un enlace de 44 px, 14 px; la activa va en 500, `foreground` y con
+  `aria-current="page"`, y su línea de 2 px en `primary` es una ficha que se desliza con `glide`. Sin límite de 4: si no
+  caben, se desliza de lado con `scroll-fade-x`.
 - **`SectionTabs`** (`components/humetria/section-tabs.tsx`): las partes de un reporte largo, fijas arriba mientras se
   lee; la parte en pantalla va subrayada y las acciones a la derecha.
 
@@ -18,4 +24,4 @@ Pestañas para alternar vistas del mismo contexto. En la app no hay un `Tabs` de
   (`scroll-fade-x` con `useTabTrack`); abierta en una pestaña que queda fuera (un enlace a `?tool=…`), la pista la
   trae a la vista sin mover la página.
 - Muestra el conteo cuando ayuda a decidir (“Activas 3”), de `counterClass` con la forma de `countPill`: con una cifra un círculo de 20 × 20; con dos o tres, una píldora (`pill-5 pill-pad-1.75`) que suma la franja de su curva y no se aprieta.
-- Máximo 4 pestañas; si son más, es navegación y va en el `Sidebar`.
+- Máximo 4 pestañas en `CountTabs`; si son páginas, es navegación y van en `PageTabs`.
