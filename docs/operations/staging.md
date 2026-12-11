@@ -62,13 +62,13 @@ Horizon), salvo dos cosas: nunca se indexa (`noindex`) y cada página lleva la m
 ### Lo que ya existe (creado el 2026-12-01)
 
 - Dokploy, proyecto Humetria, ambiente `staging`, servidor *Pluss Service*: `humetria-staging-db` (Postgres 18, base y usuario
-  `humetria`, host interno `humetria-humetriastagingdb-cxqr8s`), `mailpit` (host interno `humetria-mailpit-hbxeyb`, sin dominio
+  `humetria`; su host interno lo muestra Dokploy en el servicio), `mailpit` (host interno también en Dokploy, sin dominio
   todavía) y el Compose `humetria-staging` (GitHub `main`, `./compose.production.yaml`, *Watch Paths* `.deploy/staging`,
   dominio `staging.humetria.com.mx` → `web:8080` con Let's Encrypt, *Environment* con todo lo no secreto y `<...>` en lo
   secreto).
-- Cloudflare: registros A *Proxied* `staging` y `staging-mail` → 179.66.141.168; buckets `humetria-staging-files` (privado) y
-  `humetria-staging-public` con el dominio `staging-files.humetria.com.mx`. El endpoint de R2 es
-  `https://959f3c7051e1ecb6c65ff22b42c79024.r2.cloudflarestorage.com`.
+- Cloudflare: registros A *Proxied* `staging` y `staging-mail` → la IP del VPS (la muestra Dokploy en el servidor);
+  buckets `humetria-staging-files` (privado) y `humetria-staging-public` con el dominio `staging-files.humetria.com.mx`. El
+  endpoint de R2 es el de la cuenta (Cloudflare → R2 → *Account details*) y vive solo en el *Environment* de Dokploy.
 
 ## 3. Variables que cambian respecto a `.env.production.example`
 
