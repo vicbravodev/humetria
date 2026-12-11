@@ -128,12 +128,27 @@ it('says a day off is a holiday, vacations or a leave, with no schedule, the hol
     ]);
 });
 
-it('gives no holiday in a company without Vacaciones y permisos, as Mi semana', function (): void {
+it('gives only the holidays of the law in a company without Vacaciones y permisos: its own days live in that module', function (): void {
+    // Monday 28 December 2026, 09:00 in Mexico City: the week crosses into 2027.
+    $this->travelTo(CarbonImmutable::parse('2026-12-28 15:00:00', 'UTC'));
+    $this->token = AppSessions::open(WorkerCredential::query()->where('employee_id', $this->ana->id)->sole())['token'];
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
     upcomingSchedule();
-    LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-12-10']);
+    LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-12-31']);
 
-    expect(upcomingOfAna()->json('days.1'))->toBe(upcomingDay('2026-12-10', '2026-12-10T15:00:00Z', '2026-12-10T23:00:00Z'));
+    $response = upcomingOfAna();
+
+    expect($response->json('days.3'))->toBe(upcomingDay('2026-12-31', '2026-12-31T15:00:00Z', '2026-12-31T23:00:00Z'))
+        ->and($response->json('days.4'))->toBe(['date' => '2027-01-01', 'off' => 'holiday', 'schedule' => null]);
+});
+
+it('adds the holidays the company set to those of the law with Vacaciones y permisos, also across the year', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-28 15:00:00', 'UTC'));
+    $this->token = AppSessions::open(WorkerCredential::query()->where('employee_id', $this->ana->id)->sole())['token'];
+    upcomingSchedule();
+    LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-12-31']);
+
+    expect(upcomingOfAna()->json('days.*.off'))->toBe([null, null, null, 'holiday', 'holiday', null, null]);
 });
 
 it('gives no schedule before the person is hired', function (): void {

@@ -7,13 +7,14 @@ namespace App\Modules\Attendance\Support;
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\Companies;
+use App\Support\StatutoryHolidays;
 use Carbon\CarbonImmutable;
 
 /**
  * The next days of a person, today first, at the clock of their center (contract docs/api/jornada.md §6): what each agrees and
  * the instant it starts and ends, so the phone can remind them to mark without reckoning zones. A day off says why: a holiday
- * (with Vacaciones y permisos, as Mi semana counts them), approved vacations or a leave; it and the days before the person was
- * hired have no schedule. Three queries for the week.
+ * (those of LFT art. 74, and with Vacaciones y permisos also the ones the company set there), approved vacations or a leave; it
+ * and the days before the person was hired have no schedule. Three queries for the week.
  */
 final readonly class UpcomingDays
 {
@@ -29,7 +30,7 @@ final readonly class UpcomingDays
         $first = CarbonImmutable::now($timezone)->startOfDay();
         $last = $first->addDays(self::DAYS - 1);
         $timeline = ScheduleTimeline::of([$person->id]);
-        $holidays = $this->companies->current()->allows('vacations') ? $this->absences->holidaysBetween($first, $last) : [];
+        $holidays = $this->companies->current()->allows('vacations') ? $this->absences->holidaysBetween($first, $last) : self::ofLaw($first, $last);
         $away = [];
 
         foreach ($this->absences->between($first, $last, [$person->id]) as $absence) {
@@ -51,6 +52,19 @@ final readonly class UpcomingDays
         }
 
         return $days;
+    }
+
+    /**
+     * The holidays of LFT art. 74 alone, in a company without Vacaciones y permisos (Victor, 2026-12-11): its own days are set
+     * in that module. The week can cross into the next year.
+     *
+     * @return list<string>
+     */
+    private static function ofLaw(CarbonImmutable $first, CarbonImmutable $last): array
+    {
+        $days = array_merge(StatutoryHolidays::for($first->year), StatutoryHolidays::for($last->year));
+
+        return array_values(array_filter(array_unique($days), fn (string $day): bool => $first->toDateString() <= $day && $day <= $last->toDateString()));
     }
 
     /**

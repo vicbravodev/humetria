@@ -258,8 +258,9 @@ comida, salida). Solo se lee; no cambia nada, y `/home` (`registro-e-inicio.md` 
   `startsAt` y `endsAt`: los instantes (UTC) en que empieza y termina la jornada. `endsAt` = inicio + `minutes` + la parte de la
   comida que no se trabaja (`lunchMinutes` − `lunchCountedMinutes`). Sin hora de entrada (`start: null`), ambos son `null`.
   `null` en un día de descanso, sin horario, antes de la fecha de ingreso o con `off`.
-- `off`: por qué no se trabaja ese día, o `null`. `holiday` (los de la ley y los de la empresa, solo con Vacaciones y permisos,
-  como en Mi semana), `vacation` o `leave` (vacaciones o permiso aprobados; nunca el tipo del permiso). Un festivo gana.
+- `off`: por qué no se trabaja ese día, o `null`. `holiday` (los de la ley, art. 74 LFT, siempre; con Vacaciones y permisos,
+  también los que la empresa configuró ahí), `vacation` o `leave` (vacaciones o permiso aprobados; nunca el tipo del permiso).
+  Un festivo gana.
 - Sin sesión: 401. Empresa sin registro de jornada, ajena o persona que ya no está: 404. `Cache-Control: no-store, private`.
 
 La app lo lee al abrir y cada vez que cambia el día; si falla o responde 404 (por ejemplo, antes de que esta ruta llegue a
