@@ -36,6 +36,7 @@ final readonly class PunchWorkerDay implements WorkerDays
 
         $timezone = $this->timezones->forCenter($entry->workCenterId);
         [$marks, $next] = PunchDay::day($entry->id, $timezone);
+        $today = CarbonImmutable::now($timezone);
 
         return new WorkerDay(
             $this->centers->findActive($entry->workCenterId)->name ?? '',
@@ -46,7 +47,7 @@ final readonly class PunchWorkerDay implements WorkerDays
             })->all()),
             array_map(fn (MarkType $type): string => $type->value, $next),
             $timezone,
-            self::agreed($entry->id, CarbonImmutable::now($timezone)),
+            AgreedDay::of(ScheduleTimeline::of([$entry->id])->on($entry->id, $today), $today),
         );
     }
 
@@ -58,28 +59,6 @@ final readonly class PunchWorkerDay implements WorkerDays
             // Inside a zone, not only checked against them: a mark outside every zone keeps the method but has no zone.
             'zone' => $mark->zone_id !== null,
             'key' => $mark->credential_id !== null,
-        ];
-    }
-
-    /** @return array{start: string|null, minutes: int, lunchMinutes: int|null, lunchCountedMinutes: int|null, lunchRule: string|null}|null the minutes agreed for the day, its start time and its lunch apart from them with how much of it counts as worked, if RH set them */
-    private static function agreed(string $employeeId, CarbonImmutable $today): ?array
-    {
-        $schedule = ScheduleTimeline::of([$employeeId])->on($employeeId, $today);
-        $minutes = $schedule?->minutes_by_weekday[$today->isoWeekday()] ?? 0;
-
-        if ($minutes === 0) {
-            return null;
-        }
-
-        $start = $schedule->starts_by_weekday[$today->isoWeekday()] ?? null;
-
-        return [
-            'start' => $start === null ? null : sprintf('%02d:%02d', intdiv($start, 60), $start % 60),
-            'minutes' => $minutes,
-            'lunchMinutes' => $schedule->lunch_minutes,
-            // The rule and the minutes come together or not at all (the database checks it).
-            'lunchCountedMinutes' => $schedule->lunch_rule?->countedMinutes($schedule->lunch_minutes ?? 0),
-            'lunchRule' => $schedule->lunch_rule?->value,
         ];
     }
 }
