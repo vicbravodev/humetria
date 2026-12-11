@@ -110,10 +110,9 @@ final class PersonWeek
         $absences = WeekDigest::absences($employeeId, $week);
         $away = AbsentDays::of($absences, $week)[$employeeId] ?? [];
         $person = resolve(Roster::class)->find($employeeId) ?? throw new LogicException("Employee [{$employeeId}] is not of the company.");
-        $completeness = WeekCompleteness::of(
-            $week, $byDay, $schedules, $employeeId, $away,
-            resolve(Absences::class)->holidaysBetween($week->start(), $week->end()), $person->hiredOn,
-        );
+        // Those of the law always and, with Vacaciones y permisos, the company's (Absences::holidaysBetween).
+        $holidays = resolve(Absences::class)->holidaysBetween($week->start(), $week->end());
+        $completeness = WeekCompleteness::of($week, $byDay, $schedules, $employeeId, $away, $holidays, $person->hiredOn);
         // Without Vacaciones y permisos nobody can justify a day: it is neither asked nor listed (criterio 5.2).
         $completeness = resolve(Companies::class)->current()->allows('vacations') ? $completeness : $completeness->withoutUncovered();
         // The tolerance of their base center, also on a visit (criterio 4.1), read only when a schedule has start times: a
@@ -147,6 +146,8 @@ final class PersonWeek
                 'missingEnd' => WorkedDay::missingEnd($marks) && ! WorkedDay::stillOpen($marks, $date, $latest, $timezone),
                 // Approved vacations or a leave: the day is not one they missed. Its marks, if any, still count.
                 'absence' => $away[$offset] ?? null,
+                // A holiday is shown on the day, so nobody takes it for one to work or to ask as vacations.
+                'holiday' => in_array($date->toDateString(), $holidays, true),
                 // Whether a mark is asked of this day (criterio 5.2) and it is still missing; a rest day, a holiday, a day away or one not over is not.
                 ...$completeness->day($offset),
                 ...$visitStarts ? ['visitStart' => WorkedDay::visitStart($date, $marks, $schedule->starts_by_weekday[$date->isoWeekday()] ?? null, $visitZones)] : [],

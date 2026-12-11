@@ -7,9 +7,8 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 
 /**
- * The mandatory rest days of LFT art. 74 that a calendar can tell, for the business days of Gastos and the next days of the
- * worker app. Its own, so both count the same with or without Vacaciones; the election day (fraction IX) depends on electoral
- * laws and is left out.
+ * The mandatory rest days of LFT art. 74 that a calendar can tell, for the business days of Gastos. Its own, so Gastos
+ * counts the same with or without Vacaciones; the election day (fraction IX) depends on electoral laws and is left out.
  */
 final class StatutoryHolidays
 {

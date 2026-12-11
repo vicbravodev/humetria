@@ -161,3 +161,14 @@ it('gives the holidays of a range that crosses a year', function (): void {
 
     expect(resolve(Absences::class)->holidaysBetween(CarbonImmutable::parse('2026-12-24'), CarbonImmutable::parse('2027-01-02')))->toBe(['2026-12-25', '2026-12-31', '2027-01-01']);
 });
+
+it('gives only the holidays of the law in a company without the vacations module, also those it set while it had it', function (): void {
+    // A company that dropped Vacaciones y permisos keeps its rows, but only the law's days count (Victor, 2026-12-11).
+    LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-11-18']);
+    LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-12-31']);
+    resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+
+    expect(resolve(Absences::class)->holidaysBetween(CarbonImmutable::parse('2026-11-16'), CarbonImmutable::parse('2026-11-18')))->toBe(['2026-11-16'])
+        ->and(resolve(Absences::class)->holidaysBetween(CarbonImmutable::parse('2026-11-17'), CarbonImmutable::parse('2026-11-18')))->toBe([])
+        ->and(resolve(Absences::class)->holidaysBetween(CarbonImmutable::parse('2026-12-24'), CarbonImmutable::parse('2027-01-01')))->toBe(['2026-12-25', '2027-01-01']);
+});

@@ -25,7 +25,7 @@ la última semana que ya terminó. La sesión basta para leerla: se abrió firma
   "disputeReason": null, "resolution": null,
   "digest": "64 hex", "blocked": null, "uncoveredDays": [],
   "days": [ { "date": "2026-11-02", "marks": [ … ], "workedMinutes": 480, "scheduledMinutes": 480, "restDay": false,
-              "lateMinutes": 0, "missingEnd": false, "absence": null, "required": true, "uncovered": false,
+              "lateMinutes": 0, "missingEnd": false, "absence": null, "holiday": false, "required": true, "uncovered": false,
               "overtimeMinutes": 0, "overtimeApproval": null } ],
   "requests": [ … ],
   "summary": { "ordinaryMinutes": 2400, "overtimeMinutes": 0, "doubleMinutes": 0, "tripleMinutes": 0, "restDayMinutes": 0, "flags": [] },
@@ -38,6 +38,9 @@ la última semana que ya terminó. La sesión basta para leerla: se abrió firma
   `uncovered_days`). `requests` son sus correcciones de esa semana con su estado (§2).
 - **(cambio, 2026-12-09)** `workedMinutes` incluye la parte de las pausas que cuenta como trabajada según la regla de comida del
   horario vigente ese día (registro-e-inicio §4, `lunchRule`); sin regla, como antes: el tiempo entre marcas sin pausas.
+- **(nuevo, 2026-12-11)** `holiday`: el día es festivo. Los de la ley (art. 74 LFT) siempre; con Vacaciones y permisos,
+  también los que la empresa configuró ahí. Un festivo no pide marca. Un servidor anterior no lo manda: la app lo toma como
+  `false`.
 - `mayConfirm`: la semana terminó, está pendiente y nada la bloquea. `mayDispute`: está pendiente o confirmada.
 - `previous` y `next`: el lunes de la semana anterior y de la siguiente; `next` es `null` mientras la semana no termina.
 - Nunca dónde se tomó cada marca ni con qué aparato.

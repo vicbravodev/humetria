@@ -328,14 +328,14 @@ describe('reading the week', function (): void {
                     ['id' => $ids[2], 'type' => 'break_end', 'time' => '15:00', 'clock' => null, 'away' => false, 'nextDay' => false, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null],
                     ['id' => $ids[3], 'type' => 'end', 'time' => '19:00', 'clock' => null, 'away' => false, 'nextDay' => false, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null],
                 ],
-                'workedMinutes' => 540, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null,
+                'workedMinutes' => 540, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'holiday' => false,
                 'required' => true, 'uncovered' => false, 'overtimeMinutes' => 60, 'overtimeApproval' => null,
             ])
             ->assertJsonPath('days.1.workedMinutes', 840)
             ->assertJsonPath('days.1.overtimeMinutes', 360)
             // The day on the person's rest day is all worked, none of it overtime (it is paid apart).
             ->assertJsonPath('days.6.overtimeMinutes', 0)
-            ->assertJsonPath('days.2', ['date' => '2026-11-04', 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'required' => true, 'uncovered' => true, 'overtimeMinutes' => 0, 'overtimeApproval' => null])
+            ->assertJsonPath('days.2', ['date' => '2026-11-04', 'marks' => [], 'workedMinutes' => 0, 'scheduledMinutes' => 480, 'restDay' => false, 'lateMinutes' => null, 'missingEnd' => false, 'absence' => null, 'holiday' => false, 'required' => true, 'uncovered' => true, 'overtimeMinutes' => 0, 'overtimeApproval' => null])
             ->assertJsonPath('days.6.marks.1', ['id' => $ids[7], 'type' => 'end', 'time' => '06:00', 'clock' => null, 'away' => false, 'nextDay' => true, 'corrected' => false, 'reason' => null, 'evidence' => 'strong', 'offline' => false, 'review' => null, 'reviewNote' => null])
             ->assertJsonPath('days.6.restDay', true)
             ->assertJsonPath('summary', [
@@ -402,6 +402,17 @@ describe('reading the week', function (): void {
             ->assertJsonPath('blocked', 'uncovered_days');
         anaWithoutSchedule();
         anaReadsWeek(['start' => '2026-11-02'])->assertOk()->assertJsonPath('uncoveredDays', [])->assertJsonPath('days.2.required', false)->assertJsonPath('blocked', null);
+    });
+
+    it('marks the holidays of the law always and, with Vacaciones y permisos, also the company\'s (Victor, 2026-12-11)', function (): void {
+        // Monday 2 February 2026 is a holiday of the law (LFT art. 74); the company set Wednesday the 4th as one of its own.
+        LeaveHoliday::factory()->create(['tenant_id' => $this->tenant->id, 'date' => '2026-02-04']);
+
+        expect(array_column(anaReadsWeek(['start' => '2026-02-02'])->assertOk()->json('days'), 'holiday'))->toBe([true, false, true, false, false, false, false]);
+
+        resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
+
+        expect(array_column(anaReadsWeek(['start' => '2026-02-02'])->assertOk()->json('days'), 'holiday'))->toBe([true, false, false, false, false, false, false]);
     });
 
     it('shows the lateness of the days that have a start time, without touching the hours', function (): void {

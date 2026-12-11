@@ -186,7 +186,7 @@ it('reads the week in a fixed number of queries', function (): void {
     upcomingOfAna()->assertOk();
 });
 
-const APP_SCHEDULE_QUERIES = 12;
+const APP_SCHEDULE_QUERIES = 11;
 
 it('reads nothing without a session, from another company, nor in a company without the registro de jornada', function (): void {
     $this->getJson('/api/worker/v1/companies/acme/schedule', ['X-App-Version' => '1.0.0'])->assertUnauthorized();

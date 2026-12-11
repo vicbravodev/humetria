@@ -6,8 +6,6 @@ namespace App\Modules\Attendance\Support;
 
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Organization\Data\RosterEntry;
-use App\Modules\Tenancy\Contracts\Companies;
-use App\Support\StatutoryHolidays;
 use Carbon\CarbonImmutable;
 
 /**
@@ -20,7 +18,7 @@ final readonly class UpcomingDays
 {
     public const int DAYS = 7;
 
-    public function __construct(private Absences $absences, private Companies $companies) {}
+    public function __construct(private Absences $absences) {}
 
     /**
      * @return list<array{date: string, off: 'holiday'|'vacation'|'leave'|null, schedule: array{start: string|null, minutes: int, lunchMinutes: int|null, lunchCountedMinutes: int|null, lunchRule: string|null, startsAt: string|null, endsAt: string|null}|null}>
@@ -30,7 +28,7 @@ final readonly class UpcomingDays
         $first = CarbonImmutable::now($timezone)->startOfDay();
         $last = $first->addDays(self::DAYS - 1);
         $timeline = ScheduleTimeline::of([$person->id]);
-        $holidays = $this->companies->current()->allows('vacations') ? $this->absences->holidaysBetween($first, $last) : self::ofLaw($first, $last);
+        $holidays = $this->absences->holidaysBetween($first, $last);
         $away = [];
 
         foreach ($this->absences->between($first, $last, [$person->id]) as $absence) {
@@ -52,19 +50,6 @@ final readonly class UpcomingDays
         }
 
         return $days;
-    }
-
-    /**
-     * The holidays of LFT art. 74 alone, in a company without Vacaciones y permisos (Victor, 2026-12-11): its own days are set
-     * in that module. The week can cross into the next year.
-     *
-     * @return list<string>
-     */
-    private static function ofLaw(CarbonImmutable $first, CarbonImmutable $last): array
-    {
-        $days = array_merge(StatutoryHolidays::for($first->year), StatutoryHolidays::for($last->year));
-
-        return array_values(array_filter(array_unique($days), fn (string $day): bool => $first->toDateString() <= $day && $day <= $last->toDateString()));
     }
 
     /**

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The absences of the current company: its requests approved or already enjoyed, by their dates. None when the company
  * does not have Vacaciones: the days of a module it does not use justify nothing. What the company has is read once per
- * request, whatever the calls.
+ * request, whatever the calls. Its holidays are those of the law always, and with Vacaciones also the ones it set there.
  */
 final readonly class CompanyAbsences implements Absences
 {
@@ -45,7 +45,7 @@ final readonly class CompanyAbsences implements Absences
 
     public function holidaysBetween(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return Holidays::between($from, $to);
+        return $this->modules->enabled($this->tenant->id(), 'vacations') ? Holidays::between($from, $to) : Holidays::ofLaw($from, $to);
     }
 
     /**
