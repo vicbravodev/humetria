@@ -38,7 +38,7 @@ const KNOWN = [
 ];
 
 const ADDRESS = '~(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?!\.?\d)~';
-const ACCOUNT_ENDPOINT = '~\b[0-9a-f]{32}\.r2\.(?:cloudflarestorage\.com|dev)\b~i';
+const ACCOUNT_ENDPOINT = '~\b(?:pub-)?[0-9a-f]{32}\.r2\.(?:cloudflarestorage\.com|dev)\b~i';
 
 function insideRange(string $address, string $range): bool
 {
