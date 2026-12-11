@@ -1336,5 +1336,6 @@ it('draws no empty row of actions under the title for whoever only reads NOM-037
         ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Centros')
         ->assertScript("() => document.querySelector('h1')?.textContent", 'NOM-037')
         ->assertDontSee('Revisar otro centro')
-        ->assertScript('() => document.querySelector("h1").closest("header").children.length', 1);
+        // The title and the tabs of NOM-037's pages, and no empty block of actions between them.
+        ->assertScript('() => [...document.querySelector("h1").closest("header").children].map((child) => child.dataset.slot ?? "title").join(" ")', 'title page-tabs');
 });
