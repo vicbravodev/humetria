@@ -80,7 +80,8 @@ it('sends the portal invitation by mail and by WhatsApp at once when the company
 });
 
 it('mails first and then holds the WhatsApp from the quota, whichever channel the company puts first (here the mail)', function (): void {
-    App\Modules\Tenancy\Models\TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('channel', 'whatsapp')->update(['preference' => 3]);
+    App\Modules\Tenancy\Models\TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('channel', 'whatsapp')->update(['preference' => 2]);
+    App\Modules\Tenancy\Models\TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('channel', 'mail')->update(['preference' => 1]);
     Notification::fake();
 
     resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
