@@ -8,6 +8,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Part\DataPart;
 
 mutates(ResendApiTransport::class);
 
@@ -72,4 +73,20 @@ it('sends every From address of a message, each with its name', function (): voi
     });
 
     Http::assertSent(fn (Request $request): bool => $request['from'] === '"Uno" <uno@example.com>');
+});
+
+it('sends an image inline with its content id, so the HTML that names it shows it, and a plain attachment without one', function (): void {
+    Http::fake(['api.resend.com/*' => Http::response(['id' => 'abc'])]);
+
+    Mail::mailer('resend')->html('<p><img src="cid:qr@humetria.test" alt="QR"></p>', function (Illuminate\Mail\Message $message): void {
+        $message->to('ana@example.com')->subject('Hola');
+        $message->getSymfonyMessage()->addPart((new DataPart('png-bytes', 'qr.png', 'image/png'))->asInline()->setContentId('qr@humetria.test'));
+        $message->getSymfonyMessage()->addPart(new DataPart('pdf-bytes', 'recibo.pdf', 'application/pdf'));
+    });
+
+    Http::assertSent(fn (Request $request): bool => $request['html'] === '<p><img src="cid:qr@humetria.test" alt="QR"></p>'
+        && $request['attachments'] === [
+            ['filename' => 'qr.png', 'content' => base64_encode('png-bytes'), 'content_type' => 'image/png', 'content_id' => 'qr@humetria.test'],
+            ['filename' => 'recibo.pdf', 'content' => base64_encode('pdf-bytes')],
+        ]);
 });

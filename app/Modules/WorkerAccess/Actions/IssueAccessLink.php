@@ -29,10 +29,10 @@ use Throwable;
  * RH delivered it. The token
  * exists in clear only in the address: never in the log, the audit trail or the queue.
  *
- * The person is reached through the company's channels like a survey invitation (ChannelPicker): WhatsApp when the company puts
- * it first and `whatsapp.templates.worker_invite_v2` is on (Meta approved the template), with one message held from the quota;
- * otherwise, or when the quota is used up, by mail. The mail is essential: it goes even when no channel of the company reaches the
- * person. A person without email is reached by WhatsApp the same way.
+ * The person gets it by mail and by WhatsApp at once, each complete and on its own, so if one fails or goes unseen the other is
+ * there (Victor, 2026-12-11): the mail with the link, its short code and its QR whenever they have an address; the WhatsApp
+ * (`worker_invite_v2`, once Meta approved it) whenever the company's channel reaches their mobile, with one message held from
+ * the quota. Neither stands in for the other: a used-up quota or a failed WhatsApp leaves the mail alone.
  */
 final readonly class IssueAccessLink
 {
@@ -101,22 +101,26 @@ final readonly class IssueAccessLink
     }
 
     /**
-     * The channels that reach the person; none when only RH can deliver the link. A hire still incomplete (PortalPeople) is not
-     * on the Roster, which alone holds the mobile: they are reached by mail. A WhatsApp holds one message of the quota (released
-     * at night if the link is never sent).
+     * The channels that reach the person, mail first; none when only RH can deliver the link. Both at once, each complete and on
+     * its own: the mail whenever the person has an address (it is essential: it goes even when no channel of the company reaches
+     * them), and the WhatsApp whenever the company's channel reaches their mobile, holding one message of the quota (released at
+     * night if the link is never sent). The mail goes first because it is sent now: if it fails, the link is revoked before any
+     * WhatsApp is queued. A hire still incomplete (PortalPeople) is not on the Roster, which alone holds the mobile: they are
+     * reached by mail.
      *
      * @return array<string, string>
      */
     private function routes(PortalPerson $person): array
     {
-        $mobile = $this->roster->find($person->id)?->mobile;
-        $routes = $this->channels->route($person->email, $mobile, config()->boolean('whatsapp.templates.worker_invite_v2'));
+        $routes = $person->email === null ? [] : ['mail' => $person->email];
+        // Without an address only WhatsApp can come back: whether the company's channel, its consent and the person's opt-outs
+        // let it write to this mobile, whatever order the company put its channels in.
+        $whatsApp = $this->channels->route(null, $this->roster->find($person->id)?->mobile, config()->boolean('whatsapp.templates.worker_invite_v2'));
 
-        if (isset($routes['whatsapp']) && ! $this->whatsApp->tryReserve(1)) {
-            $routes = $this->channels->route($person->email, $mobile, false);
+        if (isset($whatsApp['whatsapp']) && $this->whatsApp->tryReserve(1)) {
+            $routes['whatsapp'] = $whatsApp['whatsapp'];
         }
 
-        // The mail is essential: it goes even when no channel of the company reaches the person.
-        return $routes === [] && $person->email !== null ? ['mail' => $person->email] : $routes;
+        return $routes;
     }
 }

@@ -188,14 +188,16 @@ y sin WhatsApp) el enlace se muestra una vez en el flash `accessLink`; la bitác
 - `WorkerLinks`: `home()` y `to($route, $parameters)`, direcciones de la persona sin credencial.
 - `WorkerInvitations::send($employeeId, $issuedBy): InvitationOutcome`: RH emite el enlace (`sent`, `without_email` con
   el enlace para mostrarlo una vez, `unavailable`).
-  La invitación (`IssueAccessLink`) sale por los canales de la empresa (`ChannelPicker`): por WhatsApp (`worker_invite_v2`,
-  con un mensaje apartado del cupo) cuando la empresa lo pone primero y `WHATSAPP_WORKER_INVITE=true`; si no,
-  o sin cupo, por correo, que sale aunque ningún canal llegue a la persona. El token del enlace se deriva de su id y de
+  La invitación (`IssueAccessLink`) sale por correo y por WhatsApp a la vez, cada uno completo y por su lado (decisión de
+  Victor, 2026-12-11: si uno falla o no se ve, queda el otro): por correo siempre que la persona tenga dirección (sale aunque
+  ningún canal de la empresa llegue a ella), y además por WhatsApp (`worker_invite_v2`, con un mensaje apartado del cupo)
+  cuando `WHATSAPP_WORKER_INVITE=true` y el canal de la empresa alcanza su celular (`ChannelPicker::route` sin correo), sin
+  importar qué canal puso primero; sin cupo, solo correo. El correo sale primero, al momento. El token del enlace se deriva de su id y de
   `APP_KEY` (`WorkerAccessLink::tokenFor`), para que el job de WhatsApp lo reconstruya (`Support/WorkerInvitationLinks`); solo
   se guarda su hash; si `APP_KEY` rotó desde que salió, el token ya no coincide y no sale ni por WhatsApp ni por correo
-  (`worker_access.link_token_unrecoverable`): RH lo emite de nuevo. Si WhatsApp falla, `Listeners/FallBackToMail` manda
-  por correo el mismo enlace (sin rotarlo), salvo en la
-  demo, que ya lo mandó por correo. El botón abre `access/{token}` (`worker.link.short`, `ShortLinkController`): busca el enlace
+  (`worker_access.link_token_unrecoverable`): RH lo emite de nuevo. Si WhatsApp falla, `Listeners/FallBackToMail` no manda
+  nada más: quien tiene correo ya lo recibió por ahí y el enlace sigue abriendo; a quien no tiene, el enlace se le revoca para
+  que aparezca sin invitar. La demo queda igual. El botón abre `access/{token}` (`worker.link.short`, `ShortLinkController`): busca el enlace
   en cualquier empresa y redirige a `worker.link.show` sin gastarlo; uno que no abre da la pantalla de enlace que no sirve.
 - `PortalNotices::send(PortalNotice): void`: el WhatsApp de un aviso del portal (una respuesta, un recordatorio), aparte de su
   correo: el módulo manda **siempre** su correo a quien tiene dirección, antes de llamar aquí (decisión 1; un reintento por

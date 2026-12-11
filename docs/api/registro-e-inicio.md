@@ -95,8 +95,11 @@ enlace que Recursos Humanos entrega en mano; el WhatsApp no lo lleva (su plantil
 abre la app.
 
 - **El QR de la invitación (2026-12-09).** La app tiene «Escanear invitación» y lee lo mismo que se escribe: un enlace (toma su
-  token) o un código de 8 caracteres. Hay dos QR, ninguno por correo ni WhatsApp (un QR en el mismo teléfono no se puede
-  leer):
+  token) o un código de 8 caracteres. Hay tres QR; el WhatsApp no lleva ninguno (su plantilla está aprobada por Meta):
+  - **(2026-12-11, decisión del dueño)** En el correo de la invitación, junto al enlace y al código: el QR del **enlace**, como
+    imagen dentro del correo (PNG con su `cid:`; Gmail y otros esconden SVG e imágenes `data:`, y una imagen pedida a un
+    servidor llevaría el enlace a otro lado). Sirve a quien abre el correo en una computadora: lo lee con la app o con la
+    cámara del teléfono. La invitación sale por correo y por WhatsApp a la vez, cada uno completo; ninguno es respaldo del otro.
   - En el panel, en «Accesos», junto al enlace que Recursos Humanos entrega en mano (persona sin correo o acceso reemitido): el
     QR del **enlace**, una sola vez como el enlace. La persona lo lee ahí mismo con la app; sin la app, la cámara del
     teléfono abre el enlace.
