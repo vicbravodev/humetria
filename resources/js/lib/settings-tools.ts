@@ -42,12 +42,7 @@ export type SettingsLink = Pick<NavItem, 'title' | 'href' | 'also'> & {
 
 export type SettingsTool = {
     key: SettingsToolKey;
-    group:
-        | 'Personas'
-        | 'Tiempo'
-        | 'Pagos'
-        | 'Cumplimiento'
-        | 'Escucha';
+    group: 'Personas' | 'Tiempo' | 'Pagos' | 'Cumplimiento' | 'Escucha';
     name: string;
     /** The tool's own drawing (ToolIcon), or its menu entry's icon where it has none. */
     mark:

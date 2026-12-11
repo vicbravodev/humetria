@@ -1,4 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
+import { MapPin } from 'lucide-react';
 import AttentionList from '@/components/attendance/attention-list';
 import OverviewEmpty from '@/components/attendance/overview-empty';
 import OverviewPeriod from '@/components/attendance/overview-period';
@@ -31,7 +32,6 @@ export default function AttendanceIndex(props: AttendanceOverviewProps) {
             <Head title="Asistencia" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
-                    caption={center?.name ?? 'Todos tus centros'}
                     title="Asistencia"
                     status={
                         <Badge variant={week.over ? 'secondary' : 'default'}>
@@ -39,6 +39,13 @@ export default function AttendanceIndex(props: AttendanceOverviewProps) {
                         </Badge>
                     }
                     description={weekTitle(week.start, week.end)}
+                    // Which centers the week is of: a fact, so it stays when the header shows Asistencia's tabs.
+                    facts={[
+                        {
+                            icon: MapPin,
+                            text: center?.name ?? 'Todos tus centros',
+                        },
+                    ]}
                 >
                     <WeekSwitch
                         week={week}

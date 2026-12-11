@@ -1,12 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { Fragment } from 'react';
 import { AppBreadcrumbsMore } from '@/components/app-breadcrumbs-more';
-import { useNavTenant } from '@/hooks/use-nav-tenant';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useNavSections } from '@/hooks/use-nav-sections';
 import { navTrail } from '@/lib/app-navigation';
-import { navSections } from '@/lib/nav-sections';
-import { useConversationsUnread } from '@/hooks/use-conversations-unread';
+import { pageTabs } from '@/lib/page-tabs';
 import type { BreadcrumbItem } from '@/types';
 
 /**
@@ -20,23 +19,16 @@ const WHOLE = 3;
  * "NOM-035 › Oficinas Monterrey". A page that sets none gets its place in the sidebar.
  */
 export function AppBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
-    const { auth, tenant } = usePage().props;
-    const navTenant = useNavTenant();
-    const conversations = useConversationsUnread();
+    const sections = useNavSections();
     const { currentUrl } = useCurrentUrl();
+    const tabs = pageTabs(sections, currentUrl);
+    // On a page of a menu entry the tabs under its header name the page: the trail is the group and the entry.
     const trail =
-        items.length > 0
-            ? items
-            : navTrail(
-                  navSections({
-                      tenant: navTenant,
-                      isStaff: auth.isStaff,
-                      isSuperadmin: auth.isSuperadmin,
-                      home: tenant?.trade_name ?? 'Humetría',
-                      conversations,
-                  }),
-                  currentUrl,
-              );
+        tabs !== null
+            ? [{ title: tabs.group }, { title: tabs.entry.title }]
+            : items.length > 0
+              ? items
+              : navTrail(sections, currentUrl);
 
     if (trail.length === 0) {
         return null;

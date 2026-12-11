@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { NavGroup } from '@/components/nav-group';
-import { NavSubmenu } from '@/components/nav-submenu';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -32,66 +31,48 @@ export function NavMain({
 }) {
     const { currentUrl } = useCurrentUrl();
     const { state, isMobile } = useSidebar();
-    // Folded to its icons, the sidebar has no room for a submenu: its parent goes straight to its first page.
     const folded = state === 'collapsed' && !isMobile;
-    // A page below an item keeps it lit (NOM-035 on an evaluation), unless the item opens its siblings (Panel).
-    const isActive = (item: NavItem) => entryLit(item, items, currentUrl);
+    // A page below an item keeps it lit (NOM-035 on an evaluation), unless the item opens its siblings (Panel). The menu has
+    // two levels: an entry's own pages are tabs of the page (PageTabs), and the entry stays lit on each of them.
+    const isActive = (item: NavItem) =>
+        entryLit(item, items, currentUrl) ||
+        (item.children !== undefined &&
+            activeChild(item.children, currentUrl) !== undefined);
 
     const menu = (
         <SidebarMenu className="gap-0.5">
-            {items.map((item) => {
-                if (item.children !== undefined && !folded) {
-                    const lit = activeChild(item.children, currentUrl);
-
-                    return (
-                        // A new key when the page enters or leaves the entry, so it opens on arriving.
-                        <NavSubmenu
-                            key={`${item.title}-${lit !== undefined}`}
-                            item={item}
-                            pages={item.children}
-                            lit={lit}
-                        />
-                    );
-                }
-
-                return (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isActive(item)}
-                            tooltip={item.title}
-                        >
-                            {item.external === true ? (
-                                <a href={toUrl(item.href)}>
-                                    {item.icon && <item.icon />}
-                                    <span>{item.title}</span>
-                                </a>
-                            ) : (
-                                <Link href={item.href} prefetch>
-                                    {item.icon && <item.icon />}
-                                    <span>{item.title}</span>
-                                </Link>
-                            )}
-                        </SidebarMenuButton>
-                        {item.badge !== undefined && item.badge > 0 && (
-                            <SidebarMenuBadge className={countPill(item.badge)}>
-                                {item.badge}
-                            </SidebarMenuBadge>
+            {items.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                        asChild
+                        isActive={isActive(item)}
+                        tooltip={item.title}
+                    >
+                        {item.external === true ? (
+                            <a href={toUrl(item.href)}>
+                                {item.icon && <item.icon />}
+                                <span>{item.title}</span>
+                            </a>
+                        ) : (
+                            <Link href={item.href} prefetch>
+                                {item.icon && <item.icon />}
+                                <span>{item.title}</span>
+                            </Link>
                         )}
-                    </SidebarMenuItem>
-                );
-            })}
+                    </SidebarMenuButton>
+                    {item.badge !== undefined && item.badge > 0 && (
+                        <SidebarMenuBadge className={countPill(item.badge)}>
+                            {item.badge}
+                        </SidebarMenuBadge>
+                    )}
+                </SidebarMenuItem>
+            ))}
         </SidebarMenu>
     );
 
     // A family of tools folds; folded to its icons the sidebar has no labels, so every tool stays at hand.
     if (label !== undefined && !folded && !pinned) {
-        const holdsPage = items.some(
-            (item) =>
-                isActive(item) ||
-                (item.children !== undefined &&
-                    activeChild(item.children, currentUrl) !== undefined),
-        );
+        const holdsPage = items.some(isActive);
 
         return (
             // A new key when the page enters or leaves the family, so it opens on arriving.

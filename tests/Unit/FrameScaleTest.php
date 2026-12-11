@@ -114,6 +114,7 @@ const INWARD_FOCUS = [
     'components/expenses/portal-lines-field.tsx' => '«Agregar concepto», a row that fills the card of the lines of a request, which clips its corners.',
     'components/expenses/team-request-card.tsx' => 'A request of the team, a button that fills its card, which clips its corners.',
     'components/humetria/section-tabs.tsx' => 'A tab of the parts of a long report, inside the bar that scrolls sideways.',
+    'components/humetria/page-tabs.tsx' => 'A tab of the pages of a menu entry, inside the row that scrolls sideways on a phone.',
     'components/humetria/list-row.tsx' => 'A row of a GroupedList, which fills its card and clips its corners.',
     'components/mobile-tab-control.tsx' => 'A tab of the floating bar of the phone, which clips its pills.',
     'components/onboarding/document-viewer-photo.tsx' => 'The photo of a document, a button that fills the box where it scrolls once enlarged.',

@@ -125,7 +125,7 @@ describe('peopleNavItems', () => {
 
 describe('Reclutamiento under Personas', () => {
     it('lists the pages of Reclutamiento, Métricas after the offers, then its Ajustes', () => {
-        const pages = (tenant: ReturnType<typeof acme>) =>
+        const pages = (tenant: NavTenant) =>
             peopleNavItems(tenant).find(
                 (item) => item.title === 'Reclutamiento',
             )?.children ?? [];
@@ -178,11 +178,7 @@ describe('companyNavItems', () => {
 
 describe('the groups outside a company or without permission', () => {
     it('offer nothing to a role that cannot view them, nor outside a company', () => {
-        for (const items of [
-            listeningNavItems,
-            timeNavItems,
-            payNavItems,
-        ]) {
+        for (const items of [listeningNavItems, timeNavItems, payNavItems]) {
             expect(items(acme(false, 'viewer'))).toEqual([]);
             expect(items(null)).toEqual([]);
         }

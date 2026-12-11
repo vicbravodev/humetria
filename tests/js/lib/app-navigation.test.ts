@@ -68,7 +68,11 @@ describe('mainNavItems', () => {
 
 describe('Pendientes before its count arrives', () => {
     it('keeps its row for whoever has an inbox, without a count until it arrives, so the menu does not move', () => {
-        const pending = mainNavItems({ ...acme(), inbox: true }, false, null)[1];
+        const pending = mainNavItems(
+            { ...acme(), inbox: true },
+            false,
+            null,
+        )[1];
 
         expect(pending?.title).toBe('Pendientes');
         expect(pending?.badge).toBeUndefined();
@@ -222,7 +226,11 @@ describe('settingsEntryHref', () => {
 
 describe('navTrail', () => {
     const sections = [
-        { key: 'main' as const, label: 'Acme', items: mainNavItems(acme(), false, 2) },
+        {
+            key: 'main' as const,
+            label: 'Acme',
+            items: mainNavItems(acme(), false, 2),
+        },
         { label: 'Personas', items: peopleNavItems(acme()) },
         { label: 'Cumplimiento', items: complianceNavItems(acme()) },
     ];

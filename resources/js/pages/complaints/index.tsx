@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Scale } from 'lucide-react';
 import BeforeCard from '@/components/complaints/before-card';
 import CasesTabs from '@/components/complaints/cases-tabs';
 import CasesToolbar from '@/components/complaints/cases-toolbar';
@@ -50,9 +50,10 @@ export default function Cases(props: Props) {
                     queda registrado en la bitácora del caso.
                 </ConfidentialBanner>
                 <PageHeader
-                    caption="NOM-035 · numeral 8.1 b"
                     title="Quejas y denuncias"
                     description="Atiéndelas en orden: primero confirma que las recibiste, luego revisa y responde."
+                    // The norm behind the channel: a fact, so it stays when the header shows the tabs of Quejas.
+                    facts={[{ icon: Scale, text: 'NOM-035 · numeral 8.1 b' }]}
                 >
                     {manages && (
                         <Button variant="outline" asChild>

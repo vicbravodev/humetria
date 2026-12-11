@@ -13,7 +13,8 @@ let last: HeldOvertime | null = null;
  * extra» arrives after the page: meanwhile the last answer stays.
  */
 export function useNavTenant(): NavTenant | null {
-    const { auth, tenant, attendance_overtime, pending_inbox } = usePage().props;
+    const { auth, tenant, attendance_overtime, pending_inbox } =
+        usePage().props;
     const overtime = heldOvertime(
         attendance_overtime,
         tenant === null ? null : { user: auth.user.id, tenant: tenant.slug },

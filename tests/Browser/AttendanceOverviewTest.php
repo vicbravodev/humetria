@@ -275,12 +275,12 @@ it('takes RH from the sidebar to the overview and to the corrections', function 
 
     visit($url)
         ->click('[data-sidebar="sidebar"] >> text=Tiempo')
-        ->click('[data-sidebar="sidebar"] >> text=Asistencia')
         ->assertScript(settled(), true)
-        ->click('[data-sidebar="sidebar"] >> text=Resumen')
+        ->click('[data-sidebar="sidebar"] >> text=Asistencia')
         ->waitForText('Persona por persona')
         ->assertPathIs("{$url}/attendance")
-        ->click('[data-sidebar="sidebar"] >> text=Correcciones')
+        // Asistencia's pages are the tabs under its header.
+        ->click('[data-slot="page-tabs"] >> text=Correcciones')
         ->waitForText('No hay correcciones pendientes')
         ->assertPathIs("{$url}/attendance/corrections")
         ->assertNoJavaScriptErrors();
