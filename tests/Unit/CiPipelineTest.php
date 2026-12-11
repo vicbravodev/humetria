@@ -86,6 +86,14 @@ it('reads what a change brought without hiding a file that was moved', function 
         ->and($changes['outputs'] ?? null)->toBe(['code' => '${{ steps.changed.outputs.code }}', 'dependencies' => '${{ steps.changed.outputs.dependencies }}']);
 });
 
+it('rejects a pull request that adds the address of a server, even one of documentation alone', function (): void {
+    // In the job changes, the one that always runs: a change of docs/ alone skips the others.
+    $runs = jobRuns(workflowJobs('tests.yml')['changes'] ?? []);
+
+    expect($runs)->toContain('git diff --no-renames -U0 HEAD^1 HEAD')
+        ->toContain('php scripts/infra-details.php --diff');
+});
+
 it('runs every job of tests.yml only when the change needs the pipeline', function (): void {
     $jobs = workflowJobs('tests.yml');
     $gated = array_values(array_diff(array_keys($jobs), ['changes', 'ci']));

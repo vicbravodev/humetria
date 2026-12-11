@@ -176,6 +176,12 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 
 ## Seguridad
 
+- **Nada de infraestructura entra a Git**, sea el repo público o privado: ni IPs de servidores, ni endpoints de cuentas (R2,
+  S3), ni hosts internos de Dokploy, ni secretos, tokens o llaves. Los docs dicen dónde vive el valor (la IP que muestra
+  Dokploy, el endpoint en Cloudflare → R2, el *Environment* del servicio), nunca el valor. El repo es público a propósito
+  (`docs/testing.md`, El runner) y lo que entra queda en el historial. El job `changes` de `tests.yml` rechaza el PR que
+  agrega una IP pública o un endpoint de R2 (`scripts/infra-details.php`); un valor que no es servidor (una IP inventada de
+  un test) va a su lista con su motivo.
 - CSP con nonce (`App\Http\Middleware\SecurityHeaders`): todo `<script>`/`<style>` inline lleva `nonce="{{ Vite::cspNonce() }}"`
   y las librerías que inyectan estilos reciben `cspNonce` (`@/lib/csp-nonce`). Aflojar la CSP exige su motivo en el PR.
 - Una ruta nueva de la cuenta personal (perfil, contraseña, 2FA, passkeys) va en `ForbidWhileImpersonating::protectedRoutes()`.

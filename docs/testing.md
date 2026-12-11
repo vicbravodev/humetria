@@ -227,9 +227,11 @@ Pest avisa que el archivo está viejo.
 
 ## El runner
 
-- `ubuntu-latest` de GitHub: **4 vCPU y 16 GB en un repo público; 2 vCPU y 7 GB en uno privado.** Con `--parallel` Pest abre
-  un proceso por núcleo, así que pasar el repo a privado duplica el tiempo de cada shard (pasó el 26 nov 2026: de ~16 a
-  ~28 min). En privado, además, los minutos salen del crédito del plan.
+- El repo es **público a propósito**: `ubuntu-latest` de GitHub da 4 vCPU y 16 GB gratis en un repo público y 2 vCPU y 7 GB
+  en uno privado, y el pipeline es pesado. Con `--parallel` Pest abre un proceso por núcleo, así que pasarlo a privado
+  duplica el tiempo de cada shard (pasó el 26 nov 2026: de ~16 a ~28 min) y además cobra los minutos del plan. Por eso nada
+  de infraestructura entra a Git (`CLAUDE.md`, Seguridad): ni IPs de servidores, ni endpoints de cuentas, ni hosts
+  internos, ni secretos. El job `changes` lo revisa en cada PR (`scripts/infra-details.php`).
 - Las pruebas esperan a Postgres más que a la CPU (~40 % de uso en la historia de la demo): Postgres corre en el mismo runner.
 - `main` está protegido con un ruleset: solo entra por PR, con `ci` en verde y la rama al día con `main` (así `main` queda
   probado tal como entra); nadie empuja directo ni reescribe su historia. La cola de merge solo existe en repos de una
