@@ -66,6 +66,16 @@ jobs:
           echo "code=$(printf '%s\n' "$paths" | bash scripts/ci-code-changed.sh)" >> "$GITHUB_OUTPUT"
           echo "dependencies=$(printf '%s\n' "$paths" | bash scripts/ci-dependencies-changed.sh)" >> "$GITHUB_OUTPUT"
 
+      # Here and not in a later job: a change of docs/ alone skips the rest. git diff fetches the blobs it reads without
+      # credentials, which a public repository allows (a private one would make this step fail, not pass in silence).
+      - name: No address of a server or endpoint of an account in the change
+        if: github.event_name == 'pull_request'
+        # bash by name runs with pipefail: a diff that could not be read fails the step.
+        shell: bash
+        run: |
+          git diff --no-renames -U0 HEAD^1 HEAD -- . ':!composer.lock' ':!package-lock.json' \
+            | php scripts/infra-details.php --diff
+
   # The frontend, built once: the client (public/build), the SSR bundle (bootstrap/ssr) and Wayfinder's generated files.
   # Every job that serves pages downloads it instead of building again.
   build:
