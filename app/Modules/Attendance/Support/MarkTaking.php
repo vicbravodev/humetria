@@ -63,7 +63,7 @@ final readonly class MarkTaking
 
     /**
      * For the screen now and the panel later: a mark in a field center (the person is not told: it is their mode), a center with
-     * no zones, a mark taken with no position, or outside every zone; at another center or a visit, which.
+     * no zones, or outside every zone; at another center or a visit, which. A mark is never taken with no position (MarkPolicyCheck).
      */
     public static function flag(MarkContext $context, MarkScene $scene): ?string
     {
@@ -77,7 +77,6 @@ final readonly class MarkTaking
             in_array($context->method, [MarkMethod::Field, MarkMethod::FieldUnlocated], true) => 'field',
             ! $onsite => null,
             $scene->zones === [] => 'center_without_zones',
-            $context->latitude === null => 'no_location',
             $context->zoneId === null => 'outside_zone',
             default => null,
         };

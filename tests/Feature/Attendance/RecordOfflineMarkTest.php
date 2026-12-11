@@ -293,11 +293,12 @@ describe('what is accepted', function (): void {
             ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe([]);
     });
 
-    it('flags a mark with no position and keeps no zone for it', function (): void {
-        romDeliver(romMark(['position' => null]));
+    it('keeps a mark with no position as rejected, with its reason, and takes none (Victor, 2026-12-10)', function (): void {
+        $outcome = romDeliver(romMark(['position' => null]));
 
-        expect(AttendanceMark::query()->sole())->zone_id->toBeNull()->latitude->toBeNull()->accuracy_m->toBeNull()
-            ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['no_position']);
+        expect($outcome->toArray())->toBe(['seq' => 0, 'status' => 'rejected', 'reason' => 'no_position'])
+            ->and(AttendanceMark::query()->count())->toBe(0)
+            ->and(AttendanceOfflineMark::query()->sole())->outcome->toBe('rejected')->reason->toBe(OfflineRejection::NoPosition)->mark_id->toBeNull();
     });
 
     it('writes on the mark the columns of one made with a connection', function (): void {
@@ -387,12 +388,20 @@ describe('the position, by how the person marks (criterios 4.3 to 4.5)', functio
         'Monday at the center' => ['06:00:00', [null]],
     ]);
 
-    it('keeps no position nor flag of trusted staff with no QR where the policy lets them use the browser', function (): void {
+    it('keeps the position of trusted staff with no QR where the policy lets them use the browser, with no zone nor flag', function (): void {
         $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
 
         romDeliver(romMark(['position' => [1943360, -9913320, 10]]));
 
-        expect(romPlace())->toBe(['kept' => [null, null, null, null, null], 'flags' => []]);
+        expect(romPlace())->toBe(['kept' => ['19.433600', '-99.133200', 10.0, null, null], 'flags' => []]);
+    });
+
+    it('rejects a mark of trusted staff by the browser with no position (Victor, 2026-12-10)', function (): void {
+        $this->ana['employee']->update(['staff_group' => StaffGroup::Trusted]);
+
+        romDeliver(romMark(['position' => null]));
+
+        expect(AttendanceOfflineMark::query()->sole()->reason)->toBe(OfflineRejection::NoPosition);
     });
 
     it('reads the zone of trusted staff with a QR, or where the policy does not let them use the browser', function (bool $qr, bool $browser): void {
@@ -405,7 +414,7 @@ describe('the position, by how the person marks (criterios 4.3 to 4.5)', functio
             ->and(romPlace()['flags'])->toBe(['outside_zone']);
     })->with(['a QR' => [true, true], 'the browser not allowed' => [false, false]]);
 
-    it('keeps the position in a field center, with no zone, and flags only a missing one', function (bool $zones, ?array $position, array $kept, array $flags): void {
+    it('keeps the position in a field center, with no zone and no flag', function (bool $zones, ?array $position, array $kept, array $flags): void {
         $this->zone->delete();
         $zones && AttendanceZone::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'latitude' => 19.432712, 'longitude' => -99.133298, 'radius_m' => 50]);
         AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
@@ -417,8 +426,16 @@ describe('the position, by how the person marks (criterios 4.3 to 4.5)', functio
         'outside a zone of the center' => [true, [1943360, -9913320, 10], ['19.433600', '-99.133200', 10.0, null, null], []],
         'inside a zone of the center' => [true, [1943271, -9913320, 10], ['19.432710', '-99.133200', 10.0, null, null], []],
         'a center with no zones' => [false, [1943360, -9913320, 10], ['19.433600', '-99.133200', 10.0, null, null], []],
-        'no position' => [false, null, [null, null, null, null, null], ['no_position']],
     ]);
+
+    it('rejects a mark with no position in a field center: anywhere, but located', function (): void {
+        AttendanceCenterMode::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'mode' => CenterMode::Field]);
+
+        romDeliver(romMark(['position' => null]));
+
+        expect(AttendanceOfflineMark::query()->sole()->reason)->toBe(OfflineRejection::NoPosition)
+            ->and(AttendanceMark::query()->count())->toBe(0);
+    });
 });
 
 describe('the edges', function (): void {
@@ -457,14 +474,15 @@ describe('the edges', function (): void {
             ->and(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['zones_not_configured']);
     });
 
-    it('keeps no_position for a mark with no position, in a center with zones or without them', function (): void {
+    it('rejects a mark with no position in a center without zones too', function (): void {
         $other = WorkCenter::factory()->for($this->tenant)->create();
         $person = romPerson($this->tenant, $other);
         agreementAccepted($person['employee']->id);
 
         romDeliver(romMark(['who' => $person, 'center' => $other->id, 'position' => null]));
 
-        expect(AttendanceOfflineMark::query()->sole()->review_flags->map->value->all())->toBe(['no_position']);
+        expect(AttendanceOfflineMark::query()->sole()->reason)->toBe(OfflineRejection::NoPosition)
+            ->and(AttendanceMark::query()->count())->toBe(0);
     });
 
     it('serves a ticket of 35 days exactly and refuses one of 35 days and a second', function (): void {

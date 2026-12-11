@@ -21,6 +21,7 @@ const REASONS = [
     'sequence_conflict',
     'wrong_center',
     'pass_expired',
+    'no_position',
     'ticket_invalid',
     'signature_invalid',
     'ticket_reused',

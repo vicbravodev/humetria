@@ -173,7 +173,8 @@ huella o el rostro y firma `offline:` + los 32 bytes del SHA-256 de esa cadena. 
 
 200 `{ "results": [ { "seq": 0, "status": "received" } ], "tickets": [ … ], "context": { … } }`, una respuesta por marca
 como en el portal: `received`; `rejected` con `reason` (`ticket_invalid`, `signature_invalid`, `ticket_reused`,
-`already_recorded` o los de la revisión: `ticket_expired`, `agreement_not_accepted`, `sequence_conflict`, `wrong_center`…);
+`already_recorded` o los de la revisión: `ticket_expired`, `agreement_not_accepted`, `sequence_conflict`, `wrong_center`,
+`no_position` (llegó sin posición donde se pide: la app no guarda una marca sin ella)…);
 `duplicate` con `stored_status` para una entrega repetida; `conflict` para el mismo boleto con otra marca.
 Un teléfono quitado antes del boleto no firma; quitado después, sus marcas anteriores a la baja sí cuentan. Un error del
 sobre (forma, más de 20, dos personas): 422 `invalid_request`, y la app manda las marcas de una en una. La marca entra

@@ -26,6 +26,7 @@ const REJECTIONS: Record<string, string> = {
     sequence_conflict: 'La marca no cabía en el orden de su día',
     wrong_center: 'Marcó en un centro que no es el suyo',
     pass_expired: 'Su pase de la app había vencido',
+    no_position: 'Llegó sin su ubicación',
 };
 
 /** Why a delivery was not accepted, in words (only the reasons the server keeps). */

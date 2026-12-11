@@ -8,6 +8,7 @@ use App\Modules\Attendance\Actions\ConfirmWeek;
 use App\Modules\Attendance\Actions\DisputeWeek;
 use App\Modules\Attendance\Actions\RecordMark;
 use App\Modules\Attendance\Data\MarkContext;
+use App\Modules\Attendance\Data\Position;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Enums\OutOfZoneRule;
 use App\Modules\Attendance\Exceptions\InvalidMarkSequence;
@@ -77,7 +78,7 @@ final readonly class KioskBadgeController
                 throw new MarkRejected('agreement_not_accepted');
             }
 
-            $context = $this->context($kiosk, $person, $signed->badgeId);
+            $context = $this->context($kiosk, $person, $signed->badgeId, $request->position());
             $record->handle($person->id, $request->type(), $context);
         } catch (MarkRejected|InvalidMarkSequence $rejected) {
             Log::info('attendance.kiosk_mark_rejected', ['employee_id' => $person->id, 'badge_id' => $signed->badgeId, 'kiosk_id' => $kiosk->id, 'type' => $request->type()->value, 'reason' => $rejected->reason]);
@@ -194,13 +195,18 @@ final readonly class KioskBadgeController
     }
 
     /**
-     * The mark at this screen (criterio 4.2): at the person's own center, plain; at a center enabled for them, «De visita»; at
+     * The mark at this screen (criterio 4.2), with where the tablet read itself (criterio 3.4): at the person's own center, plain; at a center enabled for them, «De visita»; at
      * any other, «fuera de su centro» where the rules of their own center allow and flag it, refused where they block.
      *
      * @throws MarkRejected
      */
-    private function context(KioskDevice $kiosk, RosterEntry $person, string $badgeId): MarkContext
+    private function context(KioskDevice $kiosk, RosterEntry $person, string $badgeId, ?Position $position): MarkContext
     {
+        // The tablet's own position, never the person's: no mark is taken without coordinates (Victor, 2026-12-10).
+        if ($position === null) {
+            throw new MarkRejected('no_location');
+        }
+
         $center = $kiosk->work_center_id;
         $elsewhere = $center !== $person->workCenterId;
         $visit = $elsewhere && in_array($center, PersonCenters::of($person->id, $person->workCenterId), true);
@@ -210,7 +216,7 @@ final readonly class KioskBadgeController
         }
 
         return new MarkContext(
-            MarkMethod::KioskBadge, null, null, null, null, null, null,
+            MarkMethod::KioskBadge, null, $position->latitude, $position->longitude, $position->accuracyM, null, null,
             awayCenterId: $elsewhere && ! $visit ? $center : null,
             visitCenterId: $visit ? $center : null,
             badgeId: $badgeId,

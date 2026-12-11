@@ -188,7 +188,8 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - La app instalable de la persona (`docs/operations/pwa.md`): el service worker vive en `/me/{slug}/sw.js` con alcance
   `/me/{slug}`, guarda solo archivos del build y el cascarón, nunca HTML de Inertia ni datos de personas; `PWA_SW_KILL` lo apaga
   sin apagar la entrega. Todo `GET` bajo `/me/` permite cámara y ubicación a su propio origen (`SecurityHeaders`), y el de la
-  pantalla del QR de un centro (`/a/{slug}/kiosk`) solo la cámara, para leer el gafete; el resto de la app las cierra.
+  pantalla del QR de un centro (`/a/{slug}/kiosk`) también, para leer el gafete y ubicar la tableta en cada marca; el resto de la
+  app las cierra.
 - Toda respuesta lleva `X-Robots-Tag: noindex, nofollow`, salvo las rutas de `App\Http\IndexablePages` (con su test en
   `tests/Feature/IndexablePagesTest.php`) que responden 200 en producción; staging y local nunca se indexan.
 - Solo las páginas de `App\Http\SsrPages` pasan por Node, y solo sin sesión; una ruta nueva no activa SSR. Si Node falla

@@ -189,7 +189,7 @@ it('logs and audits no badge code, PIN, ticket nor screen secret along the table
     $sign('sign', ['ticket' => $opened->json('ticket'), 'badge' => $code, 'pin' => '482913', 'stroke' => PortalSigning::STROKE])->assertOk();
     $accepted = $tablet('identify', ['badge' => $code, 'pin' => '482913'])->assertOk();
     $refused = $tablet('mark', ['ticket' => $accepted->json('ticket'), 'type' => 'end'])->assertStatus(422);
-    $marked = $tablet('mark', ['ticket' => $refused->json('ticket'), 'type' => 'start'])->assertOk();
+    $marked = $tablet('mark', ['ticket' => $refused->json('ticket'), 'type' => 'start', 'lat' => 19.4327, 'lng' => -99.1332, 'accuracy' => 20])->assertOk();
     $week = $tablet('week', ['ticket' => $marked->json('ticket')])->assertOk();
     $tablet('week/dispute', ['ticket' => $week->json('ticket'), 'which' => 'previous', 'digest' => $week->json('digest'), 'reason' => 'No vine el lunes y dice que sí.'])->assertOk();
     foreach (range(1, 5) as $try) {
