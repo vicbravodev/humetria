@@ -104,19 +104,21 @@ it('opens the panel still with reduced motion', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('drops the side column below the content under 1240 px', function (): void {
+it('opens on the next step with the week beside it, the week below it under 1240 px, and the routes under both', function (): void {
     $page = visitPage('dashboard', panelCompany());
-    $side = <<<'JS'
+    $layout = <<<'JS'
         () => {
-            const routes = document.querySelector('[aria-labelledby="routes"]').getBoundingClientRect();
             const step = document.querySelector('[aria-labelledby="next-step"]').getBoundingClientRect();
+            const week = document.querySelector('[aria-labelledby="week"]').getBoundingClientRect();
+            const routes = document.querySelector('[aria-labelledby="routes"]').getBoundingClientRect();
+            const place = week.left >= step.right ? 'beside' : (week.top >= step.bottom ? 'below' : 'overlap');
 
-            return step.left >= routes.right ? 'beside' : (step.top >= routes.bottom ? 'below' : 'overlap');
+            return `${place} ${routes.top >= Math.max(step.bottom, week.bottom) ? 'routes under' : 'routes up'}`;
         }
         JS;
 
-    resizeTo($page, 1440)->assertScript($side, 'beside');
-    resizeTo($page, 1100)->assertScript($side, 'below');
+    resizeTo($page, 1440)->assertScript($layout, 'beside routes under');
+    resizeTo($page, 1100)->assertScript($layout, 'below routes under');
 });
 
 it('counts the evaluations in course in the sidebar and tells when the next one closes, until it folds', function (): void {
