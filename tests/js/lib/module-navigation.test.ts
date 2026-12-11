@@ -94,6 +94,7 @@ describe('the menu of a company with only some modules', () => {
         ).toEqual([
             'Empleados',
             'Organigrama',
+            'Reclutamiento',
             'Ingresos',
             'Accesos',
             'Asistencia',

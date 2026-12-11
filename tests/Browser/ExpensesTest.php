@@ -23,8 +23,8 @@ it('opens the Gastos panel on its empty state', function (bool $dark, bool $mobi
     $url = signInToPanel();
 
     visitPage('expenses/index', "{$url}/expenses", $dark, $mobile)
-        ->assertSee('Gastos')
-        ->assertPresent('h1:has-text("Resumen")')
+        ->assertPresent('h1:has-text("Gastos")')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Resumen')
         ->assertSee('Lo que se aprobó y se comprobó, por centro, área, persona, categoría y proyecto.')
         ->assertSee('Aún no hay solicitudes')
         ->assertNoJavaScriptErrors()
@@ -44,8 +44,9 @@ it('shows what was approved and proven in the month, where, and line by line', f
     ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'category_id' => $hotel->id, 'amount_cents' => 4_200_50, 'status' => LineStatus::Accepted]);
 
     visitPage('expenses/index', "{$url}/expenses", $dark, $mobile)
-        // As the lienzo: «Resumen» under the caption «Gastos», and the period in words.
-        ->assertPresent('h1:has-text("Resumen")')
+        // «Gastos» with its tabs, «Resumen» lit, and the period in words.
+        ->assertPresent('h1:has-text("Gastos")')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Resumen')
         ->assertSee('Lo que se aprobó y se comprobó en noviembre de 2026, por centro, área, persona, categoría y proyecto.')
         ->assertSee('Aprobado')
         ->assertSee('Comprobado')

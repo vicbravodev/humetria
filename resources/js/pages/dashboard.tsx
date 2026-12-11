@@ -29,8 +29,8 @@ type Props = {
 };
 
 /**
- * The company's panel (rediseño v2, board V2-Panel): what to attend first and where each route goes, with the next step
- * and the week at the side; the side drops below the content under 1240 px.
+ * The company's panel (rediseño v2, board V2-Panel): it opens on the next step, the one thing to do now, with the week
+ * beside it (under it below 1240 px); then what to attend first and where each route goes, at full width.
  */
 export default function Dashboard(props: Props) {
     const { auth, tenant } = usePage().props;
@@ -46,33 +46,33 @@ export default function Dashboard(props: Props) {
                     description={panelSummary(props.summary)}
                 />
                 {props.hasWorkCenters ? (
-                    <div className="grid items-start gap-8 wide:grid-cols-[minmax(0,1fr)_340px]">
-                        <div className="flex min-w-0 flex-col gap-8">
-                            <DashboardUrgencies
-                                items={props.urgencies}
-                                more={
-                                    pending === null || tenant === null
-                                        ? undefined
-                                        : pendingIndex(tenant.slug)
-                                }
-                            />
-                            <DashboardRoutes
-                                centers={props.centers}
-                                norms={props.norms}
-                            />
-                        </div>
-                        <aside className="flex flex-col gap-4">
-                            <DashboardNextStep
-                                centers={props.centers.data}
-                                norms={props.norms}
-                                setsUp={
-                                    tenant?.can.manage_telework === true &&
-                                    tenant.can.manage_seating
-                                }
-                            />
+                    <>
+                        <div className="grid items-start gap-4 wide:grid-cols-[minmax(0,1fr)_340px] wide:gap-8">
+                            <div className="min-w-0">
+                                <DashboardNextStep
+                                    centers={props.centers.data}
+                                    norms={props.norms}
+                                    setsUp={
+                                        tenant?.can.manage_telework === true &&
+                                        tenant.can.manage_seating
+                                    }
+                                />
+                            </div>
                             <DashboardWeek items={props.week} />
-                        </aside>
-                    </div>
+                        </div>
+                        <DashboardUrgencies
+                            items={props.urgencies}
+                            more={
+                                pending === null || tenant === null
+                                    ? undefined
+                                    : pendingIndex(tenant.slug)
+                            }
+                        />
+                        <DashboardRoutes
+                            centers={props.centers}
+                            norms={props.norms}
+                        />
+                    </>
                 ) : (
                     <DashboardNoCenters />
                 )}

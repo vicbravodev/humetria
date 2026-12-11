@@ -202,14 +202,14 @@ it('keeps the answer column and its actions inside the table with long notices a
         ->assertScript('() => [...document.querySelectorAll(\'tbody a[href*="/attendance/people/"]\')].every((name) => name.getBoundingClientRect().height <= Math.max(44, 2 * parseFloat(getComputedStyle(name).lineHeight)) + 1)', true);
 })->with([375, 1024, 1350, 2000]);
 
-it('names where each page of Asistencia sits as the rest of the panel does: Tiempo › Asistencia › the page', function (): void {
+it('names where each page of Asistencia sits as the rest of the panel does: Tiempo › Asistencia, with the page in its tab', function (): void {
     $url = overviewPanel();
     $crumbs = '() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')].map((crumb) => crumb.textContent.trim()).filter((text) => text !== "").join(" › ")';
     $carla = Employee::query()->where('name', 'Carla Ruiz')->sole();
 
-    visit("{$url}/attendance")->assertSee('Persona por persona')->assertScript($crumbs, 'Tiempo › Asistencia › Resumen');
-    visit("{$url}/attendance/corrections")->assertSee('Correcciones')->assertScript($crumbs, 'Tiempo › Asistencia › Correcciones');
-    visit("{$url}/attendance/schedules")->assertSee('Horarios')->assertScript($crumbs, 'Tiempo › Asistencia › Horarios');
+    visit("{$url}/attendance")->assertSee('Persona por persona')->assertScript($crumbs, 'Tiempo › Asistencia')->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Resumen');
+    visit("{$url}/attendance/corrections")->assertSee('Correcciones')->assertScript($crumbs, 'Tiempo › Asistencia')->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Correcciones');
+    visit("{$url}/attendance/schedules")->assertSee('Horarios')->assertScript($crumbs, 'Tiempo › Asistencia')->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Horarios');
     visit("{$url}/attendance/people/{$carla->id}")->assertSee('Carla Ruiz')->assertScript($crumbs, 'Resumen › Carla Ruiz');
 });
 
@@ -275,12 +275,12 @@ it('takes RH from the sidebar to the overview and to the corrections', function 
 
     visit($url)
         ->click('[data-sidebar="sidebar"] >> text=Tiempo')
-        ->click('[data-sidebar="sidebar"] >> text=Asistencia')
         ->assertScript(settled(), true)
-        ->click('[data-sidebar="sidebar"] >> text=Resumen')
+        ->click('[data-sidebar="sidebar"] >> text=Asistencia')
         ->waitForText('Persona por persona')
         ->assertPathIs("{$url}/attendance")
-        ->click('[data-sidebar="sidebar"] >> text=Correcciones')
+        // Asistencia's pages are the tabs under its header.
+        ->click('[data-slot="page-tabs"] >> text=Correcciones')
         ->waitForText('No hay correcciones pendientes')
         ->assertPathIs("{$url}/attendance/corrections")
         ->assertNoJavaScriptErrors();

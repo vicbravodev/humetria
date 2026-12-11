@@ -104,19 +104,21 @@ it('opens the panel still with reduced motion', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('drops the side column below the content under 1240 px', function (): void {
+it('opens on the next step with the week beside it, the week below it under 1240 px, and the routes under both', function (): void {
     $page = visitPage('dashboard', panelCompany());
-    $side = <<<'JS'
+    $layout = <<<'JS'
         () => {
-            const routes = document.querySelector('[aria-labelledby="routes"]').getBoundingClientRect();
             const step = document.querySelector('[aria-labelledby="next-step"]').getBoundingClientRect();
+            const week = document.querySelector('[aria-labelledby="week"]').getBoundingClientRect();
+            const routes = document.querySelector('[aria-labelledby="routes"]').getBoundingClientRect();
+            const place = week.left >= step.right ? 'beside' : (week.top >= step.bottom ? 'below' : 'overlap');
 
-            return step.left >= routes.right ? 'beside' : (step.top >= routes.bottom ? 'below' : 'overlap');
+            return `${place} ${routes.top >= Math.max(step.bottom, week.bottom) ? 'routes under' : 'routes up'}`;
         }
         JS;
 
-    resizeTo($page, 1440)->assertScript($side, 'beside');
-    resizeTo($page, 1100)->assertScript($side, 'below');
+    resizeTo($page, 1440)->assertScript($layout, 'beside routes under');
+    resizeTo($page, 1100)->assertScript($layout, 'below routes under');
 });
 
 it('counts the evaluations in course in the sidebar and tells when the next one closes, until it folds', function (): void {
@@ -189,15 +191,16 @@ it('starts an action from the ⌘K palette, grouped under its heading', function
         ->assertPathIs('/admin/acme/employees/import');
 });
 
-it('keeps the page name whole in the top bar at every width, shortening a long company name first', function (): void {
+it('keeps the page name whole in the top bar at every width, with no company name before it', function (): void {
     $url = panelCompany();
     Tenant::query()->where('slug', 'acme')->update(['trade_name' => 'Martínez, Aponte y Galarza e Hija']);
     $page = visitPage('dashboard', $url);
-    // The crumbs that do not fit whole: the page's own always does, a company's name gives way with an ellipsis.
+    // The daily pages head the menu without a group, so the panel's trail is the page alone: nothing to shorten.
     $cut = '() => Array.from(document.querySelectorAll(\'nav[aria-label="Ruta"] li\')).filter((crumb) => crumb.offsetWidth > 0 && crumb.scrollWidth > crumb.clientWidth).map((crumb) => crumb.textContent).join()';
+    $crumbs = '() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')].map((crumb) => crumb.textContent.trim()).filter((text) => text !== "").join(" › ")';
 
-    foreach ([375 => '', 768 => 'Martínez, Aponte y Galarza e Hija', 1024 => 'Martínez, Aponte y Galarza e Hija', 1280 => ''] as $width => $shortened) {
-        resizeTo($page, $width)->assertScript($cut, $shortened);
+    foreach ([375, 768, 1024, 1280] as $width) {
+        resizeTo($page, $width)->assertScript($cut, '')->assertScript($crumbs, 'Panel');
     }
 });
 
@@ -308,11 +311,11 @@ it('shows five centers in «Dónde vas» and sends the rest to the whole list wi
 
 it('groups the sidebar by area of HR', function (): void {
     visit(panelCompany())
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Personas · Talento · Tiempo · Pagos · Cumplimiento · Escucha · Empresa')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Personas · Tiempo · Pagos · Cumplimiento · Escucha · Empresa')
         // Every group's name reads whole, with its count beside it.
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"] span:first-of-type\')].every((name) => name.scrollWidth <= name.clientWidth)', true)
         // Each group carries its own icon (none repeats one of its entries'), then the chevron that folds it.
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '2 2 2 2 2 2 2')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '2 2 2 2 2 2')
         ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         ->assertSeeIn('[data-sidebar="sidebar"]', 'Ley Silla')
         ->assertNoJavaScriptErrors();
@@ -321,7 +324,7 @@ it('groups the sidebar by area of HR', function (): void {
 it('folds every group until it is opened, and opens on arriving the one of the page', function (): void {
     $sidebar = 'document.querySelector(\'[data-sidebar="sidebar"]\')';
     $page = visit(panelCompany())
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false false false false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false false false')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", false)
         ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         // It unfolds, it does not pop: its tools grow in with the design system's ease-out.
@@ -336,7 +339,7 @@ it('folds every group until it is opened, and opens on arriving the one of the p
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", false);
 
     openPath($page, '/admin/acme/seating')
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false true false false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false true false false')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", true)
         ->assertNoJavaScriptErrors();
 });

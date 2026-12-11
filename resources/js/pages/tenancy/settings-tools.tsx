@@ -13,7 +13,6 @@ import { plan } from '@/routes/tenant';
 /** The menu's groups that hold a tool with settings, in its order. */
 const GROUPS: SettingsTool['group'][] = [
     'Personas',
-    'Talento',
     'Tiempo',
     'Pagos',
     'Cumplimiento',

@@ -28,17 +28,15 @@ it('keeps no part the app does not use, with a ring focus or a linear ease', fun
     expect(sidebarSource('components/ui/sidebar.tsx'))->not->toContain("function {$part}(");
 })->with(['SidebarRail', 'SidebarGroupAction', 'SidebarMenuAction', 'SidebarInput', 'SidebarSeparator', 'SidebarGroupContent', 'SidebarMenuSkeleton']);
 
-it('counts the pending items of a submenu in primary on accent, as SidebarMenuBadge does', function (): void {
-    expect(sidebarSource('components/nav-submenu.tsx'))
-        ->not->toContain('bg-sidebar-accent')
-        ->toContain("counterClass('accent'");
+it('keeps the menu at two levels: an entry\'s own pages are tabs of the page, not a submenu', function (): void {
+    expect(file_exists(__DIR__.'/../../resources/js/components/nav-submenu.tsx'))->toBeFalse()
+        ->and(sidebarSource('components/nav-main.tsx'))->not->toContain('SidebarMenuSub');
 });
 
-// One counter for the sidebar and the tabs (design-system.md, «Tipografía»: a counter in caption): a row, the parent of a
-// submenu, a folded family and a tab of CountTabs draw it with lib/counter, not with a pill copied in each.
+// One counter for the sidebar and the tabs (design-system.md, «Tipografía»: a counter in caption): a row, a folded family and a tab of CountTabs draw it with lib/counter, not with a pill copied in each.
 it('draws every counter with the one of lib/counter', function (string $path): void {
     expect(sidebarSource($path))->toContain('counterClass(');
-})->with(['components/ui/sidebar.tsx', 'components/nav-submenu.tsx', 'components/nav-group.tsx', 'components/humetria/count-tabs.tsx']);
+})->with(['components/ui/sidebar.tsx', 'components/nav-group.tsx', 'components/humetria/count-tabs.tsx']);
 
 it('writes the look of a counter only in lib/counter', function (): void {
     $copies = [];

@@ -174,6 +174,12 @@ final class ResolveTenant
         // How many things wait for the person in Pendientes, for the menu; null when no source applies to them. Loaded after
         // the page (a deferred prop of its own group, answered by AnswerPendingCount), so no page pays for the sources it does not show.
         Inertia::share('pending', Inertia::defer(fn (): ?array => resolve(PendingInbox::class)->menuCount($user), self::PENDING));
+        // Whether some source applies to the person at all, with the page: the menu draws Pendientes right away and its count
+        // fills in later, so the menu doesn't shift. It asks only permissions and modules, never a source's rows. A blocked company
+        // shows no menu, so its page carries nothing of it.
+        if (! $status->blocksPanel()) {
+            Inertia::share('pending_inbox', fn (): bool => resolve(PendingInbox::class)->applies($user));
+        }
         // Whether the menu offers «Horas extra» (somebody asks to authorize overtime), in the same group: without Attendance or
         // the permission to view it, false without a query.
         Inertia::share(self::ATTENDANCE_OVERTIME, Inertia::defer(fn (): bool => $this->modules->enabled($tenant->id, 'attendance') && $user->can('view-attendance') && resolve(OvertimeAuthorization::class)->required(), self::PENDING));

@@ -342,25 +342,27 @@ it('reaches the org chart and its list from the sidebar', function (): void {
     visit('/admin/acme')
         ->click('[data-sidebar="sidebar"] >> text=Personas')
         ->click('[data-sidebar="sidebar"] >> text=Organigrama')
-        ->click('[data-sidebar="sidebar"] >> text=Lista')
+        ->assertScript(pathBecomes('/admin/acme/org-chart'), true)
+        // The chart and its list are the tabs under the header.
+        ->click('[data-slot="page-tabs"] >> text=Lista')
         ->assertScript(pathBecomes('/admin/acme/org-chart/quality'), true)
         ->assertPathIs('/admin/acme/org-chart/quality')
-        ->click('[data-sidebar="menu-sub"] >> text=Organigrama')
+        ->click('[data-slot="page-tabs"] >> text=Organigrama')
         ->assertScript(pathBecomes('/admin/acme/org-chart'), true)
         ->assertPathIs('/admin/acme/org-chart')
         ->assertNoJavaScriptErrors();
 });
 
-it('switches between the chart and the list with the segmented control', function (): void {
+it('switches between the chart and the list with the tabs under the header', function (): void {
     acmeOrgChart();
 
     visitPage('organization/org-chart', '/admin/acme/org-chart')
-        ->assertAttribute('nav[aria-label="Vista del organigrama"] a[aria-current="page"]', 'href', '/admin/acme/org-chart')
-        ->click('nav[aria-label="Vista del organigrama"] >> text=Lista')
+        ->assertAttribute('nav[aria-label="Páginas de Organigrama"] a[aria-current="page"]', 'href', '/admin/acme/org-chart')
+        ->click('nav[aria-label="Páginas de Organigrama"] >> text=Lista')
         ->assertScript(pathBecomes('/admin/acme/org-chart/quality'), true)
         ->assertPathIs('/admin/acme/org-chart/quality')
-        ->assertSeeIn('nav[aria-label="Vista del organigrama"] [aria-current="page"]', 'Lista')
-        ->click('nav[aria-label="Vista del organigrama"] >> text=Organigrama')
+        ->assertSeeIn('nav[aria-label="Páginas de Organigrama"] [aria-current="page"]', 'Lista')
+        ->click('nav[aria-label="Páginas de Organigrama"] >> text=Organigrama')
         ->assertScript(pathBecomes('/admin/acme/org-chart'), true)
         ->assertPathIs('/admin/acme/org-chart')
         ->assertNoJavaScriptErrors();

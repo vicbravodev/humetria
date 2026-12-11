@@ -13,7 +13,7 @@ const TONES: Record<CounterTone, string> = {
 
 /**
  * The counter beside a name (Sidebar.md, Tabs.md): a 20 px circle that grows with its figure, in caption with tabular
- * figures. Shared by SidebarMenuBadge, NavSubmenu, NavGroup and CountTabs, so none of them copies it (SidebarTest).
+ * figures. Shared by SidebarMenuBadge, NavGroup and CountTabs, so none of them copies it (SidebarTest).
  */
 export function counterClass(tone: CounterTone, className?: string): string {
     return cn(

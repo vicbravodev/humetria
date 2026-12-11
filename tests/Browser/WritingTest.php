@@ -223,7 +223,8 @@ it('goes from the list to write a document with questions, and back', function (
         ->click('Guardar y volver')
         ->assertSee('Además de la política, la norma pide estos 6.')
         ->click('Ya lo tengo · Regreso a la oficina')
-        ->assertSee('Documentos de NOM-037')
+        ->assertSee('La política y los demás documentos que pide la norma')
+        ->assertPathIs('/admin/acme/telework/documents')
         ->assertRadioSelected('kind', 'reversibility')
         ->assertNoJavaScriptErrors();
 });

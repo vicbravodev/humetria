@@ -66,6 +66,34 @@ describe('mainNavItems', () => {
     });
 });
 
+describe('Pendientes before its count arrives', () => {
+    it('keeps its row for whoever has an inbox, without a count until it arrives, so the menu does not move', () => {
+        const pending = mainNavItems(
+            { ...acme(), inbox: true },
+            false,
+            null,
+        )[1];
+
+        expect(pending?.title).toBe('Pendientes');
+        expect(pending?.badge).toBeUndefined();
+    });
+
+    it('leaves it out for whoever has no inbox, and for a union', () => {
+        expect(
+            mainNavItems({ ...acme(), inbox: false }, false, null).map(
+                (item) => item.title,
+            ),
+        ).toEqual(['Panel']);
+        expect(
+            mainNavItems(
+                { ...acme(), inbox: true, type: 'union' },
+                false,
+                null,
+            ).map((item) => item.title),
+        ).toEqual(['Panel']);
+    });
+});
+
 describe('mainNavItems for the committee', () => {
     it('shows nothing without pending work: its pages are its standards', () => {
         expect(titles(acme(false, false, 'committee'), null)).toEqual([]);
@@ -198,7 +226,11 @@ describe('settingsEntryHref', () => {
 
 describe('navTrail', () => {
     const sections = [
-        { label: 'Acme', items: mainNavItems(acme(), false) },
+        {
+            key: 'main' as const,
+            label: 'Acme',
+            items: mainNavItems(acme(), false, 2),
+        },
         { label: 'Personas', items: peopleNavItems(acme()) },
         { label: 'Cumplimiento', items: complianceNavItems(acme()) },
     ];
@@ -216,6 +248,13 @@ describe('navTrail', () => {
         expect(crumb?.title).toBe('NOM-035');
         expect(toUrl(crumb?.href ?? '')).toBe('/admin/acme/campaigns');
         expect(rest).toEqual([]);
+    });
+
+    it('names only the page on a daily page, which has no heading in the sidebar', () => {
+        expect(navTrail(sections, '/admin/acme')).toEqual([{ title: 'Panel' }]);
+        expect(navTrail(sections, '/admin/acme/pending')).toEqual([
+            { title: 'Pendientes' },
+        ]);
     });
 
     it('does not take the Panel for the parent of every company page', () => {

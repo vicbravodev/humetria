@@ -754,7 +754,8 @@ it('shows the NOM-037 documents with what each version covers and leaves out', f
     TeleworkDocument::factory()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'kind' => DocumentKind::Policy, 'version' => 2, 'covered_items' => ['a', 'b']]);
 
     visitPage('telework/documents', "{$url}/telework/documents", $dark, $mobile)
-        ->assertSee('Documentos de NOM-037')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Documentos')
+        ->assertScript("() => document.querySelector('h1')?.textContent", 'NOM-037')
         ->press('Subir documento')
         ->assertSee('Paso 1 · Tipo de documento')
         ->assertSee('Política de Teletrabajo · versión 2')
@@ -987,7 +988,8 @@ it('shows the trainings with who is due and the topics not covered', function (b
 
     // It opens on the trainings, what the page is named for; the roster is the other tab, never under the list.
     visitPage('telework/trainings', "{$url}/telework/trainings?center={$center->id}", $dark, $mobile)
-        ->assertSee('Capacitación de NOM-037')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Capacitación')
+        ->assertScript("() => document.querySelector('h1')?.textContent", 'NOM-037')
         ->assertSee('Temas del 8.1 sin cubrir')
         ->assertSee('Riesgo ergonómico por posturas forzosas')
         ->assertSee('Capacitaciones registradas')
@@ -1129,7 +1131,8 @@ it('shows the notices to review, the traumatic event with its way into Guía I',
     [$url] = noticesCenter();
 
     visitPage('telework/notices', "{$url}/telework/notices", $dark, $mobile)
-        ->assertSee('Avisos de teletrabajo')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Avisos')
+        ->assertScript("() => document.querySelector('h1')?.textContent", 'NOM-037')
         ->assertSee('Presencié un asalto camino a casa.')
         ->assertSee('Acontecimiento traumático severo')
         ->assertSee('Lanzar Guía I')
@@ -1172,7 +1175,8 @@ it('lists the centers with where each stands in its route on the NOM-037 page', 
 
     // Rediseño v2 (board V2-Centros-N037): what is done once for the company, and the route of each center.
     visitPage('telework/index', "{$url}/telework", $dark, $mobile)
-        ->assertSee('Teletrabajo en tus centros')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Centros')
+        ->assertScript("() => document.querySelector('h1')?.textContent", 'NOM-037')
         ->assertSee('Para toda la empresa')
         // With a single center, the company row speaks of that one center.
         ->assertSee('Se hace una vez y cubre a tu centro.')
@@ -1329,7 +1333,9 @@ it('draws no empty row of actions under the title for whoever only reads NOM-037
 
     // On a phone an empty block of actions takes a row of its own and leaves a gap under the title.
     visitPage('telework/index', '/admin/acme/telework', mobile: true)
-        ->assertSee('Teletrabajo en tus centros')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Centros')
+        ->assertScript("() => document.querySelector('h1')?.textContent", 'NOM-037')
         ->assertDontSee('Revisar otro centro')
-        ->assertScript('() => document.querySelector("h1").closest("header").children.length', 1);
+        // The title and the tabs of NOM-037's pages, and no empty block of actions between them.
+        ->assertScript('() => [...document.querySelector("h1").closest("header").children].map((child) => child.dataset.slot ?? "title").join(" ")', 'title page-tabs');
 });

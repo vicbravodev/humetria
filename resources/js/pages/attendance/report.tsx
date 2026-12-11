@@ -1,5 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { FileDown, Printer } from 'lucide-react';
+import { FileDown, MapPin, Printer } from 'lucide-react';
 import ReportBody from '@/components/attendance/report-body';
 import ReportFilters from '@/components/attendance/report-filters';
 import ReportLegend from '@/components/attendance/report-legend';
@@ -24,13 +24,17 @@ export default function AttendanceReport(props: AttendanceReportProps) {
             <Head title="Reporte para la autoridad · Asistencia" />
             <div className="attendance-report-print flex w-full flex-col gap-8 px-4 py-6 [page:attendance-report] md:px-10 md:py-8 print:max-w-none print:p-0">
                 <PageHeader
-                    caption={center?.name ?? 'Registro de jornada'}
+                    caption="Registro de jornada"
                     title="Reporte para la autoridad"
                     description={
                         center === null
                             ? 'Cada día de cada persona en un centro y un periodo, listo para entregar cuando la autoridad laboral lo pida.'
                             : weekTitle(period.from, period.to)
                     }
+                    // The center the report is of: a fact, so it stays when the header shows Asistencia's tabs.
+                    {...(center === null
+                        ? {}
+                        : { facts: [{ icon: MapPin, text: center.name }] })}
                 >
                     {/* The header's own row of actions wraps them on a phone: no row of ours that would not. */}
                     {exportUrl !== null && (

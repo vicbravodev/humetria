@@ -163,6 +163,7 @@ it('uses Motion where CSS cannot, each place with its reason', function (): void
         'components/humetria/glide-chips.tsx' => 'the chip that travels between two places (layoutId)',
         'components/humetria/count-tabs.tsx' => 'the chip that travels between two views (layoutId)',
         'components/humetria/section-tabs.tsx' => 'the underline that travels between two sections (layoutId)',
+        'components/humetria/page-tabs.tsx' => 'the underline that travels between two pages of an entry (layoutId)',
         'lib/motion-features.ts' => 'the features, imported only on demand',
         'lib/motion.ts' => 'the named springs',
         'components/humetria/phone-sheet.tsx' => 'the sheet the thumb drags down (drag) and that glides back',
@@ -238,7 +239,7 @@ it('glides the indicator of every kind of tab on the same spring', function (str
     expect((string) file_get_contents(__DIR__."/../../resources/js/components/{$tabs}"))
         ->toContain('layoutId=')
         ->toContain('transition={GLIDE}');
-})->with(['humetria/count-tabs.tsx', 'humetria/section-tabs.tsx', 'humetria/glide-chips.tsx']);
+})->with(['humetria/count-tabs.tsx', 'humetria/section-tabs.tsx', 'humetria/page-tabs.tsx', 'humetria/glide-chips.tsx']);
 
 it('gives a press back its scale with reduced motion, wherever it shrinks', function (): void {
     // Shrinking under the finger is motion: with reduced motion the press is the color alone.
@@ -260,6 +261,7 @@ it('answers the press on everything that is pressed', function (string $file, st
 })->with([
     'the views of a list' => ['humetria/count-tabs.tsx', 'active:scale-[0.97]'],
     'the parts of a report' => ['humetria/section-tabs.tsx', 'active:scale-[0.97]'],
+    'the pages of an entry' => ['humetria/page-tabs.tsx', 'active:scale-[0.97]'],
     'a choice of pills' => ['humetria/pill-choice.tsx', 'active:scale-[0.97]'],
     'a choice of rows' => ['humetria/option-rows.tsx', 'active:scale-[0.99]'],
     'a card that opens a review' => ['telework/review-row.tsx', 'active:scale-[0.99]'],

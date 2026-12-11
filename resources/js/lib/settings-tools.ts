@@ -42,13 +42,7 @@ export type SettingsLink = Pick<NavItem, 'title' | 'href' | 'also'> & {
 
 export type SettingsTool = {
     key: SettingsToolKey;
-    group:
-        | 'Personas'
-        | 'Talento'
-        | 'Tiempo'
-        | 'Pagos'
-        | 'Cumplimiento'
-        | 'Escucha';
+    group: 'Personas' | 'Tiempo' | 'Pagos' | 'Cumplimiento' | 'Escucha';
     name: string;
     /** The tool's own drawing (ToolIcon), or its menu entry's icon where it has none. */
     mark:
@@ -63,25 +57,11 @@ export type SettingsTool = {
     links: SettingsLink[];
 };
 
-/** Personas and Talento: Ingresos and Reclutamiento. */
+/** Personas: Reclutamiento and Ingresos, in the order the sidebar lists them. */
 const peopleTools = ({ can, slug }: NavTenant): SettingsTool[] => [
     {
-        key: 'onboarding',
-        group: 'Personas',
-        name: 'Ingresos',
-        mark: UserPlus,
-        about: 'Los documentos que pide el expediente de cada persona nueva.',
-        links: [
-            {
-                title: 'Ajustes de ingreso',
-                href: onboardingSettings(slug),
-                may: can.view_onboarding,
-            },
-        ],
-    },
-    {
         key: 'recruitment',
-        group: 'Talento',
+        group: 'Personas',
         name: 'Reclutamiento',
         mark: BriefcaseBusiness,
         about: 'Cómo se publican y se evalúan las vacantes, y la privacidad de los candidatos.',
@@ -95,6 +75,20 @@ const peopleTools = ({ can, slug }: NavTenant): SettingsTool[] => [
                 title: 'Privacidad de candidatos',
                 href: candidatePrivacy(slug),
                 may: can.manage_candidate_privacy,
+            },
+        ],
+    },
+    {
+        key: 'onboarding',
+        group: 'Personas',
+        name: 'Ingresos',
+        mark: UserPlus,
+        about: 'Los documentos que pide el expediente de cada persona nueva.',
+        links: [
+            {
+                title: 'Ajustes de ingreso',
+                href: onboardingSettings(slug),
+                may: can.view_onboarding,
             },
         ],
     },

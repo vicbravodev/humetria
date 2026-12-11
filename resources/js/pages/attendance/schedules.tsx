@@ -1,4 +1,5 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
+import { MapPin } from 'lucide-react';
 import SchedulePeople from '@/components/attendance/schedule-people';
 import PageHeader from '@/components/humetria/page-header';
 import ReadOnlyNotice from '@/components/humetria/read-only-notice';
@@ -20,9 +21,14 @@ export default function AttendanceSchedules(props: AttendanceSchedulesProps) {
             <Head title="Horarios · Asistencia" />
             <div className="flex w-full flex-col gap-8 px-4 py-6 md:px-10 md:py-8">
                 <PageHeader
-                    caption={props.center?.name ?? 'Todos tus centros'}
                     title="Horarios"
                     description={`El horario que cada persona acordó: lo que trabaje de más cuenta como tiempo extra. Cada día se cuenta con el horario vigente ese día. En ${props.weeklyMaximum.year} la jornada ordinaria es de hasta ${duration(props.weeklyMaximum.minutes)} a la semana.`}
+                    facts={[
+                        {
+                            icon: MapPin,
+                            text: props.center?.name ?? 'Todos tus centros',
+                        },
+                    ]}
                 />
                 {!props.canManage && <ReadOnlyNotice />}
                 <SchedulePeople {...props} />

@@ -34,8 +34,13 @@ describe('the menu of each template', () => {
     it('stays what it was for the templates, by area of HR', () => {
         const company = {
             main: ['Panel'],
-            people: ['Empleados', 'Organigrama', 'Ingresos', 'Accesos'],
-            talent: ['Reclutamiento'],
+            people: [
+                'Empleados',
+                'Organigrama',
+                'Reclutamiento',
+                'Ingresos',
+                'Accesos',
+            ],
             time: ['Asistencia', 'Vacaciones'],
             pay: ['Compensación', 'Gastos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla'],
@@ -54,8 +59,7 @@ describe('the menu of each template', () => {
         });
         expect(menu(acme('viewer', 'viewer'))).toEqual({
             main: ['Panel'],
-            people: ['Organigrama', 'Ingresos', 'Accesos'],
-            talent: ['Reclutamiento'],
+            people: ['Organigrama', 'Reclutamiento', 'Ingresos', 'Accesos'],
             time: ['Asistencia', 'Vacaciones'],
             pay: ['Gastos'],
             compliance: ['NOM-035', 'NOM-037', 'Ley Silla'],
@@ -80,8 +84,7 @@ describe('the menu of each template', () => {
             tabs: ['Más'],
         });
         expect(menu(acme('recruiter', 'recruiter'))).toEqual({
-            people: ['Ingresos'],
-            talent: ['Reclutamiento'],
+            people: ['Reclutamiento', 'Ingresos'],
             tabs: ['Más'],
         });
     });

@@ -73,11 +73,11 @@ it('gives every tab of the phone\'s menu, «Más» included, a 44 px touch targe
         ->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Menú principal"] :is(a, button)\')].every((tab) => { const box = tab.getBoundingClientRect(); return box.width >= 44 && box.height >= 44; })');
 })->with(['light' => false, 'dark' => true]);
 
-// On a phone only the page's own name shows: the arrows go with the places before it.
+// On a phone only the page's own name shows: the arrows go with the places before it (Empresa › Centros de trabajo).
 it('leaves no stray arrows in the breadcrumbs on a phone', function (bool $mobile): void {
     $panel = signInToPanel();
 
-    visitPage('dashboard', $panel, mobile: $mobile)
+    visitPage('tenancy/work-centers', "{$panel}/work-centers", mobile: $mobile)
         ->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] svg\')].some((arrow) => arrow.getClientRects().length > 0)', ! $mobile);
 })->with(['desktop' => false, 'phone' => true]);
 
@@ -113,53 +113,43 @@ it('frames the app as Sidebar.md and PanelRH ask, not as the starter kit', funct
         ->assertScript('() => getComputedStyle(document.querySelector("main h1")).fontSize', '30px');
 })->with(['light' => false, 'dark' => true]);
 
-// An entry with pages of its own opens into a submenu (sidebar con submenú, NOM-037), and every future one looks the
-// same: the open parent has no fill, its icon in primary, 600 and a chevron; the children are 40 px pills at 14/20 on a
-// 1 px guide, their text in line with the parent's; only the page's child is filled, at 600, with a 2 px mark.
-const SUBMENU = <<<'JS'
+// The menu has two levels (group › entry): an entry with pages of its own (NOM-037) is one row of the sidebar, lit on each of
+// its pages, and its pages are the tabs under the page's header: 44 px at 14 px, the page's own underlined in primary at 500.
+const PAGE_TABS = <<<'JS'
     () => {
-        const parent = document.querySelector('[data-sidebar="menu-button"][aria-expanded="true"]');
-        const look = getComputedStyle(parent);
-        const label = parent.querySelector('span').getBoundingClientRect().left;
-        const rail = getComputedStyle(document.querySelector('[data-sidebar="menu-sub"]'));
-        const subs = [...document.querySelectorAll('[data-sidebar="menu-sub-button"]')];
-        const active = subs.filter((sub) => sub.getAttribute('aria-current') === 'page');
-        const textAt = (sub) => sub.getBoundingClientRect().left + parseFloat(getComputedStyle(sub).paddingLeft);
+        const entry = document.querySelector('[data-sidebar="menu-button"][data-active="true"]');
+        const tabs = [...document.querySelectorAll('[data-slot="page-tabs"] a')];
+        const active = tabs.filter((tab) => tab.getAttribute('aria-current') === 'page');
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--primary)';
+        document.body.append(probe);
+        const primary = getComputedStyle(probe).backgroundColor;
+        probe.remove();
 
-        return parent.textContent.includes('NOM-037')
-            && look.backgroundColor === 'rgba(0, 0, 0, 0)' && look.fontWeight === '600'
-            && parent.querySelectorAll('svg').length === 2
-            && rail.borderLeftWidth === '1px'
-            && subs.length === 5 && active.length === 1 && active[0].textContent === 'Centros'
-            && subs.every((sub) => sub.getBoundingClientRect().height === 40
-                && getComputedStyle(sub).fontSize === '14px' && getComputedStyle(sub).lineHeight === '20px'
-                && Math.abs(textAt(sub) - label) <= 1)
-            && getComputedStyle(active[0]).fontWeight === '600'
-            && getComputedStyle(active[0], '::before').width === '2px'
-            && subs.filter((sub) => sub !== active[0]).every((sub) => getComputedStyle(sub).backgroundColor === 'rgba(0, 0, 0, 0)'
-                && getComputedStyle(sub).fontWeight === '400');
+        return entry.textContent.includes('NOM-037')
+            && document.querySelector('[data-sidebar="menu-sub"]') === null
+            && document.querySelector('main h1').textContent === 'NOM-037'
+            && tabs.length === 5 && active.length === 1 && active[0].textContent === 'Centros'
+            && tabs.every((tab) => tab.getBoundingClientRect().height >= 44 && getComputedStyle(tab).fontSize === '14px')
+            && getComputedStyle(active[0]).fontWeight === '500'
+            && getComputedStyle(active[0].querySelector('[data-chip="page-tab"]')).backgroundColor === primary
+            && tabs.filter((tab) => tab !== active[0]).every((tab) => tab.querySelector('[data-chip]') === null);
     }
     JS;
 
-it('opens an entry into its submenu as the sidebar design draws it', function (bool $dark, bool $mobile): void {
+it('keeps the menu at two levels and draws an entry\'s pages as the tabs of its header', function (bool $dark): void {
     signInToPanel();
 
-    visitPage('telework/index', '/admin/acme/telework', $dark, $mobile, reach: function (AwaitableWebpage $page) use ($mobile): void {
-        if ($mobile) {
-            $page->click('nav[aria-label="Menú principal"] button:has-text("Más")')->assertScript(SETTLED);
-        }
-    })->assertScript(SUBMENU);
-})->with($looks);
+    visitPage('telework/index', '/admin/acme/telework', $dark)->assertScript(PAGE_TABS);
+})->with(['light' => false, 'dark' => true]);
 
-it('folds a submenu away from its parent and lights the closest child on a deeper page', function (): void {
+it('lights the entry and its tab on another of its pages, and names the group and the entry in the trail', function (): void {
     signInToPanel();
 
-    $page = visit('/admin/acme/telework')
-        ->click('[data-sidebar="menu-button"][aria-expanded="true"]')
-        // NOM-035 is a submenu too, folded: the one that just folded is NOM-037, and no submenu is open.
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="menu-button"][aria-expanded="false"]\')].some((button) => button.textContent.includes("NOM-037")) && document.querySelector(\'[data-sidebar="menu-sub"]\') === null');
-    openPath($page, '/admin/acme/telework/documents')
-        ->assertScript('() => document.querySelector(\'[data-sidebar="menu-sub-button"][aria-current="page"]\')?.textContent', 'Documentos');
+    visitPage('telework/documents', '/admin/acme/telework/documents')
+        ->assertScript('() => document.querySelector(\'[data-slot="page-tabs"] a[aria-current="page"]\')?.textContent', 'Documentos')
+        ->assertScript('() => document.querySelector(\'[data-sidebar="menu-button"][data-active="true"]\')?.textContent.includes("NOM-037")', true)
+        ->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')].map((crumb) => crumb.textContent).join(" › ")', 'Cumplimiento › NOM-037');
 });
 
 it('folds the sidebar to its icons and remembers it', function (bool $dark): void {

@@ -234,7 +234,6 @@ it('draws the hand-made pills with text with the pill utility', function (string
     'blog pages, 44 px' => ['components/blog/blog-pagination.tsx', 'pill-11 pill-pad-5', 'min-h-11 items-center rounded-full border px-5'],
     'count of a tab, 20 px' => ['components/humetria/count-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
     'count of a sidebar item, 20 px' => ['components/nav-main.tsx', 'countPill(', 'rounded-full px-[7px]'],
-    'count of a sidebar subitem, 20 px' => ['components/nav-submenu.tsx', 'countPill(', 'rounded-full bg-sidebar-accent px-[7px]'],
     'count of a sidebar family, 20 px' => ['components/nav-group.tsx', 'countPill(', 'rounded-full bg-sidebar-accent px-[7px]'],
     'count of a company tab, 20 px' => ['components/tenancy/company-tabs.tsx', 'countPill(', 'rounded-full px-[7px]'],
     // The record of a person's leave switches its parts with CountTabs, whose count is countPill's (row above).

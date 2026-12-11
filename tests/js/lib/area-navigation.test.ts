@@ -6,7 +6,6 @@ import {
     listeningNavItems,
     payNavItems,
     peopleNavItems,
-    talentNavItems,
     timeNavItems,
 } from '@/lib/area-navigation';
 import { toUrl } from '@/lib/utils';
@@ -69,10 +68,11 @@ describe('listeningNavItems', () => {
 });
 
 describe('peopleNavItems', () => {
-    it('offers Empleados, the org chart, Ingresos and Accesos, in that order', () => {
+    it('offers Empleados, the org chart, Reclutamiento, Ingresos and Accesos, in that order', () => {
         expect(links(peopleNavItems(acme()))).toEqual([
             ['Empleados', '/admin/acme/employees'],
             ['Organigrama', '/admin/acme/org-chart'],
+            ['Reclutamiento', '/admin/acme/recruitment/vacancies'],
             ['Ingresos', '/admin/acme/onboarding'],
             ['Accesos', '/admin/acme/access'],
         ]);
@@ -123,10 +123,10 @@ describe('peopleNavItems', () => {
     });
 });
 
-describe('talentNavItems', () => {
-    it('lists the pages of Reclutamiento under it, Métricas after the offers, then its Ajustes', () => {
-        const pages = (tenant: ReturnType<typeof acme>) =>
-            talentNavItems(tenant).find(
+describe('Reclutamiento under Personas', () => {
+    it('lists the pages of Reclutamiento, Métricas after the offers, then its Ajustes', () => {
+        const pages = (tenant: NavTenant) =>
+            peopleNavItems(tenant).find(
                 (item) => item.title === 'Reclutamiento',
             )?.children ?? [];
 
@@ -137,7 +137,7 @@ describe('talentNavItems', () => {
             ['Métricas', '/admin/acme/recruitment/metrics'],
             ['Ajustes', '/admin/acme/settings/tools/recruitment'],
         ]);
-        expect(talentNavItems(union)).toEqual([]);
+        expect(pages(union)).toEqual([]);
     });
 });
 
@@ -178,12 +178,7 @@ describe('companyNavItems', () => {
 
 describe('the groups outside a company or without permission', () => {
     it('offer nothing to a role that cannot view them, nor outside a company', () => {
-        for (const items of [
-            listeningNavItems,
-            talentNavItems,
-            timeNavItems,
-            payNavItems,
-        ]) {
+        for (const items of [listeningNavItems, timeNavItems, payNavItems]) {
             expect(items(acme(false, 'viewer'))).toEqual([]);
             expect(items(null)).toEqual([]);
         }

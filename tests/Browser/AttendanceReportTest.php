@@ -233,15 +233,14 @@ it('takes RH from the sidebar to the report, a center and its days, with the CSV
 
     visit($url)
         ->click('[data-sidebar="sidebar"] >> text=Tiempo')
-        // Each fold unfolds with a 200 ms animation, the family's tools and then Asistencia's pages: the next click waits for it.
+        // The family unfolds with a 200 ms animation: the next click waits for it.
         ->assertScript(settled(), true)
         ->click('[data-sidebar="sidebar"] >> text=Asistencia')
-        ->assertScript(eventually('() => document.querySelector(\'[data-sidebar="sidebar"] a[href$="/attendance/report"]\')?.checkVisibility() === true'), true)
-        ->assertScript(settled(), true)
-        ->click('[data-sidebar="sidebar"] >> text=Reporte para la autoridad')
+        // Asistencia's pages are the tabs under its header.
+        ->click('[data-slot="page-tabs"] >> text=Reporte para la autoridad')
         ->waitForText('Elige un centro de trabajo')
         ->assertPathIs("{$url}/attendance/report")
-        ->assertAttribute('[data-sidebar="sidebar"] a[href$="/attendance/report"]', 'data-active', 'true')
+        ->assertAttribute('[data-slot="page-tabs"] a[href$="/attendance/report"]', 'aria-current', 'page')
         ->click('#report-center')
         ->type('[role="combobox"][aria-controls="report-center-options"]', 'norte')
         ->click('[role="option"]:has-text("Planta Norte")')
