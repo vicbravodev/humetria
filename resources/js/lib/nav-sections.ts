@@ -9,7 +9,6 @@ import {
     listeningNavItems,
     payNavItems,
     peopleNavItems,
-    talentNavItems,
     timeNavItems,
 } from '@/lib/area-navigation';
 import { type AreaKey, NAV_GROUP_ICONS, NAV_GROUPS } from '@/lib/nav-groups';
@@ -43,7 +42,6 @@ const areas = (
     inCourse: number,
 ): [AreaKey, NavItem[]][] => [
     ['people', peopleNavItems(tenant)],
-    ['talent', talentNavItems(tenant)],
     ['time', timeNavItems(tenant)],
     ['pay', payNavItems(tenant)],
     ['compliance', complianceNavItems(tenant, inCourse)],
@@ -53,7 +51,7 @@ const areas = (
 
 /**
  * The panel's pages in the groups the sidebar shows, the trail names and the ⌘K palette lists: the company's daily pages
- * (Panel and Pendientes, without a heading), then the groups by area of HR (Personas, Talento, Tiempo, Pagos,
+ * (Panel and Pendientes, without a heading), then the groups by area of HR (Personas, Tiempo, Pagos,
  * Cumplimiento, Escucha, Empresa) and, for Humetría staff, the console, Ventas and Plataforma. A group the role has
  * nothing to open in is left out.
  */

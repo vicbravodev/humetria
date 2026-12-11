@@ -7,7 +7,6 @@ import {
     HandCoins,
     Scale,
     ServerCog,
-    Sparkles,
     Wallet,
 } from 'lucide-react';
 import { describe, expect, it } from 'vite-plus/test';
@@ -123,7 +122,6 @@ describe('the icons of the groups', () => {
         ).toEqual([
             ['main', undefined],
             ['people', Contact],
-            ['talent', Sparkles],
             ['time', Hourglass],
             ['pay', Wallet],
             ['compliance', Scale],

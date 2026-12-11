@@ -35,8 +35,10 @@ const shape = (sections: ReturnType<typeof navSections>) =>
 // The whole panel of an owner: Panel and Pendientes, then the pages by area of HR, the company's own last.
 const OWNER_PANEL = [
     ['Acme', ['Panel', 'Pendientes']],
-    ['Personas', ['Empleados', 'Organigrama', 'Ingresos', 'Accesos']],
-    ['Talento', ['Reclutamiento']],
+    [
+        'Personas',
+        ['Empleados', 'Organigrama', 'Reclutamiento', 'Ingresos', 'Accesos'],
+    ],
     ['Tiempo', ['Asistencia', 'Vacaciones']],
     ['Pagos', ['Compensación', 'Gastos']],
     ['Cumplimiento', ['NOM-035', 'NOM-037', 'Ley Silla']],
@@ -66,7 +68,6 @@ describe('navSections', () => {
         ).toEqual([
             'main',
             'people',
-            'talent',
             'time',
             'pay',
             'compliance',

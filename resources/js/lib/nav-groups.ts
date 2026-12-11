@@ -5,14 +5,12 @@ import {
     Hourglass,
     type LucideIcon,
     Scale,
-    Sparkles,
     Wallet,
 } from 'lucide-react';
 
 /** The panel's groups by area of HR, in the sidebar's order. */
 export type AreaKey =
     | 'people'
-    | 'talent'
     | 'time'
     | 'pay'
     | 'compliance'
@@ -21,11 +19,11 @@ export type AreaKey =
 
 /**
  * What each group of the panel is called, as the sidebar heads it and the trails name it («Tiempo › Vacaciones»). The
- * company's own daily pages (Panel, Pendientes) go without a heading.
+ * company's own daily pages (Panel, Pendientes) go without a heading. Reclutamiento lives under Personas: a group of one
+ * tool was a fold to open for a single link.
  */
 export const NAV_GROUPS: Record<AreaKey, string> = {
     people: 'Personas',
-    talent: 'Talento',
     time: 'Tiempo',
     pay: 'Pagos',
     compliance: 'Cumplimiento',
@@ -39,7 +37,6 @@ export const NAV_GROUPS: Record<AreaKey, string> = {
  */
 export const NAV_GROUP_ICONS: Record<AreaKey, LucideIcon> = {
     people: Contact,
-    talent: Sparkles,
     time: Hourglass,
     pay: Wallet,
     compliance: Scale,

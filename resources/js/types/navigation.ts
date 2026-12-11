@@ -7,6 +7,8 @@ export type NavTenant = Pick<CurrentTenant, 'slug' | 'role' | 'can'> &
     Partial<Pick<CurrentTenant, 'type' | 'modules'>> & {
         /** Whether somebody asks to authorize overtime, so Asistencia offers «Horas extra» (useNavTenant). */
         overtime?: boolean;
+        /** Whether some source of Pendientes applies to the person, known with the page, so the menu draws it before its count (useNavTenant). */
+        inbox?: boolean;
     };
 
 /** One step of the top bar's trail; without href it is a label (a section, or the page itself). */

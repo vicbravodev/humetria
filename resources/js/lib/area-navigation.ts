@@ -81,8 +81,8 @@ const compensationItem = (tenant: NavTenant): NavItem => ({
 });
 
 /**
- * «Personas»: the people (a union's are its members), the org chart, the new people's files and the people's keys and
- * invitations, which every company has whatever its tools.
+ * «Personas»: the people (a union's are its members), the org chart, Reclutamiento, the new people's files and the people's
+ * keys and invitations, which every company has whatever its tools.
  */
 export const peopleNavItems = (tenant: NavTenant | null): NavItem[] =>
     available(tenant, (tenant) => [
@@ -100,6 +100,7 @@ export const peopleNavItems = (tenant: NavTenant | null): NavItem[] =>
             tenant.can.view_org_chart && inCompany(tenant),
             () => [orgChartItem(tenant)],
         ],
+        ['recruitment', inCompany(tenant), () => recruitmentNavItems(tenant)],
         ['onboarding', inCompany(tenant), () => onboardingNavItems(tenant)],
         [
             null,
@@ -110,12 +111,6 @@ export const peopleNavItems = (tenant: NavTenant | null): NavItem[] =>
                 icon: KeyRound,
             }),
         ],
-    ]);
-
-/** «Talento»: Reclutamiento. */
-export const talentNavItems = (tenant: NavTenant | null): NavItem[] =>
-    available(tenant, (tenant) => [
-        ['recruitment', inCompany(tenant), () => recruitmentNavItems(tenant)],
     ]);
 
 /** «Tiempo»: the registro de jornada and the vacations. */

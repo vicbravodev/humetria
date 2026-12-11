@@ -39,11 +39,6 @@ describe('settingsTools', () => {
         expect(shape(acme())).toEqual([
             [
                 'Personas',
-                'Ingresos',
-                [['Ajustes de ingreso', '/admin/acme/onboarding/settings']],
-            ],
-            [
-                'Talento',
                 'Reclutamiento',
                 [
                     [
@@ -55,6 +50,11 @@ describe('settingsTools', () => {
                         '/admin/acme/recruitment/privacy',
                     ],
                 ],
+            ],
+            [
+                'Personas',
+                'Ingresos',
+                [['Ajustes de ingreso', '/admin/acme/onboarding/settings']],
             ],
             [
                 'Tiempo',

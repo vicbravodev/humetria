@@ -214,6 +214,25 @@ it('loads the count of what waits after every page of the panel, so the page its
     reloadOf($url, 'tenancy/work-centers', 'pending')->assertOk()->assertJsonPath('props.pending', ['count' => 3]);
 });
 
+it('tells with the page whether Pendientes applies, so the menu draws it before its count arrives', function (): void {
+    $vacations = pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')]);
+    tagPendingWork($vacations);
+
+    $this->actingAs($this->person)
+        ->get(route('tenant.work-centers.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('pending_inbox', true)->missing('pending')->etc());
+
+    expect($vacations->counted)->toBe(0);
+});
+
+it('tells with the page that Pendientes does not apply to whoever no source applies to', function (): void {
+    tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')], applies: false));
+
+    $this->actingAs($this->person)
+        ->get(route('tenant.work-centers.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('pending_inbox', false)->etc());
+});
+
 it('loads no count for whoever no source applies to', function (): void {
     tagPendingWork(pendingWorkSource('vacations', [pendingRow('vacations', '2026-11-28')], applies: false));
 
@@ -274,7 +293,7 @@ it('shares nothing of Pendientes outside a company', function (): void {
 
     $this->actingAs($this->person)
         ->get(route('profile.edit'))
-        ->assertInertia(fn (Assert $page) => $page->missing('pending')->etc());
+        ->assertInertia(fn (Assert $page) => $page->missing('pending')->missing('pending_inbox')->etc());
 });
 
 it('sends the page only what each row says, never an answer or anything else of a person', function (): void {

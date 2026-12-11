@@ -68,13 +68,13 @@ it('sends the handler of complaints to the cases, from /admin and from the panel
     $this->actingAs($handler)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.complaints.index', $tenant));
 });
 
-// The recruiter sees Ingresos and Reclutamiento: Ingresos is under Personas, which the menu shows before Talento.
-it('sends whoever recruits to the new people\'s files, first of their pages in the menu, from /admin and from the panel', function (): void {
+// The recruiter sees Reclutamiento and Ingresos, both under Personas: Reclutamiento comes first in the menu.
+it('sends whoever recruits to the vacancies, first of their pages in the menu, from /admin and from the panel', function (): void {
     $tenant = Tenant::factory()->create();
     $recruiter = memberOf($tenant, TenantRole::Recruiter);
 
-    $this->actingAs($recruiter)->get(route('dashboard'))->assertRedirect(route('tenant.onboarding.index', $tenant));
-    $this->actingAs($recruiter)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.onboarding.index', $tenant));
+    $this->actingAs($recruiter)->get(route('dashboard'))->assertRedirect(route('tenant.recruitment.vacancies.index', $tenant));
+    $this->actingAs($recruiter)->get(route('tenant.dashboard', $tenant))->assertRedirect(route('tenant.recruitment.vacancies.index', $tenant));
 });
 
 it('sends Contabilidad, which has no panel, to Gastos, from /admin and from the panel', function (): void {

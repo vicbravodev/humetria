@@ -308,11 +308,11 @@ it('shows five centers in «Dónde vas» and sends the rest to the whole list wi
 
 it('groups the sidebar by area of HR', function (): void {
     visit(panelCompany())
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Personas · Talento · Tiempo · Pagos · Cumplimiento · Escucha · Empresa')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelector("span").textContent).join(" · ")', 'Personas · Tiempo · Pagos · Cumplimiento · Escucha · Empresa')
         // Every group's name reads whole, with its count beside it.
         ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"] span:first-of-type\')].every((name) => name.scrollWidth <= name.clientWidth)', true)
         // Each group carries its own icon (none repeats one of its entries'), then the chevron that folds it.
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '2 2 2 2 2 2 2')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.querySelectorAll("svg").length).join(" ")', '2 2 2 2 2 2')
         ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         ->assertSeeIn('[data-sidebar="sidebar"]', 'Ley Silla')
         ->assertNoJavaScriptErrors();

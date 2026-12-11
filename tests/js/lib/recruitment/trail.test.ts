@@ -4,9 +4,9 @@ import { onboardingTrail } from '@/lib/hiring/onboarding-trail';
 import { recruitmentTrail } from '@/lib/recruitment/trail';
 
 describe('the trails of hiring', () => {
-    it('puts Reclutamiento under Talento', () => {
+    it('puts Reclutamiento under Personas', () => {
         expect(recruitmentTrail('Ajustes')).toEqual([
-            { title: 'Talento' },
+            { title: 'Personas' },
             { title: 'Reclutamiento' },
             { title: 'Ajustes' },
         ]);

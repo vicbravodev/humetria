@@ -19,7 +19,7 @@ export { complianceNavItems } from '@/lib/compliance-navigation';
 
 /**
  * The company's daily pages, without a heading: the panel and, for whoever some source of pending work applies to
- * (`pending` is null otherwise), Pendientes with its count. The panel is drawn from the work centers: without them it is
+ * (`tenant.inbox`, known with the page; `pending` arrives later and is null until then), Pendientes with its count. The panel is drawn from the work centers: without them it is
  * not where anyone starts (StartRoute::PANEL_ALSO_NEEDS). A union has no inbox (its tools are a company's).
  */
 const dailyItems = (tenant: NavTenant, pending: number | null): NavItem[] => [
@@ -34,17 +34,21 @@ const dailyItems = (tenant: NavTenant, pending: number | null): NavItem[] => [
               },
           ]
         : []),
-    ...(pending !== null && tenant.type !== 'union'
-        ? [
-              {
-                  title: 'Pendientes',
-                  href: pendingIndex(tenant.slug),
-                  icon: Inbox,
-                  badge: pending,
-              },
-          ]
+    ...((pending !== null || tenant.inbox === true) && tenant.type !== 'union'
+        ? [pendingItem(tenant, pending)]
         : []),
 ];
+
+/** Pendientes, with its count once it has arrived: the entry is drawn before the count, so the menu doesn't shift. */
+const pendingItem = (tenant: NavTenant, pending: number | null): NavItem => {
+    const item: NavItem = {
+        title: 'Pendientes',
+        href: pendingIndex(tenant.slug),
+        icon: Inbox,
+    };
+
+    return pending === null ? item : { ...item, badge: pending };
+};
 
 /**
  * The panel's first pages, as the sidebar and the ⌘K palette list them: Panel is the current company's, or /admin without
@@ -136,8 +140,8 @@ export const navTrail = (
     sections: NavSection[],
     path: string,
 ): BreadcrumbItem[] => {
-    const all = sections.flatMap(({ label, items }) =>
-        items.map((item) => ({ label, item, url: toPath(item.href) })),
+    const all = sections.flatMap(({ key, label, items }) =>
+        items.map((item) => ({ key, label, item, url: toPath(item.href) })),
     );
     // A page of an entry with sections reads as the entry and the section: «Configuración › Canales de comunicación».
     for (const { item } of all) {
@@ -157,7 +161,10 @@ export const navTrail = (
     const exact = all.find(({ url }) => url === path);
 
     if (exact !== undefined) {
-        return [{ title: exact.label }, { title: exact.item.title }];
+        // The daily pages head the menu without a group: their trail is the page alone, not «Acme › Panel».
+        return exact.key === 'main'
+            ? [{ title: exact.item.title }]
+            : [{ title: exact.label }, { title: exact.item.title }];
     }
 
     const parent = all.find(
