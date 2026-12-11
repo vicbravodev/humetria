@@ -1,4 +1,4 @@
-# API de la persona trabajadora — rebanada 3: Mi semana, correcciones, vacaciones, marcas sin conexión e ingreso
+# API de la persona trabajadora — rebanada 3: Mi semana, correcciones, vacaciones, marcas sin conexión, ingreso y próximos días
 
 Sigue las reglas comunes de `registro-e-inicio.md` §1 (base, versión, errores, firmas, privacidad) y las de `marcar.md`. Reusa la
 lógica del portal web (Mi semana, `WeekController`; correcciones, `CorrectionRequestController`; Mis vacaciones,
@@ -236,10 +236,39 @@ la web):
 
 Un documento que no se le pide a la persona, de otro tipo o ajeno: 404.
 
-## 6. Límites
+## 6. Próximos días (recordatorios de marcaje)
+
+`GET /companies/{slug}/schedule` (con sesión) → 200, sin parámetros. Hoy y los seis días que siguen de la persona de la
+sesión, a la hora de su centro, para que la app programe en el teléfono los recordatorios de marcar (entrada, regreso de
+comida, salida). Solo se lee; no cambia nada, y `/home` (`registro-e-inicio.md` §4) sigue igual.
+
+```json
+{
+  "timezone": "America/Mexico_City",
+  "days": [
+    { "date": "2026-12-09", "off": null, "schedule": { "start": "09:00", "minutes": 480, "lunchMinutes": 60,
+      "lunchCountedMinutes": 30, "lunchRule": "continuous", "startsAt": "2026-12-09T15:00:00Z", "endsAt": "2026-12-09T23:30:00Z" } },
+    { "date": "2026-12-10", "off": "holiday", "schedule": null }
+  ]
+}
+```
+
+- `days`: siempre siete, el primero es hoy en la zona del centro (`timezone`), en orden.
+- `schedule`: lo pactado ese día con el horario vigente ese día, con los mismos campos que `day.schedule` de `/home`, más
+  `startsAt` y `endsAt`: los instantes (UTC) en que empieza y termina la jornada. `endsAt` = inicio + `minutes` + la parte de la
+  comida que no se trabaja (`lunchMinutes` − `lunchCountedMinutes`). Sin hora de entrada (`start: null`), ambos son `null`.
+  `null` en un día de descanso, sin horario, antes de la fecha de ingreso o con `off`.
+- `off`: por qué no se trabaja ese día, o `null`. `holiday` (los de la ley y los de la empresa, solo con Vacaciones y permisos,
+  como en Mi semana), `vacation` o `leave` (vacaciones o permiso aprobados; nunca el tipo del permiso). Un festivo gana.
+- Sin sesión: 401. Empresa sin registro de jornada, ajena o persona que ya no está: 404. `Cache-Control: no-store, private`.
+
+La app lo lee al abrir y cada vez que cambia el día; si falla o responde 404 (por ejemplo, antes de que esta ruta llegue a
+producción), recuerda solo el día de hoy con lo que trae `/home`.
+
+## 7. Límites
 
 | Rutas | Por dirección | Además |
 |---|---|---|
-| semana, correcciones y boletos | 600/min | 30/min por sesión (los de `marcar.md`) |
+| semana, próximos días, correcciones y boletos | 600/min | 30/min por sesión (los de `marcar.md`) |
 | entrega sin conexión | 600/min (las del portal) | |
 | vacaciones, ingreso y firmas | los de la sesión de la app (`worker-api-session`, `registro-e-inicio.md`) | |

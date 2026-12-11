@@ -6,6 +6,7 @@ use App\Modules\Attendance\Enums\LunchRule;
 use App\Modules\Attendance\Enums\MarkMethod;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Attendance\Support\AgreedDay;
 use App\Modules\Attendance\Support\PunchWorkerDay;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
@@ -18,7 +19,7 @@ use Database\Factories\Attendance\AttendanceZoneFactory;
 use Database\Factories\Organization\EmployeeFactory;
 use Database\Factories\WorkerAccess\WorkerCredentialFactory;
 
-mutates(PunchWorkerDay::class);
+mutates(PunchWorkerDay::class, AgreedDay::class);
 
 /* The day of a person says the clock of their center and what was agreed for today in it (contract §4). */
 beforeEach(function (): void {
