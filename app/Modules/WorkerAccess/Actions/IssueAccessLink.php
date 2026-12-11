@@ -30,7 +30,7 @@ use Throwable;
  * exists in clear only in the address: never in the log, the audit trail or the queue.
  *
  * The person gets it by mail and by WhatsApp at once, each complete and on its own, so if one fails or goes unseen the other is
- * there (Victor, 2026-12-11): the mail with the link and its short code whenever they have an address; the WhatsApp
+ * there (Victor, 2026-12-11): the mail with the link, its short code and its QR whenever they have an address; the WhatsApp
  * (`worker_invite_v2`, once Meta approved it) whenever the company's channel reaches their mobile, with one message held from
  * the quota. Neither stands in for the other: a used-up quota or a failed WhatsApp leaves the mail alone.
  */

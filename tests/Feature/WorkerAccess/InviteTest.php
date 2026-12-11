@@ -68,6 +68,32 @@ it('writes in the mail the short code of the same invitation, for whoever opens 
     });
 });
 
+it('puts in the mail the QR of its link, as a picture inside the mail, for the app or the camera of a phone', function (): void {
+    $url = 'https://humetria.test/me/acme/link/abc';
+    $mail = (new WorkerInvitation($url, 'Ana', resolve(App\Modules\Tenancy\Contracts\Companies::class)->current(), null, 'K7Q4-MP2X'))->toMail(Notification::route('mail', 'ana@acme.mx'));
+    $email = new Symfony\Component\Mime\Email;
+
+    foreach ($mail->callbacks as $callback) {
+        $callback($email);
+    }
+
+    // Inside the mail and named by its content id: Gmail and others hide data: images and SVG, and a picture fetched from a
+    // server would carry the link to it.
+    $parts = $email->getAttachments();
+    expect((string) $mail->render())->toContain('src="cid:'.WorkerInvitation::QR_CONTENT_ID.'"')->toContain('escanear este QR')
+        ->and($parts)->toHaveCount(1)
+        ->and($parts[0]->getDisposition())->toBe('inline')
+        ->and($parts[0]->getContentId())->toBe(WorkerInvitation::QR_CONTENT_ID)
+        ->and($parts[0]->getContentType())->toBe('image/png')
+        ->and($parts[0]->getBody())->toStartWith("\x89PNG\r\n\x1a\n")->toBe(App\Modules\WorkerAccess\Support\AccessQr::png($url));
+});
+
+it('writes the short code of the mail as text, not between asterisks', function (): void {
+    $mail = (new WorkerInvitation('https://humetria.test/me/acme/link/abc', 'Ana', resolve(App\Modules\Tenancy\Contracts\Companies::class)->current(), null, 'K7Q4-MP2X'))->toMail(Notification::route('mail', 'ana@acme.mx'));
+
+    expect((string) $mail->render())->toContain('K7Q4-MP2X')->not->toContain('**K7Q4-MP2X**');
+});
+
 it('gives RH the short code of the link of a person without email, as it gives the link', function (): void {
     $beto = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'email' => null]);
 
