@@ -223,7 +223,8 @@ it('goes from the list to write a document with questions, and back', function (
         ->click('Guardar y volver')
         ->assertSee('Además de la política, la norma pide estos 6.')
         ->click('Ya lo tengo · Regreso a la oficina')
-        ->assertSee('Documentos de NOM-037')
+        ->assertSeeIn('h1', 'NOM-037')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Documentos')
         ->assertRadioSelected('kind', 'reversibility')
         ->assertNoJavaScriptErrors();
 });

@@ -16,6 +16,7 @@ export default function PageHeader({
     description,
     facts,
     mono = false,
+    standalone = false,
     children,
 }: {
     caption?: string;
@@ -25,9 +26,12 @@ export default function PageHeader({
     facts?: PageFact[];
     /** A reference (a case, a folio) reads in the monospaced font, as the person wrote it down. */
     mono?: boolean;
+    /** A page of its own at the address of an entry's page (the Comisión's queue, at NOM-037's Centros): its title, no tabs. */
+    standalone?: boolean;
     children?: ReactNode;
 }) {
-    const tabs = usePageTabs();
+    const entryTabs = usePageTabs();
+    const tabs = standalone ? null : entryTabs;
     const heading = tabs === null ? title : tabs.entry.title;
 
     return (

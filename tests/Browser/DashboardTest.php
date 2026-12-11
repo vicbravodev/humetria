@@ -191,15 +191,16 @@ it('starts an action from the ⌘K palette, grouped under its heading', function
         ->assertPathIs('/admin/acme/employees/import');
 });
 
-it('keeps the page name whole in the top bar at every width, shortening a long company name first', function (): void {
+it('keeps the page name whole in the top bar at every width, with no company name before it', function (): void {
     $url = panelCompany();
     Tenant::query()->where('slug', 'acme')->update(['trade_name' => 'Martínez, Aponte y Galarza e Hija']);
     $page = visitPage('dashboard', $url);
-    // The crumbs that do not fit whole: the page's own always does, a company's name gives way with an ellipsis.
+    // The daily pages head the menu without a group, so the panel's trail is the page alone: nothing to shorten.
     $cut = '() => Array.from(document.querySelectorAll(\'nav[aria-label="Ruta"] li\')).filter((crumb) => crumb.offsetWidth > 0 && crumb.scrollWidth > crumb.clientWidth).map((crumb) => crumb.textContent).join()';
+    $crumbs = '() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] li\')].map((crumb) => crumb.textContent.trim()).filter((text) => text !== "").join(" › ")';
 
-    foreach ([375 => '', 768 => 'Martínez, Aponte y Galarza e Hija', 1024 => 'Martínez, Aponte y Galarza e Hija', 1280 => ''] as $width => $shortened) {
-        resizeTo($page, $width)->assertScript($cut, $shortened);
+    foreach ([375, 768, 1024, 1280] as $width) {
+        resizeTo($page, $width)->assertScript($cut, '')->assertScript($crumbs, 'Panel');
     }
 });
 
@@ -323,7 +324,7 @@ it('groups the sidebar by area of HR', function (): void {
 it('folds every group until it is opened, and opens on arriving the one of the page', function (): void {
     $sidebar = 'document.querySelector(\'[data-sidebar="sidebar"]\')';
     $page = visit(panelCompany())
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false false false false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false false false')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", false)
         ->click('[data-sidebar="group-label"] >> text=Cumplimiento')
         // It unfolds, it does not pop: its tools grow in with the design system's ease-out.

@@ -73,11 +73,11 @@ it('gives every tab of the phone\'s menu, «Más» included, a 44 px touch targe
         ->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Menú principal"] :is(a, button)\')].every((tab) => { const box = tab.getBoundingClientRect(); return box.width >= 44 && box.height >= 44; })');
 })->with(['light' => false, 'dark' => true]);
 
-// On a phone only the page's own name shows: the arrows go with the places before it.
+// On a phone only the page's own name shows: the arrows go with the places before it (Empresa › Centros de trabajo).
 it('leaves no stray arrows in the breadcrumbs on a phone', function (bool $mobile): void {
     $panel = signInToPanel();
 
-    visitPage('dashboard', $panel, mobile: $mobile)
+    visitPage('tenancy/work-centers', "{$panel}/work-centers", mobile: $mobile)
         ->assertScript('() => [...document.querySelectorAll(\'nav[aria-label="Ruta"] svg\')].some((arrow) => arrow.getClientRects().length > 0)', ! $mobile);
 })->with(['desktop' => false, 'phone' => true]);
 

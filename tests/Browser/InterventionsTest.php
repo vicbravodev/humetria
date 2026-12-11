@@ -185,7 +185,8 @@ it('lists the Programas of the company, by state', function (bool $dark, bool $m
     programWithActions($campaign);
 
     visitPage('interventions/index', "{$url}/programs", $dark, $mobile)
-        ->assertSee('Programas de intervención')
+        ->assertSeeIn('h1', 'NOM-035')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Programas')
         ->assertSee('Con acciones vencidas')
         ->assertSee('Evaluaciones cerradas');
 })->with($looks);

@@ -27,6 +27,7 @@ export default function TeleworkQueue({
             <div className="grid w-full gap-8 px-4 py-6 md:px-10 md:py-8 wide:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex min-w-0 flex-col gap-6">
                     <PageHeader
+                        standalone
                         title={greeting(name)}
                         description={pendingLine(tasks)}
                     />

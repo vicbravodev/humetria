@@ -42,7 +42,8 @@ it('shows each metric with how it is calculated', function (bool $dark, bool $mo
     hiredForMetricsInBrowser();
 
     visitPage('recruitment/metrics', '/admin/acme/recruitment/metrics', $dark, $mobile)
-        ->assertSee('Métricas de reclutamiento')
+        ->assertSeeIn('h1', 'Reclutamiento')
+        ->assertSeeIn('[data-slot="page-tabs"] [aria-current="page"]', 'Métricas')
         ->assertSee('1 plaza cubierta en los últimos 12 meses')
         ->assertSee('30 días')
         ->assertSee('20 días')
