@@ -339,7 +339,7 @@ it('folds every group until it is opened, and opens on arriving the one of the p
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", false);
 
     openPath($page, '/admin/acme/seating')
-        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false false true false false')
+        ->assertScript('() => [...document.querySelectorAll(\'[data-sidebar="group-label"]\')].map((label) => label.getAttribute("aria-expanded")).join(" ")', 'false false false true false false')
         ->assertScript("() => {$sidebar}.innerText.includes('Ley Silla')", true)
         ->assertNoJavaScriptErrors();
 });
