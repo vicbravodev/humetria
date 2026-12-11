@@ -15,6 +15,7 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\MessageConverter;
+use Symfony\Component\Mime\Part\DataPart;
 
 /**
  * Sends by the HTTP API of Resend (no package). Over SMTP Resend replaces the Message-ID and drops our headers, so nothing of
@@ -84,10 +85,7 @@ final class ResendApiTransport extends AbstractTransport
             'html' => $email->getHtmlBody(),
             'text' => $email->getTextBody(),
             'headers' => $headers,
-            'attachments' => array_map(fn ($part): array => [
-                'filename' => $part->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename'),
-                'content' => base64_encode($part->getBody()),
-            ], $email->getAttachments()),
+            'attachments' => array_map($this->attachment(...), $email->getAttachments()),
         ], fn (mixed $value): bool => $value !== [] && $value !== null);
 
         $deliveryId = $email->getHeaders()->get(StampMailDelivery::HEADER)?->getBodyAsString();
@@ -97,6 +95,27 @@ final class ResendApiTransport extends AbstractTransport
         }
 
         return $payload;
+    }
+
+    /**
+     * A file of the mail; an inline one (an image its HTML shows by `cid:`) keeps its content id and type, which is how Resend
+     * places it in the body instead of attaching it.
+     *
+     * @return array<string, string|null>
+     */
+    private function attachment(DataPart $part): array
+    {
+        $attachment = [
+            'filename' => $part->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename'),
+            'content' => base64_encode($part->getBody()),
+        ];
+
+        if ($part->getDisposition() === 'inline') {
+            $attachment['content_type'] = $part->getContentType();
+            $attachment['content_id'] = $part->getContentId();
+        }
+
+        return $attachment;
     }
 
     /**

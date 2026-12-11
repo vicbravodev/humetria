@@ -28,9 +28,10 @@ use Illuminate\Support\Str;
 mutates(FallBackToMail::class, WorkerInvitationLinks::class);
 
 /*
- * The invitation to the portal goes through the company's channels like a survey invitation: WhatsApp (`worker_invite_v2`) when
- * the company puts it first, behind the switch Victor turns on once Meta approves the template; the mail takes over when WhatsApp
- * fails, without a second link.
+ * The invitation to the portal goes by mail and by WhatsApp at once, each complete and on its own (Victor, 2026-12-11: two
+ * channels, so if one fails or goes unseen the other is there; neither stands in for the other). The mail whenever the person has
+ * an address; the WhatsApp (`worker_invite_v2`, behind the switch Victor turns on once Meta approves the template) whenever the
+ * company's channel reaches their mobile and the quota has a message. A WhatsApp that fails sends no second mail: it already went.
  */
 
 beforeEach(function (): void {
@@ -62,7 +63,7 @@ function portalFailure(WorkerAccessLink $link, FailureCause $cause = FailureCaus
     return new WhatsAppMessageFailed((string) Str::uuid(), $link->tenant_id, CarbonImmutable::now(), new InvitationReference($type, $link->id, 'worker_access', $link->id), $cause);
 }
 
-it('sends the portal invitation by WhatsApp when the company can', function (): void {
+it('sends the portal invitation by mail and by WhatsApp at once when the company can', function (): void {
     $outcome = resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
 
     $link = WorkerAccessLink::query()->sole();
@@ -73,12 +74,25 @@ it('sends the portal invitation by WhatsApp when the company can', function (): 
         ->and($message->template)->toBe('worker_invite_v2')
         ->and($message->bodyParameters)->toBe(['Acme'])
         ->and(WorkerAccessLink::findPending($message->buttonSuffix)?->id)->toBe($link->id)
-        // WhatsApp first: the mail does not go too, and the message took its place from a hold of the company's quota.
-        ->and(Delivery::query()->where('invitation_id', $link->id)->pluck('channel')->all())->toBe(['whatsapp'])
+        // Both channels, each on its own; the WhatsApp took its place from a hold of the company's quota.
+        ->and(Delivery::query()->where('invitation_id', $link->id)->pluck('channel')->sort()->values()->all())->toBe(['mail', 'whatsapp'])
         ->and(portalWhatsAppUse($this->tenant))->toBe(['used' => 1, 'reserved' => 0]);
 });
 
-it('holds the message from the quota, and sends by mail when the quota is used up', function (): void {
+it('mails first and then holds the WhatsApp from the quota, whichever channel the company puts first (here the mail)', function (): void {
+    App\Modules\Tenancy\Models\TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('channel', 'whatsapp')->update(['preference' => 2]);
+    App\Modules\Tenancy\Models\TenantChannel::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('channel', 'mail')->update(['preference' => 1]);
+    Notification::fake();
+
+    resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
+
+    // The mail goes now, before anything is queued: if it fails, the link is revoked with no WhatsApp on its way.
+    Notification::assertSentOnDemand(WorkerInvitation::class, fn (WorkerInvitation $notice, array $channels, AnonymousNotifiable $notifiable): bool => $channels === ['mail', 'whatsapp']
+        && $notifiable->routes === ['mail' => 'ana@acme.mx', 'whatsapp' => '+528186875700']);
+    expect(portalWhatsAppUse($this->tenant))->toBe(['used' => 0, 'reserved' => 1]);
+});
+
+it('holds the message from the quota, and sends by mail only when the quota is used up', function (): void {
     config(['billing.versions.v2.plans.cumplimiento.quotas.whatsapp' => 0]);
     Notification::fake();
 
@@ -106,30 +120,22 @@ it('still mails the invitation when the company has no channel that reaches the 
     Notification::assertSentOnDemand(WorkerInvitation::class, fn (WorkerInvitation $notice, array $channels, AnonymousNotifiable $notifiable): bool => $channels === ['mail'] && $notifiable->routes === ['mail' => 'ana@acme.mx']);
 });
 
-it('falls back to mail when WhatsApp rejects the invitation', function (): void {
+it('mails nothing more when the WhatsApp fails: the mail went with it, and the link still opens', function (): void {
     Log::spy();
     Notification::fake();
 
     resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
     $link = WorkerAccessLink::query()->sole();
+    Notification::fake();
     event(portalFailure($link));
 
-    // The same link, which never reached the person: no second link that opens.
-    Notification::assertSentOnDemand(WorkerInvitation::class, function (WorkerInvitation $notice, array $channels, AnonymousNotifiable $notifiable) use ($link): bool {
-        if ($channels !== ['mail']) {
-            return false;
-        }
-
-        expect($notifiable->routes)->toBe(['mail' => 'ana@acme.mx'])
-            ->and(WorkerAccessLink::findPending(basename((string) parse_url((string) $notice->toMail($notifiable)->actionUrl, PHP_URL_PATH)))?->id)->toBe($link->id);
-
-        return true;
-    });
-    expect(WorkerAccessLink::query()->count())->toBe(1);
-    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.fallback_sent' && $context === ['link_id' => $link->id, 'cause' => 'no_whatsapp_account'])->once();
+    Notification::assertNothingSent();
+    expect(WorkerAccessLink::query()->count())->toBe(1)
+        ->and($link->fresh()?->revoked_at)->toBeNull();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.fallback_unneeded' && $context === ['link_id' => $link->id, 'cause' => 'no_whatsapp_account'])->once();
 });
 
-it('does not mail again a link the mail already carried, or one that no longer opens', function (Closure $prepare): void {
+it('sends nothing for a link that no longer opens, and stops one that only the failed WhatsApp carried', function (Closure $prepare, bool $revoked): void {
     Notification::fake();
     resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
     $link = WorkerAccessLink::query()->sole();
@@ -139,11 +145,12 @@ it('does not mail again a link the mail already carried, or one that no longer o
     event(portalFailure($link));
 
     Notification::assertNothingSent();
+    expect($link->fresh()?->revoked_at !== null)->toBe($revoked);
 })->with([
-    'used' => [fn ($test, WorkerAccessLink $link) => $link->update(['used_at' => now()])],
-    'expired' => [fn ($test) => $test->travel(49)->hours()],
-    'the person left' => [fn ($test) => $test->ana->update(['deactivated_at' => now()])],
-    'without email' => [fn ($test) => $test->ana->update(['email' => null])],
+    'used' => [fn ($test, WorkerAccessLink $link) => $link->update(['used_at' => now()]), false],
+    'expired' => [fn ($test) => $test->travel(49)->hours(), false],
+    'the person left' => [fn ($test) => $test->ana->update(['deactivated_at' => now()]), true],
+    'without email' => [fn ($test) => $test->ana->update(['email' => null]), true],
 ]);
 
 it('does not mail again in the demo, which sent the link by mail and WhatsApp at once', function (): void {
@@ -291,7 +298,7 @@ it('leaves for RH, in the center batch, who has no email while the template is o
     Illuminate\Support\Facades\Queue::assertNothingPushed();
 });
 
-it('skips and logs a link whose token no longer derives after APP_KEY rotates, by WhatsApp and by mail', function (): void {
+it('skips and logs a link whose token no longer derives after APP_KEY rotates, by WhatsApp', function (): void {
     Notification::fake();
     resolve(WorkerInvitations::class)->send($this->ana->id, $this->rh->id);
     $link = WorkerAccessLink::query()->sole();
@@ -304,10 +311,10 @@ it('skips and logs a link whose token no longer derives after APP_KEY rotates, b
     event(portalFailure($link));
 
     Notification::assertNothingSent();
-    Log::shouldHaveReceived('warning')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_token_unrecoverable' && $context === ['link_id' => $link->id])->twice();
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $event, array $context = []): bool => $event === 'worker_access.link_token_unrecoverable' && $context === ['link_id' => $link->id])->once();
 });
 
-it('tries the mail that takes over three times, a minute and five minutes apart', function (): void {
+it('tries the listener of a failed WhatsApp three times, a minute and five minutes apart', function (): void {
     $listener = new FallBackToMail;
 
     expect($listener->tries)->toBe(3)->and($listener->backoff)->toBe([60, 300]);

@@ -50,7 +50,7 @@ Lo que firma solo con `APP_KEY` (sin `APP_PREVIOUS_KEYS`) deja de reconstruirse 
 | Qué | Efecto | Qué hacer |
 |---|---|---|
 | Enlaces de encuesta NOM-035, clima/pulso y personalizadas (`Participant`, `Invitation`) | El enlace ya enviado **abre** (se busca por su hash), pero los recordatorios, el reenvío por correo y el botón del portal reconstruyen otro que no abre | Rotar sin campañas abiertas, o reenviar invitaciones (genera enlace nuevo) |
-| Enlaces de un solo uso del portal (`WorkerAccessLink`) | El enviado abre; el reintento de WhatsApp o el correo de respaldo no lo reconstruyen | Vencen en 48 h; RH puede mandar otro |
+| Enlaces de un solo uso del portal (`WorkerAccessLink`) | El enviado abre; el reintento de WhatsApp no lo reconstruye | Vencen en 48 h; RH puede mandar otro |
 | Enlaces del candidato (`CandidateLinks`), boletos de postulación y de denuncia | Dejan de validar | El candidato pide otro enlace; los boletos duran minutos |
 | QR de asistencia (`QrToken`) | El QR en pantalla cambia en su siguiente ventana | Nada |
 | Confirmación del correo de respuesta de la empresa (`SendReplyToConfirmation`) | La confirmación pendiente no valida | El dueño la pide otra vez |
