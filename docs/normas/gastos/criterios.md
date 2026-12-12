@@ -531,7 +531,13 @@ completa después. Desde que lo guarda con su factura o su ticket, lo aparta par
 de su categoría, o un ticket pasa del tope sin factura, se marca y puede decir por qué; nunca se rechaza por eso (C-17).
 Guarda hasta 50. Solo los ve ella: ni su jefe, ni contabilidad, ni Humi, ni el CSV. Con Gastos apagado en su centro se
 congelan (C-19). Cada gasto lleva el identificador que le dio su teléfono: si lo manda dos veces (se perdió la respuesta), se
-guarda una sola vez, y si ya lo había pedido, se le dice en qué solicitud está.
+guarda una sola vez, y si ya lo había pedido, se le dice en qué solicitud está. Al borrarlo, su factura y su ticket quedan
+libres. Pide el reembolso de 1 a 20 a la vez, en una solicitud: cada gasto se revisa otra vez al enviarlo (que tenga su
+comprobante, que su categoría siga en uso, que su factura sea de la empresa de su centro de hoy, C-07, y que nadie más la
+tenga) y con la política vigente, contando el tope sin factura de la solicitud del día más viejo al más nuevo; el que pase
+pide su porqué (C-17). Si alguno no puede ir, se le dicen todos a la vez y no se envía ninguno. Un gasto también se puede
+pasar a su anticipo entregado, con sus mismos archivos y su factura; si todavía no tiene comprobante, el porqué se pide al
+enviar la comprobación.
 
 **Por qué.** Lo que se captura en el momento (el taxi del aeropuerto) no se pierde al cerrar la página o al quedarse sin
 señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 2026-12-11).
@@ -557,5 +563,5 @@ señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 20
   cancelar debiendo), cuando su anticipo se liquida (con la forma: comprobación completa, devolución, descuento por nómina o
   registro como ingreso) y cuando su reembolso se marca pagado.
 - Versión 9 (2026-12-12): C-08, un gasto por enviar aparta su factura y su foto o PDF para toda la empresa, y el aviso no
-  dice de quién; C-28, los gastos por enviar (con o sin comprobante, solo los ve la persona); C-11, el comprobante se exige
+  dice de quién; C-28, los gastos por enviar (con o sin comprobante, solo los ve la persona; se piden de 1 a 20, revisados otra vez al enviarlos, o se pasan al anticipo entregado); C-11, el comprobante se exige
   al pedir el reembolso; C-19, con Gastos apagado en su centro se congelan (decisiones de Victor).
