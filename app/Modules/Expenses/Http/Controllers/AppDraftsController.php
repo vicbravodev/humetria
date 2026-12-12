@@ -20,7 +20,6 @@ use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
 use App\Modules\Expenses\Http\Requests\MoveDraftRequest;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\DraftPages;
-use App\Modules\Expenses\Support\PortalPages;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Support\Mxn;
@@ -115,9 +114,7 @@ final readonly class AppDraftsController
             return DraftRefusals::appMove($refused);
         }
 
-        $lines = PortalPages::linesOf([$line->request_id], true)[$line->request_id] ?? [];
-
-        return AppExpensesController::json(['line' => collect($lines)->firstWhere('id', $line->id)], 201);
+        return AppExpensesController::json(['line' => AppExpensesController::lineOf($line)], 201);
     }
 
     /** Drops an expense the person keeps, with its receipt: it cannot be undone. */

@@ -45,6 +45,10 @@ final class DraftRefusals
         'too_many_lines' => ['pending_ids', 'Una solicitud lleva a lo más '.AddProofLine::MOST_LINES.' gastos.'],
         'draft_gone' => ['pending_ids', 'Uno de los gastos ya no está en sus gastos por enviar. Recargue la lista.'],
         'project_unavailable' => ['project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
+        'not_cancellable' => ['request', 'Esta solicitud ya no se puede cancelar.'],
+        'line_closed' => ['request', 'Esta solicitud ya no admite cambios.'],
+        'line_estimate' => ['request', 'Esta solicitud ya no admite cambios.'],
+        'last_line' => ['request', 'Es el único gasto. Si ya no aplica, cancele la solicitud.'],
     ];
 
     /**

@@ -226,6 +226,10 @@ it('says each reason it cannot keep one on its field, in words the person reads'
     'too many picked' => ['too_many_lines', 'pending_ids', 'Una solicitud lleva a lo más 20 gastos.'],
     'one no longer kept' => ['draft_gone', 'pending_ids', 'Uno de los gastos ya no está en sus gastos por enviar. Recargue la lista.'],
     'a project no longer there' => ['project_unavailable', 'project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
+    'a request past cancelling' => ['not_cancellable', 'request', 'Esta solicitud ya no se puede cancelar.'],
+    'a request closed to changes' => ['line_closed', 'request', 'Esta solicitud ya no admite cambios.'],
+    'a line of what was estimated' => ['line_estimate', 'request', 'Esta solicitud ya no admite cambios.'],
+    'its only line' => ['last_line', 'request', 'Es el único gasto. Si ya no aplica, cancele la solicitud.'],
     'one it has no words for' => ['overlaps', 'request', 'No fue posible guardar su gasto. Avise a Recursos Humanos.'],
 ]);
 

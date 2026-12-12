@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Modules\Expenses\Actions\AddProofLine;
+use App\Modules\Expenses\Actions\AttachReceipt;
+use App\Modules\Expenses\Actions\CancelRequest;
+use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\SendReimbursement;
+use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Http\Requests\DraftReceiptRequest;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\SendReimbursementRequest;
 use App\Modules\Expenses\Models\ExpenseDraft;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\Expenses\Support\PortalPages;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use LogicException;
 
 /**
@@ -85,6 +92,66 @@ final readonly class AppExpensesController
         }
 
         return self::json(['id' => $request->id], 201);
+    }
+
+    /**
+     * The person cancels a request of theirs, whatever their center (CancelRequest says when it still can), with a recent
+     * proof; one that is not theirs does not exist. Only its id goes back.
+     */
+    public function cancel(string $tenant, string $request, CancelRequest $cancel): JsonResponse
+    {
+        try {
+            $cancelled = $cancel->handle($request, Decider::requester(self::employeeIdOf($this->app)));
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return self::json(['id' => $cancelled->id]);
+    }
+
+    /**
+     * Another receipt for a line of the person's advance whose money was given, or of a line rejected in review (which goes
+     * back to accounting), with a recent proof. A line of another request than the one of the address is a 404.
+     */
+    public function lineReceipt(DraftReceiptRequest $form, AttachReceipt $attach, string $tenant, string $request, string $line): JsonResponse
+    {
+        ExpenseLine::query()->where('request_id', $request)->findOrFail($line, ['id']);
+        $receipt = $form->receipt();
+
+        try {
+            $replaced = $attach->replace($line, self::employeeIdOf($this->app), $receipt['xml'], $receipt['pdf'], $receipt['photo']);
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return self::json(['line' => self::lineOf($replaced)]);
+    }
+
+    /**
+     * Takes a line off the person's advance whose money was given, or a line rejected in review, with a recent proof: it may
+     * close the request. A line of another request than the one of the address is a 404.
+     */
+    public function removeLine(RemoveLine $remove, string $tenant, string $request, string $line): JsonResponse|Response
+    {
+        ExpenseLine::query()->where('request_id', $request)->findOrFail($line, ['id']);
+
+        try {
+            $remove->handle($line, self::employeeIdOf($this->app));
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return response()->noContent()->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * A line as the person's request shows it (PortalPages::linesOf).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function lineOf(ExpenseLine $line): ?array
+    {
+        return collect(PortalPages::linesOf([$line->request_id], true)[$line->request_id] ?? [])->firstWhere('id', $line->id);
     }
 
     /** The person of the app's session: every route of «Gastos» in the app takes one (`worker.app`). */

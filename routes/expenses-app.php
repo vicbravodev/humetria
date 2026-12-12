@@ -30,5 +30,8 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         Route::post('pending/{draft}/delete', [AppDraftsController::class, 'destroy'])->whereUuid('draft')->name('pending.destroy');
         // What asks for money, or moves it, takes a recent proof that it is the person (RequireAppProof), as in the portal.
         Route::post('requests', [AppExpensesController::class, 'store'])->middleware(RequireAppProof::class)->name('requests.store');
+        Route::post('requests/{request}/cancel', [AppExpensesController::class, 'cancel'])->whereUuid('request')->middleware(RequireAppProof::class)->name('requests.cancel');
+        Route::post('requests/{request}/lines/{line}/receipt', [AppExpensesController::class, 'lineReceipt'])->whereUuid(['request', 'line'])->middleware(RequireAppProof::class)->name('requests.lines.receipt');
+        Route::post('requests/{request}/lines/{line}/remove', [AppExpensesController::class, 'removeLine'])->whereUuid(['request', 'line'])->middleware(RequireAppProof::class)->name('requests.lines.remove');
         Route::post('pending/{draft}/move', [AppDraftsController::class, 'move'])->whereUuid('draft')->middleware(RequireAppProof::class)->name('pending.move');
     });

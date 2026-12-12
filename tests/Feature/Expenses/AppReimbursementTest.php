@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Http\Controllers\AppExpensesController;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\SendReimbursementRequest;
@@ -14,6 +16,7 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -122,4 +125,95 @@ it('asks for a recent proof that it is the person', function (): void {
 
     appReimbursementSend(['pending_ids' => [$taxi->id], 'reason' => 'Visita a Monterrey'])->assertForbidden()->assertExactJson(['code' => 'proof_required']);
     expect(ExpenseDraft::query()->count())->toBe(1);
+});
+
+/* What the person does with a request they asked for: cancel it, and change the receipt of a line or take a line off, with a
+ * recent proof (it may close the request, or send it back to accounting). */
+
+function appReimbursementPost(string $path, array $body = []): TestResponse
+{
+    return test()->post('/api/worker/v1/companies/'.test()->tenant->slug.'/expenses/'.$path, $body, ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.test()->token, 'Accept' => 'application/json']);
+}
+
+/** Ana's advance whose money was given, with a line of what she spent: a taxi with the photo of its ticket. */
+function appReimbursementAdvance(): ExpenseLine
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+
+    return ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->taxi->id, 'amount_cents' => 350_00, 'photo_path' => 'receipts/old.jpg', 'receipt_sha256' => hash('sha256', (string) Str::uuid())]);
+}
+
+it('cancels a request of the person', function (): void {
+    $request = ExpenseRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    appReimbursementPost("requests/{$request->id}/cancel")->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertExactJson(['id' => $request->id]);
+    expect($request->fresh()?->status)->toBe(RequestStatus::Cancelled);
+});
+
+it('says a request can no longer be cancelled', function (): void {
+    $request = ExpenseRequest::factory()->status(RequestStatus::Settled)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    appReimbursementPost("requests/{$request->id}/cancel")->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => ['request' => 'Esta solicitud ya no se puede cancelar.']]);
+});
+
+it('changes the receipt of a line of the person\'s advance', function (): void {
+    $line = appReimbursementAdvance();
+
+    $changed = appReimbursementPost("requests/{$line->request_id}/lines/{$line->id}/receipt", ['receipt' => new UploadedFile(draftsFixture('policy.pdf'), 'ticket.pdf', 'application/pdf', null, true)])
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    expect($changed->json('line'))->toMatchArray(['id' => $line->id, 'receipts' => ['pdf'], 'amount' => '350.00'])
+        ->and($line->fresh()?->photo_path)->toBeNull();
+});
+
+it('says why it cannot change the receipt of a line', function (Closure $line, array $with, string $field, string $message): void {
+    $found = $line();
+
+    appReimbursementPost("requests/{$found->request_id}/lines/{$found->id}/receipt", $with)->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+})->with([
+    'nothing sent' => [fn () => appReimbursementAdvance(), [], 'receipt', 'Agregue la foto o el PDF del comprobante, o el XML de la factura.'],
+    'of a request already in review' => [fn () => tap(appReimbursementAdvance(), fn (ExpenseLine $line) => ExpenseRequest::query()->whereKey($line->request_id)->update(['status' => RequestStatus::InReview])), ['receipt' => new UploadedFile(dirname(__DIR__, 2).'/Fixtures/photo.jpg', 'ticket.jpg', null, null, true)], 'request', 'Esta solicitud ya no admite cambios.'],
+]);
+
+it('takes a line off the person\'s advance', function (): void {
+    $line = appReimbursementAdvance();
+
+    appReimbursementPost("requests/{$line->request_id}/lines/{$line->id}/remove")->assertNoContent();
+    expect($line->fresh())->toBeNull();
+});
+
+it('says why it cannot take a line off', function (RequestStatus $status, string $message): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status($status)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'El ticket no se lee']);
+
+    appReimbursementPost("requests/{$request->id}/lines/{$line->id}/remove")->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => ['request' => $message]]);
+})->with([
+    'its only line, rejected in review' => [RequestStatus::InReview, 'Es el único gasto. Si ya no aplica, cancele la solicitud.'],
+    'a request already approved' => [RequestStatus::Approved, 'Esta solicitud ya no admite cambios.'],
+]);
+
+it('does not know a line of another request, nor a request of somebody else', function (string $what): void {
+    $line = appReimbursementAdvance();
+    $other = appReimbursementAdvance();
+    $theirs = ExpenseRequest::factory()->create(['tenant_id' => $this->tenant->id]);
+    $path = match ($what) {
+        'receipt' => "requests/{$other->request_id}/lines/{$line->id}/receipt",
+        'remove' => "requests/{$other->request_id}/lines/{$line->id}/remove",
+        'cancel' => "requests/{$theirs->id}/cancel",
+    };
+
+    appReimbursementPost($path, ['receipt' => new UploadedFile(draftsFixture('photo.jpg'), 'ticket.jpg', null, null, true)])->assertNotFound()->assertExactJson(['code' => 'not_found']);
+    expect($line->fresh()?->photo_path)->toBe('receipts/old.jpg')
+        ->and($theirs->fresh()?->status)->not->toBe(RequestStatus::Cancelled);
+})->with(['receipt', 'remove', 'cancel']);
+
+it('asks for a recent proof to cancel, to change a receipt and to take a line off', function (): void {
+    $line = appReimbursementAdvance();
+    $this->travel(6)->minutes();
+
+    appReimbursementPost("requests/{$line->request_id}/cancel")->assertForbidden()->assertExactJson(['code' => 'proof_required']);
+    appReimbursementPost("requests/{$line->request_id}/lines/{$line->id}/receipt", ['receipt' => new UploadedFile(draftsFixture('photo.jpg'), 'ticket.jpg', null, null, true)])->assertForbidden();
+    appReimbursementPost("requests/{$line->request_id}/lines/{$line->id}/remove")->assertForbidden();
+    expect($line->fresh()?->photo_path)->toBe('receipts/old.jpg');
 });
