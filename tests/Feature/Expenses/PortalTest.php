@@ -27,6 +27,7 @@ use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -504,6 +505,19 @@ it('sends a reimbursement with the receipt of each line, kept on the private dis
             ['2026-10-29', null, false, true, false],
         ])
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toHaveCount(2);
+});
+
+it('logs a reimbursement sent with the old form of a page kept open, by its ids only, and never an advance', function (): void {
+    Log::spy();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseReimbursementForm())->assertSessionHasNoErrors();
+
+    $request = ExpenseRequest::query()->sole();
+    Log::shouldHaveReceived('info')->with('expenses.legacy_reimbursement', ['request_id' => $request->id, 'employee_id' => $this->ana->id])->once();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertSessionHasNoErrors();
+
+    Log::shouldHaveReceived('info')->with('expenses.legacy_reimbursement', Mockery::any())->once();
 });
 
 it('says in usted what is wrong with a line of a reimbursement, and keeps nothing', function (Closure $with, string $field, string $message): void {

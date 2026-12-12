@@ -6,12 +6,14 @@ namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Expenses\Actions\SubmitRequest;
+use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Http\Requests\PortalExpenseRequest;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\Expenses\Support\PortalPages;
 use App\Modules\Expenses\Support\PortalVisitor;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,16 +47,24 @@ final class PortalExpensesController extends Controller
         return Inertia::render('expenses/portal-request', ['slug' => $tenant, 'company' => $person->companyName, ...$pages->request($person->employeeId, $request)]);
     }
 
-    /** Asking for something new needs Gastos on in the person's center: elsewhere it is a 404. */
+    /**
+     * Asking for something new needs Gastos on in the person's center: elsewhere it is a 404. The page asks only for
+     * advances now; a reimbursement still comes from a page kept open from before «Por enviar» (an installed app keeps its
+     * build), so it is taken and logged by its ids, until the log says nobody sends it anymore (plan §7).
+     */
     public function store(string $tenant, PortalExpenseRequest $request, PortalVisitor $visitor, SubmitRequest $submit): RedirectResponse
     {
         $person = $visitor->current();
         abort_unless($visitor->asks($person), 404);
 
         try {
-            $submit->handle($request->draft($person->employeeId));
+            $sent = $submit->handle($request->draft($person->employeeId));
         } catch (RequestRefused $refused) {
             throw PortalExpenseRequest::refusal($refused);
+        }
+
+        if ($sent->kind === RequestKind::Reimbursement) {
+            Log::info('expenses.legacy_reimbursement', ['request_id' => $sent->id, 'employee_id' => $person->employeeId]);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Enviamos su solicitud. Le avisaremos cuando la respondan.']);
