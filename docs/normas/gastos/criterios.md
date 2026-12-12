@@ -282,9 +282,10 @@ y en la revisión contabilidad ve cuánto suma la solicitud sin factura contra s
 específica. Cuando un gasto pasa de la política (el tope de su categoría, el de un gasto sin factura o el de la
 solicitud sin factura), el portal le pide a la persona **por qué se pasó**, siempre y como dato obligatorio: en cuanto el
 monto escrito pasa del tope, o cuando el servidor lo detecta (una categoría que solo la factura dice); sin el motivo no se
-guarda. También vale para lo que se estima en un anticipo. En la comprobación de un anticipo, un gasto que se guarda sin
-comprobante se mide solo contra el tope de su categoría y no pide el motivo al guardarse: se pide al enviar la comprobación,
-junto con el de cualquier otro gasto que pase de la política (C-13). El motivo se guarda en la partida, lo ven quien aprueba (el jefe
+guarda. También vale para lo que se estima en un anticipo. En la comprobación de un anticipo, ningún gasto pide el motivo al
+agregarse, con comprobante o sin él (sin él se mide solo contra el tope de su categoría): se marca, guarda el motivo si la
+persona lo escribió, y el que falte se pide al enviar la comprobación, el de todos los gastos que pasen de la política a la
+vez (C-13). Así lo que el teléfono guardó sin señal siempre llega. El motivo se guarda en la partida, lo ven quien aprueba (el jefe
 en su portal y el panel), contabilidad en la revisión y en el caso «Faltó dinero» (donde, sin motivo, se muestra la
 descripción) y sale en el CSV; nunca va a los registros del sistema. Reemplazar un comprobante rechazado lo pide si con el nuevo
 la partida pasa de la política y no tiene motivo; si ya tenía uno, lo conserva, salvo que se escriba otro. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
@@ -586,3 +587,5 @@ finiquito (decisiones de Victor, 2026-12-11).
 - Versión 10 (2026-12-12): C-28, cuánto se guardan los gastos por enviar: 90 días sin cambios, con aviso a la persona 7
   días antes; de quien se da de baja, aviso a RH y a contabilidad (nombre, cuántos, total y día) y borrado a los 30 días de
   la baja; nada se borra mientras Gastos esté apagado (decisiones de Victor).
+- Versión 11 (2026-12-12): C-17, en la comprobación de un anticipo ningún gasto pide su porqué al agregarse, tenga o no
+  comprobante: se pide al enviar la comprobación (decisión P14 de Victor).

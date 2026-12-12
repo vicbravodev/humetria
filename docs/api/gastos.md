@@ -335,8 +335,10 @@ comprobar o por devolver. Resuélvalo antes de pedir otro.»
 `POST /companies/{slug}/expenses/requests/{id}/lines`, `multipart/form-data`, solo la sesión: `id?` (uuid que le da el
 teléfono, el mismo en cada reintento, §6b), `amount`, `category_id?` (vacía con factura), `spent_on`, `description?`,
 `overrun_reason?`, `paid_with?` (`own` si no se dice, `company_card`, `company_wallet`), `invoice?`, `receipt?` (ninguno:
-se guarda con «Falta comprobante» y sin pedir porqué) → 201 `{ "line": … }`, la partida como en §2; con un `id` que ya
-es una partida de este anticipo, 200 con ella como está. Funciona aunque su centro tenga Gastos apagado (C-19). Textos:
+se guarda con «Falta comprobante») → 201 `{ "line": … }`, la partida como en §2; con un `id` que ya es una partida de este
+anticipo, 200 con ella como está. Un gasto que pasa de la política nunca se rechaza aquí por no decir por qué, con
+comprobante o sin él: queda marcado (`exceedsPolicy`) y guarda `overrun_reason` solo si viene escrito; el porqué se pide al
+enviar la comprobación (P14). Funciona aunque su centro tenga Gastos apagado (C-19). Textos:
 
 | Campo | Texto |
 |---|---|
