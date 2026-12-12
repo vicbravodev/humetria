@@ -24,6 +24,8 @@ use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use App\Modules\Expenses\Support\ReceiptIntake;
+use App\Modules\Expenses\Support\ReceiptLock;
 use App\Modules\Expenses\Support\RequestOpener;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +47,7 @@ final readonly class SubmitRequest
         private RequestOpener $opener,
         private AttachReceipt $receipts,
         private ReceiptFiles $files,
+        private ReceiptIntake $intake,
     ) {}
 
     /**
@@ -120,6 +123,9 @@ final readonly class SubmitRequest
         );
         $terms = $this->policies->for([$draft->employeeId])[$draft->employeeId] ?? new PolicyTerms;
         $spent = $draft->kind === RequestKind::Reimbursement;
+        // Every receipt's lock before the first line's, in the order of their keys: each line takes its own again
+        // (AttachReceipt), and two requests with the same receipts in another order never wait on each other in a circle.
+        ReceiptLock::of($request->tenant_id, ...array_map(fn (LineDraft $line): ?string => $this->receiptOf($line), $spent ? $lines : []));
 
         foreach ($lines as $index => $line) {
             $cap = $terms->capFor($line->categoryId);
@@ -153,6 +159,21 @@ final readonly class SubmitRequest
         }
 
         return $request;
+    }
+
+    /**
+     * What the lock of the receipt of `$line` is taken by: the UUID of its invoice, or the fingerprint of its ticket; none for
+     * a file that cannot be read, or an XML that is not an invoice (its line says so when it is kept).
+     */
+    private function receiptOf(LineDraft $line): ?string
+    {
+        try {
+            return $line->xml === null
+                ? $this->intake->fingerprint(null, $line->pdf, $line->photo)
+                : CfdiReader::read(ReceiptFiles::bytesOf($line->xml))->uuid;
+        } catch (UnreadableCfdi|RequestRefused) {
+            return null;
+        }
     }
 
     /**
