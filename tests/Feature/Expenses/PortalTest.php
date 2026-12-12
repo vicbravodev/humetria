@@ -677,3 +677,68 @@ it('still offers Mis gastos where the center has it off while the person keeps e
 
     expect($link?->href)->toBe($keeps ? route('portal.expenses.show', $this->tenant->slug) : null);
 })->with(['keeping one' => true, 'keeping none' => false]);
+
+/** «Mis gastos» in the start of Ana, as the app's «Pendientes» reads it. */
+function anaExpensesSection(): ?App\Modules\WorkerAccess\Data\WorkerSectionLink
+{
+    return resolve(ExpensesWorkerSection::class)->for(new WorkerIdentity(test()->tenant->id, test()->ana->id, 'Acme', 'Ana Solís'));
+}
+
+it('tells «Pendientes» what waits on the person: the expenses kept without their receipt, the advances to prove and their team', function (): void {
+    // Kept without a receipt: the newest spent first.
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->meals->id, 'amount_cents' => 120_00, 'spent_on' => '2026-10-28']);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->hotel->id, 'amount_cents' => 250_00, 'spent_on' => '2026-10-30']);
+    // With its receipt, or somebody else's: not waiting on her.
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->meals->id, 'amount_cents' => 999_00, 'spent_on' => '2026-10-31', 'photo_path' => 'receipts/ticket.jpg']);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->boss->id, 'category_id' => $this->meals->id, 'amount_cents' => 999_00, 'spent_on' => '2026-10-31']);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'reason' => 'Visita a la planta de Monterrey', 'released_cents' => 2_000_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'amount_cents' => 350_00, 'photo_path' => 'receipts/t.jpg']);
+    $carlos = Employee::factory()->reportingTo($this->ana)->create(['work_center_id' => $this->office->id]);
+    expensePortalRequest($carlos, ['approver_employee_id' => $this->ana->id]);
+
+    $link = anaExpensesSection();
+
+    expect($link?->pending)->toBe(4)
+        ->and($link?->detail)->toBe([
+            'missingReceipts' => 2,
+            'missingTotal' => '370.00',
+            'missingFirst' => ['category' => 'Hospedaje', 'amount' => '250.00'],
+            'advances' => [['id' => $advance->id, 'reason' => 'Visita a la planta de Monterrey', 'left' => '1650.00']],
+            'teamWaiting' => 1,
+            'teamUrl' => route('portal.expenses.team.show', $this->tenant->slug),
+        ]);
+});
+
+it('tells «Pendientes» nothing waits on the person when nothing does', function (): void {
+    $link = anaExpensesSection();
+
+    expect($link?->pending)->toBeNull()
+        ->and($link?->detail)->toBe(['missingReceipts' => 0, 'missingTotal' => '0.00', 'missingFirst' => null, 'advances' => [], 'teamWaiting' => 0, 'teamUrl' => route('portal.expenses.team.show', $this->tenant->slug)]);
+});
+
+it('tells «Pendientes» only what of the team waits where the person\'s center has Gastos off: what is theirs is frozen', function (): void {
+    ExpenseCenter::query()->delete();
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->meals->id]);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $carlos = Employee::factory()->reportingTo($this->ana)->create(['work_center_id' => $this->office->id]);
+    expensePortalRequest($carlos, ['approver_employee_id' => $this->ana->id]);
+
+    $link = anaExpensesSection();
+
+    expect($link?->label)->toBe('Mis gastos')
+        ->and($link?->pending)->toBe(1)
+        ->and($link?->detail)->toMatchArray(['missingReceipts' => 0, 'missingTotal' => '0.00', 'missingFirst' => null, 'advances' => [], 'teamWaiting' => 1]);
+});
+
+it('tells «Pendientes» of a manager whose center has Gastos off where their team\'s wait, to open it on the web', function (): void {
+    $beto = new WorkerIdentity($this->tenant->id, $this->boss->id, 'Acme', 'Beto Ruiz');
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $this->boss->forceFill(['work_center_id' => $plant->id])->save();
+    expensePortalRequest($this->ana);
+
+    $link = resolve(ExpensesWorkerSection::class)->for($beto);
+
+    expect($link?->label)->toBe('Gastos de mi equipo')
+        ->and($link?->pending)->toBe(1)
+        ->and($link?->detail)->toBe(['missingReceipts' => 0, 'missingTotal' => '0.00', 'missingFirst' => null, 'advances' => [], 'teamWaiting' => 1, 'teamUrl' => route('portal.expenses.team.show', $this->tenant->slug)]);
+});

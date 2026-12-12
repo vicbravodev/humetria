@@ -88,6 +88,28 @@ pudiendo cancelar (§4).
 - `limits`: `maxLines` gastos por solicitud (20), `maxPending` gastos por enviar por persona (50), y el peso máximo en KB de
   una foto, un PDF y el XML de una factura. La app valida antes de enviar con estos números.
 
+### 1.1 En «Pendientes» del inicio
+
+La sección `expenses` de `GET /home` (`registro-e-inicio.md` §4) trae `detail`, para que «Pendientes» diga lo que espera a la
+persona sin leer `GET /`:
+
+```json
+{ "key": "expenses", "label": "Mis gastos", "description": "Sus anticipos y lo que ha pedido", "pending": 3, "externalUrl": null,
+  "detail": {
+    "missingReceipts": 1, "missingTotal": "250.00", "missingFirst": { "category": "Casetas", "amount": "250.00" },
+    "advances": [ { "id": "…", "reason": "Visita a la planta de Monterrey", "left": "1650.00" } ],
+    "teamWaiting": 1, "teamUrl": "https://…/me/acme/expenses/team"
+  } }
+```
+
+- `missingReceipts`, `missingTotal`, `missingFirst`: sus gastos por enviar sin comprobante, su total y el primero como los
+  ordena `pending` (o `null`). La tarjeta abre «Mis gastos».
+- `advances`: sus anticipos entregados por comprobar, como `openAdvances` (§4b) sin el plazo. La tarjeta abre el anticipo.
+- `teamWaiting`: lo de su equipo que espera su respuesta; se responde en el portal web: la tarjeta abre `teamUrl` en el
+  navegador del teléfono.
+- `pending` = `missingReceipts` + anticipos + `teamWaiting` (o `0`). Con su centro apagado (`frozen`), lo suyo no cuenta:
+  ceros, `null` y `[]`, y solo queda lo del equipo.
+
 ## 2. Una solicitud
 
 `GET /companies/{slug}/expenses/requests/{id}` → 200 con `request`, `lines`, `canAddProof`, `canSubmitProof`, `canCancel`,

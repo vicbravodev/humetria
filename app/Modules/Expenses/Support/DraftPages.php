@@ -36,6 +36,26 @@ final class DraftPages
     }
 
     /**
+     * Of what the person keeps, what still waits for its receipt («Falta comprobante»): how many, their total, and the first
+     * as the list orders it (its category and amount), for «Pendientes» in the app (plan §8b).
+     *
+     * @return array{count: int, total: string, first: array{category: string, amount: string}|null}
+     */
+    public static function missingOf(string $employeeId): array
+    {
+        $drafts = ExpenseDraft::query()->where('employee_id', $employeeId)->whereNull('xml_path')->whereNull('pdf_path')->whereNull('photo_path')
+            ->orderByDesc('spent_on')->orderByDesc('created_at')->orderByDesc('id')
+            ->get(['id', 'category_id', 'amount_cents']);
+        $first = $drafts->first();
+
+        return [
+            'count' => $drafts->count(),
+            'total' => Mxn::plain($drafts->sum(fn (ExpenseDraft $draft): int => $draft->amount_cents)),
+            'first' => $first === null ? null : ['category' => self::categoryNames([$first->category_id])[$first->category_id] ?? '', 'amount' => Mxn::plain($first->amount_cents)],
+        ];
+    }
+
+    /**
      * One expense kept to ask for later, as the list shows it.
      *
      * @return array<string, mixed>
