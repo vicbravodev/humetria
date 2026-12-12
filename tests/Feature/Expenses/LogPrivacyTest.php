@@ -7,6 +7,7 @@ use App\Modules\Expenses\Actions\CaptureExpense;
 use App\Modules\Expenses\Actions\DecideAsManager;
 use App\Modules\Expenses\Actions\DeleteDraft;
 use App\Modules\Expenses\Actions\MoveDraftToAdvance;
+use App\Modules\Expenses\Actions\PruneDrafts;
 use App\Modules\Expenses\Actions\ReadInvoice;
 use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReviewLine;
@@ -185,5 +186,29 @@ it('logs no description, no reason, no invoice and no file along the expenses a 
         ->not->toContain('HOTEL DE PRUEBA')
         ->not->toContain('AAA010101AAA')
         ->not->toContain('5f8e2a1c')
+        ->not->toContain('receipts/');
+});
+
+it('logs no description, no amount, no name and no file along the nightly cleanup of what people keep to ask for later', function (): void {
+    draftsCompany();
+    $this->ana->forceFill(['name' => 'Ana Solís'])->save();
+    $kept = fn (?string $photo): ExpenseDraft => resolve(CaptureExpense::class)->handle((string) Str::uuid(), $this->ana->id, new LineDraft($this->taxi->id, 4_321_00, CarbonImmutable::parse('2026-08-01'), 'Quimioterapia oral', photo: $photo));
+    $warned = $kept(draftsFixture('photo.jpg'));
+    $old = $kept(null);
+    ExpenseDraft::query()->whereKey($warned->id)->toBase()->update(['touched_at' => '2026-08-01 18:00:00', 'prune_warned_at' => '2026-11-10 07:10:00']);
+    ExpenseDraft::query()->whereKey($old->id)->toBase()->update(['touched_at' => '2026-08-01 18:00:00']);
+    $beto = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id, 'name' => 'Beto Ruiz', 'deactivated_at' => '2026-11-17 20:00:00', 'terminated_on' => '2026-11-17']);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $beto->id, 'category_id' => $this->taxi->id, 'amount_cents' => 4_321_00, 'description' => 'Consulta con mi oncólogo']);
+    $this->travelTo('2026-11-20 07:10:00');
+
+    resolve(PruneDrafts::class)->handle();
+
+    expect(File::get($this->logPath))
+        ->toContain('"expenses.drafts_pruned"')->toContain('"expenses.drafts_prune_warned"')->toContain('"expenses.drafts_leave_noticed"')->toContain('"expenses.drafts_cleaned"')
+        ->not->toContain('Quimioterapia')
+        ->not->toContain('oncólogo')
+        ->not->toContain('Ana Solís')
+        ->not->toContain('Beto Ruiz')
+        ->not->toContain('4321')
         ->not->toContain('receipts/');
 });
