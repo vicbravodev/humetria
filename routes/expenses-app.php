@@ -25,5 +25,6 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         Route::post('invoices/read', [AppDraftsController::class, 'read'])->name('invoices.read');
         Route::post('pending/{draft}', [AppDraftsController::class, 'update'])->whereUuid('draft')->name('pending.update');
         Route::post('pending/{draft}/receipt', [AppDraftsController::class, 'receipt'])->whereUuid('draft')->name('pending.receipt');
+        Route::get('pending/{draft}/file', [AppDraftsController::class, 'file'])->whereUuid('draft')->name('pending.file');
         Route::post('pending/{draft}/delete', [AppDraftsController::class, 'destroy'])->whereUuid('draft')->name('pending.destroy');
     });

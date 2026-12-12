@@ -16,11 +16,15 @@ use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
 use App\Modules\Expenses\Http\Requests\DraftUpdateRequest;
 use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\DraftPages;
+use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Support\Mxn;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * What the person keeps to ask for later from the app («Por enviar», contract docs/api/gastos.md §3): only theirs; one of
@@ -106,5 +110,21 @@ final readonly class AppDraftsController
         }
 
         return response()->noContent()->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * The photo or the PDF of an expense the person keeps (`?kind=photo|pdf`). Never its XML: the app shows who issued the
+     * invoice and its total. A kind it does not have, or an expense of anybody else, is a 404 that says nothing more.
+     */
+    public function file(Request $http, ReceiptFiles $files, string $tenant, string $draft): StreamedResponse
+    {
+        $found = ExpenseDraft::query()->where('employee_id', AppExpensesController::employeeIdOf($this->app))->findOrFail($draft);
+        $path = match ($http->query('kind')) {
+            'pdf' => $found->pdf_path,
+            'photo' => $found->photo_path,
+            default => null,
+        };
+
+        return $files->stream($path ?? abort(404), 'comprobante-'.substr($found->id, 0, 8));
     }
 }

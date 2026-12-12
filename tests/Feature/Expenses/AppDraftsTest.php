@@ -392,3 +392,38 @@ it('changes nothing where the person\'s center has Gastos off, and says it is fr
     'to put its receipt' => ['pending/%s/receipt', ['receipt' => fn () => appDraftsPhoto()]],
     'to drop it' => ['pending/%s/delete', []],
 ]);
+
+it('gives the photo or the PDF of an expense the person keeps, as a file kept by nobody on the way', function (string $kind, string $column, string $path, string $type): void {
+    Storage::disk('fake-expense_files')->put($path, 'los bytes');
+    $draft = appDraftsKept(...[$column => $path]);
+
+    $file = $this->get(appDraftsPath("pending/{$draft->id}/file?kind={$kind}"), appDraftsHeaders())
+        ->assertOk()
+        ->assertHeader('Content-Type', $type)
+        ->assertHeader('Content-Disposition', 'attachment; filename="comprobante-'.substr($draft->id, 0, 8).'.'.pathinfo($path, PATHINFO_EXTENSION).'"');
+
+    expect($file->streamedContent())->toBe('los bytes')
+        ->and($file->headers->get('Cache-Control'))->toContain('no-store');
+})->with([
+    'its photo' => ['photo', 'photo_path', 'receipts/ticket.jpg', 'image/jpeg'],
+    'its PDF' => ['pdf', 'pdf_path', 'receipts/factura.pdf', 'application/pdf'],
+]);
+
+it('gives no XML, no kind the expense does not have, and nothing of an expense of somebody else', function (string $kind, Closure $draft): void {
+    Storage::disk('fake-expense_files')->put('receipts/invoice.xml', '<cfdi/>');
+    Storage::disk('fake-expense_files')->put('receipts/ticket.jpg', 'los bytes');
+
+    $this->get(appDraftsPath("pending/{$draft()->id}/file?kind={$kind}"), appDraftsHeaders())->assertNotFound()->assertExactJson(['code' => 'not_found']);
+})->with([
+    'its XML' => ['xml', fn () => ExpenseDraft::factory()->invoiced((string) Str::uuid())->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->hotel->id])],
+    'a PDF it does not have' => ['pdf', fn () => appDraftsKept(photo_path: 'receipts/ticket.jpg')],
+    'no kind' => ['', fn () => appDraftsKept(photo_path: 'receipts/ticket.jpg')],
+    'the photo of another person\'s' => ['photo', fn () => appDraftsKept(photo_path: 'receipts/ticket.jpg', employee_id: Employee::factory()->create(['tenant_id' => test()->tenant->id])->id)],
+]);
+
+it('gives nothing when the kind is not a plain word', function (): void {
+    Storage::disk('fake-expense_files')->put('receipts/ticket.jpg', 'los bytes');
+    $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg');
+
+    $this->get(appDraftsPath("pending/{$draft->id}/file?kind[]=photo"), appDraftsHeaders())->assertNotFound();
+});
