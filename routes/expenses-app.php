@@ -23,4 +23,7 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         // expense that waited without signal may come hours after it.
         Route::post('pending', [AppDraftsController::class, 'store'])->name('pending.store');
         Route::post('invoices/read', [AppDraftsController::class, 'read'])->name('invoices.read');
+        Route::post('pending/{draft}', [AppDraftsController::class, 'update'])->whereUuid('draft')->name('pending.update');
+        Route::post('pending/{draft}/receipt', [AppDraftsController::class, 'receipt'])->whereUuid('draft')->name('pending.receipt');
+        Route::post('pending/{draft}/delete', [AppDraftsController::class, 'destroy'])->whereUuid('draft')->name('pending.destroy');
     });

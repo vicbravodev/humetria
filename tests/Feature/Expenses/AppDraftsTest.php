@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Http\Controllers\AppDraftsController;
+use App\Modules\Expenses\Http\Requests\DraftReceiptRequest;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
+use App\Modules\Expenses\Http\Requests\DraftUpdateRequest;
 use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseDraft;
@@ -23,7 +25,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
 
-mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class, InvoiceReadRequest::class);
+mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class, InvoiceReadRequest::class, DraftUpdateRequest::class, DraftReceiptRequest::class);
 
 /* What the person keeps to ask for later from the app («Por enviar», contract docs/api/gastos.md §3): under the id the phone
  * gave it, once; with its receipt or none yet; only theirs. Only the session: the face was asked for before. */
@@ -258,4 +260,135 @@ it('says why it cannot read an invoice, on the invoice', function (Closure $befo
         fn () => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
         'Esta factura ya está en sus gastos por enviar.',
     ],
+]);
+
+/** @return array<string, string> */
+function appDraftsHeaders(): array
+{
+    return ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.test()->token, 'Accept' => 'application/json'];
+}
+
+/** An expense Ana keeps: a taxi of $350 on Monday 16 November, with no receipt yet, with what else is given. */
+function appDraftsKept(mixed ...$with): ExpenseDraft
+{
+    return ExpenseDraft::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id, 'amount_cents' => 350_00, 'spent_on' => '2026-11-16', 'description' => 'Al aeropuerto', ...$with]);
+}
+
+/**
+ * What a dataset sends, with each file made only now.
+ *
+ * @param  array<string, mixed>  $with
+ * @return array<string, mixed>
+ */
+function appDraftsSent(array $with): array
+{
+    return array_map(fn (mixed $value): mixed => $value instanceof Closure ? $value() : $value, $with);
+}
+
+function appDraftsPath(string $path): string
+{
+    return '/api/worker/v1/companies/'.test()->tenant->slug.'/expenses/'.$path;
+}
+
+it('changes what the person says of an expense they keep, and leaves the rest as it was', function (): void {
+    $draft = appDraftsKept();
+
+    $changed = $this->postJson(appDraftsPath("pending/{$draft->id}"), ['amount' => '420.00', 'spent_on' => '2026-11-17'], appDraftsHeaders())
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    expect($changed->json('pending'))->toMatchArray(['id' => $draft->id, 'category' => 'Taxis', 'amount' => '420.00', 'spentOn' => '2026-11-17', 'description' => 'Al aeropuerto']);
+});
+
+it('changes the category, and takes off a description and a reason sent blank', function (): void {
+    $draft = appDraftsKept(overrun_reason: 'Era de noche');
+
+    $changed = $this->postJson(appDraftsPath("pending/{$draft->id}"), ['category_id' => $this->hotel->id, 'description' => '', 'overrun_reason' => ''], appDraftsHeaders())->assertOk();
+
+    expect($changed->json('pending'))->toMatchArray(['categoryId' => $this->hotel->id, 'amount' => '350.00', 'spentOn' => '2026-11-16', 'description' => null, 'overrunReason' => null]);
+});
+
+it('writes why it went past the policy when the person changes it', function (): void {
+    $draft = appDraftsKept();
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}"), ['overrun_reason' => 'Era de noche', 'description' => 'Al hotel'], appDraftsHeaders())
+        ->assertOk()
+        ->assertJsonPath('pending.overrunReason', 'Era de noche')
+        ->assertJsonPath('pending.description', 'Al hotel');
+});
+
+it('says by field what is wrong with a change', function (array $change, string $field, string $message): void {
+    $draft = appDraftsKept();
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}"), $change, appDraftsHeaders())->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+    expect($draft->fresh()?->amount_cents)->toBe(350_00);
+})->with([
+    'an amount that is not one' => [['amount' => 'mucho'], 'amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
+    'a category that is not one' => [['category_id' => 'taxi'], 'category_id', 'El campo categoría debe ser un UUID válido.'],
+    'a day in another shape' => [['spent_on' => '17/11/2026'], 'spent_on', 'El campo día del gasto debe tener el formato Y-m-d.'],
+    'a day after today' => [['spent_on' => '2026-11-19'], 'spent_on', 'El día del gasto no puede ser después de hoy.'],
+    'a description too long' => [['description' => str_repeat('a', 501)], 'description', 'El campo descripción no debe tener más de 500 caracteres.'],
+    'a reason too long' => [['overrun_reason' => str_repeat('a', 501)], 'overrun_reason', 'El campo por qué se pasó no debe tener más de 500 caracteres.'],
+]);
+
+it('puts the receipt an expense waited for', function (): void {
+    $draft = appDraftsKept();
+
+    $this->post(appDraftsPath("pending/{$draft->id}/receipt"), ['receipt' => appDraftsPhoto()], appDraftsHeaders())
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('pending.id', $draft->id)
+        ->assertJsonPath('pending.receipt', 'photo');
+    expect($draft->fresh()?->photo_path)->not->toBeNull();
+});
+
+it('puts an invoice with its PDF as the receipt of an expense', function (): void {
+    $draft = appDraftsKept(category_id: $this->hotel->id, amount_cents: 10_403_20);
+
+    $this->post(appDraftsPath("pending/{$draft->id}/receipt"), [
+        'invoice' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
+        'receipt' => new UploadedFile(draftsFixture('policy.pdf'), 'factura.pdf', 'application/pdf', null, true),
+    ], appDraftsHeaders())->assertOk()->assertJsonPath('pending.receipt', 'xml')->assertJsonPath('pending.invoice.issuer', 'HOTEL DE PRUEBA');
+    expect($draft->fresh()?->pdf_path)->not->toBeNull();
+});
+
+it('says why it cannot put a receipt, on its field', function (array $with, string $field, string $message): void {
+    $draft = appDraftsKept();
+
+    $this->post(appDraftsPath("pending/{$draft->id}/receipt"), appDraftsSent($with), appDraftsHeaders())->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+})->with([
+    'nothing sent' => [[], 'receipt', 'Agregue la foto o el PDF del comprobante, o el XML de la factura.'],
+    'a receipt that is not a file' => [['receipt' => 'ticket'], 'receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+    'an invoice that is not a file' => [['invoice' => 'factura'], 'invoice', 'El archivo no es un CFDI válido.'],
+    'an invoice below the amount' => [['invoice' => fn () => new UploadedFile(expenseInvoice(['Total="10403.2"' => 'Total="100.00"']), 'factura.xml', 'text/xml', null, true)], 'amount', 'El monto de este gasto pasa del total de la factura.'],
+]);
+
+it('drops an expense the person keeps, with its receipt', function (): void {
+    $draft = appDraftsKept();
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/delete"), [], appDraftsHeaders())->assertNoContent();
+    expect(ExpenseDraft::query()->count())->toBe(0);
+});
+
+it('does not know an expense of somebody else, to change it, put its receipt or drop it', function (string $path, array $with): void {
+    $theirs = ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'category_id' => $this->taxi->id]);
+
+    $this->post(appDraftsPath(sprintf($path, $theirs->id)), appDraftsSent($with), appDraftsHeaders())->assertNotFound()->assertExactJson(['code' => 'not_found']);
+    expect($theirs->fresh())->not->toBeNull();
+})->with([
+    'to change it' => ['pending/%s', ['amount' => '1.00']],
+    'to put its receipt' => ['pending/%s/receipt', ['receipt' => fn () => appDraftsPhoto()]],
+    'to drop it' => ['pending/%s/delete', []],
+]);
+
+it('changes nothing where the person\'s center has Gastos off, and says it is frozen', function (string $path, array $with): void {
+    $draft = appDraftsKept();
+    $this->ana->forceFill(['work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id])->save();
+
+    $this->post(appDraftsPath(sprintf($path, $draft->id)), appDraftsSent($with), appDraftsHeaders())->assertUnprocessable()->assertJsonPath('code', 'center_disabled');
+    expect($draft->fresh()?->amount_cents)->toBe(350_00);
+})->with([
+    'to change it' => ['pending/%s', ['amount' => '1.00']],
+    'to put its receipt' => ['pending/%s/receipt', ['receipt' => fn () => appDraftsPhoto()]],
+    'to drop it' => ['pending/%s/delete', []],
 ]);

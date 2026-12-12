@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Http\Controllers;
 
+use App\Modules\Expenses\Actions\AttachDraftReceipt;
 use App\Modules\Expenses\Actions\CaptureExpense;
+use App\Modules\Expenses\Actions\DeleteDraft;
 use App\Modules\Expenses\Actions\ReadInvoice;
+use App\Modules\Expenses\Actions\UpdateDraft;
 use App\Modules\Expenses\Exceptions\AlreadySent;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Http\Requests\DraftReceiptRequest;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
+use App\Modules\Expenses\Http\Requests\DraftUpdateRequest;
 use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Support\Mxn;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 /**
  * What the person keeps to ask for later from the app («Por enviar», contract docs/api/gastos.md §3): only theirs; one of
@@ -62,5 +68,43 @@ final readonly class AppDraftsController
             'categoryId' => $invoice->categoryId,
             'forCompany' => true,
         ]);
+    }
+
+    /** Changes what the person says of an expense they keep: only what is sent. */
+    public function update(DraftUpdateRequest $form, UpdateDraft $update, string $tenant, string $draft): JsonResponse
+    {
+        try {
+            $changed = $update->handle($draft, AppExpensesController::employeeIdOf($this->app), $form->changes());
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return AppExpensesController::json(['pending' => DraftPages::of($changed)]);
+    }
+
+    /** Puts the receipt an expense waited for, or another instead of the one it had. */
+    public function receipt(DraftReceiptRequest $form, AttachDraftReceipt $attach, string $tenant, string $draft): JsonResponse
+    {
+        $receipt = $form->receipt();
+
+        try {
+            $attached = $attach->handle($draft, AppExpensesController::employeeIdOf($this->app), $receipt['xml'], $receipt['pdf'], $receipt['photo']);
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return AppExpensesController::json(['pending' => DraftPages::of($attached)]);
+    }
+
+    /** Drops an expense the person keeps, with its receipt: it cannot be undone. */
+    public function destroy(DeleteDraft $delete, string $tenant, string $draft): JsonResponse|Response
+    {
+        try {
+            $delete->handle($draft, AppExpensesController::employeeIdOf($this->app));
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return response()->noContent()->header('Cache-Control', 'no-store, private');
     }
 }
