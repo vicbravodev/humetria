@@ -665,3 +665,13 @@ it('still offers Mis gastos where the center has it off while the person has a r
     'rejected' => [RequestStatus::Rejected, false],
     'cancelled' => [RequestStatus::Cancelled, false],
 ]);
+
+it('still offers Mis gastos where the center has it off while the person keeps expenses to ask for later', function (bool $keeps): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $carlos = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id]);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $keeps ? $carlos->id : $this->ana->id, 'category_id' => ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id])->id]);
+
+    $link = resolve(ExpensesWorkerSection::class)->for(new WorkerIdentity($this->tenant->id, $carlos->id, 'Acme', 'Carlos'));
+
+    expect($link?->href)->toBe($keeps ? route('portal.expenses.show', $this->tenant->slug) : null);
+})->with(['keeping one' => true, 'keeping none' => false]);
