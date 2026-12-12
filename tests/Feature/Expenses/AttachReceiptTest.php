@@ -21,6 +21,7 @@ use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Expenses\Support\ReceiptIntake;
 use App\Modules\Expenses\Support\ReceiptLock;
+use App\Modules\Expenses\Support\RequestLock;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -521,7 +522,7 @@ it('hands back to accounting the proof of an advance in review whose receipt was
 
 it('waits for the lock of the request before it replaces a receipt, and keeps nothing', function (): void {
     rejectedLine();
-    LockProbe::hold('select pg_advisory_xact_lock(hashtext(?))', ["expenses:request:{$this->line->request_id}"]);
+    LockProbe::hold(RequestLock::TAKE, [RequestLock::key($this->line->request_id)]);
 
     expect(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null))->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'))
         ->and($this->line->fresh()?->only(['status', 'pdf_path']))->toBe(['status' => LineStatus::Rejected, 'pdf_path' => null]);

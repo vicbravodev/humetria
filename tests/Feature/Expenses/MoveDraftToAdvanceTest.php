@@ -16,6 +16,7 @@ use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\ReceiptLock;
+use App\Modules\Expenses\Support\RequestLock;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
@@ -187,6 +188,6 @@ it('takes the lock of the person, then of the advance, then of its receipt', fun
     expect(fn () => moveToAdvance())->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'));
 })->with([
     'the person' => [PersonLock::TAKE, fn (): array => [PersonLock::key(test()->ana->id)]],
-    'the advance' => ['select pg_advisory_xact_lock(hashtext(?))', fn (): array => ['expenses:request:'.test()->advance->id]],
+    'the advance' => [RequestLock::TAKE, fn (): array => [RequestLock::key(test()->advance->id)]],
     'its ticket' => [ReceiptLock::TAKE, fn (): array => ReceiptLock::keysInOrder(test()->tenant->id, [str_repeat('a', 64)])],
 ]);

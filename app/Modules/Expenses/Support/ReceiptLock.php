@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * The lock of a receipt of a company (the UUID of its invoice, or the fingerprint of a ticket), until the transaction ends:
  * whoever checks that nobody holds it, in a line or in an expense kept to ask for later, and then keeps it, takes it first,
  * so two at once never both pass that check (plan «Por enviar», §4). Its keys are two integers, the first one only receipts
- * use, so it never meets the lock of a person or of a request (one integer each).
+ * use, so it never meets the lock of a person or of a request (each with a first integer of its own).
  *
  * Locks are always taken in this order, or two actions in another one wait on each other: the person (PersonLock), then
  * the request (RequestLock), then the receipts, ordered by their key (keysInOrder).
