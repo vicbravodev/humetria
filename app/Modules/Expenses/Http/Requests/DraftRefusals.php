@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Http\Requests;
 
+use App\Modules\Expenses\Actions\AddProofLine;
+use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Models\ExpenseDraft;
@@ -37,6 +39,12 @@ final class DraftRefusals
         'receipt_used' => ['receipt', 'Este comprobante ya está en otro gasto.'],
         'receipt_unreadable' => ['receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
         'too_many_drafts' => ['request', 'Ya tiene '.ExpenseDraft::MOST_PENDING.' gastos por enviar. Pida el reembolso de algunos o borre los que ya no apliquen.'],
+        'receipt_missing' => ['receipt', 'Este gasto aún no tiene comprobante. Agréguelo para pedirlo.'],
+        'overrun_reason_missing' => ['overrun_reason', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'],
+        'no_lines' => ['pending_ids', 'Elija al menos un gasto para pedir su reembolso.'],
+        'too_many_lines' => ['pending_ids', 'Una solicitud lleva a lo más '.AddProofLine::MOST_LINES.' gastos.'],
+        'draft_gone' => ['pending_ids', 'Uno de los gastos ya no está en sus gastos por enviar. Recargue la lista.'],
+        'project_unavailable' => ['project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
     ];
 
     /**
@@ -64,6 +72,19 @@ final class DraftRefusals
         [$field, $message] = self::of($refused);
 
         return self::fields([$field => $message]);
+    }
+
+    /** Each expense that cannot be sent, all at once, by its id: `pending.{id}.{field}` (plan §6). */
+    public static function appDrafts(DraftsRefused $refused): JsonResponse
+    {
+        $fields = [];
+
+        foreach ($refused->refusals as $refusal) {
+            [$field, $message] = self::of(new RequestRefused($refusal['reason']));
+            $fields["pending.{$refusal['id']}.{$field}"] = $message;
+        }
+
+        return self::fields($fields);
     }
 
     /**

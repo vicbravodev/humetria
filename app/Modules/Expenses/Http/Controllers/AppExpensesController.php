@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Modules\Expenses\Actions\AddProofLine;
+use App\Modules\Expenses\Actions\SendReimbursement;
+use App\Modules\Expenses\Exceptions\DraftsRefused;
+use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Http\Requests\DraftRefusals;
+use App\Modules\Expenses\Http\Requests\SendReimbursementRequest;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\DraftPages;
@@ -63,6 +68,23 @@ final readonly class AppExpensesController
         $page = $pages->request(self::employeeIdOf($this->app), $request);
 
         return self::json([...$page, 'caps' => (object) $page['caps']]);
+    }
+
+    /**
+     * Asks to be reimbursed for expenses the person keeps (with a recent proof, RequireAppProof): one request, or why each
+     * expense cannot go, all at once and by its id.
+     */
+    public function store(SendReimbursementRequest $form, SendReimbursement $send): JsonResponse
+    {
+        try {
+            $request = $send->handle($form->sending(self::employeeIdOf($this->app)));
+        } catch (DraftsRefused $refused) {
+            return DraftRefusals::appDrafts($refused);
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return self::json(['id' => $request->id], 201);
     }
 
     /** The person of the app's session: every route of «Gastos» in the app takes one (`worker.app`). */

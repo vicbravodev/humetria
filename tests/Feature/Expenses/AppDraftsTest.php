@@ -217,6 +217,12 @@ it('says each reason it cannot keep one on its field, in words the person reads'
     'a ticket already somewhere' => ['receipt_used', 'receipt', 'Este comprobante ya está en otro gasto.'],
     'a ticket that is not a photo or a PDF' => ['receipt_unreadable', 'receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
     'a ticket that weighs too much' => ['receipt_too_large', 'receipt', 'El comprobante debe pesar menos de 8 MB si es foto, o de 20 MB si es PDF.'],
+    'no receipt yet' => ['receipt_missing', 'receipt', 'Este gasto aún no tiene comprobante. Agréguelo para pedirlo.'],
+    'past the policy with no why' => ['overrun_reason_missing', 'overrun_reason', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'],
+    'none picked' => ['no_lines', 'pending_ids', 'Elija al menos un gasto para pedir su reembolso.'],
+    'too many picked' => ['too_many_lines', 'pending_ids', 'Una solicitud lleva a lo más 20 gastos.'],
+    'one no longer kept' => ['draft_gone', 'pending_ids', 'Uno de los gastos ya no está en sus gastos por enviar. Recargue la lista.'],
+    'a project no longer there' => ['project_unavailable', 'project_id', 'Ese proyecto ya no está disponible. Elija otro.'],
     'one it has no words for' => ['overlaps', 'request', 'No fue posible guardar su gasto. Avise a Recursos Humanos.'],
 ]);
 

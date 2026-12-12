@@ -10,6 +10,7 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\RequirePortalTool;
 use App\Modules\Expenses\Http\Controllers\AppDraftsController;
 use App\Modules\Expenses\Http\Controllers\AppExpensesController;
+use App\Modules\WorkerAccess\Http\Middleware\RequireAppProof;
 use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +28,6 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         Route::post('pending/{draft}/receipt', [AppDraftsController::class, 'receipt'])->whereUuid('draft')->name('pending.receipt');
         Route::get('pending/{draft}/file', [AppDraftsController::class, 'file'])->whereUuid('draft')->name('pending.file');
         Route::post('pending/{draft}/delete', [AppDraftsController::class, 'destroy'])->whereUuid('draft')->name('pending.destroy');
+        // What asks for money, or moves it, takes a recent proof that it is the person (RequireAppProof), as in the portal.
+        Route::post('requests', [AppExpensesController::class, 'store'])->middleware(RequireAppProof::class)->name('requests.store');
     });
