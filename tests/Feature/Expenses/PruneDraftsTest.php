@@ -15,6 +15,7 @@ use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -224,4 +225,44 @@ it('runs as a command every night at 01:10 in Mexico City, and reports what it d
     keptSince('2026-08-29 18:00:00');
 
     $this->artisan('expenses:prune-drafts')->expectsOutput('Gastos por enviar avisados: 1, borrados: 1')->assertSuccessful();
+});
+
+it('warns and drops nothing while Gastos is off for the company or the person\'s work center, and forgets the warning', function (Closure $stop): void {
+    $warned = keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00');
+    $old = keptSince('2026-08-01 18:00:00');
+    $other = keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00', ['employee_id' => Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id])->id]);
+    $stop();
+
+    expect(pruneDrafts())->toMatchArray(['warned' => 0, 'pruned' => 0])
+        ->and(stillKept($warned) && stillKept($old) && stillKept($other))->toBeTrue()
+        ->and($warned->refresh()->prune_warned_at)->toBeNull()
+        ->and($old->refresh()->prune_warned_at)->toBeNull();
+    Queue::assertNothingPushed();
+})->with([
+    'the company' => [fn () => resolve(CompanyModules::class)->syncPlan(test()->tenant->id, ['vacations'], CarbonImmutable::now(config()->string('app.display_timezone')))],
+    'the work center' => [fn () => ExpenseCenter::query()->delete()],
+]);
+
+it('keeps the forgetting of a frozen person off the clock of their last change', function (): void {
+    $draft = keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00');
+    $before = $draft->refresh()->only(['touched_at', 'updated_at']);
+    ExpenseCenter::query()->delete();
+
+    pruneDrafts();
+
+    expect($draft->refresh()->only(['touched_at', 'updated_at']))->toEqual($before);
+});
+
+it('warns again once Gastos is back on, and drops 7 days later, never at once', function (): void {
+    $draft = keptSince('2026-08-01 18:00:00', '2026-10-01 07:10:00');
+    $center = ExpenseCenter::query()->sole();
+    $center->delete();
+    pruneDrafts();
+    ExpenseCenter::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+
+    expect(pruneDrafts())->toMatchArray(['warned' => 1, 'pruned' => 0]);
+
+    $this->travelTo('2026-11-27 07:10:00');
+    expect(pruneDrafts()['pruned'])->toBe(1)
+        ->and(stillKept($draft))->toBeFalse();
 });
