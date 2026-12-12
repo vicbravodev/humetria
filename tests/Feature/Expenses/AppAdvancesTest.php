@@ -306,6 +306,16 @@ it('lets the person send the proof once every line spent of it has its receipt, 
     'two without it' => [[null, null], false, 2],
 ]);
 
+it('offers saying nothing was spent only of an advance being proven with nothing spent added to it', function (Closure $advance, bool $nothing): void {
+    expect(appAdvanceDetail($advance()->id)->json('canDeclareNothing'))->toBe($nothing);
+})->with([
+    'nothing added' => [fn () => appAdvanceReleased(), true],
+    'only what was estimated' => [fn () => tap(appAdvanceReleased(), fn (ExpenseRequest $advance) => ExpenseLine::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->taxi->id])), true],
+    'something spent, even without its receipt' => [fn () => tap(appAdvanceReleased(), fn (ExpenseRequest $advance) => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->taxi->id])), false],
+    'its money not given yet' => [fn () => ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]), false],
+    'already sent to review' => [fn () => ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'released_cents' => 5_000_00]), false],
+]);
+
 it('says how an advance ended: what to return, what is paid back, or proven to the cent', function (Closure $close, array $balance): void {
     $advance = appAdvanceReleased();
     ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 4_000_00, 'accepted_cents' => 3_800_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/t.jpg']);

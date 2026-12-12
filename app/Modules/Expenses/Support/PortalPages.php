@@ -82,10 +82,11 @@ final readonly class PortalPages
      * One request of the person, with its lines and who has it; one that is not theirs does not exist. A line says what
      * proves it (a PDF, a photo), never where its files are. It says what the person may do with it now: prove the advance
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
-     * proof once it has something and every receipt of it (and how many still wait for theirs), and cancel it while it
-     * waits or once a receipt was rejected; and what is to be returned. Of an advance given, its balance (AdvanceBalance).
+     * proof once it has something and every receipt of it (and how many still wait for theirs) or say nothing was spent
+     * before adding anything, and cancel it while it waits or once a receipt was rejected; and what is to be returned. Of
+     * an advance given, its balance (AdvanceBalance).
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, balance: array{released: string, proven: string, left: string, outcome: 'return'|'pay'|'exact'|null, outcomeAmount: string|null, shortfallId: string|null}|null, canAddProof: bool, canSubmitProof: bool, missingReceipts: int, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, balance: array{released: string, proven: string, left: string, outcome: 'return'|'pay'|'exact'|null, outcomeAmount: string|null, shortfallId: string|null}|null, canAddProof: bool, canSubmitProof: bool, missingReceipts: int, canDeclareNothing: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -129,6 +130,8 @@ final readonly class PortalPages
             'canAddProof' => $proving,
             'canSubmitProof' => $proving && $spent !== [] && $missing === 0,
             'missingReceipts' => $missing,
+            // «No gasté nada»: only before anything spent was added to it (DeclareNothingSpent).
+            'canDeclareNothing' => $proving && $spent === [],
             'canCancel' => $rejected || in_array($request->status, [RequestStatus::AwaitingManager, RequestStatus::AwaitingAccounting], true),
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'categories' => $proving ? self::categories() : [],
