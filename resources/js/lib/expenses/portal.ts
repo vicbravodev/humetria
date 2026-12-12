@@ -164,3 +164,20 @@ export function linesTotal(amounts: string[]): number {
         0,
     );
 }
+
+/**
+ * What cancelling a request means for the person: what was given of an advance and not proven is returned; a reimbursement
+ * nobody reviews anymore, and its expenses do not go back to «Por enviar» (P3); anything else just stops.
+ */
+export function cancelNote(
+    kind: PortalExpenseDetail['kind'],
+    given: boolean,
+): string {
+    if (given) {
+        return 'Lo que no comprobó del anticipo tendrá que devolverlo.';
+    }
+
+    return kind === 'reimbursement'
+        ? 'Ya no lo revisará nadie. Sus gastos no regresan a «Por enviar» y sus facturas quedan libres para usarlas otra vez.'
+        : 'Ya no seguirá su camino. Puede pedir otra cuando la necesite.';
+}
