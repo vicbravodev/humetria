@@ -74,7 +74,7 @@ it('reads the person\'s requests by page, what they can ask for with, and the li
 
     $page = appExpensesPage()->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-    expect(array_keys($page->json()))->toBe(['today', 'canAsk', 'frozen', 'teamPending', 'attention', 'pending', 'requests', 'categories', 'projects', 'caps', 'noInvoice', 'limits'])
+    expect(array_keys($page->json()))->toBe(['today', 'canAsk', 'frozen', 'teamPending', 'attention', 'openAdvances', 'pending', 'requests', 'categories', 'projects', 'caps', 'noInvoice', 'limits'])
         ->and($page->json('today'))->toBe('2026-11-02')
         ->and($page->json('canAsk'))->toBeTrue()
         ->and($page->json('frozen'))->toBeFalse()

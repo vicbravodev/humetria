@@ -350,3 +350,39 @@ it('gives no balance of a reimbursement, nor of an advance whose money was not g
     'a reimbursement' => [fn () => ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
     'an advance waiting for accounting' => [fn () => ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
 ]);
+
+function appExpensesHome(): TestResponse
+{
+    return test()->getJson('/api/worker/v1/companies/'.test()->tenant->slug.'/expenses', appAdvancesHeaders())->assertOk();
+}
+
+it('names on the first page each advance of the person being proven, with what is left of it to prove, the nearest day first', function (): void {
+    $later = appAdvanceReleased();
+    $later->update(['reason' => 'Congreso en Guadalajara', 'proof_due_on' => '2026-12-04']);
+    $sooner = appAdvanceReleased();
+    $sooner->update(['reason' => 'Visita a la planta de Monterrey', 'proof_due_on' => '2026-12-01']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $sooner->id, 'category_id' => $this->taxi->id, 'amount_cents' => 1_200_00, 'photo_path' => 'receipts/t.jpg']);
+    // Still waiting for its receipt: spent of the advance all the same.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $sooner->id, 'category_id' => $this->taxi->id, 'amount_cents' => 300_00]);
+    // Neither what the company paid, nor what accounting rejected, nor what was only estimated.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $sooner->id, 'category_id' => $this->taxi->id, 'amount_cents' => 900_00, 'paid_with' => PaidWith::CompanyCard, 'photo_path' => 'receipts/c.jpg']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $sooner->id, 'category_id' => $this->taxi->id, 'amount_cents' => 700_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'Ilegible', 'photo_path' => 'receipts/r.jpg']);
+    ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $sooner->id, 'category_id' => $this->taxi->id, 'amount_cents' => 5_000_00]);
+    // Spent past what was given: nothing left, never less.
+    $spent = appAdvanceReleased();
+    $spent->update(['reason' => 'Feria en Querétaro', 'proof_due_on' => '2026-12-04']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $spent->id, 'category_id' => $this->taxi->id, 'amount_cents' => 5_000_01, 'photo_path' => 'receipts/s.jpg']);
+    // Not being proven: waiting for its money, sent to review, or of somebody else.
+    ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'released_cents' => 5_000_00]);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $this->tenant->id])->id, 'released_cents' => 5_000_00]);
+
+    expect(appExpensesHome()->json('openAdvances'))->toBe([
+        ['id' => $sooner->id, 'reason' => 'Visita a la planta de Monterrey', 'released' => '5000.00', 'left' => '3500.00', 'proofDueOn' => '2026-12-01'],
+        ...collect([$later, $spent])->sortBy([['created_at', 'asc'], ['id', 'asc']])->map(fn (ExpenseRequest $advance): array => ['id' => $advance->id, 'reason' => $advance->reason, 'released' => '5000.00', 'left' => $advance->is($spent) ? '0.00' : '5000.00', 'proofDueOn' => '2026-12-04'])->values()->all(),
+    ]);
+});
+
+it('names no advance being proven when the person has none', function (): void {
+    expect(appExpensesHome()->json('openAdvances'))->toBe([]);
+});

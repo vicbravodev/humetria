@@ -56,6 +56,8 @@ final readonly class AppExpensesController
             'frozen' => ! $canAsk,
             'teamPending' => $index['teamPending'],
             'attention' => $index['attention'],
+            // The advances being proven: where what was spent may go (P11).
+            'openAdvances' => PortalPages::openAdvances($employeeId),
             'pending' => DraftPages::pendingOf($employeeId),
             'requests' => ['data' => array_values($requests->items()), 'page' => $requests->currentPage(), 'lastPage' => $requests->lastPage(), 'total' => $requests->total()],
             'categories' => $index['categories'],

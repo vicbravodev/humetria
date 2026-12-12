@@ -226,6 +226,32 @@ final readonly class PortalPages
         return $attention;
     }
 
+    /**
+     * The person's advances being proven (their money given), the nearest day to prove first, in two queries: what was
+     * given and what is left of it to prove, counting what was spent with their own money or the advance's and not
+     * rejected, with or without its receipt yet (never below zero). Where «Agregar gasto» asks whether it is of one (P11).
+     *
+     * @return list<array{id: string, reason: string, released: string, left: string, proofDueOn: string|null}>
+     */
+    public static function openAdvances(string $employeeId): array
+    {
+        $advances = ExpenseRequest::query()->where('employee_id', $employeeId)->where('kind', RequestKind::Advance)->where('status', RequestStatus::Released)
+            ->orderBy('proof_due_on')->orderBy('created_at')->orderBy('id')->get(['id', 'reason', 'released_cents', 'proof_due_on']);
+        $spent = [];
+
+        foreach ($advances->isEmpty() ? [] : ExpenseLine::query()->whereIn('request_id', $advances->modelKeys())->where('phase', LinePhase::Actual)->where('paid_with', PaidWith::Own)->where('status', '!=', LineStatus::Rejected)->get(['request_id', 'amount_cents']) as $line) {
+            $spent[$line->request_id] = ($spent[$line->request_id] ?? 0) + $line->amount_cents;
+        }
+
+        return array_values($advances->map(fn (ExpenseRequest $advance): array => [
+            'id' => $advance->id,
+            'reason' => $advance->reason,
+            'released' => Mxn::plain($advance->released_cents ?? 0),
+            'left' => Mxn::plain(max(0, ($advance->released_cents ?? 0) - ($spent[$advance->id] ?? 0))),
+            'proofDueOn' => $advance->proof_due_on?->toDateString(),
+        ])->all());
+    }
+
     /** Whether the person has a request not resolved yet: one to see through after their center switched Gastos off. */
     public static function hasOpen(string $employeeId): bool
     {
