@@ -28,6 +28,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\LockProbe;
@@ -507,6 +508,37 @@ it('tells accounting a request is back for review once a rejected receipt is rep
     resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, null, receiptFixture('photo.png'));
 
     Queue::assertPushed(ExpenseToAccounting::class, 1);
+});
+
+it('hands back to accounting the proof of an advance in review whose receipt was rejected, as it does a reimbursement', function (): void {
+    $advance = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-02']);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.', 'photo_path' => 'receipts/old.jpg']);
+
+    resolve(AttachReceipt::class)->replace($line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+
+    expect($advance->fresh()?->step_started_on->toDateString())->toBe('2026-11-18');
+});
+
+it('waits for the lock of the request before it replaces a receipt, and keeps nothing', function (): void {
+    rejectedLine();
+    LockProbe::hold('select pg_advisory_xact_lock(hashtext(?))', ["expenses:request:{$this->line->request_id}"]);
+
+    expect(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null))->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'))
+        ->and($this->line->fresh()?->only(['status', 'pdf_path']))->toBe(['status' => LineStatus::Rejected, 'pdf_path' => null]);
+});
+
+it('logs the receipt attached with its line, its request, how many files and its marks, nothing of what it says', function (): void {
+    Log::spy();
+
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, null, receiptFixture('policy.pdf'), null);
+
+    Log::shouldHaveReceived('info')->with('expenses.receipt_attached', [
+        'line_id' => $line->id,
+        'request_id' => $line->request_id,
+        'files' => 1,
+        'deductible' => false,
+        'exceeds_policy' => false,
+    ])->once();
 });
 
 it('replaces an invoice with a photo, and the line keeps nothing of the invoice', function (): void {
