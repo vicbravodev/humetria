@@ -9,6 +9,7 @@ use App\Modules\Expenses\Actions\UpdateDraft;
 use App\Modules\Expenses\Data\DraftChanges;
 use App\Modules\Expenses\Data\DraftsToSend;
 use App\Modules\Expenses\Data\LineDraft;
+use App\Modules\Expenses\Jobs\ExpenseDraftsOnLeave;
 use App\Modules\Expenses\Jobs\ExpenseDraftsPruneWarning;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseDraft;
@@ -16,6 +17,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
@@ -174,7 +176,7 @@ it('logs how many it warned and dropped of each person, by their id, and in all'
 
     Log::shouldHaveReceived('info')->with('expenses.drafts_prune_warned', ['employee_id' => $this->ana->id, 'count' => 1])->once();
     Log::shouldHaveReceived('info')->with('expenses.drafts_pruned', ['employee_id' => $this->ana->id, 'count' => 1])->once();
-    Log::shouldHaveReceived('info')->with('expenses.drafts_cleaned', ['warned' => 1, 'pruned' => 1])->once();
+    Log::shouldHaveReceived('info')->with('expenses.drafts_cleaned', ['warned' => 1, 'pruned' => 1, 'noticed' => 0])->once();
 });
 
 it('logs nothing of a person it neither warned nor dropped', function (): void {
@@ -185,6 +187,7 @@ it('logs nothing of a person it neither warned nor dropped', function (): void {
 
     Log::shouldNotHaveReceived('info', ['expenses.drafts_prune_warned', Mockery::any()]);
     Log::shouldNotHaveReceived('info', ['expenses.drafts_pruned', Mockery::any()]);
+    Log::shouldNotHaveReceived('info', ['expenses.drafts_leave_noticed', Mockery::any()]);
 });
 
 it('takes the lock of the person before it reads their expenses, and goes on with the other companies when one fails', function (): void {
@@ -224,19 +227,20 @@ it('runs as a command every night at 01:10 in Mexico City, and reports what it d
     keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00');
     keptSince('2026-08-29 18:00:00');
 
-    $this->artisan('expenses:prune-drafts')->expectsOutput('Gastos por enviar avisados: 1, borrados: 1')->assertSuccessful();
+    $this->artisan('expenses:prune-drafts')->expectsOutput('Gastos por enviar avisados: 1, borrados: 1, de bajas avisados: 0')->assertSuccessful();
 });
 
 it('warns and drops nothing while Gastos is off for the company or the person\'s work center, and forgets the warning', function (Closure $stop): void {
     $warned = keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00');
-    $old = keptSince('2026-08-01 18:00:00');
+    $old = keptSince('2026-08-01 18:00:00', null, ['leave_noticed_at' => '2026-11-10 07:10:00']);
     $other = keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00', ['employee_id' => Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id])->id]);
     $stop();
 
     expect(pruneDrafts())->toMatchArray(['warned' => 0, 'pruned' => 0])
         ->and(stillKept($warned) && stillKept($old) && stillKept($other))->toBeTrue()
         ->and($warned->refresh()->prune_warned_at)->toBeNull()
-        ->and($old->refresh()->prune_warned_at)->toBeNull();
+        ->and($old->refresh()->prune_warned_at)->toBeNull()
+        ->and($old->leave_noticed_at)->toBeNull();
     Queue::assertNothingPushed();
 })->with([
     'the company' => [fn () => resolve(CompanyModules::class)->syncPlan(test()->tenant->id, ['vacations'], CarbonImmutable::now(config()->string('app.display_timezone')))],
@@ -265,4 +269,51 @@ it('warns again once Gastos is back on, and drops 7 days later, never at once', 
     $this->travelTo('2026-11-27 07:10:00');
     expect(pruneDrafts()['pruned'])->toBe(1)
         ->and(stillKept($draft))->toBeFalse();
+});
+
+it('tells HR and accounting once of a person who left with expenses kept, without counting it as a change of the person', function (): void {
+    $first = keptSince('2026-11-10 18:00:00');
+    keptSince('2026-11-12 18:00:00');
+    $before = $first->refresh()->only(['touched_at', 'updated_at']);
+    $this->ana->forceFill(['deactivated_at' => '2026-11-19 20:00:00', 'terminated_on' => '2026-11-19'])->save();
+    $hr = memberOf($this->tenant, TenantRole::Hr);
+
+    expect(pruneDrafts())->toBe(['warned' => 0, 'pruned' => 0, 'noticed' => 2])
+        ->and($first->refresh()->leave_noticed_at?->toDateTimeString())->toBe('2026-11-20 07:10:00')
+        ->and($first->only(['touched_at', 'updated_at']))->toEqual($before)
+        ->and(pruneDrafts()['noticed'])->toBe(0);
+
+    // At once and by mail only, as accounting is told of an overdue advance.
+    Queue::assertPushed(ExpenseDraftsOnLeave::class, 1);
+    Queue::assertPushed(ExpenseDraftsOnLeave::class, fn (ExpenseDraftsOnLeave $job): bool => $job->tenantId === $this->tenant->id && $job->employeeId === $this->ana->id && $job->userId === $hr->id && $job->delay === null);
+});
+
+it('neither warns the person who left nor drops their expenses by the 90 days, and forgets their warning', function (): void {
+    $warned = keptSince('2026-08-01 18:00:00', '2026-11-10 07:10:00');
+    $old = keptSince('2026-08-01 18:00:00');
+    $this->ana->forceFill(['deactivated_at' => '2026-11-19 20:00:00', 'terminated_on' => '2026-11-19'])->save();
+
+    expect(pruneDrafts())->toMatchArray(['warned' => 0, 'pruned' => 0])
+        ->and(stillKept($warned) && stillKept($old))->toBeTrue()
+        ->and($warned->refresh()->prune_warned_at)->toBeNull();
+    Queue::assertNotPushed(ExpenseDraftsPruneWarning::class);
+});
+
+it('forgets the notice of a person back at work, so HR and accounting are told again if they leave again', function (): void {
+    $draft = keptSince('2026-08-29 18:00:00', null, ['leave_noticed_at' => '2026-11-10 07:10:00']);
+
+    expect(pruneDrafts())->toBe(['warned' => 1, 'pruned' => 0, 'noticed' => 0])
+        ->and($draft->refresh()->leave_noticed_at)->toBeNull();
+    Queue::assertNotPushed(ExpenseDraftsOnLeave::class);
+});
+
+it('logs how many expenses of a person who left it told HR and accounting of, by their id', function (): void {
+    keptSince('2026-11-10 18:00:00', null, ['description' => 'Taxi a la clínica']);
+    $this->ana->forceFill(['deactivated_at' => '2026-11-19 20:00:00', 'terminated_on' => '2026-11-19'])->save();
+    Log::spy();
+
+    pruneDrafts();
+
+    Log::shouldHaveReceived('info')->with('expenses.drafts_leave_noticed', ['employee_id' => $this->ana->id, 'count' => 1])->once();
+    Log::shouldHaveReceived('info')->with('expenses.drafts_cleaned', ['warned' => 0, 'pruned' => 0, 'noticed' => 1])->once();
 });

@@ -24,18 +24,19 @@ use Throwable;
  * The warning is marked once, with no change to when the person last touched it, and goes at 8 in the morning. Each person
  * is cleaned up in a transaction of their own under their lock: what they send, move or change at that moment is read again
  * under it and stays, and the files go only once the rows are gone for good. While Gastos is off for the company or the
- * person's work center nothing is warned or dropped (P6). Running it again changes nothing.
+ * person's work center nothing is warned or dropped (P6). Of a person who left, HR and accounting are told once (P4).
+ * Running it again changes nothing.
  */
 final readonly class PruneDrafts
 {
     public function __construct(private Companies $companies, private Roster $roster, private ReceiptFiles $files, private ExpenseNotifier $notifier) {}
 
     /**
-     * @return array{warned: int, pruned: int}
+     * @return array{warned: int, pruned: int, noticed: int}
      */
     public function handle(): array
     {
-        $done = ['warned' => 0, 'pruned' => 0];
+        $done = ['warned' => 0, 'pruned' => 0, 'noticed' => 0];
         $companies = ExpenseDraft::query()->withoutGlobalScopes()->distinct()->orderBy('tenant_id')->pluck('tenant_id');
 
         foreach ($companies as $tenantId) {
@@ -50,6 +51,7 @@ final readonly class PruneDrafts
                                 $tidied = $this->tidy($tenantId, $employeeId, $stopped);
                                 $done['warned'] += $tidied['warned'];
                                 $done['pruned'] += $tidied['pruned'];
+                                $done['noticed'] += $tidied['noticed'];
                             }
                         }
                     }
@@ -66,22 +68,34 @@ final readonly class PruneDrafts
     }
 
     /**
-     * @return array{warned: int, pruned: int}
+     * @return array{warned: int, pruned: int, noticed: int}
      */
     private function tidy(string $tenantId, string $employeeId, bool $stopped): array
     {
-        [$warned, $pruned, $files] = DB::transaction(function () use ($employeeId, $stopped): array {
+        [$warned, $pruned, $files, $noticed] = DB::transaction(function () use ($employeeId, $stopped): array {
             PersonLock::of($employeeId);
             $mine = fn (): Builder => ExpenseDraft::query()->where('employee_id', $employeeId);
             $person = $this->roster->find($employeeId);
 
             if ($stopped || $person === null || ! ExpenseCenter::query()->where('work_center_id', $person->workCenterId)->exists()) {
-                // Frozen (P6): the clock stops, and a warning that may never have reached the person (its job, at 8, sends
-                // nothing while frozen) is forgotten, so that once Gastos is back on the person is warned again 7 days ahead.
-                $mine()->whereNotNull('prune_warned_at')->toBase()->update(['prune_warned_at' => null]);
+                // Frozen (P6): the clock stops, and a notice that may never have gone (its job sends nothing while frozen) is
+                // forgotten, so that once Gastos is back on it goes again, 7 days ahead of anything dropped.
+                $mine()->where(fn (Builder $marked): Builder => $marked->whereNotNull('prune_warned_at')->orWhereNotNull('leave_noticed_at'))
+                    ->toBase()->update(['prune_warned_at' => null, 'leave_noticed_at' => null]);
 
-                return [0, 0, []];
+                return [0, 0, [], 0];
             }
+
+            if (! $person->active) {
+                // Left (P4): HR and accounting are told once; the 90 days no longer count, and the warning to the person, who
+                // can no longer see their expenses, is forgotten. Without timestamps, as the warning.
+                $noticed = $mine()->whereNull('leave_noticed_at')->toBase()->update(['leave_noticed_at' => now(), 'prune_warned_at' => null]);
+
+                return [0, 0, [], $noticed];
+            }
+
+            // Back at work: if they leave again, HR and accounting are told again.
+            $mine()->whereNotNull('leave_noticed_at')->toBase()->update(['leave_noticed_at' => null]);
 
             $gone = $mine()->where('touched_at', '<', DraftRetention::daysAgo(DraftRetention::KEPT_DAYS))
                 ->where('prune_warned_at', '<', DraftRetention::daysAgo(DraftRetention::NOTICE_DAYS))
@@ -97,7 +111,7 @@ final readonly class PruneDrafts
             $warned = $mine()->whereNull('prune_warned_at')->where('touched_at', '<', DraftRetention::daysAgo(DraftRetention::KEPT_DAYS - DraftRetention::NOTICE_DAYS))
                 ->toBase()->update(['prune_warned_at' => now()]);
 
-            return [$warned, $gone->count(), $files];
+            return [$warned, $gone->count(), $files, 0];
         });
 
         $this->files->discard(...$files);
@@ -111,6 +125,11 @@ final readonly class PruneDrafts
             $this->notifier->draftsToPrune($tenantId, $employeeId);
         }
 
-        return ['warned' => $warned, 'pruned' => $pruned];
+        if ($noticed > 0) {
+            Log::info('expenses.drafts_leave_noticed', ['employee_id' => $employeeId, 'count' => $noticed]);
+            $this->notifier->draftsOnLeave($tenantId, $employeeId);
+        }
+
+        return ['warned' => $warned, 'pruned' => $pruned, 'noticed' => $noticed];
     }
 }

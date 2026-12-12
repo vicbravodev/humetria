@@ -254,8 +254,8 @@ Artisan::command('expenses:route-requests', function (RouteExpenseRequests $rout
 
 Artisan::command('expenses:prune-drafts', function (PruneDrafts $prune): void {
     $done = $prune->handle();
-    $this->info("Gastos por enviar avisados: {$done['warned']}, borrados: {$done['pruned']}");
-})->purpose('Drop the expenses people keep to ask for later and left unchanged 90 days, warning each person 7 days before');
+    $this->info("Gastos por enviar avisados: {$done['warned']}, borrados: {$done['pruned']}, de bajas avisados: {$done['noticed']}");
+})->purpose('Drop the expenses people keep to ask for later and left unchanged 90 days, warning each person 7 days before, and tell HR and accounting of the ones of people who left');
 
 // Sessions of the app that ended more than a day ago.
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:40')->onOneServer()->withoutOverlapping();

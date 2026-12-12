@@ -39,3 +39,20 @@ it('says where the days ago begin, in UTC: whatever happened before then happene
     'a day' => ['2026-11-20 07:10:00', 1, '2026-11-20T06:00:00+00:00'],
     'late in the evening' => ['2026-11-21 05:00:00', 7, '2026-11-14T06:00:00+00:00'],
 ]);
+
+it('drops the expenses of a person who left 30 days after the day they left, never before 7 days after HR and accounting were told', function (?string $left, string $noticed, string $gone): void {
+    // The day they left is a day of the company's calendar, saved at midnight UTC: it must not move to the day before.
+    $terminatedOn = $left === null ? null : CarbonImmutable::parse($left);
+    $day = DraftRetention::leftOn($terminatedOn, CarbonImmutable::parse($noticed));
+
+    expect($day->toDateTimeString())->toBe("{$gone} 00:00:00")
+        ->and($day->timezone->getName())->toBe('America/Mexico_City');
+})->with([
+    'the 30 days end later' => ['2026-11-19', '2026-11-20 07:10:00', '2026-12-19'],
+    'the 7 days end later' => ['2026-10-01', '2026-11-20 07:10:00', '2026-11-27'],
+    'the same day' => ['2026-10-28', '2026-11-20 07:10:00', '2026-11-27'],
+    // Late at night in Mexico City, already the next day in UTC.
+    'told late at night' => ['2026-10-01', '2026-11-21 05:00:00', '2026-11-27'],
+    // Gone without a day: from the night HR and accounting were told.
+    'without the day they left' => [null, '2026-11-20 07:10:00', '2026-12-20'],
+]);

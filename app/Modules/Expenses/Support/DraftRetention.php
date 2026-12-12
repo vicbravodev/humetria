@@ -33,6 +33,18 @@ final class DraftRetention
     }
 
     /**
+     * The day the expenses of a person who left go: 30 days after the day they left (a day of the company's calendar), and
+     * never before 7 days after HR and accounting were told. Without the day they left, from the night they were told.
+     */
+    public static function leftOn(?CarbonImmutable $terminatedOn, CarbonImmutable $noticedAt): CarbonImmutable
+    {
+        $told = self::day($noticedAt);
+        $left = $terminatedOn === null ? $told : CarbonImmutable::parse($terminatedOn->toDateString(), config()->string('app.display_timezone'));
+
+        return max($left->addDays(self::LEAVE_DAYS), $told->addDays(self::NOTICE_DAYS));
+    }
+
+    /**
      * The first moment after the day `$days` days before today in Mexico City: whatever happened before it happened that
      * many days ago or more. In UTC, as the database is asked.
      */

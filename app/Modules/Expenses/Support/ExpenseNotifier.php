@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseDraftsOnLeave;
 use App\Modules\Expenses\Jobs\ExpenseDraftsPruneWarning;
 use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
 use App\Modules\Expenses\Jobs\ExpenseProofReminder;
@@ -56,6 +57,38 @@ final readonly class ExpenseNotifier
     public function draftsToPrune(string $tenantId, string $employeeId): void
     {
         ExpenseDraftsPruneWarning::dispatch($tenantId, $employeeId)->delay(self::morning());
+    }
+
+    /**
+     * Tells HR and accounting, by mail at once, that a person left with expenses kept to ask for later: from the nightly
+     * cleanup, one email to each (P4).
+     */
+    public function draftsOnLeave(string $tenantId, string $employeeId): void
+    {
+        foreach ($this->toldOfLeave($this->roster->find($employeeId)?->email) as $member) {
+            ExpenseDraftsOnLeave::dispatch($tenantId, $employeeId, $member->userId);
+        }
+    }
+
+    /**
+     * Who is told that a person left with expenses kept to ask for later (plan «Por enviar», §5, P4): whoever manages the
+     * organization (HR, who deactivates people, and the owner) and whoever is told that a request reached accounting; each
+     * once, and never the person who left (the same email, whatever its case).
+     *
+     * @return list<MemberSummary>
+     */
+    public function toldOfLeave(?string $email): array
+    {
+        $own = mb_strtolower($email ?? '');
+        $told = [];
+
+        foreach ([...$this->members->holding('manage-organization'), ...self::accountants($this->members->holding('approve-expenses-accounting'), $email)] as $member) {
+            if ($own === '' || mb_strtolower($member->email) !== $own) {
+                $told[$member->userId] = $member;
+            }
+        }
+
+        return array_values($told);
     }
 
     /**
