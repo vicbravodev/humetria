@@ -18,6 +18,7 @@ use App\Modules\Expenses\Http\Requests\SendReimbursementRequest;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\Expenses\Support\OpenAdvances;
@@ -65,6 +66,8 @@ final readonly class AppExpensesController
             'requests' => ['data' => array_values($requests->items()), 'page' => $requests->currentPage(), 'lastPage' => $requests->lastPage(), 'total' => $requests->total()],
             'categories' => $index['categories'],
             'projects' => $index['projects'],
+            // «Pedir anticipo»: the business days after its last day to prove it, as the company rules it.
+            'proofBusinessDays' => ExpenseSetting::forCurrent()->proof_business_days,
             // An object even without caps: by category id.
             'caps' => (object) $index['caps'],
             'noInvoice' => $index['noInvoice'],

@@ -410,3 +410,11 @@ it('says whether the person can ask for an advance: Gastos on in their center, a
         ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => test()->tenant->id])->id]);
     }, true],
 ]);
+
+it('says how many business days after its last day an advance has to be proven, as the company rules it', function (): void {
+    expect(appExpensesHome()->json('proofBusinessDays'))->toBe(10);
+
+    ExpenseSetting::query()->updateOrCreate(['tenant_id' => $this->tenant->id], ['proof_business_days' => 7]);
+
+    expect(appExpensesHome()->json('proofBusinessDays'))->toBe(7);
+});
