@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Http\Controllers\AppAdvancesController;
@@ -16,7 +17,9 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
 
@@ -100,4 +103,77 @@ it('asks for a recent proof that it is the person to ask for an advance', functi
 
     appAdvancesPostJson('advances', appAdvanceAsked())->assertForbidden()->assertExactJson(['code' => 'proof_required']);
     expect(ExpenseRequest::query()->count())->toBe(0);
+});
+
+/** @param  array<string, mixed>  $body */
+function appAdvancesPost(string $path, array $body = []): TestResponse
+{
+    return test()->post('/api/worker/v1/companies/'.test()->tenant->slug.'/expenses/'.$path, $body, ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.test()->token, 'Accept' => 'application/json']);
+}
+
+/** Ana's advance of $5,000 whose money was given. */
+function appAdvanceReleased(): ExpenseRequest
+{
+    return ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 5_000_00, 'released_cents' => 5_000_00]);
+}
+
+/** @return array<string, mixed> */
+function appSpent(array $with = []): array
+{
+    return ['amount' => '350', 'category_id' => test()->taxi->id, 'spent_on' => '2026-11-17', 'description' => 'Del aeropuerto', ...$with];
+}
+
+it('adds what was spent to the advance under the id the phone gave it, with its receipt or none yet', function (array $with, array $receipts): void {
+    $advance = appAdvanceReleased();
+    $id = (string) Str::uuid();
+
+    $line = appAdvancesPost("requests/{$advance->id}/lines", appSpent(['id' => $id, ...$with]))->assertCreated()->assertHeader('Cache-Control', 'no-store, private')->json('line');
+
+    expect($line)->toMatchArray(['id' => $id, 'amount' => '350.00', 'receipts' => $receipts])
+        ->and(ExpenseLine::query()->whereKey($id)->sole()->only(['request_id', 'paid_with']))->toBe(['request_id' => $advance->id, 'paid_with' => PaidWith::CompanyCard]);
+})->with([
+    'with the photo of its ticket' => [['paid_with' => 'company_card', 'receipt' => new UploadedFile(dirname(__DIR__, 2).'/Fixtures/photo.jpg', 'ticket.jpg', null, null, true)], ['photo']],
+    'without its receipt yet' => [['paid_with' => 'company_card'], []],
+]);
+
+it('gives back what it added under the same id, with the session alone, past the time of a proof', function (): void {
+    $advance = appAdvanceReleased();
+    $id = (string) Str::uuid();
+    appAdvancesPost("requests/{$advance->id}/lines", appSpent(['id' => $id]))->assertCreated();
+    $this->travel(10)->minutes();
+
+    appAdvancesPost("requests/{$advance->id}/lines", appSpent(['id' => $id, 'amount' => '999']))->assertOk()->assertJsonPath('line.amount', '350.00');
+    expect(ExpenseLine::query()->where('request_id', $advance->id)->count())->toBe(1);
+});
+
+it('adds nothing to an advance already sent, nor past its last line', function (Closure $advance, string $message): void {
+    appAdvancesPost("requests/{$advance()->id}/lines", appSpent())->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => ['request' => $message]]);
+})->with([
+    'sent for review' => [fn () => tap(appAdvanceReleased())->update(['status' => RequestStatus::InReview]), 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
+    'full' => [fn () => tap(appAdvanceReleased(), fn (ExpenseRequest $advance) => ExpenseLine::factory()->actual()->count(20)->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->taxi->id])), 'Una comprobación lleva a lo más 20 gastos.'],
+]);
+
+it('says by field what is wrong with what was spent', function (array $with, string $field, string $message): void {
+    $advance = appAdvanceReleased();
+
+    appAdvancesPost("requests/{$advance->id}/lines", appSpent($with))->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+})->with([
+    'no category without an invoice' => [['category_id' => null], 'category_id', 'Elija la categoría de este gasto.'],
+    'paid some other way' => [['paid_with' => 'cash'], 'paid_with', 'Elija cómo lo pagó.'],
+    'after today' => [['spent_on' => '2026-11-19'], 'spent_on', 'El día del gasto no puede ser después de hoy.'],
+]);
+
+it('adds what was spent while the person\'s center has Gastos off: the advance is still to be proven (C-19)', function (): void {
+    ExpenseCenter::query()->delete();
+    $advance = appAdvanceReleased();
+
+    appAdvancesPost("requests/{$advance->id}/lines", appSpent())->assertCreated();
+});
+
+it('does not know the advance of somebody else, nor a line of hers elsewhere', function (): void {
+    $other = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id]);
+    $elsewhere = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => appAdvanceReleased()->id, 'category_id' => $this->taxi->id]);
+
+    appAdvancesPost("requests/{$other->id}/lines", appSpent())->assertNotFound()->assertExactJson(['code' => 'not_found']);
+    appAdvancesPost('requests/'.appAdvanceReleased()->id.'/lines', appSpent(['id' => $elsewhere->id]))->assertNotFound()->assertExactJson(['code' => 'not_found']);
 });

@@ -98,10 +98,16 @@ final class DraftRefusals
         return self::fields($fields);
     }
 
-    /** A refusal of moving an expense to an advance, as the app reads it (ofMove). */
+    /** A refusal of moving an expense to an advance, as the app reads it (ofAdvance, on `request_id`). */
     public static function appMove(RequestRefused $refused): JsonResponse
     {
-        return $refused->reason === 'center_disabled' ? self::app($refused) : self::fields(self::ofMove($refused));
+        return $refused->reason === 'center_disabled' ? self::app($refused) : self::fields(self::ofAdvance($refused, 'request_id'));
+    }
+
+    /** A refusal of what was spent added to an advance, as the app reads it (ofAdvance, on `request`). */
+    public static function appLine(RequestRefused $refused): JsonResponse
+    {
+        return self::fields(self::ofAdvance($refused, 'request'));
     }
 
     /** Each expense that cannot be sent, all at once, by its id, as the app reads it (ofDrafts). */
@@ -124,10 +130,10 @@ final class DraftRefusals
         return ValidationException::withMessages([$field => $message]);
     }
 
-    /** A refusal of moving an expense to an advance, as the portal says it (ofMove). */
+    /** A refusal of moving an expense to an advance, as the portal says it (ofAdvance, on `request_id`). */
     public static function portalMove(RequestRefused $refused): ValidationException
     {
-        return ValidationException::withMessages(self::ofMove($refused));
+        return ValidationException::withMessages(self::ofAdvance($refused, 'request_id'));
     }
 
     /** Each expense that cannot be sent, by its id, as the portal says it (ofDrafts). */
@@ -159,15 +165,16 @@ final class DraftRefusals
     }
 
     /**
-     * What is of the advance (it no longer takes expenses, or is full) on the advance; the rest as when it is kept.
+     * What is of the advance (it no longer takes expenses, or is full) on `$advance`, the field the advance is sent on; the
+     * rest as when an expense is kept.
      *
      * @return array<string, string>
      */
-    private static function ofMove(RequestRefused $refused): array
+    private static function ofAdvance(RequestRefused $refused, string $advance): array
     {
         [$field, $message] = match ($refused->reason) {
-            'line_closed' => ['request_id', 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
-            'too_many_lines' => ['request_id', 'Una comprobación lleva a lo más '.AddProofLine::MOST_LINES.' gastos.'],
+            'line_closed' => [$advance, 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
+            'too_many_lines' => [$advance, 'Una comprobación lleva a lo más '.AddProofLine::MOST_LINES.' gastos.'],
             default => self::of($refused),
         };
 
