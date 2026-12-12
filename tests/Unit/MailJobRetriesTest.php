@@ -64,6 +64,7 @@ it('retries a job that sends one email', function (string $job): void {
     ExpenseProofReminder::class,
     ExpenseOverdueAlert::class,
     ExpenseNeedsOwner::class,
+    App\Modules\Expenses\Jobs\ExpenseDraftsPruneWarning::class,
     App\Modules\Onboarding\Jobs\SendDocumentsReminder::class,
     App\Modules\Onboarding\Jobs\SendFirstDayReminder::class,
     App\Modules\Onboarding\Jobs\SendOnboardingDocuments::class,

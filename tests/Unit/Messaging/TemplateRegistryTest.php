@@ -34,7 +34,7 @@ it('enables every registered template but the ones that wait for Meta, and nothi
     $registered = array_keys((new TemplateRegistry)->all());
     $enabled = config()->array('whatsapp.templates.enabled');
 
-    expect(array_values(array_diff($registered, $enabled)))->toBe(['leave_statement_ready_v1', 'proof_code_v1'])
+    expect(array_values(array_diff($registered, $enabled)))->toBe(['leave_statement_ready_v1', 'expense_drafts_prune_v1', 'proof_code_v1'])
         ->and(array_values(array_diff($enabled, $registered)))->toBe([]);
 });
 
@@ -165,6 +165,7 @@ function catalog(): array
         'expense_paid_v1' => [null, 'Hola, buen día. {{empresa}} registró el pago de su reembolso por {{monto}}. Puede ver el detalle en su portal.', ['Ver solicitud', $stop]],
         'expense_return_due_v1' => [null, 'Hola, buen día. Tiene que devolver {{monto}} de su anticipo en {{empresa}}. Los detalles están en su portal.', ['Ver mi anticipo']],
         'expense_settled_v1' => [null, 'Hola, buen día. Su anticipo de {{monto}} en {{empresa}} quedó liquidado por {{forma}}. Puede ver el detalle en su portal.', ['Ver mi anticipo', $stop]],
+        'expense_drafts_prune_v1' => [null, 'Hola, buen día. Tiene gastos por enviar en {{empresa}} sin cambios desde hace casi 90 días. Se borrarán el {{fecha}} si no los pide ni los cambia; puede revisarlos en su portal.', ['Ver mis gastos', $stop]],
         'application_update_v1' => [null, 'Hola, buen día. Hay novedades sobre su postulación a {{vacante}} en {{empresa}}. Puede consultarlas con su enlace.', ['Ver mi postulación', $stop]],
         'interview_scheduled_v1' => [null, 'Hola, buen día. {{empresa}} le invita a una entrevista para {{vacante}} el {{fecha}} a las {{hora}}. Los detalles y la invitación para su calendario están en su correo y en su enlace.', ['Ver detalles', $stop]],
         'interview_rescheduled_v1' => [null, 'Hola, buen día. Cambió la fecha de su entrevista para {{vacante}} en {{empresa}}: ahora es el {{fecha}} a las {{hora}}. Los detalles están en su enlace.', ['Ver detalles', $stop]],
@@ -210,7 +211,7 @@ function portalNotices(): array
         'key_registered_v1', 'attendance_mark_corrected_v1', 'attendance_dispute_answered_v1', 'attendance_missing_exit_v1',
         'expense_to_approve_v1', 'expense_rejected_v1', 'expense_advance_released_v1', 'expense_proof_due_v1', 'expense_proof_overdue_v1',
         'expense_receipt_rejected_v1', 'expense_approved_v1', 'expense_paid_v1', 'expense_return_due_v1', 'expense_settled_v1',
-        'onboarding_documents_v1', 'onboarding_documents_reminder_v1', 'onboarding_document_rejected_v1', 'contract_to_acknowledge_v1',
+        'expense_drafts_prune_v1', 'onboarding_documents_v1', 'onboarding_documents_reminder_v1', 'onboarding_document_rejected_v1', 'contract_to_acknowledge_v1',
         'first_day_reminder_v1', 'application_update_v1', 'interview_scheduled_v1', 'interview_rescheduled_v1', 'interview_cancelled_v1',
         'interview_reminder_v1', 'offer_sent_v1', 'offer_expiring_v1',
     ];
@@ -218,7 +219,7 @@ function portalNotices(): array
 
 it('registers every template of the catalog, and nothing else', function (): void {
     expect(array_keys((new TemplateRegistry)->all()))->toEqualCanonicalizing([...array_keys(catalog()), 'proof_code_v1'])
-        ->and(count((new TemplateRegistry)->all()))->toBe(62);
+        ->and(count((new TemplateRegistry)->all()))->toBe(63);
 });
 
 it('writes each text of the catalog word for word, with its footer and its buttons', function (string $key): void {
@@ -299,6 +300,7 @@ it('names the variables of the new notices in the order of their text', function
     ['leave_days_granted_v1', ['dias', 'empresa']],
     ['leave_days_expiring_v1', ['dias', 'empresa', 'fecha']],
     ['leave_statement_ready_v1', ['empresa']],
+    ['expense_drafts_prune_v1', ['empresa', 'fecha']],
     ['attendance_missing_exit_v1', ['fecha', 'empresa']],
     ['attendance_mark_corrected_v1', ['empresa', 'fecha']],
     ['attendance_week_to_confirm_v1', ['empresa']],
