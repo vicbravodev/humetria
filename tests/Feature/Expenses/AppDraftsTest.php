@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Http\Controllers\AppDraftsController;
@@ -10,9 +11,11 @@ use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
 use App\Modules\Expenses\Http\Requests\DraftUpdateRequest;
 use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
+use App\Modules\Expenses\Http\Requests\MoveDraftRequest;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -25,7 +28,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
 
-mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class, InvoiceReadRequest::class, DraftUpdateRequest::class, DraftReceiptRequest::class);
+mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class, InvoiceReadRequest::class, DraftUpdateRequest::class, DraftReceiptRequest::class, MoveDraftRequest::class);
 
 /* What the person keeps to ask for later from the app («Por enviar», contract docs/api/gastos.md §3): under the id the phone
  * gave it, once; with its receipt or none yet; only theirs. Only the session: the face was asked for before. */
@@ -432,4 +435,76 @@ it('gives nothing when the kind is not a plain word', function (): void {
     $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg');
 
     $this->get(appDraftsPath("pending/{$draft->id}/file?kind[]=photo"), appDraftsHeaders())->assertNotFound();
+});
+
+/** Ana's advance whose money was given, waiting for what she spent. */
+function appDraftsAdvance(mixed ...$with): ExpenseRequest
+{
+    return ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, ...$with]);
+}
+
+it('moves an expense the person keeps to their advance, as a line of what was spent under its id, with a recent proof', function (): void {
+    $advance = appDraftsAdvance();
+    $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+
+    $moved = $this->postJson(appDraftsPath("pending/{$draft->id}/move"), ['request_id' => $advance->id, 'paid_with' => 'company_card'], appDraftsHeaders())
+        ->assertCreated()
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    expect($moved->json('line'))->toMatchArray(['id' => $draft->id, 'phase' => 'actual', 'category' => 'Taxis', 'amount' => '350.00', 'spentOn' => '2026-11-16', 'receipts' => ['photo'], 'paidWith' => 'company_card'])
+        ->and(ExpenseLine::query()->sole()->request_id)->toBe($advance->id)
+        ->and(ExpenseDraft::query()->count())->toBe(0);
+});
+
+it('takes why it went past the policy as it moves, and pays it with the person\'s own money when not said', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = appDraftsAdvance();
+    $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/move"), ['request_id' => $advance->id, 'overrun_reason' => 'Era de noche'], appDraftsHeaders())
+        ->assertCreated()
+        ->assertJsonPath('line.overrunReason', 'Era de noche')
+        ->assertJsonPath('line.paidWith', 'own');
+});
+
+it('says by field what is wrong with moving it', function (Closure $body, string $field, string $message): void {
+    $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/move"), $body(), appDraftsHeaders())->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+    expect(ExpenseDraft::query()->count())->toBe(1);
+})->with([
+    'no advance' => [fn () => [], 'request_id', 'Elija el anticipo.'],
+    'an advance that is not one' => [fn () => ['request_id' => 'anticipo'], 'request_id', 'Elija el anticipo.'],
+    'a way to pay that is not one' => [fn () => ['request_id' => appDraftsAdvance()->id, 'paid_with' => 'efectivo'], 'paid_with', 'Elija con qué lo pagó: su dinero, la tarjeta o el monedero de la empresa.'],
+    'a reason too long' => [fn () => ['request_id' => appDraftsAdvance()->id, 'overrun_reason' => str_repeat('a', 501)], 'overrun_reason', 'El campo por qué se pasó no debe tener más de 500 caracteres.'],
+    'an advance already sent to review' => [fn () => ['request_id' => appDraftsAdvance(status: RequestStatus::InReview)->id], 'request_id', 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
+    'past the policy with no why' => [fn () => tap(['request_id' => appDraftsAdvance()->id], fn () => ExpensePolicy::factory()->create(['tenant_id' => test()->tenant->id, 'no_invoice_cap_cents' => 300_00])), 'overrun_reason', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'],
+]);
+
+it('says an advance takes no more than 20 expenses', function (): void {
+    $advance = appDraftsAdvance();
+    ExpenseLine::factory()->actual()->count(20)->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
+    $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/move"), ['request_id' => $advance->id], appDraftsHeaders())
+        ->assertUnprocessable()
+        ->assertExactJson(['code' => 'expense_refused', 'fields' => ['request_id' => 'Una comprobación lleva a lo más 20 gastos.']]);
+});
+
+it('does not know an advance or an expense of somebody else', function (bool $theirAdvance): void {
+    $other = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $advance = appDraftsAdvance(...($theirAdvance ? ['employee_id' => $other->id] : []));
+    $draft = appDraftsKept(...($theirAdvance ? [] : ['employee_id' => $other->id]));
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/move"), ['request_id' => $advance->id], appDraftsHeaders())->assertNotFound()->assertExactJson(['code' => 'not_found']);
+    expect(ExpenseDraft::query()->count())->toBe(1);
+})->with(['their advance' => true, 'their expense' => false]);
+
+it('asks for a recent proof that it is the person to move it', function (): void {
+    $advance = appDraftsAdvance();
+    $draft = appDraftsKept();
+    $this->travel(6)->minutes();
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/move"), ['request_id' => $advance->id], appDraftsHeaders())->assertForbidden()->assertExactJson(['code' => 'proof_required']);
+    expect(ExpenseDraft::query()->count())->toBe(1);
 });

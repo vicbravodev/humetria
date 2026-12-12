@@ -7,6 +7,7 @@ namespace App\Modules\Expenses\Http\Controllers;
 use App\Modules\Expenses\Actions\AttachDraftReceipt;
 use App\Modules\Expenses\Actions\CaptureExpense;
 use App\Modules\Expenses\Actions\DeleteDraft;
+use App\Modules\Expenses\Actions\MoveDraftToAdvance;
 use App\Modules\Expenses\Actions\ReadInvoice;
 use App\Modules\Expenses\Actions\UpdateDraft;
 use App\Modules\Expenses\Exceptions\AlreadySent;
@@ -16,8 +17,10 @@ use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
 use App\Modules\Expenses\Http\Requests\DraftUpdateRequest;
 use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
+use App\Modules\Expenses\Http\Requests\MoveDraftRequest;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\DraftPages;
+use App\Modules\Expenses\Support\PortalPages;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use App\Support\Mxn;
@@ -98,6 +101,23 @@ final readonly class AppDraftsController
         }
 
         return AppExpensesController::json(['pending' => DraftPages::of($attached)]);
+    }
+
+    /**
+     * Moves an expense the person keeps to their advance whose money was given (with a recent proof, RequireAppProof): a
+     * line of what was spent, under its id, as the request shows it.
+     */
+    public function move(MoveDraftRequest $form, MoveDraftToAdvance $move, string $tenant, string $draft): JsonResponse
+    {
+        try {
+            $line = $move->handle($draft, AppExpensesController::employeeIdOf($this->app), $form->advanceId(), $form->paidWith(), $form->overrunReason());
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::appMove($refused);
+        }
+
+        $lines = PortalPages::linesOf([$line->request_id], true)[$line->request_id] ?? [];
+
+        return AppExpensesController::json(['line' => collect($lines)->firstWhere('id', $line->id)], 201);
     }
 
     /** Drops an expense the person keeps, with its receipt: it cannot be undone. */

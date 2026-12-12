@@ -74,6 +74,19 @@ final class DraftRefusals
         return self::fields([$field => $message]);
     }
 
+    /**
+     * A refusal of moving an expense to an advance: what is of the advance (it no longer takes expenses, or is full) on the
+     * advance; the rest as when it is kept.
+     */
+    public static function appMove(RequestRefused $refused): JsonResponse
+    {
+        return match ($refused->reason) {
+            'line_closed' => self::fields(['request_id' => 'Este anticipo ya no admite gastos: ya se envió a revisión.']),
+            'too_many_lines' => self::fields(['request_id' => 'Una comprobación lleva a lo más '.AddProofLine::MOST_LINES.' gastos.']),
+            default => self::app($refused),
+        };
+    }
+
     /** Each expense that cannot be sent, all at once, by its id: `pending.{id}.{field}` (plan §6). */
     public static function appDrafts(DraftsRefused $refused): JsonResponse
     {
