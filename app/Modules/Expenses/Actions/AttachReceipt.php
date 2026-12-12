@@ -122,7 +122,7 @@ final readonly class AttachReceipt
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
             $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $fingerprint, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
                 // Held until the end, its lock taken first: nobody else keeps the invoice while it is checked and kept.
-                $invoice === null ?: $this->claimInvoice($line, $invoice);
+                $invoice === null ?: $this->claimInvoice($line, $employeeId, $invoice);
                 $paths = $this->intake->store($line->tenant_id, $xml, $pdf, $photo, $stored);
                 // Once its content proved it is a receipt: what it is wins over whether it was used.
                 $fingerprint === null ?: $this->intake->claimReceipt($line->tenant_id, $fingerprint, [$line->id]);
@@ -177,9 +177,9 @@ final readonly class AttachReceipt
     }
 
     /** The invoice, once nobody else holds it and it is enough for the line: checked before anything is stored. */
-    private function claimInvoice(ExpenseLine $line, CfdiFacts $invoice): void
+    private function claimInvoice(ExpenseLine $line, string $employeeId, CfdiFacts $invoice): void
     {
-        $this->intake->claimInvoice($line->tenant_id, $invoice->uuid, [$line->id]);
+        $this->intake->claimInvoice($line->tenant_id, $invoice->uuid, $employeeId, [$line->id]);
 
         if ($line->amount_cents > $invoice->totalCents) {
             throw new RequestRefused('invoice_short');

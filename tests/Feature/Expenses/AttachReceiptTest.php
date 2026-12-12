@@ -703,3 +703,31 @@ it('says what is wrong with a ticket before that another line holds it', functio
     }, 'receipt_too_large'],
     'a PDF that is not one' => [fn (): array => [receiptWith('texto plano'), null], 'receipt_unreadable'],
 ]);
+
+// An expense a person keeps to ask for later holds its invoice and its ticket for the whole company (C-08; plan «Por
+// enviar», P1 and P2), and a line of any request never takes them while it does.
+
+it('refuses an invoice or a ticket an expense kept to ask for later holds, and keeps nothing', function (Closure $held, Closure $receipt, string $refusal): void {
+    invoicedCompany();
+    $held();
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, ...$receipt())))->toBe($refusal)
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and(($this->used)())->toBe(0);
+})->with([
+    'the invoice, kept by the person' => [
+        fn () => App\Modules\Expenses\Models\ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id]),
+        fn (): array => [expenseInvoice(), receiptFixture('policy.pdf'), null],
+        'invoice_pending',
+    ],
+    'the invoice, kept by someone else' => [
+        fn () => App\Modules\Expenses\Models\ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->taxi->id]),
+        fn (): array => [expenseInvoice(), receiptFixture('policy.pdf'), null],
+        'invoice_held',
+    ],
+    'the ticket' => [
+        fn () => App\Modules\Expenses\Models\ExpenseDraft::factory()->ticket(hash_file('sha256', receiptFixture('photo.jpg')) ?: '')->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->taxi->id]),
+        fn (): array => [null, null, receiptFixture('photo.jpg')],
+        'receipt_used',
+    ],
+]);

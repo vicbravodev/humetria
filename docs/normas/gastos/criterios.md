@@ -140,6 +140,12 @@ misma solicitud o en otra, de la misma persona o de otra, se rechaza con «Esta 
 personas la suben al mismo tiempo. Una factura es una partida. La factura de una solicitud rechazada o cancelada queda
 libre: ya no comprueba nada, así que se puede usar en otra.
 
+Un gasto por enviar (lo que la persona guarda antes de pedirlo) también aparta su factura para toda la empresa, desde que
+la tiene: ninguna partida ni otro gasto por enviar la puede usar mientras espera. Si está en los gastos por enviar de la
+misma persona, se le dice que ya está ahí; si está en los de otra, se le dice sin decir de quién: «Esta factura ya está en
+los gastos por enviar de otra persona». Lo mismo vale para una foto o un PDF sin factura: el mismo archivo no está en dos
+gastos de la empresa, sean partidas o gastos por enviar. Al borrarse el gasto por enviar, su factura queda libre.
+
 **Por qué.** Es la forma más común de cobrar dos veces el mismo gasto.
 
 ### C-09. La partida no supera el total de la factura · Humetría
@@ -533,3 +539,5 @@ a la persona lo que no recibió (decisión de Victor, 2026-11-29).
 - Versión 8 (2026-11-30): C-15, la persona recibe aviso, por correo y por WhatsApp, cuando debe devolver (también al
   cancelar debiendo), cuando su anticipo se liquida (con la forma: comprobación completa, devolución, descuento por nómina o
   registro como ingreso) y cuando su reembolso se marca pagado.
+- Versión 9 (2026-12-12): C-08, un gasto por enviar aparta su factura y su foto o PDF para toda la empresa, y el aviso no
+  dice de quién (decisiones de Victor).
