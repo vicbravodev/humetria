@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+// Required from bootstrap/app.php with the API of the app (routes/worker-api.php), outside the `web` group: «Gastos» in the
+// app (contract docs/api/gastos.md). No session, cookies nor forgery token: the company from the slug (a company without
+// Gastos answers 404), the person from the phone's session (`worker.app`). Every name starts with expenses.app.
+
+use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\RequirePortalTool;
+use App\Modules\Expenses\Http\Controllers\AppExpensesController;
+use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.app.')
+    ->middleware([AssignRequestId::class, 'worker.app.version', 'throttle:worker-api-session', ResolveWorkerTenant::class, RequirePortalTool::class.':expenses', 'worker.app'])
+    ->group(function (): void {
+        Route::get('/', [AppExpensesController::class, 'show'])->name('show');
+        // One of their requests; one that is not theirs does not exist.
+        Route::get('requests/{request}', [AppExpensesController::class, 'request'])->whereUuid('request')->name('requests.show');
+    });
