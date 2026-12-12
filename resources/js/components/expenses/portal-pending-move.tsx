@@ -16,7 +16,7 @@ import type {
 /**
  * «Pasar al anticipo»: an expense kept to ask for later goes to an advance of the person whose money was given, the first
  * (the nearest day to prove) unless they pick another, saying how it was paid (C-27). With its receipt and past the policy,
- * why is asked now; without one, when the proof is sent (P14).
+ * why may be said now, never must: the one missing is asked when the proof is sent (P14).
  */
 export default function PortalPendingMove({
     slug,
@@ -69,7 +69,9 @@ export default function PortalPendingMove({
                                 id: 'expense-move-overrun',
                                 name: 'overrun_reason',
                             }}
+                            hint="Este gasto pasa de lo que permite su política. Si no lo dice ahora, se lo pediremos al enviar la comprobación."
                             error={errors['overrun_reason']}
+                            later
                         />
                     )}
                     <InputError message={errors['request']} />

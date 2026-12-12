@@ -269,6 +269,26 @@ it('keeps an expense without its receipt, and leaves it out of the reimbursement
     expect(ExpenseDraft::query()->sole()->photo_path)->toBeNull();
 });
 
+// P14: why an expense goes past the policy is asked once the proof is sent; moving it to the advance may say it, never must.
+it('moves an expense past the policy to the advance without asking why, saying it is asked when the proof is sent', function (): void {
+    $portal = expensesPortal();
+    $tenantId = $portal['ana']->tenant_id;
+    ExpensePolicy::factory()->create(['tenant_id' => $tenantId, 'no_invoice_cap_cents' => 300_00]);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $tenantId, 'employee_id' => $portal['ana']->id, 'approver_employee_id' => $portal['boss']->id]);
+    ExpenseDraft::factory()->ticket(str_repeat('a', 64))->create(['tenant_id' => $tenantId, 'employee_id' => $portal['ana']->id, 'category_id' => $portal['hotel']->id, 'amount_cents' => 350_00, 'spent_on' => '2026-11-01', 'exceeds_policy' => true]);
+
+    visitPage('expenses/portal', $portal['url'], reach: $portal['enter'])
+        ->click('section[aria-labelledby="expense-pending"] li button')
+        ->press('Pasar al anticipo')
+        ->assertSee('Si no lo dice ahora, se lo pediremos al enviar la comprobación.')
+        ->assertScript("document.getElementById('expense-move-overrun').getAttribute('aria-required')", 'false')
+        ->click('[role="dialog"] button[type="submit"]')
+        ->assertSee('Pasamos el gasto a su anticipo.')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseLine::query()->sole()->only(['request_id', 'exceeds_policy', 'overrun_reason']))->toBe(['request_id' => $advance->id, 'exceeds_policy' => true, 'overrun_reason' => null]);
+});
+
 it('says in usted what is missing of an expense kept, without closing the sheet', function (): void {
     $portal = expensesPortal();
 
