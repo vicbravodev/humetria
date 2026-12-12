@@ -19,6 +19,7 @@ use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use App\Modules\Expenses\Support\ReceiptIntake;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-mutates(AttachReceipt::class, ReceiptFiles::class);
+mutates(AttachReceipt::class, ReceiptFiles::class, ReceiptIntake::class);
 
 // A receipt without an invoice (diseño §5.3): a photo or a PDF, never deductible, marked above the no-invoice cap of the
 // person's policy and never refused for it. The content decides what a file is, never its name.

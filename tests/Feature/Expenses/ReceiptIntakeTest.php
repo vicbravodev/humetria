@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Exceptions\UnreadableCfdi;
+use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Support\ReceiptIntake;
+use App\Modules\Organization\Models\Employee;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+mutates(ReceiptIntake::class);
+
+// What a receipt is, apart from the line it proves: the invoice read and checked (to the company, not used by another live
+// line), the fingerprint of a receipt without invoice, its files kept, and the same ticket never twice.
+
+beforeEach(function (): void {
+    config(['filesystems.expense_files' => 'fake-expense_files']);
+    Storage::fake('fake-expense_files');
+    config(['billing.versions.v2.plans.cumplimiento.quotas.storage_bytes' => 100_000_000]);
+    [, $account] = paidCompany();
+    $this->tenant = planFor($account);
+    workIn($this->tenant);
+    // Ana works for XAXX010101000, the receiver of the CFDI of the hotel.
+    $this->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+    $this->ana = Employee::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->taxi = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id]);
+    $request = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $this->in = ['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id];
+    $this->line = ExpenseLine::factory()->actual()->create($this->in);
+    $this->fixtures = __DIR__.'/../../Fixtures/';
+});
+
+function intakeRefusal(Closure $intake): ?string
+{
+    try {
+        $intake();
+    } catch (RequestRefused $refused) {
+        return $refused->reason;
+    }
+
+    return null;
+}
+
+it('reads the invoice to the company of the person\'s work center', function (): void {
+    $invoice = resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $this->line->id);
+
+    expect($invoice->uuid)->toBe('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->and($invoice->receiverRfc)->toBe('XAXX010101000');
+});
+
+it('refuses what is not an invoice, with why as its previous', function (): void {
+    try {
+        resolve(ReceiptIntake::class)->invoice('<no-soy-factura/>', $this->ana->id, $this->line->id);
+        $refused = null;
+    } catch (RequestRefused $caught) {
+        $refused = $caught;
+    }
+
+    expect($refused?->reason)->toBe('invoice_unreadable')->and($refused?->getPrevious())->toBeInstanceOf(UnreadableCfdi::class);
+});
+
+it('refuses an invoice to another company, or for a person the company does not have', function (): void {
+    $other = (string) file_get_contents(expenseInvoice(['XAXX010101000' => 'BBB010101BBB']));
+
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice($other, $this->ana->id, $this->line->id)))->toBe('invoice_other_company')
+        ->and(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), (string) Str::uuid(), $this->line->id)))->toBe('invoice_other_company');
+});
+
+it('refuses an invoice another live line holds, never the line\'s own or a voided one\'s', function (?array $holder, ?string $refusal): void {
+    if ($holder !== null) {
+        ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create([...$this->in, ...$holder]);
+    }
+
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $this->line->id)))->toBe($refusal);
+})->with([
+    'another line' => [[], 'invoice_used'],
+    'a voided line' => [['voided_at' => '2026-11-01 12:00:00'], null],
+    'nobody' => [null, null],
+]);
+
+it('takes the line\'s own invoice sent again', function (): void {
+    $own = ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create($this->in);
+
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $own->id)))->toBeNull();
+});
+
+it('fingerprints the photo over the PDF, and nothing with an invoice or without a file', function (): void {
+    $intake = resolve(ReceiptIntake::class);
+    $invoice = $intake->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $this->line->id);
+
+    expect($intake->fingerprint(null, $this->fixtures.'policy.pdf', $this->fixtures.'photo.jpg'))->toBe(hash_file('sha256', $this->fixtures.'photo.jpg'))
+        ->and($intake->fingerprint(null, $this->fixtures.'policy.pdf', null))->toBe(hash_file('sha256', $this->fixtures.'policy.pdf'))
+        ->and($intake->fingerprint($invoice, $this->fixtures.'policy.pdf', null))->toBeNull()
+        ->and($intake->fingerprint(null, null, null))->toBeNull();
+});
+
+it('keeps each file it is given under the company, and says where, every one as it goes', function (): void {
+    $stored = [];
+
+    $paths = resolve(ReceiptIntake::class)->store($this->tenant->id, 'xml-bytes', $this->fixtures.'policy.pdf', $this->fixtures.'photo.png', $stored);
+
+    expect($paths['xml'])->toMatch("#^receipts/{$this->tenant->id}/[0-9a-f-]{36}\\.xml$#")
+        ->and($paths['pdf'])->toEndWith('.pdf')
+        ->and($paths['photo'])->toEndWith('.png')
+        ->and($stored)->toBe([$paths['xml'], $paths['pdf'], $paths['photo']])
+        ->and(Storage::disk('fake-expense_files')->get($paths['xml'] ?? ''))->toBe('xml-bytes');
+});
+
+it('keeps nothing it is not given', function (): void {
+    $stored = [];
+
+    expect(resolve(ReceiptIntake::class)->store($this->tenant->id, null, null, null, $stored))->toBe(['xml' => null, 'pdf' => null, 'photo' => null])
+        ->and($stored)->toBe([])
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
+});
+
+it('refuses the same ticket another live line holds, never the line\'s own or a voided one\'s', function (?array $holder, ?string $refusal): void {
+    if ($holder !== null) {
+        ExpenseLine::factory()->actual()->create([...$this->in, 'receipt_sha256' => str_repeat('a', 64), ...$holder]);
+    }
+
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->refuseUsedReceipt(str_repeat('a', 64), $this->line->id)))->toBe($refusal);
+})->with([
+    'another line' => [[], 'receipt_used'],
+    'a voided line' => [['voided_at' => '2026-11-01 12:00:00'], null],
+    'nobody' => [null, null],
+]);
+
+it('takes the line\'s own ticket sent again', function (): void {
+    $this->line->forceFill(['receipt_sha256' => str_repeat('a', 64)])->save();
+
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->refuseUsedReceipt(str_repeat('a', 64), $this->line->id)))->toBeNull();
+});

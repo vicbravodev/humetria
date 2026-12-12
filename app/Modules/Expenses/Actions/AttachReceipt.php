@@ -12,18 +12,15 @@ use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
-use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
-use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use App\Modules\Expenses\Support\ReceiptIntake;
 use App\Modules\Expenses\Support\RequestLock;
-use App\Modules\Organization\Contracts\Roster;
-use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -44,9 +41,8 @@ final readonly class AttachReceipt
 {
     public function __construct(
         private ReceiptFiles $files,
+        private ReceiptIntake $intake,
         private PolicyResolver $policies,
-        private Roster $roster,
-        private WorkCenters $workCenters,
         private ExpenseNotifier $notifier,
     ) {}
 
@@ -117,7 +113,7 @@ final readonly class AttachReceipt
         // Read once: what is stored is exactly what the reader checked.
         $xml = $xml === null ? null : ReceiptFiles::bytesOf($xml);
         $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
-        $fingerprint = $invoice === null ? hash('sha256', ReceiptFiles::bytesOf($photo ?? $pdf ?? '')) : null;
+        $fingerprint = $this->intake->fingerprint($invoice, $pdf, $photo);
         $stored = [];
         // Where the SAT is switched off it is never asked: the invoice stays «no consultado» (null), never pending forever.
         $asksSat = config()->boolean('expenses.sat_enabled');
@@ -125,16 +121,14 @@ final readonly class AttachReceipt
         try {
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
             $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $fingerprint, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
-                $xmlPath = $xml === null ? null : $stored[] = $this->files->keepXml($xml, $line->tenant_id);
-                $pdfPath = $pdf === null ? null : $stored[] = $this->files->keepPdf($pdf, $line->tenant_id);
-                $photoPath = $photo === null ? null : $stored[] = $this->files->keepPhoto($photo, $line->tenant_id);
+                $paths = $this->intake->store($line->tenant_id, $xml, $pdf, $photo, $stored);
                 // Once its content proved it is a receipt: what it is wins over whether it was used.
-                $fingerprint === null ?: $this->refuseUsed($line, $fingerprint);
+                $fingerprint === null ?: $this->intake->refuseUsedReceipt($fingerprint, $line->id);
 
                 $line->forceFill([
-                    'xml_path' => $xmlPath,
-                    'pdf_path' => $pdfPath,
-                    'photo_path' => $photoPath,
+                    'xml_path' => $paths['xml'],
+                    'pdf_path' => $paths['pdf'],
+                    'photo_path' => $paths['photo'],
                     'deductible' => $invoice !== null,
                     'status' => LineStatus::Pending,
                     'rejection_reason' => null,
@@ -183,44 +177,13 @@ final readonly class AttachReceipt
     /** What the invoice (its bytes) says, once it is to the company, unused and enough for the line; nothing is stored before. */
     private function checkedInvoice(ExpenseLine $line, string $employeeId, string $xml): CfdiFacts
     {
-        try {
-            $invoice = CfdiReader::read($xml);
-        } catch (UnreadableCfdi $unreadable) {
-            throw new RequestRefused('invoice_unreadable', previous: $unreadable);
-        }
-
-        $workCenterId = $this->roster->find($employeeId)?->workCenterId;
-        $company = $workCenterId === null ? null : $this->workCenters->profile($workCenterId)?->rfc;
-
-        // The company's RFC is kept as the SAT writes it (tenants_rfc_format), as the reader gives the receiver's.
-        if ($company === null || $company !== $invoice->receiverRfc) {
-            throw new RequestRefused('invoice_other_company');
-        }
-
-        // The line's own invoice, sent again (with the PDF it lacked), is still its own; a voided line holds none.
-        if (ExpenseLine::query()->where('cfdi_uuid', $invoice->uuid)->whereNull('voided_at')->whereKeyNot($line->id)->exists()) {
-            throw new RequestRefused('invoice_used');
-        }
+        $invoice = $this->intake->invoice($xml, $employeeId, $line->id);
 
         if ($line->amount_cents > $invoice->totalCents) {
             throw new RequestRefused('invoice_short');
         }
 
         return $invoice;
-    }
-
-    /**
-     * The same receipt without invoice (its SHA-256 as it came; a photo is re-encoded after) never proves two live lines of
-     * the company: the same ticket never pays twice (money M6). The photo speaks for the line when both come.
-     * ponytail: exact bytes only; another photo of the same ticket is a new file, left to whoever reviews it.
-     *
-     * @throws RequestRefused receipt_used
-     */
-    private function refuseUsed(ExpenseLine $line, string $fingerprint): void
-    {
-        if (ExpenseLine::query()->where('receipt_sha256', $fingerprint)->whereNull('voided_at')->whereKeyNot($line->id)->exists()) {
-            throw new RequestRefused('receipt_used');
-        }
     }
 
     /**
