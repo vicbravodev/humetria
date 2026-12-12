@@ -41,8 +41,7 @@ final readonly class ReceiptIntake
             throw new RequestRefused('invoice_unreadable', previous: $unreadable);
         }
 
-        $workCenterId = $this->roster->find($employeeId)?->workCenterId;
-        $company = $workCenterId === null ? null : $this->workCenters->profile($workCenterId)?->rfc;
+        $company = $this->companyRfc($employeeId);
 
         // The company's RFC is kept as the SAT writes it (tenants_rfc_format), as the reader gives the receiver's.
         if ($company === null || $company !== $invoice->receiverRfc) {
@@ -50,6 +49,17 @@ final readonly class ReceiptIntake
         }
 
         return $invoice;
+    }
+
+    /**
+     * The RFC an invoice of the person is to: the company of their work center now (C-07), as the SAT writes it; none
+     * without a work center or an RFC.
+     */
+    public function companyRfc(string $employeeId): ?string
+    {
+        $workCenterId = $this->roster->find($employeeId)?->workCenterId;
+
+        return $workCenterId === null ? null : $this->workCenters->profile($workCenterId)?->rfc;
     }
 
     /**
@@ -70,7 +80,8 @@ final readonly class ReceiptIntake
 
     /**
      * What `claimInvoice()` refuses, without its lock: for what only reads the invoice and keeps nothing, so a reading never
-     * waits for whoever keeps one. What it says may change the next moment; only the claim inside a transaction holds.
+     * waits for whoever keeps one (what it says may change the next moment), and for whoever already holds the locks of
+     * every receipt it moves.
      *
      * @param  list<string>  $spared
      *
@@ -131,7 +142,18 @@ final readonly class ReceiptIntake
     public function claimReceipt(string $tenantId, string $fingerprint, array $spared): void
     {
         ReceiptLock::of($tenantId, $fingerprint);
+        $this->checkReceipt($tenantId, $fingerprint, $spared);
+    }
 
+    /**
+     * What `claimReceipt()` refuses, without its lock: for whoever already holds the locks of every receipt it moves.
+     *
+     * @param  list<string>  $spared
+     *
+     * @throws RequestRefused receipt_used
+     */
+    public function checkReceipt(string $tenantId, string $fingerprint, array $spared): void
+    {
         if ($this->holder('receipt_sha256', $tenantId, $fingerprint, null, $spared) !== null) {
             throw new RequestRefused('receipt_used');
         }
