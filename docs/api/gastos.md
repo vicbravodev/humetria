@@ -2,7 +2,8 @@
 
 Sigue las reglas comunes de `registro-e-inicio.md` §1 (base, versión, errores, sesión, privacidad). Reusa la lógica de «Mis
 gastos» del portal web (`Expenses\Support\PortalPages`, `DraftPages`) y las mismas acciones (`CaptureExpense`,
-`SendReimbursement`, `MoveDraftToAdvance`, `CancelRequest`…): las mismas reglas y los mismos textos de rechazo que el portal.
+`SendReimbursement`, `MoveDraftToAdvance`, `CancelRequest`, `SubmitRequest`, `AddProofLine`, `SubmitProof`…): las mismas
+reglas y los mismos textos de rechazo que el portal. Reembolsos y anticipos salen juntos (§4b).
 
 - Para una empresa con Gastos; sin el módulo, **404** en todas las rutas.
 - La persona sale siempre de la sesión de la app (`Authorization: Bearer`), nunca del cuerpo: un `employee_id` enviado se
@@ -23,6 +24,8 @@ gastos» del portal web (`Expenses\Support\PortalPages`, `DraftPages`) y las mis
 | Leer una factura, corregir o borrar un gasto (§3.2, §3.3, §3.6) | solo la sesión | nada |
 | Pedir el reembolso, pasar un gasto al anticipo (§3.7, §3.8) | **prueba reciente** | Face ID siempre (`withFreshProof`) |
 | Cancelar, cambiar el comprobante de una partida o quitarla (§4) | **prueba reciente** | Face ID siempre (`withFreshProof`) |
+| Agregar un gasto al anticipo (§4b) | solo la sesión | Face ID antes de mandarlo, cada vez |
+| Pedir anticipo, enviar la comprobación, «No gasté nada» (§4b) | **prueba reciente** | Face ID siempre (`withFreshProof`) |
 
 «Prueba reciente»: la sesión se abrió hace menos de 5 minutos; si no, **403** `{ "code": "proof_required" }` (firmar de nuevo
 y repetir, `registro-e-inicio.md` §3). Guardar y poner el comprobante van solo con la sesión a propósito: un gasto que esperó
@@ -31,14 +34,14 @@ en el teléfono sin señal («Por subir») puede llegar horas después del Face 
 ### Gastos apagado en el centro
 
 Con Gastos apagado en el centro de trabajo de la persona, todo lo suyo queda **congelado**: lo ve (`frozen: true`), pero
-guardar, corregir, poner comprobante, borrar, pasar al anticipo o pedir responden **422**
+guardar, corregir, poner comprobante, borrar, pasar al anticipo, pedir el reembolso o pedir anticipo responden **422**
 
 ```json
 { "code": "center_disabled", "fields": { "request": "Gastos está apagado en su centro. Sus gastos se guardan sin cambios hasta que lo vuelvan a prender." } }
 ```
 
 La app conserva lo que espera en el teléfono y lo reintenta cuando `GET /` ya no diga `frozen`. Lo que ya pidió lo sigue
-pudiendo cancelar (§4).
+pudiendo cancelar (§4), y un anticipo ya entregado se sigue comprobando: agregar gastos y enviar la comprobación (§4b, C-19).
 
 ## 1. Lo que la pantalla necesita
 
@@ -49,8 +52,13 @@ pudiendo cancelar (§4).
   "today": "2026-11-02",
   "canAsk": true,
   "frozen": false,
+  "canAskAdvance": true,
   "teamPending": 2,
   "attention": [],
+  "openAdvances": [
+    { "id": "5e1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b", "reason": "Visita a la planta de Monterrey", "released": "5000.00",
+      "left": "3500.00", "proofDueOn": "2026-12-01" }
+  ],
   "pending": {
     "data": [
       { "id": "0b6f9c2e-7d1a-4c3b-9e8f-1a2b3c4d5e6f", "category": "Hospedaje", "categoryId": "2c8f1d4b-3a5e-4f60-9bac-1d2e3f4a5b6c",
@@ -66,6 +74,7 @@ pudiendo cancelar (§4).
   "requests": { "data": [], "page": 1, "lastPage": 1, "total": 0 },
   "categories": [ { "id": "1b7e0c3a-2f4d-4e5f-8a9b-0c1d2e3f4a5b", "name": "Alimentos" } ],
   "projects": [ { "id": "3d902e5c-4b6f-4071-acbd-2e3f4a5b6c7d", "name": "Planta norte" } ],
+  "proofBusinessDays": 10,
   "caps": { "2c8f1d4b-3a5e-4f60-9bac-1d2e3f4a5b6c": "2500.00" },
   "noInvoice": { "perExpense": "500.00", "perRequest": null, "left": null },
   "limits": { "maxLines": 20, "maxPending": 50, "photoKb": 8192, "documentKb": 20480, "xmlKb": 1024 }
@@ -73,6 +82,12 @@ pudiendo cancelar (§4).
 ```
 
 - `canAsk`: su centro tiene Gastos encendido. `frozen` es lo contrario (`!canAsk`): todo lo suyo se ve y nada cambia.
+- `canAskAdvance`: «Pedir anticipo» se puede: `canAsk`, y la empresa no bloquea un anticipo nuevo mientras tenga otro abierto
+  (en aprobación, sin comprobar o por devolver). Si no, la línea «Pedir anticipo» no sale.
+- `openAdvances`: sus anticipos **entregados** que está comprobando, el de plazo más cercano primero (`proofDueOn`): lo
+  entregado y lo que le queda por comprobar (`left`: lo entregado menos lo que gastó con su dinero o el del anticipo y no se
+  rechazó, con o sin comprobante; nunca menos de cero). Con uno o más, «Agregar gasto» pregunta «¿Es del anticipo o para
+  reembolso?» con el primero marcado; sin ninguno, no pregunta.
 - `pending`: sus **gastos por enviar** («Por enviar»), todos (hasta `limits.maxPending`, sin paginar), del día de gasto más
   nuevo al más viejo (`spentOn`, luego cuándo se guardó, luego `id`). `total` suma todos; `missingReceipts` cuenta los que
   esperan comprobante. Cada uno es un **Draft**:
@@ -83,7 +98,8 @@ pudiendo cancelar (§4).
 - `teamPending`: solicitudes de su equipo que esperan su respuesta como jefe (se responden en el portal web).
 - `attention`: hasta 5 cosas que esperan a la persona (`overdue`, `prove`, `fix`, `return`), como en el portal.
 - `requests`: sus solicitudes, la más nueva primero, 10 por página (`?page=N`), con `status` y `statusLabel` como en el portal.
-- `categories` y `projects`: los que están en uso. `caps`: lo más que su política acepta por gasto de cada categoría, por id;
+- `categories` y `projects`: los que están en uso; los mismos para pedir anticipo. `proofBusinessDays`: los días hábiles
+  después del último día del anticipo para comprobarlo, según la regla de la empresa («Tendrá 10 días hábiles…»). `caps`: lo más que su política acepta por gasto de cada categoría, por id;
   siempre un objeto (`{}` sin topes). `noInvoice`: los topes sin factura, o `null`.
 - `limits`: `maxLines` gastos por solicitud (20), `maxPending` gastos por enviar por persona (50), y el peso máximo en KB de
   una foto, un PDF y el XML de una factura. La app valida antes de enviar con estos números.
@@ -112,12 +128,29 @@ persona sin leer `GET /`:
 
 ## 2. Una solicitud
 
-`GET /companies/{slug}/expenses/requests/{id}` → 200 con `request`, `lines`, `canAddProof`, `canSubmitProof`, `canCancel`,
-`today`, `categories`, `noInvoice` y `caps`, como el detalle del portal. Cada partida (`lines[]`) lleva `id`, `phase`
-(`estimate` o `actual`), `status` (`pending`, `accepted`, `rejected` con `rejectionReason`), `category`, `amount`,
+`GET /companies/{slug}/expenses/requests/{id}` → 200 con `request`, `lines`, `balance`, `canAddProof`, `canSubmitProof`,
+`missingReceipts`, `canDeclareNothing`, `canCancel`, `today`, `categories`, `noInvoice` y `caps`, como el detalle del portal.
+`request.status` y `statusLabel` son los del servidor («Entregado» para `released`). Cada partida (`lines[]`) lleva `id`,
+`phase` (`estimate` o `actual`), `status` (`pending`, `accepted`, `rejected` con `rejectionReason`), `category`, `amount`,
 `accepted`, `exceedsPolicy`, `spentOn`, `description`, `overrunReason`, `receipts` (en orden `xml`, `pdf`, `photo`),
 `deductible`, `paidWith` (`own`, `company_card`, `company_wallet`), `sat`, `invoiceTotal` e `invoice`. De otra persona o
 inexistente: 404 `{ "code": "not_found" }`.
+
+De un anticipo (§4b):
+
+- `balance`: con su dinero entregado, `{ released, proven, left, outcome, outcomeAmount, shortfallId }`; si no (un reembolso,
+  o un anticipo sin entregar), `null`. `proven` cuenta lo que gastó con su dinero o el del anticipo (lo que pagó la empresa
+  con su tarjeta o su monedero no, C-27): mientras se comprueba o se revisa, todo lo no rechazado (lo aceptado por lo que
+  se le reconoció); ya cerrado, solo lo aceptado. `left` = `released − proven`, nunca menos de cero. `outcome`, ya cerrado:
+  `"return"` («Devolver $X», `outcomeAmount` lo que sobró, por devolver o ya devuelto), `"pay"` («Le pagamos $X», el reembolso
+  de lo que faltó: `outcomeAmount` y su id en `shortfallId`) o `"exact"` («Comprobado completo», `outcomeAmount` `null`);
+  mientras no se cierra, `null`.
+- `canAddProof`: entregado, se le pueden agregar gastos. `canSubmitProof`: además tiene al menos un gasto y **todos** con su
+  comprobante; `missingReceipts` cuenta los gastos sin comprobante (el botón «Enviar comprobación» dice cuántos faltan).
+- `canDeclareNothing`: entregado y sin ningún gasto agregado: «No gasté nada».
+- `GET /companies/{slug}/expenses/requests/{id}/lines/{line}/file?kind=xml|pdf|photo` → el archivo del comprobante de una
+  partida de cualquier solicitud suya (anticipo o reembolso). Un tipo que la partida no tiene, una partida de otra solicitud o
+  una solicitud ajena: 404.
 
 ## 3. Gastos por enviar
 
@@ -279,6 +312,52 @@ Todo con **prueba reciente**. De otra persona, o una partida de otra solicitud q
 - Textos en `fields.request`: «Esta solicitud ya no admite cambios.» · «Es el único gasto. Si ya no aplica, cancele la
   solicitud.»
 
+## 4b. Anticipos
+
+El mismo ciclo que el portal: pedir → su jefe y contabilidad (`awaiting_manager`, `awaiting_accounting`) → «Entregado, $X»
+(`released`) → agregar gastos → enviar la comprobación (`in_review`) → devolver, le pagamos o exacto (`balance`, §2). Las
+partidas del anticipo viven en el anticipo, no en «Por enviar»; un gasto por enviar se pasa con §3.8.
+
+### Pedir anticipo
+
+`POST /companies/{slug}/expenses/advances`, JSON, **prueba reciente**, con los campos del formulario del portal:
+`reason` (5 a 1,000), `project_id?`, `starts_on`, `ends_on` (no antes de `starts_on`), `lines[]` (1 a 20) con `category_id`,
+`amount` y `overrun_reason?` (si el concepto pasa de su política) → 201 `{ "id": "…" }`. Un `kind` enviado se ignora: siempre
+es anticipo. Textos por campo, los del portal (`lines`, `lines.{i}.category_id`, `lines.{i}.overrun_reason`, `ends_on`…);
+con un anticipo abierto donde la empresa lo bloquea, en `fields.request`: «Tiene un anticipo abierto: en aprobación, sin
+comprobar o por devolver. Resuélvalo antes de pedir otro.»
+
+### Agregar un gasto
+
+`POST /companies/{slug}/expenses/requests/{id}/lines`, `multipart/form-data`, solo la sesión: `id?` (uuid que le da el
+teléfono, el mismo en cada reintento, §6b), `amount`, `category_id?` (vacía con factura), `spent_on`, `description?`,
+`overrun_reason?`, `paid_with?` (`own` si no se dice, `company_card`, `company_wallet`), `invoice?`, `receipt?` (ninguno:
+se guarda con «Falta comprobante» y sin pedir porqué) → 201 `{ "line": … }`, la partida como en §2; con un `id` que ya
+es una partida de este anticipo, 200 con ella como está. Funciona aunque su centro tenga Gastos apagado (C-19). Textos:
+
+| Campo | Texto |
+|---|---|
+| `request` | «Este anticipo ya no admite gastos: ya se envió a revisión.» · «Una comprobación lleva a lo más 20 gastos.» |
+| `paid_with` | «Elija cómo lo pagó.» |
+
+Los demás, los de guardar un gasto (§3.1). El comprobante que falta se pone con §4 (`…/lines/{line}/receipt`).
+
+### Enviar la comprobación
+
+`POST /companies/{slug}/expenses/requests/{id}/proof`, JSON, **prueba reciente**: `overrun_reasons?` `{ "<id de partida>":
+"por qué" }` → 200 `{ "id": "…" }` (`in_review`). Lo que falta va por partida y todo a la vez:
+`fields["lines.{id}.receipt"]` «Este gasto aún no tiene comprobante. Agréguelo para enviar la comprobación.» y
+`fields["lines.{id}.overrun_reason"]` «Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.». Del
+anticipo, en `fields.request`: «Agregue al menos un gasto antes de enviar la comprobación.» · «Este anticipo ya no admite
+gastos: ya se envió a revisión.»
+
+### «No gasté nada»
+
+`POST /companies/{slug}/expenses/requests/{id}/nothing-spent`, **prueba reciente** → 200 `{ "id": "…" }`: todo se devuelve
+(`approved`, «Devolver $X»). Con gastos agregados: 422 `fields.request` «Ya agregó gastos. Quítelos o envíe la comprobación.»
+
+Un anticipo de otra persona, o una partida de otra solicitud: 404.
+
 ## 5. Límites
 
 Los de la sesión de la app (`worker-api-session`, `registro-e-inicio.md` §5). Guardar un gasto manda a lo más dos
@@ -287,7 +366,10 @@ archivos (XML y PDF de su factura).
 ## 6. En el backend
 
 `routes/expenses-app.php` (nombres `expenses.app.*`; `RouteSecurityTest` dice cuáles llevan `RequireAppProof`),
-`AppExpensesController` (lista, detalle, pedir, cancelar, partidas), `AppDraftsController` (guardar, leer factura, corregir,
-comprobante, archivo, borrar, pasar al anticipo). Las peticiones (`DraftRequest`, `DraftUpdateRequest`, `DraftReceiptRequest`,
+`AppExpensesController` (lista, detalle, pedir, cancelar, partidas: comprobante, quitar y archivo, de anticipos y de
+reembolsos), `AppDraftsController` (guardar, leer factura, corregir, comprobante, archivo, borrar, pasar al anticipo),
+`AppAdvancesController` (pedir anticipo, agregar gasto, enviar la comprobación, «No gasté nada»). `AppAdvanceRequest` usa
+las reglas de `PortalExpenseRequest`; `AppProofLineRequest`, las de guardar un gasto; `SubmitProofRequest` es la del portal.
+El saldo del anticipo sale de `AdvanceBalance`; la regla de anticipos abiertos, de `OpenAdvances`. Las peticiones (`DraftRequest`, `DraftUpdateRequest`, `DraftReceiptRequest`,
 `MoveDraftRequest`, `SendReimbursementRequest`) son las mismas del portal (`PortalDraftsController`); los textos de rechazo,
-de `DraftRefusals`. Pruebas: `tests/Feature/Expenses/AppExpensesTest.php`, `AppDraftsTest.php`, `AppReimbursementTest.php`.
+de `DraftRefusals`. Pruebas: `tests/Feature/Expenses/AppExpensesTest.php`, `AppDraftsTest.php`, `AppReimbursementTest.php`, `AppAdvancesTest.php`.
