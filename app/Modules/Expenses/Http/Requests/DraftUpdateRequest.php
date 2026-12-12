@@ -16,7 +16,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 final class DraftUpdateRequest extends FormRequest
 {
-    /** The session of the person is the credential (`worker.app`): the controller asks it who. */
+    /** The session of the person is the credential (`worker.app`, or the portal's): the controller asks it who. */
     public function authorize(): bool
     {
         return true;
@@ -47,8 +47,13 @@ final class DraftUpdateRequest extends FormRequest
         );
     }
 
+    /** The app reads what is wrong by field (DraftRefusals); the portal's page, as any form. */
     protected function failedValidation(Validator $validator): void
     {
-        throw DraftRefusals::invalid($validator);
+        if ($this->routeIs('expenses.app.*')) {
+            throw DraftRefusals::invalid($validator);
+        }
+
+        parent::failedValidation($validator);
     }
 }

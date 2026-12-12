@@ -12,6 +12,7 @@ use App\Modules\Expenses\Models\ExpenseDraft;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 /**
  * What cannot be done with an expense kept to ask for later («Por enviar», plan §6), as "usted", on the field it is about:
@@ -53,12 +54,14 @@ final class DraftRefusals
 
     /**
      * The field a refusal is said on, and its words; one that has words of its own (an XML that is not an invoice) says them.
+     * Gastos off in the person's center is said on the request.
      *
      * @return array{string, string}
      */
     public static function of(RequestRefused $refused): array
     {
         return match ($refused->reason) {
+            'center_disabled' => ['request', self::FROZEN],
             'receipt_too_large' => ['receipt', PortalExpenseRequest::tooLarge()],
             'invoice_too_large' => ['invoice', (new UnreadableCfdi('too_large'))->getMessage()],
             'invoice_unreadable' => ['invoice', $refused->getPrevious()?->getMessage() ?? ''],
@@ -66,42 +69,46 @@ final class DraftRefusals
         };
     }
 
-    /**A refusal as the app reads it: by field, or as frozen. */
+    /** A refusal as the app reads it: by field, or as frozen (its own code, so the phone keeps what waits on it). */
     public static function app(RequestRefused $refused): JsonResponse
     {
-        if ($refused->reason === 'center_disabled') {
-            return self::json(['code' => 'center_disabled', 'fields' => ['request' => self::FROZEN]]);
-        }
-
         [$field, $message] = self::of($refused);
 
-        return self::fields([$field => $message]);
+        return $refused->reason === 'center_disabled'
+            ? self::json(['code' => 'center_disabled', 'fields' => [$field => $message]])
+            : self::fields([$field => $message]);
     }
 
-    /**
-     * A refusal of moving an expense to an advance: what is of the advance (it no longer takes expenses, or is full) on the
-     * advance; the rest as when it is kept.
-     */
+    /** A refusal of moving an expense to an advance, as the app reads it (ofMove). */
     public static function appMove(RequestRefused $refused): JsonResponse
     {
-        return match ($refused->reason) {
-            'line_closed' => self::fields(['request_id' => 'Este anticipo ya no admite gastos: ya se envió a revisión.']),
-            'too_many_lines' => self::fields(['request_id' => 'Una comprobación lleva a lo más '.AddProofLine::MOST_LINES.' gastos.']),
-            default => self::app($refused),
-        };
+        return $refused->reason === 'center_disabled' ? self::app($refused) : self::fields(self::ofMove($refused));
     }
 
-    /** Each expense that cannot be sent, all at once, by its id: `pending.{id}.{field}` (plan §6). */
+    /** Each expense that cannot be sent, all at once, by its id, as the app reads it (ofDrafts). */
     public static function appDrafts(DraftsRefused $refused): JsonResponse
     {
-        $fields = [];
+        return self::fields(self::ofDrafts($refused));
+    }
 
-        foreach ($refused->refusals as $refusal) {
-            [$field, $message] = self::of(new RequestRefused($refusal['reason']));
-            $fields["pending.{$refusal['id']}.{$field}"] = $message;
-        }
+    /** A refusal as the portal says it: the error of its field, back on the page. */
+    public static function portal(RequestRefused $refused): ValidationException
+    {
+        [$field, $message] = self::of($refused);
 
-        return self::fields($fields);
+        return ValidationException::withMessages([$field => $message]);
+    }
+
+    /** A refusal of moving an expense to an advance, as the portal says it (ofMove). */
+    public static function portalMove(RequestRefused $refused): ValidationException
+    {
+        return ValidationException::withMessages(self::ofMove($refused));
+    }
+
+    /** Each expense that cannot be sent, by its id, as the portal says it (ofDrafts). */
+    public static function portalDrafts(DraftsRefused $refused): ValidationException
+    {
+        return ValidationException::withMessages(self::ofDrafts($refused));
     }
 
     /**
@@ -118,6 +125,39 @@ final class DraftRefusals
         }
 
         return new HttpResponseException(self::fields($fields));
+    }
+
+    /**
+     * What is of the advance (it no longer takes expenses, or is full) on the advance; the rest as when it is kept.
+     *
+     * @return array<string, string>
+     */
+    private static function ofMove(RequestRefused $refused): array
+    {
+        [$field, $message] = match ($refused->reason) {
+            'line_closed' => ['request_id', 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
+            'too_many_lines' => ['request_id', 'Una comprobación lleva a lo más '.AddProofLine::MOST_LINES.' gastos.'],
+            default => self::of($refused),
+        };
+
+        return [$field => $message];
+    }
+
+    /**
+     * Each expense that cannot be sent, by its id: `pending.{id}.{field}` (plan §6).
+     *
+     * @return array<string, string>
+     */
+    private static function ofDrafts(DraftsRefused $refused): array
+    {
+        $fields = [];
+
+        foreach ($refused->refusals as $refusal) {
+            [$field, $message] = self::of(new RequestRefused($refusal['reason']));
+            $fields["pending.{$refusal['id']}.{$field}"] = $message;
+        }
+
+        return $fields;
     }
 
     /** @param  array<string, string>  $fields */

@@ -7,6 +7,7 @@ namespace App\Modules\Expenses\Support;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Support\Mxn;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * What a person keeps to ask for later («Por enviar», plan §6), as their app and their portal show it: only theirs, never
@@ -42,6 +43,22 @@ final class DraftPages
     public static function of(ExpenseDraft $draft): array
     {
         return self::shown($draft, self::categoryNames([$draft->category_id])[$draft->category_id] ?? '');
+    }
+
+    /**
+     * The photo or the PDF of an expense the person keeps, by `$kind`. Never its XML: the page shows who issued the invoice
+     * and its total. A kind it does not have, or an expense of anybody else, is a 404 that says nothing more.
+     */
+    public static function file(ReceiptFiles $files, string $employeeId, string $draftId, mixed $kind): StreamedResponse
+    {
+        $draft = ExpenseDraft::query()->where('employee_id', $employeeId)->findOrFail($draftId);
+        $path = match ($kind) {
+            'pdf' => $draft->pdf_path,
+            'photo' => $draft->photo_path,
+            default => null,
+        };
+
+        return $files->stream($path ?? abort(404), 'comprobante-'.substr($draft->id, 0, 8));
     }
 
     /** What its receipt is: the XML of its invoice over its PDF over its photo; none yet is null («Falta comprobante»). */

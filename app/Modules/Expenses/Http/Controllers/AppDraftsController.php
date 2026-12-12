@@ -18,7 +18,6 @@ use App\Modules\Expenses\Http\Requests\DraftRequest;
 use App\Modules\Expenses\Http\Requests\DraftUpdateRequest;
 use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
 use App\Modules\Expenses\Http\Requests\MoveDraftRequest;
-use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
@@ -45,7 +44,7 @@ final readonly class AppDraftsController
     public function store(DraftRequest $form, CaptureExpense $capture): JsonResponse
     {
         try {
-            $draft = $capture->handle($form->string('id')->toString(), AppExpensesController::employeeIdOf($this->app), $form->line(), $form->fromQueue());
+            $draft = $capture->handle($form->draftId(), AppExpensesController::employeeIdOf($this->app), $form->line(), $form->fromQueue());
         } catch (AlreadySent $sent) {
             return AppExpensesController::json(['code' => 'already_sent', 'requestId' => $sent->requestId], 409);
         } catch (RequestRefused $refused) {
@@ -135,13 +134,6 @@ final readonly class AppDraftsController
      */
     public function file(Request $http, ReceiptFiles $files, string $tenant, string $draft): StreamedResponse
     {
-        $found = ExpenseDraft::query()->where('employee_id', AppExpensesController::employeeIdOf($this->app))->findOrFail($draft);
-        $path = match ($http->query('kind')) {
-            'pdf' => $found->pdf_path,
-            'photo' => $found->photo_path,
-            default => null,
-        };
-
-        return $files->stream($path ?? abort(404), 'comprobante-'.substr($found->id, 0, 8));
+        return DraftPages::file($files, AppExpensesController::employeeIdOf($this->app), $draft, $http->query('kind'));
     }
 }
