@@ -20,16 +20,21 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Expenses\Support\ReceiptIntake;
+use App\Modules\Expenses\Support\ReceiptLock;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\LockProbe;
 
 mutates(AttachReceipt::class, ReceiptFiles::class, ReceiptIntake::class);
+
+afterEach(fn () => LockProbe::release());
 
 // A receipt without an invoice (diseño §5.3): a photo or a PDF, never deductible, marked above the no-invoice cap of the
 // person's policy and never refused for it. The content decides what a file is, never its name.
@@ -646,3 +651,55 @@ it('refuses the same receipt sent twice at once (a retry from a phone): the data
         ->and(receiptDisk()->allFiles())->toBe([])
         ->and(($this->used)())->toBe(0);
 });
+
+// Whether a receipt is held runs inside the transaction of the line, with the lock of the receipt taken (plan «Por enviar»,
+// §4): nobody checks it while another keeps it. With another session holding that lock (the probe), the receipt waits, and
+// nothing is kept.
+
+it('waits for the lock of the invoice or the ticket before it checks who holds it, and keeps nothing', function (Closure $receipt, string $key): void {
+    invoicedCompany();
+    LockProbe::hold(ReceiptLock::TAKE, [ReceiptLock::keysInOrder($this->tenant->id, [$key])[0]]);
+
+    expect(fn () => resolve(AttachReceipt::class)->handle($this->line->id, ...$receipt()))->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'))
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and($this->line->fresh()?->only(['cfdi_uuid', 'receipt_sha256']))->toBe(['cfdi_uuid' => null, 'receipt_sha256' => null]);
+})->with([
+    'an invoice' => [fn (): array => [expenseInvoice(), receiptFixture('policy.pdf'), null], '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b'],
+    'a ticket' => [fn (): array => [null, null, receiptFixture('photo.jpg')], hash_file('sha256', receiptFixture('photo.jpg')) ?: ''],
+]);
+
+it('says an invoice is used before what is wrong with its PDF or its amount', function (Closure $wrong): void {
+    invoicedCompany();
+    ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id]);
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), $wrong(), null)))->toBe('invoice_used')
+        ->and(receiptDisk()->allFiles())->toBe([]);
+})->with([
+    'a PDF heavier than its limit' => [function (): string {
+        config(['expenses.max_document_kb' => 0]);
+
+        return receiptFixture('policy.pdf');
+    }],
+    'a PDF that is not one' => [fn (): string => receiptWith('texto plano')],
+    'an amount above its total' => [function (): string {
+        test()->line->forceFill(['amount_cents' => 10_403_21])->save();
+
+        return receiptFixture('policy.pdf');
+    }],
+]);
+
+it('says what is wrong with a ticket before that another line holds it', function (Closure $ticket, string $refusal): void {
+    [$pdf, $photo] = $ticket();
+    $request = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id, 'receipt_sha256' => hash_file('sha256', $photo ?? $pdf), 'photo_path' => 'receipts/ticket.jpg']);
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, $pdf, $photo)))->toBe($refusal)
+        ->and(receiptDisk()->allFiles())->toBe([]);
+})->with([
+    'a photo heavier than its limit' => [function (): array {
+        config(['expenses.max_photo_kb' => 0]);
+
+        return [null, receiptFixture('photo-with-gps.jpg')];
+    }, 'receipt_too_large'],
+    'a PDF that is not one' => [fn (): array => [receiptWith('texto plano'), null], 'receipt_unreadable'],
+]);

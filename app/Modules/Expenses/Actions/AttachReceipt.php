@@ -112,7 +112,7 @@ final readonly class AttachReceipt
         $employeeId = ExpenseRequest::query()->findOrFail($line->request_id)->employee_id;
         // Read once: what is stored is exactly what the reader checked.
         $xml = $xml === null ? null : ReceiptFiles::bytesOf($xml);
-        $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
+        $invoice = $xml === null ? null : $this->intake->invoice($xml, $employeeId);
         $fingerprint = $this->intake->fingerprint($invoice, $pdf, $photo);
         $stored = [];
         // Where the SAT is switched off it is never asked: the invoice stays «no consultado» (null), never pending forever.
@@ -121,9 +121,11 @@ final readonly class AttachReceipt
         try {
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
             $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $fingerprint, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
+                // Held until the end, its lock taken first: nobody else keeps the invoice while it is checked and kept.
+                $invoice === null ?: $this->claimInvoice($line, $invoice);
                 $paths = $this->intake->store($line->tenant_id, $xml, $pdf, $photo, $stored);
                 // Once its content proved it is a receipt: what it is wins over whether it was used.
-                $fingerprint === null ?: $this->intake->refuseUsedReceipt($fingerprint, $line->id);
+                $fingerprint === null ?: $this->intake->claimReceipt($line->tenant_id, $fingerprint, [$line->id]);
 
                 $line->forceFill([
                     'xml_path' => $paths['xml'],
@@ -174,16 +176,14 @@ final readonly class AttachReceipt
         return $saved;
     }
 
-    /** What the invoice (its bytes) says, once it is to the company, unused and enough for the line; nothing is stored before. */
-    private function checkedInvoice(ExpenseLine $line, string $employeeId, string $xml): CfdiFacts
+    /** The invoice, once nobody else holds it and it is enough for the line: checked before anything is stored. */
+    private function claimInvoice(ExpenseLine $line, CfdiFacts $invoice): void
     {
-        $invoice = $this->intake->invoice($xml, $employeeId, $line->id);
+        $this->intake->claimInvoice($line->tenant_id, $invoice->uuid, [$line->id]);
 
         if ($line->amount_cents > $invoice->totalCents) {
             throw new RequestRefused('invoice_short');
         }
-
-        return $invoice;
     }
 
     /**

@@ -8,11 +8,17 @@ use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ReceiptIntake;
+use App\Modules\Expenses\Support\ReceiptLock;
 use App\Modules\Organization\Models\Employee;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\LockProbe;
 
 mutates(ReceiptIntake::class);
+
+afterEach(fn () => LockProbe::release());
 
 // What a receipt is, apart from the line it proves: the invoice read and checked (to the company, not used by another live
 // line), the fingerprint of a receipt without invoice, its files kept, and the same ticket never twice.
@@ -46,14 +52,14 @@ function intakeRefusal(Closure $intake): ?string
 }
 
 it('reads the invoice to the company of the person\'s work center', function (): void {
-    $invoice = resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $this->line->id);
+    $invoice = resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id);
 
     expect($invoice->uuid)->toBe('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->and($invoice->receiverRfc)->toBe('XAXX010101000');
 });
 
 it('refuses what is not an invoice, with why as its previous', function (): void {
     try {
-        resolve(ReceiptIntake::class)->invoice('<no-soy-factura/>', $this->ana->id, $this->line->id);
+        resolve(ReceiptIntake::class)->invoice('<no-soy-factura/>', $this->ana->id);
         $refused = null;
     } catch (RequestRefused $caught) {
         $refused = $caught;
@@ -65,8 +71,8 @@ it('refuses what is not an invoice, with why as its previous', function (): void
 it('refuses an invoice to another company, or for a person the company does not have', function (): void {
     $other = (string) file_get_contents(expenseInvoice(['XAXX010101000' => 'BBB010101BBB']));
 
-    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice($other, $this->ana->id, $this->line->id)))->toBe('invoice_other_company')
-        ->and(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), (string) Str::uuid(), $this->line->id)))->toBe('invoice_other_company');
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice($other, $this->ana->id)))->toBe('invoice_other_company')
+        ->and(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), (string) Str::uuid())))->toBe('invoice_other_company');
 });
 
 it('refuses an invoice another live line holds, never the line\'s own or a voided one\'s', function (?array $holder, ?string $refusal): void {
@@ -74,7 +80,7 @@ it('refuses an invoice another live line holds, never the line\'s own or a voide
         ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create([...$this->in, ...$holder]);
     }
 
-    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $this->line->id)))->toBe($refusal);
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->claimInvoice($this->tenant->id, '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', [$this->line->id])))->toBe($refusal);
 })->with([
     'another line' => [[], 'invoice_used'],
     'a voided line' => [['voided_at' => '2026-11-01 12:00:00'], null],
@@ -84,12 +90,12 @@ it('refuses an invoice another live line holds, never the line\'s own or a voide
 it('takes the line\'s own invoice sent again', function (): void {
     $own = ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create($this->in);
 
-    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $own->id)))->toBeNull();
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->claimInvoice($this->tenant->id, '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', [$own->id])))->toBeNull();
 });
 
 it('fingerprints the photo over the PDF, and nothing with an invoice or without a file', function (): void {
     $intake = resolve(ReceiptIntake::class);
-    $invoice = $intake->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id, $this->line->id);
+    $invoice = $intake->invoice((string) file_get_contents(expenseInvoice()), $this->ana->id);
 
     expect($intake->fingerprint(null, $this->fixtures.'policy.pdf', $this->fixtures.'photo.jpg'))->toBe(hash_file('sha256', $this->fixtures.'photo.jpg'))
         ->and($intake->fingerprint(null, $this->fixtures.'policy.pdf', null))->toBe(hash_file('sha256', $this->fixtures.'policy.pdf'))
@@ -122,7 +128,7 @@ it('refuses the same ticket another live line holds, never the line\'s own or a 
         ExpenseLine::factory()->actual()->create([...$this->in, 'receipt_sha256' => str_repeat('a', 64), ...$holder]);
     }
 
-    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->refuseUsedReceipt(str_repeat('a', 64), $this->line->id)))->toBe($refusal);
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->claimReceipt($this->tenant->id, str_repeat('a', 64), [$this->line->id])))->toBe($refusal);
 })->with([
     'another line' => [[], 'receipt_used'],
     'a voided line' => [['voided_at' => '2026-11-01 12:00:00'], null],
@@ -132,5 +138,26 @@ it('refuses the same ticket another live line holds, never the line\'s own or a 
 it('takes the line\'s own ticket sent again', function (): void {
     $this->line->forceFill(['receipt_sha256' => str_repeat('a', 64)])->save();
 
-    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->refuseUsedReceipt(str_repeat('a', 64), $this->line->id)))->toBeNull();
+    expect(intakeRefusal(fn () => resolve(ReceiptIntake::class)->claimReceipt($this->tenant->id, str_repeat('a', 64), [$this->line->id])))->toBeNull();
 });
+
+// Whoever checks that nobody holds a receipt takes its lock first (plan «Por enviar», §4): with another session holding it
+// (the probe), the claim waits, even when someone already holds the receipt and the check alone would refuse it.
+
+it('takes the lock of the invoice or the ticket before it checks who holds it', function (Closure $held, string $receipt, Closure $claim): void {
+    $held();
+    LockProbe::hold(ReceiptLock::TAKE, [ReceiptLock::keysInOrder($this->tenant->id, [$receipt])[0]]);
+
+    expect(fn () => DB::transaction(fn () => $claim()))->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'));
+})->with([
+    'an invoice' => [
+        fn () => ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create(test()->in),
+        '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b',
+        fn () => resolve(ReceiptIntake::class)->claimInvoice(test()->tenant->id, '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', [test()->line->id]),
+    ],
+    'a ticket' => [
+        fn () => ExpenseLine::factory()->actual()->create([...test()->in, 'receipt_sha256' => str_repeat('a', 64)]),
+        str_repeat('a', 64),
+        fn () => resolve(ReceiptIntake::class)->claimReceipt(test()->tenant->id, str_repeat('a', 64), [test()->line->id]),
+    ],
+]);
