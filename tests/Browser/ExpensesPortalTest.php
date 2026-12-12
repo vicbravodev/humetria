@@ -386,7 +386,7 @@ it('lets a person prove their advance from the phone, the camera first, and send
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
         ->assertSeeIn('section[aria-labelledby="expense-proof"]', '$3,900.00 MXN')
-        ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Por enviar')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Gastos del anticipo · 1')
         ->assertSee('Comprobado')
         ->assertSee('Le quedan por comprobar')
         // A row opens all of the expense, with its receipt to download.
@@ -407,6 +407,29 @@ it('lets a person prove their advance from the phone, the camera first, and send
         ->and([$line->amount_cents, $line->spent_on?->toDateString()])->toBe([3_900_00, '2026-11-02'])
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->exists($line->pdf_path ?? ''))->toBeTrue();
 })->with(['light' => [false], 'dark' => [true]]);
+
+it('lets a person add to their advance an expense without its receipt, and keeps «Enviar comprobación» off until it has one', function (): void {
+    $portal = expensesPortal();
+    $advance = releasedAdvance($portal);
+
+    visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
+        ->press('Agregar sin comprobante')
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '250')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Falta comprobante')
+        ->assertSee('Falta el comprobante de Hospedaje.')
+        ->assertButtonDisabled('Enviar comprobación')
+        ->click('section[aria-labelledby="expense-proof"] li button')
+        ->assertSeeIn('[role=dialog]', 'Tomar foto del comprobante')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->pdf_path)->toBeNull();
+});
 
 it('takes the XML of an invoice from «Subir factura» and says what the policy takes without invoice', function (): void {
     Storage::fake(config()->string('filesystems.expense_files'));
