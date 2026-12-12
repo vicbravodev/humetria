@@ -182,6 +182,29 @@ it('asks why of a rejected receipt changed past the policy, and keeps the one se
     'with why' => [['overrun_reason' => 'Era de noche'], 200, 'Era de noche'],
 ]);
 
+it('puts its receipt on a line of the person\'s advance kept without one, and then the proof can be sent', function (): void {
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00]);
+
+    appReimbursementPost("requests/{$advance->id}/lines/{$line->id}/receipt", ['receipt' => new UploadedFile(draftsFixture('photo.jpg'), 'ticket.jpg', null, null, true)])
+        ->assertOk()->assertJsonPath('line.receipts', ['photo']);
+
+    expect($this->getJson('/api/worker/v1/companies/'.$this->tenant->slug."/expenses/requests/{$advance->id}", ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.$this->token])->json())
+        ->toMatchArray(['missingReceipts' => 0, 'canSubmitProof' => true]);
+});
+
+it('changes the receipt of a line of a reimbursement rejected in review, or takes it off, and nothing rejected is left', function (string $what): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $rejected = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'El ticket no se lee', 'photo_path' => 'receipts/old.jpg', 'receipt_sha256' => hash('sha256', (string) Str::uuid())]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id, 'photo_path' => 'receipts/other.jpg', 'receipt_sha256' => hash('sha256', (string) Str::uuid())]);
+
+    $what === 'receipt'
+        ? appReimbursementPost("requests/{$request->id}/lines/{$rejected->id}/receipt", ['receipt' => new UploadedFile(draftsFixture('photo.jpg'), 'ticket.jpg', null, null, true)])->assertOk()->assertJsonPath('line.status', 'pending')
+        : appReimbursementPost("requests/{$request->id}/lines/{$rejected->id}/remove")->assertNoContent();
+
+    expect(ExpenseLine::query()->where('request_id', $request->id)->where('status', LineStatus::Rejected)->exists())->toBeFalse();
+})->with(['receipt', 'remove']);
+
 it('says why it cannot change the receipt of a line', function (Closure $line, array $with, string $field, string $message): void {
     $found = $line();
 
