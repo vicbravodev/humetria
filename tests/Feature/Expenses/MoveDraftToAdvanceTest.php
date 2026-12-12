@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\MoveDraftToAdvance;
+use App\Modules\Expenses\Actions\SubmitProof;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
+use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseCenter;
 use App\Modules\Expenses\Models\ExpenseDraft;
@@ -128,38 +130,47 @@ it('never reaches an expense or an advance that is not hers', function (Closure 
     'a colleague\'s advance' => [fn (): array => [test()->draft->id, ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id])->id]],
 ]);
 
-it('asks why of what goes past the policy with its receipt, the one written now over the one it kept', function (?string $now, ?string $kept, ?string $refusal, ?string $why): void {
+// P14: why it goes past is asked once the proof is sent, never as an expense moves to the advance, so what the phone kept
+// without signal always gets there. The one written now goes over the one it kept.
+it('moves what goes past the policy with its receipt without why, keeping the one written now over the one it kept', function (?string $now, ?string $kept, ?string $why): void {
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
     $this->draft->forceFill(['overrun_reason' => $kept])->save();
 
-    expect(draftsRefusal(fn () => moveToAdvance(overrunReason: $now)))->toBe($refusal)
-        ->and(ExpenseLine::query()->whereKey($this->draft->id)->first()?->only(['exceeds_policy', 'overrun_reason']))->toBe($refusal === null ? ['exceeds_policy' => true, 'overrun_reason' => $why] : null);
+    expect(moveToAdvance(overrunReason: $now)->fresh()?->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => $why]);
 })->with([
-    'none' => [null, null, 'overrun_reason_missing', null],
-    'blank' => ['  ', null, 'overrun_reason_missing', null],
-    'written now' => ['  Era de noche  ', 'Llovía', null, 'Era de noche'],
-    'kept' => [null, '  Llovía ', null, 'Llovía'],
-    'kept, under a blank one' => [' ', 'Llovía', null, 'Llovía'],
+    'none' => [null, null, null],
+    'blank' => ['  ', null, null],
+    'written now' => ['  Era de noche  ', 'Llovía', 'Era de noche'],
+    'kept' => [null, '  Llovía ', 'Llovía'],
+    'kept, under a blank one' => [' ', 'Llovía', 'Llovía'],
 ]);
 
-it('counts what its advance has without invoice, and never holds the company wallet to it', function (?PaidWith $paidWith, ?string $refusal): void {
+it('sends no proof with what it moved past the policy without why, asking it by its id', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $line = moveToAdvance();
+
+    expect(fn () => resolve(SubmitProof::class)->handle($this->advance->id, $this->ana->id))
+        ->toThrow(fn (DraftsRefused $refused) => expect($refused->refusals)->toBe([['id' => $line->id, 'reason' => 'overrun_reason_missing']]));
+});
+
+it('counts what its advance has without invoice, and never holds the company wallet to it', function (?PaidWith $paidWith, bool $exceeds): void {
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
     ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 150_01, 'photo_path' => 'receipts/t.jpg']);
 
-    expect(draftsRefusal(fn () => moveToAdvance($paidWith)))->toBe($refusal);
+    expect(moveToAdvance($paidWith)->exceeds_policy)->toBe($exceeds);
 })->with([
-    'her own money' => [null, 'overrun_reason_missing'],
-    'the company wallet' => [PaidWith::CompanyWallet, null],
+    'her own money' => [null, true],
+    'the company wallet' => [PaidWith::CompanyWallet, false],
 ]);
 
-it('counts of its advance without invoice only what was spent up to its day', function (string $day, ?string $refusal): void {
+it('counts of its advance without invoice only what was spent up to its day', function (string $day, bool $exceeds): void {
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
     ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 150_01, 'photo_path' => 'receipts/t.jpg', 'spent_on' => $day]);
 
-    expect(draftsRefusal(fn () => moveToAdvance()))->toBe($refusal);
+    expect(moveToAdvance()->exceeds_policy)->toBe($exceeds);
 })->with([
-    'spent the same day' => ['2026-11-10', 'overrun_reason_missing'],
-    'spent the day after' => ['2026-11-11', null],
+    'spent the same day' => ['2026-11-10', true],
+    'spent the day after' => ['2026-11-11', false],
 ]);
 
 it('moves an invoice past the cap without invoice, and marks it only by the cap of its category', function (int $amount, bool $exceeds): void {

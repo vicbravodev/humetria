@@ -172,6 +172,17 @@ it('moves an expense to the person\'s advance whose money was given, and goes to
     expect(ExpenseLine::query()->sole()->request_id)->toBe($advance->id);
 });
 
+it('moves an expense past the policy with its receipt without asking why: it is asked once the proof is sent (P14)', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $draft = portalDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+
+    $this->post(route('portal.expenses.pending.move', [$this->slug, $draft->id]), ['request_id' => $advance->id, 'overrun_reason' => ''])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('portal.expenses.requests.show', [$this->slug, $advance->id]));
+    expect(ExpenseLine::query()->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null]);
+});
+
 it('says why it cannot move it, on its field', function (): void {
     $advance = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
     $draft = portalDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));

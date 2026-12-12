@@ -31,9 +31,10 @@ use Illuminate\Support\Facades\Log;
  * a line of what was really spent, under the same id, with the same files and the same invoice, and the expense goes, in
  * one transaction; its invoice or ticket changes table inside its lock, so nobody else takes it meanwhile. How it was paid
  * is said now (C-27; own money when not). Checked again as it moves: its category in use, its invoice to the company of
- * the person's work center now (C-07). With its receipt and past the policy, it says why (C-17); without one yet, only the
- * cap of its category marks it and why is asked when the proof is sent (P14). Frozen while the person's work center has
- * Gastos off. The description and why never reach the logs.
+ * the person's work center now (C-07). Past the policy it is marked, never refused for not saying why: the why written now,
+ * or the one it kept, goes with it, and the one missing is asked when the proof is sent (P14, SubmitProof); without its
+ * receipt yet, only the cap of its category marks it. Frozen while the person's work center has Gastos off. The description
+ * and why never reach the logs.
  */
 final readonly class MoveDraftToAdvance
 {
@@ -48,7 +49,7 @@ final readonly class MoveDraftToAdvance
      *
      * @throws ModelNotFoundException<ExpenseDraft|ExpenseRequest> when the expense or the advance is not this person's
      * @throws RequestRefused center_disabled, line_closed, too_many_lines, category_unavailable, invoice_other_company,
-     *                        invoice_used, receipt_used or overrun_reason_missing
+     *                        invoice_used or receipt_used
      */
     public function handle(string $draftId, string $employeeId, string $requestId, ?PaidWith $paidWith = null, ?string $overrunReason = null): ExpenseLine
     {
@@ -71,11 +72,8 @@ final readonly class MoveDraftToAdvance
             // Without its receipt yet it is not known whether an invoice comes: only the cap of its category counts. The
             // company wallet has no invoice of each load and is never held to the caps without one (C-27).
             $exceeds = $terms->exceeds($draft->category_id, $draft->amount_cents, $receipt && $draft->cfdi_uuid === null && $paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spent_on));
+            // Why it goes past is kept only when written: it is asked once the proof is sent (P14), never here.
             $why = self::written($overrunReason) ?? self::written($draft->overrun_reason);
-
-            if ($receipt && $exceeds && $why === null) {
-                throw new RequestRefused('overrun_reason_missing');
-            }
 
             $line = new ExpenseLine;
             $line->forceFill([

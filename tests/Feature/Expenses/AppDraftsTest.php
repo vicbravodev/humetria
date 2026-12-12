@@ -471,6 +471,17 @@ it('takes why it went past the policy as it moves, and pays it with the person\'
         ->assertJsonPath('line.paidWith', 'own');
 });
 
+it('moves what goes past the policy without why: it is asked once the proof is sent (P14)', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = appDraftsAdvance();
+    $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+
+    $this->postJson(appDraftsPath("pending/{$draft->id}/move"), ['request_id' => $advance->id], appDraftsHeaders())
+        ->assertCreated()
+        ->assertJsonPath('line.exceedsPolicy', true)
+        ->assertJsonPath('line.overrunReason', null);
+});
+
 it('says by field what is wrong with moving it', function (Closure $body, string $field, string $message): void {
     $draft = appDraftsKept(photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
 
@@ -482,7 +493,6 @@ it('says by field what is wrong with moving it', function (Closure $body, string
     'a way to pay that is not one' => [fn () => ['request_id' => appDraftsAdvance()->id, 'paid_with' => 'efectivo'], 'paid_with', 'Elija con qué lo pagó: su dinero, la tarjeta o el monedero de la empresa.'],
     'a reason too long' => [fn () => ['request_id' => appDraftsAdvance()->id, 'overrun_reason' => str_repeat('a', 501)], 'overrun_reason', 'El campo por qué se pasó no debe tener más de 500 caracteres.'],
     'an advance already sent to review' => [fn () => ['request_id' => appDraftsAdvance(status: RequestStatus::InReview)->id], 'request_id', 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
-    'past the policy with no why' => [fn () => tap(['request_id' => appDraftsAdvance()->id], fn () => ExpensePolicy::factory()->create(['tenant_id' => test()->tenant->id, 'no_invoice_cap_cents' => 300_00])), 'overrun_reason', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'],
 ]);
 
 it('says an advance takes no more than 20 expenses', function (): void {
