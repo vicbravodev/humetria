@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Expenses\Actions\SubmitRequest;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Http\Requests\PortalExpenseRequest;
+use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\Expenses\Support\PortalPages;
 use App\Modules\Expenses\Support\PortalVisitor;
 use Illuminate\Http\RedirectResponse;
@@ -15,8 +16,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * «Mis gastos» in the person's pages: what they asked for, one request at a time, whatever their center, and asking for an
- * advance where their center has Gastos on. The session says who they are, and only ever shows, and acts on, what is of
+ * «Mis gastos» in the person's pages: what they keep to ask for later and what they asked for, one request at a time,
+ * whatever their center, and asking for an advance where their center has Gastos on. The session says who they are, and only ever shows, and acts on, what is of
  * that person.
  */
 final class PortalExpensesController extends Controller
@@ -25,7 +26,16 @@ final class PortalExpensesController extends Controller
     {
         $person = $visitor->current();
 
-        return Inertia::render('expenses/portal', ['slug' => $tenant, 'company' => $person->companyName, 'canAsk' => $visitor->asks($person), ...$pages->index($person->employeeId)]);
+        return Inertia::render('expenses/portal', [
+            'slug' => $tenant,
+            'company' => $person->companyName,
+            'canAsk' => $visitor->asks($person),
+            ...$pages->index($person->employeeId),
+            // What they keep to ask for later («Por enviar», plan §7): 50 at most (ExpenseDraft::MOST_PENDING), never paged.
+            'pending' => DraftPages::pendingOf($person->employeeId)['data'],
+            // The advances being proven: where an expense kept may go («Pasar al anticipo»).
+            'openAdvances' => PortalPages::openAdvances($person->employeeId),
+        ]);
     }
 
     public function request(string $tenant, string $request, PortalVisitor $visitor, PortalPages $pages): Response

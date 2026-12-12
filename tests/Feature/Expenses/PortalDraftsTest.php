@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(PortalDraftsController::class, DraftRequest::class, DraftUpdateRequest::class, DraftReceiptRequest::class, MoveDraftRequest::class, SendReimbursementRequest::class, DraftPages::class);
 
@@ -57,6 +58,24 @@ it('takes a recent proof that it is the person for every change, and throttles e
     ['portal.expenses.reimbursements.store', 'throttle:portal-actions', true],
     ['portal.expenses.pending.file', 'throttle:portal-views', false],
 ]);
+
+it('shows in «Mis gastos» what the person keeps, newest first, never anybody else\'s, and the advances being proven', function (): void {
+    $older = portalDraftsKept(spent_on: '2026-11-10');
+    $newer = portalDraftsKept(spent_on: '2026-11-17', amount_cents: 1_250_00, photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
+    portalDraftsKept(employee_id: Employee::factory()->create(['tenant_id' => $this->tenant->id])->id);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'reason' => 'Feria en León', 'released_cents' => 5_000_00, 'proof_due_on' => '2026-11-30']);
+
+    $this->get(route('portal.expenses.show', [$this->slug]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('expenses/portal')
+            ->has('pending', 2)
+            ->where('pending.0', DraftPages::of($newer))
+            ->where('pending.0.receipt', 'photo')
+            ->where('pending.1.id', $older->id)
+            ->where('pending.1.receipt', null)
+            ->where('openAdvances', [['id' => $advance->id, 'reason' => 'Feria en León', 'released' => '5000.00', 'left' => '5000.00', 'proofDueOn' => '2026-11-30']]));
+});
 
 it('keeps an expense with the photo of its ticket under a new id, and says so', function (): void {
     $this->post(route('portal.expenses.pending.store', [$this->slug]), ['amount' => '350.50', 'category_id' => $this->taxi->id, 'spent_on' => '2026-11-16', 'receipt' => portalDraftsPhoto()])

@@ -100,9 +100,10 @@ function expensePortalRequest(Employee $person, array $attributes = []): Expense
 }
 
 // The session, the company and its modules, the person, the page of requests and its count, the team pending, what needs
-// their attention and its lines, the categories and projects, and the person's policy (its policies, the person and their
-// place, to ask why past a cap as it is typed): the same with one overdue advance in review as with many.
-const EXPENSES_PORTAL_QUERIES = 18;
+// their attention and its lines, the categories and projects, the person's policy (its policies, the person and their
+// place, to ask why past a cap as it is typed), what they keep to ask for later and its categories, and their advances
+// being proven: the same with one overdue advance in review as with many.
+const EXPENSES_PORTAL_QUERIES = 21;
 
 it('reads «Vencido» of the person\'s overdue advances in review in the same queries, however many', function (int $overdue): void {
     foreach (range(1, $overdue) as $ignored) {
