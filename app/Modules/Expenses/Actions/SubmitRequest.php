@@ -9,17 +9,16 @@ use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Data\RequestDraft;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\RequestKind;
-use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
-use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\CategorySuggestion;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\CfdiReader;
+use App\Modules\Expenses\Support\OpenAdvances;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
@@ -264,13 +263,7 @@ final readonly class SubmitRequest
 
     private function checkOpenAdvance(string $employeeId): void
     {
-        $open = ExpenseRequest::query()
-            ->where('employee_id', $employeeId)
-            ->where('kind', RequestKind::Advance)
-            ->whereIn('status', RequestStatus::open())
-            ->exists();
-
-        if ($open && ExpenseSetting::forCurrent()->block_open_advances) {
+        if (OpenAdvances::block($employeeId)) {
             throw new RequestRefused('open_advance');
         }
     }

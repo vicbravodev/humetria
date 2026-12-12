@@ -20,6 +20,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\DraftPages;
+use App\Modules\Expenses\Support\OpenAdvances;
 use App\Modules\Expenses\Support\PortalPages;
 use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
@@ -54,6 +55,8 @@ final readonly class AppExpensesController
             'canAsk' => $canAsk,
             // Gastos off in the person's center: they see what they have, and change nothing (plan §5, P6).
             'frozen' => ! $canAsk,
+            // «Pedir anticipo»: unless the company blocks another while one of theirs is open.
+            'canAskAdvance' => $canAsk && ! OpenAdvances::block($employeeId),
             'teamPending' => $index['teamPending'],
             'attention' => $index['attention'],
             // The advances being proven: where what was spent may go (P11).

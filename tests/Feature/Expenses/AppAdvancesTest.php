@@ -17,6 +17,7 @@ use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\AdvanceBalance;
+use App\Modules\Expenses\Support\OpenAdvances;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
 use Illuminate\Http\UploadedFile;
@@ -26,7 +27,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
 
-mutates(AppAdvancesController::class, DraftRefusals::class, AdvanceBalance::class);
+mutates(AppAdvancesController::class, DraftRefusals::class, AdvanceBalance::class, OpenAdvances::class);
 
 /* Advances in the app (plan §8, contract docs/api/gastos.md §4): asked for with the portal's fields and a recent proof that
  * it is the person; what was spent added to it as it is spent, with or without its receipt; its proof sent with a recent
@@ -386,3 +387,26 @@ it('names on the first page each advance of the person being proven, with what i
 it('names no advance being proven when the person has none', function (): void {
     expect(appExpensesHome()->json('openAdvances'))->toBe([]);
 });
+
+it('says whether the person can ask for an advance: Gastos on in their center, and no advance of theirs still open where the company blocks another', function (Closure $given, bool $can): void {
+    $given();
+
+    expect(appExpensesHome()->json('canAskAdvance'))->toBe($can);
+})->with([
+    'nothing in the way' => [fn () => null, true],
+    'Gastos off in their center' => [fn () => ExpenseCenter::query()->delete(), false],
+    'an advance open where the company blocks another' => [function (): void {
+        ExpenseSetting::query()->updateOrCreate(['tenant_id' => test()->tenant->id], ['block_open_advances' => true]);
+        ExpenseRequest::factory()->status(RequestStatus::AwaitingManager)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+    }, false],
+    'an advance open where the company allows another' => [fn () => ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]), true],
+    'only a reimbursement open, or an advance closed, where the company blocks another' => [function (): void {
+        ExpenseSetting::query()->updateOrCreate(['tenant_id' => test()->tenant->id], ['block_open_advances' => true]);
+        ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+        ExpenseRequest::factory()->status(RequestStatus::Settled)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'settled_at' => now()]);
+    }, true],
+    'an advance of somebody else open where the company blocks another' => [function (): void {
+        ExpenseSetting::query()->updateOrCreate(['tenant_id' => test()->tenant->id], ['block_open_advances' => true]);
+        ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => test()->tenant->id])->id]);
+    }, true],
+]);
