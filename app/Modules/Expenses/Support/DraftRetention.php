@@ -32,6 +32,15 @@ final class DraftRetention
         return max(self::day($touchedAt)->addDays(self::KEPT_DAYS), self::day($warnedAt ?? CarbonImmutable::now())->addDays(self::NOTICE_DAYS));
     }
 
+    /**
+     * The first moment after the day `$days` days before today in Mexico City: whatever happened before it happened that
+     * many days ago or more. In UTC, as the database is asked.
+     */
+    public static function daysAgo(int $days): CarbonImmutable
+    {
+        return self::day(CarbonImmutable::now())->subDays($days - 1)->utc();
+    }
+
     /** The day a moment falls on in Mexico City, at its start. */
     public static function day(CarbonImmutable $moment): CarbonImmutable
     {

@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
+use App\Modules\Expenses\Jobs\ExpenseDraftsPruneWarning;
 use App\Modules\Expenses\Jobs\ExpenseOverdueAlert;
 use App\Modules\Expenses\Jobs\ExpenseProofReminder;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
@@ -47,6 +48,14 @@ final readonly class ExpenseNotifier
     public function proofDueSoon(ExpenseRequest $advance): void
     {
         ExpenseProofReminder::dispatch($advance->tenant_id, $advance->id, false)->delay(self::morning());
+    }
+
+    /**
+     * Warns the person that the expenses they keep unchanged go in 7 days: from the nightly cleanup, at 8 in the morning.
+     */
+    public function draftsToPrune(string $tenantId, string $employeeId): void
+    {
+        ExpenseDraftsPruneWarning::dispatch($tenantId, $employeeId)->delay(self::morning());
     }
 
     /**

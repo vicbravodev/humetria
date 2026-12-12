@@ -44,6 +44,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'leave:grant-entitlements' => '30 0 * * *',
         'leave:route-requests' => '40 0 * * *',
         'expenses:route-requests' => '50 0 * * *',
+        'expenses:prune-drafts' => '10 1 * * *',
         'onboarding:remind-newcomers' => '30 8 * * *',
         'recruitment:remind-requisitions' => '20 8 * * *',
         'recruitment:remind-interviews' => '0 8 * * *',

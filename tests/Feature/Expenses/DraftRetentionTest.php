@@ -27,3 +27,15 @@ it('drops an expense 90 days after its last change, never before 7 days after th
     'the same day' => ['2026-08-28 18:00:00', '2026-11-20 07:10:00', '2026-11-27'],
     'not warned yet: as if warned now' => ['2026-08-01 18:00:00', null, '2026-11-27'],
 ]);
+
+it('says where the days ago begin, in UTC: whatever happened before then happened that many days ago or more', function (string $now, int $days, string $since): void {
+    $this->travelTo($now);
+
+    expect(DraftRetention::daysAgo($days)->toIso8601String())->toBe($since);
+})->with([
+    // Friday 20 November, 01:10 in Mexico City: 7 days ago is Friday 13 November, so what happened before Saturday 14 at
+    // midnight there.
+    'a week' => ['2026-11-20 07:10:00', 7, '2026-11-14T06:00:00+00:00'],
+    'a day' => ['2026-11-20 07:10:00', 1, '2026-11-20T06:00:00+00:00'],
+    'late in the evening' => ['2026-11-21 05:00:00', 7, '2026-11-14T06:00:00+00:00'],
+]);
