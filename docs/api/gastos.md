@@ -290,13 +290,15 @@ Si un reintento recibe «ya no está», la app vuelve a leer `GET /` y encuentra
 
 `POST /companies/{slug}/expenses/pending/{id}/move`, JSON, **prueba reciente**: `request_id` (su anticipo entregado),
 `paid_with?` (`own` si no se dice, `company_card`, `company_wallet`), `overrun_reason?` → 201 `{ "line": … }`, la partida
-como en §2, con el id del gasto. Textos:
+como en §2, con el id del gasto. Un gasto que pasa de la política nunca se rechaza aquí por no decir por qué, con
+comprobante o sin él: queda marcado (`exceedsPolicy`) y guarda el `overrun_reason` que venga escrito, o el que ya tenía; el
+que falte se pide al enviar la comprobación (P14). Textos:
 
 | Campo | Texto |
 |---|---|
 | `request_id` | «Elija el anticipo.» · «Este anticipo ya no admite gastos: ya se envió a revisión.» · «Una comprobación lleva a lo más 20 gastos.» |
 | `paid_with` | «Elija con qué lo pagó: su dinero, la tarjeta o el monedero de la empresa.» |
-| `overrun_reason` | «Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.» (con comprobante y arriba del tope) |
+| `overrun_reason` | «El campo por qué se pasó no debe tener más de 500 caracteres.» |
 
 Un anticipo o un gasto de otra persona: 404.
 

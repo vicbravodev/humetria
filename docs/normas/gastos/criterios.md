@@ -543,8 +543,8 @@ libres. Pide el reembolso de 1 a 20 a la vez, en una solicitud: cada gasto se re
 comprobante, que su categoría siga en uso, que su factura sea de la empresa de su centro de hoy, C-07, y que nadie más la
 tenga) y con la política vigente, contando el tope sin factura de la solicitud del día más viejo al más nuevo; el que pase
 pide su porqué (C-17). Si alguno no puede ir, se le dicen todos a la vez y no se envía ninguno. Un gasto también se puede
-pasar a su anticipo entregado, con sus mismos archivos y su factura; si todavía no tiene comprobante, el porqué se pide al
-enviar la comprobación.
+pasar a su anticipo entregado, con sus mismos archivos y su factura; si pasa de la política, con comprobante o sin él, no
+se le pide el porqué al pasarlo: guarda el que la persona escribió, y el que falte se pide al enviar la comprobación (C-17).
 
 **Cuánto se guardan.** Un gasto que la persona no cambia en 90 días se borra con sus archivos, y su factura y su ticket
 quedan libres. Se le avisa una sola vez, 7 días antes, por correo y por WhatsApp (cuando la empresa la alcanza ahí; el aviso
@@ -588,4 +588,6 @@ finiquito (decisiones de Victor, 2026-12-11).
   días antes; de quien se da de baja, aviso a RH y a contabilidad (nombre, cuántos, total y día) y borrado a los 30 días de
   la baja; nada se borra mientras Gastos esté apagado (decisiones de Victor).
 - Versión 11 (2026-12-12): C-17, en la comprobación de un anticipo ningún gasto pide su porqué al agregarse, tenga o no
+  comprobante: se pide al enviar la comprobación (decisión P14 de Victor).
+- Versión 12 (2026-12-12): C-28, pasar un gasto de «Por enviar» al anticipo tampoco pide su porqué, tenga o no
   comprobante: se pide al enviar la comprobación (decisión P14 de Victor).
