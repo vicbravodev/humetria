@@ -22,4 +22,5 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         // What the person keeps to ask for later («Por enviar»): only the session, the phone asked for the face before; an
         // expense that waited without signal may come hours after it.
         Route::post('pending', [AppDraftsController::class, 'store'])->name('pending.store');
+        Route::post('invoices/read', [AppDraftsController::class, 'read'])->name('invoices.read');
     });

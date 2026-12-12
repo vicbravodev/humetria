@@ -7,6 +7,8 @@ use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Http\Controllers\AppDraftsController;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
+use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
+use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
@@ -16,11 +18,12 @@ use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
 
-mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class);
+mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class, InvoiceReadRequest::class);
 
 /* What the person keeps to ask for later from the app («Por enviar», contract docs/api/gastos.md §3): under the id the phone
  * gave it, once; with its receipt or none yet; only theirs. Only the session: the face was asked for before. */
@@ -213,4 +216,46 @@ it('says each reason it cannot keep one on its field, in words the person reads'
     'a ticket that is not a photo or a PDF' => ['receipt_unreadable', 'receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
     'a ticket that weighs too much' => ['receipt_too_large', 'receipt', 'El comprobante debe pesar menos de 8 MB si es foto, o de 20 MB si es PDF.'],
     'one it has no words for' => ['overlaps', 'request', 'No fue posible guardar su gasto. Avise a Recursos Humanos.'],
+]);
+
+/** Reads an invoice from the app before the person keeps it, with what is sent. */
+function appDraftsRead(array $with): TestResponse
+{
+    return test()->post('/api/worker/v1/companies/'.test()->tenant->slug.'/expenses/invoices/read', $with, ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.test()->token, 'Accept' => 'application/json']);
+}
+
+it('reads an invoice to the company before it is kept, and keeps nothing', function (): void {
+    appDraftsRead(['invoice' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true)])
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertExactJson(['issuer' => 'HOTEL DE PRUEBA', 'issuedOn' => '2026-11-20', 'total' => '10403.20', 'categoryId' => $this->hotel->id, 'forCompany' => true]);
+
+    expect(ExpenseDraft::query()->count())->toBe(0)
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
+});
+
+it('names the issuer of an invoice that leaves out its name by its RFC, and gives no category when none fits', function (): void {
+    // Two categories that know no SAT key: neither is a guess.
+    ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Otros']);
+    $invoice = expenseInvoice(['Nombre="HOTEL DE PRUEBA" ' => '', 'ClaveProdServ="90111800"' => 'ClaveProdServ="50192100"', 'ClaveProdServ="90101501"' => 'ClaveProdServ="50192100"']);
+
+    appDraftsRead(['invoice' => new UploadedFile($invoice, 'factura.xml', 'text/xml', null, true)])
+        ->assertOk()
+        ->assertJsonPath('issuer', 'AAA010101AAA')
+        ->assertJsonPath('categoryId', null);
+});
+
+it('says why it cannot read an invoice, on the invoice', function (Closure $before, Closure $invoice, string $message): void {
+    $before();
+
+    appDraftsRead(['invoice' => $invoice()])->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => ['invoice' => $message]]);
+})->with([
+    'none sent' => [fn () => null, fn () => null, 'Agregue el XML de la factura.'],
+    'one that weighs too much' => [fn () => config(['expenses.max_xml_kb' => 2]), fn () => UploadedFile::fake()->create('factura.xml', 3, 'text/xml'), 'El archivo pasa de 2 KB.'],
+    'to another company' => [fn () => null, fn () => new UploadedFile(expenseInvoice(['XAXX010101000' => 'BBB010101BBB']), 'factura.xml', 'text/xml', null, true), 'La factura no está a nombre de la empresa.'],
+    'one the person keeps' => [
+        fn () => ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->hotel->id]),
+        fn () => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
+        'Esta factura ya está en sus gastos por enviar.',
+    ],
 ]);

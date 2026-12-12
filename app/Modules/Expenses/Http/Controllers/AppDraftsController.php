@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Modules\Expenses\Actions\CaptureExpense;
+use App\Modules\Expenses\Actions\ReadInvoice;
 use App\Modules\Expenses\Exceptions\AlreadySent;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\DraftRequest;
+use App\Modules\Expenses\Http\Requests\InvoiceReadRequest;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
+use App\Support\Mxn;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -38,5 +41,26 @@ final readonly class AppDraftsController
         }
 
         return AppExpensesController::json(['pending' => DraftPages::of($draft)], $draft->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /**
+     * Reads an invoice before it is kept: who issued it, when, for how much and the category it falls in. Keeps nothing; one
+     * to another company, or that the company already holds, is refused, so what it reads is always to the company.
+     */
+    public function read(InvoiceReadRequest $form, ReadInvoice $read): JsonResponse
+    {
+        try {
+            $invoice = $read->handle($form->invoice(), AppExpensesController::employeeIdOf($this->app));
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::app($refused);
+        }
+
+        return AppExpensesController::json([
+            'issuer' => $invoice->issuerName ?? $invoice->issuerRfc,
+            'issuedOn' => $invoice->issuedOn->toDateString(),
+            'total' => Mxn::plain($invoice->totalCents),
+            'categoryId' => $invoice->categoryId,
+            'forCompany' => true,
+        ]);
     }
 }
