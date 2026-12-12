@@ -344,6 +344,17 @@ it('marks a line of proof above the cap of its category and still keeps it', fun
     expect($line->exceeds_policy)->toBeTrue()->and($line->overrun_reason)->toBe('Solo quedaba esa mesa.');
 });
 
+it('counts of its advance without invoice only what was spent up to its day', function (string $day, array $kept): void {
+    App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    $advance = released();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 300_00, 'photo_path' => 'receipts/t.jpg', 'spent_on' => $day]);
+
+    expect(addProof($advance, $this->taxi, 300_00)->only(['exceeds_policy', 'overrun_reason']))->toBe($kept);
+})->with([
+    'spent the same day' => ['2026-11-10', ['exceeds_policy' => true, 'overrun_reason' => 'Solo quedaba esa mesa.']],
+    'spent the day after' => ['2026-11-11', ['exceeds_policy' => false, 'overrun_reason' => null]],
+]);
+
 it('lets the person take out a line of proof before sending it', function (): void {
     $advance = released();
     $line = addProof($advance, $this->hotel, 4_000_00);

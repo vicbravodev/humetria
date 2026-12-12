@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\CfdiFacts;
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
-use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
@@ -16,6 +16,7 @@ use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\ExpenseNotifier;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
@@ -32,7 +33,7 @@ use Throwable;
  * The receipt of what was spent (diseño §5.3). With an invoice, its CFDI (and its PDF when it comes) is read and must be to
  * the company (the RFC of the person's work center), never used by another line of the company, and at least the amount of
  * the line: then the line is deductible and, where the SAT is switched on, waits for it. Without one, a photo or a PDF is required and the line is not
- * deductible; above the no-invoice cap of the person's policy it is marked, never refused. The files arrive as the paths of
+ * deductible. Past the policy the line is marked, never refused: the mark is read again with each receipt (LineTerms). The files arrive as the paths of
  * the uploads the request already received (Actions never touch HTTP), and nothing stays on the disk when the line is not
  * saved. Only what was spent takes a receipt, never an estimate. From the portal (`replace()`) the person gives the receipt
  * of a line of their own advance still being proven, or of one accounting rejected; the old files go once the new are kept.
@@ -134,8 +135,13 @@ final readonly class AttachReceipt
                     'deductible' => $invoice !== null,
                     'status' => LineStatus::Pending,
                     'rejection_reason' => null,
-                    // An invoice keeps only the mark of the category's cap; the no-invoice cap is for what has none.
-                    'exceeds_policy' => $line->exceeds_policy || ($invoice === null && $this->aboveNoInvoiceCap($line, $employeeId)),
+                    // Read again with each receipt: an invoice is held only to the cap of its category, a ticket also to the caps
+                    // without invoice, counting what its request has without one before it (C-17, C-27).
+                    'exceeds_policy' => LineTerms::flags(
+                        $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms,
+                        new LineFacts($line->category_id, $line->amount_cents, true, $invoice !== null, $line->paid_with),
+                        ExpenseLine::withoutInvoiceBefore($line),
+                    )['exceeds'],
                     // A receipt that replaces an invoice keeps nothing of it.
                     'cfdi_uuid' => $invoice?->uuid,
                     'receipt_sha256' => $fingerprint,
@@ -184,14 +190,5 @@ final readonly class AttachReceipt
         if ($line->amount_cents > $invoice->totalCents) {
             throw new RequestRefused('invoice_short');
         }
-    }
-
-    /**
-     * Past the cap of one receipt without invoice, or taking its request past what it may add up without invoice (C-17);
-     * never what the company wallet paid (C-27).
-     */
-    private function aboveNoInvoiceCap(ExpenseLine $line, string $employeeId): bool
-    {
-        return $line->paid_with !== PaidWith::CompanyWallet && ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->overWithoutInvoice($line->amount_cents, ExpenseLine::withoutInvoiceIn($line->request_id, $line->id));
     }
 }

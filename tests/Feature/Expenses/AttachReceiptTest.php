@@ -16,6 +16,7 @@ use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ReceiptFiles;
@@ -176,7 +177,7 @@ it('marks the line without invoice that takes its request past the cap without i
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00, 'no_invoice_request_cap_cents' => 500_00]);
     $in = ['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id];
     // Counted: what the request already has without invoice. Not counted: an invoice, a receipt rejected, a line voided, another request.
-    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg']);
+    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg', 'spent_on' => '2026-11-09']);
     ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$in, 'amount_cents' => 900_00]);
     ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 900_00, 'photo_path' => 'receipts/x.jpg', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
     ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 900_00, 'photo_path' => 'receipts/y.jpg', 'voided_at' => now()]);
@@ -187,6 +188,16 @@ it('marks the line without invoice that takes its request past the cap without i
 })->with([
     'reaching the cap' => [200_00, false],
     'a cent past it' => [200_01, true],
+]);
+
+it('counts against the cap without invoice per request only what goes before the line, in the order spent_on, created_at, id', function (string $day, bool $exceeds): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg', 'spent_on' => $day]);
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBe($exceeds);
+})->with([
+    'a ticket of the day before' => ['2026-11-09', true],
+    'a ticket of the day after' => ['2026-11-11', false],
 ]);
 
 it('never counts what still waits for its receipt against the cap without invoice per request', function (): void {
@@ -204,10 +215,20 @@ it('never counts an invoice against the cap without invoice per request', functi
     expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBeFalse();
 });
 
-it('keeps the mark of a line already above the cap of its category', function (): void {
-    $this->line->forceFill(['exceeds_policy' => true])->save();
+it('keeps the mark of a line above the cap of its category', function (): void {
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id])->id, 'category_id' => $this->taxi->id, 'max_cents' => 300_00]);
 
     expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeTrue();
+});
+
+// The mark is worked out again with each receipt, never added to the one it had (plan «Por enviar», §3).
+it('takes the mark off a line within its policy, whatever it had, and off a ticket once its invoice comes', function (): void {
+    invoicedCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $this->line->forceFill(['exceeds_policy' => true])->save();
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeTrue()
+        ->and(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBeFalse();
 });
 
 /** Ana works for XAXX010101000, the receiver of the CFDI of the hotel. */
@@ -285,8 +306,8 @@ it('takes the CFDI alone, without its PDF', function (): void {
 
 it('does not mark an invoiced line for the no-invoice cap, and keeps the mark of its category', function (bool $categoryMark): void {
     invoicedCompany();
-    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 100_00]);
-    $this->line->forceFill(['exceeds_policy' => $categoryMark])->save();
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 100_00]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->taxi->id, 'max_cents' => $categoryMark ? 349_99 : 350_00]);
 
     expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBe($categoryMark);
 })->with(['under the cap of its category' => false, 'above it' => true]);

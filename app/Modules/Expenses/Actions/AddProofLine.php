@@ -79,7 +79,7 @@ final readonly class AddProofLine
             $description = trim($draft->description ?? '');
             // Checked before its receipt is kept: past the policy, never without why (C-17). The company wallet has no invoice of
             // each load and is never held to the caps without one (C-27).
-            $overrun = $terms->exceeds($draft->categoryId, $draft->amountCents, $draft->xml === null && $draft->paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceIn($requestId))
+            $overrun = $terms->exceeds($draft->categoryId, $draft->amountCents, $draft->xml === null && $draft->paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn))
                 ? $draft->overrunReasonOrRefuse()
                 : null;
             $line = ExpenseLine::query()->create([

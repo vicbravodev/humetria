@@ -152,6 +152,16 @@ it('counts what its advance has without invoice, and never holds the company wal
     'the company wallet' => [PaidWith::CompanyWallet, null],
 ]);
 
+it('counts of its advance without invoice only what was spent up to its day', function (string $day, ?string $refusal): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 150_01, 'photo_path' => 'receipts/t.jpg', 'spent_on' => $day]);
+
+    expect(draftsRefusal(fn () => moveToAdvance()))->toBe($refusal);
+})->with([
+    'spent the same day' => ['2026-11-10', 'overrun_reason_missing'],
+    'spent the day after' => ['2026-11-11', null],
+]);
+
 it('moves an invoice past the cap without invoice, and marks it only by the cap of its category', function (int $amount, bool $exceeds): void {
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_00]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 5_000_00]);

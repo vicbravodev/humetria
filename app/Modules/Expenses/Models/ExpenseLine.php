@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\Expenses\ExpenseLineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -83,10 +84,37 @@ final class ExpenseLine extends Model
      */
     public static function withoutInvoiceIn(string $requestId, ?string $exceptId = null): int
     {
-        return array_sum(self::query()->where('request_id', $requestId)->when($exceptId !== null, fn ($lines) => $lines->whereKeyNot($exceptId))->where('phase', LinePhase::Actual)
+        return self::sumWithoutInvoice(self::withoutInvoice($requestId)->when($exceptId !== null, fn ($lines) => $lines->whereKeyNot($exceptId)));
+    }
+
+    /**
+     * What its request adds up without invoice before `$line`, in the order its lines are read (spent_on, created_at, id):
+     * the cap of the request is passed by the line that goes past it, never by one before, whatever order the receipts came in.
+     */
+    public static function withoutInvoiceBefore(self $line): int
+    {
+        return self::sumWithoutInvoice(self::withoutInvoice($line->request_id)
+            ->whereRaw('(spent_on, created_at, id) < (?, ?, ?)', [$line->spent_on?->toDateString(), $line->created_at->format('Y-m-d H:i:s.u'), $line->id]));
+    }
+
+    /** What a request adds up without invoice before a line not kept yet, spent on `$spentOn`: it goes last of its day. */
+    public static function withoutInvoiceUpTo(string $requestId, CarbonImmutable $spentOn): int
+    {
+        return self::sumWithoutInvoice(self::withoutInvoice($requestId)->where('spent_on', '<=', $spentOn->toDateString()));
+    }
+
+    /** @return Builder<self> */
+    private static function withoutInvoice(string $requestId): Builder
+    {
+        return self::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)
             ->whereNull('cfdi_uuid')->where(fn ($ticket) => $ticket->whereNotNull('pdf_path')->orWhereNotNull('photo_path'))
-            ->where('paid_with', '!=', PaidWith::CompanyWallet)->whereNull('voided_at')->where('status', '!=', LineStatus::Rejected)->get(['amount_cents'])
-            ->map(fn (self $line): int => $line->amount_cents)->all());
+            ->where('paid_with', '!=', PaidWith::CompanyWallet)->whereNull('voided_at')->where('status', '!=', LineStatus::Rejected);
+    }
+
+    /** @param Builder<self> $lines */
+    private static function sumWithoutInvoice(Builder $lines): int
+    {
+        return array_sum($lines->get(['amount_cents'])->map(fn (self $line): int => $line->amount_cents)->all());
     }
 
     /** Voids the lines of a request rejected or cancelled: their invoices are free to prove another line (criterio C-08). */

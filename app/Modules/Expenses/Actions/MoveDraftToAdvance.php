@@ -70,7 +70,7 @@ final readonly class MoveDraftToAdvance
             $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
             // Without its receipt yet it is not known whether an invoice comes: only the cap of its category counts. The
             // company wallet has no invoice of each load and is never held to the caps without one (C-27).
-            $exceeds = $terms->exceeds($draft->category_id, $draft->amount_cents, $receipt && $draft->cfdi_uuid === null && $paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceIn($requestId));
+            $exceeds = $terms->exceeds($draft->category_id, $draft->amount_cents, $receipt && $draft->cfdi_uuid === null && $paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spent_on));
             $why = self::written($overrunReason) ?? self::written($draft->overrun_reason);
 
             if ($receipt && $exceeds && $why === null) {
