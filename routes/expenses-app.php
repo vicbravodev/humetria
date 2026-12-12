@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\RequirePortalTool;
+use App\Modules\Expenses\Http\Controllers\AppAdvancesController;
 use App\Modules\Expenses\Http\Controllers\AppDraftsController;
 use App\Modules\Expenses\Http\Controllers\AppExpensesController;
 use App\Modules\WorkerAccess\Http\Middleware\RequireAppProof;
@@ -30,6 +31,7 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         Route::post('pending/{draft}/delete', [AppDraftsController::class, 'destroy'])->whereUuid('draft')->name('pending.destroy');
         // What asks for money, or moves it, takes a recent proof that it is the person (RequireAppProof), as in the portal.
         Route::post('requests', [AppExpensesController::class, 'store'])->middleware(RequireAppProof::class)->name('requests.store');
+        Route::post('advances', [AppAdvancesController::class, 'store'])->middleware(RequireAppProof::class)->name('advances.store');
         Route::post('requests/{request}/cancel', [AppExpensesController::class, 'cancel'])->whereUuid('request')->middleware(RequireAppProof::class)->name('requests.cancel');
         Route::post('requests/{request}/lines/{line}/receipt', [AppExpensesController::class, 'lineReceipt'])->whereUuid(['request', 'line'])->middleware(RequireAppProof::class)->name('requests.lines.receipt');
         Route::post('requests/{request}/lines/{line}/remove', [AppExpensesController::class, 'removeLine'])->whereUuid(['request', 'line'])->middleware(RequireAppProof::class)->name('requests.lines.remove');

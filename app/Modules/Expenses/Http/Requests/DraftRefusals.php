@@ -79,6 +79,25 @@ final class DraftRefusals
             : self::fields([$field => $message]);
     }
 
+    /**
+     * A refusal of an advance asked for, as the app reads it: on the field the portal says it on (PortalExpenseRequest), one
+     * of the whole request (an advance still open) on the request; Gastos off in the center, as frozen.
+     */
+    public static function appAdvance(RequestRefused $refused): JsonResponse
+    {
+        if ($refused->reason === 'center_disabled') {
+            return self::app($refused);
+        }
+
+        $fields = [];
+
+        foreach (PortalExpenseRequest::refusal($refused)->errors() as $field => $messages) {
+            $fields[$field === 'kind' ? 'request' : $field] = $messages[0];
+        }
+
+        return self::fields($fields);
+    }
+
     /** A refusal of moving an expense to an advance, as the app reads it (ofMove). */
     public static function appMove(RequestRefused $refused): JsonResponse
     {

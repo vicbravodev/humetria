@@ -69,11 +69,22 @@ final class PortalExpenseRequest extends FormRequest
      */
     public function rules(): array
     {
-        $perLine = [];
-        $spent = $this->input('kind') === RequestKind::Reimbursement->value;
+        return self::rulesFor($this, self::MOST_LINES);
+    }
 
-        foreach (array_keys($this->array('lines')) as $index) {
-            $invoice = $spent && $this->hasFile("invoice_{$index}");
+    /**
+     * The rules of a request sent as the portal sends it, with at most `$mostLines` lines: the app's API takes the same
+     * fields for an advance (AppAdvanceRequest).
+     *
+     * @return array<string, mixed>
+     */
+    public static function rulesFor(FormRequest $request, int $mostLines): array
+    {
+        $perLine = [];
+        $spent = $request->input('kind') === RequestKind::Reimbursement->value;
+
+        foreach (array_keys($request->array('lines')) as $index) {
+            $invoice = $spent && $request->hasFile("invoice_{$index}");
             $perLine["lines.{$index}.category_id"] = [$invoice ? 'nullable' : 'required', 'uuid'];
 
             if ($spent) {
@@ -87,7 +98,7 @@ final class PortalExpenseRequest extends FormRequest
             'project_id' => ['nullable', 'uuid'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
-            'lines' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
+            'lines' => ['required', 'list', 'min:1', 'max:'.$mostLines],
             'lines.*' => ['array:category_id,amount,spent_on,description,overrun_reason'],
             'lines.*.overrun_reason' => ['nullable', 'string', 'max:500'],
             'lines.*.amount' => ['required', self::amountRule()],
@@ -102,10 +113,20 @@ final class PortalExpenseRequest extends FormRequest
      */
     public function messages(): array
     {
+        return self::messagesFor(self::MOST_LINES);
+    }
+
+    /**
+     * The words of what is wrong, as "usted", for a request of at most `$mostLines` lines.
+     *
+     * @return array<string, string>
+     */
+    public static function messagesFor(int $mostLines): array
+    {
         return [
             'lines.required' => 'Agregue al menos un concepto con su monto.',
             'lines.min' => 'Agregue al menos un concepto con su monto.',
-            'lines.max' => 'Una solicitud lleva a lo más '.self::MOST_LINES.' conceptos.',
+            'lines.max' => 'Una solicitud lleva a lo más '.$mostLines.' conceptos.',
             'lines.*.category_id.required' => 'Elija la categoría de este concepto.',
             'lines.*.amount.required' => 'Escriba un monto mayor a cero, en pesos, como 1500.50.',
             'lines.*.spent_on.required' => 'Escriba el día del gasto.',
@@ -201,23 +222,29 @@ final class PortalExpenseRequest extends FormRequest
 
     public function draft(string $employeeId): RequestDraft
     {
-        $kind = $this->enum('kind', RequestKind::class) ?? RequestKind::Advance;
+        return self::draftOf($this, $employeeId);
+    }
+
+    /** What a request sent with the portal's fields asks for, once its rules passed; whose it is comes from the caller. */
+    public static function draftOf(FormRequest $request, string $employeeId): RequestDraft
+    {
+        $kind = $request->enum('kind', RequestKind::class) ?? RequestKind::Advance;
         $lines = [];
 
         // A list (the rules say so): each receipt is of the line of its number.
-        foreach (array_values($this->array('lines')) as $index => $line) {
-            $lines[] = self::lineOf(is_array($line) ? $line : [], $kind === RequestKind::Reimbursement ? self::receiptOf($this, $index) : ['pdf' => null, 'photo' => null, 'xml' => null]);
+        foreach (array_values($request->array('lines')) as $index => $line) {
+            $lines[] = self::lineOf(is_array($line) ? $line : [], $kind === RequestKind::Reimbursement ? self::receiptOf($request, $index) : ['pdf' => null, 'photo' => null, 'xml' => null]);
         }
 
-        $project = $this->string('project_id')->toString();
+        $project = $request->string('project_id')->toString();
 
         return new RequestDraft(
             $employeeId,
             $kind,
-            $this->string('reason')->toString(),
+            $request->string('reason')->toString(),
             $project === '' ? null : $project,
-            CarbonImmutable::parse($this->string('starts_on')->toString()),
-            CarbonImmutable::parse($this->string('ends_on')->toString()),
+            CarbonImmutable::parse($request->string('starts_on')->toString()),
+            CarbonImmutable::parse($request->string('ends_on')->toString()),
             $lines,
         );
     }
