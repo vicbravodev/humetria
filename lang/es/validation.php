@@ -724,5 +724,13 @@ return [
         'accept' => 'respuesta',
         'answered_on' => 'fecha de la respuesta',
         'letter' => 'carta firmada',
+        // Gastos: an expense kept to ask for later, and asking for its reimbursement.
+        'amount' => 'monto',
+        'category_id' => 'categoría',
+        'spent_on' => 'día del gasto',
+        'overrun_reason' => 'por qué se pasó',
+        'invoice' => 'factura',
+        'receipt' => 'comprobante',
+        'from_queue' => 'por subir',
     ],
 ];

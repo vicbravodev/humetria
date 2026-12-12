@@ -1,0 +1,216 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Exceptions\UnreadableCfdi;
+use App\Modules\Expenses\Http\Controllers\AppDraftsController;
+use App\Modules\Expenses\Http\Requests\DraftRefusals;
+use App\Modules\Expenses\Http\Requests\DraftRequest;
+use App\Modules\Expenses\Models\ExpenseDraft;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Organization\Models\Employee;
+use App\Modules\Tenancy\Models\WorkCenter;
+use App\Modules\WorkerAccess\Models\WorkerCredential;
+use App\Modules\WorkerAccess\Support\AppSessions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\SoftDeviceKey;
+
+mutates(AppDraftsController::class, DraftRequest::class, DraftRefusals::class);
+
+/* What the person keeps to ask for later from the app («Por enviar», contract docs/api/gastos.md §3): under the id the phone
+ * gave it, once; with its receipt or none yet; only theirs. Only the session: the face was asked for before. */
+beforeEach(function (): void {
+    draftsCompany();
+    $this->key = WorkerCredential::factory()->appPhone()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'public_key' => (new SoftDeviceKey)->publicKey()]);
+    $this->token = AppSessions::open($this->key)['token'];
+});
+
+/**
+ * Keeps an expense from the app: a taxi of $350.50 on Monday 16 November, with what else is sent.
+ *
+ * @param  array<string, mixed>  $with
+ */
+function appDraftsKeep(array $with = []): TestResponse
+{
+    return test()->post('/api/worker/v1/companies/'.test()->tenant->slug.'/expenses/pending', [
+        'id' => (string) Str::uuid(),
+        'amount' => '350.50',
+        'category_id' => test()->taxi->id,
+        'spent_on' => '2026-11-16',
+        ...$with,
+    ], ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.test()->token, 'Accept' => 'application/json']);
+}
+
+function appDraftsPhoto(): UploadedFile
+{
+    return new UploadedFile(draftsFixture('photo.jpg'), 'ticket.jpg', null, null, true);
+}
+
+it('keeps the photo of a ticket under the id the phone gave it, as the person\'s, whoever the body says it is of', function (): void {
+    $id = (string) Str::uuid();
+    $other = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+
+    $kept = appDraftsKeep(['id' => $id, 'employee_id' => $other->id, 'description' => 'Al aeropuerto', 'receipt' => appDraftsPhoto()])
+        ->assertCreated()
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    $draft = ExpenseDraft::query()->sole();
+    expect($kept->json('pending'))->toBe(['id' => $id, 'category' => 'Taxis', 'categoryId' => $this->taxi->id, 'amount' => '350.50', 'spentOn' => '2026-11-16', 'description' => 'Al aeropuerto', 'exceedsPolicy' => false, 'overrunReason' => null, 'receipt' => 'photo', 'invoice' => null])
+        ->and($draft->id)->toBe($id)
+        ->and($draft->employee_id)->toBe($this->ana->id)
+        ->and($draft->photo_path)->not->toBeNull()
+        ->and($draft->pdf_path)->toBeNull();
+});
+
+it('keeps one with no receipt yet', function (): void {
+    expect(appDraftsKeep()->assertCreated()->json('pending.receipt'))->toBeNull()
+        ->and(ExpenseDraft::query()->sole()->amount_cents)->toBe(350_50);
+});
+
+it('keeps an invoice with its PDF, in the category the invoice says when none is chosen', function (): void {
+    $kept = appDraftsKeep([
+        'category_id' => '',
+        'amount' => '10403.20',
+        'invoice' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true),
+        'receipt' => new UploadedFile(draftsFixture('policy.pdf'), 'factura.pdf', 'application/pdf', null, true),
+    ])->assertCreated();
+
+    $draft = ExpenseDraft::query()->sole();
+    expect($kept->json('pending.category'))->toBe('Hospedaje')
+        ->and($kept->json('pending.receipt'))->toBe('xml')
+        ->and($kept->json('pending.invoice.total'))->toBe('10403.20')
+        ->and($draft->pdf_path)->not->toBeNull()
+        ->and($draft->photo_path)->toBeNull();
+});
+
+it('gives back what it kept when the phone sends the same id again, and keeps it once', function (): void {
+    $id = (string) Str::uuid();
+    appDraftsKeep(['id' => $id])->assertCreated();
+
+    $again = appDraftsKeep(['id' => $id, 'amount' => '999'])->assertOk();
+
+    expect($again->json('pending.id'))->toBe($id)
+        ->and($again->json('pending.amount'))->toBe('350.50')
+        ->and(ExpenseDraft::query()->count())->toBe(1);
+});
+
+it('says which request has an expense already sent, and keeps nothing', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id]);
+
+    appDraftsKeep(['id' => $line->id])
+        ->assertStatus(409)
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertExactJson(['code' => 'already_sent', 'requestId' => $request->id]);
+    expect(ExpenseDraft::query()->count())->toBe(0);
+});
+
+it('does not know the id of an expense of somebody else', function (): void {
+    $other = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->office->id]);
+    $theirs = ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $other->id, 'category_id' => $this->taxi->id]);
+
+    appDraftsKeep(['id' => $theirs->id])->assertNotFound()->assertExactJson(['code' => 'not_found']);
+});
+
+it('says by field what was sent wrong', function (array $with, string $field, string $message): void {
+    appDraftsKeep($with)
+        ->assertUnprocessable()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('code', 'expense_refused')
+        ->assertJsonPath("fields.{$field}", $message);
+    expect(ExpenseDraft::query()->count())->toBe(0);
+})->with([
+    'no id' => [['id' => ''], 'id', 'El campo id es obligatorio.'],
+    'an id that is not one' => [['id' => 'taxi-1'], 'id', 'El campo id debe ser un UUID válido.'],
+    'no amount' => [['amount' => ''], 'amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
+    'no category and no invoice' => [['category_id' => ''], 'category_id', 'Elija la categoría de este gasto.'],
+    'no day' => [['spent_on' => ''], 'spent_on', 'Escriba el día del gasto.'],
+    'a day in another shape' => [['spent_on' => '16/11/2026'], 'spent_on', 'El campo día del gasto debe tener el formato Y-m-d.'],
+    'a description too long' => [['description' => str_repeat('a', 501)], 'description', 'El campo descripción no debe tener más de 500 caracteres.'],
+    'an overrun too long' => [['overrun_reason' => str_repeat('a', 501)], 'overrun_reason', 'El campo por qué se pasó no debe tener más de 500 caracteres.'],
+    'a queue that is not yes or no' => [['from_queue' => 'quizá'], 'from_queue', 'El campo por subir debe ser verdadero o falso.'],
+    'a receipt that is not a file' => [['receipt' => 'ticket'], 'receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+    'an invoice that is not a file' => [['invoice' => 'factura'], 'invoice', 'El archivo no es un CFDI válido.'],
+]);
+
+it('says a receipt or an invoice weighs more than it takes', function (string $field, UploadedFile $file, string $message): void {
+    config(['expenses.max_xml_kb' => 2, 'expenses.max_photo_kb' => 1024, 'expenses.max_document_kb' => 2048]);
+
+    appDraftsKeep([$field => $file])->assertUnprocessable()->assertJsonPath("fields.{$field}", $message);
+})->with([
+    'a receipt' => ['receipt', fn () => UploadedFile::fake()->create('ticket.pdf', 2049, 'application/pdf'), 'El comprobante debe pesar menos de 1 MB si es foto, o de 2 MB si es PDF.'],
+    'an invoice' => ['invoice', fn () => UploadedFile::fake()->create('factura.xml', 3, 'text/xml'), 'El archivo pasa de 2 KB.'],
+]);
+
+it('says by field why it cannot keep it', function (Closure $before, array $with, string $field, string $message): void {
+    $before();
+
+    appDraftsKeep($with)->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+})->with([
+    'a day after today' => [fn () => null, ['spent_on' => '2026-11-19'], 'spent_on', 'El día del gasto no puede ser después de hoy.'],
+    'an invoice another person keeps' => [
+        fn () => ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->hotel->id]),
+        ['amount' => '100', 'invoice' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true)],
+        'invoice',
+        'Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID.',
+    ],
+    'an XML that is not an invoice' => [fn () => null, ['invoice' => UploadedFile::fake()->createWithContent('f.xml', '<nota/>')], 'invoice', 'El archivo no es un CFDI válido.'],
+    'fifty kept already' => [
+        fn () => ExpenseDraft::factory()->count(ExpenseDraft::MOST_PENDING)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id]),
+        [],
+        'request',
+        'Ya tiene 50 gastos por enviar. Pida el reembolso de algunos o borre los que ya no apliquen.',
+    ],
+]);
+
+it('keeps nothing where the person\'s center has Gastos off, and says it is frozen', function (): void {
+    $this->ana->forceFill(['work_center_id' => WorkCenter::factory()->for($this->tenant)->create()->id])->save();
+
+    appDraftsKeep()->assertUnprocessable()->assertExactJson(['code' => 'center_disabled', 'fields' => ['request' => 'Gastos está apagado en su centro. Sus gastos se guardan sin cambios hasta que lo vuelvan a prender.']]);
+    expect(ExpenseDraft::query()->count())->toBe(0);
+});
+
+it('keeps one that waited on the phone without signal, long after the face was asked for, and logs that it did', function (): void {
+    Log::spy();
+    $this->travel(6)->minutes();
+
+    $kept = appDraftsKeep(['from_queue' => '1'])->assertCreated();
+
+    Log::shouldHaveReceived('info')->with('expenses.draft_captured', ['draft_id' => $kept->json('pending.id'), 'employee_id' => $this->ana->id, 'has_receipt' => false, 'exceeds_policy' => false, 'from_queue' => true]);
+});
+
+it('logs one kept right away as not from the queue', function (): void {
+    Log::spy();
+
+    $kept = appDraftsKeep()->assertCreated();
+
+    Log::shouldHaveReceived('info')->with('expenses.draft_captured', ['draft_id' => $kept->json('pending.id'), 'employee_id' => $this->ana->id, 'has_receipt' => false, 'exceeds_policy' => false, 'from_queue' => false]);
+});
+
+it('says each reason it cannot keep one on its field, in words the person reads', function (string $reason, string $field, string $message): void {
+    $answer = DraftRefusals::app(new RequestRefused($reason, null, $reason === 'invoice_unreadable' ? new UnreadableCfdi('no_stamp') : null));
+
+    expect($answer->getStatusCode())->toBe(422)
+        ->and($answer->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($answer->getData(true))->toBe(['code' => 'expense_refused', 'fields' => [$field => $message]]);
+})->with([
+    'no day' => ['spent_on_missing', 'spent_on', 'Escriba el día del gasto.'],
+    'nothing spent' => ['amount_not_positive', 'amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
+    'more than the invoice' => ['invoice_short', 'amount', 'El monto de este gasto pasa del total de la factura.'],
+    'no category in the invoice' => ['category_missing', 'category_id', 'No encontramos la categoría en la factura. Elíjala.'],
+    'a category no longer there' => ['category_unavailable', 'category_id', 'Esa categoría ya no está disponible. Elija otra.'],
+    'an invoice to another company' => ['invoice_other_company', 'invoice', 'La factura no está a nombre de la empresa.'],
+    'an invoice already asked for' => ['invoice_used', 'invoice', 'Esta factura ya se presentó en otro gasto.'],
+    'an invoice the person keeps' => ['invoice_pending', 'invoice', 'Esta factura ya está en sus gastos por enviar.'],
+    'an invoice that weighs too much' => ['invoice_too_large', 'invoice', 'El archivo pasa de 1 MB.'],
+    'an invoice that is not one' => ['invoice_unreadable', 'invoice', 'La factura no está timbrada.'],
+    'a ticket already somewhere' => ['receipt_used', 'receipt', 'Este comprobante ya está en otro gasto.'],
+    'a ticket that is not a photo or a PDF' => ['receipt_unreadable', 'receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
+    'a ticket that weighs too much' => ['receipt_too_large', 'receipt', 'El comprobante debe pesar menos de 8 MB si es foto, o de 20 MB si es PDF.'],
+    'one it has no words for' => ['overlaps', 'request', 'No fue posible guardar su gasto. Avise a Recursos Humanos.'],
+]);

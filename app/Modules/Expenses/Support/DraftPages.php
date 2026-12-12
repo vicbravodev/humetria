@@ -34,6 +34,16 @@ final class DraftPages
         ];
     }
 
+    /**
+     * One expense kept to ask for later, as the list shows it.
+     *
+     * @return array<string, mixed>
+     */
+    public static function of(ExpenseDraft $draft): array
+    {
+        return self::shown($draft, self::categoryNames([$draft->category_id])[$draft->category_id] ?? '');
+    }
+
     /** What its receipt is: the XML of its invoice over its PDF over its photo; none yet is null («Falta comprobante»). */
     public static function receiptOf(ExpenseDraft $draft): ?string
     {

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\RequirePortalTool;
+use App\Modules\Expenses\Http\Controllers\AppDraftsController;
 use App\Modules\Expenses\Http\Controllers\AppExpensesController;
 use App\Modules\WorkerAccess\Http\Middleware\ResolveWorkerTenant;
 use Illuminate\Support\Facades\Route;
@@ -18,4 +19,7 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         Route::get('/', [AppExpensesController::class, 'show'])->name('show');
         // One of their requests; one that is not theirs does not exist.
         Route::get('requests/{request}', [AppExpensesController::class, 'request'])->whereUuid('request')->name('requests.show');
+        // What the person keeps to ask for later («Por enviar»): only the session, the phone asked for the face before; an
+        // expense that waited without signal may come hours after it.
+        Route::post('pending', [AppDraftsController::class, 'store'])->name('pending.store');
     });

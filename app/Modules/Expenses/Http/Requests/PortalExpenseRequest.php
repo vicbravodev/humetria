@@ -158,22 +158,32 @@ final class PortalExpenseRequest extends FormRequest
     }
 
     /**
-     * The paths of the uploads of the receipt of the line `$index`: its PDF, its photo and the XML of its invoice. What the
-     * content of the file says it is decides, never its name: a PDF goes as one, anything else as a photo.
+     * The paths of the uploads of the receipt of the line `$index`: its PDF, its photo and the XML of its invoice.
      *
      * @return array{pdf: string|null, photo: string|null, xml: string|null}
      */
     public static function receiptOf(FormRequest $request, int $index): array
     {
-        $upload = $request->file("receipt_{$index}");
-        $receipt = $upload instanceof UploadedFile ? $upload->getRealPath() ?: null : null;
-        $invoice = $request->file("invoice_{$index}");
+        return self::filesOf($request, "receipt_{$index}", "invoice_{$index}");
+    }
+
+    /**
+     * The paths of the uploads of a receipt sent as `$receipt` (a photo or a PDF) and `$invoice` (the XML of its invoice).
+     * What the content of the file says it is decides, never its name: a PDF goes as one, anything else as a photo.
+     *
+     * @return array{pdf: string|null, photo: string|null, xml: string|null}
+     */
+    public static function filesOf(FormRequest $request, string $receipt, string $invoice): array
+    {
+        $upload = $request->file($receipt);
+        $path = $upload instanceof UploadedFile ? $upload->getRealPath() ?: null : null;
+        $xml = $request->file($invoice);
         $pdf = $upload instanceof UploadedFile && $upload->getMimeType() === 'application/pdf';
 
         return [
-            'pdf' => $pdf ? $receipt : null,
-            'photo' => $pdf ? null : $receipt,
-            'xml' => $invoice instanceof UploadedFile ? $invoice->getRealPath() ?: null : null,
+            'pdf' => $pdf ? $path : null,
+            'photo' => $pdf ? null : $path,
+            'xml' => $xml instanceof UploadedFile ? $xml->getRealPath() ?: null : null,
         ];
     }
 
@@ -246,7 +256,7 @@ final class PortalExpenseRequest extends FormRequest
         return ValidationException::withMessages([$field => $message]);
     }
 
-    private static function tooLarge(): string
+    public static function tooLarge(): string
     {
         return 'El comprobante debe pesar menos de '.(config()->integer('expenses.max_photo_kb') / 1024).' MB si es foto, o de '.(config()->integer('expenses.max_document_kb') / 1024).' MB si es PDF.';
     }
