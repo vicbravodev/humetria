@@ -44,18 +44,3 @@ export function usedWithoutInvoice(noInvoice: PortalNoInvoice | null): number {
 
     return cap === null || left === null ? 0 : cap - left;
 }
-
-/** What the lines of a new request before `index` add up without invoice, for its cap per request; what is not an amount yet, nothing. */
-export function restWithoutInvoice(
-    lines: { amount: string; withoutInvoice: boolean }[],
-    index: number,
-): number {
-    return lines
-        .slice(0, index)
-        .reduce(
-            (sum, line) =>
-                sum +
-                (line.withoutInvoice ? (typedCents(line.amount) ?? 0) : 0),
-            0,
-        );
-}
