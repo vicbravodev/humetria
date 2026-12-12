@@ -19,6 +19,7 @@ use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
@@ -226,3 +227,38 @@ it('asks for a recent proof to send the proof or say nothing was spent, and know
     appAdvancesPostJson("requests/{$advance->id}/{$path}")->assertForbidden()->assertExactJson(['code' => 'proof_required']);
     expect($advance->refresh()->status)->toBe(RequestStatus::Released);
 })->with(['proof', 'nothing-spent']);
+
+/** @return array<string, string> */
+function appAdvancesHeaders(): array
+{
+    return ['X-App-Version' => '1.0.0', 'Authorization' => 'Bearer '.test()->token, 'Accept' => 'application/json'];
+}
+
+it('gives a file of the receipt of a line of the person\'s request, of an advance or a reimbursement, kept by nobody on the way', function (Closure $request, string $kind, string $column, string $path, string $type): void {
+    Storage::disk('fake-expense_files')->put($path, 'los bytes');
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request()->id, 'category_id' => $this->taxi->id, $column => $path]);
+
+    $file = $this->get('/api/worker/v1/companies/'.$this->tenant->slug."/expenses/requests/{$line->request_id}/lines/{$line->id}/file?kind={$kind}", appAdvancesHeaders())
+        ->assertOk()
+        ->assertHeader('Content-Type', $type)
+        ->assertHeader('Content-Disposition', 'attachment; filename="comprobante-'.substr($line->id, 0, 8).'.'.pathinfo($path, PATHINFO_EXTENSION).'"');
+
+    expect($file->streamedContent())->toBe('los bytes')
+        ->and($file->headers->get('Cache-Control'))->toContain('no-store');
+})->with([
+    'the photo of a line of an advance' => [fn () => appAdvanceReleased(), 'photo', 'photo_path', 'receipts/ticket.jpg', 'image/jpeg'],
+    'the PDF of a line of a reimbursement' => [fn () => ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]), 'pdf', 'pdf_path', 'receipts/factura.pdf', 'application/pdf'],
+]);
+
+it('gives no kind the line does not have, nor a line of another request, nor of somebody else\'s', function (string $kind, Closure $where): void {
+    Storage::disk('fake-expense_files')->put('receipts/ticket.jpg', 'los bytes');
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => appAdvanceReleased()->id, 'category_id' => $this->taxi->id, 'photo_path' => 'receipts/ticket.jpg']);
+    [$request, $found] = $where($line);
+
+    $this->get('/api/worker/v1/companies/'.$this->tenant->slug."/expenses/requests/{$request}/lines/{$found}/file?kind={$kind}", appAdvancesHeaders())->assertNotFound()->assertExactJson(['code' => 'not_found']);
+})->with([
+    'a PDF it does not have' => ['pdf', fn (ExpenseLine $line): array => [$line->request_id, $line->id]],
+    'no kind' => ['', fn (ExpenseLine $line): array => [$line->request_id, $line->id]],
+    'under another request of hers' => ['photo', fn (ExpenseLine $line): array => [appAdvanceReleased()->id, $line->id]],
+    'of somebody else' => ['photo', fn (ExpenseLine $line): array => tap([$line->request_id, $line->id], fn () => ExpenseRequest::query()->whereKey($line->request_id)->update(['employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => test()->tenant->id])->id]))],
+]);

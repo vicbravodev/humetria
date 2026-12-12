@@ -31,6 +31,7 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         Route::post('pending/{draft}/delete', [AppDraftsController::class, 'destroy'])->whereUuid('draft')->name('pending.destroy');
         // What was spent of an advance, as it is spent: the same as what the person keeps, with or without its receipt.
         Route::post('requests/{request}/lines', [AppAdvancesController::class, 'storeLine'])->whereUuid('request')->name('requests.lines.store');
+        Route::get('requests/{request}/lines/{line}/file', [AppExpensesController::class, 'lineFile'])->whereUuid(['request', 'line'])->name('requests.lines.file');
         // What asks for money, or moves it, takes a recent proof that it is the person (RequireAppProof), as in the portal.
         Route::post('requests', [AppExpensesController::class, 'store'])->middleware(RequireAppProof::class)->name('requests.store');
         Route::post('advances', [AppAdvancesController::class, 'store'])->middleware(RequireAppProof::class)->name('advances.store');

@@ -17,13 +17,17 @@ use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\SendReimbursementRequest;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\DraftPages;
 use App\Modules\Expenses\Support\PortalPages;
+use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use LogicException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * «Gastos» in the app (contract docs/api/gastos.md), with the rules of the portal's (PortalExpensesController): the app's
@@ -142,6 +146,19 @@ final readonly class AppExpensesController
         }
 
         return response()->noContent()->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * A file of the receipt of a line of the person's request (`?kind=xml|pdf|photo`), as the portal gives it
+     * (ReceiptsController::own): a request that is not theirs, a line of another request, or a kind the line does not have
+     * is a 404.
+     */
+    public function lineFile(Request $http, ReceiptFiles $files, string $tenant, string $request, string $line): StreamedResponse
+    {
+        $found = ExpenseRequest::query()->where('employee_id', self::employeeIdOf($this->app))->findOrFail($request, ['id']);
+        $kind = $http->query('kind');
+
+        return ReceiptsController::serve(ExpenseLine::query()->where('request_id', $found->id)->findOrFail($line), is_string($kind) ? $kind : '', $files);
     }
 
     /**
