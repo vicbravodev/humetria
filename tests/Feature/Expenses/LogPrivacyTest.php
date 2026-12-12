@@ -2,24 +2,37 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\AttachDraftReceipt;
+use App\Modules\Expenses\Actions\CaptureExpense;
 use App\Modules\Expenses\Actions\DecideAsManager;
+use App\Modules\Expenses\Actions\DeleteDraft;
+use App\Modules\Expenses\Actions\MoveDraftToAdvance;
+use App\Modules\Expenses\Actions\ReadInvoice;
 use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReviewLine;
+use App\Modules\Expenses\Actions\SendReimbursement;
+use App\Modules\Expenses\Actions\UpdateDraft;
 use App\Modules\Expenses\Data\Decider;
+use App\Modules\Expenses\Data\DraftChanges;
+use App\Modules\Expenses\Data\DraftsToSend;
+use App\Modules\Expenses\Data\LineDraft;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     $this->logPath = storage_path('logs/expenses-privacy-'.getmypid().'.log');
@@ -144,4 +157,33 @@ it('logs no reason along accounting rejecting a receipt', function (): void {
     resolve(ReviewLine::class)->handle($line->id, false, Decider::accountant(accountantOf($tenant)->id), 'Es la receta del oncólogo');
 
     expect(File::get($this->logPath))->toContain('"expenses.receipt_reviewed"')->not->toContain('oncólogo');
+});
+
+it('logs no description, no reason, no invoice and no file along the expenses a person keeps to ask for later', function (): void {
+    draftsCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 100_00]);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $person = $this->ana->id;
+    $kept = fn (string $id, LineDraft $draft): ExpenseDraft => resolve(CaptureExpense::class)->handle($id, $person, $draft);
+
+    $sent = $kept((string) Str::uuid(), new LineDraft($this->taxi->id, 350_00, CarbonImmutable::parse('2026-11-10'), 'Quimioterapia oral', overrunReason: 'La farmacia del hospital no factura'));
+    resolve(UpdateDraft::class)->handle($sent->id, $person, new DraftChanges(description: 'Consulta con mi oncólogo'));
+    resolve(AttachDraftReceipt::class)->handle($sent->id, $person, null, null, draftsFixture('photo.jpg'));
+    resolve(ReadInvoice::class)->handle(expenseInvoice(), $person);
+    $moved = $kept((string) Str::uuid(), new LineDraft('', 10_403_20, CarbonImmutable::parse('2026-11-10'), xml: expenseInvoice()));
+    resolve(MoveDraftToAdvance::class)->handle($moved->id, $person, $advance->id, overrunReason: 'Receta de Houston');
+    resolve(SendReimbursement::class)->handle(new DraftsToSend($person, [$sent->id], 'Tratamiento en Houston'));
+    resolve(DeleteDraft::class)->handle($kept((string) Str::uuid(), new LineDraft($this->taxi->id, 1_00, CarbonImmutable::parse('2026-11-10')))->id, $person);
+
+    expect(File::get($this->logPath))
+        ->toContain('"expenses.draft_captured"')->toContain('"expenses.draft_updated"')->toContain('"expenses.draft_receipt_attached"')
+        ->toContain('"expenses.draft_moved"')->toContain('"expenses.request_submitted"')->toContain('"expenses.draft_deleted"')
+        ->not->toContain('Quimioterapia')
+        ->not->toContain('farmacia del hospital')
+        ->not->toContain('oncólogo')
+        ->not->toContain('Houston')
+        ->not->toContain('HOTEL DE PRUEBA')
+        ->not->toContain('AAA010101AAA')
+        ->not->toContain('5f8e2a1c')
+        ->not->toContain('receipts/');
 });
