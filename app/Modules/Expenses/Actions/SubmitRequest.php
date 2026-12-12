@@ -17,16 +17,14 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
-use App\Modules\Expenses\Support\ApprovalChain;
 use App\Modules\Expenses\Support\CategorySuggestion;
 use App\Modules\Expenses\Support\CenterAccess;
 use App\Modules\Expenses\Support\CfdiReader;
-use App\Modules\Expenses\Support\ExpenseNotifier;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
-use App\Modules\Tenancy\Contracts\CurrentTenant;
+use App\Modules\Expenses\Support\RequestOpener;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -42,11 +40,9 @@ use Throwable;
 final readonly class SubmitRequest
 {
     public function __construct(
-        private CurrentTenant $tenant,
         private CenterAccess $access,
         private PolicyResolver $policies,
-        private ApprovalChain $chain,
-        private ExpenseNotifier $notifier,
+        private RequestOpener $opener,
         private AttachReceipt $receipts,
         private ReceiptFiles $files,
     ) {}
@@ -94,7 +90,7 @@ final readonly class SubmitRequest
             'lines' => count($draft->lines),
             'required_levels' => $request->required_levels,
         ]);
-        $this->notifier->moved($request);
+        $this->opener->announce($request);
 
         return $request;
     }
@@ -112,25 +108,18 @@ final readonly class SubmitRequest
             $this->checkOpenAdvance($draft->employeeId);
         }
 
-        $approver = $this->chain->nextFrom($draft->employeeId, null, $today);
+        $request = $this->opener->open(
+            kind: $draft->kind,
+            employeeId: $draft->employeeId,
+            reason: $draft->reason,
+            projectId: $draft->projectId,
+            startsOn: $draft->startsOn,
+            endsOn: $draft->endsOn,
+            amountCents: $amount,
+            today: $today,
+        );
         $terms = $this->policies->for([$draft->employeeId])[$draft->employeeId] ?? new PolicyTerms;
         $spent = $draft->kind === RequestKind::Reimbursement;
-
-        $request = ExpenseRequest::query()->create([
-            'tenant_id' => $this->tenant->id(),
-            'employee_id' => $draft->employeeId,
-            'kind' => $draft->kind,
-            'status' => $approver === null ? RequestStatus::withAccounting($draft->kind) : RequestStatus::AwaitingManager,
-            'reason' => trim($draft->reason),
-            'project_id' => $draft->projectId,
-            'starts_on' => $draft->startsOn->toDateString(),
-            'ends_on' => $draft->endsOn->toDateString(),
-            'amount_cents' => $amount,
-            'required_levels' => $this->chain->for($draft->employeeId, $amount)->levels,
-            'current_level' => 1,
-            'approver_employee_id' => $approver,
-            'step_started_on' => $today->toDateString(),
-        ]);
 
         foreach ($lines as $index => $line) {
             $cap = $terms->capFor($line->categoryId);

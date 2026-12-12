@@ -22,6 +22,7 @@ use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Pesos;
+use App\Modules\Expenses\Support\RequestOpener;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -33,6 +34,7 @@ use Illuminate\Support\Facades\Storage;
 
 mutates(SubmitRequest::class);
 mutates(Pesos::class);
+mutates(RequestOpener::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create());
