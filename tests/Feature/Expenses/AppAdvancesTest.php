@@ -174,6 +174,20 @@ it('adds what was spent while the person\'s center has Gastos off: the advance i
     appAdvancesPost("requests/{$advance->id}/lines", appSpent())->assertCreated();
 });
 
+// P14: what the phone kept without signal is never left out for lack of why it goes past; that is asked with the proof.
+it('adds what was spent past the policy with its receipt and without why, which the proof then asks by its id', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = appAdvanceReleased();
+    $id = (string) Str::uuid();
+
+    appAdvancesPost("requests/{$advance->id}/lines", appSpent(['id' => $id, 'receipt' => new UploadedFile(dirname(__DIR__, 2).'/Fixtures/photo.jpg', 'ticket.jpg', null, null, true)]))->assertCreated();
+
+    expect(ExpenseLine::query()->whereKey($id)->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null]);
+    appAdvancesPostJson("requests/{$advance->id}/proof")->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [
+        "lines.{$id}.overrun_reason" => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.',
+    ]]);
+});
+
 it('does not know the advance of somebody else, nor a line of hers elsewhere', function (): void {
     $other = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id]);
     $elsewhere = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => appAdvanceReleased()->id, 'category_id' => $this->taxi->id]);

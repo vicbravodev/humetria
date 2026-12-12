@@ -314,13 +314,27 @@ it('keeps what was spent without its receipt yet, marked only by the cap of its 
     'past it' => [1_500_01, ['status' => LineStatus::Pending, 'amount_cents' => 1_500_01, 'exceeds_policy' => true, 'overrun_reason' => null, 'deductible' => false, 'xml_path' => null, 'pdf_path' => null, 'photo_path' => null]],
 ]);
 
-it('asks why of what goes past the policy with its receipt, never of what the company wallet paid', function (PaidWith $paidWith, ?string $refusal): void {
+// P14: why it goes past is asked once the proof is sent, never as each expense is added, so what the phone kept without
+// signal is never left out for lack of it. The company wallet is never held to the caps without invoice (C-27).
+it('adds what goes past the policy with its receipt without why, and sends no proof without it, never asking it of the company wallet', function (PaidWith $paidWith, bool $exceeds): void {
     App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = released();
 
-    expect(lineRefusal(fn () => resolve(AddProofLine::class)->handle(released()->id, $this->ana->id, new LineDraft($this->taxi->id, 300_01, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto(), overrunReason: '  ', paidWith: $paidWith))))->toBe($refusal);
+    $line = resolve(AddProofLine::class)->handle($advance->id, $this->ana->id, new LineDraft($this->taxi->id, 300_01, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto(), overrunReason: '  ', paidWith: $paidWith));
+
+    expect($line->fresh()?->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => $exceeds, 'overrun_reason' => null]);
+
+    try {
+        submitProof($advance);
+        $refusals = [];
+    } catch (DraftsRefused $refused) {
+        $refusals = $refused->refusals;
+    }
+
+    expect($refusals)->toBe($exceeds ? [['id' => $line->id, 'reason' => 'overrun_reason_missing']] : []);
 })->with([
-    'her own money' => [PaidWith::Own, 'overrun_reason_missing'],
-    'the company wallet' => [PaidWith::CompanyWallet, null],
+    'her own money' => [PaidWith::Own, true],
+    'the company wallet' => [PaidWith::CompanyWallet, false],
 ]);
 
 it('keeps the why already written of what goes past its category without its receipt yet', function (?string $written, ?string $kept): void {

@@ -32,8 +32,9 @@ use Illuminate\Support\Facades\Log;
  * The person adds what they really spent to their advance once its money was given (diseño §5.1): a category (left empty,
  * the one its invoice says), the amount, how it was paid (C-27), the day (never after today in Mexico City) and its receipt
  * (AttachReceipt), all saved together or not at all. The receipt may come later (decisión 1): the line waits for it, and the
- * proof is not sent without it (SubmitProof). Past the policy it is marked, never refused (LineTerms). The description never
- * reaches the logs.
+ * proof is not sent without it (SubmitProof). Past the policy it is marked, never refused (LineTerms), and why it goes past
+ * is asked once the proof is sent (P14, SubmitProof): what the phone kept without signal is never left out for lack of it.
+ * The description never reaches the logs.
  */
 final readonly class AddProofLine
 {
@@ -49,7 +50,7 @@ final readonly class AddProofLine
      * @throws ModelNotFoundException<ExpenseRequest|ExpenseLine> when the advance is not of this person, or `$id` is of
      *                                                            something else, of any company
      * @throws RequestRefused category_missing, invoice_unreadable, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
-     *                        line_closed, too_many_lines, overrun_reason_missing, or what AttachReceipt refuses
+     *                        line_closed, too_many_lines, or what AttachReceipt refuses
      */
     public function handle(string $requestId, string $employeeId, LineDraft $draft, ?string $id = null): ExpenseLine
     {
@@ -90,7 +91,7 @@ final readonly class AddProofLine
     /**
      * @param-out bool  $added  whether the line is new, not one already added under `$id`
      *
-     * @throws RequestRefused line_closed, too_many_lines, overrun_reason_missing, or what AttachReceipt refuses
+     * @throws RequestRefused line_closed, too_many_lines, or what AttachReceipt refuses
      */
     private function added(string $requestId, string $employeeId, LineDraft $draft, ?string $id, bool &$added): ExpenseLine
     {
@@ -113,14 +114,14 @@ final readonly class AddProofLine
 
         $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
         $description = trim($draft->description ?? '');
-        // Checked before its receipt is kept: past the policy with its receipt, never without why (C-17). Without it yet
-        // only the cap of its category is known, and the why is asked once the proof is sent (P14).
+        // Without its receipt yet only the cap of its category is known. Why it goes past is kept only when written: it is
+        // asked once the proof is sent (P14), never here.
         $flags = LineTerms::flags(
             $terms,
             new LineFacts($draft->categoryId, $draft->amountCents, $draft->hasReceipt(), $draft->xml !== null, $draft->paidWith),
             ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn),
         );
-        $overrun = $flags['needsWhy'] ? $draft->overrunReasonOrRefuse() : ($flags['exceeds'] ? $draft->writtenOverrunReason() : null);
+        $overrun = $flags['exceeds'] ? $draft->writtenOverrunReason() : null;
         $added = true;
         $line = ExpenseLine::query()->forceCreate([
             'id' => $id,

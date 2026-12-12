@@ -223,18 +223,24 @@ it('says in usted what is wrong with what was spent, and keeps nothing', functio
     }, 'invoice_0', 'Esta factura ya está en sus gastos por enviar.'],
 ]);
 
-// Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense says why:
-// asked always, never optional, and kept with it for whoever approves and accounting.
-it('asks why an expense goes past the policy, and keeps nothing without it', function (array $policy, string $amount): void {
+// Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense is added
+// with its receipt even without why: it is asked on its own line once the proof is sent (P14), never optional there, and
+// kept with it for whoever approves and accounting.
+it('adds an expense past the policy without why, and asks it on its line when the proof is sent', function (array $policy, string $amount): void {
     $caps = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, ...$policy]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 5_000_00]);
     $advance = anaAdvance();
 
     $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'overrun_reason' => '  ']]]))
-        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+        ->assertSessionHasNoErrors();
 
-    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
-        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+    $line = ExpenseLine::query()->where('phase', LinePhase::Actual)->sole();
+    expect($line->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null])
+        ->and($line->photo_path)->not->toBeNull();
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]))
+        ->assertSessionHasErrors(["lines.{$line->id}.overrun_reason" => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+    expect($advance->refresh()->status)->toBe(RequestStatus::Released);
 })->with([
     'the cap of its category' => [[], '5000.01'],
     'the cap of one without invoice' => [['no_invoice_cap_cents' => 1_000_00], '1000.01'],
@@ -283,7 +289,9 @@ it('still holds what the company wallet paid to the cap of its category', functi
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_000_00]);
 
     $this->post(route('portal.expenses.lines.store', [$this->slug, anaAdvance()->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => '1000.01', 'spent_on' => '2026-11-10', 'paid_with' => 'company_wallet']]]))
-        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+        ->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null]);
 });
 
 it('keeps a new ticket of what the company wallet paid within the caps without invoice', function (): void {
