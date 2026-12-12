@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 /**
  * One line of what was spent that a person adds to the proof of their advance from their portal, as the first line of a
  * reimbursement is sent (PortalExpenseRequest): a category (left empty with an invoice, the one it says), the amount in
- * pesos, the day, an optional description, how it was paid (the person's money or the advance unless said) and its receipt as `invoice_0` or `receipt_0`. One at a time. Whose advance it
+ * pesos, the day, an optional description, how it was paid (the person's money or the advance unless said) and its receipt as `invoice_0` or `receipt_0`, which may come later. One at a time. Whose advance it
  * is comes from the session, never from what is sent.
  */
 final class PortalProofLineRequest extends FormRequest
@@ -37,7 +37,7 @@ final class PortalProofLineRequest extends FormRequest
             'lines.0.description' => ['nullable', 'string', 'max:500'],
             'lines.0.overrun_reason' => ['nullable', 'string', 'max:500'],
             'lines.0.paid_with' => ['nullable', Rule::enum(PaidWith::class)],
-            ...PortalExpenseRequest::receiptRules(0),
+            ...PortalExpenseRequest::optionalReceiptRules(0),
         ];
     }
 

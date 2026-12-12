@@ -121,9 +121,21 @@ final class PortalExpenseRequest extends FormRequest
      */
     public static function receiptRules(int $index): array
     {
+        $rules = self::optionalReceiptRules($index);
+
+        return [...$rules, "receipt_{$index}" => ["required_without:invoice_{$index}", ...$rules["receipt_{$index}"]]];
+    }
+
+    /**
+     * The receipt of the line `$index` when it may come later (decisión 1): the same files and weights, none required.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function optionalReceiptRules(int $index): array
+    {
         return [
             "invoice_{$index}" => ['nullable', 'file', 'max:'.config()->integer('expenses.max_xml_kb')],
-            "receipt_{$index}" => ["required_without:invoice_{$index}", 'nullable', 'file', 'max:'.config()->integer('expenses.max_document_kb')],
+            "receipt_{$index}" => ['nullable', 'file', 'max:'.config()->integer('expenses.max_document_kb')],
         ];
     }
 

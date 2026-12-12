@@ -186,6 +186,14 @@ it('keeps the company card of what was spent whose category its invoice says', f
     expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['category_id', 'paid_with']))->toBe(['category_id' => $this->hotel->id, 'paid_with' => PaidWith::CompanyCard]);
 });
 
+it('keeps what was spent without its receipt yet: it is asked for once the proof is sent (P14)', function (): void {
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['receipt_0' => null]))->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['amount_cents', 'photo_path', 'pdf_path', 'xml_path']))->toBe(['amount_cents' => 4_000_00, 'photo_path' => null, 'pdf_path' => null, 'xml_path' => null]);
+});
+
 it('says in usted what is wrong with what was spent, and keeps nothing', function (Closure $with, string $field, string $message): void {
     $advance = anaAdvance();
 
@@ -194,7 +202,6 @@ it('says in usted what is wrong with what was spent, and keeps nothing', functio
     expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
 })->with([
-    'no receipt' => [fn (): array => ['receipt_0' => null], 'receipt_0', 'Cada gasto necesita su comprobante.'],
     'after today' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '4000', 'spent_on' => '2026-11-21']]], 'lines.0.spent_on', 'El día del gasto no puede ser después de hoy.'],
     'no amount' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '0', 'spent_on' => '2026-11-10']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
     'no category without an invoice' => [fn (): array => ['lines' => [['category_id' => '', 'amount' => '4000', 'spent_on' => '2026-11-10']]], 'lines.0.category_id', 'Elija la categoría de este concepto.'],

@@ -299,6 +299,46 @@ it('keeps only what was spent paid by the company: the database refuses an estim
     'spent in some other way' => ['actual', 'cash', 'expense_lines_paid_with_known'],
 ]);
 
+it('keeps what was spent without its receipt yet, marked only by the cap of its category and without asking why (P14)', function (int $cents, array $kept): void {
+    $policy = App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_00, 'no_invoice_request_cap_cents' => 1_00]);
+    App\Modules\Expenses\Models\ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_500_00]);
+
+    $line = resolve(AddProofLine::class)->handle(released()->id, $this->ana->id, new LineDraft($this->hotel->id, $cents, CarbonImmutable::parse('2026-11-10')));
+
+    expect($line->fresh()?->only(['status', 'amount_cents', 'exceeds_policy', 'overrun_reason', 'deductible', 'xml_path', 'pdf_path', 'photo_path']))->toBe($kept)
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
+})->with([
+    'within its category' => [1_500_00, ['status' => LineStatus::Pending, 'amount_cents' => 1_500_00, 'exceeds_policy' => false, 'overrun_reason' => null, 'deductible' => false, 'xml_path' => null, 'pdf_path' => null, 'photo_path' => null]],
+    'past it' => [1_500_01, ['status' => LineStatus::Pending, 'amount_cents' => 1_500_01, 'exceeds_policy' => true, 'overrun_reason' => null, 'deductible' => false, 'xml_path' => null, 'pdf_path' => null, 'photo_path' => null]],
+]);
+
+it('asks why of what goes past the policy with its receipt, never of what the company wallet paid', function (PaidWith $paidWith, ?string $refusal): void {
+    App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+
+    expect(lineRefusal(fn () => resolve(AddProofLine::class)->handle(released()->id, $this->ana->id, new LineDraft($this->taxi->id, 300_01, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto(), overrunReason: '  ', paidWith: $paidWith))))->toBe($refusal);
+})->with([
+    'her own money' => [PaidWith::Own, 'overrun_reason_missing'],
+    'the company wallet' => [PaidWith::CompanyWallet, null],
+]);
+
+it('keeps the why already written of what goes past its category without its receipt yet', function (?string $written, ?string $kept): void {
+    App\Modules\Expenses\Models\ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id])->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_500_00]);
+
+    $line = resolve(AddProofLine::class)->handle(released()->id, $this->ana->id, new LineDraft($this->hotel->id, 1_500_01, CarbonImmutable::parse('2026-11-10'), overrunReason: $written));
+
+    expect($line->fresh()?->overrun_reason)->toBe($kept);
+})->with([
+    'written' => ['  Era el único  ', 'Era el único'],
+    'blank' => ['  ', null],
+    'none' => [null, null],
+]);
+
+it('writes down no why of what stays within its policy', function (): void {
+    $line = resolve(AddProofLine::class)->handle(released()->id, $this->ana->id, new LineDraft($this->hotel->id, 100_00, CarbonImmutable::parse('2026-11-10'), overrunReason: 'Era el único'));
+
+    expect($line->fresh()?->overrun_reason)->toBeNull();
+});
+
 it('refuses what cannot be proven, and keeps nothing', function (Closure $draft, string $refusal): void {
     $advance = released();
 
@@ -306,7 +346,6 @@ it('refuses what cannot be proven, and keeps nothing', function (Closure $draft,
         ->and(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
         ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
 })->with([
-    'no receipt' => [fn () => new LineDraft(test()->hotel->id, 100_00, CarbonImmutable::parse('2026-11-10')), 'receipt_missing'],
     'no day' => [fn () => new LineDraft(test()->hotel->id, 100_00, photo: proofPhoto()), 'spent_on_missing'],
     'after today' => [fn () => new LineDraft(test()->hotel->id, 100_00, CarbonImmutable::parse('2026-11-21'), photo: proofPhoto()), 'spent_on_future'],
     'nothing' => [fn () => new LineDraft(test()->hotel->id, 0, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto()), 'amount_not_positive'],

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\LineDraft;
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Enums\LinePhase;
-use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
@@ -16,6 +16,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CategorySuggestion;
 use App\Modules\Expenses\Support\CfdiReader;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
@@ -27,9 +28,10 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The person adds what they really spent to their advance once its money was given (diseño §5.1): a category (left empty,
- * the one its invoice says), the amount, how it was paid (C-27), the day (never after today in Mexico City) and its receipt (AttachReceipt), all
- * saved together or not at all. Above the
- * cap of its category it is marked, never refused. The description never reaches the logs.
+ * the one its invoice says), the amount, how it was paid (C-27), the day (never after today in Mexico City) and its receipt
+ * (AttachReceipt), all saved together or not at all. The receipt may come later (decisión 1): the line waits for it, and the
+ * proof is not sent without it (SubmitProof). Past the policy it is marked, never refused (LineTerms). The description never
+ * reaches the logs.
  */
 final readonly class AddProofLine
 {
@@ -40,7 +42,7 @@ final readonly class AddProofLine
 
     /**
      * @throws ModelNotFoundException<ExpenseRequest> when the advance is not of this person
-     * @throws RequestRefused category_missing, invoice_unreadable, receipt_missing, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
+     * @throws RequestRefused category_missing, invoice_unreadable, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
      *                        line_closed, too_many_lines, overrun_reason_missing, or what AttachReceipt refuses
      */
     public function handle(string $requestId, string $employeeId, LineDraft $draft): ExpenseLine
@@ -50,7 +52,6 @@ final readonly class AddProofLine
         $draft = $this->categorized($draft);
 
         $refusal = match (true) { // @pest-mutate-ignore: TrueToFalse
-            ! $draft->hasReceipt() => 'receipt_missing',
             $draft->spentOn === null => 'spent_on_missing',
             $draft->spentOn->toDateString() > $today => 'spent_on_future',
             $draft->amountCents <= 0 => 'amount_not_positive',
@@ -75,13 +76,15 @@ final readonly class AddProofLine
             }
 
             $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
-            $cap = $terms->capFor($draft->categoryId);
             $description = trim($draft->description ?? '');
-            // Checked before its receipt is kept: past the policy, never without why (C-17). The company wallet has no invoice of
-            // each load and is never held to the caps without one (C-27).
-            $overrun = $terms->exceeds($draft->categoryId, $draft->amountCents, $draft->xml === null && $draft->paidWith !== PaidWith::CompanyWallet, ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn))
-                ? $draft->overrunReasonOrRefuse()
-                : null;
+            // Checked before its receipt is kept: past the policy with its receipt, never without why (C-17). Without it yet
+            // only the cap of its category is known, and the why is asked once the proof is sent (P14).
+            $flags = LineTerms::flags(
+                $terms,
+                new LineFacts($draft->categoryId, $draft->amountCents, $draft->hasReceipt(), $draft->xml !== null, $draft->paidWith),
+                ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn),
+            );
+            $overrun = $flags['needsWhy'] ? $draft->overrunReasonOrRefuse() : ($flags['exceeds'] ? $draft->writtenOverrunReason() : null);
             $line = ExpenseLine::query()->create([
                 'tenant_id' => $request->tenant_id,
                 'request_id' => $request->id,
@@ -92,10 +95,11 @@ final readonly class AddProofLine
                 'spent_on' => $draft->spentOn->toDateString(),
                 'description' => $description === '' ? null : $description,
                 'overrun_reason' => $overrun,
-                'exceeds_policy' => $cap !== null && $draft->amountCents > $cap,
+                'exceeds_policy' => $flags['exceeds'],
             ]);
 
-            return $this->receipts->handle($line->id, $draft->xml, $draft->pdf, $draft->photo);
+            // Without its receipt it waits for it: AttachReceipt gives it later, and the proof is not sent without it.
+            return $draft->hasReceipt() ? $this->receipts->handle($line->id, $draft->xml, $draft->pdf, $draft->photo) : $line;
         });
 
         Log::info('expenses.proof_line_added', ['line_id' => $line->id, 'request_id' => $line->request_id, 'exceeds_policy' => $line->exceeds_policy]);
