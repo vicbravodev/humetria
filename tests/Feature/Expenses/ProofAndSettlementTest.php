@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -337,6 +338,73 @@ it('writes down no why of what stays within its policy', function (): void {
     $line = resolve(AddProofLine::class)->handle(released()->id, $this->ana->id, new LineDraft($this->hotel->id, 100_00, CarbonImmutable::parse('2026-11-10'), overrunReason: 'Era el único'));
 
     expect($line->fresh()?->overrun_reason)->toBeNull();
+});
+
+function addProofAs(string $id, ExpenseRequest $advance, int $cents = 4_000_00): ExpenseLine
+{
+    return resolve(AddProofLine::class)->handle($advance->id, test()->ana->id, new LineDraft(test()->hotel->id, $cents, CarbonImmutable::parse('2026-11-10'), photo: proofPhoto()), $id);
+}
+
+it('adds what was spent under the id the phone gave it', function (): void {
+    $id = (string) Str::uuid();
+
+    expect(addProofAs($id, released())->id)->toBe($id)
+        ->and(ExpenseLine::query()->whereKey($id)->sole()->phase)->toBe(LinePhase::Actual);
+});
+
+it('gives back what it added under the same id, keeping nothing twice, even once the proof was sent', function (?RequestStatus $then): void {
+    $advance = released();
+    $id = (string) Str::uuid();
+    $first = addProofAs($id, $advance);
+    $then === null ?: $advance->forceFill(['status' => $then])->save();
+    Log::spy();
+
+    $again = addProofAs($id, $advance, 999_00);
+
+    expect($again->is($first))->toBeTrue()
+        ->and($again->amount_cents)->toBe(4_000_00)
+        ->and(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(1)
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toHaveCount(1);
+    Log::shouldNotHaveReceived('info');
+})->with([
+    'still being proven' => [null],
+    'sent for review' => [RequestStatus::InReview],
+]);
+
+it('never reaches an id of something else, of this company or another', function (Closure $id): void {
+    $advance = released();
+    $taken = $id($advance);
+
+    expect(fn () => addProofAs($taken, $advance))->toThrow(ModelNotFoundException::class)
+        ->and(ExpenseLine::query()->where('request_id', $advance->id)->where('phase', LinePhase::Actual)->count())->toBe(0)
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
+})->with([
+    'a line of another advance of hers' => [fn (): string => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => released()->id, 'category_id' => test()->taxi->id])->id],
+    'a line of a colleague' => [fn (): string => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->taxi->id])->id],
+    'a line of another company' => [fn (): string => ExpenseLine::factory()->actual()->create()->id],
+    'an expense she keeps to ask for later' => [fn (): string => App\Modules\Expenses\Models\ExpenseDraft::factory()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id])->id],
+    'an expense kept in another company' => [fn (): string => App\Modules\Expenses\Models\ExpenseDraft::factory()->create()->id],
+]);
+
+it('never reaches an id another company took between its check and its save', function (): void {
+    $id = (string) Str::uuid();
+    $other = Tenant::factory()->create();
+    ExpenseLine::creating(function () use ($id, $other): void {
+        ExpenseLine::withoutEvents(fn () => ExpenseLine::factory()->actual()->create(['id' => $id, 'tenant_id' => $other->id]));
+    });
+
+    expect(fn () => addProofAs($id, released()))->toThrow(ModelNotFoundException::class)
+        ->and(Storage::disk('fake-expense_files')->allFiles())->toBe([]);
+});
+
+it('lets any other violation through while adding what was spent', function (): void {
+    $advance = released();
+    ExpenseLine::creating(function (ExpenseLine $line): void {
+        ExpenseLine::withoutEvents(fn () => ExpenseLine::factory()->actual()->create(['tenant_id' => $line->tenant_id, 'receipt_sha256' => str_repeat('b', 64)]));
+        $line->forceFill(['receipt_sha256' => str_repeat('b', 64)]);
+    });
+
+    expect(fn () => addProofAs((string) Str::uuid(), $advance))->toThrow(UniqueConstraintViolationException::class, 'expense_lines_receipt_once');
 });
 
 it('refuses what cannot be proven, and keeps nothing', function (Closure $draft, string $refusal): void {

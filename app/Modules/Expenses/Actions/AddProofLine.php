@@ -12,6 +12,7 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CategorySuggestion;
@@ -23,6 +24,7 @@ use App\Modules\Expenses\Support\ReceiptFiles;
 use App\Modules\Expenses\Support\RequestLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -41,11 +43,15 @@ final readonly class AddProofLine
     public function __construct(private AttachReceipt $receipts, private PolicyResolver $policies) {}
 
     /**
-     * @throws ModelNotFoundException<ExpenseRequest> when the advance is not of this person
+     * `$id` is the one the phone gave it (§6b): a line already added under it to this advance is given back as it is, even
+     * once the proof was sent, so what waited without signal is added once.
+     *
+     * @throws ModelNotFoundException<ExpenseRequest|ExpenseLine> when the advance is not of this person, or `$id` is of
+     *                                                            something else, of any company
      * @throws RequestRefused category_missing, invoice_unreadable, spent_on_missing, spent_on_future, amount_not_positive, category_unavailable,
      *                        line_closed, too_many_lines, overrun_reason_missing, or what AttachReceipt refuses
      */
-    public function handle(string $requestId, string $employeeId, LineDraft $draft): ExpenseLine
+    public function handle(string $requestId, string $employeeId, LineDraft $draft, ?string $id = null): ExpenseLine
     {
         ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId, ['id']);
         $today = CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
@@ -63,48 +69,89 @@ final readonly class AddProofLine
             throw new RequestRefused($refusal);
         }
 
-        $line = DB::transaction(function () use ($requestId, $employeeId, $draft): ExpenseLine {
-            RequestLock::of($requestId);
-            $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
+        $added = false;
 
-            if ($request->kind !== RequestKind::Advance || $request->status !== RequestStatus::Released) {
-                throw new RequestRefused('line_closed');
-            }
+        try {
+            $line = DB::transaction(function () use ($requestId, $employeeId, $draft, $id, &$added): ExpenseLine {
+                return $this->added($requestId, $employeeId, $draft, $id, $added);
+            });
+        } catch (UniqueConstraintViolationException $violation) {
+            // Someone else took the id between its look-up and the save: it is theirs, never this person's.
+            throw $violation->index === 'expense_lines_pkey' ? (new ModelNotFoundException)->setModel(ExpenseLine::class, [$id]) : $violation;
+        }
 
-            if (ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->count() >= self::MOST_LINES) {
-                throw new RequestRefused('too_many_lines');
-            }
-
-            $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
-            $description = trim($draft->description ?? '');
-            // Checked before its receipt is kept: past the policy with its receipt, never without why (C-17). Without it yet
-            // only the cap of its category is known, and the why is asked once the proof is sent (P14).
-            $flags = LineTerms::flags(
-                $terms,
-                new LineFacts($draft->categoryId, $draft->amountCents, $draft->hasReceipt(), $draft->xml !== null, $draft->paidWith),
-                ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn),
-            );
-            $overrun = $flags['needsWhy'] ? $draft->overrunReasonOrRefuse() : ($flags['exceeds'] ? $draft->writtenOverrunReason() : null);
-            $line = ExpenseLine::query()->create([
-                'tenant_id' => $request->tenant_id,
-                'request_id' => $request->id,
-                'phase' => LinePhase::Actual,
-                'category_id' => $draft->categoryId,
-                'amount_cents' => $draft->amountCents,
-                'paid_with' => $draft->paidWith,
-                'spent_on' => $draft->spentOn->toDateString(),
-                'description' => $description === '' ? null : $description,
-                'overrun_reason' => $overrun,
-                'exceeds_policy' => $flags['exceeds'],
-            ]);
-
-            // Without its receipt it waits for it: AttachReceipt gives it later, and the proof is not sent without it.
-            return $draft->hasReceipt() ? $this->receipts->handle($line->id, $draft->xml, $draft->pdf, $draft->photo) : $line;
-        });
-
-        Log::info('expenses.proof_line_added', ['line_id' => $line->id, 'request_id' => $line->request_id, 'exceeds_policy' => $line->exceeds_policy]);
+        if ($added) {
+            Log::info('expenses.proof_line_added', ['line_id' => $line->id, 'request_id' => $line->request_id, 'exceeds_policy' => $line->exceeds_policy]);
+        }
 
         return $line;
+    }
+
+    /**
+     * @param-out bool  $added  whether the line is new, not one already added under `$id`
+     *
+     * @throws RequestRefused line_closed, too_many_lines, overrun_reason_missing, or what AttachReceipt refuses
+     */
+    private function added(string $requestId, string $employeeId, LineDraft $draft, ?string $id, bool &$added): ExpenseLine
+    {
+        // Held until the end, and taken before the id is looked up: two uploads of one id never both add it.
+        RequestLock::of($requestId);
+        $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
+        $kept = $id === null ? null : $this->kept($id, $requestId);
+
+        if ($kept !== null) {
+            return $kept;
+        }
+
+        if ($request->kind !== RequestKind::Advance || $request->status !== RequestStatus::Released) {
+            throw new RequestRefused('line_closed');
+        }
+
+        if (ExpenseLine::query()->where('request_id', $requestId)->where('phase', LinePhase::Actual)->count() >= self::MOST_LINES) {
+            throw new RequestRefused('too_many_lines');
+        }
+
+        $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
+        $description = trim($draft->description ?? '');
+        // Checked before its receipt is kept: past the policy with its receipt, never without why (C-17). Without it yet
+        // only the cap of its category is known, and the why is asked once the proof is sent (P14).
+        $flags = LineTerms::flags(
+            $terms,
+            new LineFacts($draft->categoryId, $draft->amountCents, $draft->hasReceipt(), $draft->xml !== null, $draft->paidWith),
+            ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn),
+        );
+        $overrun = $flags['needsWhy'] ? $draft->overrunReasonOrRefuse() : ($flags['exceeds'] ? $draft->writtenOverrunReason() : null);
+        $added = true;
+        $line = ExpenseLine::query()->forceCreate([
+            'id' => $id,
+            'tenant_id' => $request->tenant_id,
+            'request_id' => $request->id,
+            'phase' => LinePhase::Actual,
+            'category_id' => $draft->categoryId,
+            'amount_cents' => $draft->amountCents,
+            'paid_with' => $draft->paidWith,
+            'spent_on' => $draft->spentOn->toDateString(),
+            'description' => $description === '' ? null : $description,
+            'overrun_reason' => $overrun,
+            'exceeds_policy' => $flags['exceeds'],
+        ]);
+
+        // Without its receipt it waits for it: AttachReceipt gives it later, and the proof is not sent without it.
+        return $draft->hasReceipt() ? $this->receipts->handle($line->id, $draft->xml, $draft->pdf, $draft->photo) : $line;
+    }
+
+    /** The line already added under `$id` to this advance; whatever else has it is someone else's, or not a line of it. */
+    private function kept(string $id, string $requestId): ?ExpenseLine
+    {
+        // Ids are unique across companies, and an expense kept to ask for later becomes a line under its own: looked up in
+        // all of them, so another company's is never taken for free.
+        $line = ExpenseLine::query()->withoutGlobalScopes()->find($id);
+
+        if ($line === null && ! ExpenseDraft::query()->withoutGlobalScopes()->whereKey($id)->exists()) {
+            return null;
+        }
+
+        return $line?->request_id === $requestId ? $line : throw (new ModelNotFoundException)->setModel(ExpenseLine::class, [$id]);
     }
 
     /** A line left without its category takes the one its invoice says; without an invoice, the person chooses it. */
