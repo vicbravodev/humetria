@@ -65,7 +65,19 @@ final readonly class ReceiptIntake
     public function claimInvoice(string $tenantId, string $uuid, string $employeeId, array $spared): void
     {
         ReceiptLock::of($tenantId, $uuid);
+        $this->checkInvoice($tenantId, $uuid, $employeeId, $spared);
+    }
 
+    /**
+     * What `claimInvoice()` refuses, without its lock: for what only reads the invoice and keeps nothing, so a reading never
+     * waits for whoever keeps one. What it says may change the next moment; only the claim inside a transaction holds.
+     *
+     * @param  list<string>  $spared
+     *
+     * @throws RequestRefused invoice_used, invoice_pending or invoice_held
+     */
+    public function checkInvoice(string $tenantId, string $uuid, string $employeeId, array $spared): void
+    {
         $refusal = match ($this->holder('cfdi_uuid', $tenantId, $uuid, $employeeId, $spared)) {
             'line' => 'invoice_used',
             'own' => 'invoice_pending',
