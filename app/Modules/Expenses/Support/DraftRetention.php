@@ -45,6 +45,19 @@ final class DraftRetention
     }
 
     /**
+     * Before when HR and accounting must have been told for the expenses of a person who left on `$terminatedOn` to go
+     * today (as `leftOn` counts it), in UTC; null while 30 days have not gone by since the day they left.
+     */
+    public static function toldBefore(?CarbonImmutable $terminatedOn): ?CarbonImmutable
+    {
+        if ($terminatedOn !== null && $terminatedOn->toDateString() > self::day(CarbonImmutable::now())->subDays(self::LEAVE_DAYS)->toDateString()) {
+            return null;
+        }
+
+        return self::daysAgo($terminatedOn === null ? self::LEAVE_DAYS : self::NOTICE_DAYS);
+    }
+
+    /**
      * The first moment after the day `$days` days before today in Mexico City: whatever happened before it happened that
      * many days ago or more. In UTC, as the database is asked.
      */

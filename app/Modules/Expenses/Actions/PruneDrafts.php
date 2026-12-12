@@ -24,8 +24,8 @@ use Throwable;
  * The warning is marked once, with no change to when the person last touched it, and goes at 8 in the morning. Each person
  * is cleaned up in a transaction of their own under their lock: what they send, move or change at that moment is read again
  * under it and stays, and the files go only once the rows are gone for good. While Gastos is off for the company or the
- * person's work center nothing is warned or dropped (P6). Of a person who left, HR and accounting are told once (P4).
- * Running it again changes nothing.
+ * person's work center nothing is warned or dropped (P6). Of a person who left, HR and accounting are told once, and their
+ * expenses go 30 days after the day they left, never before 7 days after that (P4). Running it again changes nothing.
  */
 final readonly class PruneDrafts
 {
@@ -87,31 +87,28 @@ final readonly class PruneDrafts
             }
 
             if (! $person->active) {
-                // Left (P4): HR and accounting are told once; the 90 days no longer count, and the warning to the person, who
-                // can no longer see their expenses, is forgotten. Without timestamps, as the warning.
+                // Left (P4): their expenses go 30 days after the day they left, never before 7 days after HR and accounting
+                // were told; the 90 days no longer count.
+                $toldBefore = DraftRetention::toldBefore($person->terminatedOn);
+                [$pruned, $files] = $toldBefore === null ? [0, []] : $this->drop($mine()->where('leave_noticed_at', '<', $toldBefore));
+                // HR and accounting are told once, and the warning to the person, who can no longer see their expenses, is
+                // forgotten. Without timestamps, as the warning.
                 $noticed = $mine()->whereNull('leave_noticed_at')->toBase()->update(['leave_noticed_at' => now(), 'prune_warned_at' => null]);
 
-                return [0, 0, [], $noticed];
+                return [0, $pruned, $files, $noticed];
             }
 
             // Back at work: if they leave again, HR and accounting are told again.
             $mine()->whereNotNull('leave_noticed_at')->toBase()->update(['leave_noticed_at' => null]);
 
-            $gone = $mine()->where('touched_at', '<', DraftRetention::daysAgo(DraftRetention::KEPT_DAYS))
-                ->where('prune_warned_at', '<', DraftRetention::daysAgo(DraftRetention::NOTICE_DAYS))
-                ->get(['id', 'xml_path', 'pdf_path', 'photo_path']);
-            ExpenseDraft::query()->whereKey($gone->modelKeys())->delete();
-            $files = [];
-
-            foreach ($gone as $draft) {
-                array_push($files, ...array_filter([$draft->xml_path, $draft->pdf_path, $draft->photo_path]));
-            }
+            [$pruned, $files] = $this->drop($mine()->where('touched_at', '<', DraftRetention::daysAgo(DraftRetention::KEPT_DAYS))
+                ->where('prune_warned_at', '<', DraftRetention::daysAgo(DraftRetention::NOTICE_DAYS)));
 
             // Without timestamps: the warning is no change of the person's, and `touched_at` keeps counting.
             $warned = $mine()->whereNull('prune_warned_at')->where('touched_at', '<', DraftRetention::daysAgo(DraftRetention::KEPT_DAYS - DraftRetention::NOTICE_DAYS))
                 ->toBase()->update(['prune_warned_at' => now()]);
 
-            return [$warned, $gone->count(), $files, 0];
+            return [$warned, $pruned, $files, 0];
         });
 
         $this->files->discard(...$files);
@@ -131,5 +128,25 @@ final readonly class PruneDrafts
         }
 
         return ['warned' => $warned, 'pruned' => $pruned, 'noticed' => $noticed];
+    }
+
+    /**
+     * Deletes the expenses `$gone` finds, read under the person's lock, and says how many went and which files they leave,
+     * to discard once the deletion is saved for good.
+     *
+     * @param  Builder<ExpenseDraft>  $gone
+     * @return array{int, list<string>}
+     */
+    private function drop(Builder $gone): array
+    {
+        $drafts = $gone->get(['id', 'xml_path', 'pdf_path', 'photo_path']);
+        ExpenseDraft::query()->whereKey($drafts->modelKeys())->delete();
+        $files = [];
+
+        foreach ($drafts as $draft) {
+            array_push($files, ...array_filter([$draft->xml_path, $draft->pdf_path, $draft->photo_path]));
+        }
+
+        return [$drafts->count(), $files];
     }
 }

@@ -317,3 +317,45 @@ it('logs how many expenses of a person who left it told HR and accounting of, by
     Log::shouldHaveReceived('info')->with('expenses.drafts_leave_noticed', ['employee_id' => $this->ana->id, 'count' => 1])->once();
     Log::shouldHaveReceived('info')->with('expenses.drafts_cleaned', ['warned' => 0, 'pruned' => 0, 'noticed' => 1])->once();
 });
+
+it('drops the expenses of a person who left 30 days after the day they left, never before 7 days after HR and accounting were told', function (?string $left, string $told, bool $dropped): void {
+    $draft = keptSince('2026-11-01 18:00:00', null, ['leave_noticed_at' => $told]);
+    $this->ana->forceFill(['deactivated_at' => '2026-10-01 20:00:00', 'terminated_on' => $left])->save();
+
+    expect(pruneDrafts())->toMatchArray(['pruned' => $dropped ? 1 : 0, 'noticed' => 0])
+        ->and(stillKept($draft))->toBe(! $dropped);
+})->with([
+    // Wednesday 21 October is 30 days ago in Mexico City; Friday 13 November, 7.
+    '30 days and 7 since they were told' => ['2026-10-21', '2026-11-14 05:59:59', true],
+    '29 days' => ['2026-10-22', '2026-11-01 07:10:00', false],
+    '6 days since they were told' => ['2026-10-01', '2026-11-14 06:00:00', false],
+    // Gone without a day: 30 days from the night HR and accounting were told.
+    'without the day, 30 days since they were told' => [null, '2026-10-22 05:59:59', true],
+    'without the day, 29 days since they were told' => [null, '2026-10-22 06:00:00', false],
+]);
+
+it('drops the expenses of a person who left with their files, and logs it', function (): void {
+    $draft = resolve(CaptureExpense::class)->handle((string) Str::uuid(), $this->ana->id, new LineDraft($this->taxi->id, 350_00, CarbonImmutable::parse('2026-10-01'), photo: draftsFixture('photo.jpg')));
+    ExpenseDraft::query()->whereKey($draft->id)->toBase()->update(['leave_noticed_at' => '2026-11-01 07:10:00']);
+    $this->ana->forceFill(['deactivated_at' => '2026-10-01 20:00:00', 'terminated_on' => '2026-10-01'])->save();
+    Log::spy();
+
+    pruneDrafts();
+
+    expect(stillKept($draft))->toBeFalse()
+        ->and(Storage::disk('fake-expense_files')->exists($draft->photo_path ?? 'none'))->toBeFalse()
+        ->and(draftsRoomTaken())->toBe(0);
+    Log::shouldHaveReceived('info')->with('expenses.drafts_pruned', ['employee_id' => $this->ana->id, 'count' => 1])->once();
+});
+
+it('never drops the expenses of a person who left before HR and accounting are told, nor while Gastos is off', function (Closure $arrange): void {
+    $draft = keptSince('2026-08-01 18:00:00', null, ['leave_noticed_at' => '2026-11-01 07:10:00']);
+    $this->ana->forceFill(['deactivated_at' => '2026-09-01 20:00:00', 'terminated_on' => '2026-09-01'])->save();
+    $arrange($draft);
+
+    expect(pruneDrafts()['pruned'])->toBe(0)
+        ->and(stillKept($draft))->toBeTrue();
+})->with([
+    'not told yet' => [fn (ExpenseDraft $draft) => $draft->forceFill(['leave_noticed_at' => null])->saveQuietly()],
+    'Gastos off' => [fn () => ExpenseCenter::query()->delete()],
+]);
