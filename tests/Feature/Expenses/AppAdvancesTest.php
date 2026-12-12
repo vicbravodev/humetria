@@ -289,6 +289,23 @@ it('never says less than nothing is left to prove of an advance spent past what 
     expect(appAdvanceDetail($advance->id)->json('balance'))->toMatchArray(['proven' => '5000.01', 'left' => '0.00']);
 });
 
+it('lets the person send the proof once every line spent of it has its receipt, and says how many still wait for theirs', function (array $receipts, bool $proof, int $missing): void {
+    $advance = appAdvanceReleased();
+    // An estimate is not spent: it never waits for a receipt.
+    ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
+
+    foreach ($receipts as $receipt) {
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'photo_path' => $receipt]);
+    }
+
+    expect(appAdvanceDetail($advance->id)->json())->toMatchArray(['canSubmitProof' => $proof, 'missingReceipts' => $missing]);
+})->with([
+    'nothing spent yet' => [[], false, 0],
+    'every line with its receipt' => [['receipts/a.jpg', 'receipts/b.jpg'], true, 0],
+    'one still without it' => [['receipts/a.jpg', null], false, 1],
+    'two without it' => [[null, null], false, 2],
+]);
+
 it('says how an advance ended: what to return, what is paid back, or proven to the cent', function (Closure $close, array $balance): void {
     $advance = appAdvanceReleased();
     ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 4_000_00, 'accepted_cents' => 3_800_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/t.jpg']);

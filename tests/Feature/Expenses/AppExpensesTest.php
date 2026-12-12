@@ -180,7 +180,7 @@ it('reads one request of the person with its lines, never where their files are'
 
     $page = appExpensesPage("/requests/{$asked->id}")->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-    expect(array_keys($page->json()))->toBe(['request', 'lines', 'balance', 'canAddProof', 'canSubmitProof', 'canCancel', 'today', 'categories', 'noInvoice', 'caps'])
+    expect(array_keys($page->json()))->toBe(['request', 'lines', 'balance', 'canAddProof', 'canSubmitProof', 'missingReceipts', 'canCancel', 'today', 'categories', 'noInvoice', 'caps'])
         ->and($page->json('request'))->toMatchArray(['id' => $asked->id, 'kind' => 'reimbursement', 'status' => 'awaiting_manager', 'approver' => 'Beto Ruiz'])
         ->and($page->json('lines.0'))->toMatchArray(['category' => 'Hospedaje', 'amount' => '1500.00', 'description' => 'Dos noches', 'receipts' => ['photo']])
         ->and($page->json('canCancel'))->toBeTrue()

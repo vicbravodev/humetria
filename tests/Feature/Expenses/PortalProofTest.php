@@ -121,6 +121,15 @@ it('offers sending the proof once it has what was spent, and nothing more once s
         ->assertInertia(fn (Assert $page) => $page->where('canAddProof', false)->where('canSubmitProof', false)->where('categories', []));
 });
 
+it('does not offer sending the proof while a line still waits for its receipt, and says how many do', function (): void {
+    $advance = anaAdvance();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'photo_path' => 'receipts/hotel.jpg']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('canSubmitProof', false)->where('missingReceipts', 1));
+});
+
 it('offers cancelling while it waits, or with a rejected receipt, and says what is to be returned', function (): void {
     $this->get(route('portal.expenses.requests.show', [$this->slug, anaAdvance(RequestStatus::AwaitingAccounting)->id]))->assertInertia(fn (Assert $page) => $page->where('canCancel', true));
     $this->get(route('portal.expenses.requests.show', [$this->slug, anaRejected()->id]))->assertInertia(fn (Assert $page) => $page->where('canCancel', true));
