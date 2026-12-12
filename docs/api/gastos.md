@@ -95,6 +95,9 @@ pudiendo cancelar (§4), y un anticipo ya entregado se sigue comprobando: agrega
   - `invoice`: con factura, quién la emitió (su nombre, o su RFC si la factura no trae nombre) y su total; si no, `null`.
   - `category` es el nombre aunque la categoría ya se haya archivado; `exceedsPolicy` y `overrunReason` dicen si pasa de su
     política y por qué, con las palabras de la persona.
+  - El servidor no los guarda para siempre (C-28): uno sin cambios en 90 días se borra, con aviso a la persona 7 días antes
+    (correo y WhatsApp), y los de quien se da de baja se borran 30 días después de la baja. Con `frozen`, nada se borra. Uno
+    borrado ya no sale en `GET /`; sus rutas responden 404 `not_found`, y al pedirlo, «ya no está» en `pending_ids`.
 - `teamPending`: solicitudes de su equipo que esperan su respuesta como jefe (se responden en el portal web).
 - `attention`: hasta 5 cosas que esperan a la persona (`overdue`, `prove`, `fix`, `return`), como en el portal.
 - `requests`: sus solicitudes, la más nueva primero, 10 por página (`?page=N`), con `status` y `statusLabel` como en el portal.

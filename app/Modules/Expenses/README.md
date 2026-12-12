@@ -84,6 +84,18 @@ recordatorio a la persona tres días hábiles antes de su plazo de comprobación
 comprobar, o en revisión esperando a la persona con un comprobante rechazado), que quedan en la pestaña «Vencidos» hasta que contabilidad registra cómo se resolvió (devolución, descuento por nómina o
 ingreso de la persona). Correr dos veces no cambia nada ni manda dos correos.
 
+`expenses:prune-drafts` (01:10, hora de México; `Actions\PruneDrafts`): la limpieza de los gastos por enviar (C-28). Avisa
+una vez a la persona de lo que lleva 83 días sin cambios (`prune_warned_at`; el correo y el WhatsApp salen a las 8:00 y
+vuelven a leer) y borra lo que lleva 90 días sin cambios y cuyo aviso salió hace 7 días o más. De quien se dio de baja
+(`Roster`: `active` y `terminatedOn`), avisa una vez por correo a quien tiene `manage-organization` y a contabilidad
+(`ExpenseNotifier::toldOfLeave`; `leave_noticed_at`) y borra sus gastos 30 días después de la baja, nunca antes de 7 días
+después de ese aviso; si la reactivan, olvida el aviso. Con Gastos apagado en la empresa o en el centro de la persona no
+avisa ni borra, y olvida los avisos para darlos otra vez al volver a prenderlo. Las marcas no cuentan como cambio de la
+persona (sin `updated_at` ni `touched_at`). Va persona por persona, en una transacción con `PersonLock` que vuelve a leer
+bajo el candado (lo que la persona envía, mueve o cambia en ese momento se queda), y descarta los archivos y devuelve su
+espacio después del commit. Los días se cuentan en el calendario de México (`Support\DraftRetention`). Correr dos veces no
+cambia nada.
+
 ## Configuración (`config/expenses.php`)
 
 - `EXPENSES_SAT_ENABLED` (falso por omisión: local, tests y staging no consultan; las facturas quedan «no consultado»).
@@ -98,7 +110,10 @@ descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); l
 el portal, no. Las pantallas de Gastos no
 se graban (`UNRECORDED`). Los avisos a la persona y a su jefe salen por correo y, cuando la empresa y la persona lo tienen encendido, por WhatsApp
 (`WorkerAccess\Contracts\PortalNotices`, plantillas `expense_*`); los de la rutina de la madrugada esperan a las 8:00
-(`PortalNotice::morning`). Contabilidad y el dueño, solo por correo. Sin avisos push.
+(`PortalNotice::morning`). Contabilidad y el dueño, solo por correo. Sin avisos push. La limpieza de los gastos por enviar
+registra solo conteos y el id de la persona (`expenses.drafts_prune_warned`, `expenses.drafts_pruned`,
+`expenses.drafts_leave_noticed`, `expenses.drafts_cleaned`); el aviso de una baja a RH y a contabilidad dice nombre,
+cuántos, total y día, nunca qué gastos son.
 
 ## Decisiones abiertas
 

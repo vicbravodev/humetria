@@ -545,8 +545,18 @@ pide su porqué (C-17). Si alguno no puede ir, se le dicen todos a la vez y no s
 pasar a su anticipo entregado, con sus mismos archivos y su factura; si todavía no tiene comprobante, el porqué se pide al
 enviar la comprobación.
 
+**Cuánto se guardan.** Un gasto que la persona no cambia en 90 días se borra con sus archivos, y su factura y su ticket
+quedan libres. Se le avisa una sola vez, 7 días antes, por correo y por WhatsApp (cuando la empresa la alcanza ahí; el aviso
+sale a las 8:00 y no dice qué gastos son); si lo pide o lo cambia, se queda. Si la persona se da de baja, quien administra la
+organización (RH) y contabilidad reciben un correo con su nombre, cuántos gastos tenía, el total y el día en que se borran,
+sin descripciones ni comprobantes; se borran 30 días después del día de la baja, nunca antes de 7 días después de ese
+correo, y si la reactivan antes, se quedan. Mientras Gastos esté apagado en la empresa o en el centro de la persona no se
+avisa ni se borra nada; al volver a prenderlo, el aviso sale otra vez y nada se borra sin sus 7 días.
+
 **Por qué.** Lo que se captura en el momento (el taxi del aeropuerto) no se pierde al cerrar la página o al quedarse sin
-señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 2026-12-11).
+señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 2026-12-11). Lo que nadie va a pedir no se
+guarda para siempre: el aviso le da tiempo a la persona de pedirlo, y el de la baja, a la empresa de tomarlo en cuenta en el
+finiquito (decisiones de Victor, 2026-12-11).
 
 ## Historial
 
@@ -573,3 +583,6 @@ señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 20
   al pedir el reembolso; C-19, con Gastos apagado en su centro se congelan; C-13, en la comprobación un gasto se agrega sin
   comprobante y «Enviar comprobación» lo exige, con el porqué del tope; C-17, ese porqué se pide al enviar la comprobación,
   y también al reemplazar un comprobante rechazado (decisiones de Victor).
+- Versión 10 (2026-12-12): C-28, cuánto se guardan los gastos por enviar: 90 días sin cambios, con aviso a la persona 7
+  días antes; de quien se da de baja, aviso a RH y a contabilidad (nombre, cuántos, total y día) y borrado a los 30 días de
+  la baja; nada se borra mientras Gastos esté apagado (decisiones de Victor).
