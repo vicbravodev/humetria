@@ -343,6 +343,8 @@ it('tells the person proving an advance the most their policy takes of a receipt
     ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 640_00, 'photo_path' => 'receipts/taxi.jpg']);
     ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 900_00, 'photo_path' => 'receipts/x.jpg', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
     ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$line, 'amount_cents' => 900_00]);
+    // Nor what still waits for its receipt: nobody knows yet whether an invoice comes.
+    ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 700_00]);
 
     $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', ['perExpense' => '1500.00', 'perRequest' => '2000.00', 'left' => '1360.00']));
 

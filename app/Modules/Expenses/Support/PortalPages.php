@@ -133,10 +133,10 @@ final readonly class PortalPages
 
     /**
      * The caps without invoice of the person's policy (C-17): of each receipt, of the request, and what is left of the
-     * request's counting what it has without invoice still claimed, the company wallet aside (C-27; never below zero); null
-     * without either cap.
+     * request's counting what it has without invoice still claimed, the company wallet (C-27) and what waits for its receipt
+     * aside (never below zero); null without either cap.
      *
-     * @param  list<array{phase: string, status: string, amount: string, deductible: bool, paidWith: string}>  $lines
+     * @param  list<array{phase: string, status: string, amount: string, deductible: bool, paidWith: string, receipts: list<string>}>  $lines
      * @return array{perExpense: string|null, perRequest: string|null, left: string|null}|null
      */
     private static function noInvoice(PolicyTerms $terms, array $lines): ?array
@@ -149,7 +149,7 @@ final readonly class PortalPages
         }
 
         $used = array_sum(array_map(
-            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['status'] !== LineStatus::Rejected->value && $line['paidWith'] !== PaidWith::CompanyWallet->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
+            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['receipts'] !== [] && $line['status'] !== LineStatus::Rejected->value && $line['paidWith'] !== PaidWith::CompanyWallet->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
             $lines,
         ));
 

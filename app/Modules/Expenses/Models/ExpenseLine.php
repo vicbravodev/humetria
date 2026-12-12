@@ -78,12 +78,14 @@ final class ExpenseLine extends Model
 
     /**
      * What a request adds up without invoice (C-17), but `$exceptId`: what was spent and is still claimed, neither voided nor
-     * rejected (a rejected receipt counts again once replaced). What the company wallet paid never counts (C-27).
+     * rejected (a rejected receipt counts again once replaced). What the company wallet paid never counts (C-27), nor what
+     * still waits for its receipt: nobody knows yet whether an invoice comes.
      */
     public static function withoutInvoiceIn(string $requestId, ?string $exceptId = null): int
     {
         return array_sum(self::query()->where('request_id', $requestId)->when($exceptId !== null, fn ($lines) => $lines->whereKeyNot($exceptId))->where('phase', LinePhase::Actual)
-            ->whereNull('cfdi_uuid')->where('paid_with', '!=', PaidWith::CompanyWallet)->whereNull('voided_at')->where('status', '!=', LineStatus::Rejected)->get(['amount_cents'])
+            ->whereNull('cfdi_uuid')->where(fn ($ticket) => $ticket->whereNotNull('pdf_path')->orWhereNotNull('photo_path'))
+            ->where('paid_with', '!=', PaidWith::CompanyWallet)->whereNull('voided_at')->where('status', '!=', LineStatus::Rejected)->get(['amount_cents'])
             ->map(fn (self $line): int => $line->amount_cents)->all());
     }
 

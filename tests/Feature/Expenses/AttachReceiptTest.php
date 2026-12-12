@@ -189,6 +189,13 @@ it('marks the line without invoice that takes its request past the cap without i
     'a cent past it' => [200_01, true],
 ]);
 
+it('never counts what still waits for its receipt against the cap without invoice per request', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id, 'amount_cents' => 900_00, 'spent_on' => '2026-11-01']);
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeFalse();
+});
+
 it('never counts an invoice against the cap without invoice per request', function (): void {
     invoicedCompany();
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 100_00]);
