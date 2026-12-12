@@ -16,8 +16,12 @@ function isTyping(): boolean {
  * An installed app is not reloaded by the browser when it comes back: the person would see the screen of hours ago. After a
  * while out of sight, coming back loads the page again with its data of now (see `shouldRefreshOnResume`).
  */
-export function useRefreshOnResume(): void {
+export function useRefreshOnResume(enabled = true): void {
     useEffect(() => {
+        if (!enabled) {
+            return;
+        }
+
         let hiddenAt: number | null = null;
 
         const onChange = () => {
@@ -41,5 +45,5 @@ export function useRefreshOnResume(): void {
         document.addEventListener('visibilitychange', onChange);
 
         return () => document.removeEventListener('visibilitychange', onChange);
-    }, []);
+    }, [enabled]);
 }

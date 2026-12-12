@@ -158,3 +158,64 @@ export type OrgChartPageProps = {
     indicators: OrgIndicators;
     can_manage: boolean;
 };
+
+/** A live signup link of the list «Enlaces de alta»: open or paused, and shown as expired past its last day. */
+export type SignupLinkRow = {
+    id: string;
+    work_center: string;
+    /** The area every request of the link brings; null when RH sets it on approval. */
+    area: string | null;
+    status: 'open' | 'paused' | 'expired';
+    status_label: string;
+    /** Paused, even past its last day: resuming it is still what it needs once renewed. */
+    paused: boolean;
+    /** Its last day (Y-m-d), in the company's time. */
+    expires_on: string;
+    url: string;
+    keyword: string | null;
+    pending: number;
+    approved: number;
+};
+
+/** A tab of RH's inbox of signup requests: to review, sent twice, approved, rejected. */
+export type SignupRequestTab = 'pending' | 'repeated' | 'approved' | 'rejected';
+
+/** Why a request may be someone RH already has, and with whom: the person's name, or null when that person is gone. */
+export type SignupNotice = {
+    kind: 'exists' | 'possible' | 'repeated';
+    /** What the two share: the email, the mobile, or the name in the same center; null for a request sent twice. */
+    field: 'email' | 'mobile' | 'name' | null;
+    name: string | null;
+    /** The person it repeats left the company. */
+    deactivated: boolean;
+};
+
+/** A request of the inbox «Solicitudes de alta», as the person sent it. */
+export type SignupRequestRow = {
+    id: string;
+    name: string;
+    email: string | null;
+    mobile: string | null;
+    gender: string;
+    gender_label: string;
+    job_title: string | null;
+    work_center: string;
+    /** The area its link brings; null when RH sets it on approval. */
+    area: string | null;
+    link_id: string;
+    /** When it arrived (ISO 8601). */
+    sent_at: string;
+    status: 'pending' | 'approved' | 'rejected';
+    decided_at: string | null;
+    notice: SignupNotice | null;
+    /** It can be approved with others: it repeats nobody and its link and the person already say the area and the job. */
+    batchable: boolean;
+};
+
+export type SignupRequestCounts = Record<SignupRequestTab, number>;
+
+export type SignupRequestFilters = {
+    tab: SignupRequestTab;
+    q: string;
+    link: { value: string; label: string } | null;
+};

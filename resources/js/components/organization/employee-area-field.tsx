@@ -7,15 +7,16 @@ export default function EmployeeAreaField({
     error,
     choices,
     employee,
+    initial = employee?.area ?? '',
 }: {
     error: string | undefined;
-    choices: EmployeeChoices;
+    choices: Pick<EmployeeChoices, 'areasUrl'>;
     employee: EmployeeRow | undefined;
+    /** The area chosen before the form opens, when it comes from elsewhere (the link of a request); empty for none. */
+    initial?: string;
 }) {
     const area =
-        employee === undefined || employee.area === ''
-            ? undefined
-            : { value: employee.area, label: employee.area };
+        initial === '' ? undefined : { value: initial, label: initial };
 
     return (
         <EmployeeChoiceField

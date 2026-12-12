@@ -47,6 +47,7 @@ it('names each tool in the singular and the plural', function (string $module, i
         'nom037' => ['1 centro con accidentes sin revisar', '3 centros con accidentes sin revisar'],
         'nom035' => ['1 evaluación con personas por canalizar', '3 evaluaciones con personas por canalizar'],
         'company' => ['1 texto nuevo de WhatsApp por aceptar', '3 textos nuevos de WhatsApp por aceptar'],
+        'organization' => ['1 solicitud de alta por revisar', '3 solicitudes de alta por revisar'],
     ];
     tagPendingWork(pendingWorkSource($module, revealingRows(App\Modules\Tenancy\Support\PendingInbox::TOOLS[$module], $count)));
 

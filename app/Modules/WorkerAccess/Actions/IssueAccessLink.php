@@ -81,7 +81,7 @@ final readonly class IssueAccessLink
         Log::info('worker_access.link_issued', ['link_id' => $link->id, 'employee_id' => $person->id, 'delivered_by_rh' => $byRh]);
 
         if ($byRh) {
-            return new InvitationOutcome(InvitationOutcome::WITHOUT_EMAIL, $url, $link->code());
+            return new InvitationOutcome(InvitationOutcome::WITHOUT_EMAIL, $url, $link->code(), $link->expires_at);
         }
 
         // Sent now, never queued: the plain token must not reach the queue. A link whose invitation did not go out never

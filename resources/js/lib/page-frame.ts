@@ -82,6 +82,8 @@ const STANDALONE_PREFIXES = [
     'seating/portal',
     // The channel for complaints is public and keeps no trace of who came: no panel, no account.
     'complaints-public/',
+    // The signup form of a work center is public and keeps no session: no panel, no account.
+    'organization-signup/',
     // The permanent page of the workers, opened with a link: no account, no panel.
     'disclosure-public/',
     // A company's careers pages (job board, a vacancy): public, no account, their own frame (CareersShell).

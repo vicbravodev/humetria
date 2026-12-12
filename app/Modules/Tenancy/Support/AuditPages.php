@@ -58,6 +58,8 @@ final class AuditPages
         'expenses' => 'Gastos', // @pest-mutate-ignore: RemoveArrayItem
         'compensation' => 'Compensación', // @pest-mutate-ignore: RemoveArrayItem
         'employee' => 'Personas', // @pest-mutate-ignore: RemoveArrayItem
+        'signup_link' => 'Enlaces de alta', // @pest-mutate-ignore: RemoveArrayItem
+        'signup_request' => 'Solicitudes de alta', // @pest-mutate-ignore: RemoveArrayItem
         'assistant' => 'Humi', // @pest-mutate-ignore: RemoveArrayItem
         'sso' => 'Inicio de sesión único', // @pest-mutate-ignore: RemoveArrayItem
         'tenancy' => 'Canales de comunicación', // @pest-mutate-ignore: RemoveArrayItem

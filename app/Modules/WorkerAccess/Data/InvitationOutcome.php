@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\WorkerAccess\Data;
 
+use Carbon\CarbonImmutable;
+
 /**
  * How inviting a person went: `sent` by email, WhatsApp or both (RH never sees the link), `without_email` (nothing reaches them: the
  * link, shown to RH once, to deliver by hand), `unavailable` (the person left or is not the company's; nothing was issued) or
@@ -30,5 +32,7 @@ final readonly class InvitationOutcome
         public ?string $url = null,
         /** The short code of the same link («K7Q4-MP2X»), handed with it, for the app. */
         public ?string $code = null,
+        /** When that link stops opening, for RH to say it to the person it hands it to. */
+        public ?CarbonImmutable $expiresAt = null,
     ) {}
 }

@@ -25,6 +25,10 @@ type Start = { load: () => Promise<RecordingEngine>; origin: string };
  */
 const UNRECORDED = [
     'complaints/',
+    // The signup form of a work center: a person's name, contact and gender (nobody is signed in there; listed so it stays so).
+    'organization-signup/',
+    // The inbox of those requests: the same names, contacts and genders, before anyone approves them.
+    'organization/signup-requests',
     'campaigns/trauma',
     'results/screenings',
     'assistant/',

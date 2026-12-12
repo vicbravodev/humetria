@@ -61,6 +61,8 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'messaging:watch-failures' => '*/5 * * * *',
         'messaging:purge' => '25 3 * * *',
         'conversations:purge' => '35 3 * * *',
+        'organization:send-signup-digests' => '45 8 * * *',
+        'organization:purge-signup-requests' => '55 3 * * *',
         // The panels read the live notices from the cache only: rebuilt every minute, a flushed cache never hides a maintenance.
         'announcements:refresh' => '* * * * *',
         'horizon:snapshot' => '*/5 * * * *',

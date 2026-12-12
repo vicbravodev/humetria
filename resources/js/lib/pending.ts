@@ -4,6 +4,7 @@ const TOOLS: { tool: string; label: string }[] = [
     { tool: 'expenses', label: 'Gastos' },
     { tool: 'attendance', label: 'Asistencia' },
     { tool: 'onboarding', label: 'Ingresos' },
+    { tool: 'signups', label: 'Solicitudes de alta' },
     { tool: 'recruitment', label: 'Reclutamiento' },
     { tool: 'complaints', label: 'Quejas' },
     { tool: 'telework', label: 'NOM-037' },

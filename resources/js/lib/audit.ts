@@ -4,6 +4,7 @@ import { RECRUITMENT_AUDIT_LABELS } from '@/lib/recruitment/audit-labels';
 import { SURVEYS_AUDIT_LABELS } from '@/lib/surveys/audit-labels';
 import { PRINTED_AUDIT_LABELS } from '@/lib/printing/audit-labels';
 import { BRAND_AUDIT_LABELS } from '@/lib/tenancy/audit-labels';
+import { SIGNUP_AUDIT_LABELS } from '@/lib/organization/audit-labels';
 
 const LABELS: Record<string, string> = {
     ...ATTENDANCE_AUDIT_LABELS,
@@ -12,6 +13,7 @@ const LABELS: Record<string, string> = {
     ...SURVEYS_AUDIT_LABELS,
     ...BRAND_AUDIT_LABELS,
     ...PRINTED_AUDIT_LABELS,
+    ...SIGNUP_AUDIT_LABELS,
     'tenant.created': 'Empresa dada de alta',
     'tenant.updated': 'Empresa actualizada',
     'tenant.activated': 'Empresa activada',

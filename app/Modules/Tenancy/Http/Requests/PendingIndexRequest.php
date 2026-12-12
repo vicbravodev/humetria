@@ -28,7 +28,7 @@ final class PendingIndexRequest extends FormRequest
     {
         return [
             'tool' => ['nullable', 'string', Rule::in(array_values(PendingInbox::TOOLS))],
-            // Far past the last page any inbox can have (PER_SOURCE rows of eight sources), and short of overflowing the offset.
+            // Far past the last page any inbox can have (PER_SOURCE rows of each source), and short of overflowing the offset.
             'page' => ['nullable', 'integer', 'min:1', 'max:'.self::LAST_PAGE],
         ];
     }

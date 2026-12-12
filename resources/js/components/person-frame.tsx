@@ -27,6 +27,7 @@ export default function PersonFrame({
     back,
     bar,
     seal,
+    keepOnResume,
     children,
 }: {
     company: string;
@@ -42,9 +43,11 @@ export default function PersonFrame({
     bar?: ReactNode;
     /** The seal links to the landing from this surface; without it, the image alone (a screen that collects answers). */
     seal?: SealSurface | undefined;
+    /** Coming back after a while does not load the page again: a form filled once, where a reload loses what was written. */
+    keepOnResume?: boolean | undefined;
     children: ReactNode;
 }) {
-    useRefreshOnResume();
+    useRefreshOnResume(keepOnResume !== true);
     const version = useNewVersion();
 
     return (
