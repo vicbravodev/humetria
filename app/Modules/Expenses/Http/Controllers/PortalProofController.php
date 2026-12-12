@@ -13,10 +13,13 @@ use App\Modules\Expenses\Actions\RemoveLine;
 use App\Modules\Expenses\Actions\SubmitProof;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Exceptions\RequestRefused;
+use App\Modules\Expenses\Http\Requests\DraftRefusals;
 use App\Modules\Expenses\Http\Requests\PortalExpenseRequest;
 use App\Modules\Expenses\Http\Requests\PortalProofLineRequest;
 use App\Modules\Expenses\Http\Requests\PortalReceiptRequest;
+use App\Modules\Expenses\Http\Requests\SubmitProofRequest;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\PortalVisitor;
@@ -54,11 +57,16 @@ final class PortalProofController extends Controller
         return $this->done($tenant, $request, 'Quitamos el gasto.', fn () => $remove->handle($line, $person));
     }
 
-    public function submitProof(string $tenant, string $request, PortalVisitor $visitor, SubmitProof $submit): RedirectResponse
+    /** Every line still without its receipt, or past the policy without why, is said on its own line, all at once. */
+    public function submitProof(string $tenant, string $request, SubmitProofRequest $form, PortalVisitor $visitor, SubmitProof $submit): RedirectResponse
     {
         $person = $visitor->current()->employeeId;
 
-        return $this->done($tenant, $request, 'Enviamos su comprobación. Contabilidad revisará cada comprobante.', fn () => $submit->handle($request, $person));
+        try {
+            return $this->done($tenant, $request, 'Enviamos su comprobación. Contabilidad revisará cada comprobante.', fn () => $submit->handle($request, $person, $form->overrunReasons()));
+        } catch (DraftsRefused $refused) {
+            throw DraftRefusals::portalProof($refused);
+        }
     }
 
     /** «No gasté nada»: the whole advance is to be returned. */

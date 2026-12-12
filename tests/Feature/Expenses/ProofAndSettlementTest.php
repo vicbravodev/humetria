@@ -19,6 +19,7 @@ use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
+use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseReceiptRejected;
@@ -559,13 +560,68 @@ function proofPhoto(): string
     return $path;
 }
 
-it('sends no proof with a line still without its receipt', function (): void {
-    $advance = released();
-    addProof($advance, $this->hotel, 4_000_00);
-    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id]);
+/** A line of what was spent of `$advance` on `$day`, with a ticket unless said, past nothing unless its policy says so. */
+function proofTicket(ExpenseRequest $advance, int $cents, string $day, bool $receipt = true, array $with = []): ExpenseLine
+{
+    return ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->taxi->id, 'amount_cents' => $cents, 'spent_on' => $day, 'photo_path' => $receipt ? 'receipts/t.jpg' : null, ...$with]);
+}
 
-    expect(lineRefusal(fn () => submitProof($advance)))->toBe('receipt_missing');
+it('sends no proof with a line still without its receipt, nor past the policy without why: all of them at once, by their ids', function (): void {
+    App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = released();
+    $past = proofTicket($advance, 300_01, '2026-11-09');
+    $within = proofTicket($advance, 300_00, '2026-11-08');
+    $waiting = proofTicket($advance, 100_00, '2026-11-10', receipt: false);
+
+    expect(fn () => submitProof($advance))->toThrow(fn (DraftsRefused $refused) => expect($refused->refusals)->toBe([
+        ['id' => $past->id, 'reason' => 'overrun_reason_missing'],
+        ['id' => $waiting->id, 'reason' => 'receipt_missing'],
+    ]))
+        ->and($advance->refresh()->status)->toBe(RequestStatus::Released)
+        ->and($within->refresh()->exceeds_policy)->toBeFalse();
 });
+
+it('reads every line by the policy as the proof is sent, what goes before without invoice counted in the order of its days', function (): void {
+    App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    $advance = released();
+    // Added out of the order of their days: the one that goes past is the last spent, whatever came first.
+    $third = proofTicket($advance, 200_00, '2026-11-10', with: ['exceeds_policy' => false]);
+    $first = proofTicket($advance, 200_00, '2026-11-08', with: ['exceeds_policy' => true, 'overrun_reason' => 'Era de noche']);
+    $second = proofTicket($advance, 200_00, '2026-11-09');
+
+    expect(fn () => submitProof($advance))->toThrow(fn (DraftsRefused $refused) => expect($refused->refusals)->toBe([['id' => $third->id, 'reason' => 'overrun_reason_missing']]));
+
+    resolve(SubmitProof::class)->handle($advance->id, $this->ana->id, [$third->id => '  Faltaba la cena  ', $first->id => 'Otra']);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview)
+        ->and(collect([$first, $second, $third])->map(fn (ExpenseLine $line): array => $line->refresh()->only(['exceeds_policy', 'overrun_reason']))->all())->toBe([
+            ['exceeds_policy' => false, 'overrun_reason' => 'Era de noche'],
+            ['exceeds_policy' => false, 'overrun_reason' => null],
+            ['exceeds_policy' => true, 'overrun_reason' => 'Faltaba la cena'],
+        ]);
+});
+
+it('keeps the why a line already had, a blank one sent now never wiping it', function (): void {
+    App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = released();
+    $line = proofTicket($advance, 300_01, '2026-11-09', with: ['overrun_reason' => 'Era de noche']);
+
+    resolve(SubmitProof::class)->handle($advance->id, $this->ana->id, [$line->id => '   ']);
+
+    expect($line->refresh()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => 'Era de noche']);
+});
+
+it('never holds to the caps without invoice an invoice, nor what the company wallet paid', function (array $with): void {
+    App\Modules\Expenses\Models\ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_00]);
+    $advance = released();
+    $line = proofTicket($advance, 300_01, '2026-11-09', with: $with);
+
+    expect(submitProof($advance)->status)->toBe(RequestStatus::InReview)
+        ->and($line->refresh()->exceeds_policy)->toBeFalse();
+})->with([
+    'an invoice' => [['cfdi_uuid' => '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', 'issuer_rfc' => 'AAA010101AAA', 'receiver_rfc' => 'XAXX010101000', 'cfdi_total_cents' => 300_01, 'xml_path' => 'receipts/f.xml']],
+    'the company wallet' => [['paid_with' => PaidWith::CompanyWallet]],
+]);
 
 // Settling an advance (diseño §5.1): once accounting accepted every receipt of its proof, what was proven is set against
 // what was given. What is left over is recorded as returned; what is missing is asked for as a reimbursement tied to the

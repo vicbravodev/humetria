@@ -91,6 +91,12 @@ final class DraftRefusals
         return self::fields(self::ofDrafts($refused));
     }
 
+    /** Each line of a proof that cannot be sent, all at once, by its id, as the app reads it (ofProof). */
+    public static function appProof(DraftsRefused $refused): JsonResponse
+    {
+        return self::fields(self::ofProof($refused));
+    }
+
     /** A refusal as the portal says it: the error of its field, back on the page. */
     public static function portal(RequestRefused $refused): ValidationException
     {
@@ -109,6 +115,12 @@ final class DraftRefusals
     public static function portalDrafts(DraftsRefused $refused): ValidationException
     {
         return ValidationException::withMessages(self::ofDrafts($refused));
+    }
+
+    /** Each line of a proof that cannot be sent, by its id, as the portal says it (ofProof). */
+    public static function portalProof(DraftsRefused $refused): ValidationException
+    {
+        return ValidationException::withMessages(self::ofProof($refused));
     }
 
     /**
@@ -155,6 +167,26 @@ final class DraftRefusals
         foreach ($refused->refusals as $refusal) {
             [$field, $message] = self::of(new RequestRefused($refusal['reason']));
             $fields["pending.{$refusal['id']}.{$field}"] = $message;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Each line of a proof that cannot be sent, by its id: `lines.{id}.{field}` (plan §8). Its receipt is asked to send the
+     * proof, not to ask for a reimbursement.
+     *
+     * @return array<string, string>
+     */
+    private static function ofProof(DraftsRefused $refused): array
+    {
+        $fields = [];
+
+        foreach ($refused->refusals as $refusal) {
+            [$field, $message] = $refusal['reason'] === 'receipt_missing'
+                ? ['receipt', 'Este gasto aún no tiene comprobante. Agréguelo para enviar la comprobación.']
+                : self::of(new RequestRefused($refusal['reason']));
+            $fields["lines.{$refusal['id']}.{$field}"] = $message;
         }
 
         return $fields;

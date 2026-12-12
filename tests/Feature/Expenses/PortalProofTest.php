@@ -311,6 +311,38 @@ it('sends the proof to accounting and says so', function (): void {
     expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
 });
 
+it('says on its line each one still without its receipt or past the policy without why, all at once, and sends nothing', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = anaAdvance();
+    $waiting = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 100_00, 'spent_on' => '2026-11-10']);
+    $past = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 300_01, 'spent_on' => '2026-11-09', 'photo_path' => 'receipts/t.jpg']);
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]))->assertSessionHasErrors([
+        "lines.{$past->id}.overrun_reason" => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.',
+        "lines.{$waiting->id}.receipt" => 'Este gasto aún no tiene comprobante. Agréguelo para enviar la comprobación.',
+    ]);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Released);
+});
+
+it('keeps why each line goes past the policy, written as the proof is sent', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = anaAdvance();
+    $past = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 300_01, 'photo_path' => 'receipts/t.jpg']);
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]), ['overrun_reasons' => [$past->id => 'Era la única']])->assertSessionHasNoErrors();
+
+    expect($past->refresh()->overrun_reason)->toBe('Era la única')
+        ->and($advance->refresh()->status)->toBe(RequestStatus::InReview);
+});
+
+it('takes a why of at most 500 characters', function (): void {
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]), ['overrun_reasons' => ['x' => str_repeat('a', 501)]])
+        ->assertSessionHasErrors(['overrun_reasons.x' => 'Escriba por qué se pasó en a lo más 500 caracteres.']);
+});
+
 it('answers 422 to a proof without what was spent, even after taking it all out', function (): void {
     $advance = anaAdvance();
     $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm())->assertSessionHasNoErrors();
