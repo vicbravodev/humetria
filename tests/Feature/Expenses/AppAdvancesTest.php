@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Expenses\Enums\LinePhase;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
@@ -15,6 +16,7 @@ use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
+use App\Modules\Expenses\Support\AdvanceBalance;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use App\Modules\WorkerAccess\Support\AppSessions;
 use Illuminate\Http\UploadedFile;
@@ -24,7 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftDeviceKey;
 
-mutates(AppAdvancesController::class, DraftRefusals::class);
+mutates(AppAdvancesController::class, DraftRefusals::class, AdvanceBalance::class);
 
 /* Advances in the app (plan §8, contract docs/api/gastos.md §4): asked for with the portal's fields and a recent proof that
  * it is the person; what was spent added to it as it is spent, with or without its receipt; its proof sent with a recent
@@ -261,4 +263,63 @@ it('gives no kind the line does not have, nor a line of another request, nor of 
     'no kind' => ['', fn (ExpenseLine $line): array => [$line->request_id, $line->id]],
     'under another request of hers' => ['photo', fn (ExpenseLine $line): array => [appAdvanceReleased()->id, $line->id]],
     'of somebody else' => ['photo', fn (ExpenseLine $line): array => tap([$line->request_id, $line->id], fn () => ExpenseRequest::query()->whereKey($line->request_id)->update(['employee_id' => App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => test()->tenant->id])->id]))],
+]);
+function appAdvanceDetail(string $id): TestResponse
+{
+    return test()->getJson('/api/worker/v1/companies/'.test()->tenant->slug."/expenses/requests/{$id}", appAdvancesHeaders())->assertOk();
+}
+
+it('says of an advance being proven how much was given, how much the person proved of it and what is left', function (): void {
+    $advance = appAdvanceReleased();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 1_200_00, 'photo_path' => 'receipts/t.jpg']);
+    // Still waiting for its receipt: spent of the advance all the same.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 300_00]);
+    // Paid by the company: none of the advance's money went into it.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 900_00, 'paid_with' => PaidWith::CompanyCard, 'photo_path' => 'receipts/c.jpg']);
+    // Rejected by accounting: proves nothing.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 700_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'Ilegible', 'photo_path' => 'receipts/r.jpg']);
+
+    expect(appAdvanceDetail($advance->id)->json('balance'))->toBe(['released' => '5000.00', 'proven' => '1500.00', 'left' => '3500.00', 'outcome' => null, 'outcomeAmount' => null, 'shortfallId' => null]);
+});
+
+it('never says less than nothing is left to prove of an advance spent past what was given', function (): void {
+    $advance = appAdvanceReleased();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 5_000_01, 'photo_path' => 'receipts/t.jpg']);
+
+    expect(appAdvanceDetail($advance->id)->json('balance'))->toMatchArray(['proven' => '5000.01', 'left' => '0.00']);
+});
+
+it('says how an advance ended: what to return, what is paid back, or proven to the cent', function (Closure $close, array $balance): void {
+    $advance = appAdvanceReleased();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 4_000_00, 'accepted_cents' => 3_800_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/t.jpg']);
+    // Once closed, what still waited for accounting no longer counts: only what it accepted.
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 100_00, 'photo_path' => 'receipts/p.jpg']);
+    $close($advance);
+
+    $shortfall = ExpenseRequest::query()->where('parent_request_id', $advance->id)->value('id');
+    expect(appAdvanceDetail($advance->id)->json('balance'))->toBe([...$balance, 'shortfallId' => $shortfall]);
+})->with([
+    'to return what was left over' => [fn (ExpenseRequest $advance) => $advance->update(['status' => RequestStatus::Approved]), ['released' => '5000.00', 'proven' => '3800.00', 'left' => '1200.00', 'outcome' => 'return', 'outcomeAmount' => '1200.00']],
+    'returned' => [fn (ExpenseRequest $advance) => $advance->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'returned_cents' => 1_200_00]), ['released' => '5000.00', 'proven' => '3800.00', 'left' => '1200.00', 'outcome' => 'return', 'outcomeAmount' => '1200.00']],
+    'paid back what it did not cover' => [function (ExpenseRequest $advance): void {
+        $advance->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'released_cents' => 3_000_00]);
+        ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'parent_request_id' => $advance->id, 'amount_cents' => 800_00]);
+    }, ['released' => '3000.00', 'proven' => '3800.00', 'left' => '0.00', 'outcome' => 'pay', 'outcomeAmount' => '800.00']],
+    'proven to the cent' => [fn (ExpenseRequest $advance) => $advance->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'released_cents' => 3_800_00]), ['released' => '3800.00', 'proven' => '3800.00', 'left' => '0.00', 'outcome' => 'exact', 'outcomeAmount' => null]],
+]);
+
+it('says what is being proven while accounting reviews it, without an outcome yet', function (): void {
+    $advance = appAdvanceReleased();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 4_000_00, 'accepted_cents' => 3_800_00, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/t.jpg']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 100_00, 'photo_path' => 'receipts/p.jpg']);
+    $advance->update(['status' => RequestStatus::InReview]);
+
+    expect(appAdvanceDetail($advance->id)->json('balance'))->toBe(['released' => '5000.00', 'proven' => '3900.00', 'left' => '1100.00', 'outcome' => null, 'outcomeAmount' => null, 'shortfallId' => null]);
+});
+
+it('gives no balance of a reimbursement, nor of an advance whose money was not given yet', function (Closure $request): void {
+    expect(appAdvanceDetail($request()->id)->json())->toHaveKey('balance', null);
+})->with([
+    'a reimbursement' => [fn () => ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
+    'an advance waiting for accounting' => [fn () => ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id])],
 ]);
