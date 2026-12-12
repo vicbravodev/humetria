@@ -119,7 +119,7 @@ final readonly class AppExpensesController
         $receipt = $form->receipt();
 
         try {
-            $replaced = $attach->replace($line, self::employeeIdOf($this->app), $receipt['xml'], $receipt['pdf'], $receipt['photo']);
+            $replaced = $attach->replace($line, self::employeeIdOf($this->app), $receipt['xml'], $receipt['pdf'], $receipt['photo'], $form->overrunReason());
         } catch (RequestRefused $refused) {
             return DraftRefusals::app($refused);
         }

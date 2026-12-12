@@ -50,19 +50,21 @@ final readonly class AttachReceipt
     /**
      * The receipt the person gives from their portal for a line of theirs: one of their released advance, or one accounting
      * rejected while it reviews. The line waits for accounting again, who is told so; the files of the receipt it had go,
-     * with their room.
+     * with their room. A rejected one no longer goes through the proof: past the policy with its new receipt, it is never
+     * reviewed again without why (C-17; the one written now over the one it had). Of an advance still being proven, the why
+     * is asked as its proof is sent (P14).
      *
      * @throws ModelNotFoundException<ExpenseLine|ExpenseRequest> when the line is not of a request of this person
-     * @throws RequestRefused line_closed, or what `handle()` refuses
+     * @throws RequestRefused line_closed, overrun_reason_missing, or what `handle()` refuses
      */
-    public function replace(string $lineId, string $employeeId, ?string $xml, ?string $pdf, ?string $photo): ExpenseLine
+    public function replace(string $lineId, string $employeeId, ?string $xml, ?string $pdf, ?string $photo, ?string $overrunReason = null): ExpenseLine
     {
         $requestId = ExpenseLine::query()->findOrFail($lineId, ['request_id'])->request_id;
         ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId, ['id']);
         $old = [];
         $review = null;
 
-        $saved = DB::transaction(function () use ($lineId, $requestId, $xml, $pdf, $photo, &$old, &$review): ExpenseLine {
+        $saved = DB::transaction(function () use ($lineId, $requestId, $employeeId, $xml, $pdf, $photo, $overrunReason, &$old, &$review): ExpenseLine {
             // Held until the end: accounting never reviews a receipt while it is being replaced.
             RequestLock::of($requestId);
             $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
@@ -76,6 +78,8 @@ final readonly class AttachReceipt
             $old = array_values(array_filter([$line->xml_path, $line->pdf_path, $line->photo_path]));
 
             if (! $proving) {
+                // Asked before anything is stored, as its new receipt will be read (handle()).
+                $this->explained($line, $employeeId, $xml !== null, $overrunReason);
                 // Accounting has something to review again: its business days count from today, and the owner may be told.
                 $request->update(['step_started_on' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'owner_alerted_at' => null]);
                 $review = $request;
@@ -180,6 +184,23 @@ final readonly class AttachReceipt
         }
 
         return $saved;
+    }
+
+    /**
+     * Why a rejected line goes past the policy with the receipt that replaces it, kept on it.
+     *
+     * @throws RequestRefused overrun_reason_missing
+     */
+    private function explained(ExpenseLine $line, string $employeeId, bool $invoiced, ?string $overrunReason): void
+    {
+        $facts = new LineFacts($line->category_id, $line->amount_cents, true, $invoiced, $line->paid_with);
+
+        if (! LineTerms::flags($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms, $facts, ExpenseLine::withoutInvoiceBefore($line))['needsWhy']) {
+            return;
+        }
+
+        $written = trim($overrunReason ?? '');
+        $line->forceFill(['overrun_reason' => $written === '' ? ($line->overrun_reason ?? throw new RequestRefused('overrun_reason_missing')) : $written])->save();
     }
 
     /** The invoice, once nobody else holds it and it is enough for the line: checked before anything is stored. */

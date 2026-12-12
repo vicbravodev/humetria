@@ -510,6 +510,35 @@ it('replaces a rejected receipt: the line waits for accounting again, and the ol
         ->and(($this->used)())->toBe(receiptDisk()->size($line->pdf_path ?? ''));
 });
 
+it('asks why of a rejected receipt replaced past the policy, the one written now over the one it had (C-17)', function (?string $now, ?string $kept, ?string $refusal, ?string $why): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $old = rejectedLine();
+    $old->forceFill(['overrun_reason' => $kept])->save();
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null, $now)))->toBe($refusal)
+        ->and($this->line->fresh()?->only(['status', 'overrun_reason']))->toBe(['status' => $refusal === null ? LineStatus::Pending : LineStatus::Rejected, 'overrun_reason' => $why])
+        ->and(receiptDisk()->allFiles())->toHaveCount(1);
+})->with([
+    'none' => [null, null, 'overrun_reason_missing', null],
+    'blank' => ['  ', null, 'overrun_reason_missing', null],
+    'written now' => ['  Era de noche  ', 'Llovía', null, 'Era de noche'],
+    'kept' => [null, 'Llovía', null, 'Llovía'],
+]);
+
+it('asks no why of a rejected receipt replaced within the policy, nor of an advance still being proven (P14)', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $proving = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00]);
+    rejectedLine();
+    $this->line->forceFill(['amount_cents' => 300_00])->save();
+
+    $within = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null, 'Sobra');
+    $past = resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, null, receiptFixture('photo.png'));
+
+    expect($within->fresh()?->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => false, 'overrun_reason' => null])
+        ->and($past->fresh()?->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null]);
+});
+
 it('hands the request back to accounting once a rejected receipt is replaced: its days count from today', function (): void {
     rejectedLine();
     ExpenseRequest::query()->whereKey($this->line->request_id)->update(['step_started_on' => '2026-11-02', 'owner_alerted_at' => '2026-11-06 06:50:00']);

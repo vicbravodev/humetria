@@ -46,7 +46,14 @@ final class PortalProofController extends Controller
         self::lineOf($request, $line);
         $receipt = $form->receipt();
 
-        return $this->done($tenant, $request, 'Reemplazamos el comprobante. Contabilidad lo revisará de nuevo.', fn () => $attach->replace($line, $person, $receipt['xml'], $receipt['pdf'], $receipt['photo']));
+        return $this->done($tenant, $request, 'Reemplazamos el comprobante. Contabilidad lo revisará de nuevo.', function () use ($attach, $line, $person, $receipt, $form): ExpenseLine {
+            try {
+                return $attach->replace($line, $person, $receipt['xml'], $receipt['pdf'], $receipt['photo'], $form->overrunReason());
+            } catch (RequestRefused $refused) {
+                // Why it goes past is said on the field of this form, not on a line of a new request.
+                throw $refused->reason === 'overrun_reason_missing' ? DraftRefusals::portal($refused) : $refused;
+            }
+        });
     }
 
     public function removeLine(string $tenant, string $request, string $line, PortalVisitor $visitor, RemoveLine $remove): RedirectResponse

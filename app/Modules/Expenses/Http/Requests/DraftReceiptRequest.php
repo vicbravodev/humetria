@@ -29,6 +29,7 @@ final class DraftReceiptRequest extends FormRequest
         return [
             'invoice' => ['nullable', 'file', 'max:'.config()->integer('expenses.max_xml_kb')],
             'receipt' => ['required_without:invoice', 'nullable', 'file', 'max:'.config()->integer('expenses.max_document_kb')],
+            'overrun_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -42,6 +43,14 @@ final class DraftReceiptRequest extends FormRequest
             'invoice.file' => (new UnreadableCfdi('not_cfdi'))->getMessage(),
             'receipt.file' => 'El comprobante debe ser una foto JPG o PNG, o un PDF.',
         ];
+    }
+
+    /** Why a line rejected in review goes past the policy with this receipt, as the person wrote it (AttachReceipt trims it). */
+    public function overrunReason(): ?string
+    {
+        $reason = $this->input('overrun_reason');
+
+        return is_string($reason) ? $reason : null;
     }
 
     /**

@@ -369,6 +369,29 @@ it('replaces a rejected receipt, for accounting to review it again', function ()
         ->and($line->pdf_path)->not->toBeNull();
 });
 
+it('asks why of a rejected receipt replaced past the policy, and keeps the one written', function (array $with, ?string $kept): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00]);
+    $request = anaRejected();
+    $line = rejectedOf($request);
+
+    $response = $this->post(route('portal.expenses.lines.receipt', [$this->slug, $request->id, $line->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/policy.pdf', 'hotel.pdf', null, null, true), ...$with]);
+
+    $kept === null
+        ? $response->assertSessionHasErrors(['overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'])
+        : $response->assertSessionHasNoErrors();
+    expect($line->refresh()->overrun_reason)->toBe($kept);
+})->with([
+    'without why' => [[], null],
+    'with why' => [['overrun_reason' => 'Era el único'], 'Era el único'],
+]);
+
+it('takes a why of at most 500 characters with a receipt', function (): void {
+    $request = anaRejected();
+
+    $this->post(route('portal.expenses.lines.receipt', [$this->slug, $request->id, rejectedOf($request)->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/policy.pdf', 'hotel.pdf', null, null, true), 'overrun_reason' => str_repeat('a', 501)])
+        ->assertSessionHasErrors('overrun_reason');
+});
+
 it('says an XML heavier than its limit is too heavy an invoice', function (): void {
     config(['expenses.max_xml_kb' => 1]);
     $request = anaRejected();

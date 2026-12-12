@@ -167,6 +167,21 @@ it('changes the receipt of a line of the person\'s advance', function (): void {
         ->and($line->fresh()?->photo_path)->toBeNull();
 });
 
+it('asks why of a rejected receipt changed past the policy, and keeps the one sent', function (array $with, int $status, ?string $kept): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $line = appReimbursementAdvance();
+    ExpenseRequest::query()->whereKey($line->request_id)->update(['status' => RequestStatus::InReview]);
+    $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.'])->save();
+
+    $response = appReimbursementPost("requests/{$line->request_id}/lines/{$line->id}/receipt", ['receipt' => new UploadedFile(draftsFixture('policy.pdf'), 'ticket.pdf', 'application/pdf', null, true), ...$with])->assertStatus($status);
+
+    $status === 200 ?: $response->assertExactJson(['code' => 'expense_refused', 'fields' => ['overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']]);
+    expect($line->fresh()?->overrun_reason)->toBe($kept);
+})->with([
+    'without why' => [[], 422, null],
+    'with why' => [['overrun_reason' => 'Era de noche'], 200, 'Era de noche'],
+]);
+
 it('says why it cannot change the receipt of a line', function (Closure $line, array $with, string $field, string $message): void {
     $found = $line();
 
