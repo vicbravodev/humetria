@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Http\Controllers\PortalDraftsController;
 use App\Modules\Expenses\Http\Requests\DraftReceiptRequest;
@@ -59,7 +60,7 @@ it('takes a recent proof that it is the person for every change, and throttles e
     ['portal.expenses.pending.file', 'throttle:portal-views', false],
 ]);
 
-it('shows in «Mis gastos» what the person keeps, newest first, never anybody else\'s, and the advances being proven', function (): void {
+it('shows in «Mis gastos» what the person keeps, newest first, never anybody else\'s, the advances being proven and how many expenses a reimbursement takes', function (): void {
     $older = portalDraftsKept(spent_on: '2026-11-10');
     $newer = portalDraftsKept(spent_on: '2026-11-17', amount_cents: 1_250_00, photo_path: 'receipts/ticket.jpg', receipt_sha256: str_repeat('a', 64));
     portalDraftsKept(employee_id: Employee::factory()->create(['tenant_id' => $this->tenant->id])->id);
@@ -74,6 +75,7 @@ it('shows in «Mis gastos» what the person keeps, newest first, never anybody e
             ->where('pending.0.receipt', 'photo')
             ->where('pending.1.id', $older->id)
             ->where('pending.1.receipt', null)
+            ->where('maxLines', AddProofLine::MOST_LINES)
             ->where('openAdvances', [['id' => $advance->id, 'reason' => 'Feria en León', 'released' => '5000.00', 'left' => '5000.00', 'proofDueOn' => '2026-11-30']]));
 });
 

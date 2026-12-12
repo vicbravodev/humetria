@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Expenses\Actions\AddProofLine;
 use App\Modules\Expenses\Actions\SubmitRequest;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Exceptions\RequestRefused;
@@ -35,6 +36,8 @@ final class PortalExpensesController extends Controller
             ...$pages->index($person->employeeId),
             // What they keep to ask for later («Por enviar», plan §7): 50 at most (ExpenseDraft::MOST_PENDING), never paged.
             'pending' => DraftPages::pendingOf($person->employeeId)['data'],
+            // How many of them one reimbursement takes: the rest stay for the next.
+            'maxLines' => AddProofLine::MOST_LINES,
             // The advances being proven: where an expense kept may go («Pasar al anticipo»).
             'openAdvances' => PortalPages::openAdvances($person->employeeId),
         ]);
