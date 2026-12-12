@@ -194,6 +194,14 @@ it('counts the cap without invoice of the request in the order spent_on, created
     expect(sendRefusals(fn () => sendKept([$last->id, $later->id, $first->id])))->toBe([['id' => $last->id, 'reason' => 'overrun_reason_missing']]);
 });
 
+it('counts no expense still without its receipt against the cap without invoice of the request', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 600_00]);
+    $waiting = keptTicket(['spent_on' => '2026-11-09', 'amount_cents' => 500_00, 'photo_path' => null, 'pdf_path' => null, 'receipt_sha256' => null]);
+    $ticket = keptTicket(['spent_on' => '2026-11-10', 'amount_cents' => 300_00]);
+
+    expect(sendRefusals(fn () => sendKept([$waiting->id, $ticket->id])))->toBe([['id' => $waiting->id, 'reason' => 'receipt_missing']]);
+});
+
 it('marks each line by the policy in force, keeping why it goes past: the one written now over the one it kept', function (): void {
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->hotel->id, 'max_cents' => 10_000_00]);

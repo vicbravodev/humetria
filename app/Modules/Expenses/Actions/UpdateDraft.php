@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\DraftChanges;
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\CenterAccess;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
@@ -46,7 +48,7 @@ final readonly class UpdateDraft
             $categoryId = $changes->categoryId ?? $draft->category_id;
             $this->check($draft, $changes, $amount);
             $terms = $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms;
-            $ticket = $draft->cfdi_uuid === null && ($draft->pdf_path !== null || $draft->photo_path !== null);
+            $receipt = $draft->xml_path !== null || $draft->pdf_path !== null || $draft->photo_path !== null;
 
             $draft->forceFill([
                 'amount_cents' => $amount,
@@ -54,7 +56,7 @@ final readonly class UpdateDraft
                 'spent_on' => $changes->spentOn?->toDateString() ?? $draft->spent_on->toDateString(),
                 'description' => self::written($changes->description, $draft->description),
                 'overrun_reason' => self::written($changes->overrunReason, $draft->overrun_reason),
-                'exceeds_policy' => $terms->exceeds($categoryId, $amount, $ticket, 0),
+                'exceeds_policy' => LineTerms::flags($terms, new LineFacts($categoryId, $amount, $receipt, $draft->cfdi_uuid !== null), 0)['exceeds'],
                 'touched_at' => now(),
                 'prune_warned_at' => null,
             ])->save();

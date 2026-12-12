@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Actions;
 
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Support\CenterAccess;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
@@ -84,7 +86,7 @@ final readonly class AttachDraftReceipt
                     'pdf_path' => $paths['pdf'],
                     'photo_path' => $paths['photo'],
                     'deductible' => $invoice !== null,
-                    'exceeds_policy' => $terms->exceeds($draft->category_id, $draft->amount_cents, $invoice === null, 0),
+                    'exceeds_policy' => LineTerms::flags($terms, new LineFacts($draft->category_id, $draft->amount_cents, true, $invoice !== null), 0)['exceeds'],
                     // A receipt that replaces an invoice keeps nothing of it.
                     'cfdi_uuid' => $invoice?->uuid,
                     'receipt_sha256' => $fingerprint,

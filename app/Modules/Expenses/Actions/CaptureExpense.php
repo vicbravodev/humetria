@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\CfdiFacts;
 use App\Modules\Expenses\Data\LineDraft;
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Exceptions\AlreadySent;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -14,6 +15,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CategorySuggestion;
 use App\Modules\Expenses\Support\CenterAccess;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
@@ -165,7 +167,7 @@ final readonly class CaptureExpense
             'description' => $description === '' ? null : $description,
             'overrun_reason' => $reason === '' ? null : $reason,
             // What goes in a request with it is unknown yet: only its own cap without invoice counts now.
-            'exceeds_policy' => $terms->exceeds($categoryId, $draft->amountCents, $invoice === null && $draft->hasReceipt(), 0),
+            'exceeds_policy' => LineTerms::flags($terms, new LineFacts($categoryId, $draft->amountCents, $draft->hasReceipt(), $invoice !== null), 0)['exceeds'],
             'deductible' => $invoice !== null,
             'cfdi_uuid' => $invoice?->uuid,
             'issuer_rfc' => $invoice?->issuerRfc,

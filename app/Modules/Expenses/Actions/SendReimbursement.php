@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\DraftsToSend;
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\SatStatus;
@@ -17,6 +18,7 @@ use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CenterAccess;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PersonLock;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
@@ -143,8 +145,9 @@ final readonly class SendReimbursement
 
         foreach ($drafts as $draft) {
             $ticket = $draft->cfdi_uuid === null;
-            $exceeds = $terms->exceeds($draft->category_id, $draft->amount_cents, $ticket, $rest);
-            $rest += $ticket ? $draft->amount_cents : 0;
+            $facts = new LineFacts($draft->category_id, $draft->amount_cents, $draft->xml_path !== null || $draft->pdf_path !== null || $draft->photo_path !== null, ! $ticket);
+            $exceeds = LineTerms::flags($terms, $facts, $rest)['exceeds'];
+            $rest += LineTerms::counted($facts);
             $why = self::written($sending->overrunReasons[$draft->id] ?? null) ?? self::written($draft->overrun_reason);
             $kept[$draft->id] = ['exceeds' => $exceeds, 'why' => $why];
 
