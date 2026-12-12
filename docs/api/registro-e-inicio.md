@@ -216,6 +216,8 @@ Google Play y App Store revisan la app durante días y en varios teléfonos; una
 - **(cambio, 2026-12-12)** `expenses` ya tiene pantallas en la app (`gastos.md`). Sale con Gastos encendido en su centro,
   con algo pedido sin resolver o con gastos por enviar (aunque su centro lo apague). Su `pending` cuenta las solicitudes
   **de su equipo** que esperan su respuesta como jefe, no las suyas; es el `teamPending` de `gastos.md` §1.
+- **(cambio, 2026-12-12)** `detail`: opcional; solo lo trae la herramienta que dice qué espera en ella, para que «Pendientes»
+  lo diga (hoy solo `expenses`, con su forma en `gastos.md` §1). Las demás no traen la llave.
 - **(cambio)** `externalUrl` no es solo de la encuesta: la llevan `survey`, `engagement`, `custom_surveys`, `complaints` y
   `center`, que siguen en la web. La app las abre en el navegador del teléfono, nunca dentro de ella, y no la guarda ni la
   registra (con prueba en la app). En las demás es `null`.
