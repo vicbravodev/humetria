@@ -104,7 +104,7 @@ final class DraftRefusals
         return $refused->reason === 'center_disabled' ? self::app($refused) : self::fields(self::ofAdvance($refused, 'request_id'));
     }
 
-    /** A refusal of what was spent added to an advance, as the app reads it (ofAdvance, on `request`). */
+    /** A refusal of what is done with an advance (what was spent added to it, its proof), as the app reads it (ofAdvance, on `request`). */
     public static function appLine(RequestRefused $refused): JsonResponse
     {
         return self::fields(self::ofAdvance($refused, 'request'));
@@ -175,6 +175,8 @@ final class DraftRefusals
         [$field, $message] = match ($refused->reason) {
             'line_closed' => [$advance, 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
             'too_many_lines' => [$advance, 'Una comprobación lleva a lo más '.AddProofLine::MOST_LINES.' gastos.'],
+            'no_lines' => [$advance, 'Agregue al menos un gasto antes de enviar la comprobación.'],
+            'lines_added' => [$advance, 'Ya agregó gastos. Quítelos o envíe la comprobación.'],
             default => self::of($refused),
         };
 

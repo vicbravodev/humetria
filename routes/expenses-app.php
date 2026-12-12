@@ -34,6 +34,8 @@ Route::prefix('api/worker/v1/companies/{tenant:slug}/expenses')->name('expenses.
         // What asks for money, or moves it, takes a recent proof that it is the person (RequireAppProof), as in the portal.
         Route::post('requests', [AppExpensesController::class, 'store'])->middleware(RequireAppProof::class)->name('requests.store');
         Route::post('advances', [AppAdvancesController::class, 'store'])->middleware(RequireAppProof::class)->name('advances.store');
+        Route::post('requests/{request}/proof', [AppAdvancesController::class, 'submitProof'])->whereUuid('request')->middleware(RequireAppProof::class)->name('requests.proof');
+        Route::post('requests/{request}/nothing-spent', [AppAdvancesController::class, 'nothingSpent'])->whereUuid('request')->middleware(RequireAppProof::class)->name('requests.nothing');
         Route::post('requests/{request}/cancel', [AppExpensesController::class, 'cancel'])->whereUuid('request')->middleware(RequireAppProof::class)->name('requests.cancel');
         Route::post('requests/{request}/lines/{line}/receipt', [AppExpensesController::class, 'lineReceipt'])->whereUuid(['request', 'line'])->middleware(RequireAppProof::class)->name('requests.lines.receipt');
         Route::post('requests/{request}/lines/{line}/remove', [AppExpensesController::class, 'removeLine'])->whereUuid(['request', 'line'])->middleware(RequireAppProof::class)->name('requests.lines.remove');

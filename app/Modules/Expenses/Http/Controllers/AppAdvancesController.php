@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http\Controllers;
 
 use App\Modules\Expenses\Actions\AddProofLine;
+use App\Modules\Expenses\Actions\DeclareNothingSpent;
+use App\Modules\Expenses\Actions\SubmitProof;
 use App\Modules\Expenses\Actions\SubmitRequest;
+use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Http\Requests\AppAdvanceRequest;
 use App\Modules\Expenses\Http\Requests\AppProofLineRequest;
 use App\Modules\Expenses\Http\Requests\DraftRefusals;
+use App\Modules\Expenses\Http\Requests\SubmitProofRequest;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\WorkerAccess\Contracts\WorkerApp;
 use Illuminate\Http\JsonResponse;
@@ -51,5 +55,34 @@ final readonly class AppAdvancesController
         }
 
         return AppExpensesController::json(['line' => AppExpensesController::lineOf($line)], $known ? 200 : 201);
+    }
+
+    /**
+     * Sends the proof of the person's advance, with a recent proof, with why each line goes past the policy by its id (P14):
+     * every line still without its receipt, or past the policy without why, is refused by its id, all at once.
+     */
+    public function submitProof(SubmitProofRequest $form, SubmitProof $submit, string $tenant, string $request): JsonResponse
+    {
+        try {
+            $sent = $submit->handle($request, AppExpensesController::employeeIdOf($this->app), $form->overrunReasons());
+        } catch (DraftsRefused $refused) {
+            return DraftRefusals::appProof($refused);
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::appLine($refused);
+        }
+
+        return AppExpensesController::json(['id' => $sent->id]);
+    }
+
+    /** «No gasté nada», with a recent proof: the whole advance is to be returned. Only before anything was added to it. */
+    public function nothingSpent(DeclareNothingSpent $declare, string $tenant, string $request): JsonResponse
+    {
+        try {
+            $declared = $declare->handle($request, AppExpensesController::employeeIdOf($this->app));
+        } catch (RequestRefused $refused) {
+            return DraftRefusals::appLine($refused);
+        }
+
+        return AppExpensesController::json(['id' => $declared->id]);
     }
 }

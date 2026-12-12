@@ -177,3 +177,52 @@ it('does not know the advance of somebody else, nor a line of hers elsewhere', f
     appAdvancesPost("requests/{$other->id}/lines", appSpent())->assertNotFound()->assertExactJson(['code' => 'not_found']);
     appAdvancesPost('requests/'.appAdvanceReleased()->id.'/lines', appSpent(['id' => $elsewhere->id]))->assertNotFound()->assertExactJson(['code' => 'not_found']);
 });
+
+it('sends the proof of the advance, with why each line goes past the policy by its id', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = appAdvanceReleased();
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00, 'photo_path' => 'receipts/t.jpg']);
+
+    appAdvancesPostJson("requests/{$advance->id}/proof", ['overrun_reasons' => [$line->id => 'Era de noche']])->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertExactJson(['id' => $advance->id]);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview)
+        ->and($line->refresh()->overrun_reason)->toBe('Era de noche');
+});
+
+it('says on its line each one still without its receipt or past the policy without why, all at once', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = appAdvanceReleased();
+    $past = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00, 'spent_on' => '2026-11-09', 'photo_path' => 'receipts/t.jpg']);
+    $waiting = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 100_00, 'spent_on' => '2026-11-10']);
+
+    appAdvancesPostJson("requests/{$advance->id}/proof")->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => [
+        "lines.{$past->id}.overrun_reason" => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.',
+        "lines.{$waiting->id}.receipt" => 'Este gasto aún no tiene comprobante. Agréguelo para enviar la comprobación.',
+    ]]);
+});
+
+it('says why the proof cannot go, or the advance cannot be given back whole', function (string $path, Closure $advance, string $message): void {
+    appAdvancesPostJson("requests/{$advance()->id}/{$path}")->assertUnprocessable()->assertExactJson(['code' => 'expense_refused', 'fields' => ['request' => $message]]);
+})->with([
+    'a proof without what was spent' => ['proof', fn () => appAdvanceReleased(), 'Agregue al menos un gasto antes de enviar la comprobación.'],
+    'a proof already sent' => ['proof', fn () => tap(appAdvanceReleased())->update(['status' => RequestStatus::InReview]), 'Este anticipo ya no admite gastos: ya se envió a revisión.'],
+    'nothing spent after adding some' => ['nothing-spent', fn () => tap(appAdvanceReleased(), fn (ExpenseRequest $advance) => ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'category_id' => test()->taxi->id])), 'Ya agregó gastos. Quítelos o envíe la comprobación.'],
+]);
+
+it('says the person spent nothing of the advance: all of it is to be returned', function (): void {
+    $advance = appAdvanceReleased();
+
+    appAdvancesPostJson("requests/{$advance->id}/nothing-spent")->assertOk()->assertExactJson(['id' => $advance->id]);
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
+it('asks for a recent proof to send the proof or say nothing was spent, and knows no advance of somebody else', function (string $path): void {
+    $other = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id]);
+    appAdvancesPostJson("requests/{$other->id}/{$path}")->assertNotFound()->assertExactJson(['code' => 'not_found']);
+
+    $advance = appAdvanceReleased();
+    $this->travel(6)->minutes();
+
+    appAdvancesPostJson("requests/{$advance->id}/{$path}")->assertForbidden()->assertExactJson(['code' => 'proof_required']);
+    expect($advance->refresh()->status)->toBe(RequestStatus::Released);
+})->with(['proof', 'nothing-spent']);
