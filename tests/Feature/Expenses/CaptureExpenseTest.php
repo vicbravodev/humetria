@@ -46,9 +46,9 @@ function capturedTaxi(mixed ...$with): LineDraft
     ]);
 }
 
-function captureFor(LineDraft $draft, ?string $id = null, ?string $employeeId = null): ExpenseDraft
+function captureFor(LineDraft $draft, ?string $id = null, ?string $employeeId = null, bool $fromQueue = false): ExpenseDraft
 {
-    return resolve(CaptureExpense::class)->handle($id ?? (string) Str::uuid(), $employeeId ?? test()->ana->id, $draft);
+    return resolve(CaptureExpense::class)->handle($id ?? (string) Str::uuid(), $employeeId ?? test()->ana->id, $draft, $fromQueue);
 }
 
 function receiptsDisk(): Illuminate\Contracts\Filesystem\Filesystem
@@ -315,7 +315,15 @@ it('logs what it kept by ids, never the description, why it went past or the fil
 
     $draft = captureFor(capturedTaxi(photo: draftsFixture('photo.jpg'), description: 'Consulta con mi oncólogo', overrunReason: 'Urgencia'));
 
-    Log::shouldHaveReceived('info')->once()->with('expenses.draft_captured', ['draft_id' => $draft->id, 'employee_id' => $this->ana->id, 'has_receipt' => true, 'exceeds_policy' => false]);
+    Log::shouldHaveReceived('info')->once()->with('expenses.draft_captured', ['draft_id' => $draft->id, 'employee_id' => $this->ana->id, 'has_receipt' => true, 'exceeds_policy' => false, 'from_queue' => false]);
+});
+
+it('logs that it came from the phone\'s queue «Por subir», kept there while there was no signal', function (): void {
+    Log::spy();
+
+    $draft = captureFor(capturedTaxi(), fromQueue: true);
+
+    Log::shouldHaveReceived('info')->once()->with('expenses.draft_captured', ['draft_id' => $draft->id, 'employee_id' => $this->ana->id, 'has_receipt' => false, 'exceeds_policy' => false, 'from_queue' => true]);
 });
 
 it('takes the lock of the person, then of the invoice, before it checks anything', function (string $lock, array $bindings): void {

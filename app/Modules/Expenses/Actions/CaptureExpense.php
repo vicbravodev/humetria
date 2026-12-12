@@ -47,6 +47,8 @@ final readonly class CaptureExpense
     ) {}
 
     /**
+     * `$fromQueue` says it waited on the phone, without signal, as «Por subir» (§6b): only the log tells it.
+     *
      * @throws ModelNotFoundException<ExpenseDraft> when `$id` is of an expense or a line of someone else, of any company
      * @throws AlreadySent when `$id` is of a line of the person: it was sent, or moved to an advance
      * @throws RequestRefused center_disabled, spent_on_missing, spent_on_future, amount_not_positive, category_missing,
@@ -54,7 +56,7 @@ final readonly class CaptureExpense
      *                        invoice_other_company, invoice_used, invoice_pending, invoice_held, invoice_short, receipt_used,
      *                        receipt_unreadable or receipt_too_large
      */
-    public function handle(string $id, string $employeeId, LineDraft $draft): ExpenseDraft
+    public function handle(string $id, string $employeeId, LineDraft $draft, bool $fromQueue = false): ExpenseDraft
     {
         $stored = [];
 
@@ -78,7 +80,7 @@ final readonly class CaptureExpense
         }
 
         if ($saved->wasRecentlyCreated) {
-            Log::info('expenses.draft_captured', ['draft_id' => $saved->id, 'employee_id' => $employeeId, 'has_receipt' => $draft->hasReceipt(), 'exceeds_policy' => $saved->exceeds_policy]);
+            Log::info('expenses.draft_captured', ['draft_id' => $saved->id, 'employee_id' => $employeeId, 'has_receipt' => $draft->hasReceipt(), 'exceeds_policy' => $saved->exceeds_policy, 'from_queue' => $fromQueue]);
         }
 
         return $saved;
