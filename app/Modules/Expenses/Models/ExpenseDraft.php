@@ -55,6 +55,9 @@ final class ExpenseDraft extends Model
     /** @use HasFactory<ExpenseDraftFactory> */
     use BelongsToCurrentTenant, HasFactory, HasVersion4Uuids;
 
+    /** The most expenses a person keeps to ask for later: it bounds their room and what one person can pile up. */
+    public const int MOST_PENDING = 50;
+
     protected $attributes = ['exceeds_policy' => false, 'deductible' => false];
 
     /**

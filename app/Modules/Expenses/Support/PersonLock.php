@@ -13,8 +13,16 @@ use Illuminate\Support\Facades\DB;
  */
 final class PersonLock
 {
+    /** Takes the lock of one key: also what the probe of the tests holds. */
+    public const string TAKE = 'select pg_advisory_xact_lock(hashtext(?))';
+
     public static function of(string $employeeId): void
     {
-        DB::select('select pg_advisory_xact_lock(hashtext(?))', ["expenses:{$employeeId}"]);
+        DB::select(self::TAKE, [self::key($employeeId)]);
+    }
+
+    public static function key(string $employeeId): string
+    {
+        return "expenses:{$employeeId}";
     }
 }

@@ -177,7 +177,8 @@ por algo que no controla. Una factura cancelada sí es una señal que contabilid
 territorio nacional deben estar amparados con un comprobante fiscal [LISR, art. 28, fracc. V].
 
 **Qué hacemos.** Un gasto sin factura (una propina, un taxi) se comprueba con una foto o un PDF del recibo, obligatorio, y la
-partida queda marcada **no deducible**. La política puede fijar un tope de gasto sin factura por partida y otro por
+partida queda marcada **no deducible**. Un gasto por enviar puede guardarse sin comprobante y completarse después: el
+comprobante se exige al pedir el reembolso (C-28). La política puede fijar un tope de gasto sin factura por partida y otro por
 solicitud (C-17). El tablero
 muestra qué parte de lo comprobado no es deducible.
 
@@ -320,7 +321,8 @@ cambiarlos.
 la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Un centro con solicitudes abiertas no se
 apaga (C-22). Si la persona cambia a un centro sin Gastos, solo se bloquea pedir algo nuevo: sigue viendo, comprobando,
 corrigiendo y cancelando en su portal lo que ya pidió. Si se apaga para la empresa, las solicitudes abiertas se terminan
-desde el panel.
+desde el panel. Con Gastos apagado en su centro, los gastos por enviar de la persona se congelan (C-28): no se agregan,
+cambian, borran ni piden hasta que lo vuelvan a prender, y nada se pierde.
 
 **Por qué.** No toda la plantilla viaja o gasta por la empresa (oficinas sí, operación no, por ejemplo).
 
@@ -519,6 +521,21 @@ monedero: lo marca para que contabilidad lo haga.
 (sin factura por carga, la empresa recibe el estado de cuenta); en las dos, contar ese dinero en el anticipo le haría deber
 a la persona lo que no recibió (decisión de Victor, 2026-11-29).
 
+## H. Gastos por enviar
+
+### C-28. Gastos por enviar: se guardan en el servidor y solo los ve la persona · Humetría
+
+**Qué hacemos.** La persona guarda lo que gastó antes de pedirlo, en «Por enviar»: categoría (si no la elige, la que dice su
+factura), monto, día (nunca después de hoy) y una descripción opcional, **con o sin comprobante**; uno sin comprobante se
+completa después. Desde que lo guarda con su factura o su ticket, lo aparta para toda la empresa (C-08). Si pasa del tope
+de su categoría, o un ticket pasa del tope sin factura, se marca y puede decir por qué; nunca se rechaza por eso (C-17).
+Guarda hasta 50. Solo los ve ella: ni su jefe, ni contabilidad, ni Humi, ni el CSV. Con Gastos apagado en su centro se
+congelan (C-19). Cada gasto lleva el identificador que le dio su teléfono: si lo manda dos veces (se perdió la respuesta), se
+guarda una sola vez, y si ya lo había pedido, se le dice en qué solicitud está.
+
+**Por qué.** Lo que se captura en el momento (el taxi del aeropuerto) no se pierde al cerrar la página o al quedarse sin
+señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 2026-12-11).
+
 ## Historial
 
 - Versión 1 (2026-11-27): primera versión, con el módulo.
@@ -540,4 +557,5 @@ a la persona lo que no recibió (decisión de Victor, 2026-11-29).
   cancelar debiendo), cuando su anticipo se liquida (con la forma: comprobación completa, devolución, descuento por nómina o
   registro como ingreso) y cuando su reembolso se marca pagado.
 - Versión 9 (2026-12-12): C-08, un gasto por enviar aparta su factura y su foto o PDF para toda la empresa, y el aviso no
-  dice de quién (decisiones de Victor).
+  dice de quién; C-28, los gastos por enviar (con o sin comprobante, solo los ve la persona); C-11, el comprobante se exige
+  al pedir el reembolso; C-19, con Gastos apagado en su centro se congelan (decisiones de Victor).
