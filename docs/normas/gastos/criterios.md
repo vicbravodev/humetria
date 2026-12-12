@@ -210,7 +210,11 @@ gasto para comprobar su anticipo; si el dinero se entregó después de esa fecha
 WhatsApp cuando la empresa y la persona lo tienen encendido (el aviso de la rutina de la madrugada sale a las 8:00). La fecha
 de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
-Si la persona no gastó nada del anticipo, lo dice en su portal («No gasté nada», con confirmación) antes de agregar
+Mientras comprueba, en su portal o en la app, cada gasto entra a la lista del anticipo al guardarlo, con su comprobante o
+sin él («Falta comprobante»). «Enviar comprobación» se apaga mientras a algún gasto le falte el suyo, y se dice cuántos
+faltan; al enviarla se pide el porqué de cada gasto que pase de la política y no lo tenga, todos a la vez (C-17).
+
+Si la persona no gastó nada del anticipo, lo dice en su portal o en la app («No gasté nada», con confirmación) antes de agregar
 gastos: queda **«por devolver»** completo hasta que contabilidad confirma la devolución (C-15), y se le avisa por correo.
 
 **Por qué.** Un anticipo sin comprobar es dinero de la empresa en el aire, y con el tiempo cuesta más reunir los recibos.
@@ -278,10 +282,12 @@ y en la revisión contabilidad ve cuánto suma la solicitud sin factura contra s
 específica. Cuando un gasto pasa de la política (el tope de su categoría, el de un gasto sin factura o el de la
 solicitud sin factura), el portal le pide a la persona **por qué se pasó**, siempre y como dato obligatorio: en cuanto el
 monto escrito pasa del tope, o cuando el servidor lo detecta (una categoría que solo la factura dice); sin el motivo no se
-guarda. También vale para lo que se estima en un anticipo. El motivo se guarda en la partida, lo ven quien aprueba (el jefe
+guarda. También vale para lo que se estima en un anticipo. En la comprobación de un anticipo, un gasto que se guarda sin
+comprobante se mide solo contra el tope de su categoría y no pide el motivo al guardarse: se pide al enviar la comprobación,
+junto con el de cualquier otro gasto que pase de la política (C-13). El motivo se guarda en la partida, lo ven quien aprueba (el jefe
 en su portal y el panel), contabilidad en la revisión y en el caso «Faltó dinero» (donde, sin motivo, se muestra la
-descripción) y sale en el CSV; nunca va a los registros del sistema. Reemplazar un comprobante rechazado no lo pide: la
-partida conserva el que tenía. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
+descripción) y sale en el CSV; nunca va a los registros del sistema. Reemplazar un comprobante rechazado lo pide si con el nuevo
+la partida pasa de la política y no tiene motivo; si ya tenía uno, lo conserva, salvo que se escriba otro. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
 se borra, porque es la regla de quien no tiene otra. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
 los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
 
@@ -564,4 +570,6 @@ señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 20
   registro como ingreso) y cuando su reembolso se marca pagado.
 - Versión 9 (2026-12-12): C-08, un gasto por enviar aparta su factura y su foto o PDF para toda la empresa, y el aviso no
   dice de quién; C-28, los gastos por enviar (con o sin comprobante, solo los ve la persona; se piden de 1 a 20, revisados otra vez al enviarlos, o se pasan al anticipo entregado); C-11, el comprobante se exige
-  al pedir el reembolso; C-19, con Gastos apagado en su centro se congelan (decisiones de Victor).
+  al pedir el reembolso; C-19, con Gastos apagado en su centro se congelan; C-13, en la comprobación un gasto se agrega sin
+  comprobante y «Enviar comprobación» lo exige, con el porqué del tope; C-17, ese porqué se pide al enviar la comprobación,
+  y también al reemplazar un comprobante rechazado (decisiones de Victor).
