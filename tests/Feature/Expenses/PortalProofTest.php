@@ -10,6 +10,7 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
@@ -199,6 +200,11 @@ it('says in usted what is wrong with what was spent, and keeps nothing', functio
     'no category without an invoice' => [fn (): array => ['lines' => [['category_id' => '', 'amount' => '4000', 'spent_on' => '2026-11-10']]], 'lines.0.category_id', 'Elija la categoría de este concepto.'],
     'two at once' => [fn (): array => ['lines' => [proofForm()['lines'][0], proofForm()['lines'][0]]], 'lines', 'Agregue un gasto a la vez.'],
     'paid some other way' => [fn (): array => ['lines' => [[...proofForm()['lines'][0], 'paid_with' => 'cash']]], 'lines.0.paid_with', 'Elija cómo lo pagó.'],
+    'an invoice the person keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->hotel->id]);
+
+        return ['receipt_0' => null, 'invoice_0' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true)];
+    }, 'invoice_0', 'Esta factura ya está en sus gastos por enviar.'],
 ]);
 
 // Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense says why:

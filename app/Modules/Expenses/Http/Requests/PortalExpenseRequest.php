@@ -41,6 +41,8 @@ final class PortalExpenseRequest extends FormRequest
         'receipt_used' => ['receipt_{n}', 'Este comprobante ya se presentó en otro gasto.'],
         'invoice_other_company' => ['invoice_{n}', 'La factura no está a nombre de la empresa.'],
         'invoice_used' => ['invoice_{n}', 'Esta factura ya se usó.'],
+        'invoice_pending' => ['invoice_{n}', 'Esta factura ya está en sus gastos por enviar.'],
+        'invoice_held' => ['invoice_{n}', 'Esta factura ya está en los gastos por enviar de otra persona.'],
         'invoice_short' => ['invoice_{n}', 'El monto de este gasto pasa del total de la factura.'],
         'spent_on_future' => ['lines.{n}.spent_on', 'El día del gasto no puede ser después de hoy.'],
         'category_missing' => ['lines.{n}.category_id', 'No encontramos la categoría en la factura. Elíjala.'],

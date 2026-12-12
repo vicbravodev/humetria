@@ -8,6 +8,7 @@ use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
@@ -602,6 +603,21 @@ it('says in usted what is wrong with an invoice or a line, on its own line, and 
         return [];
     }, 'invoice_0', 'Esta factura ya se usó.'],
     'the same invoice on two lines' => [fn (): array => ['invoice_1' => expenseInvoiceUpload(expenseInvoice()), 'receipt_1' => null], 'invoice_1', 'Esta factura ya se usó.'],
+    'an invoice the person keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->hotel->id]);
+
+        return [];
+    }, 'invoice_0', 'Esta factura ya está en sus gastos por enviar.'],
+    'an invoice someone else keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->boss->id, 'category_id' => test()->hotel->id]);
+
+        return [];
+    }, 'invoice_0', 'Esta factura ya está en los gastos por enviar de otra persona.'],
+    'a ticket someone keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->ticket(hash_file('sha256', __DIR__.'/../../Fixtures/photo.jpg') ?: '')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->boss->id, 'category_id' => test()->hotel->id]);
+
+        return [];
+    }, 'receipt_1', 'Este comprobante ya se presentó en otro gasto.'],
     'a line above the total of its invoice' => [fn (): array => ['lines' => [[...expenseReimbursementForm()['lines'][0], 'category_id' => '', 'amount' => '10403.21'], expenseReimbursementForm()['lines'][1]]], 'invoice_0', 'El monto de este gasto pasa del total de la factura.'],
     'an XML heavier than an invoice may be' => [fn (): array => ['invoice_0' => UploadedFile::fake()->create('factura.xml', config()->integer('expenses.max_xml_kb') + 1, 'text/xml')], 'invoice_0', 'El archivo pasa de 1 MB.'],
     'no category and an invoice of keys the company has none for' => [fn (): array => ['invoice_0' => expenseInvoiceUpload(expenseInvoice(['90111800' => '80141600', '90101501' => '80141601']))], 'lines.0.category_id', 'No encontramos la categoría en la factura. Elíjala.'],
