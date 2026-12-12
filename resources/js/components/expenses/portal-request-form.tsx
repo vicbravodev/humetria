@@ -4,10 +4,9 @@ import PortalDatesField from '@/components/expenses/portal-dates-field';
 import PortalKindField from '@/components/expenses/portal-kind-field';
 import PortalLinesField from '@/components/expenses/portal-lines-field';
 import PortalProjectField from '@/components/expenses/portal-project-field';
+import PortalReasonField from '@/components/expenses/portal-reason-field';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { store } from '@/routes/portal/expenses/requests';
 import type {
     ExpenseOption,
@@ -47,22 +46,11 @@ export default function PortalRequestForm({
                 <>
                     <PortalKindField value={kind} onChange={setKind} />
                     <InputError message={errors['kind']} />
-                    <div className="grid gap-2">
-                        <Label htmlFor="expense-reason">¿Para qué es?</Label>
-                        <Input
-                            id="expense-reason"
-                            name="reason"
-                            maxLength={1000}
-                            placeholder="Por ejemplo: Visita a la planta de Monterrey"
-                            className="h-12"
-                            aria-invalid={
-                                errors['reason'] === undefined
-                                    ? undefined
-                                    : true
-                            }
-                        />
-                        <InputError message={errors['reason']} />
-                    </div>
+                    <PortalReasonField
+                        id="expense-reason"
+                        label="¿Para qué es?"
+                        error={errors['reason']}
+                    />
                     <PortalProjectField
                         projects={projects}
                         error={errors['project_id']}

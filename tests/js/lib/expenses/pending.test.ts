@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     asksWhy,
+    markedCents,
     missingReceiptText,
     overrunText,
     pendingFigures,
@@ -57,6 +58,11 @@ describe('what the person keeps to ask for later', () => {
     it('marks to send only what has its receipt, as many as a request takes', () => {
         expect(sendable(PENDING, 20)).toEqual(['hotel', 'meals', 'pdf']);
         expect(sendable(PENDING, 2)).toEqual(['hotel', 'meals']);
+    });
+
+    it('adds up what is marked to send, and nothing when nothing is', () => {
+        expect(markedCents(PENDING, ['hotel', 'pdf'])).toBe(1_950_50);
+        expect(markedCents(PENDING, [])).toBe(0);
     });
 });
 

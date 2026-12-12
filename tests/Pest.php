@@ -630,7 +630,7 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
- * Whether the toast on screen covers none of what `$selector` finds (the fixed «Nueva solicitud» on a phone, a table on a
+ * Whether the toast on screen covers none of what `$selector` finds (the fixed «Pedir reembolso» on a phone, a table on a
  * desktop): true only when there is a toast, there is something to cover, and their boxes do not meet.
  */
 function toastClearOf(string $selector): string

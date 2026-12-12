@@ -41,6 +41,16 @@ export function sendable(
         .map((expense) => expense.id);
 }
 
+/** How much what is marked to send adds up to, in cents. */
+export function markedCents(
+    pending: PortalPendingExpense[],
+    ids: string[],
+): number {
+    return pending
+        .filter((expense) => ids.includes(expense.id))
+        .reduce((total, expense) => total + cents(expense.amount), 0);
+}
+
 /** Why a proof cannot be sent yet: «Falta el comprobante de Casetas.», or how many; null when nothing waits for one. */
 export function missingReceiptText(categories: string[]): string | null {
     if (categories.length === 0) {

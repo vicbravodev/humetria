@@ -62,8 +62,10 @@ it('shows a person what they asked for', function (bool $dark, bool $mobile): vo
         // Each row is a target of 56 px at least, as the rows of an app.
         ->assertScript("Math.round(document.querySelector('section[aria-labelledby=\"expense-requests\"] li a').getBoundingClientRect().height) >= 56", true)
         ->assertNotPresent('section[aria-labelledby="expense-attention"]')
-        ->assertSee('Nueva solicitud')
+        ->assertSee('Pedir anticipo')
         ->assertDontSee('Enviar solicitud')
+        // With nothing kept to ask for later, no «Pedir reembolso» at the foot.
+        ->assertDontSee('Pedir reembolso')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
@@ -132,7 +134,7 @@ it('lets a person ask for an advance from the phone and see it with their manage
     $portal = expensesPortal();
 
     visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->assertButtonEnabled('Enviar solicitud')
         ->type('#expense-reason', 'Visita a la planta de Monterrey')
         // «Del» and «Al» picked on the design system's calendar, «Al» never before «Del», each a target of 48 px, in usted.
@@ -164,8 +166,6 @@ it('lets a person ask for an advance from the phone and see it with their manage
         ->assertSeeIn('section[aria-labelledby="expense-lines-field"] li:last-child', '$4,200.50')
         ->press('Enviar solicitud')
         ->assertSee('Enviamos su solicitud. Le avisaremos cuando la respondan.')
-        // The toast never covers «Nueva solicitud», stuck to the foot of the phone.
-        ->assertScript(toastClearOf('div.sticky.bottom-0 button'), true)
         ->assertMissing('[role="dialog"]')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', 'Anticipo · Visita a la planta de Monterrey')
         ->assertSeeIn('section[aria-labelledby="expense-requests"]', '$4,200.50 MXN')
@@ -186,7 +186,7 @@ it('lets a person ask for a reimbursement from the phone with the receipt of wha
     $portal = expensesPortal();
 
     visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->click('label:has-text("Reembolso")')
         ->assertSee('Ya lo pagó')
         ->assertSeeIn('#expense-lines-field', 'Sus gastos')
@@ -234,7 +234,7 @@ it('lets a person ask for a reimbursement from the phone with the XML of its inv
     $portal['hotel']->forceFill(['sat_prefixes' => ['9011']])->save();
 
     visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->click('label:has-text("Reembolso")')
         ->type('#expense-reason', 'Hotel en Monterrey')
         ->click('#expense-starts-on')
@@ -270,7 +270,7 @@ it('asks for the receipt of each expense, without closing the form', function ()
     $portal = expensesPortal();
 
     visitPage('expenses/portal', $portal['url'], reach: $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->click('label:has-text("Reembolso")')
         ->press('Enviar solicitud')
         ->assertSee('Cada gasto necesita su comprobante.')
@@ -306,7 +306,7 @@ it('brings each concept it adds into view above the foot of the sheet, its categ
     $portal = expensesPortal();
 
     $page = visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
-        ->press('Nueva solicitud');
+        ->press('Pedir anticipo');
 
     foreach ([1, 2, 3] as $line) {
         $page->press('Agregar concepto')
@@ -321,11 +321,11 @@ it('brings each concept it adds into view above the foot of the sheet, its categ
     }
 })->with(['light' => [false], 'dark' => [true]]);
 
-it('keeps the title and «Cerrar» of «Nueva solicitud» on top while its form scrolls, as an app sheet', function (bool $dark): void {
+it('keeps the title and «Cerrar» of «Pedir anticipo» on top while its form scrolls, as an app sheet', function (bool $dark): void {
     $portal = expensesPortal();
 
     visitPage('expenses/portal', $portal['url'], $dark, true, $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->press('Agregar concepto')
         ->press('Agregar concepto')
         ->assertScript(sheetHeadStaysInView(), true)
@@ -336,7 +336,7 @@ it('says in usted what is missing, without closing the form', function (): void 
     $portal = expensesPortal();
 
     visitPage('expenses/portal', $portal['url'], reach: $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->press('Enviar solicitud')
         ->assertSee('Escriba un monto mayor a cero, en pesos, como 1500.50.')
         ->assertSee('Elija la categoría de este concepto.')
@@ -520,7 +520,7 @@ it('asks why a line of a new request goes past the policy, before sending it', f
     ExpensePolicyCap::factory()->create(['tenant_id' => $policy->tenant_id, 'policy_id' => $policy->id, 'category_id' => $portal['hotel']->id, 'max_cents' => 2_500_00]);
 
     visitPage('expenses/portal', $portal['url'], false, true, $portal['enter'])
-        ->press('Nueva solicitud')
+        ->press('Pedir anticipo')
         ->type('#expense-reason', 'Visita a la planta de Monterrey')
         ->click('#expense-starts-on')
         ->click('[data-state="open"] [data-day="2026-11-09"] button')
