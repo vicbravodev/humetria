@@ -14,6 +14,20 @@ sail artisan humetria:create-superadmin   # el primer superadmin
 sail artisan geoip:update                 # la base de ciudades de los correos de cuenta; luego la baja el scheduler cada mes
 ```
 
+## En la nube (Claude Code remoto)
+
+Sin Sail ni Docker: todo corre en el host. `scripts/bootstrap-cloud.sh --setup` se corre una vez por entorno (en su setup
+script o a mano) y deja:
+
+- Postgres en 5433 (cluster `humetria`, rol `sail`/`password` superusuario, el mismo tuning que el CI).
+- `.env` desde `.env.example` sin hosts de Sail: base en `127.0.0.1:5433`, caché y sesión en archivo, colas `sync`.
+- `composer install`, la llave de la app, `npm ci` y `npm run build`.
+
+Requisitos del entorno: PHP 8.4 o más (el CI usa 8.5; con 8.3 `composer install` falla por el lock) y red a
+`fonts.bunny.net`. El build (y `npm run test:js`) corre `php artisan wayfinder:generate`, así que también necesita `vendor/`;
+sin el manifiesto de Vite fallan las pruebas que pintan páginas. Al abrir cada sesión el hook
+`SessionStart` arranca Postgres y dice en pocas líneas qué falta. `composer worktree:setup` no aborta si el build falla en la nube.
+
 ## Qué levanta Sail
 
 - `sail up -d` levanta la app en `http://localhost` (puerto 80), Postgres, Valkey, Vite, Horizon, el scheduler y
@@ -41,7 +55,11 @@ ese host y puerto, así que el `.env` puede apuntar a `pgsql`. Los de navegador 
 
 ## Hooks de Claude (`.claude/hooks/`)
 
-- Al editar: Pint + PHPStan en cada PHP; `vp fmt` + `vp lint` en cada TS/TSX (en el checkout dueño del archivo).
+- Al abrir la sesión (SessionStart): `scripts/bootstrap-cloud.sh`, que en la Mac no hace nada.
+- Al editar: Pint + PHPStan en cada PHP; `vp fmt` + `vp lint` en cada TS/TSX (en el checkout dueño del archivo). Si el
+  checkout no puede correrlos (sin `vendor/` o `node_modules/`, o un PHP que no cumple el lock), dejan pasar la edición y
+  avisan una vez por qué; los archivos de otro repo no se revisan.
 - Al terminar un turno (Stop): solo checks estáticos sobre lo cambiado: `pint --dirty --test` y PHPStan en los PHP cambiados de
   `app`, `config`, `database`, `routes` y `bootstrap/app.php`; `npm run check` + `npm run types:check` si cambió el frontend.
-  No corre tests.
+  No corre tests. Ve también los archivos dentro de carpetas nuevas; un check que no puede correr se nombra en el aviso, no
+  cuenta como falla.

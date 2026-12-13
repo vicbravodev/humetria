@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Makes a cloud Claude Code session (CLAUDE_CODE_REMOTE=true, Linux, no Sail) able to run the tests the way the Mac does:
+# Postgres on 5433 with the sail/password superuser that phpunit.xml and tests/bootstrap.php expect (the same as CI), a
+# .env with no Sail hosts, and the dependencies. tests/bootstrap.php creates the test database itself.
+#
+#   scripts/bootstrap-cloud.sh          SessionStart hook: starts the cluster if it exists and says, in a few lines,
+#                                       what is still missing. Fast, and never fails the session.
+#   scripts/bootstrap-cloud.sh --setup  Once per environment (its setup script, or by hand): cluster, .env, composer
+#                                       install, app key, npm ci. Only in the cloud: on a Mac, npm ci would replace the
+#                                       node_modules Sail uses. --setup --force runs it anywhere.
+#
+# `npm run build` runs `php artisan wayfinder:generate` (so it needs vendor/) and fetches fonts from fonts.bunny.net (so
+# the environment's network must allow that host); without its manifest the tests that render the app layout fail. No migrations: the tests build their own database. The CI runs PHP 8.5 and Postgres 18; this uses the PHP and Postgres the machine has.
+set -uo pipefail
+
+cd "$(dirname "$0")/.." || exit 0
+mode=${1:-}
+force=${2:-}
+
+cluster=humetria
+port=5433
+
+if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ] && [ "$force" != "--force" ]; then
+    [ "$mode" = "--setup" ] && echo "bootstrap-cloud: esto es para la nube (CLAUDE_CODE_REMOTE=true); en la Mac usa Sail. --setup --force lo corre de todos modos."
+    exit 0
+fi
+
+pg_version=$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | sort -V | tail -1)
+pg_running() { pg_lsclusters --no-header 2>/dev/null | awk -v c="$cluster" '$2 == c && $4 == "online"' | grep -q .; }
+pg_exists() { pg_lsclusters --no-header 2>/dev/null | awk -v c="$cluster" '$2 == c' | grep -q .; }
+php_ok() { php -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);' 2>/dev/null; }
+
+# Puts Postgres's own tools on the session's PATH (psql, pg_dump), as the Mac has them through Docker.
+if [ -n "$pg_version" ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+    echo "export PATH=\"/usr/lib/postgresql/$pg_version/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
+fi
+
+# set_env KEY VALUE: writes the key in .env, replacing its line or adding it.
+set_env() {
+    local tmp
+    tmp=$(mktemp)
+    awk -v k="$1" -v v="$2" 'BEGIN { done = 0 } $0 ~ "^" k "=" { print k "=" v; done = 1; next } { print } END { if (!done) print k "=" v }' .env > "$tmp" && mv "$tmp" .env
+}
+
+setup() {
+    if [ -z "$pg_version" ]; then
+        echo "bootstrap-cloud: no hay Postgres instalado (/usr/lib/postgresql); instálalo en el setup del entorno."
+    else
+        if ! pg_exists; then
+            pg_createcluster "$pg_version" "$cluster" --port "$port" >/dev/null || { echo "bootstrap-cloud: pg_createcluster falló (¿corre como root?)."; return 1; }
+            # The same tuning as CI (.github/actions/setup/action.yml, mutation.yml): a throwaway database, no crash safety.
+            for setting in "fsync = off" "synchronous_commit = off" "full_page_writes = off" "autovacuum = off" "max_locks_per_transaction = 256"; do
+                pg_conftool "$pg_version" "$cluster" set "${setting%% =*}" "${setting##*= }"
+            done
+        fi
+        pg_running || pg_ctlcluster "$pg_version" "$cluster" start
+        runuser -u postgres -- psql -p "$port" -qtAc "SELECT 1 FROM pg_roles WHERE rolname = 'sail'" | grep -q 1 \
+            || runuser -u postgres -- psql -p "$port" -qc "CREATE ROLE sail LOGIN SUPERUSER PASSWORD 'password'"
+    fi
+
+    if [ ! -f .env ]; then
+        cp .env.example .env
+        # No Sail here: the database on the host's 5433, and file/sync drivers instead of Valkey.
+        set_env DB_HOST 127.0.0.1
+        set_env DB_PORT "$port"
+        set_env DB_USERNAME sail
+        set_env DB_PASSWORD password
+        set_env CACHE_STORE file
+        set_env SESSION_DRIVER file
+        set_env QUEUE_CONNECTION sync
+    fi
+
+    if php_ok; then
+        composer install --no-interaction --no-progress
+        grep -q '^APP_KEY=.\+' .env || php artisan key:generate --no-interaction
+    else
+        echo "bootstrap-cloud: PHP $(php -r 'echo PHP_VERSION;' 2>/dev/null || echo 'no encontrado') es menor que 8.4; composer.lock pide 8.4+ y el CI usa 8.5. Sin composer install."
+    fi
+
+    npm ci --no-audit --no-fund
+    if [ -x vendor/bin/pest ]; then
+        npm run build >/dev/null 2>&1 \
+            || echo "bootstrap-cloud: npm run build falló (¿la red del entorno permite fonts.bunny.net?); sin el manifiesto de Vite fallan las pruebas que pintan páginas."
+    else
+        echo "bootstrap-cloud: sin vendor/ no hay npm run build (genera las rutas con php artisan wayfinder:generate)."
+    fi
+}
+
+status() {
+    local missing=()
+    if [ -n "$pg_version" ] && pg_exists; then
+        pg_running || pg_ctlcluster "$pg_version" "$cluster" start >/dev/null 2>&1 || missing+=("Postgres no arrancó (pg_ctlcluster $pg_version $cluster start)")
+    else
+        missing+=("Postgres en $port")
+    fi
+    php_ok || missing+=("PHP 8.4+ (hay $(php -r 'echo PHP_VERSION;' 2>/dev/null || echo 'ninguno'))")
+    [ -x vendor/bin/pest ] || missing+=("vendor/")
+    [ -x node_modules/.bin/vp ] || missing+=("node_modules/")
+    [ -f .env ] || missing+=(".env")
+    [ -f public/build/manifest.json ] || missing+=("public/build (npm run build: necesita vendor/ y red a fonts.bunny.net)")
+
+    if [ ${#missing[@]} -eq 0 ]; then
+        echo "Entorno de nube listo: Postgres en $port, dependencias instaladas. Los tests corren con php artisan test o vendor/bin/pest, sin Sail."
+    else
+        local joined
+        joined=$(printf '%s, ' "${missing[@]}")
+        echo "Entorno de nube incompleto, falta: ${joined%, }."
+        echo "Corre scripts/bootstrap-cloud.sh --setup (o arréglalo en el setup del entorno) antes de correr tests."
+    fi
+}
+
+if [ "$mode" = "--setup" ]; then
+    setup
+    status
+else
+    status
+    exit 0
+fi
