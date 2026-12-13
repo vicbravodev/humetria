@@ -143,8 +143,18 @@ libre: ya no comprueba nada, así que se puede usar en otra.
 Un gasto por enviar (lo que la persona guarda antes de pedirlo) también aparta su factura para toda la empresa, desde que
 la tiene: ninguna partida ni otro gasto por enviar la puede usar mientras espera. Si está en los gastos por enviar de la
 misma persona, se le dice que ya está ahí; si está en los de otra, se le dice sin decir de quién: «Esta factura ya está en
-los gastos por enviar de otra persona». Lo mismo vale para una foto o un PDF sin factura: el mismo archivo no está en dos
-gastos de la empresa, sean partidas o gastos por enviar. Al borrarse el gasto por enviar, su factura queda libre.
+los gastos por enviar de otra persona», que si es un error pida a contabilidad que la busque por su folio o UUID, y que solo
+esa persona puede quitarla. Lo mismo vale para una foto o un PDF sin factura: el mismo archivo no está en dos gastos de la
+empresa, sean partidas o gastos por enviar. Al borrarse el gasto por enviar, su factura queda libre.
+
+**Buscar una factura por su folio.** En Solicitudes, contabilidad (y el dueño, que también aprueba como contabilidad) busca
+una factura por su folio fiscal (UUID), escrito con o sin espacios y en mayúsculas o minúsculas; uno que no es un UUID se
+rechaza sin buscar nada. La búsqueda dice, con la misma regla que rechaza la factura, solo dónde está: en una solicitud (de
+quién, qué tipo es, cómo va y cuál partida, contada como en la revisión, con el enlace a la solicitud), en los gastos por
+enviar de una persona (su nombre y desde qué día), o que nadie la tiene y queda libre. Nunca el monto, el emisor, el RFC, la
+descripción ni el porqué de pasarse de la política; una factura de otra empresa se contesta igual que una que nadie tiene.
+Cada búsqueda queda en la bitácora (`expenses.invoice_looked_up`) con los últimos 4 caracteres del folio y qué encontró
+(solicitud, gasto por enviar o nada), nunca el folio completo ni de quién es; cada persona hace hasta 30 por minuto.
 
 **Por qué.** Es la forma más común de cobrar dos veces el mismo gasto.
 
@@ -378,7 +388,8 @@ conteos, **nunca** el motivo, la descripción, por qué se pasó de la política
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
 qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas,
 y de las facturas aceptadas del mes cuántas son, el IVA que desglosan, las retenciones por enterar y el impuesto sobre
-hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios.
+hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios. Tampoco busca facturas por su folio
+(C-08): eso es solo de contabilidad y el dueño, en el panel.
 
 **Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
 
@@ -536,7 +547,8 @@ a la persona lo que no recibió (decisión de Victor, 2026-11-29).
 factura), monto, día (nunca después de hoy) y una descripción opcional, **con o sin comprobante**; uno sin comprobante se
 completa después. Desde que lo guarda con su factura o su ticket, lo aparta para toda la empresa (C-08). Si pasa del tope
 de su categoría, o un ticket pasa del tope sin factura, se marca y puede decir por qué; nunca se rechaza por eso (C-17).
-Guarda hasta 50. Solo los ve ella: ni su jefe, ni contabilidad, ni Humi, ni el CSV. Con Gastos apagado en su centro se
+Guarda hasta 50. Solo los ve ella: ni su jefe, ni contabilidad, ni Humi, ni el CSV; contabilidad sabe de quién es un gasto
+por enviar solo cuando busca el folio de su factura (C-08), y queda en la bitácora. Con Gastos apagado en su centro se
 congelan (C-19). Cada gasto lleva el identificador que le dio su teléfono: si lo manda dos veces (se perdió la respuesta), se
 guarda una sola vez, y si ya lo había pedido, se le dice en qué solicitud está. Al borrarlo, su factura y su ticket quedan
 libres. Pide el reembolso de 1 a 20 a la vez, en una solicitud: cada gasto se revisa otra vez al enviarlo (que tenga su
@@ -591,3 +603,7 @@ finiquito (decisiones de Victor, 2026-12-11).
   comprobante: se pide al enviar la comprobación (decisión P14 de Victor).
 - Versión 12 (2026-12-12): C-28, pasar un gasto de «Por enviar» al anticipo tampoco pide su porqué, tenga o no
   comprobante: se pide al enviar la comprobación (decisión P14 de Victor).
+- Versión 13 (2026-12-12): C-08, contabilidad y el dueño buscan una factura por su folio y saben en qué solicitud y
+  partida está, en los gastos por enviar de quién y desde cuándo, o que nadie la tiene, con la búsqueda en la bitácora; el
+  aviso a quien la quiere usar dice que solo esa persona puede quitarla. C-28, contabilidad sabe de quién es un gasto por
+  enviar solo cuando busca su folio, y queda en la bitácora. C-20, Humi no ve folios ni nombres (decisiones de Victor).

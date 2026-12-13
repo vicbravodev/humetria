@@ -107,7 +107,9 @@ cambia nada.
 Logs `expenses.<acción>` con ids y conteos, nunca el motivo, la descripción ni el motivo de rechazo. Van a la bitácora las
 decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido, exportar el CSV y cada comprobante que se
 descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); los que descargan la persona y su jefe desde
-el portal, no. Las pantallas de Gastos no
+el portal, no. También cada factura que contabilidad o el dueño buscan por su folio (`expenses.invoice_looked_up`, con
+los últimos 4 caracteres del folio y si estaba en una solicitud, en los gastos por enviar de alguien o en ningún lado; la
+solicitud como sujeto solo cuando estaba en una), lo mismo en el log, nunca el folio completo, la persona ni su nombre. Las pantallas de Gastos no
 se graban (`UNRECORDED`). Los avisos a la persona y a su jefe salen por correo y, cuando la empresa y la persona lo tienen encendido, por WhatsApp
 (`WorkerAccess\Contracts\PortalNotices`, plantillas `expense_*`); los de la rutina de la madrugada esperan a las 8:00
 (`PortalNotice::morning`). Contabilidad y el dueño, solo por correo. Sin avisos push. La limpieza de los gastos por enviar
